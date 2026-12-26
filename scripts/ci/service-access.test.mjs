@@ -408,3 +408,28 @@ function maintenanceClients()
 }
 
 test('only the saved Memory job sends a preparation request to the gateway', maintenanceClients);
+
+function gatewayCommandOwner()
+{
+  const receiver = [
+    "import { gatewayCommands as accept } from '@opencrane/models/gateway-commands';",
+    'const receive = accept(writer, identity, binding, providers, start);',
+  ].join('\n');
+  const gatewayPath = 'apps/agent-gateway/src/commands/listener.ts';
+  assert.deepEqual(violations(receiver, gatewayPath), []);
+  assert.deepEqual(violations(receiver, 'apps/approver/src/main.ts'), ['command-receiver']);
+  const setting = "const url = process.env['GATEWAY_COMMAND_URL'];";
+  assert.deepEqual(violations(setting, 'apps/server/src/main.ts'), []);
+  assert.deepEqual(violations(setting, 'apps/computer/src/main.ts'), ['command-address']);
+  const action = "fetch(options.gatewayCommandUrl + '/personal-plan');";
+  assert.deepEqual(violations(action, worker), ['command-client']);
+  const hosts = ['127.0.0.1:43008', '127.0.0.1:25118', '127.0.0.1:25218'];
+  for (const host of hosts)
+  {
+    const call = "fetch('http://" + host + "/providers/verify');";
+    assert.deepEqual(violations(call, 'apps/approver/src/main.ts'), ['command-client']);
+  }
+}
+
+test('keep the signed command receiver in Gateway and the address out of Computers',
+  gatewayCommandOwner);

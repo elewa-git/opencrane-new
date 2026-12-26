@@ -8,6 +8,7 @@ import { fieldName, importedBinding, objectBinding, original, propertyName } fro
 const operations = new Map([
   ['BudgetActor', { owner: 'budget', rule: 'budget-writer' }],
   ['decisionHandler', { owner: 'approver', rule: 'approver-handler' }],
+  ['gatewayCommands', { owner: 'agent-gateway', rule: 'command-receiver' }],
   ['startGateway', { owner: 'agent-gateway', rule: 'gateway-start' }],
   ['mcpDispatch', { owner: 'agent-gateway', rule: 'mcp-dispatch' }],
   ['prepareRoutineDispatch', { rule: 'routine-dispatch' }],
@@ -21,7 +22,7 @@ function modelOperation(binding, path)
   const relativeIndex = binding.path.startsWith('.') &&
     join(dirname(path), binding.path) === 'libs/models/main/src/index.ts';
   if (relativeIndex || /^@opencrane\/models(?:[/-]|$)/u.test(binding.path) ||
-    /\/(?:decision|actor|gateway|mcp-dispatch|routine-dispatch)\.ts$/u.test(binding.path))
+    /\/(?:decision|actor|gateway|gateway-commands|mcp-dispatch|routine-dispatch)\.ts$/u.test(binding.path))
     return operations.get(binding.name);
 }
 
@@ -68,6 +69,16 @@ const settlementOrigins = new Set([
   'http://server:43005', 'http://127.0.0.1:43005',
   'http://127.0.0.1:25115', 'http://127.0.0.1:25215',
 ]);
+const commandOrigins = new Set([
+  'http://127.0.0.1:43008', 'http://127.0.0.1:25118', 'http://127.0.0.1:25218',
+]);
+const serviceCommands = new Set(['/providers/verify', '/budgets', '/child-start', '/personal-plan']);
+const commandClients = new Map([
+  ['apps/server/src/providers/routes.ts', 'verify'],
+  ['apps/server/src/integrations/routes.ts', 'setBudget'],
+  ['apps/server/src/chat/child-start-client.ts', 'requestChildStart'],
+  ['libs/models/main/src/admission/chatgpt/plan-client.ts', 'postCommand'],
+]);
 const maintenanceOrigins = new Set([
   'http://server:43007', 'http://127.0.0.1:43007',
   'http://127.0.0.1:25117', 'http://127.0.0.1:25217',
@@ -83,6 +94,8 @@ const decisionPaths = new Set([
 /** A port can be reused by an unrelated local service. Check the route too. */
 function serviceEndpoint(url)
 {
+  if (commandOrigins.has(url.origin) && serviceCommands.has(url.pathname))
+    return 'command-client';
   if (settlementOrigins.has(url.origin) && settlementPaths.has(url.pathname))
     return 'settlement-client';
   if (maintenanceOrigins.has(url.origin) && url.pathname === maintenancePath)
@@ -159,6 +172,7 @@ function addressParts(expression, checker)
 }
 
 const decisionField = /^(?:.*[dD]ecisionUrl|childStartUrl|MODEL_DECISION_URL)$/u;
+const commandFields = new Set(['gatewayCommandUrl', 'GATEWAY_COMMAND_URL']);
 const maintenanceFields = new Set(['maintenanceUrl', 'GATEWAY_MAINTENANCE_URL']);
 const settlementFields = new Set([
   'budgetUrl', 'settlementUrl', 'budgetSettlementUrl', 'BUDGET_SETTLEMENT_URL',
@@ -188,6 +202,8 @@ function privateAddress(value, checker, seen = new Set())
     return serviceEndpoint(url);
   const name = ts.isIdentifier(expression) ? expression.text : propertyName(expression, checker);
   const field = objectBinding(expression, checker)?.name;
+  if (commandFields.has(name) || commandFields.has(field))
+    return 'command-client';
   if (maintenanceFields.has(name) || maintenanceFields.has(field))
     return 'maintenance-client';
   if (settlementFields.has(name) || settlementFields.has(field))
@@ -289,6 +305,8 @@ function addressSetting(node)
 function addressViolation(path, node, gateway)
 {
   const setting = addressSetting(node);
+  if (setting === 'GATEWAY_COMMAND_URL' && path !== 'apps/server/src/main.ts')
+    return 'command-address';
   if (setting === 'MODEL_DECISION_URL' && !gateway)
     return 'approver-address';
   if (setting !== 'BUDGET_SETTLEMENT_URL' && setting !== 'GATEWAY_MAINTENANCE_URL')
@@ -306,6 +324,8 @@ function addressViolation(path, node, gateway)
 function clientViolation(path, node, checker, gateway)
 {
   const rule = privateAddress(node.arguments[0], checker);
+  if (rule === 'command-client' && commandClients.get(path) === caller(node))
+    return;
   if (gateway && rule === 'approver-client')
     return;
   if (rule === 'maintenance-client' && path === nightlyReaction)
