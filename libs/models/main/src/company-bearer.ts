@@ -38,6 +38,7 @@ const savedSchema = z.union([companyConnectionCreatedDataSchema,
 type Input = z.infer<typeof inputSchema>;
 type Saved = z.infer<typeof savedSchema>;
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'stage'>;
+/** Keep the company account stream separate from personal connections on this server. */
 function subjectFor(serverId: string, profileId: string) {
   // Reserve a typed owner key which cannot be a personal member identifier.
   return `connection-company:${serverId}:${profileId}`;
@@ -75,6 +76,7 @@ export function foldCompanyConnection(rows: StoredEvent[]): {
     ? CompanyProfileStatus.Verified : CompanyProfileStatus.SavedUnverified;
   return { status, sequence, data: previous };
 }
+/** Accept only the next activation for the original installation and custodian. */
 function validReplacement(previous: Saved | undefined, data: Saved) {
   if (!previous) {
     return data.activation.reason === ActivationReason.BearerCreate ||
@@ -89,6 +91,7 @@ function validReplacement(previous: Saved | undefined, data: Saved) {
     next.endpointDigest === old.endpointDigest &&
     next.registrationRevision === old.registrationRevision && next.optInRevision === old.optInRevision;
 }
+/** Check that Server recorded this operation for the same custodian, silo and account. */
 function validRecord(row: StoredEvent, data: Saved, subject: string, operationId: string) {
   const event = row.event;
   const expectedType = data.activation.reason === ActivationReason.BearerRotation
@@ -105,6 +108,7 @@ export async function saveCompanyBearerConnection(store: EventStore, binding: Bi
   custodianId: string, custody: Custody, raw: unknown, material: string, db: Pick<Db, 'lock'>) {
   try {
     const input = prepareInput(raw, material, custodianId, binding.silo);
+    /** Hold the profile lock while checking access and recording the credential reference. */
     async function save() {
       return saveLocked(store, binding, custodianId, custody, input, material);
     }
@@ -124,6 +128,7 @@ export async function saveCompanyBearerConnection(store: EventStore, binding: Bi
     throw new Error('Company connection unavailable');
   }
 }
+/** Reject malformed account settings before any attempt to store the supplied bearer token. */
 function prepareInput(raw: unknown, material: string, custodianId: string, silo: string) {
   try {
     const input = inputSchema.parse(raw);
@@ -137,6 +142,7 @@ function prepareInput(raw: unknown, material: string, custodianId: string, silo:
     return null;
   }
 }
+/** Keep a history failure private until the caller’s administrator access is checked. */
 async function prepare(store: EventStore, silo: string, input: Input) {
   try {
     return await prepareHistory(store, silo, input);
@@ -144,6 +150,7 @@ async function prepare(store: EventStore, silo: string, input: Input) {
     return null;
   }
 }
+/** Read the installation and opt-in revisions before starting the short access check. */
 async function prepareHistory(store: EventStore, silo: string, input: Input) {
   const deadline = performance.now() + 10_000;
   const subject = subjectFor(input.serverId, input.profileId);
@@ -164,11 +171,13 @@ async function prepareHistory(store: EventStore, silo: string, input: Input) {
   return { rows, subject, serverSubject, server, optInSubject,
     endpointDigest: server.endpointDigest };
 }
+/** Recover a previous save or stage a new generation against the checked account history. */
 async function prepareSave(custody: Custody, input: Input, material: string,
   silo: string, custodianId: string, prepared: Awaited<ReturnType<typeof prepareHistory>>) {
   const { rows, subject, endpointDigest, server } = prepared;
   const expiresAt = server.expiresAt;
   const operationId = connectionOperationId(silo, subject, input.changeRef);
+  /** Find the original command so a retry cannot create a second generation. */
   function matchesOperation(row: StoredEvent) {
     return row.event.id === operationId;
   }
@@ -200,6 +209,7 @@ async function prepareSave(custody: Custody, input: Input, material: string,
     principal: { kind: 'human' as const, id: custodianId } });
   return { event, original, data };
 }
+/** Reject a rotation of a different generation or an account held by another custodian. */
 function requirePrevious(previous: ReturnType<typeof foldCompanyConnection>,
   input: Input, custodianId: string) {
   if (previous.sequence !== input.expectedSequence) {
@@ -211,6 +221,7 @@ function requirePrevious(previous: ReturnType<typeof foldCompanyConnection>,
     throw new Error('Company connection conflict');
   }
 }
+/** Refuse a replacement after the installation or its registered destination changes. */
 function requireInstallation(previous: Saved | undefined, input: Input, endpointDigest: string) {
   const old = previous?.activation;
   if (old && (old.connectionId !== input.connectionId ||
@@ -219,6 +230,7 @@ function requireInstallation(previous: Saved | undefined, input: Input, endpoint
     throw new Error('Company connection conflict');
   }
 }
+/** Obtain the private store’s receipt and leave the bearer token out of the event. */
 async function stageCompanyData(custody: Custody, stage: CompanyConnectionStage,
   material: string) {
   const result = await custody.stage(stage, material);
@@ -237,6 +249,7 @@ async function stageCompanyData(custody: Custody, stage: CompanyConnectionStage,
       registrationRevision: stage.registrationRevision, optInRevision: stage.optInRevision } };
   return savedSchema.parse(payload);
 }
+/** Check the administrator and append one change while the caller holds the profile lock. */
 async function saveLocked(store: EventStore, binding: Binding, custodianId: string,
   custody: Custody, input: Input | null, material: string) {
   const prepared = input ? await prepare(store, binding.silo, input) : null;
@@ -254,6 +267,7 @@ async function saveLocked(store: EventStore, binding: Binding, custodianId: stri
     binding.silo, custodianId, prepared);
   // Recheck the membership positions used for admission after staging, without asking IAM again.
   const fresh = await ownershipWriteAccess(store, membership.positions);
+  /** Recheck membership and the installation immediately before publication. */
   async function checkAccess() {
     await fresh();
     const serverPosition = await store.head(serverSubject, fresh.deadline);
@@ -285,6 +299,7 @@ async function saveLocked(store: EventStore, binding: Binding, custodianId: stri
   }
   return receipt(saved.at(-1)!);
 }
+/** Return the unverified generation and change reference without disclosing the credential. */
 function receipt(row: StoredEvent) {
   const generation = savedSchema.parse(row.event.data).activation.generation;
   return { status: CompanyProfileStatus.SavedUnverified, sequence: row.sequence,
