@@ -5,7 +5,7 @@ import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/root
 import {
   childRequestedDataSchema,
   childStartFailedEventSchema,
-} from '@opencrane/events/child-request';
+} from '@opencrane/events-conversations-children/request';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';

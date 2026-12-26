@@ -33,9 +33,6 @@
     "./routines": "./src/routines.ts",
     "./routine-fold": "./src/routine-fold.ts",
     "./hosted-image": "./src/hosted-image.ts",
-    "./child-request": "./src/child-request.ts",
-    "./child-publication": "./src/child-publication.ts",
-    "./child-activation": "./src/child-activation.ts",
     "./addon-requests": "./src/addon-requests.ts"
   },
   "scripts": {
@@ -51,6 +48,7 @@
     "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-activity": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
     "@opencrane/events-conversations-prose": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",

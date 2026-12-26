@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store/event-history';
 import {
   childRequestedDataSchema,
   childStartFailedEventSchema,
-} from '@opencrane/events/child-request';
+} from '@opencrane/events-conversations-children/request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { budgets } from '@opencrane/models/accounting';

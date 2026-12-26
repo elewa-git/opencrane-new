@@ -79,6 +79,7 @@
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-conversations-activity": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
     "@opencrane/events-conversations-prose": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",

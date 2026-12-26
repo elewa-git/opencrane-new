@@ -6,7 +6,7 @@ import { dirname } from 'node:path';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { tokenIssuer } from '@opencrane/auth/tokens';
-import { childRequestedDataSchema } from '@opencrane/events/child-request';
+import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import { chatHistory } from '@opencrane/conversations/commands';
 
 import { buildServer } from '../../../../src/server.ts';

@@ -21,6 +21,7 @@ Use [Connection events](connections/README.md) for saved tool accounts, profile 
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.
 The [conversation checks](conversations/main/README.md) cover identifiers, membership and
 each member’s read position and archive setting.
+[Child work](conversations/children/README.md) connects a request to its child and any reviewed update.
 [Message text](conversations/prose/README.md) checks the words a participant sent.
 The [report package](conversations/reports/README.md) gives the Computer journal
 and Server the same report names, failure reasons and command labels.

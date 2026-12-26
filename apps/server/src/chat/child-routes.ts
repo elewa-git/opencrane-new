@@ -10,7 +10,7 @@ import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { childRequested, childRequestedDataSchema, type ChildRequest }
-  from '@opencrane/events/child-request';
+  from '@opencrane/events-conversations-children/request';
 import {
   ChildRequestState,
   childReviewInputSchema,

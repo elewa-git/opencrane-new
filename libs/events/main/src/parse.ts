@@ -2,10 +2,10 @@
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { validAddonEvent } from './addon-requests.ts';
 import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
-import { childActivatedEventSchema } from './child-activation.ts';
+import { childActivatedEventSchema } from '@opencrane/events-conversations-children/activation';
 import { validEgressObservation } from '@opencrane/events-egress/observations';
 import { childRequestedEventSchema, childStartFailedEventSchema,
-  childRetryRequestedEventSchema } from './child-request.ts';
+  childRetryRequestedEventSchema } from '@opencrane/events-conversations-children/request';
 import { memoryContextRecordedEventSchema } from './memory-context.ts';
 import { validSurveyEvent } from './survey.ts';
 import { validEgressRuleEvent } from '@opencrane/events-egress';

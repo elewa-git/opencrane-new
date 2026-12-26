@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { childStartFailedEventSchema, childRetryRequestedEventSchema, type ChildRequest }
-  from '@opencrane/events/child-request';
+  from '@opencrane/events-conversations-children/request';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { chatHistory } from '../messages/commands.ts';

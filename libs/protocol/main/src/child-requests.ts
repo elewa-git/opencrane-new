@@ -3,7 +3,7 @@ import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import {
   childRequestedDataSchema,
   childStartFailedDataSchema,
-} from '@opencrane/events/child-request';
+} from '@opencrane/events-conversations-children/request';
 
 export const childReviewInputSchema = z.strictObject({
   requestId: chatIdSchema, sourceMessageId: chatIdSchema, assistantId: chatIdSchema,

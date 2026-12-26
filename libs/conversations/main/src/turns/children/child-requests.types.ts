@@ -2,8 +2,9 @@
 import type { z } from 'zod';
 import type { authorityFence } from '@opencrane/authz/checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { ChildRequest, childRetryRequestedDataSchema } from '@opencrane/events/child-request';
-import type { childActivatedDataSchema } from '@opencrane/events/child-activation';
+import type { ChildRequest, childRetryRequestedDataSchema }
+  from '@opencrane/events-conversations-children/request';
+import type { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
 import type { conversationCreatedDataSchema } from '@opencrane/events/data';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';

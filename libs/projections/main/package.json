@@ -63,6 +63,7 @@
     "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-egress": "0.1.0",

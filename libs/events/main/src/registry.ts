@@ -9,8 +9,8 @@ import { agentNativeRequestRefusedDataSchema }
 import { agentCommandRanDataSchema }
   from '@opencrane/events-conversations-activity/command-activity';
 import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
-import { childPublicationEvent } from './child-publication.ts';
-import { childRequestEvents } from './child-request.ts';
+import { childPublicationEvent } from '@opencrane/events-conversations-children/publication';
+import { childRequestEvents } from '@opencrane/events-conversations-children/request';
 import {
   gatewayConfigurationEvent,
   gatewayObservationEvent,

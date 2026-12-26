@@ -1,6 +1,7 @@
 /** @file Resume unfinished side conversations after checking the original request. */
 import { z } from 'zod';
-import { childRequestedEventSchema, type ChildRequest } from '@opencrane/events/child-request';
+import { childRequestedEventSchema, type ChildRequest }
+  from '@opencrane/events-conversations-children/request';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { Logger } from '@opencrane/observability/service-logger.types';

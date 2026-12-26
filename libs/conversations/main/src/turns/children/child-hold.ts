@@ -1,6 +1,6 @@
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { childActivatedEventSchema } from '@opencrane/events/child-activation';
+import { childActivatedEventSchema } from '@opencrane/events-conversations-children/activation';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 
 // Let a checked activation prepare a thread; the first model pass still needs root admission.

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { childActivatedEventSchema } from '../src/child-activation.ts';
+import { childActivatedEventSchema } from '@opencrane/events-conversations-children/activation';
 import { parseEventByType } from '../src/parse.ts';
 
 const activation = { id: 'activation', commandId: 'activation',

@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { sharedOnly, TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
-import { childRequestedEventSchema } from '@opencrane/events/child-request';
+import { childRequestedEventSchema } from '@opencrane/events-conversations-children/request';
 import {
   computerTurnStartedDataSchema,
   conversationCreatedDataSchema,

@@ -107,6 +107,22 @@ function checksDecisionOwner()
 
 it('publishes permission results with decision event names', checksDecisionOwner);
 
+/** Find the checks for work requested from a parent conversation. */
+function checksChildEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-children';
+}
+
+/** Replaying child work must use the same definitions as the commands that started it. */
+function checksChildOwner()
+{
+  const children = configuration.forbidden.find(checksChildEntrypoints);
+  const names = ['child-activation.ts', 'child-publication.ts', 'child-request.ts'];
+  checkFieldOwner(children, 'libs/events/conversations/children/src/', names);
+}
+
+it('publishes child requests, activation and updates from one owner', checksChildOwner);
+
 /** Find the package shared by turn admission and the budget writer. */
 function checksProviderEntrypoints(rule)
 {

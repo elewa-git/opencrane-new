@@ -14,6 +14,7 @@ producers and readers.
 - [Ownership](../../people/ownership/src/ownership.ts) checks the initial owners, transfers and confirmations.
 - [Conversation subjects](conversation.ts) match a saved record to its conversation or member.
   [Conversation checks](../../conversations/main/README.md) validate the fields.
+- [Child work](../../conversations/children/README.md) checks requests, activation and publication.
 - [Recall receipts](recall-receipt.ts) identify the private thread waiting for its tools.
 - [File delivery](file-delivery.ts) names each message used to transfer a scanned upload.
 - [File events](file-events.ts) check scanned files and the delivery receipts from a Computer.

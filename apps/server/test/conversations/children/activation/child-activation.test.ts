@@ -11,7 +11,7 @@ import { recordChildStartFailure } from '@opencrane/conversations/children/failu
 import { chatHistory } from '@opencrane/conversations/commands';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { childRequestedDataSchema } from '@opencrane/events/child-request';
+import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { conversations } from '@opencrane/projections/conversations';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';

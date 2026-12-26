@@ -9,8 +9,8 @@ Use a path from the [package manifest](package.json) to load just the reader a c
 Use [the registry](src/registry.ts) when the event type is only known at runtime.
 
 - [`/addon-requests`](src/addon-requests.ts) checks a member's request and the admin's decision.
-- [`/child-request`](src/child-request.ts), [`/child-activation`](src/child-activation.ts)
-  and [`/child-publication`](src/child-publication.ts) follow delegated work from request to result.
+- [Child conversation checks](../conversations/children/README.robot.md)
+  follow delegated work from a request to a published update.
 - [Conversation activity](../conversations/activity/README.robot.md) checks commands run by an agent.
   [Native refusals](../conversations/activity/src/native-request.ts) describe a declined request.
 - [`/data`](src/data.ts) checks conversation, turn and tool records.

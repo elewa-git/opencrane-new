@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { childRetryRequestedEventSchema } from '../src/child-request.ts';
+import { childRetryRequestedEventSchema } from '@opencrane/events-conversations-children/request';
 import { parseEventByType } from '../src/parse.ts';
 
 const retry = { id: 'retry', commandId: 'retry',

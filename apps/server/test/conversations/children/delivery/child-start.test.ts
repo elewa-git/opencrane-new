@@ -9,7 +9,7 @@ import type { ChildStartRequest } from '@opencrane/models/decision-operations.ty
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store/model-event';
 import { conversations } from '@opencrane/projections/conversations';
-import { childRequestedDataSchema } from '@opencrane/events/child-request';
+import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import { history } from '@opencrane/event-store/event-history';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';

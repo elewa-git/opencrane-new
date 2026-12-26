@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { childResultPublishedDataSchema } from '@opencrane/events/child-publication';
+import { childResultPublishedDataSchema }
+  from '@opencrane/events-conversations-children/publication';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { safeAuditId } from './audit-links.ts';

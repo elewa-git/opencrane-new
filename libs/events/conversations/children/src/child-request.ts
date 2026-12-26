@@ -19,7 +19,9 @@ const request = z.strictObject({
   allowanceBoundCents: budgetRootAllowanceSetDataSchema.shape.allowanceCents,
   initialJoins: fields.initialJoins,
 });
+/** Describe the saved choices that all attempts to start the child must preserve. */
 export type ChildRequest = z.infer<typeof request>;
+/** Check distinct chats and earlier joins for every participant, including the requester. */
 function validReferences(data: ChildRequest) {
   const people = new Set<string>();
   for (const join of data.initialJoins) {
@@ -30,6 +32,7 @@ function validReferences(data: ChildRequest) {
   }
   return people.has(data.createdBy) && data.childConversationId !== data.conversationId;
 }
+/** Check the shared conversation choices before accepting a request. */
 export const childRequestedDataSchema = request.refine(validReferences);
 const envelope = eventEnvelopeSchema(childRequestedDataSchema);
 /** Accept a request only from the Server on behalf of the member who created it. */
@@ -40,6 +43,7 @@ function validWriter(saved: z.infer<typeof envelope>) {
     saved.commandId === saved.id && saved.principal?.kind === 'human' &&
     saved.principal.id === saved.data.createdBy;
 }
+/** Match the request to the member and parent conversation that issued it. */
 export const childRequestedEventSchema = envelope.refine(validWriter);
 const example: ChildRequest = { conversationId: 'parent', sourceMessageId: 'source',
   sourcePosition: 2, requestId: 'request', childConversationId: 'child', firstInputId: 'input',
@@ -49,6 +53,7 @@ const childRequestEvent = event(childRequested, 'conversation',
   'The server saved a reviewed child request without copying source text.',
   childRequestedDataSchema, example);
 
+/** Identify the stage and reason that prevented this attempt from starting. */
 export const childStartFailedDataSchema = z.strictObject({
   conversationId: chatIdSchema, requestId: chatIdSchema, childConversationId: chatIdSchema,
   intentEventId: chatIdSchema, attempt: z.int().min(1).max(3),
@@ -56,6 +61,7 @@ export const childStartFailedDataSchema = z.strictObject({
   reason: z.enum(['access_refused', 'conversation_closed', 'record_changed']),
 });
 const failedEnvelope = eventEnvelopeSchema(childStartFailedDataSchema);
+/** Allow only Server to record a failed attempt on the parent stream. */
 function validFailureWriter(saved: z.infer<typeof failedEnvelope>) {
   return saved.type === 'conversation.child_start_failed' &&
     saved.subject === `conversation-${saved.data.conversationId}` &&
@@ -63,6 +69,7 @@ function validFailureWriter(saved: z.infer<typeof failedEnvelope>) {
     saved.commandId === saved.id && saved.principal?.kind === 'system' &&
     saved.principal.id === 'opencrane-server';
 }
+/** Check both the failure fields and the authority of the service that saved them. */
 export const childStartFailedEventSchema = failedEnvelope.refine(validFailureWriter);
 const failureExample = { conversationId: 'parent', requestId: 'request',
   childConversationId: 'child', intentEventId: 'intent', attempt: 1,
@@ -71,17 +78,20 @@ const childStartFailedEvent = event('conversation.child_start_failed', 'conversa
   'The server saved a proven refusal before a child could start.',
   childStartFailedDataSchema, failureExample);
 
+/** Tie a second or third attempt to the previous saved failure. */
 export const childRetryRequestedDataSchema = z.strictObject({
   conversationId: chatIdSchema, requestId: chatIdSchema, retryId: chatIdSchema,
   failureEventId: chatIdSchema, attempt: z.int().min(2).max(3),
 });
 const retryEnvelope = eventEnvelopeSchema(childRetryRequestedDataSchema);
+/** Require a human command through Server before accepting another attempt. */
 function validRetryWriter(saved: z.infer<typeof retryEnvelope>) {
   return saved.type === 'conversation.child_retry_requested' &&
     saved.subject === `conversation-${saved.data.conversationId}` &&
     saved.source === 'opencrane-server' && saved.report === undefined &&
     saved.commandId === saved.id && saved.principal?.kind === 'human';
 }
+/** Check the member command and its reference to the failed attempt. */
 export const childRetryRequestedEventSchema = retryEnvelope.refine(validRetryWriter);
 const retryExample = { conversationId: 'parent', requestId: 'request', retryId: 'retry',
   failureEventId: 'failure', attempt: 2 };
@@ -89,6 +99,7 @@ const childRetryRequestedEvent = event('conversation.child_retry_requested', 'co
   'The requester asked to resume a saved child failure with the original choices.',
   childRetryRequestedDataSchema, retryExample);
 
+/** Register the initial request, failure, retry and activation in replay order. */
 export const childRequestEvents = [
   childRequestEvent, childStartFailedEvent, childRetryRequestedEvent, childActivatedEvent,
 ];
