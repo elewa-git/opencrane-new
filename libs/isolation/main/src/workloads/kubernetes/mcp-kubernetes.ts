@@ -1,6 +1,4 @@
 /** @file Check the identity of a personal tool workload before Ops stops that run. */
-import { execFile as execFileCallback } from 'node:child_process';
-import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { z } from 'zod';
 
@@ -11,21 +9,8 @@ import { _PodOwnerReferences, kubernetesField } from './kubernetes-field.ts';
 /** Withhold private command diagnostics when a personal tool workload cannot be checked. */
 export const mcpCommandFailure = 'MCP Kubernetes operation failed';
 
-const execFile = promisify(execFileCallback);
-const commandLimits = { timeout: 10_000, maxBuffer: 2_000_000 };
+type RunKubectl = (args: string[], input?: string) => Promise<string>;
 
-/** Bound Kubernetes requests and withhold raw command errors from MCP callers. */
-export async function kubectl(args: string[], input?: string): Promise<string>
-{
-  try {
-    const pending = execFile('kubectl', args, commandLimits);
-    pending.child.stdin?.end(input);
-    const result = await pending;
-    return result.stdout.trim();
-  } catch {
-    throw new Error(mcpCommandFailure);
-  }
-}
 /** Fail closed when a workload lacks an identity or version needed for a safe stop. */
 function metadata(object: unknown, key: string) {
   const result = kubernetesField(object, 'metadata', key);
@@ -37,11 +22,16 @@ const runKey = 'opencrane.ai/mcp-run';
 const specKey = 'opencrane.ai/mcp-spec';
 const stopKey = 'opencrane.ai/mcp-stop';
 
-export class McpKubernetes {
+/** Stop a personal tool server only in the namespace chosen by Ops. */
+export class McpKubernetes
+{
+  /** Confine each lookup, patch and deletion to this installation. */
   readonly namespace: string;
-  readonly runner: typeof kubectl;
+  /** Let Ops start the command and apply its input and output limits. */
+  readonly runner: RunKubectl;
   /** Validate the namespace before using it in workload deletion paths. */
-  constructor(namespace: string, runner = kubectl) {
+  constructor(namespace: string, runner: RunKubectl)
+  {
     this.namespace = namespace;
     this.runner = runner;
     if (!/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/u.test(namespace)) {

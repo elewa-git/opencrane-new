@@ -46,6 +46,7 @@ import { trustedHostedImageInputs } from './dispatcher/hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routines/dispatch/routine-production.ts';
 import { workerMode, WorkerMode } from './worker/modes.ts';
+import { kubectl } from './worker/mcp-kubectl.ts';
 import { workerProjection } from './projector/selection.ts';
 import type { ProjectionSelection } from './projector/selection.types.ts';
 import type { ProjectionStartup } from './projector/startup.types.ts';
@@ -183,7 +184,7 @@ try {
       welcomeCompletionHandler(commands.store)];
     const mcpNamespace = process.env['MCP_KUBE_NAMESPACE']?.trim();
     if (mcpNamespace) {
-      const mcpKube = new McpKubernetes(mcpNamespace);
+      const mcpKube = new McpKubernetes(mcpNamespace, kubectl);
       available.push(stopMcpInstanceHandler(commands.store, silo, mcpKube));
     }
     const personalDirectory = process.env['PERSONAL_KEY_DIRECTORY']?.trim();

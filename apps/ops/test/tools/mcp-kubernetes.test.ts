@@ -6,10 +6,11 @@ import { z } from 'zod';
 
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { mcpInstanceStartSchema } from '@opencrane/events-tools-instances';
-import { kubectl, McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
+import { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
 import type { McpInstanceState } from '@opencrane/projections/mcp-instances';
 
 import { fakeKubectl } from '../../../../tests/fixtures/computer/fake-kubectl.ts';
+import { kubectl } from '../../src/worker/mcp-kubectl.ts';
 
 const definition = getEventDefinition('mcp.instance_start_requested');
 const start = mcpInstanceStartSchema.parse(definition?.example);

@@ -23,8 +23,9 @@ import { mcpInstanceId, mcpInstances } from '@opencrane/projections/mcp-instance
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { database } from '@opencrane/projections/testing';
-import { McpKubernetes, kubectl } from '@opencrane/isolation/workloads/mcp-kubernetes';
+import { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
 import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { kubectl } from '../../../src/worker/mcp-kubectl.ts';
 
 // A live test may use either secondary slot after verifying the worktree that claimed it.
 const liveFlag = '1';

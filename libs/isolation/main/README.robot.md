@@ -31,9 +31,9 @@ the decision to start or pause. See the [client](src/workloads/kubernetes/README
 
 ## Personal tool servers
 
-Import `McpKubernetes` and `kubectl` from `@opencrane/isolation/workloads/mcp-kubernetes`.
-`McpKubernetes` accepts the namespace chosen by Ops and an optional command runner.
-The default `kubectl` runner limits each command to ten seconds and 2 MB of output.
+Import `McpKubernetes` from `@opencrane/isolation/workloads/mcp-kubernetes`.
+Ops supplies the namespace and [command](../../../apps/ops/src/worker/mcp-kubectl.ts).
+The worker limits each command to ten seconds and 2 MB of output.
 `stop` checks the saved `McpInstanceState` from `@opencrane/projections/mcp-instances`. It checks
 the workload and Pod identity before scaling down and deleting that run.
 Ops chooses when to stop and saves the result. See the

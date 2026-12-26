@@ -952,7 +952,8 @@ Bridge delivery ordering is separate follow-up work.
 `MCP_KUBE_NAMESPACE` enables `stop-mcp-instance` in both the dispatcher manifest and
 the worker. The worker gives [the Tools stop handler](../../libs/tools/catalogue/src/instances/mcp-stop.ts)
 a workload client. The handler passes the saved run and stop ID to `McpKubernetes` from
-`@opencrane/isolation/workloads/mcp-kubernetes`. Kubectl uses `KUBECONFIG`.
+`@opencrane/isolation/workloads/mcp-kubernetes`. The worker supplies the
+[command](src/worker/mcp-kubectl.ts), which runs `kubectl` with `KUBECONFIG`.
 Changing the manifest needs the existing stopped handler upgrade procedure.
 Rebuilds never run this reaction. Wake, apply and release remain unavailable.
 Namespace admission, RBAC, NetworkPolicy and quota are later work.
