@@ -4,7 +4,7 @@ import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import {

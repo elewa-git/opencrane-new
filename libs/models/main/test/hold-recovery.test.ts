@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { parseEventByType } from '@opencrane/events/parse';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import {

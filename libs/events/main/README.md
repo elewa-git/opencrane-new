@@ -64,7 +64,7 @@ flowchart LR
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.
 - Register [membership checks](../people/membership/README.md) for organisation and team changes.
 - Define which tool list a running gateway has confirmed it loaded.
-- Check [recorded decisions](src/decision-recorded.ts) before reading the outcome of a request.
+- Check [recorded decisions](../decisions/src/decision-recorded.ts) before reading the outcome of a request.
 - Check [tool dispatch evidence](../tools/calls/src/tool-dispatch.ts) before reporting how a call ended.
 - Record which [connection](../connections/main/src/profiles.ts) a member selected for a tool server.
 - Check [memory revisions](src/memory.ts) and the [references](src/memory-context.ts)

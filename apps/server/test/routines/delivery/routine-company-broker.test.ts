@@ -6,7 +6,7 @@ import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { pgDb } from '@opencrane/projections/postgres';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { routineActivationSchema, routineDefinitionSchema } from '@opencrane/events/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { z } from 'zod';

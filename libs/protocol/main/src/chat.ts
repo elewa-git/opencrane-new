@@ -12,7 +12,7 @@ import { commandActivityLabelSchema }
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { chatConversationSchema } from '@opencrane/protocol-conversations/rows';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { DecisionEventType } from '@opencrane/events-decisions';

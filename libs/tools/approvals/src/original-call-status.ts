@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { EventSource } from '@opencrane/events-envelope';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import {
   ToolDispatchEvidence,

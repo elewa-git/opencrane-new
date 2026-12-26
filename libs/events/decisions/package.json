@@ -6,9 +6,18 @@
   "description": "Identify saved permission decisions and tool dispatch records.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/decision-event.ts"
+    ".": "./src/decision-event.ts",
+    "./recorded": "./src/decision-recorded.ts",
+    "./definitions": "./src/decision-events.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0",
+    "zod": "4.6.6"
   }
 }

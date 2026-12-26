@@ -1,7 +1,7 @@
 /** @file Register the records that link a permission decision to a tool request. */
 import { z } from 'zod';
 
-import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
+import { DecisionEventType, DecisionOutcome, DecisionRoute } from './decision-event.ts';
 import { digestSchema } from '@opencrane/events-fields';
 
 import { decisionRecordedDataSchema } from './decision-recorded.ts';

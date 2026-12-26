@@ -91,6 +91,22 @@ function checksCallOwner()
 
 it('publishes tool identifiers and dispatch records from Tool calls', checksCallOwner);
 
+/** Identify the event package that owns permission outcomes. */
+function checksDecisionEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-decisions';
+}
+
+/** Keep the permission result distinct from proof that a tool received the call. */
+function checksDecisionOwner()
+{
+  const decisions = configuration.forbidden.find(checksDecisionEntrypoints);
+  const names = ['decision-recorded.ts', 'decision-events.ts'];
+  checkFieldOwner(decisions, 'libs/events/decisions/src/', names);
+}
+
+it('publishes permission results with decision event names', checksDecisionOwner);
+
 /** Find the package shared by turn admission and the budget writer. */
 function checksProviderEntrypoints(rule)
 {

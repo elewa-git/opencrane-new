@@ -1,7 +1,7 @@
 /** @file Check the permission result saved before a model, tool or network request proceeds. */
 import { z } from 'zod';
 
-import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
+import { DecisionOutcome, DecisionRoute } from './decision-event.ts';
 import { digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 

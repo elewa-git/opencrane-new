@@ -14,7 +14,7 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
 - [Conversation activity](../conversations/activity/README.robot.md) checks commands run by an agent.
   [Native refusals](../conversations/activity/src/native-request.ts) describe a declined request.
 - [`/data`](src/data.ts) checks conversation, turn and tool records.
-  [`/decision-events`](src/decision-events.ts) includes personal tool requests.
+  [Decisions](../decisions/README.robot.md) includes personal tool requests.
 - Import sign-in settings from [Connection events](../connections/main/README.robot.md).
   The [tool registry](src/mcp-events.ts) uses the same checks on replay.
 - [`/hosted-image`](src/hosted-image.ts) covers scan requests, claims and receipts.
@@ -1160,7 +1160,7 @@ matching running memory-free turn while the takeover gate remains open.
 
 ## Recorded access decisions
 
-Read `decisionRecordedDataSchema` from `@opencrane/events/decision-recorded`.
+Read `decisionRecordedDataSchema` from `@opencrane/events-decisions/recorded`.
 `decision.recorded` stores the permission result, reason and context digest.
 It cannot establish whether the gateway sent the request. Read the separate
 dispatch evidence to determine what happened after a request was approved.

@@ -47,7 +47,7 @@ import { providerEvents } from '@opencrane/events-models-providers';
 import { auditEvents } from './audit-events.ts';
 import { mcpEvents } from './mcp-events.ts';
 import { mcpInstanceEvents } from './mcp-instance.ts';
-import { decisionEvents } from './decision-events.ts';
+import { decisionEvents } from '@opencrane/events-decisions/definitions';
 import { fileEvents } from './file-events.ts';
 import { budgetEvents } from './budget-events.ts';
 // The event-type registry: every event type named in
