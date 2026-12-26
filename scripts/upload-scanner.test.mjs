@@ -254,6 +254,8 @@ const invalid = [
   ['purpose', { purpose: 'image' }], ['file', { fileId: randomUUID() }],
   ['hash', { sha256: 'f'.repeat(64) }], ['count', { byteCount: 1 }],
   ['verdict', { verdict: 'CLEAN' }], ['image', { imageDigest: 'latest' }],
+  ['age warning supplied by scanner', { verdict: 'outdated' }],
+  ['extra scanner detail', { detail: 'unrequested' }],
   ['manifest', { manifestDigest: 'unknown' }], ['databases', { databases: [] }],
   ['database built after update', { databaseUpdatedAt: '2020-01-01T00:00:00.000Z' }],
   ['future', { databaseUpdatedAt: '2099-01-01T00:00:00.000Z' }],
