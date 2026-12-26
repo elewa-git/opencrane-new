@@ -1,9 +1,8 @@
 /** @file Separate spending changes, ordinary commands and offline restore on one test broker. */
 
-import { nkeys } from '@nats-io/transport-node';
-
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 
+import { requirePublicUser } from './certificates.ts';
 import { wireSubject } from './contract.ts';
 
 const privateReplies = '_INBOX.budget.>';
@@ -11,8 +10,6 @@ const administratorReplies = '_INBOX.administrator.>';
 const commandReplies = '_INBOX.command.>';
 const snapshotInbox = '_INBOX.*';
 const spendingEvents = 'ev.budget.>';
-const userKey = /^U[A-Z2-7]{55}$/u;
-const invalidKey = 'Expected a public NATS user key';
 const invalidTemplate = 'Expected the unmodified NATS command role';
 const readServices = [
   '$JS.API.INFO',
@@ -58,15 +55,6 @@ const commandEnd = [
   '      }',
   '    ]',
 ].join('\n');
-
-/** Require a user key with a valid NKey checksum. Never accept a seed or account key. */
-function requirePublicUser(value: string)
-{
-  if (!userKey.test(value))
-    throw new Error(invalidKey);
-  const user = nkeys.fromPublic(value);
-  user.clear();
-}
 
 /** Find the installed role once. Never copy its administrative permissions into the new roles. */
 function commandPermissions(template: string)

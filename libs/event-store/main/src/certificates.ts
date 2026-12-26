@@ -15,6 +15,18 @@ const identities = [server, 'command', 'projection', 'dispatcher', 'computer', '
 const serverExtensions =
   'subjectAltName=IP:127.0.0.1,DNS:localhost\nextendedKeyUsage=serverAuth\n';
 
+const userKey = /^U[A-Z2-7]{55}$/u;
+const invalidKey = 'Expected a public NATS user key';
+
+/** Require a user key with a valid NKey checksum. Never accept a seed or account key. */
+export function requirePublicUser(value: string)
+{
+  if (!userKey.test(value))
+    throw new Error(invalidKey);
+  const user = nkeys.fromPublic(value);
+  user.clear();
+}
+
 /** Create a fresh CA and short-lived credentials in the caller's private directory. */
 export async function certificates(openssl: OpenSsl, directory: string, days = testLifetimeDays)
 {

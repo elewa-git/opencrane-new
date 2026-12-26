@@ -14,7 +14,7 @@ records by position.
 - [`contract.ts`](contract.ts) sets out the operations available to callers.
 - [Budget access](budget-role.ts) gives the test server separate users for ordinary
   commands, spending changes and restoring a backup. Installations keep their existing settings.
-- [`certificates.ts`](certificates.ts) chooses NATS identities. [Secrets](../../../secrets/certificates/README.md)
+- [`certificates.ts`](certificates.ts) chooses NATS identities and checks public keys. [Secrets](../../../secrets/certificates/README.md)
   signs each certificate with the caller's private authority.
 - [`jetstream.ts`](jetstream.ts) implements storage using JetStream.
 - [`append-checked-state.ts`](append-checked-state.ts) uses the [receipt status](../../receipts/README.md)
