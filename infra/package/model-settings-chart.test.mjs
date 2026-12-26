@@ -147,6 +147,7 @@ function limitsBudgetIngress()
     for (const port of container.ports ?? []) {
       assert.notEqual(port.containerPort, 43001);
       assert.notEqual(port.containerPort, 43008);
+      assert.notEqual(port.containerPort, 43009);
       if (port.containerPort === settlementPort)
         listeners.push([container.name, port.hostPort]);
     }
@@ -277,3 +278,106 @@ function masksLegacyApproverAddress()
 }
 
 test('upgrades mask the old Approver address in every current service', masksLegacyApproverAddress);
+
+const roleSettings = [
+  ['GATEWAY_KEY_CHECK_CA_FILE', 'ca.crt'],
+  ['GATEWAY_KEY_CHECK_CERT_FILE', 'tls.crt'],
+  ['GATEWAY_KEY_CHECK_KEY_FILE', 'tls.key'],
+];
+const rolePath = '/run/gateway-key-check';
+const roleNames = ['gateway-key-check-server', 'gateway-key-check-agent-gateway'];
+
+function checksKeyMounts(resources, restore)
+{
+  const mounted = [];
+  const roles = [];
+  for (const [resourceName, resource] of resources) {
+    const pod = resource.spec?.jobTemplate?.spec?.template ?? resource.spec?.template;
+    if (!pod)
+      continue;
+    const volumes = new Map();
+    for (const volume of pod.spec.volumes ?? []) {
+      const secret = volume.secret;
+      if (!roleNames.includes(secret?.secretName))
+        continue;
+      const files = [];
+      for (const [, file] of roleSettings)
+        files.push({ key: file, path: file });
+      assert.equal(resourceName, 'Deployment/server');
+      assert.equal(secret.defaultMode, 0o440);
+      assert.deepEqual(secret.items, files);
+      roles.push(secret.secretName);
+      volumes.set(volume.name, secret.secretName);
+    }
+    const containers = [...pod.spec.initContainers ?? [], ...pod.spec.containers];
+    for (const container of containers) {
+      for (const source of container.envFrom ?? [])
+        assert(!roleNames.includes(source.secretRef?.name));
+      for (const mount of container.volumeMounts ?? []) {
+        if (!volumes.has(mount.name))
+          continue;
+        assert.equal(mount.mountPath, rolePath);
+        assert.equal(mount.readOnly, true);
+        mounted.push([container.name, volumes.get(mount.name)]);
+      }
+    }
+  }
+  const expected = [['server', roleNames[0]], ['models', roleNames[1]]];
+  assert.deepEqual(roles, restore ? [] : roleNames);
+  assert.deepEqual(mounted, restore ? [] : expected);
+}
+
+function verifiesKeyCheckBoundaries()
+{
+  const deployment = 'Deployment/server';
+  for (const restore of [false, true]) {
+    for (const flags of [[], ['--is-upgrade']]) {
+      const values = chartValues();
+      values.pilotRestore = { enabled: restore, backupId: 'fixture' };
+      const resources = renderedResources(values, flags);
+      const url = settlementSettings(resources, 'GATEWAY_KEY_CHECK_URL');
+      const port = settlementSettings(resources, 'GATEWAY_KEY_CHECK_PORT');
+      assert.deepEqual(url, restore ? [] : [[deployment, 'server', 'https://127.0.0.1:43009']]);
+      assert.deepEqual(port, restore ? [] : [[deployment, 'models', '43009']]);
+      for (const [setting, file] of roleSettings) {
+        const path = rolePath + '/' + file;
+        const expected = [[deployment, 'server', path], [deployment, 'models', path]];
+        assert.deepEqual(settlementSettings(resources, setting), restore ? [] : expected);
+      }
+      checksKeyMounts(resources, restore);
+    }
+  }
+}
+
+test('only Server and Agent Gateway receive their own role for key checks',
+  verifiesKeyCheckBoundaries);
+
+function rejectsSharedKeySettings()
+{
+  const keys = ['GATEWAY_KEY_CHECK_PORT', 'GATEWAY_KEY_CHECK_URL'];
+  for (const [setting] of roleSettings)
+    keys.push(setting);
+  for (const key of keys) {
+    const values = chartValues();
+    values.runtimeSettings = { [key]: 'untrusted' };
+    for (const flags of [[], ['--is-upgrade']]) {
+      const rendered = renderChart(values, 'infra/package/chart', flags);
+      assert.notEqual(rendered.status, 0);
+      assert.match(rendered.stderr, /key check settings must stay out of shared/u);
+    }
+  }
+  for (const name of roleNames) {
+    const values = chartValues();
+    values.secrets.runtimeFiles = name;
+    const rendered = renderChart(values);
+    assert.notEqual(rendered.status, 0);
+    assert.match(rendered.stderr, /key checks require dedicated Secrets/u);
+    const linked = chartValues();
+    linked.models = { mode: 'provider', chatGptLinkSecret: name };
+    const link = renderChart(linked);
+    assert.notEqual(link.status, 0);
+    assert.match(link.stderr, /key checks require dedicated Secrets/u);
+  }
+}
+
+test('role aliases and shared settings cannot redirect a personal key check', rejectsSharedKeySettings);

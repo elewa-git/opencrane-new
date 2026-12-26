@@ -32,7 +32,7 @@ an exact log position. It keeps the existing database users and emits no backup 
 | `files.yaml` | Runs MinIO and the scanner, and supplies the checked list of scanner hashes. |
 | `admin-api.yaml` | Runs the permission setter with its own replica count and accepts traffic only from Web. |
 | `apps.yaml` | Runs the website, Server, Agent Gateway and permissions service. |
-| `_runtime.tpl` | Shares the command port within the Server Pod and hides the old Approver address on upgrade. |
+| `_runtime.tpl` | Sets private command ports and TLS mounts. Hides the old Approver address on upgrade. |
 | `workers.yaml` | Runs background jobs and connects gateway preparation to content storage. |
 | `model-qualification.yaml` | Runs the separate free provider for restricted package checks. |
 | `provider-secrets.yaml` | Keeps provider keys on private persistent storage when selected. |

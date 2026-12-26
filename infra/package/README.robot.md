@@ -264,15 +264,15 @@ audit and routine read-table workers, plus the dispatcher. It starts the model g
 and installs the checked computer template and a zero-size warm pool. One computer
 is claimed per assistant, including shared group assistants, and starts when needed.
 
-Server sends private commands to Agent Gateway at `GATEWAY_COMMAND_URL`
-(`http://127.0.0.1:43008`). Only the models container gets `GATEWAY_COMMAND_PORT`
-(43008). Both containers share one Pod's loopback interface. Agent Gateway
-still uses Approver on loopback port 43001 (`MODEL_DECISION_PORT`) for
-authorisation and signing keys. The relay, Server Service and ingress policy
-expose neither port. The storage credentials container shares Pod loopback
-but receives neither setting.
-Fresh installation rejects both command settings and the previous
-`MODEL_DECISION_URL` in shared runtime values and Secrets.
+Only Server gets `GATEWAY_COMMAND_URL` (`http://127.0.0.1:43008`) and
+`GATEWAY_KEY_CHECK_URL` (`https://127.0.0.1:43009`). Only models gets
+`GATEWAY_COMMAND_PORT` and `GATEWAY_KEY_CHECK_PORT`. Approver still checks permission
+and signing keys on `MODEL_DECISION_PORT` (43001). All three ports stay on Pod loopback.
+Each TLS role mounts only its CA, certificate and key read-only at `/run/gateway-key-check`.
+Restarts reuse the same pair. The CA lasts ten years. Replace both role Secrets together
+before their one-year certificates expire. The issuer never retains the signing key.
+Fresh installs refuse private command settings and `MODEL_DECISION_URL` in shared
+values and Secrets. Upgrades also refuse shared `GATEWAY_KEY_CHECK_*` settings.
 
 The private models container runs Budget on loopback port 43005
 (`BUDGET_SETTLEMENT_PORT`). Its TCP relay forwards that port through the

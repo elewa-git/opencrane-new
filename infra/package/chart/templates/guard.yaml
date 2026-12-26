@@ -108,6 +108,11 @@
 {{- fail "ChatGPT configuration must stay out of shared runtime settings" -}}
 {{- end -}}
 {{- $settings := .Values.runtimeSettings | default dict -}}
+{{- range $name := keys $settings -}}
+{{- if hasPrefix "GATEWAY_KEY_CHECK_" $name -}}
+{{- fail "Gateway key check settings must stay out of shared runtime settings" -}}
+{{- end -}}
+{{- end -}}
 {{- if or (hasKey $settings "GATEWAY_COMMAND_PORT") (hasKey $settings "GATEWAY_COMMAND_URL") -}}
 {{- fail "Gateway commands must stay out of shared runtime settings" -}}
 {{- end -}}
@@ -129,6 +134,21 @@
 {{- if and (hasKey .Values.models "chatGptLinkSecret") (not (kindIs "string" $link)) -}}
 {{- fail "ChatGPT link requires a Kubernetes Secret name" -}}
 {{- end -}}
+{{- $shared := list "package-sign-in" "model-qualification" "pilot-backup-key"
+    .Values.exposure.public.tlsSecret .Values.natsCluster.routeCASecret
+    .Values.postgres.superuserSecret .Values.postgres.applicationSecret -}}
+{{- range $store := list .Values.postgres.backup .Values.postgres.recovery -}}
+{{- with $store -}}
+{{- $shared = concat $shared (list .endpointCA.name .s3Credentials.accessKeyId.name
+    .s3Credentials.secretAccessKey.name .s3Credentials.sessionToken.name) -}}
+{{- end -}}
+{{- end -}}
+{{- $references := concat $shared (values .Values.secrets) .Values.natsCluster.peerCertificateSecrets -}}
+{{- range $role := list (include "opencrane.keyCheckClient" .) (include "opencrane.keyCheckListener" .) -}}
+{{- if has $role (prepend $references $link) -}}
+{{- fail "Gateway key checks require dedicated Secrets" -}}
+{{- end -}}
+{{- end -}}
 {{- if $link -}}
 {{- if not .Values.exposure.public.enabled -}}
 {{- fail "ChatGPT linking requires HTTPS sign-in settings" -}}
@@ -140,14 +160,7 @@
 {{- if or (gt (len $link) 253) (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $link)) -}}
 {{- fail "ChatGPT link requires a Kubernetes Secret name" -}}
 {{- end -}}
-{{- $reserved := list "package-sign-in" "model-qualification" "pilot-backup-key"
-    .Values.exposure.public.tlsSecret .Values.natsCluster.routeCASecret
-    .Values.postgres.superuserSecret .Values.postgres.applicationSecret -}}
-{{- with .Values.postgres.backup -}}
-{{- $reserved = concat $reserved (list .endpointCA.name .s3Credentials.accessKeyId.name
-    .s3Credentials.secretAccessKey.name .s3Credentials.sessionToken.name) -}}
-{{- end -}}
-{{- if has $link (concat $reserved (values .Values.secrets) .Values.natsCluster.peerCertificateSecrets) -}}
+{{- if has $link $references -}}
 {{- fail "ChatGPT link requires a dedicated Secret" -}}
 {{- end -}}
 {{- end -}}

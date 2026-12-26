@@ -1254,6 +1254,41 @@ function addExpectedBudgetSettlement(resources)
   resources.set('NetworkPolicy/server', policy);
 }
 
+/** Require two role-only mounts and private listener settings in the chart comparison. */
+function addExpectedKeyChecks(resources)
+{
+  const pod = resources.get('Deployment/server').spec.template.spec;
+  const client = 'gateway-key-check-server';
+  const endpoint = 'gateway-key-check-agent-gateway';
+  const files = [
+    { name: 'GATEWAY_KEY_CHECK_CA_FILE', value: '/run/gateway-key-check/ca.crt' },
+    { name: 'GATEWAY_KEY_CHECK_CERT_FILE', value: '/run/gateway-key-check/tls.crt' },
+    { name: 'GATEWAY_KEY_CHECK_KEY_FILE', value: '/run/gateway-key-check/tls.key' },
+  ];
+  const items = [
+    { key: 'ca.crt', path: 'ca.crt' },
+    { key: 'tls.crt', path: 'tls.crt' },
+    { key: 'tls.key', path: 'tls.key' },
+  ];
+  const volumes = [];
+  for (const name of [client, endpoint]) {
+    const secret = { secretName: name, defaultMode: 288, items };
+    volumes.push({ name, secret });
+  }
+  pod.volumes.unshift(...volumes);
+  for (const container of pod.containers) {
+    if (container.name !== 'server' && container.name !== 'models')
+      continue;
+    const gateway = container.name === 'models';
+    const name = gateway ? endpoint : client;
+    const mount = { name, mountPath: '/run/gateway-key-check', readOnly: true };
+    container.volumeMounts.splice(2, 0, mount);
+    const port = { name: 'GATEWAY_KEY_CHECK_PORT', value: '43009' };
+    const url = { name: 'GATEWAY_KEY_CHECK_URL', value: 'https://127.0.0.1:43009' };
+    container.env.unshift(gateway ? port : url, ...files);
+  }
+}
+
 async function keepsApprovedStubResources() {
   const values = chartValues();
   const original = renderChart(values);
@@ -1267,6 +1302,7 @@ async function keepsApprovedStubResources() {
   addExpectedDatabaseReplacement(baselineResources);
   addExpectedMemoryGeneration(baselineResources);
   addExpectedBudgetSettlement(baselineResources);
+  addExpectedKeyChecks(baselineResources);
   assert.deepEqual(originalResources, baselineResources);
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);

@@ -138,6 +138,11 @@ spec:
           command: [node, --experimental-strip-types, apps/server/src/main.ts]
           env:
             {{- include "opencrane.runtimeEnvironment" . | nindent 12 }}
+            {{- if not .Values.pilotRestore.enabled }}
+            - name: GATEWAY_KEY_CHECK_URL
+              value: {{ printf "https://127.0.0.1:%s" (include "opencrane.keyCheckPort" .) | quote }}
+            {{- include "opencrane.keyCheckFiles" . | nindent 12 }}
+            {{- end }}
             - name: GATEWAY_COMMAND_URL
               value: {{ printf "http://127.0.0.1:%s" (include "opencrane.commandPort" .) | quote }}
             {{- if .Release.IsUpgrade }}
@@ -179,6 +184,11 @@ spec:
           volumeMounts:
             - { name: runtime, mountPath: /run/opencrane, readOnly: true }
             - { name: runtime-files, mountPath: /run/opencrane/files, readOnly: true }
+            {{- if not .Values.pilotRestore.enabled }}
+            - name: {{ include "opencrane.keyCheckClient" . }}
+              mountPath: /run/gateway-key-check
+              readOnly: true
+            {{- end }}
             {{- $keyMounts := dict "volumes" (list "personal-secrets" "memory-secrets")
               "readOnly" .Values.pilotRestore.enabled }}
             {{- include "opencrane.memberKeyMounts" $keyMounts | nindent 12 }}
@@ -234,6 +244,8 @@ spec:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
           env:
             {{- include "opencrane.runtimeEnvironment" . | nindent 12 }}
+            - { name: GATEWAY_KEY_CHECK_PORT, value: {{ include "opencrane.keyCheckPort" . | quote }} }
+            {{- include "opencrane.keyCheckFiles" . | nindent 12 }}
             - { name: GATEWAY_COMMAND_PORT, value: {{ include "opencrane.commandPort" . | quote }} }
             - { name: GATEWAY_MAINTENANCE_PORT, value: {{ $maintenancePort | quote }} }
             - { name: TOOL_DISPATCH_PORT, value: "43006" }
@@ -263,6 +275,9 @@ spec:
           volumeMounts:
             - { name: runtime, mountPath: /run/opencrane, readOnly: true }
             - { name: runtime-files, mountPath: /run/opencrane/files, readOnly: true }
+            - name: {{ include "opencrane.keyCheckListener" . }}
+              mountPath: /run/gateway-key-check
+              readOnly: true
 {{- if eq (toString .Values.models.mode) "provider" }}
             - { name: provider-secrets, mountPath: /var/lib/opencrane/provider-secrets, readOnly: true }
 {{- end }}
@@ -284,6 +299,10 @@ spec:
             limits: { cpu: 500m, memory: 512Mi }
         {{- end }}
       volumes:
+        {{- if not .Values.pilotRestore.enabled }}
+        {{- include "opencrane.keyCheckVolume" (include "opencrane.keyCheckClient" .) | nindent 8 }}
+        {{- include "opencrane.keyCheckVolume" (include "opencrane.keyCheckListener" .) | nindent 8 }}
+        {{- end }}
         {{- if .Values.exposure.public.enabled }}
         - name: bootstrap-token
           emptyDir: { medium: Memory }
