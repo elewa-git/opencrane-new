@@ -1,33 +1,47 @@
-/** @file Match the member's selected profile to the personal account and tool they may use. */
-import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+/** @file Check a selected account before an assistant can request the member's credential. */
 import type { z } from 'zod';
+
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import {
+  ActivationReason,
+  type connectionCreatedDataSchema,
+} from '@opencrane/events-connections/accounts';
+import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
+import { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
-  connectionAccount, sameAccountIdentity, selectedProfileMatches,
+  connectionAccount,
+  sameAccountIdentity,
+  selectedProfileMatches,
 } from '@opencrane/tools-credentials-profiles/account';
+import { toolPolicyExpiryMs, toolPolicyFromRows } from '@opencrane/tools-review/choices';
+
 import { selectedOAuth } from './oauth.ts';
+import { profileAtSelection } from './profile-revision.ts';
 import type { OAuthConfigurationLoader, SelectedProfile } from './selection.types.ts';
-import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/tools-review/choices';
+
+const profileStatus = personalProfileMetadataSchema.shape.status.enum;
 
 /** Apply the same verified-account checks when choosing an account and using its key. */
-export async function selectedPersonalAccount(rows: StoredEvent[], serverRows: StoredEvent[],
-  selection: SelectedProfile, loadConfiguration?: OAuthConfigurationLoader, toolName?: string) {
+export async function selectedPersonalAccount(
+  rows: StoredEvent[],
+  serverRows: StoredEvent[],
+  selection: SelectedProfile,
+  loadConfiguration?: OAuthConfigurationLoader,
+  toolName?: string,
+)
+{
   const profile = foldConnection(rows);
   const saved = profile.data;
-  if (saved?.activation.reason === 'oauth_confirmed') {
+  if (saved?.activation.reason === ActivationReason.OAuthConfirmed) {
     return selectedOAuth(rows, serverRows, selection, loadConfiguration, toolName);
   }
   const verification = saved?.activation.verification;
-  if (!saved || !verification || profile.status !== 'saved_unverified' ||
+  if (!saved || !verification || profile.status !== profileStatus.saved_unverified ||
       !selectedProfileMatches(saved, selection)) {
     return null;
   }
-  function beforeChoice(row: StoredEvent) {
-    return row.sequence <= selection.profileRevision;
-  }
-  const originalRows = rows.filter(beforeChoice);
-  const original = foldConnection(originalRows);
+  const original = profileAtSelection(rows, selection.profileRevision);
   const originalAccount = original.data && connectionAccount(original.data.activation);
   if (original.sequence !== selection.profileRevision || !originalAccount ||
       !sameAccountIdentity(verification.account, originalAccount)) {
@@ -37,7 +51,9 @@ export async function selectedPersonalAccount(rows: StoredEvent[], serverRows: S
   if (!matchesReviewedIdentity(policy, verification, toolName)) {
     return null;
   }
-  function configurationCurrent() {
+  /** Key verification has no operator OAuth settings to recheck before release. */
+  function configurationCurrent()
+  {
     return Promise.resolve(true);
   }
   return {
@@ -50,18 +66,24 @@ export async function selectedPersonalAccount(rows: StoredEvent[], serverRows: S
 
 type Policy = ReturnType<typeof toolPolicyFromRows>;
 type Activation = NonNullable<z.infer<typeof connectionCreatedDataSchema>['activation']>;
-type BearerActivation = Exclude<Activation, { reason: 'oauth_confirmed' }>;
+type BearerActivation = Exclude<Activation, { reason: typeof ActivationReason.OAuthConfirmed }>;
 type Verification = NonNullable<BearerActivation['verification']>;
 
-function matchesReviewedIdentity(policy: Policy, verification: Verification, toolName?: string) {
-  function identityMatches(tool: Policy['tools'][number]) {
+/** Require the reviewed identity operation and any requested tool to remain eligible. */
+function matchesReviewedIdentity(policy: Policy, verification: Verification, toolName?: string)
+{
+  /** Only the same free, read-only operation can confirm this account. */
+  function identityMatches(tool: Policy['tools'][number])
+  {
     return tool.name === verification.toolName && tool.revision === verification.toolRevision &&
       tool.readOnly && tool.reviewed && tool.costCents === 0;
   }
-  function toolMatches(tool: Policy['tools'][number]) {
-    return tool.name === toolName && tool.reviewed && tool.mode !== 'block';
+  /** A blocked tool cannot use the profile even while the identity review is current. */
+  function toolMatches(tool: Policy['tools'][number])
+  {
+    return tool.name === toolName && tool.reviewed && tool.mode !== ToolMode.Block;
   }
-  return policy.published && policy.accountMode === 'personal' &&
+  return policy.published && policy.accountMode === ToolAccountMode.Personal &&
     policy.identityTool === verification.toolName && policy.tools.some(identityMatches) &&
     (toolName === undefined || policy.tools.some(toolMatches));
 }

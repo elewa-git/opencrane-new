@@ -1,25 +1,43 @@
 /** @file Compare the selected OAuth profile with the operator's current configuration and scopes. */
-import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { z } from 'zod';
-import { sameAccountIdentity, selectedProfileMatches }
-  from '@opencrane/tools-credentials-profiles/account';
-import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
-import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
 
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { ActivationReason } from '@opencrane/events-connections/accounts';
+import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
+import {
+  oauthConfigurationDigest,
+  oauthConfigurationSchema,
+} from '@opencrane/tools-credentials-oauth/configuration';
+import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
+import {
+  sameAccountIdentity,
+  selectedProfileMatches,
+} from '@opencrane/tools-credentials-profiles/account';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
+
+import { profileAtSelection } from './profile-revision.ts';
 import type { OAuthConfigurationLoader, SelectedProfile } from './selection.types.ts';
 
-export class SelectionConfigurationUnavailable extends Error {}
+/** Keep the operator's private settings out of the error returned to a caller. */
+const configurationUnavailable = 'Selection configuration unavailable';
+
+/** Signal that Server cannot establish which OAuth configuration applies to this selection. */
+export class SelectionConfigurationUnavailable extends Error
+{
+}
+
 /** Check saved account evidence only. No result from here permits a credential release. */
-export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent[],
-  selection: SelectedProfile, loadConfiguration?: OAuthConfigurationLoader, toolName?: string) {
+export async function selectedOAuth(
+  rows: StoredEvent[],
+  serverRows: StoredEvent[],
+  selection: SelectedProfile,
+  loadConfiguration?: OAuthConfigurationLoader,
+  toolName?: string,
+)
+{
   const current = foldConnection(rows);
-  function beforeChoice(row: StoredEvent) {
-    return row.sequence <= selection.profileRevision;
-  }
-  const originalRows = rows.filter(beforeChoice);
-  const original = foldConnection(originalRows);
+  const original = profileAtSelection(rows, selection.profileRevision);
   const account = matchingAccount(current, original, selection);
   if (!loadConfiguration || !account) {
     return null;
@@ -40,7 +58,9 @@ export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent
     return null;
   }
   const loader = loadConfiguration;
-  async function configurationCurrent() {
+  /** Reject a settings change between selecting an account and releasing a credential. */
+  async function configurationCurrent()
+  {
     const parsed = await configurationFor(loader, selection.serverId);
     return oauthConfigurationDigest(parsed) === configurationDigest;
   }
@@ -49,16 +69,18 @@ export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent
     expiresAt: account.account.expiresAt, configurationCurrent };
 }
 
+/** Allow a renewal only while the original account and its configuration still match. */
 function matchingAccount(current: ReturnType<typeof foldConnection>,
-  original: ReturnType<typeof foldConnection>, selection: SelectedProfile) {
+  original: ReturnType<typeof foldConnection>, selection: SelectedProfile)
+{
   const saved = current.data;
   // Refuse the old access token while a refresh is unfinished, including after provider refusal.
-  if (!saved || current.refreshAttempt || saved.activation.reason !== 'oauth_confirmed') {
+  if (!saved || current.refreshAttempt || saved.activation.reason !== ActivationReason.OAuthConfirmed) {
     return null;
   }
   const account = saved.activation;
   const chosen = original.data?.activation;
-  if (chosen?.reason !== 'oauth_confirmed') {
+  if (chosen?.reason !== ActivationReason.OAuthConfirmed) {
     return null;
   }
   if (original.sequence !== selection.profileRevision || !selectedProfileMatches(saved, selection) ||
@@ -69,28 +91,37 @@ function matchingAccount(current: ReturnType<typeof foldConnection>,
   return account;
 }
 
+/** Check the requested tool against the current review and every required OAuth scope. */
 function toolEligible(policy: ReturnType<typeof toolPolicyFromRows>,
-  configuration: z.infer<typeof oauthConfigurationSchema>, granted: string[], toolName: string) {
-  function namedTool(tool: Pick<typeof policy.tools[number], 'name'>) {
+  configuration: z.infer<typeof oauthConfigurationSchema>, granted: string[], toolName: string)
+{
+  /** Match the requested operation by its exact registered name. */
+  function namedTool(tool: Pick<typeof policy.tools[number], 'name'>)
+  {
     return tool.name === toolName;
   }
   const tool = policy.tools.find(namedTool);
   const required = configuration.toolScopes[toolName];
-  return tool?.reviewed && tool.mode !== 'block' && required && hasScopes(granted, required);
+  return tool?.reviewed && tool.mode !== ToolMode.Block && required && hasScopes(granted, required);
 }
 
 /**
  * Validate the saved OAuth settings and hide configuration values when loading or parsing fails.
  */
-async function configurationFor(load: OAuthConfigurationLoader, serverId: string) {
+async function configurationFor(load: OAuthConfigurationLoader, serverId: string)
+{
   try {
-    return oauthConfigurationSchema.parse(await load(serverId));
+    const candidate = await load(serverId);
+    return oauthConfigurationSchema.parse(candidate);
   } catch {
-    throw new SelectionConfigurationUnavailable('Selection configuration unavailable');
+    // The loader or parser can include private settings in its error and cause.
+    throw new SelectionConfigurationUnavailable(configurationUnavailable);
   }
 }
 
-function hasScopes(granted: string[], required: string[]) {
+/** Accept additional scopes only when none of the required scopes is missing. */
+function hasScopes(granted: string[], required: string[])
+{
   for (const scope of required) {
     if (!granted.includes(scope)) {
       return false;

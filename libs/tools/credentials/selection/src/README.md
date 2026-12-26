@@ -9,6 +9,7 @@ Require matching account evidence for both personal keys and OAuth sign-ins.
 ## Main files
 
 [Personal accounts](personal.ts) checks the saved identity and current review.
+[Original revision](profile-revision.ts) rebuilds the account before later renewals.
 [OAuth](oauth.ts) checks the issuer, settings and scopes.
 [Account types](selection.types.ts) describe the choice, call details and renewal callback.
 
