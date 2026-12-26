@@ -7,6 +7,7 @@ import { inspectArchitecture } from './architecture.mjs';
 function violations(source, path = 'apps/server/src/routes.ts')
 {
   const tree = new Map([
+    ['libs/authz/main/package.json', '{}'],
     ['libs/budgets/writer/package.json', '{}'],
     ['libs/handlers/main/package.json', '{}'],
     ['libs/memory/preparation/package.json', '{}'],
@@ -90,7 +91,9 @@ function dispatch()
     'prepareRoutineDispatch(actor, claims);',
   ].join('\n');
   const path = 'libs/models/main/src/decision.ts';
-  assert.deepEqual(violations(source, path), ['mcp-dispatch', 'routine-dispatch']);
+  assert.deepEqual(violations(source, path), [
+    'approver-routines', 'mcp-dispatch', 'routine-dispatch',
+  ]);
   assert.deepEqual(violations(source, 'apps/agent-gateway/src/main.ts'), ['routine-dispatch']);
   const payload = "const body = { method: 'tools/call', params };";
   assert.deepEqual(violations(payload), ['mcp-call']);
@@ -433,3 +436,39 @@ function gatewayCommandOwner()
 
 test('keep the signed command receiver in Gateway and the address out of Computers',
   gatewayCommandOwner);
+
+/** Keep the scheduler and dispatch callbacks out of permission checks and retry handling. */
+function deniesRoutineDependencies()
+{
+  const samples = [
+    "import type { Guard } from '../routine-dispatch.ts';",
+    "import { start } from '@opencrane/routines-schedule';",
+    "import * as operations from '@opencrane/routines';",
+    "const handler = await import('@opencrane/authz/routines');",
+    "type Run = import('@opencrane/events/routine-fold').RoutineState;",
+    "require('@opencrane/events/routines');",
+  ];
+  const paths = [
+    'apps/approver/src/main.ts',
+    'libs/models/main/src/decision.ts',
+    'libs/models/main/src/decision-context.ts',
+    'libs/models/main/src/admission/turn-allocation.ts',
+    'libs/models/main/src/admission/decision-refusal.ts',
+    'libs/models/main/src/call-retry.ts',
+  ];
+  for (const path of paths) {
+    for (const source of samples)
+      assert.deepEqual(violations(source, path), ['approver-routines'], path + ' ' + source);
+    const forward = "export { wake } from '../../server/src/routines/recovery/routine-lifecycle.ts';";
+    assert.deepEqual(violations(forward, path), ['barrel', 'approver-routines']);
+    const policy = "import { readTurnOrigin } from '@opencrane/authz/checks/turn-origin';";
+    assert.deepEqual(violations(policy, path), []);
+  }
+  const history = "import { foldRoutineHistory } from '../routines.ts';";
+  assert.deepEqual(violations(history, 'libs/authz/main/src/checks/turn-origin.ts'), []);
+  const call = "import { prepareRoutineDispatch } from './admission/turn-allocation.ts';";
+  const retired = call + ' prepareRoutineDispatch(actor, claims);';
+  assert.deepEqual(violations(retired, 'libs/models/main/src/decision.ts'), ['routine-dispatch']);
+}
+
+test('Approver uses the saved turn policy without importing Routines', deniesRoutineDependencies);

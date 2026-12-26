@@ -22,7 +22,7 @@ function modelOperation(binding, path)
   const relativeIndex = binding.path.startsWith('.') &&
     join(dirname(path), binding.path) === 'libs/models/main/src/index.ts';
   if (relativeIndex || /^@opencrane\/models(?:[/-]|$)/u.test(binding.path) ||
-    /\/(?:decision|actor|gateway|gateway-commands|mcp-dispatch|routine-dispatch)\.ts$/u.test(binding.path))
+    /\/(?:decision|actor|gateway|gateway-commands|mcp-dispatch|routine-dispatch|turn-allocation)\.ts$/u.test(binding.path))
     return operations.get(binding.name);
 }
 
@@ -363,15 +363,46 @@ function settlementViolation(binding, path, node)
     return 'settlement-receiver';
 }
 
+const permissionSources = new Set([
+  'libs/models/main/src/call-retry.ts',
+  'libs/models/main/src/admission/turn-allocation.ts',
+]);
+
+/** Keep Approver on the read-only Authz check, including when a callback is passed by reference. */
+function checksPermission(path)
+{
+  return path.startsWith('apps/approver/src/') || permissionSources.has(path) ||
+    /^libs\/models\/main\/src\/(?:admission\/)?decision(?:-|\.)/u.test(path);
+}
+
+/** Include static, dynamic and type-only dependencies, even without a call to a named method. */
+function routineDependency(node)
+{
+  if (!ts.isStringLiteralLike(node))
+    return false;
+  const parent = node.parent;
+  const declaration = ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent);
+  const type = ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent);
+  const load = ts.isCallExpression(parent) && parent.arguments[0] === node &&
+    (parent.expression.kind === ts.SyntaxKind.ImportKeyword ||
+      (ts.isIdentifier(parent.expression) && parent.expression.text === 'require'));
+  if (!declaration && !type && !load)
+    return false;
+  return /(?:^|\/)routines?(?:[-/.]|$)/u.test(node.text);
+}
+
 /** Inspect runtime traffic and mixed launchers separately from forwarding exports. */
 export function serviceAccess(file, checker, add)
 {
   const app = file.fileName.startsWith('apps/') ? file.fileName.split('/')[1] : undefined;
   const gateway = app === 'agent-gateway';
+  const permission = checksPermission(file.fileName);
 
   /** Distinguish an outbound JSON-RPC request from a method checked by an MCP server. */
   function visit(node)
   {
+    if (permission && routineDependency(node))
+      add('approver-routines', node, node.text);
     const address = addressViolation(file.fileName, node, gateway);
     if (address)
       add(address, node, caller(node));
