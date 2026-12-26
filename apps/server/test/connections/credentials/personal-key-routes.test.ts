@@ -10,7 +10,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createLogger } from '@opencrane/observability';
 import { personalConnectionSettingsSchema } from '@opencrane/protocol/personal-connections';
 
-import { registerPersonalKeyRoutes } from '../../../src/integrations/personal-key-routes.ts';
+import { registerPersonalKeyRoutes } from '../../../src/integrations/personal/personal-key-routes.ts';
 import { registerPersonalConnectionNeeds } from '../../../src/integrations/personal-needs-route.ts';
 import { ActorId, HttpMethod } from '../../conversations/examples.ts';
 import { personalKeyFixture } from '../../support/connections/personal-key.ts';

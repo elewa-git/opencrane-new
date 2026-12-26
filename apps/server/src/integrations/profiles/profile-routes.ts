@@ -14,7 +14,7 @@ import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile'
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 
 import { registerMyTools } from '../my-tools.ts';
-import { registerPersonalKeyRoutes } from '../personal-key-routes.ts';
+import { registerPersonalKeyRoutes } from '../personal/personal-key-routes.ts';
 import { registerPersonalConnectionNeeds } from '../personal-needs-route.ts';
 import { registerPersonalOAuthRoutes } from '../personal/personal-oauth-routes.ts';
 import { registerAddonRequests } from '../requests/addon-requests.ts';

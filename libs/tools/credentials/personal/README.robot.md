@@ -6,7 +6,7 @@ Import [savePersonalKey](src/personal-key-save.ts) from
 `@opencrane/tools-credentials-personal/save`. Import
 [PersonalKeyDependencies and PersonalKeySaveInput](src/personal-key-save.types.ts)
 from `@opencrane/tools-credentials-personal/save.types`.
-[Server](../../../../apps/server/src/integrations/personal-key-routes.ts) supplies the
+[Server](../../../../apps/server/src/integrations/personal/personal-key-routes.ts) supplies the
 authenticated member separately from the command. The
 [request schema](../../../protocol/main/src/personal-connections.ts) limits the
 key to 1–4,096 printable ASCII characters without spaces. Pass the key as

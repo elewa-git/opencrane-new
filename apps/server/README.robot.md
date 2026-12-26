@@ -44,7 +44,7 @@ trial or a tested plan. It returns no provider message or suggested retry time.
 
 ## Personal key settings
 
-[The route](src/integrations/personal-key-routes.ts) authenticates the member.
+[The route](src/integrations/personal/personal-key-routes.ts) authenticates the member.
 [Startup](src/main.ts) enables saves only with connection custody and the
 [private Gateway client](../../libs/tools/credentials/verification/README.robot.md).
 Keep OAuth configuration independent. An absent verifier or a read-only restore

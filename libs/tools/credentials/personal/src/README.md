@@ -16,7 +16,7 @@ the reference, in case an admin withdrew the grant during verification or storag
 
 ## How it connects
 
-The [Server route](../../../../../apps/server/src/integrations/personal-key-routes.ts)
+The [Server route](../../../../../apps/server/src/integrations/personal/personal-key-routes.ts)
 identifies the signed-in member. [Models](../../../../models/main/src/bearer-identity.ts)
 reads the saved review. [Gateway](../../../../../apps/agent-gateway/src/credentials/README.md)
 verifies the account using the read-only tool that the admin chose.

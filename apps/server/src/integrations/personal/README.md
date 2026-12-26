@@ -11,7 +11,7 @@ site and the original session can finish it.
 
 ## Main files
 
-- [The key route](../personal-key-routes.ts) accepts a key and returns the status of the account.
+- [The key route](personal-key-routes.ts) accepts a key and returns the status of the account.
 - [Sign-in routes](personal-oauth-routes.ts) start consent and handle the provider’s reply.
   [Session checks](personal-oauth-context.ts) bind the attempt to a member and silo.
 - [Failures](personal-connection-failure.ts) report a

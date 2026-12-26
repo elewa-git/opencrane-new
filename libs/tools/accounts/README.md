@@ -22,7 +22,7 @@ and [token renewal](../../models/main/src/oauth-refresh-fold.ts).
 [Isolation](../../isolation/main/src/network/remote-https.ts) sends the HTTPS request to
 the checked address. Tools checks the return address
 and asks only for the permissions needed by the reviewed tools and the sign-in service.
-The [personal key route](../../../apps/server/src/integrations/personal-key-routes.ts)
+The [personal key route](../../../apps/server/src/integrations/personal/personal-key-routes.ts)
 uses [Personal keys](../credentials/personal/README.md) to check access and verify the account.
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the
 result of the check go into the saved profile.

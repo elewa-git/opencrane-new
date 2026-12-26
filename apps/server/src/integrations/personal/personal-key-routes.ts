@@ -20,14 +20,14 @@ import { readSelectionHistory } from '@opencrane/tools-accounts/profile-list';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
 
-import { sameOrigin } from '../members/guard.ts';
+import { sameOrigin } from '../../members/guard.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
   personalConnectionRefusal,
-} from './personal/personal-connection-failure.ts';
-import { PersonalConnectionReason } from './personal/personal-connection.types.ts';
-import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
+} from './personal-connection-failure.ts';
+import { PersonalConnectionReason } from './personal-connection.types.ts';
+import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
 
 const maximumSubmissionBytes = 8192;
 const selectionReadMs = 10_000;

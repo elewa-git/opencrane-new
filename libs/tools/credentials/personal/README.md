@@ -8,7 +8,7 @@ or granting access to a new tool.
 
 ## Where it fits
 
-The [Server route](../../../../apps/server/src/integrations/personal-key-routes.ts)
+The [Server route](../../../../apps/server/src/integrations/personal/personal-key-routes.ts)
 identifies the signed-in member and the selected profile. This package coordinates
 the checks for a new key. The [account service](../../accounts/README.md) lists
 profiles. At call time the [remote adapter](../../remote/README.md) attaches the
