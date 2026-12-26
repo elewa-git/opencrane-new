@@ -5,6 +5,8 @@ import { assert, it } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 
+const humanPrincipal = 'human';
+
 const membershipTypes = ['member.invited', 'member.joined'];
 const choices = ['provision', 'none', undefined] as const;
 const invalidChoices = ['owner', '', true, null] as const;
@@ -21,7 +23,7 @@ function membershipEvent(type: string, personalAssistant: AssistantChoiceExample
   return {
     id: 'membership-choice', commandId: 'membership-choice', type, data,
     subject: 'member-alice', silo: 'acme', source: 'test',
-    time: '2026-10-01T12:00:00Z', principal: { kind: 'human', id: 'alice' },
+    time: '2026-10-01T12:00:00Z', principal: { kind: humanPrincipal, id: 'alice' },
   };
 }
 

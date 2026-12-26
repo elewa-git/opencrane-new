@@ -3,6 +3,9 @@ import { assert, it } from 'vitest';
 import { takeoverRefusedDataSchema } from '@opencrane/events-computers-control/control';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 
+const requesterOnly = 'requester_only';
+const privateRefusalText = 'private-reason-canary';
+
 function refusalContract()
 {
   const definition = getEventDefinition('takeover.refused');
@@ -15,13 +18,13 @@ function refusalContract()
     actorId: 'alice',
     conversationId: 'chat',
     inputDigest: 'a'.repeat(64),
-    reason: 'requester_only',
+    reason: requesterOnly,
   };
   const refusal = definition.dataSchema.safeParse(valid);
   assert.isTrue(refusal.success);
 
   const invalid = [
-    { ...valid, reason: 'private-reason-canary' },
+    { ...valid, reason: privateRefusalText },
     { ...valid, actorId: 'unsafe identity' },
     { ...valid, conversationId: undefined },
     { ...valid, conversationId: 'unsafe.*' },

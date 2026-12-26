@@ -5,10 +5,15 @@ import { assert, it } from 'vitest';
 import { childActivatedEventSchema } from '@opencrane/events-conversations-children/activation';
 import { parseEventByType } from '@opencrane/events/parse';
 
+const childActivated = 'conversation.child_activated';
+const humanPrincipal = 'human';
+const childRequested = 'conversation.child_requested';
+const systemPrincipal = 'system';
+
 const activation = { id: 'activation', commandId: 'activation',
-  type: 'conversation.child_activated', source: 'opencrane-server', silo: 'test',
+  type: childActivated, source: 'opencrane-server', silo: 'test',
   subject: 'conversation-child', time: '2026-10-23T00:00:00Z',
-  principal: { kind: 'human', id: 'alice' },
+  principal: { kind: humanPrincipal, id: 'alice' },
   data: { conversationId: 'child', parentConversationId: 'parent', requestId: 'request',
     intentEventId: 'intent', intentPosition: 3, creationEventId: 'creation', creationPosition: 4,
     firstInputId: 'input', firstInputPosition: 5, requestedBy: 'alice',
@@ -18,7 +23,7 @@ function acceptsActivation()
 {
   assert.isTrue(parseEventByType(activation).success);
   assert.isTrue(childActivatedEventSchema.safeParse(activation).success);
-  const changed = { ...activation, type: 'conversation.child_requested' };
+  const changed = { ...activation, type: childRequested };
   assert.isFalse(childActivatedEventSchema.safeParse(changed).success);
 }
 it('accepts a checked child activation without allowing execution', acceptsActivation);
@@ -41,7 +46,7 @@ function refusesWriter(patch: (typeof invalidWriters)[number])
   assert.isFalse(parseEventByType(changed).success);
 }
 const invalidWriters = [{ source: 'computer' }, { subject: 'conversation-parent' }, { commandId: 'other' },
-  { principal: { kind: 'system', id: 'opencrane-server' } },
+  { principal: { kind: systemPrincipal, id: 'opencrane-server' } },
   { report: { computerId: 'pc', sequence: 1, digest: 'a'.repeat(64) } }];
 const checkWriter = it.each(invalidWriters);
 checkWriter('refuses an invalid activation writer %j', refusesWriter);

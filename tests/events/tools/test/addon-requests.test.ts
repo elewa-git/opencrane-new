@@ -6,11 +6,17 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { addonRequestInputSchema, addonDecisionInputSchema }
   from '@opencrane/events-tools-requests';
 
+const addonRequested = 'addon.requested';
+const humanPrincipal = 'human';
+const addonDecided = 'addon.decided';
+const added = 'added';
+const declined = 'declined';
+
 const requestId = '00000000-0000-4000-8000-000000000001';
 const requested = { id: requestId, source: 'opencrane-server',
   time: '2026-12-01T10:00:00.000Z', silo: 'test', subject: `addon-${requestId}`,
-  type: 'addon.requested', commandId: requestId, correlation: {},
-  principal: { kind: 'human', id: 'alice' },
+  type: addonRequested, commandId: requestId, correlation: {},
+  principal: { kind: humanPrincipal, id: 'alice' },
   data: { requestId, name: 'Calendar', purpose: 'Plan my week', requestedBy: 'alice' } };
 
 function requestIdentity()
@@ -18,15 +24,15 @@ function requestIdentity()
   assert.isTrue(parseEventByType(requested).success);
   const wrongStream = { ...requested, subject: 'addon-other' };
   assert.isFalse(parseEventByType(wrongStream).success);
-  const otherActor = { ...requested, principal: { kind: 'human', id: 'bob' } };
+  const otherActor = { ...requested, principal: { kind: humanPrincipal, id: 'bob' } };
   assert.isFalse(parseEventByType(otherActor).success);
   const wrongSource = { ...requested, source: 'opencrane-computer' };
   assert.isFalse(parseEventByType(wrongSource).success);
-  const decided = { ...requested, type: 'addon.decided',
-    principal: { kind: 'human', id: 'admin' }, data: { requestId, decidedBy: 'admin',
-      outcome: 'added', serverId: 'calendar' } };
+  const decided = { ...requested, type: addonDecided,
+    principal: { kind: humanPrincipal, id: 'admin' }, data: { requestId, decidedBy: 'admin',
+      outcome: added, serverId: 'calendar' } };
   assert.isTrue(parseEventByType(decided).success);
-  const wrongAdmin = { ...decided, principal: { kind: 'human', id: 'alice' } };
+  const wrongAdmin = { ...decided, principal: { kind: humanPrincipal, id: 'alice' } };
   assert.isFalse(parseEventByType(wrongAdmin).success);
 }
 
@@ -44,7 +50,7 @@ function storageSafeRequests()
     const link = `https://example.test/${invalid}`;
     const invalidLink = { ...input, link };
     assert.isFalse(addonRequestInputSchema.safeParse(invalidLink).success);
-    const decision = { outcome: 'declined', reason: invalid };
+    const decision = { outcome: declined, reason: invalid };
     assert.isFalse(addonDecisionInputSchema.safeParse(decision).success);
   }
   const valid = { ...input, name: 'Calendar 📅', purpose: 'Plan the week\nwith my team' };

@@ -4,6 +4,12 @@ import { assert, it } from 'vitest';
 
 import { parseEventByType } from '@opencrane/events/parse';
 
+const startRequested = 'mcp.instance_start_requested';
+const starting = 'starting';
+const instanceObserved = 'mcp.instance_observed';
+const systemPrincipal = 'system';
+const humanPrincipal = 'human';
+
 const instanceId = 'f881c4329e9b65a9d225a3598a1f5a0f572307d8c8e1e3884528802df17f3523';
 const start = {
   siloId: 'silo_1', userId: 'member_1', profileId: 'profile_1', serverId: 'server_1',
@@ -13,7 +19,7 @@ const start = {
   requestedAt: '2026-10-11T12:00:00Z', deadline: '2026-10-11T12:00:20Z',
 };
 const event = {
-  id: 'event_1', type: 'mcp.instance_start_requested', source: 'opencrane-server',
+  id: 'event_1', type: startRequested, source: 'opencrane-server',
   silo: 'silo_1', subject: `mcp-instance-${instanceId}`, time: start.requestedAt,
   data: start,
 };
@@ -45,11 +51,11 @@ function checksObservationWriter()
 {
   const data = { instanceId, runGeneration: 1, startChangeRef: start.changeRef,
     podUid: 'pod_1', workloadSpecDigest: start.workloadSpecDigest,
-    state: 'starting', expectedSequence: 1 };
-  const observed = { ...event, type: 'mcp.instance_observed', data,
-    commandId: 'observe_1', principal: { kind: 'system', id: 'worker_1' } };
+    state: starting, expectedSequence: 1 };
+  const observed = { ...event, type: instanceObserved, data,
+    commandId: 'observe_1', principal: { kind: systemPrincipal, id: 'worker_1' } };
   assert.isTrue(parseEventByType(observed).success);
-  const human = { ...observed, principal: { kind: 'human', id: 'member_1' } };
+  const human = { ...observed, principal: { kind: humanPrincipal, id: 'member_1' } };
   assert.isFalse(parseEventByType(human).success);
   const missingId = { ...observed, commandId: undefined };
   assert.isFalse(parseEventByType(missingId).success);

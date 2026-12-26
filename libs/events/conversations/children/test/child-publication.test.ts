@@ -4,13 +4,17 @@ import { it } from 'vitest';
 
 import { childResultPublishedDataSchema } from '../src/child-publication.ts';
 
+const plainText = 'text';
+const interimUpdate = 'interim';
+const finalResult = 'final';
+
 const common = {
   conversationId: 'parent',
   publishedBy: 'alice',
   childConversationId: 'child',
   reviewDigest: 'a'.repeat(64),
   utterance: 'Reviewed child result',
-  contentType: 'text',
+  contentType: plainText,
 };
 const source = { resultEventId: 'saved-result', resultPosition: 20, turnId: 'saved-turn' };
 const partialSources = [
@@ -30,7 +34,7 @@ it.each(['final', 'interim'])('accepts a sourced %s publication', acceptsPublica
 
 function acceptsHumanInterim()
 {
-  const data = { ...common, publicationKind: 'interim' };
+  const data = { ...common, publicationKind: interimUpdate };
   const checked = childResultPublishedDataSchema.safeParse(data);
   strictEqual(checked.success, true);
 }
@@ -49,7 +53,7 @@ it.each(['final', 'interim'])('refuses partial %s result references', refusesPar
 
 function refusesFinalWithoutSource()
 {
-  const data = { ...common, publicationKind: 'final' };
+  const data = { ...common, publicationKind: finalResult };
   const checked = childResultPublishedDataSchema.safeParse(data);
   strictEqual(checked.success, false);
 }

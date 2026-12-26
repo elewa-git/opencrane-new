@@ -6,6 +6,8 @@ import { computerTurnStartedDataSchema, computerTurnClosedDataSchema }
   from '@opencrane/events-computers-turns';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 
+const completed = 'completed';
+
 const turn = {
   assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
   turnId: 'turn', threadId: 'thread', requesterId: 'alice', task: 'chat_turn',
@@ -21,7 +23,7 @@ const malformedChoices = [
 
 function checksTurnModels(schema: typeof schemas[number])
 {
-  const legacy = { ...turn, status: 'completed' };
+  const legacy = { ...turn, status: completed };
   const fields = schema === computerTurnStartedDataSchema ? turn : legacy;
   assert.isTrue(schema.safeParse(fields).success);
   const bound = { ...fields, ...choice, model: 'gpt-6-luna' };
@@ -41,7 +43,7 @@ const incompleteChoices = [
 ];
 function refusesIncompleteClosure(patch: (typeof incompleteChoices)[number])
 {
-  const closed = { ...turn, status: 'completed', ...patch };
+  const closed = { ...turn, status: completed, ...patch };
   assert.isFalse(computerTurnClosedDataSchema.safeParse(closed).success);
 }
 const checkIncompleteChoices = it.each(incompleteChoices);
@@ -51,7 +53,7 @@ checkIncompleteChoices('refuses an incomplete provider choice on closure %j',
 function refusesMalformedStoredChoice(patch: (typeof malformedChoices)[number])
 {
   const started = { ...turn, ...patch, model: 'gpt-6-luna' };
-  const closed = { ...started, status: 'completed' };
+  const closed = { ...started, status: completed };
   assert.isFalse(computerTurnStartedDataSchema.safeParse(started).success);
   assert.isFalse(computerTurnClosedDataSchema.safeParse(closed).success);
   const modelCall = {

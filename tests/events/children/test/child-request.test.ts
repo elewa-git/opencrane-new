@@ -5,13 +5,17 @@ import { assert, it } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 
+const childRequested = 'conversation.child_requested';
+const humanPrincipal = 'human';
+const agentPrincipal = 'agent';
+
 function record()
 {
   const definition = getEventDefinition('conversation.child_requested');
   assert.isDefined(definition);
-  return { id: 'intent', commandId: 'intent', type: 'conversation.child_requested',
+  return { id: 'intent', commandId: 'intent', type: childRequested,
     source: 'opencrane-server', silo: 'test', subject: 'conversation-parent',
-    time: '2026-10-14T00:00:00Z', principal: { kind: 'human', id: 'alice' },
+    time: '2026-10-14T00:00:00Z', principal: { kind: humanPrincipal, id: 'alice' },
     data: { conversationId: 'parent', sourceMessageId: 'source', sourcePosition: 3,
       requestId: 'request', childConversationId: 'child', firstInputId: 'input',
       createdBy: 'alice', assistantId: 'assistant', payingGroupId: 'team',
@@ -46,7 +50,7 @@ function refusesEnvelope(patch: (typeof invalidEnvelopes)[number])
   assert.isFalse(parseEventByType(changed).success);
 }
 const invalidEnvelopes = [{ source: 'computer' }, { subject: 'conversation-other' },
-  { principal: { kind: 'human', id: 'bob' } }, { principal: { kind: 'agent', id: 'alice' } },
+  { principal: { kind: humanPrincipal, id: 'bob' } }, { principal: { kind: agentPrincipal, id: 'alice' } },
   { commandId: undefined }, { report: { computerId: 'pc', sequence: 1, digest: 'a'.repeat(64) } }];
 const checkEnvelope = it.each(invalidEnvelopes);
 checkEnvelope('refuses a forged writer %j', refusesEnvelope);

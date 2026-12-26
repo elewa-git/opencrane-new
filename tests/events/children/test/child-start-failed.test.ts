@@ -4,12 +4,18 @@ import { assert, it } from 'vitest';
 
 import { parseEventByType } from '@opencrane/events/parse';
 
+const childStartFailed = 'conversation.child_start_failed';
+const systemPrincipal = 'system';
+const accessRefused = 'access_refused';
+const unrecognisedFailure = 'outage';
+const humanPrincipal = 'human';
+
 const failure = { id: 'failure', commandId: 'failure',
-  type: 'conversation.child_start_failed', source: 'opencrane-server', silo: 'test',
+  type: childStartFailed, source: 'opencrane-server', silo: 'test',
   subject: 'conversation-parent', time: '2026-10-19T00:00:00Z',
-  principal: { kind: 'system', id: 'opencrane-server' },
+  principal: { kind: systemPrincipal, id: 'opencrane-server' },
   data: { conversationId: 'parent', requestId: 'request', childConversationId: 'child',
-    intentEventId: 'intent', attempt: 1, stage: 'create', reason: 'access_refused' } };
+    intentEventId: 'intent', attempt: 1, stage: 'create', reason: accessRefused } };
 
 function acceptsFailure()
 {
@@ -24,7 +30,7 @@ function refusesFields(patch: (typeof invalidFields)[number])
   assert.isFalse(parseEventByType(changed).success);
 }
 const invalidFields = [{ attempt: 0 }, { attempt: 4 }, { attempt: 1.5 }, { stage: 'dispatch' },
-  { reason: 'outage' }, { text: 'private canary' }];
+  { reason: unrecognisedFailure }, { text: 'private canary' }];
 const checkFields = it.each(invalidFields);
 checkFields('refuses failure fields %j', refusesFields);
 
@@ -34,8 +40,8 @@ function refusesWriter(patch: (typeof invalidWriters)[number])
   assert.isFalse(parseEventByType(changed).success);
 }
 const invalidWriters = [{ source: 'computer' }, { subject: 'conversation-other' },
-  { principal: { kind: 'human', id: 'opencrane-server' } },
-  { principal: { kind: 'system', id: 'computer' } }, { commandId: 'other' },
+  { principal: { kind: humanPrincipal, id: 'opencrane-server' } },
+  { principal: { kind: systemPrincipal, id: 'computer' } }, { commandId: 'other' },
   { report: { computerId: 'pc', sequence: 1, digest: 'a'.repeat(64) } }];
 const checkWriter = it.each(invalidWriters);
 checkWriter('refuses failure writer %j', refusesWriter);

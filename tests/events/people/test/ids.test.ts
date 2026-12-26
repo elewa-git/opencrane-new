@@ -7,6 +7,9 @@ import { providerKeySchema } from '@opencrane/events-models-providers';
 import { recordIdPattern, recordIdSchema } from '@opencrane/events-fields/ids';
 import { assistantGrantSchema } from '@opencrane/events-agents/grants';
 
+const modelResource = 'model';
+const toolServer = 'mcp_server';
+
 const oldPatterns = [/^[\w-]{1,200}$/u, /^[A-Za-z0-9_-]{1,200}$/u];
 const cases = [
   { value: '', accepted: false },
@@ -47,9 +50,9 @@ function sharesProviderIdSchema()
 
 function distinguishesModelGrantIds()
 {
-  const model = { resourceType: 'model', resourceId: 'model.v1' };
-  const server = { resourceType: 'mcp_server', resourceId: 'server-1' };
-  const invalid = { resourceType: 'mcp_server', resourceId: 'server.v1' };
+  const model = { resourceType: modelResource, resourceId: 'model.v1' };
+  const server = { resourceType: toolServer, resourceId: 'server-1' };
+  const invalid = { resourceType: toolServer, resourceId: 'server.v1' };
   assert.isTrue(assistantGrantSchema.safeParse(model).success);
   assert.isTrue(assistantGrantSchema.safeParse(server).success);
   assert.isFalse(assistantGrantSchema.safeParse(invalid).success);
