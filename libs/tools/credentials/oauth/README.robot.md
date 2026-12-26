@@ -30,7 +30,9 @@ Import `connectionOperationId`, `oauthRefreshDue` and `refreshedOAuth` from
 `@opencrane/tools-credentials-oauth/refresh`. The
 [renewal checks](src/oauth-refresh-fold.ts) use a one-minute lead time. Derive an
 operation ID from the silo, stream subject and change reference in that order.
-Replay requires the recorded attempt and claim for an active OAuth account.
+Use `RefreshHistory` and `SavedAccount` from
+`@opencrane/tools-credentials-oauth/refresh/types` when supplying the recorded
+attempt, claim and previous activation for replay.
 Check the result and confirmation IDs against the original claim. Reject a
 different account, event type or saved replacement.
 

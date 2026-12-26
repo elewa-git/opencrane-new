@@ -12,18 +12,12 @@ import {
   connectionOperationClosedDataSchema, ProfileEventType,
 } from '@opencrane/events-connections/profiles';
 import { refreshedOAuth, connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
+import type { SavedAccount as Saved } from '@opencrane/tools-credentials-oauth/refresh/types';
 import { sameSavedAccount } from '@opencrane/tools-credentials-profiles/account';
 
-type Saved = z.infer<typeof savedSchema>;
-interface State {
-  status: 'unavailable' | 'saved_unverified';
-  sequence: number;
-  data?: Saved;
-  lastGeneration: number;
-  closedOperations: string[];
-  refreshAttempt?: StoredEvent;
-  refreshClaim?: StoredEvent;
-}
+import type {
+  ConsentEvidence, ProfileFields, ProfileHistory as State,
+} from './personal.types.ts';
 
 /** Rebuild references only. Saving material does not prove the upstream account's identity. */
 export function foldConnection(rows: StoredEvent[]): State {
@@ -149,7 +143,7 @@ function savedOAuth(rows: StoredEvent[], row: StoredEvent, data: Saved,
   return oauthOrder(start, claim, row, started.data, claimed.data, data);
 }
 function sameOAuthProfile(preceding: StoredEvent,
-  fields: { userId: string; serverId: string; profile: string; connectionId: string },
+  fields: ProfileFields,
   row: StoredEvent, data: Saved) {
   return preceding.event.silo === row.event.silo &&
     preceding.event.subject === row.event.subject &&
@@ -159,8 +153,8 @@ function sameOAuthProfile(preceding: StoredEvent,
     fields.profile === data.profile && fields.connectionId === data.activation.connectionId;
 }
 function oauthOrder(start: StoredEvent, claim: StoredEvent, row: StoredEvent,
-  attempt: z.infer<typeof connectionOAuthStartedDataSchema>,
-  exchange: z.infer<typeof connectionOAuthExchangeClaimedDataSchema>, data: Saved) {
+  attempt: ConsentEvidence['attempt'],
+  exchange: ConsentEvidence['exchange'], data: Saved) {
   const claimId = connectionOperationId(row.event.silo, row.event.subject,
     `${attempt.attemptId}-exchange`);
   const resultId = connectionOperationId(row.event.silo, row.event.subject, `${claimId}-result`);

@@ -10,6 +10,8 @@ operations so delayed replies cannot reuse them.
 ## Main files
 
 [Personal history](personal.ts) checks bearer keys, sign-in attempts and renewals.
+[History types](personal.types.ts) describe the saved state and the records
+needed to check consent.
 
 ## How it connects
 
