@@ -7,7 +7,8 @@ import {
   turnSharingClassSchema,
   TurnStatus,
 } from '@opencrane/events-conversations-turns/fields';
-import { optionalProviderTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
+import { chatTask, optionalProviderTurnBindingSchema }
+  from '@opencrane/events-models-providers/turn-binding';
 import {
   delegationOutcomeSchema,
   hasDistinctDelegationChild,
@@ -16,24 +17,24 @@ import {
   repeatedDelegationChild,
 } from '@opencrane/events-computers/delegation';
 
-// Let only the server start or close turns that affect computer suspension. Reports cannot
-// claim this authority.
+// Server starts and closes the turns that affect Computer suspension.
+const incompleteChoice = 'Provider turns require a model';
 const computerTurnStartedFieldsSchema = optionalProviderTurnBindingSchema.safeExtend({
   assistantId: id, computerId: id, conversationId: id, turnId: id, threadId: id,
   messageId: id.optional(), rootId: id.optional(),
-  requesterId: id, task: z.literal('chat_turn'), payingGroupId: id.optional(),
+  requesterId: id, task: z.literal(chatTask), payingGroupId: id.optional(),
   chatGptPlanRef: digestSchema.optional(),
   executionMode: turnExecutionModeSchema.optional(),
   sharingClass: turnSharingClassSchema.optional(),
   model: id.optional(),
 });
 const chatTurnStarted = computerTurnStartedFieldsSchema
-  .refine(hasProviderTurnModel, 'Provider turns require a model');
+  .refine(hasProviderTurnModel, incompleteChoice);
 const nativeTurnFields = optionalProviderTurnBindingSchema.safeExtend({
   ...nativeDelegationBindingSchema.shape, task: nativeDelegationTaskSchema,
   executionMode: turnExecutionModeSchema.optional(), model: id.optional(),
 });
-const boundNativeTurn = nativeTurnFields.refine(hasProviderTurnModel, 'Provider turns require a model');
+const boundNativeTurn = nativeTurnFields.refine(hasProviderTurnModel, incompleteChoice);
 const nativeTurnStarted = boundNativeTurn.refine(hasDistinctDelegationChild, repeatedDelegationChild);
 /** Check the initial task and provider binding for either kind of Computer turn. */
 export const computerTurnStartedDataSchema = z.union([chatTurnStarted, nativeTurnStarted]);
@@ -54,7 +55,7 @@ const computerTurnClosedFieldsSchema = optionalProviderTurnBindingSchema.safeExt
   nativeTermination: completedNativeTurn.optional(),
 });
 const chatTurnClosed = computerTurnClosedFieldsSchema
-  .refine(hasProviderTurnModel, 'Provider turns require a model');
+  .refine(hasProviderTurnModel, incompleteChoice);
 const nativeTurnClosed = nativeTurnStarted.safeExtend({
   status: delegationOutcomeSchema,
 });

@@ -12,9 +12,10 @@ import {
   childParticipantRemovedSchema,
 } from '@opencrane/events-conversations/children';
 
+const logPosition = z.int();
 const routinePreparationSchema = z.strictObject({
   routineId: id, occurrenceId: id, claimId: id,
-  claimPosition: z.int().positive(), workerId: id,
+  claimPosition: logPosition.positive(), workerId: id,
 });
 
 const assistantMode = z.literal(ConversationMode.Assistant);
@@ -65,17 +66,15 @@ export function conversationParticipantIds(created: ConversationCreation): strin
 
 /** Identify the member who joined and retain any review required for a shared child. */
 export const participantAddedDataSchema = z.union([
-  z.object({ conversationId: id, participantId: id, addedBy: id }).strict(),
+  z.strictObject({ conversationId: id, participantId: id, addedBy: id }),
   childParticipantAddedSchema,
 ]);
 
 /** Identify the member who left and the person who recorded the removal. */
 export const participantRemovedDataSchema = z.union([
-  z.object({ conversationId: id, participantId: id, removedBy: id }).strict(),
+  z.strictObject({ conversationId: id, participantId: id, removedBy: id }),
   childParticipantRemovedSchema,
 ]);
 
 /** Keep the conversation and the member who closed it together. */
-export const conversationClosedDataSchema = z
-  .object({ conversationId: id, closedBy: id })
-  .strict();
+export const conversationClosedDataSchema = z.strictObject({ conversationId: id, closedBy: id });

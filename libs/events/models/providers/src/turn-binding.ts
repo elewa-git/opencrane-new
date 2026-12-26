@@ -3,6 +3,9 @@
 import { z } from 'zod';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 
+/** Identify the model choice for an ordinary chat turn. */
+export const chatTask = 'chat_turn';
+
 const integer = z.int();
 
 /** Require both the provider ID and the saved position that selected it. */

@@ -5,6 +5,12 @@ Import the [provider definitions](src/providers.ts) from
 definitions in catalogue order. Only `provider.managed_calls_enabled` belongs
 to the budget stream. The other nine use the provider stream.
 
+## Chat task
+
+Import `chatTask` from `@opencrane/events-models-providers/turn-binding` to match
+the task on a saved model choice with an ordinary Computer turn. Its wire value
+is `chat_turn`. Delegated turns have their own task name and checks.
+
 ## Shared choices
 
 Use [the saved choices](src/choices.ts) through

@@ -18,11 +18,11 @@ import {
   providerServiceSchema,
 } from './choices.ts';
 import { providerModelIdSchema } from './ids.ts';
+import { chatTask } from './turn-binding.ts';
 
 const maximumNameLength = 200;
 const maximumModelCount = 11;
 const maximumRetirementChoices = 200;
-const chatTask = 'chat_turn';
 const administratorPause = 'Paused by an administrator';
 const invalidChoice = 'Invalid retirement choice';
 
