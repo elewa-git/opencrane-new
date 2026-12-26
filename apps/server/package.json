@@ -35,6 +35,7 @@
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",

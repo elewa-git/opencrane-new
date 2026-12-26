@@ -3,7 +3,7 @@ import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stre
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import type { connectionSelectedDataSchema } from '@opencrane/events/connections';
+import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 
 export interface PersonalKeyConsent {
   userId: string;

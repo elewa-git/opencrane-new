@@ -7,7 +7,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { event as fixtureEvent } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
-import { connectionRevokedDataSchema } from '@opencrane/events/connections';
+import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';

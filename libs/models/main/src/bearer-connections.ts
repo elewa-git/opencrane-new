@@ -21,7 +21,7 @@ import {
   connectionOAuthStartedDataSchema,
   connectionOAuthExchangeClaimedDataSchema,
   connectionRefreshStartedDataSchema,
-} from '@opencrane/events/connections';
+} from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';

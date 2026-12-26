@@ -1,5 +1,5 @@
 /** @file Check changes to personal and company accounts used to connect to tool servers. */
-import { secretRefSchema } from '@opencrane/events-connections/secret-reference';
+import { secretRefSchema } from './secret-reference.ts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

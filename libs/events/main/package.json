@@ -15,7 +15,6 @@
     "./registry": "./src/registry.ts",
     "./handlers": "./src/handlers.ts",
     "./digest": "./src/digest.ts",
-    "./connections": "./src/connections.ts",
     "./memory": "./src/memory.ts",
     "./memory-context": "./src/memory-context.ts",
     "./memory-text": "./src/memory-text.ts",

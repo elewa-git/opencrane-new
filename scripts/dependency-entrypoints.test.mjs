@@ -72,6 +72,25 @@ function checksProviderSelection()
 
 it('publishes the provider selection through model provider records', checksProviderSelection);
 
+/** Find the contracts that describe saved changes to personal and company accounts. */
+function checksConnectionEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-connections-main';
+}
+
+/** Keep profile checks in the account package alongside the separate secret reference. */
+function checksConnectionOwner()
+{
+  const rule = configuration.forbidden.find(checksConnectionEntrypoints);
+  const names = ['profiles.ts', 'secret-reference.ts'];
+  checkFieldOwner(rule, 'libs/events/connections/main/src/', names);
+  const main = configuration.forbidden.find(checksEventEntrypoints);
+  const registry = new RegExp(main.to.pathNot);
+  expect(registry.test(eventsSource + 'connections.ts')).toBe(false);
+}
+
+it('lets only the connection package publish account contracts', checksConnectionOwner);
+
 /** Match the four declared Memory contracts and reject private paths with the same name. */
 function allowsTheSharedMemoryContract()
 {

@@ -19,7 +19,7 @@ import {
 } from '@opencrane/events-tools-permissions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import * as connections from './connections.ts';
+import * as connections from '@opencrane/events-connections/profiles';
 import {
   HostedImageEventType,
   HostedImageVerdict,

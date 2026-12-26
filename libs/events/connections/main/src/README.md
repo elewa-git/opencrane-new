@@ -1,19 +1,21 @@
-# Secret names in connection records
+# Connection records
 
-Connection records identify a saved key so a worker can read the change without the key.
+Check the details saved when a member connects an account or selects one for a tool.
 
 ## What it is responsible for
 
-Check the reference before accepting a record. The caller still checks access.
+Describe accepted records for personal and company accounts. The caller checks access.
 
 ## Main files
 
-[Secret references](secret-reference.ts) defines the accepted prefix and characters.
+- [Profiles](profiles.ts) checks account changes, consent attempts and profile choices.
+- [Secret references](secret-reference.ts) checks the prefix and characters of a saved key name.
 
 ## How it connects
 
-The [account checks](../../../main/src/connections.ts) use this Zod schema in memory.
-The [package guide](../README.md) shows a valid reference.
+The [event registry](../../../main/src/mcp-events.ts) uses these checks when saving and
+replaying changes. [Providers](../../../models/providers/README.md) can check a key
+name on its own. The [package guide](../README.md) gives an example.
 
 ## How to run or test it
 

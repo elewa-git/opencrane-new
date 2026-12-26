@@ -897,7 +897,7 @@ const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
@@ -906,7 +906,7 @@ import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
@@ -1010,8 +1010,18 @@ const optInErrors = [
   ['access check', { command: nextCommand.replace('await authorityFence(store);', '') }],
   ['read argument', { command: nextCommand.replace("'receipt'", "'other'") }],
   ['type binding', { fold: nextFold.replace('import type { EventEnvelope', 'import { EventEnvelope') }],
-  ['fold connection schema', { fold: nextFold.replace('events/connections', 'events') }],
-  ['command connection schema', { command: nextCommand.replace('events/connections', 'events') }],
+  ['fold connection schema', {
+    fold: nextFold.replace('events-connections/profiles', 'events/connections'),
+  }],
+  ['command connection schema', {
+    command: nextCommand.replace('events-connections/profiles', 'events/connections'),
+  }],
+  ['indirect profile schema', {
+    command: nextCommand.replace('events-connections/profiles', 'events'),
+  }],
+  ['unrelated connection schema', {
+    fold: nextFold.replace('events-connections/profiles', 'events-connections/secret-reference'),
+  }],
   ['envelope source', { fold: nextFold.replace('events-envelope/types', 'events/other') }],
   ['command envelope', { command: nextCommand.replace('events-envelope/types', 'events/other') }],
   ['export', { fold: nextFold.replace(optInExport, '') }],

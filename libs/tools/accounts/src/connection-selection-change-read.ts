@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionSelectedDataSchema } from '@opencrane/events/connections';
+import { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import { validSelectionIdentity } from '@opencrane/models/connection-selection';
 import { history } from '@opencrane/event-store/event-history';
 import { readActiveMember } from '@opencrane/people/member-authority';

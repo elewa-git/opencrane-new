@@ -1,43 +1,61 @@
-# Connection fields
+# Connection records
 
 ## What this is
 
-Check which saved secret a connection refers to.
-A worker rebuilding an account can read the name of a key without receiving
-the key itself. For example, `secret:calendar-1` names a stored credential.
+Check saved tool accounts, profile choices and references to stored credentials.
+A member can have two accounts on the same tool server. Choosing one records
+the profile and its revision so a later request can check that exact choice.
+The record identifies the secret without containing the credential itself.
 
 ## Where it fits
 
-These [connection events](../README.md) belong to the [Record domain](../../../../docs/architecture/areas.md#record).
-[Account records](../../main/src/connections.ts) and
-[provider records](../../models/providers/src/providers.ts) use the same check.
-It runs in memory without a network or database call.
+These [connection events](../README.md) belong to the
+[Record domain](../../../../docs/architecture/areas.md#record).
+[Tools](../../../tools/accounts/README.md) supplies the change. The
+[registry](../../main/src/mcp-events.ts) checks its fields.
+[Projections](../../../projections/main/src/connection-profiles.ts)
+reads the record when rebuilding the list of available accounts.
+[Provider records](../../models/providers/src/providers.ts) use just
+the secret reference check. The checks run in memory.
 
 ```mermaid
 flowchart LR
-  accounts["Accounts<br/>connect a tool"] -.-> records["Events<br/>check saved changes"]
-  providers["Providers<br/>save a key reference"] -.-> records
-  records -.-> refs["Connection fields<br/>secret names"]
-  refs -.-> zod["Zod<br/>check the spelling"]
+  tools["Tools<br/>account changes"] -.-> profiles["Connections<br/>profile revisions"]
+  events["Events<br/>validate and replay"] -.-> profiles
+  models["Models<br/>check account selection"] -.-> profiles
+  views["Projections<br/>list saved profiles"] -.-> profiles
+  profiles -.-> ids["Fields<br/>record identifiers"]
+  profiles -.-> refs["Secret references<br/>check key names"]
+  providers["Providers<br/>save a key reference"] -.-> refs
 ```
 
 ## What it is responsible for
 
-- Check the prefix and allowed characters of a saved secret reference.
+- Check how personal and company accounts identify their owner and revision.
+- Keep consent attempts separate from successful account changes.
+- Require the right details when a member selects a profile or clears a choice.
+- Check the prefix and characters of a saved secret reference.
 - Leave key storage, retrieval and permission checks to the caller.
 
 ## Processes it handles
 
-**Connect an account.** An account event names the secret it needs.
-A missing name or a name containing a space fails the check.
+**Connect an account.** A service records a reference such as
+`secret:calendar-1`. An empty name or a name containing a space fails the check.
 
-**Replay a provider change.** A worker reads which key a provider used.
-The check reads the reference without fetching the key.
+**Replay a choice.** A worker reads a member's saved choice and matches it
+to the profile revision. The worker must check current access before use.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts` at the root.
-For example, read a saved calendar account reference.
+Run from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/events-connections
+nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts
+nice -n 10 npx vitest run libs/models/main/test/connection-selection-fold.test.ts
+```
+
+Check a calendar account reference without fetching the key.
 
 ```ts
 import { secretRefSchema } from '@opencrane/events-connections/secret-reference';
@@ -47,5 +65,5 @@ const saved = secretRefSchema.parse('secret:calendar-1');
 
 ## Where to read more
 
-See the [field contract](README.robot.md), [source guide](src/README.md)
+See the [record formats](README.robot.md), [source guide](src/README.md)
 and [event catalogue](../../../../docs/architecture/events.md).

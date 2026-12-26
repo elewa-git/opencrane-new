@@ -6,7 +6,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { pgDb } from '@opencrane/projections/postgres';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';

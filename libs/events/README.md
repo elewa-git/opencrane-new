@@ -16,7 +16,7 @@ Use [Budget events](budgets/README.md) for limits, allowances, stops and final c
 [lifecycle records, profiles and delegated work](computers/main/README.md),
 [desktop views](computers/viewing/README.md) and
 [control leases and stop receipts](computers/control/README.md).
-Use [Connection events](connections/README.md) for the
+Use [Connection events](connections/README.md) for saved tool accounts, profile choices and the
 [secret reference check](connections/main/README.md) shared by accounts and providers.
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.
 The [conversation checks](conversations/main/README.md) cover identifiers, membership and

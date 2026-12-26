@@ -933,7 +933,7 @@ connected in this change. This contract does not qualify native memory or prove 
 
 ## Personal connection invalidation records
 
-Import the connection and account selection schemas from `@opencrane/events/connections`.
+Import the connection and account selection schemas from `@opencrane/events-connections/profiles`.
 They also check company opt-in changes and OAuth exchange claims.
 
 `connection.revoked` adds optional expectedSequence and the fixed `owner_requested` reason

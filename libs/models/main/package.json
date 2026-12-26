@@ -100,6 +100,7 @@
     "@opencrane/budgets-reservations": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
     "@opencrane/conversations-turns": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-egress": "0.1.0",
     "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",

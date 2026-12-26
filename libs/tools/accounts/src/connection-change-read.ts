@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema, connectionRevokedDataSchema } from '@opencrane/events/connections';
+import { connectionCreatedDataSchema, connectionRevokedDataSchema }
+  from '@opencrane/events-connections/profiles';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { history } from '@opencrane/event-store/event-history';

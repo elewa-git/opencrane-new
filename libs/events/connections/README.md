@@ -11,7 +11,7 @@ checks whether a caller may use it.
 ## Main files
 
 [Connection fields](main/README.md) checks how records refer to a secret.
-[Account changes](../main/src/connections.ts) describe personal and company connections.
+[Account changes](main/src/profiles.ts) describe personal and company connections.
 
 ## How it connects
 

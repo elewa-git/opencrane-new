@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionDisabledDataSchema } from '@opencrane/events/connections';
+import { connectionDisabledDataSchema } from '@opencrane/events-connections/profiles';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { isPersonalProfile } from './connection-profile-admin-read.ts';

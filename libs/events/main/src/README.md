@@ -46,7 +46,7 @@ producers and readers.
 - [Memory](memory.ts) checks saved revisions, removals and maintenance runs.
 - [Memory context](memory-context.ts) records which revisions the server sent for a turn.
   It checks the writer and conversation before a reader can use those saved facts.
-- [Connections](connections.ts) checks personal and company profiles and their selection.
+- [Connections](../../connections/main/README.md) checks personal and company profiles and their selection.
 - [Recorded decisions](decision-recorded.ts) checks the outcome of a permission request.
 - [Gateway routes](../../tools/gateway/README.md) track which reviewed tools the process loaded.
 - [Tool dispatch](tool-dispatch.ts) names the outcomes and evidence a gateway may record.

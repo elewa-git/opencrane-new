@@ -65,7 +65,7 @@ flowchart LR
 - Define which tool list a running gateway has confirmed it loaded.
 - Check [recorded decisions](src/decision-recorded.ts) before reading the outcome of a request.
 - Check [tool dispatch evidence](src/tool-dispatch.ts) before reporting how a call ended.
-- Record which [connection](src/connections.ts) a member selected for a tool server.
+- Record which [connection](../connections/main/src/profiles.ts) a member selected for a tool server.
 - Check [memory revisions](src/memory.ts) and the [references](src/memory-context.ts)
   sent to an assistant for a private turn.
 - Check [tool credential evidence](../tools/credentials/README.md) during registration and replay.
