@@ -40,6 +40,8 @@ write was absent. Resolve a retry against its original event.
 
 ## Checks
 
+[Profile checks](test/profile.test.ts) compare issuer, subject and the original
+command fields without opening a credential.
 [Bearer connection tests](../../../models/main/test/bearer-connections.test.ts)
 exercise the real conditional write and its recovery.
 [Personal account tests](../../../models/main/test/personal-account.test.ts)
