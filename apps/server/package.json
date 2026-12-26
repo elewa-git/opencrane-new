@@ -106,6 +106,8 @@
     "@opencrane/protocol-connection-checks": "0.1.0",
     "@opencrane/protocol-conversations-list": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-memory-reads": "0.1.0",
+    "@opencrane/protocol-memory-receipts": "0.1.0",
     "@opencrane/protocol-models-budgets": "0.1.0",
     "@opencrane/protocol-models-chat-default": "0.1.0",
     "@opencrane/protocol-models-spending": "0.1.0",

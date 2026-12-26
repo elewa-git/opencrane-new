@@ -1,34 +1,68 @@
+/** @file Authenticate Memory commands and return their saved receipts to the permitted member. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
+
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { readActiveMember } from '@opencrane/people/member-authority';
-import { memoryFailureSchema, memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import { remember, readCommand, changeParams, reconcileCommands } from '@opencrane/memory-changes/commands';
+import {
+  remember, readCommand, changeParams, reconcileCommands,
+} from '@opencrane/memory-changes/commands';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget, readAgentChange } from '@opencrane/memory-changes/forget';
+import { limits, readParams } from '@opencrane/memory-history';
 import { bindMaintenance } from '@opencrane/memory-maintenance/binding';
 import { MemoryBusy } from '@opencrane/memory-write-admission/admission';
-import { limits, readParams } from '@opencrane/memory-history';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import {
+  MemoryBusyReply, MemoryChangeOutcome,
+} from '@opencrane/protocol-memory-receipts/values';
+
+import {
+  memoryFailureSchema, memoryHttpFailure, refusedMemory, unavailableMemory,
+} from './http-failure.ts';
+
+const scopeParams = readParams.strip();
+const correctionPath = '/correct';
+const forgetPath = '/forget';
+const bindingPath = '/maintenance/binding';
+const agentReceiptPath = '/agent-changes/';
+const writeMethod = 'POST';
+const commandConflict = 409;
+const busyReply = {
+  status: MemoryBusyReply.Unavailable,
+  reason: MemoryBusyReply.RetryLater,
+} as const;
 
 type SaveResult = Awaited<ReturnType<typeof remember>>;
 type BindingResult = Awaited<ReturnType<typeof bindMaintenance>>;
 
 /** Register private writes and receipt lookups together with startup recovery. */
-export function registerMemoryCommands(app: FastifyInstance, config: AuthConfig,
-  options?: MemoryOptions) {
-  async function reconcile() {
+export function registerMemoryCommands(
+  app: FastifyInstance,
+  config: AuthConfig,
+  options?: MemoryOptions,
+)
+{
+  /** Scan for interrupted commands without blocking new requests. */
+  async function reconcile()
+  {
     try {
-      if (options) await reconcileCommands(options);
+      if (options)
+        await reconcileCommands(options);
     } catch {
+      // The underlying error can include private fact text or credentials.
       app.log.warn('Memory command recovery will need another check');
     }
   }
-  function startRecovery(done: () => void) {
-    // Let startup finish before scanning files or contacting the event store.
-    function runRecovery() {
+  /** Let startup finish before scanning files or contacting the event store. */
+  function startRecovery(done: () => void)
+  {
+    /** Leave error reporting to the recovery scan. */
+    function runRecovery()
+    {
       void reconcile();
     }
     setImmediate(runRecovery);
@@ -43,18 +77,23 @@ export function registerMemoryCommands(app: FastifyInstance, config: AuthConfig,
   app.post('/api/memory/:scopeId/facts/:memoryId/correct', postOptions, handle);
   app.post('/api/memory/:scopeId/maintenance/binding', postOptions, handle);
 
-  /** Verify the member before reading a command and keep refusals free of private details. */
   /** Check the session and origin before asking a command to read the body. */
-  async function handle(request: FastifyRequest, reply: FastifyReply) {
+  async function handle(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
     if (!session) {
-      return reply.code(401).send({ status: 'refused' });
+      reply.code(401);
+      return reply.send(refusedMemory());
     }
     if (!options) {
-      return reply.code(503).send({ status: 'unavailable', reason: 'memory_unavailable' });
+      reply.code(503);
+      return reply.send(unavailableMemory());
     }
-    if (wrongOrigin(request, config)) return reply.code(403).send({ status: 'refused' });
+    if (wrongOrigin(request, config)) {
+      reply.code(403);
+      return reply.send(refusedMemory());
+    }
     try {
       if (!isOrganisationSession(config, session) || options.silo !== options.binding.silo) {
         throw new MemoryRefused();
@@ -64,25 +103,34 @@ export function registerMemoryCommands(app: FastifyInstance, config: AuthConfig,
         throw new MemoryRefused();
       }
       const checks = memoryAccessChecks(options, requester);
-      await readActiveMember(options.store, options.binding, requester, 'member', checks.applied);
+      await readActiveMember(options.store, options.binding, requester,
+        GranteeKind.Member, checks.applied);
       const result = await handleCommand(request, options, requester, checks);
-      if (result.status === 409) reply.code(409);
+      if (result.status === commandConflict)
+        reply.code(commandConflict);
       return result.body;
     } catch (error) {
       if (error instanceof MemoryBusy) {
         reply.header('retry-after', '1');
-        return reply.code(503).send({ status: 'unavailable', reason: 'memory_busy' });
+        reply.code(503);
+        return reply.send(busyReply);
       }
       const cause = memoryFailureSchema.parse(error);
       const failure = memoryHttpFailure(cause);
-      return reply.code(failure.statusCode).send(failure.body);
+      reply.code(failure.statusCode);
+      return reply.send(failure.body);
     }
   }
 }
 
 /** Send each checked session to the command that owns its access checks. */
-async function handleCommand(request: FastifyRequest, options: MemoryOptions, requester: string,
-  checks: ReturnType<typeof memoryAccessChecks>) {
+async function handleCommand(
+  request: FastifyRequest,
+  options: MemoryOptions,
+  requester: string,
+  checks: ReturnType<typeof memoryAccessChecks>,
+)
+{
   /** Read a fact path before resolving its scope. */
   function readTarget<Output, Input>(validator: z.ZodType<Output, Input>)
   {
@@ -95,23 +143,24 @@ async function handleCommand(request: FastifyRequest, options: MemoryOptions, re
     return validator.safeParse(request.body);
   }
 
-  if (request.routeOptions.url?.endsWith('/correct')) {
+  if (request.routeOptions.url?.endsWith(correctionPath)) {
     return { status: 200, body: await correct(options, requester, readTarget, readBody) };
   }
-  if (request.routeOptions.url?.endsWith('/forget')) {
+  if (request.routeOptions.url?.endsWith(forgetPath)) {
     return { status: 200, body: await forget(options, requester, readTarget, readBody) };
   }
-  const path = readParams.strip().parse(request.params);
+  const path = scopeParams.parse(request.params);
   const scope = await resolveScope(options, requester, path.scopeId);
-  if (request.method === 'POST') {
+  if (request.method === writeMethod) {
     let result: SaveResult | BindingResult;
-    if (request.routeOptions.url?.endsWith('/maintenance/binding')) {
+    if (request.routeOptions.url?.endsWith(bindingPath)) {
       result = await bindMaintenance(options, requester, scope, readBody);
     } else {
       result = await remember(options, requester, scope, readBody);
     }
-    if (result.outcome === 'conflict' || result.outcome === 'failed') {
-      return { status: 409, body: result };
+    if (result.outcome === MemoryChangeOutcome.Conflict ||
+        result.outcome === MemoryChangeOutcome.Failed) {
+      return { status: commandConflict, body: result };
     }
     return { status: 200, body: result };
   }
@@ -120,7 +169,7 @@ async function handleCommand(request: FastifyRequest, options: MemoryOptions, re
   if (!access.canRead && !access.canWrite) {
     throw new MemoryRefused();
   }
-  if (request.routeOptions.url?.includes('/agent-changes/')) {
+  if (request.routeOptions.url?.includes(agentReceiptPath)) {
     if (!access.canCorrect) {
       throw new MemoryRefused();
     }
@@ -130,11 +179,19 @@ async function handleCommand(request: FastifyRequest, options: MemoryOptions, re
     params.commandId, access) };
 }
 
-function wrongOrigin(request: FastifyRequest, config: AuthConfig) {
-  return request.method === 'POST' && request.headers.origin !== new URL(config.redirectUri).origin;
+/** Require a write request to come from this installation's own web origin. */
+function wrongOrigin(request: FastifyRequest, config: AuthConfig)
+{
+  if (request.method !== writeMethod)
+    return false;
+  const redirect = new URL(config.redirectUri);
+  return request.headers.origin !== redirect.origin;
 }
 
-function invalidCommandBody(_error: Error, _request: FastifyRequest, reply: FastifyReply) {
+/** Keep Fastify's parse errors out of private Memory replies. */
+function invalidCommandBody(_error: Error, _request: FastifyRequest, reply: FastifyReply)
+{
   reply.header('cache-control', 'no-store');
-  return reply.code(422).send({ status: 'refused' });
+  reply.code(422);
+  return reply.send(refusedMemory());
 }

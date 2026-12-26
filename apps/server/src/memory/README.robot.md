@@ -11,9 +11,11 @@ to save, correct or forget a fact and recover the outcome. It owns the database
 locks and conditional append. Server supplies the connections and starts a
 recovery scan when it is ready to accept requests.
 
-For a save, correction or deletion, pass the request body reader to
+For a save, correction, deletion or nightly setting, pass the request body reader to
 [write admission](../../../../libs/memory/write-admission/README.robot.md).
-It supplies the Protocol validator after checking permission. A malformed
+The receiving package supplies the validator. For a setting, use the
+[nightly settings fields](../../../../libs/memory/maintenance/README.robot.md#maintenance-settings-and-history)
+after resolving the member's scope. A malformed
 fact path gives the same 404 as a refusal. A permitted request with an
 invalid command gives 422. Keep Fastify's 16 KiB limit before either check.
 
@@ -21,6 +23,10 @@ invalid command gives 422. Keep Fastify's 16 KiB limit before either check.
 to 404 on both reads and writes. Return 409 for a stale revision, 422 for
 invalid input and 503 for an unavailable dependency. A read waiting for
 permissions and a busy write keep their separate retry responses.
+Use the [read values](../../../../libs/protocol/memory/reads/README.robot.md) for
+scope kinds and applying permissions. Use
+[receipt values](../../../../libs/protocol/memory/receipts/README.robot.md)
+to distinguish a busy write from a conflict or failure.
 
 Use [nightly history](../../../../libs/memory/maintenance-history/README.robot.md)
 for both maintenance GET routes. Pass the cursor and original deadline

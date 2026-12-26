@@ -1,9 +1,13 @@
+/** @file Keep private Memory refusals and service outages consistent across Server routes. */
 import { z } from 'zod';
 
 import { MemoryRefused } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { MemoryReadStatus } from '@opencrane/protocol-memory-reads/values';
+
+const unavailableReason = 'memory_unavailable';
 
 // A constructed ZodError does not inherit from Error. Both forms identify invalid input.
 const failure = z.union([z.instanceof(Error), z.instanceof(z.ZodError), z.undefined()]);
@@ -19,10 +23,22 @@ export function isMemoryDenial(error: Error | undefined): boolean
     error instanceof PayingGroupRefused;
 }
 
+/** Keep a denied request indistinguishable from one for a missing private scope. */
+export function refusedMemory()
+{
+  return { status: MemoryReadStatus.Refused } as const;
+}
+
+/** Report missing infrastructure without revealing which private store is unavailable. */
+export function unavailableMemory()
+{
+  return { status: MemoryReadStatus.Unavailable, reason: unavailableReason } as const;
+}
+
 /** Keep a service outage distinct from missing access, a stale revision and invalid input. */
 export function memoryHttpFailure(error: Error | undefined)
 {
-  const refused = { status: 'refused' } as const;
+  const refused = refusedMemory();
   if (isMemoryDenial(error))
     return { statusCode: 404, body: refused } as const;
 
@@ -32,6 +48,6 @@ export function memoryHttpFailure(error: Error | undefined)
   if (error instanceof z.ZodError)
     return { statusCode: 422, body: refused } as const;
 
-  const unavailable = { status: 'unavailable', reason: 'memory_unavailable' } as const;
+  const unavailable = unavailableMemory();
   return { statusCode: 503, body: unavailable } as const;
 }
