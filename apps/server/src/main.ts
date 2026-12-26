@@ -123,13 +123,14 @@ if (chat && modelDb && connectionCustody && oauthFile) {
     custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
   preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
 }
+const childCommands = gatewayCommandUrl ? { gatewayCommandUrl } : {};
 const bridgeOptions = chat ? Object.assign(chat, {
   ...(preparePersonalOAuth ? { preparePersonalOAuth } : {}),
   ...(onboarding ? { readApprovedPersona: approvedPersonaReader(onboarding) } : {}),
   ...(files ? { objects: files.objects, files } : {}),
   ...(catalogue ? { catalogue } : {}),
   ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-  ...(gatewayCommandUrl ? { gatewayCommandUrl } : {}) }) : undefined;
+  ...childCommands }) : undefined;
 const closeBridges = bridgeOptions && !readOnly ? await startBridges(bridgeOptions,
   process.env['KUBECONFIG']!, process.env['KUBE_NAMESPACE']!,
   process.env['TOKEN_SIGNING_KEY_FILE']!, process.env['TOKEN_ISSUER']!) : undefined;
@@ -139,6 +140,11 @@ const commands = gatewayCommandUrl && process.env['TOKEN_SIGNING_KEY_FILE'] && p
 } : undefined;
 if (chat && commands)
   chat.planVerification = commands;
+const providerCommands = commands ? { verification: commands } : {};
+const budgetCommands = commands ? { budget: commands } : {};
+const memoryIdentity = commands ? {
+  identity: { jwks: commands.tokens.jwks, issuer: process.env['TOKEN_ISSUER']! },
+} : {};
 const membership = events && silo ? {
   silo,
   store: events.store,
@@ -158,7 +164,7 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
     ...(process.env['PROVIDER_SECRETS_DIR'] ? {
       secrets: providerSecrets(process.env['PROVIDER_SECRETS_DIR']) } : {}),
-    ...(commands ? { verification: commands } : {}),
+    ...providerCommands,
   } } : {}),
   ...(realtime && events && modelDb ? { groups: { silo: realtime.binding.silo, store: events.store, db: modelDb.db, feed: realtime.feed, binding: realtime.binding } } : {}),
   ...(realtime && events && modelDb ? { memberReads: {
@@ -184,8 +190,7 @@ const app = buildProductionServer(authConfig, {
     ...(process.env['MEMORY_MCP_GENERATION'] ?
       { dispatchGeneration: process.env['MEMORY_MCP_GENERATION'] } : {}),
     ...(chat ? { chat } : {}),
-    ...(commands ? { identity: { jwks: commands.tokens.jwks,
-      issuer: process.env['TOKEN_ISSUER']! } } : {}),
+    ...memoryIdentity,
   } } : {}),
   ...(realtime && events && modelDb ? { ownership: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
@@ -197,7 +202,7 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
   } } : {}),
   ...(realtime && catalogue ? { integrations: { silo: realtime.binding.silo, feed: realtime.feed,
-    catalogue, ...(commands ? { budget: commands } : {}), ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
+    catalogue, ...budgetCommands, ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
   ...(realtime && computers && events ? { computers: { store: events.store, silo: realtime.binding.silo, feed: realtime.feed,
     computers, binding: realtime.binding } } : {}),
 });
