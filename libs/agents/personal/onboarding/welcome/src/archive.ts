@@ -7,7 +7,7 @@ import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencran
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { chatAccess, writeChatAccess } from '@opencrane/conversations/access';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
-import { welcomeArchiveCommandSchema as archiveInput }
+import type { welcomeArchiveCommandSchema as archiveInput }
   from '@opencrane/protocol-agents-welcome';
 import { appendOnboarding } from '@opencrane/agents-personal-onboarding/append';
 import { SurveyConflict } from '@opencrane/agents-personal-onboarding/refusals';
@@ -73,8 +73,8 @@ async function checkedReceipt(options: ParticipationOptions, memberId: string, i
  * choice and command id to recover the saved receipt.
  */
 export async function welcomeArchiveCommand(options: ParticipationOptions, memberId: string,
-  body: unknown) {
-  const input = archiveInput.parse(body);
+  input: Input)
+{
   const history = await surveyHistory(options, memberId);
   const previous = await savedCommand(options, memberId, input.commandId, history);
   /** Apply the same membership and content checks to a retry and a newly saved command. */

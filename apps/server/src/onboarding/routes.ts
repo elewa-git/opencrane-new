@@ -1,5 +1,4 @@
 /** @file Check the member before reading saved onboarding progress or accepting a command. */
-import type { OnboardingOptions } from './options.ts';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from 'fastify';
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
@@ -13,7 +12,6 @@ import { ParticipationApplying as ChatAccessApplying }
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { OnboardingRoute } from '@opencrane/protocol-agents-onboarding/routes';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { requireMember } from '../members/guard.ts';
 import { onboardingDestination } from '@opencrane/agents-personal-onboarding-welcome/entry';
 import { surveyCommand } from '@opencrane/agents-personal-onboarding-survey/commands';
 import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';
@@ -42,6 +40,17 @@ import {
   welcomeStartedDataSchema,
   welcomeAnswerRecordedDataSchema,
 } from '@opencrane/events-agents-onboarding';
+import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { SurveyOperation } from '@opencrane/protocol-agents-survey/choices';
+import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
+import { welcomeArchiveCommandSchema } from '@opencrane/protocol-agents-welcome';
+import { welcomeCommandSchema } from '@opencrane/protocol-agents-welcome/commands';
+
+import { requireMember } from '../members/guard.ts';
+import type { OnboardingOptions } from './options.ts';
+
+/** Bound both the HTTP request and the UTF-8 representation of a submitted answer. */
+const commandLimitBytes = 16_384;
 
 const parameters = z.strictObject({ commandId: idSchema });
 const revisionParameters = z.strictObject({ revisionId: idSchema });
@@ -57,7 +66,7 @@ export function registerSurveyRoutes(app: FastifyInstance, config: AuthConfig, o
   app.get(OnboardingRoute.Revision, handler);
   app.get(OnboardingRoute.Welcome, handler);
   const writeRoute = { method: 'POST' as const, url: OnboardingRoute.Survey,
-    bodyLimit: 16384, errorHandler: bodyRefusal, handler };
+    bodyLimit: commandLimitBytes, errorHandler: bodyRefusal, handler };
   app.route(writeRoute);
   app.route({ ...writeRoute, url: OnboardingRoute.Persona });
   app.route({ ...writeRoute, url: OnboardingRoute.Welcome });
@@ -90,7 +99,8 @@ export function registerSurveyRoutes(app: FastifyInstance, config: AuthConfig, o
         return special;
       return readProgress(configured, memberId, history);
     } catch (error) {
-      return surveyRefusal(request, reply, error);
+      const cause = logCauseSchema.parse(error);
+      return surveyRefusal(request, reply, cause);
     }
   }
 }
@@ -111,26 +121,43 @@ function registerEntryRoute(app: FastifyInstance, config: AuthConfig, options?: 
       const next = await onboardingDestination(context.options, context.memberId);
       return { next };
     } catch (error) {
-      return surveyRefusal(request, reply, error);
+      const cause = logCauseSchema.parse(error);
+      return surveyRefusal(request, reply, cause);
     }
   }
 }
 
-/** Choose the command that belongs to the authenticated request path. */
+/** Check the original JSON after validation, before any transformation can change its length. */
+function checkCommandSize(request: FastifyRequest): void
+{
+  const original = JSON.stringify(request.body);
+  if (Buffer.byteLength(original) > commandLimitBytes)
+    throw new z.ZodError([]);
+}
+
+/** Route only a checked member command. A valid change for a different form is still invalid. */
 function writeOnboardingRoute(request: FastifyRequest, options: OnboardingOptions,
   memberId: string)
 {
   const path = request.routeOptions.url;
   if (path === OnboardingRoute.Archive) {
-    return welcomeArchiveCommand(options, memberId, request.body);
+    const archive = welcomeArchiveCommandSchema.parse(request.body);
+    return welcomeArchiveCommand(options, memberId, archive);
   }
   if (path === OnboardingRoute.Welcome) {
-    return welcomeCommand(options, memberId, request.body);
+    const welcome = welcomeCommandSchema.parse(request.body);
+    checkCommandSize(request);
+    return welcomeCommand(options, memberId, welcome);
   }
-  let route: 'survey' | 'persona' = 'survey';
-  if (path === OnboardingRoute.Persona)
-    route = 'persona';
-  return surveyCommand(options, memberId, request.body, route);
+
+  const change = surveyCommandSchema.parse(request.body);
+  const persona = change.operation === SurveyOperation.Revise ||
+    change.operation === SurveyOperation.Approve;
+  const expected = persona ? OnboardingRoute.Persona : OnboardingRoute.Survey;
+  if (path !== expected)
+    throw new z.ZodError([]);
+  checkCommandSize(request);
+  return surveyCommand(options, memberId, change);
 }
 
 type History = Awaited<ReturnType<typeof surveyHistory>>;
@@ -304,7 +331,8 @@ async function readRevision(request: FastifyRequest, reply: FastifyReply,
 }
 
 /** Translate an access or save failure into a safe response for the member. */
-function surveyRefusal(request: FastifyRequest, reply: FastifyReply, error: unknown)
+function surveyRefusal(request: FastifyRequest, reply: FastifyReply,
+  error: z.output<typeof logCauseSchema>)
 {
   if (error instanceof MemberRefusal) {
     if (error.statusCode === 503) {

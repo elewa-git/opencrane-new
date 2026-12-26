@@ -17,11 +17,13 @@ import { groupMembership } from '@opencrane/people/paying-group';
 import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { chatAccess, writeChatAccess }
   from '@opencrane/conversations/access';
-import { surveyCommandSchema as commandSchema, type personaReviseCommandSchema as revise }
+import type { surveyCommandSchema, personaReviseCommandSchema as revise }
   from '@opencrane/protocol-agents-survey/commands';
 import { surveyHistory, savedCommand, checkSavedAnswer, decryptPersona,
   surveyReceipt, personaReceipt, canSkipSurvey } from '@opencrane/agents-personal-onboarding/history';
 import { checkedPersona, renderPersona } from '@opencrane/agents-personal-onboarding-persona/persona';
+
+type Input = z.output<typeof surveyCommandSchema>;
 
 /** Encrypt private text with the member’s key and hash the encrypted bytes. */
 function encrypt(options: OnboardingOptions, memberId: string, value: string) {
@@ -29,7 +31,7 @@ function encrypt(options: OnboardingOptions, memberId: string, value: string) {
   return { ...encrypted, ciphertextDigest: sha256Hex(Buffer.from(encrypted.ciphertext, 'base64')) };
 }
 /** Build the change for this survey generation and encrypt any private content. */
-function eventData(options: OnboardingOptions, memberId: string, input: z.infer<typeof commandSchema>,
+function eventData(options: OnboardingOptions, memberId: string, input: Input,
   history: Awaited<ReturnType<typeof surveyHistory>>) {
   const identity = { schemaVersion: 1, memberId, generation: input.generation };
   if (input.operation === 'restart') {
@@ -68,7 +70,7 @@ function personaValue(options: OnboardingOptions, memberId: string,
   return checkedPersona(input.replacement);
 }
 /** Reject stale changes, gaps in survey steps and approval of an old revision. */
-function checkProgress(input: z.infer<typeof commandSchema>,
+function checkProgress(input: Input,
   history: Awaited<ReturnType<typeof surveyHistory>>) {
   if (input.expectedPosition !== history.position || input.generation !== history.generation) {
     throw new SurveyConflict();
@@ -92,7 +94,7 @@ function checkProgress(input: z.infer<typeof commandSchema>,
 }
 /** Check group membership and record positions so a later change stops the save. */
 async function selectedGroupPositions(options: OnboardingOptions, memberId: string,
-  input: z.infer<typeof commandSchema>) {
+  input: Input) {
   const groups = new Map<string, number>();
   if (input.operation !== 'save_step' || input.answers.step !== 2) return groups;
   for (const groupId of input.answers.groupIds) {
@@ -106,7 +108,7 @@ async function selectedGroupPositions(options: OnboardingOptions, memberId: stri
   return groups;
 }
 /** Choose the event that records the requested survey or persona change. */
-function eventType(input: z.infer<typeof commandSchema>) {
+function eventType(input: Input) {
   if (input.operation === 'save_step') return OnboardingEventType.SurveyStepSaved;
   if (input.operation === 'revise') return OnboardingEventType.PersonaRevised;
   if (input.operation === 'approve') return OnboardingEventType.PersonaApproved;
@@ -115,13 +117,9 @@ function eventType(input: z.infer<typeof commandSchema>) {
   }
   return OnboardingEventType.SurveyRestarted;
 }
-/** Recover a matching receipt or check progress and access before saving a change. */
-export async function surveyCommand(options: OnboardingOptions, memberId: string, body: unknown,
-  route: 'survey' | 'persona' = 'survey') {
-  const input = commandSchema.parse(body);
-  const personaOperation = input.operation === 'revise' || input.operation === 'approve';
-  if ((route === 'persona') !== personaOperation) throw new z.ZodError([]);
-  if (Buffer.byteLength(JSON.stringify(body)) > 16384) throw new z.ZodError([]);
+/** Save a validated survey or persona command after Server has checked the member and route. */
+export async function surveyCommand(options: OnboardingOptions, memberId: string, input: Input)
+{
   const history = await surveyHistory(options, memberId);
   const previous = await savedCommand(options, memberId, input.commandId, history);
   /** Apply the same membership and content checks to a retry and a newly saved command. */
@@ -165,7 +163,7 @@ export async function surveyCommand(options: OnboardingOptions, memberId: string
 
 /** Detect a changed retry by comparing the request with the saved operation. */
 function matchesSavedCommand(options: OnboardingOptions, memberId: string,
-  input: z.infer<typeof commandSchema>, row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row'])
+  input: Input, row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row'])
 {
   if (input.operation === 'save_step') {
     if (row.event.type !== OnboardingEventType.SurveyStepSaved)
@@ -194,7 +192,7 @@ function matchesSavedCommand(options: OnboardingOptions, memberId: string,
 
 /** Recheck membership before comparing private content and returning a receipt. */
 async function checkedReceipt(options: OnboardingOptions, memberId: string,
-  input: z.infer<typeof commandSchema>,
+  input: Input,
   previous: NonNullable<Awaited<ReturnType<typeof savedCommand>>>) {
   // Check current membership after the saved record loads, before opening private text.
   await chatAccess(options, { memberId });

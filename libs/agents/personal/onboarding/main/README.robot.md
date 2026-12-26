@@ -15,7 +15,8 @@ the handler reads back the command and verifies that its position matches the re
 The caller supplies the operation-specific check. It must recheck membership before
 comparing any saved text, even when the event store reports a duplicate.
 The caller receives the same receipt for a matching retry. A failure to confirm
-the result preserves the cause for diagnostics.
+the result keeps the checked cause for diagnostics. The log validator preserves
+Error instances and replaces unsupported thrown values with a safe marker.
 
 ## Command failures
 

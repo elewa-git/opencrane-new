@@ -5,6 +5,7 @@ the original command. Compare the saved fields before returning a receipt.
 
 ## Questions and receipts
 
+Server validates the start, answer and archive requests with their Protocol schemas.
 Choose the question by saved script version and variant. For `welcome-v1` an assigned
 assistant uses `weekly_help`. Without one, use `continue_to_workspace`.
 `welcomeCommand` writes an answer only after checking the assignment and original

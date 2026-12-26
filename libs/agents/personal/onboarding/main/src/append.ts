@@ -2,6 +2,7 @@
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { isChatRefused } from '@opencrane/conversations/access';
 import { AppendStatus } from '@opencrane/event-store-receipts';
+import { logCauseSchema } from '@opencrane/observability/sanitize';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 
 import { savedCommand, surveyHistory, type surveyReceipt } from './history.ts';
@@ -39,6 +40,7 @@ export async function appendOnboarding<Receipt extends ReceiptFields>(
   } catch (error) {
     if (error instanceof SurveyConflict || isAuthorityChanged(error) || isChatRefused(error))
       throw error;
-    throw new SurveyUnknown(undefined, { cause: error });
+    const cause = logCauseSchema.parse(error);
+    throw new SurveyUnknown(undefined, { cause });
   }
 }

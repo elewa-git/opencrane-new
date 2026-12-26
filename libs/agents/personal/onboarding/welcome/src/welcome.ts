@@ -29,8 +29,8 @@ import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { chatAccess, writeChatAccess }
   from '@opencrane/conversations/access';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
-  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';
+import type { welcomeCommandSchema as inputSchema, welcomeStartSchema as start,
+  welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';
 import { sameAccount, type MemberAccount } from '@opencrane/people/admission';
 import { surveyHistory, savedCommand, surveyReceipt } from '@opencrane/agents-personal-onboarding/history';
 import { appendOnboarding } from '@opencrane/agents-personal-onboarding/append';
@@ -279,9 +279,8 @@ async function checkedReceipt(options: OnboardingOptions, memberId: string, inpu
 }
 
 /** Validate, then append at most one scripted welcome change. */
-export async function welcomeCommand(options: OnboardingOptions, memberId: string, body: unknown) {
-  const input = inputSchema.parse(body);
-  if (Buffer.byteLength(JSON.stringify(body)) > 16384) throw new z.ZodError([]);
+export async function welcomeCommand(options: OnboardingOptions, memberId: string, input: Input)
+{
   const history = await surveyHistory(options, memberId);
   const prior = await savedCommand(options, memberId, input.commandId, history);
   /** Apply the same membership and content checks to a retry and a newly saved command. */

@@ -42,6 +42,12 @@ The sign-in callback uses the same progress for `/workspace` and every path unde
 It keeps the original workspace link after the member completes or skips welcome.
 It honours an invitation return path so the person can accept it first.
 
+Check the member and origin before parsing a command. Use the Survey or Welcome
+schema from Protocol. Reject a valid command on the wrong form with 422.
+Fastify caps all four POST bodies at 16,384 bytes. For Survey, Persona and Welcome,
+also check the UTF-8 size of the original body when represented as JSON.
+The command handler receives the parsed fields and checks the member's saved progress.
+
 `POST /api/onboarding/survey` accepts `operation: skip` with the same command id,
 generation and expected position as other survey changes. It saves one
 `onboarding.survey_skipped` event without removing answers or creating a key.

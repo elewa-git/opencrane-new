@@ -5,8 +5,8 @@ the original command. Compare the saved fields before returning a receipt.
 
 ## Command contract
 
-`surveyCommand` accepts survey changes on the survey route and revisions and approvals
-on the persona route. The JSON body may contain at most 16,384 bytes.
+Server checks the 16,384-byte limit and the route before calling `surveyCommand`.
+Send survey changes on the survey route and revisions and approvals on the persona route.
 The [request schema](../../../../protocol/agents/survey/README.robot.md) checks the fields.
 
 ## Conflicts and retries
