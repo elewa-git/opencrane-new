@@ -312,7 +312,7 @@ const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
 // Only the authenticated route and two direct tests submit a personal tool choice.
 const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route-and-tests',
   'libs/tools/catalogue/src/policy/tool-permissions.ts', [
-    'apps/server/src/integrations/tool-permissions.ts',
+    'apps/server/src/integrations/access/tool-permissions.ts',
     'apps/server/test/tools/approvals/approval-tool-choices.test.ts',
     'libs/models/main/test/personal-tool-execution.test.ts',
   ]);
@@ -320,7 +320,7 @@ const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route
 // Only the authenticated route may pass a checked viewer's role to the explanation reader.
 const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route',
   'libs/tools/catalogue/src/policy/tool-explanation.ts', [
-    'apps/server/src/integrations/explanation-routes.ts',
+    'apps/server/src/integrations/access/explanation-routes.ts',
   ]);
 
 // A saved tool run becomes visible only through member checks or the registered worker.

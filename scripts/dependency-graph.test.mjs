@@ -1018,7 +1018,7 @@ function _personalToolPermissions()
     './tool-permissions': './src/policy/tool-permissions.ts',
   });
   write('libs/tools/catalogue/src/policy/tool-permissions.ts', 'export const setPersonalToolChoice = 1;');
-  write('apps/server/src/integrations/tool-permissions.ts', personalToolChoice);
+  write('apps/server/src/integrations/access/tool-permissions.ts', personalToolChoice);
   write('apps/server/test/tools/approvals/approval-tool-choices.test.ts', personalToolChoice);
   write('libs/models/main/test/personal-tool-execution.test.ts', personalToolChoice);
 }
@@ -1036,7 +1036,7 @@ test('allows personal tool choices in the route and both direct tests', _allowsP
 function _refusesPersonalToolChoice()
 {
   _personalToolPermissions();
-  write('apps/server/src/integrations/tool-permissions-copy.ts', personalToolChoice);
+  write('apps/server/src/integrations/tool-permissions.ts', personalToolChoice);
   write('libs/models/main/test/personal-tool-execution-copy.test.ts', personalToolChoice);
   write('libs/tools/catalogue/src/policy/other.ts', "import './tool-permissions.ts';");
   write('libs/tools/catalogue/src/index.ts', "export * from './policy/tool-permissions.ts';");
@@ -1069,7 +1069,7 @@ function _toolExplanation()
   const declaration = 'export const loadExplanation = 1;';
   write('libs/tools/catalogue/src/policy/tool-explanation.ts', declaration);
   const statement = "import { loadExplanation } from '@opencrane/tools-catalogue/explanation';";
-  write('apps/server/src/integrations/explanation-routes.ts', statement);
+  write('apps/server/src/integrations/access/explanation-routes.ts', statement);
   return statement;
 }
 
@@ -1086,7 +1086,7 @@ test('allows the tool explanation in its checked route', _allowsToolExplanation)
 function _rejectsExplanationCopies()
 {
   const statement = _toolExplanation();
-  write('apps/server/src/integrations/explanation-routes-copy.ts', statement);
+  write('apps/server/src/integrations/explanation-routes.ts', statement);
   write('libs/tools/catalogue/src/index.ts', "export * from './policy/tool-explanation.ts';");
   write('libs/tools/catalogue/src/policy/other.ts', "import './tool-explanation.ts';");
   const rule = 'tool-explanation-only-in-checked-route';
