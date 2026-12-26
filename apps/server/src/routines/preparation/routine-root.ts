@@ -1,7 +1,7 @@
 /** @file Tie a routine’s budget allowance to its private session and Computer thread. */
 import { isDeepStrictEqual } from 'node:util';
 
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import {

@@ -304,16 +304,9 @@ records snapshot and expiry rules for #48 PR 1.
 
 ## SHA-256 hex digests
 
-The deployment collector and reader use `hash(value: string)` from
-`@opencrane/events/digest` to retain the `sha256:` prefix on installation and receipt digests.
-
-`@opencrane/events/digest` exports `sha256Hex(value: string | Uint8Array): string`
-and `sha256HexOfJson(value: unknown): string`. The first hashes UTF-8 strings or
-the exact supplied bytes with Node crypto and returns lowercase hexadecimal.
-The second hashes `JSON.stringify(value)` without sorting keys or normalising text.
-It preserves stringify errors and rejects values whose stringify result is undefined.
-Both helpers preserve the format of existing stored digests. Keep Node crypto
-out of browser contracts by importing these helpers only in backend code.
+Use [the Node digest package](../digest/README.robot.md) directly for receipts,
+signed commands and files. It preserves the encoding and prefix for each use.
+Use [the lossless JSON reader](../json/README.robot.md) for tool arguments.
 
 ## Tool discovery
 
@@ -323,7 +316,7 @@ It still binds the event subject to the server id.
 
 ## JSON catalogue digests
 
-The Node entrypoints `@opencrane/events/lossless-json` and
+The Node entrypoints `@opencrane/events-json` and
 `@opencrane/events/mcp-catalogue` share the existing JSON hash format across discovery,
 append validation and policy replay. They use Node's built-in SHA-256 implementation.
 They are separate from browser event schemas, so browser builds do not load Node crypto.

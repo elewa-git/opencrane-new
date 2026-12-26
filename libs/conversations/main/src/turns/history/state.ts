@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as preferenceHash } from '@opencrane/events/digest';
+import { sha256HexOfJson as preferenceHash } from '@opencrane/events-digest';
 import { inheritedChildSubjects } from '../child-access.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';

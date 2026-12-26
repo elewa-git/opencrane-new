@@ -1,11 +1,11 @@
 /** @file Choose reviewed tools for a chat message and check the exact list issued to a private turn. */
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import type { TurnToolServer } from '@opencrane/conversations/tool-delivery';
 import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { createLogger } from '@opencrane/observability';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import type { privateCallers } from '@opencrane/models/private-callers';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,

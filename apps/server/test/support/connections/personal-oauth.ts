@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import Fastify, { type FastifyBaseLogger } from 'fastify';
 import { onTestFinished } from 'vitest';
 
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { createLogger } from '@opencrane/observability';
 import { encodeSession } from '@opencrane/auth/session';
 import type { fixture } from '@opencrane/models/testing';

@@ -179,6 +179,8 @@ Append conditionally, preserve ordering and support replay. Keep identity stable
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
+| Request identity | Which bytes identify this command or file? | `libs/events/digest/src/` | [Computer file checks](../../apps/computer/src/files/files.ts) |
+| Tool arguments | Which JSON values did the member review? | `libs/events/json/src/` | [Remote replies](../../libs/tools/remote/src/reply.ts) |
 | Append outcome | Was the conditional write accepted, refused or uncertain? | `libs/event-store/main/src/` and `libs/events/main/src/` | [`unavailableAppend`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/event-store/src/append-result.ts#L10) |
 | Projection and replay | How is a read table rebuilt from saved events? | `libs/projections/main/src/` and `libs/handlers/main/src/` | [`ProjectionRunner`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/projections/src/runner.ts#L178) |
 

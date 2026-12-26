@@ -1,7 +1,7 @@
 /** @file Rebuild the status of each personal tool run from the silo event log. */
 import type { z } from 'zod';
 
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import {
   McpInstanceEventType,
   McpObservation,

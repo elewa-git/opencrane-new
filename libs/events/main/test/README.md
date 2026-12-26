@@ -32,7 +32,8 @@ that saved conversation data keeps private text out of records that must omit it
 - [People](../../../../tests/events/people/README.md) checks group membership,
   assistant choices, survey records and references to earlier grants.
 - [`conversation-plaintext.test.ts`](../../../../tests/events/registry/test/conversation-plaintext.test.ts) covers restrictions on plain text in chat events.
-- [`digest.test.ts`](digest.test.ts) checks digest calculation.
+- [Digest tests](../../digest/test/digest.test.ts) check byte ranges and saved identifiers.
+- [JSON tests](../../json/test/lossless-json.test.ts) check tool arguments without rounding.
 
 ## How it connects
 

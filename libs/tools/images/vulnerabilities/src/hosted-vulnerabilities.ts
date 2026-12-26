@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 
-import { sha256Hex as hash } from '@opencrane/events/digest';
+import { sha256Hex as hash } from '@opencrane/events-digest';
 import {
   type HostedImagePlatform,
   hostedImagePlatformSchema,

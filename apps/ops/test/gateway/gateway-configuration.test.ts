@@ -3,7 +3,7 @@ import { pgDb } from '@opencrane/projections/postgres';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { publicationEntry } from '@opencrane/models/publication';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';

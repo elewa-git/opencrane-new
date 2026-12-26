@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { legacyMemberRole, memberCommandRefusedSchema } from '@opencrane/events-people-membership/records';

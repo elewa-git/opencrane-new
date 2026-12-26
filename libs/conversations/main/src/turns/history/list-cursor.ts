@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 

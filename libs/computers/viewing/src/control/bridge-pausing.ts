@@ -5,7 +5,7 @@ import { z } from 'zod';
 import {
   QuietProof, executorExited, executorStop, maxBridgeTurns,
 } from '@opencrane/events-computers-control/stop-proof';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readEventAt } from '@opencrane/event-store/read-event-at';

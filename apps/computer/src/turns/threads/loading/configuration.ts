@@ -1,6 +1,6 @@
 /** @file Build the instructions and tool configuration used when a Computer loads a thread. */
 
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { computerSessionInstructions } from '../../../codex/codex-config.ts';
 import type { JsonObject } from '../../../json/message.types.ts';
 import type { Turn } from '../../input/turn-frame.types.ts';

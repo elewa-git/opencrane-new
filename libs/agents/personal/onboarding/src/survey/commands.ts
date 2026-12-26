@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
 import type { AppendCommand } from '@opencrane/event-store/contract';

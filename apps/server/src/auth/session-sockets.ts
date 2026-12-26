@@ -1,4 +1,4 @@
-import { sha256Hex as cookieDigest } from '@opencrane/events/digest';
+import { sha256Hex as cookieDigest } from '@opencrane/events-digest';
 import type { Server } from 'node:http';
 import type { WebSocket } from 'ws';
 

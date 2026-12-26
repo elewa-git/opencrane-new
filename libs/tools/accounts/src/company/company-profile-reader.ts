@@ -1,4 +1,4 @@
-import { sha256HexOfJson as accountDigest } from '@opencrane/events/digest';
+import { sha256HexOfJson as accountDigest } from '@opencrane/events-digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { CompanyConnectionStage } from '@opencrane/secrets/connection-custody-stage';

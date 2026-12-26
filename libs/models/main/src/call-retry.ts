@@ -6,7 +6,7 @@ import { TurnOriginRefused } from '@opencrane/authz/checks/turn-origin';
 import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
 import { knownAccessDeadline } from '@opencrane/budgets-writer';
 import { history } from '@opencrane/event-store/event-history';
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import { BudgetRootStopReason } from '@opencrane/events-budgets/roots';
 import { DecisionEventType, DecisionOutcome } from '@opencrane/events-decisions';
 import { data } from '@opencrane/events-envelope/fields';

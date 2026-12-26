@@ -2,7 +2,7 @@
 
 import { expect, it } from 'vitest';
 
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 
 import { catalogue } from '../src/tools.ts';

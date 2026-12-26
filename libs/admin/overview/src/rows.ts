@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import {
   OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
 } from '@opencrane/protocol-organisation-overview/values';

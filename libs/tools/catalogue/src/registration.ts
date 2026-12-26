@@ -1,6 +1,6 @@
 /** @file Save remote tool registrations and read their latest discovery or startup outcome. */
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';

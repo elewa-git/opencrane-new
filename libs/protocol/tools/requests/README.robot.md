@@ -18,7 +18,7 @@ characters. A matching response must preserve the type of the identifier.
 
 Import `parseMcpCall` and `requireMcpThread` from
 `@opencrane/protocol-tools-requests/call`. Parse the original body once.
-The [JSON reader](../../../events/main/src/lossless-json.ts) rejects duplicate
+The [JSON reader](../../../events/json/src/lossless-json.ts) rejects duplicate
 fields and keeps number text in `args.canonical`. Use the decoded `call` for
 validation. Do not reconstruct the bytes for an approval from that decoded copy.
 

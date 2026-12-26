@@ -10,10 +10,10 @@ import { expect, it, onTestFinished } from 'vitest';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { freePort } from '@opencrane/event-store/testing';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { BudgetEventType } from '@opencrane/events-fields/budget';
 import { history } from '@opencrane/event-store/event-history';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 
 import { managedFixture, credential } from '../../../../../libs/models/main/test/managed-fixture.ts';
 

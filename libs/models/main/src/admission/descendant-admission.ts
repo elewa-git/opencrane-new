@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { tokenVerifier } from '@opencrane/auth/tokens';

@@ -1,6 +1,6 @@
 /** @file Serve provider settings and signed connection checks for organisation administrators. */
 import { providerSwitchOnCommandSchema } from '@opencrane/protocol-models-chat-default';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { providerKeySchema } from '@opencrane/events-models-providers';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';

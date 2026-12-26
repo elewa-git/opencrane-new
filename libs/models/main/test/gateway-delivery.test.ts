@@ -19,7 +19,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { publicationEntry } from '../src/publication.ts';
 import { envelope } from '@opencrane/event-store/model-event';

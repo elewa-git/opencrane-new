@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
 import { commandAudiences, tokenVerifier } from './tokens.ts';

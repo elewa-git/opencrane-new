@@ -1,7 +1,7 @@
 /** @file Check that the approved publisher signed this repository, digest and platform. */
 import { createPublicKey } from 'node:crypto';
 
-import { sha256Hex as hash, sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256Hex as hash, sha256HexOfJson } from '@opencrane/events-digest';
 import { HostedImageVerdict } from '@opencrane/events-tools-images';
 import {
   blobPrefix, HostedImageRefusal, maximumDescriptorBytes,

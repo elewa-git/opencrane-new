@@ -10,7 +10,7 @@ import {
   type hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema,
 } from '@opencrane/events-tools-images';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 
 import type { Admission, Result } from './hosted-admission.types.ts';
 

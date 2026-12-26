@@ -8,7 +8,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus, TurnStopReason } from '@opencrane/events-conversations-turns/fields';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
 import type { EventStore } from '@opencrane/event-store/jetstream';

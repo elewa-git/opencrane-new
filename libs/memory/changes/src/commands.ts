@@ -7,7 +7,7 @@ import type { MemoryInput } from './command-input.types.ts';
 import type { AgentWrite } from './commands.types.ts';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { rmSync } from 'node:fs';
 import { opendir } from 'node:fs/promises';

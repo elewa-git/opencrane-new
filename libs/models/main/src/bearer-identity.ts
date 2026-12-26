@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { connectionSubjectSchema } from '@opencrane/events-connections/accounts';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';

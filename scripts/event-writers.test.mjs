@@ -446,7 +446,7 @@ function hostedImageWriters()
 function otherImageNames()
 {
   const call = 'envelope(silo, subject, Image.Checked, data);';
-  const wrongOwner = imageAlias.replace('events-tools-images', 'events/digest');
+  const wrongOwner = imageAlias.replace('events-tools-images', 'events-digest');
   const typeOnly = imageAlias.replace('import {', 'import type {');
   const wrongSymbol = imageAlias.replace('HostedImageEventType', 'HostedImageVerdict');
   const hidden = imageAlias + 'function write(Image) { ' + call + ' }';

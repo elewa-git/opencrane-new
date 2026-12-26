@@ -1,5 +1,5 @@
 import { runProbe } from '../../apps/server/src/qualification/reader.ts';
-import { hash } from '@opencrane/events/digest';
+import { hash } from '@opencrane/events-digest';
 import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { isAbsolute, dirname, join } from 'node:path';

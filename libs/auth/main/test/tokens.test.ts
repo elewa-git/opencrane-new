@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decodeJwt, decodeProtectedHeader, jwtVerify, createLocalJWKSet } from 'jose';
 import { afterEach, expect, it } from 'vitest';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { CommandAccessRefused, verifyCommand } from '../src/command-capability.ts';
 import { computerTokenAudience, tokenIssuer, turnTokenAudience } from '../src/tokens.ts';
 

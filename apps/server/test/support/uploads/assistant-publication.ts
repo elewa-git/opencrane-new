@@ -4,7 +4,7 @@ import type { chatHistory } from '@opencrane/conversations/commands';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { agentFileChangedDataSchema } from '@opencrane/events/data';
 import { parseEventByType } from '@opencrane/events/parse';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { FileEventType } from '@opencrane/events/file-events';
 
 import { SharedEvent } from '../../conversations/examples.ts';

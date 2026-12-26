@@ -1,5 +1,5 @@
 import { runProbe } from '../../apps/server/src/qualification/reader.ts';
-import { hash } from '@opencrane/events/digest';
+import { hash } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { renameSync, writeFileSync } from 'node:fs';
 import {

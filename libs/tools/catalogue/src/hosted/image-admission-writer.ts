@@ -8,7 +8,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import {
   HostedImageEventType,
   HostedImageVerdict,

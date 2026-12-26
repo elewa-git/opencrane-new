@@ -1,4 +1,4 @@
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { closeSessionSockets } from './session-sockets.ts';
 // The four browser-facing auth routes: start a login, finish it, log out,
 // and report who (if anyone) is signed in. All the OIDC and cookie logic

@@ -5,7 +5,7 @@ import { setImmediate } from 'node:timers/promises';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { fixture } from './fixture.ts';
 import { send } from './support/model-request.ts';
 import { listen } from './support/test-decision.ts';

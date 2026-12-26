@@ -8,7 +8,7 @@ import { turnTokenAudience } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import type { Binding } from '@opencrane/authz/client';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { chatGptResultSchema } from '@opencrane/protocol/chatgpt';
 import { BudgetActor } from '../../src/budgets/actor.ts';
 import type { ChatGptLink } from '../../src/admission/chatgpt/link.ts';

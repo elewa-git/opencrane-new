@@ -1,7 +1,7 @@
 /** @file Validate a worker operation against a live supervisor registration without starting it. */
 
 import { isDeepStrictEqual } from 'node:util';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { ExecutorMethod, workspaceUrl } from '../../executor/requests.types.ts';
 import { jsonObject } from '../../json/message.ts';
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';

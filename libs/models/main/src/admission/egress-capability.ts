@@ -9,7 +9,7 @@ import { tokenVerifier, type tokenIssuer } from '@opencrane/auth/tokens';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { readFirstEvent } from '@opencrane/event-store/first-event';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';

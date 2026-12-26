@@ -1,6 +1,6 @@
 import { chmodSync } from 'node:fs';
 import { grantStream } from '@opencrane/authz/members';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { rememberTool } from '@opencrane/events/memory-recall';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';

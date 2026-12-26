@@ -15,6 +15,8 @@ for name in ['service-protection.ts', 'service-protection.types.ts',
     assert (protection / name).read_bytes() == Path('/expected/protection', name).read_bytes(), name
 helper = Path('/scripts/private-memory-qualification/runner-protection.node')
 assert helper.samefile(protection / 'runner-protection.node')
+assert not Path('/app/libs/events/src/digest.ts').exists()
+assert not Path('/app/node_modules/@opencrane/events-json').exists()
 assert Path('/app/libs/events/src/memory-text.ts').is_file()
 assert Path('/app/libs/models/src/selection/routing.ts').read_bytes() == Path('/expected/routing.ts').read_bytes()
 # Check the individual files reached through the exact workspace links Node follows.
@@ -28,6 +30,7 @@ for package, module in [
     ('events-tools-calls', 'tool-call.ts'),
     ('events-tools-catalogue', 'modes.ts'),
     ('protocol-tools-call-status', 'frames.ts'),
+    ('events-digest', 'digest.ts'),
     ('events-fields', 'fields.ts'),
 ]:
     installed = Path('/app/node_modules/@opencrane', package, 'src', module)

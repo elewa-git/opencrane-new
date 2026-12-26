@@ -1,5 +1,5 @@
 /** @file Check access to the company tool before a routine can use the saved connection. */
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { snapshotPositions } from '@opencrane/event-store/snapshot-positions';

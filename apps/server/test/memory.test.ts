@@ -25,7 +25,7 @@ import type { Db } from '@opencrane/projections/db';
 import * as projections from '@opencrane/projections/memory-keys';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema, type MemoryIdentity,
   type memoryWrittenDataSchema } from '@opencrane/events/memory';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
 import type { MemoryOptions } from '@opencrane/memory/access/types';

@@ -1,4 +1,4 @@
-import { hash } from '@opencrane/events/digest';
+import { hash } from '@opencrane/events-digest';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

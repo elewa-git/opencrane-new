@@ -8,7 +8,7 @@ import { it } from 'vitest';
 
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { envelope } from '@opencrane/event-store/model-event';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import {

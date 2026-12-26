@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Page } from 'playwright';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';

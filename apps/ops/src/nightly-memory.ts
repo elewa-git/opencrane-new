@@ -1,4 +1,4 @@
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 import { memoryReferences } from '@opencrane/memory/references';
 import { history } from '@opencrane/event-store/event-history';

@@ -10,7 +10,7 @@ import { catalogue } from '../../tests/fixtures/demo-mcp/src/tools.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 
 async function retainsFirstReadbackAfterTermination() {
   const output = await mkdtemp(join(tmpdir(), 'stage-b-collector-'));

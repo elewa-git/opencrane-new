@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import type { Query } from '@opencrane/projections/db';
 import { memorySnapshot, pageCursor } from '@opencrane/memory-history';

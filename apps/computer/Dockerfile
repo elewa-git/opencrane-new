@@ -138,10 +138,12 @@ COPY --from=project libs/protocol/json/src/message-json.ts /app/libs/protocol-js
 # Share the event checks used by the computer through their separate entry points.
 COPY --from=project libs/events/main/package.json /app/libs/events/package.json
 COPY --from=project LICENSE /app/libs/events/LICENSE
+COPY --from=project libs/events/digest/package.json /app/libs/events-digest/package.json
+COPY --from=project LICENSE /app/libs/events-digest/LICENSE
+COPY --from=project libs/events/digest/src/digest.ts /app/libs/events-digest/src/digest.ts
 COPY --from=project libs/events/fields/package.json /app/libs/events-fields/package.json
 COPY --from=project LICENSE /app/libs/events-fields/LICENSE
 COPY --from=project libs/events/fields/src/ids.ts /app/libs/events-fields/src/ids.ts
-COPY --from=project libs/events/main/src/digest.ts /app/libs/events/src/digest.ts
 COPY --from=project libs/events/main/src/memory-text.ts /app/libs/events/src/memory-text.ts
 COPY --from=project libs/events/main/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
 COPY --from=project libs/events/main/src/file-delivery.ts /app/libs/events/src/file-delivery.ts
@@ -159,6 +161,7 @@ RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_m
     ln -s ../../libs/protocol-tools-call-status /app/node_modules/@opencrane/protocol-tools-call-status && \
     ln -s ../../libs/events-conversations-reports /app/node_modules/@opencrane/events-conversations-reports && \
     ln -s ../../libs/protocol-json /app/node_modules/@opencrane/protocol-json && \
+    ln -s ../../libs/events-digest /app/node_modules/@opencrane/events-digest && \
     ln -s ../../libs/events-fields /app/node_modules/@opencrane/events-fields && \
     ln -s ../../libs/events /app/node_modules/@opencrane/events
 # Codex starts a pipe connector; only the root supervisor starts the native host.

@@ -1,4 +1,4 @@
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import type { EventStore } from '@opencrane/event-store/jetstream';

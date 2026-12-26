@@ -12,7 +12,7 @@ import { natsFixture, freePort, tcpProxy } from '@opencrane/event-store/testing'
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { gatewayConfigurationSchema, gatewayConfigurationEvent } from '@opencrane/events-tools-gateway';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { publicationEntry } from '@opencrane/models/publication';

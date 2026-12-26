@@ -1,4 +1,4 @@
-import { sha256Hex as credentialDigest } from '@opencrane/events/digest';
+import { sha256Hex as credentialDigest } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { EventStore } from '@opencrane/event-store/jetstream';

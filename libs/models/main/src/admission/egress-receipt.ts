@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { link, lstat, open, unlink } from 'node:fs/promises';
 import { isIP } from 'node:net';

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type { z } from 'zod';
 
 import type { tokenIssuer } from '@opencrane/auth/tokens';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import type { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 
 type Command = z.infer<typeof budgetCommandSchema>;

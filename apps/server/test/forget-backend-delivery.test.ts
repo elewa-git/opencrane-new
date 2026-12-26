@@ -2,7 +2,7 @@ import { chmodSync } from 'node:fs';
 import * as crypto from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import {
   memoryForgottenEventSchema,
   memoryCleanupRecordedEventSchema,

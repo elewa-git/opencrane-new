@@ -6,7 +6,7 @@ import { SettlementOutcome } from '@opencrane/events-budgets/settlements';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import { EffectEventType } from '@opencrane/events-effects';
 import { EffectReason, ObservationOutcome } from '@opencrane/events-effects/values';
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import {
   ProviderCheckKind, ProviderCheckOutcome, ProviderEventType, ProviderService,
 } from '@opencrane/events-models-providers/choices';

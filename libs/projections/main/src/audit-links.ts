@@ -1,6 +1,6 @@
 /** @file Select the identifiers that can safely link audit rows to people and related work. */
 import { z } from 'zod';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AuditActorKind } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';

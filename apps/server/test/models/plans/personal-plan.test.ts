@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { EventStore } from '@opencrane/event-store/jetstream';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { chatGptResultSchema } from '@opencrane/protocol/chatgpt';

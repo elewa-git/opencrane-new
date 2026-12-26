@@ -2,7 +2,7 @@ import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration'
 import { digestSchema, scopes } from '@opencrane/models/oauth-configuration';
 import type { Target } from '../options.types.ts';
 import { oauthRedirectUri } from './oauth-redirect.ts';
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';

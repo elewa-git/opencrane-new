@@ -13,7 +13,7 @@ import { EffectEvidenceKind, EffectReason, EffectResolution, ObservationOutcome 
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ProviderService } from '@opencrane/events-models-providers/choices';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { costCents, models } from '@opencrane/models-pricing';
 
 /** Check both new and saved receipts against the original call before using their price. */

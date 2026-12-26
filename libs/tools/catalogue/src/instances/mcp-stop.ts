@@ -5,7 +5,7 @@ import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import {
   McpInstanceEventType, McpObservation, mcpInstanceStopSchema,
 } from '@opencrane/events-tools-instances';

@@ -1,4 +1,4 @@
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { artifactListSchema } from '@opencrane/events/file-events';
 import { FileRefusal } from './refusals.ts';
 import { uploadFile } from './upload.ts';

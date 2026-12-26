@@ -1272,8 +1272,10 @@ unknown fields. IDs use `recordIdPattern` from `@opencrane/events-fields/ids`, m
 `^[\w-]{1,200}$`; keys match `^oc_[a-f0-9]{10}$`. The image includes that module
 alongside its other selected event modules. The isolated runtime test reads the
 Dockerfile copy list and checks upload IDs and SHA-256 hex digests without the rest
-of the event library. `@opencrane/events/digest` hashes strings or bytes with Node
-crypto. The image includes that separate entrypoint for file and caller checks.
+of the event library. `@opencrane/events-digest` hashes strings or bytes with Node
+crypto. The image copies the [digest module](../../libs/events/digest/src/digest.ts),
+its licence and its package manifest to `/app/libs/events-digest`. The lossless
+JSON reader is a test dependency here and stays outside the image.
 The list allows 20 servers and 48 KiB of JSON encoded as UTF-8. Each server
 allows 1,000 definitions of at most 32,768 characters each. Server name and
 version allow 200 characters each. No entry carries `discoverResult`. The server fills
@@ -2062,7 +2064,7 @@ The caller registry comes from `@opencrane/models/private-callers`.
 The Dockerfile copies [the caller checks](../../libs/models/main/src/admission/private-callers.ts)
 and [model routing](../../libs/models/main/src/selection/routing.ts) into their
 respective folders under `/app/libs/models/src`. It includes the caller registry's
-`@opencrane/events/digest` dependency. The separate package entry point avoids
+`@opencrane/events-digest` dependency. The separate package entry point avoids
 loading the models library's server dependencies in the computer image.
 The disabled server recall assembler uses the same checks before preparing a tool list.
 The bridge connects private launches to these checks; see the launch contract below.

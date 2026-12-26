@@ -1,6 +1,6 @@
 /** @file Check access at the relevant stream positions and refuse stale writes or turn starts. */
 import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';

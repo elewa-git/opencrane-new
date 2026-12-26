@@ -25,7 +25,7 @@ function runModule(source: string)
 /** Resolve the public subpaths in a fresh Node process, without a bundler. */
 function loadsEntrypoints()
 {
-  const source = "import { sha256Hex } from '@opencrane/events/digest'; " +
+  const source = "import { sha256Hex } from '@opencrane/events-digest'; " +
     "process.stdout.write(sha256Hex('abc'));";
   const output = runModule(source);
   assert.strictEqual(output, oldHex('abc'));
@@ -64,7 +64,7 @@ function checksFailures()
 {
   const source = `
     import assert from 'node:assert/strict';
-    import { sha256HexOfJson } from '@opencrane/events/digest';
+    import { sha256HexOfJson } from '@opencrane/events-digest';
 
     function hashesUndefined()
     {

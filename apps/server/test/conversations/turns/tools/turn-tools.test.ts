@@ -1,7 +1,7 @@
 /** @file Exercise tool selection, turn size limits and retries across Server and Computer. */
 import { assert, expect, it, vi } from 'vitest';
 
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';

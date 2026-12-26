@@ -8,7 +8,7 @@ import { history, wrongSilo } from '@opencrane/event-store/event-history';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import type { AppendResult } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';

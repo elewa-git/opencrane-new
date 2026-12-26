@@ -20,6 +20,8 @@ For example, a worker claiming a scan uses `@opencrane/events-tools-images`.
 The event store uses the registry because it must recognise every event type.
 
 Use [Definitions](../definitions/README.md) to describe the records that this package collects.
+Use [Digests](../digest/README.md) for signed commands and file bytes.
+Use [Lossless JSON](../json/README.md) to compare a tool request with its approval.
 Use [Assistant records](../agents/README.md) to check creation, grants and settings.
 Use [Membership](../conversations/membership/README.md) for a conversation’s audience.
 Use [Computer turns](../computers/turns/README.md) for the saved start and outcome of a task.
@@ -79,7 +81,6 @@ flowchart LR
 - Keep the original [identifier conversion](../grants/src/legacy-identifier.ts) for older access records.
 - Share the short failure reasons that computers report to the server.
 - Share the same text checks for approved personas and saved memories.
-- Share SHA-256 hex digests through a separate Node entrypoint.
 - Reject unknown event types and badly formed records.
 - Look up the right payload check for a registered event name.
 - Record when the virus list was overdue for a member's attachment.

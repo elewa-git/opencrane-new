@@ -1,7 +1,7 @@
 /** @file Bound private request bodies and check the caller is connected before a hold. */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 
 /** Limit a private command or personal reply to one mebibyte before decoding it. */
 export const maxRequestBodyBytes = 1_048_576;

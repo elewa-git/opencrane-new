@@ -23,7 +23,7 @@ are different identifiers.
 
 The JSON-RPC object must contain exactly three fields. Require version `2.0`,
 the original identifier and one object named `result` or `error`. The
-[JSON reader](../../events/main/src/lossless-json.ts) preserves number text and
+[JSON reader](../../events/json/src/lossless-json.ts) preserves number text and
 rejects duplicate keys. Reject malformed replies before the computer can see them.
 
 The [credential checks](../../secrets/main/src/custody/credential-patterns.ts)

@@ -1,6 +1,6 @@
 /** @file Turn a saved catalogue into gateway routes after checking its digest and permissions. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';

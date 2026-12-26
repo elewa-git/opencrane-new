@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { readFirstEvent } from '@opencrane/event-store/first-event';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';

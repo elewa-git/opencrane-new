@@ -2,7 +2,7 @@
 import type { z } from 'zod';
 import { MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId } from './memory-server-id.ts';
 import { catalogueDigest } from './mcp-catalogue.ts';
-import { losslessJson } from './lossless-json.ts';
+import { losslessJson } from '@opencrane/events-json';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 /** Describe the read-only tool that the Memory server advertises on discovery. */

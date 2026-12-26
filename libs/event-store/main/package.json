@@ -27,6 +27,7 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@nats-io/jetstream": "3.4.0",

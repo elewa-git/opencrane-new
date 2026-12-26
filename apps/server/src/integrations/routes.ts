@@ -1,5 +1,5 @@
 /** @file Connect organisation settings to the services that manage tools and spending. */
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readToolModeChange } from '@opencrane/models/tool-policy';
 import { readIntegrationFacts } from './facts.ts';

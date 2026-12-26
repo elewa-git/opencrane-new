@@ -1,4 +1,4 @@
-import { sha256HexOfJson as digestIdentity } from '@opencrane/events/digest';
+import { sha256HexOfJson as digestIdentity } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { memberAuthorisation, grantStream } from '@opencrane/authz/members';

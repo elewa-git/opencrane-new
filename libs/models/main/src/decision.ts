@@ -20,7 +20,7 @@ import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner, maximumReleaseLifetimeMs, toolCallPurpose }
   from '@opencrane/events-tools-credentials/values';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { DecisionAudit, DecisionRefusal } from '@opencrane/models-decision-audit';
 
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';

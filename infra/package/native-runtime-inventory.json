@@ -15,7 +15,7 @@
     "app/apps/computer/src/codex/codex-config.ts": "4234d4a4323087cb902f6935cbfaf181b9a2648f4570fc6bae0efacf3b20a690",
     "app/apps/computer/src/codex/codex-connection.ts": "e360ff0b7ca9ae1df7acfb247ad2eb5280161e1031e13ace7ed7cb65acbe8b2b",
     "app/apps/computer/src/codex/http.ts": "470ccfb66a5647e669ab4d4178d8720b732719fa33d5bfd4191da6bffd2f1995",
-    "app/apps/computer/src/codex/assistant-brief.ts": "f4ace32138bef9fddf655f360e0874bf13f7130467ebd97023367f6037b732c3",
+    "app/apps/computer/src/codex/assistant-brief.ts": "c70e418bbafa1c115cb75d736a388a653654ea9a421e34a2c6dc38dcf17fbf7a",
     "app/apps/computer/src/prompts/soul.md": "7e28fefb947d1798c11e2124786c5b8db8f0ba83bd976bda89d000c668b8506f",
     "app/apps/computer/src/prompts/persona.md": "d12cc10dcf04a4b99f4e6e49359ffdafd36905f3eded450ac12ff4ee9c37f506",
     "app/apps/computer/src/prompts/agent-personal.md": "ba9e7966299479b517f457f9eb7fd8f98e33f0d3686d8e68d154ceab2aa2e10b",

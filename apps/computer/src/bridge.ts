@@ -19,7 +19,7 @@ import { codexConnection } from './codex/codex-connection.ts';
 import { computerSessionInstructions, fallbackModel, memoryFreeConfig, memoryFreeEnvironments }
   from './codex/codex-config.ts';
 import { writeSessionSoul } from './codex/assistant-brief.ts';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import type { Turn } from './turns/input/turn-frame.types.ts';
 import { bridgeChannel } from './bridge/channel.ts';
 import { proxy } from './gateway/proxy.ts';

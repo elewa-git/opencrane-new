@@ -1,5 +1,5 @@
 /** @file Register a hosted image and match retries to the saved administrator command. */
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -13,7 +13,7 @@ import {
   ToolRegistrationEventType,
 } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { history } from '@opencrane/event-store/event-history';
 import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
 

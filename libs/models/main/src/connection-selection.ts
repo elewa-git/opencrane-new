@@ -1,6 +1,6 @@
 /** @file Recheck saved tool grants and membership before selecting a connection for a turn. */
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';

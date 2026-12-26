@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { toolPolicyFromRows, toolPolicyExpiryMs } from './tool-policy.ts';

@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { childStartFailure, childStartState } from './child-failure.ts';
 import { isDeepStrictEqual } from 'node:util';

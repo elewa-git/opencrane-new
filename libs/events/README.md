@@ -55,6 +55,8 @@ Use [Tool registration](tools/registration/README.md) for remote addresses and h
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
 Use [Definitions](definitions/README.md) to pair an event with its data check and example.
 Use [Fields](fields/README.md) for money, identifiers, digests, reason codes and text checks.
+Use [Digests](digest/README.md) to identify file bytes or a signed command in Node.
+Use [Lossless JSON](json/README.md) to compare tool arguments without rounding their numbers.
 Use [Envelope](envelope/README.md) to check the fields shared by every record.
 The [main package](main/README.md) combines them with each event's own checks in
 memory. Each business domain decides when a change is allowed.

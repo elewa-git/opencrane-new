@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';

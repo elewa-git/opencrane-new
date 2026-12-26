@@ -12,7 +12,7 @@ import type { ReportAcknowledgement } from './credentials/turn-credentials.types
 import { releaseTurnCredentials, sendAcknowledgement } from './credentials/turn-credentials.ts';
 import { prepareRoutineThread } from './routines/routine-thread.ts';
 import { admitBridgeTurn, checkedReportStage } from './turns/bridge-turn-admission.ts';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { FileFrame } from '@opencrane/events/file-delivery';
 import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { sendFile } from '../files/delivery.ts';

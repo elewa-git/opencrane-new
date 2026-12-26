@@ -1,7 +1,7 @@
 /** @file Bind a tool request to the member who can approve it and record each permit use. */
 
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { approvalPersonalChoice } from './tool-permissions.ts';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
@@ -24,7 +24,7 @@ import type { ApprovalConversationSnapshot, ApprovalInvalidationRead }
   from './approval-invalidation.types.ts';
 import { approvalPolicyChange } from './approval-cancellation.ts';
 import { approvalRecord } from './approval-record.ts';
-import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
+import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
 import type { mcpPolicy } from './mcp.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 

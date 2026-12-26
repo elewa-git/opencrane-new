@@ -1,7 +1,7 @@
 /** @file Check the same image against its publisher, licence policy and vulnerability database. */
 import { join } from 'node:path';
 
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { HostedImageVerdict } from '@opencrane/events-tools-images';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-images-vulnerabilities';

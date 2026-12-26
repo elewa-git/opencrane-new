@@ -893,14 +893,14 @@ const optInFold = 'libs/models/main/src/company-opt-in-fold.ts';
 const optInManifest = 'libs/models/main/package.json';
 const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
-const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';

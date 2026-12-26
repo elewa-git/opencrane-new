@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { catalogueDigest, toolReviewDigest, validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';

@@ -1,6 +1,6 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { privateCallers } from '@opencrane/models/private-callers';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { privateCatalogue, privateToolOffer } from '../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { buildPrivateTurnMemoryTools, checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
 

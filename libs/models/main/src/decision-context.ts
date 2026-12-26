@@ -2,7 +2,7 @@
 
 import { personalStepId, recordRequestedTools } from './admission/chatgpt/steps.ts';
 import { randomUUID } from 'node:crypto';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';

@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { Db } from '@opencrane/projections/db';
 import type { ConnectionStage, CompanyConnectionStage } from './connection-custody-stage.ts';
 

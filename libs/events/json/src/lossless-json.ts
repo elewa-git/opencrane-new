@@ -1,7 +1,7 @@
 /** @file Preserve the exact spelling of numbers when comparing saved JSON requests. */
 import { z } from 'zod';
 
-import { sha256Hex } from './digest.ts';
+import { sha256Hex } from '@opencrane/events-digest';
 import { JsonKind, type JsonValue } from './lossless-json.types.ts';
 
 /** Use the same delimiters when reading and reconstructing JSON. */

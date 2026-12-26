@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { foldRoutineHistory } from '@opencrane/authz/routines';

@@ -3,7 +3,7 @@
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { isToolCallText } from '@opencrane/events-tools-calls/text';
 
 import { credentialFixture } from './credential-tools.ts';

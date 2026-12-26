@@ -7,7 +7,7 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { systemClock } from '@opencrane/event-store/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { memberGroupLimit } from '@opencrane/protocol-people-members';
 import { conversationKeys } from '@opencrane/projections/keys';

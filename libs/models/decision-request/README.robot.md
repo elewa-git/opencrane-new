@@ -11,7 +11,7 @@ environment variables or persistent state are required.
   untouched Node request. A string chunk or a body above the byte limit fails
   before decoding. Invalid UTF-8 also fails. A route may explicitly accept
   an empty body. Whitespace by itself still fails JSON validation.
-- [The JSON reader](../../events/main/src/lossless-json.ts) checks the input
+- [The JSON reader](../../events/json/src/lossless-json.ts) checks the input
   before the function returns the original text. Signature verification,
   validation of command fields and access checks belong to the route.
 - `requireConnectedClient(req, res)` throws if the request socket or response

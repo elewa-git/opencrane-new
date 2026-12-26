@@ -8,7 +8,7 @@ import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';

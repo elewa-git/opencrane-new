@@ -17,7 +17,7 @@ import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { memoryTextSchema } from '@opencrane/events/memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { history } from '@opencrane/event-store/event-history';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';

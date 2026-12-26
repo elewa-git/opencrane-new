@@ -1,5 +1,5 @@
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { chatGptPlanOfferIdSchema, type ChatGptPlanRefusal } from '@opencrane/protocol/chat';
 import { z } from 'zod';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';

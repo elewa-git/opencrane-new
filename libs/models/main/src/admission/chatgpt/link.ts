@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { chatGptCommandSchema, type ChatGptCommand,
   type ChatGptResult, type ChatGptUsage } from '@opencrane/protocol/chatgpt';
 import type { ChatGptPlanRefusal } from '@opencrane/protocol/chat';

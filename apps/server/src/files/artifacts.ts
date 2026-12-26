@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import {
   publishArtifact, type Artifact, type Artifacts, type ArtifactPublication,
 } from '@opencrane/files-submission/assistant-file';

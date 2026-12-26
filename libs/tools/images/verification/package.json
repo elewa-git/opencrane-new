@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/events": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-tools-images": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",

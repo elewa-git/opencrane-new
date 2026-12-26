@@ -25,6 +25,7 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
     "cfb": "1.2.2",
     "fast-xml-parser": "5.11.2",
     "file-type": "21.3.4",

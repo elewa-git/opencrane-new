@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { setImmediate } from 'node:timers/promises';
 import {
   memoryForgottenEventSchema,

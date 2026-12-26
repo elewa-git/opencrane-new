@@ -11,7 +11,7 @@ import {
   approvalDecidedDataSchema,
   approvalUsedDataSchema,
 } from '@opencrane/events-tools-approvals/decision';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import {
   modelAccessChangeSchema,

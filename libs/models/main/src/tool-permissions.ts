@@ -7,7 +7,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
   personalToolChoiceDataSchema, ToolPermissionEventType,
 } from '@opencrane/events-tools-permissions';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { readToolPolicy } from './tool-policy.ts';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import type { z } from 'zod';

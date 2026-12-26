@@ -13,7 +13,7 @@ import {
   toolDispatchRecordedDataSchema,
   toolDispatchStartedDataSchema,
 } from '@opencrane/events-tools-calls/dispatch';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { applyToolPolicy } from '@opencrane/projections/tool-policy';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { readPublication } from '@opencrane/projections/publication-status';

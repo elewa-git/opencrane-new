@@ -6,7 +6,7 @@ import { it, vi } from 'vitest';
 import { z } from 'zod';
 
 import type { IssuedToken } from '@opencrane/auth/tokens';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { chatGptResultSchema, type ChatGptCommand } from '@opencrane/protocol/chatgpt';

@@ -3,8 +3,8 @@ import { Ajv } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { z } from 'zod';
 
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
+import { losslessJson } from '@opencrane/events-json';
+import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';

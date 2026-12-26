@@ -1,6 +1,6 @@
 /** @file Check that a saved privacy result still belongs to the current silo and installation. */
 import { execFileSync } from 'node:child_process';
-import { hash } from '@opencrane/events/digest';
+import { hash } from '@opencrane/events-digest';
 import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { checks, qualifications } from './qualification-checks.ts';

@@ -13,7 +13,7 @@ import * as commands from '@opencrane/memory-changes/commands';
 import * as reads from '@opencrane/memory-history';
 import * as delivery from '@opencrane/memory-recall/delivery';
 import { EventStore } from '@opencrane/event-store/jetstream';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import {
   buildPrivateTurnRememberTools, buildPrivateTurnRecallTools, buildTurnTools,

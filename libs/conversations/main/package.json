@@ -85,6 +85,7 @@
     "@opencrane/events-conversations-prose": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",

@@ -1,6 +1,6 @@
 /** @file Keep one-use worker approvals local to a live executor generation. */
 
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { connectionBinding } from './requests/worker-request.ts';
 import type { Binding, Registration } from './requests/worker-request.types.ts';
 

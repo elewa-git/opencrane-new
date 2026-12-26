@@ -8,8 +8,8 @@ import { losslessJson } from '../src/lossless-json.ts';
 /** Load both public entry points without a bundler or a test runner in the child process. */
 function loadsEntrypoints()
 {
-  const source = "import '@opencrane/events/lossless-json'; " +
-    "import { sha256Hex } from '@opencrane/events/digest'; " +
+  const source = "import '@opencrane/events-json'; " +
+    "import { sha256Hex } from '@opencrane/events-digest'; " +
     "process.stdout.write(sha256Hex('abc'));";
   const args = ['--experimental-strip-types', '--input-type=module', '--eval', source];
   const options = { encoding: 'utf8' } as const;

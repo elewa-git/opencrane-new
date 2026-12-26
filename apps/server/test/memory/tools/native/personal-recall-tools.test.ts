@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { expect, it } from 'vitest';
 
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import {
   buildPrivateTurnRecallTools, buildTurnTools,

@@ -12,6 +12,7 @@
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/tools-offers": "0.1.0"
   },
@@ -21,6 +22,7 @@
     "@opencrane/events-computers-control": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",

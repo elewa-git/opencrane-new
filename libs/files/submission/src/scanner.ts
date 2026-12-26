@@ -1,4 +1,4 @@
-import { sha256Hex as hash } from '@opencrane/events/digest';
+import { sha256Hex as hash } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';

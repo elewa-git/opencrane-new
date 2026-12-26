@@ -1,7 +1,7 @@
 /** @file Join checked delegation outcomes to their saved parents for the audit history. */
 import { z } from 'zod';
 
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import {
   DelegationEventType,
   delegationStartedDataSchema,

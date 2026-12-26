@@ -1,5 +1,5 @@
 /** @file Follow saved Computer changes and reconcile each assistant with its Kubernetes Pod. */
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { IssuedToken, tokenIssuer } from '@opencrane/auth/tokens';

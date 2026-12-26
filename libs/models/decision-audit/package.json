@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-tools-credentials": "0.1.0"
   }
 }

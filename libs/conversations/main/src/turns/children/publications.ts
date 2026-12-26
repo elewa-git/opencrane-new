@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex as digest } from '@opencrane/events/digest';
+import { sha256Hex as digest } from '@opencrane/events-digest';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { readEventAt } from '@opencrane/event-store/read-event-at';

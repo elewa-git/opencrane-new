@@ -68,7 +68,8 @@ producers and readers.
   [Computer turns](../../computers/turns/src/turns.ts) check the corresponding reference when work starts.
 - [Effects](../../effects/README.md) checks the outcome of a call and any later resolution.
 - [Model usage](../../models/usage/README.md) checks the counts and price table on a receipt.
-- [`digest.ts`](digest.ts) provides the shared digest calculation.
+- [Digests](../../digest/src/digest.ts) identify file bytes and signed commands.
+- [Lossless JSON](../../json/src/lossless-json.ts) preserves the numbers in tool requests.
 
 ## How it connects
 

@@ -22,6 +22,29 @@ function checkEventVisibility(publicEntrypoints)
   published.toBe(true);
 }
 
+/** Find the Node-only digest package shared by the Computer and Server. */
+function digestEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-digest';
+}
+
+/** Find the reader that preserves each number in a tool request. */
+function jsonEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-json';
+}
+
+/** Keep the browser contracts and the event registry out of both Node entry points. */
+function checksDigestOwners()
+{
+  const digest = configuration.forbidden.find(digestEntrypoints);
+  checkFieldOwner(digest, 'libs/events/digest/src/', ['digest.ts']);
+  const reader = configuration.forbidden.find(jsonEntrypoints);
+  const names = ['lossless-json.ts', 'lossless-json.types.ts'];
+  checkFieldOwner(reader, 'libs/events/json/src/', names);
+}
+it('publishes byte digests and lossless JSON from distinct owners', checksDigestOwners);
+
 /** Find the package that checks the audience at the start of a conversation. */
 function membershipEntrypoints(rule)
 {
