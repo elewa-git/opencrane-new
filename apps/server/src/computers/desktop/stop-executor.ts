@@ -1,7 +1,11 @@
 /** @file Run the supervisor stop command for the chat bridge and limit the reply size and time. */
 import { spawn } from 'node:child_process';
+
 import { z } from 'zod';
-import type { StopExecution, StopInput, StopReply } from '@opencrane/computers-viewing/control-options';
+
+import type {
+  StopExecution, StopInput, StopReply,
+} from '@opencrane/computers-viewing/control-options';
 
 /** Limit the output before parsing or trusting the supervisor's reply. */
 const maximumReplyBytes = 16_384;
@@ -12,15 +16,12 @@ const killSignal = 'SIGKILL';
 /** The bridge must never receive private process details in an error. */
 const unavailable = 'Stop unavailable';
 
-/** Keep the original JSON value so the receipt check can reject unexpected keys. */
-function isParsedReply<Reply>(value: Reply)
-{
-  // JSON.parse checks nested syntax. Leave contents and number ranges to the receipt check.
-  const kind = typeof value;
-  return kind === 'object' || kind === 'string' || kind === 'number' || kind === 'boolean';
-}
-
-const supervisorReply = z.custom<StopReply>(isParsedReply);
+// The transport checks only the top-level value returned by JSON.parse. Preserve every
+// object key, including __proto__, and leave numeric range checks to the receipt reader.
+const overflow = z.literal([Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]);
+const supervisorReply = z.union([
+  z.string(), z.number(), overflow, z.boolean(), z.null(), z.instanceof(Object),
+]);
 
 /** Send an authenticated stop request to the root supervisor through Kubernetes. */
 export function executorStop(kubeconfig: string, namespace: string): StopExecution
@@ -38,8 +39,8 @@ export function executorStop(kubeconfig: string, namespace: string): StopExecuti
     /** Read a bounded reply without copying process details from the error stream. */
     function execute(resolve: (value: StopReply) => void, reject: (error: Error) => void)
     {
-      const options = { stdio: ['pipe', 'pipe', 'ignore'] as ['pipe', 'pipe', 'ignore'],
-        timeout: commandTimeoutMs, killSignal } as const;
+      const stdio: ['pipe', 'pipe', 'ignore'] = ['pipe', 'pipe', 'ignore'];
+      const options = { stdio, timeout: commandTimeoutMs, killSignal } as const;
       const child = spawn('kubectl', args, options);
       let output = '';
 

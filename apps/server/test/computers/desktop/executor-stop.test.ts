@@ -1,10 +1,25 @@
+import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it, vi } from 'vitest';
+
+import { it, vi } from 'vitest';
+
+import type { StopReply } from '@opencrane/computers-viewing/control-options';
+
 import { executorStop } from '../../../src/computers/desktop/stop-executor.ts';
 
-async function boundedTransport(mode: string) {
+const replies = new Map<string, StopReply>([
+  ['-1e400', Number.NEGATIVE_INFINITY],
+  ['true', true],
+  ['42', 42],
+  ['"stopped"', 'stopped'],
+  ['null', null],
+  ['[]', []],
+]);
+
+async function boundedTransport(mode: string)
+{
   const directory = await mkdtemp(join(tmpdir(), 'executor-stop-'));
   const script = `#!/usr/bin/env node
 const mode = ${JSON.stringify(mode)};
@@ -14,6 +29,10 @@ process.stdin.on('end', finish);
 function collect(chunk) { input += chunk; }
 function finish() {
   process.stderr.write('protected-process');
+  if (mode.startsWith('reply:')) {
+    process.stdout.write(mode.slice('reply:'.length));
+    return;
+  }
   if (mode === 'timeout') { setInterval(() => {}, 1000); return; }
   if (mode === 'large') { process.stdout.write(JSON.stringify('x'.repeat(16385))); return; }
   if (mode === 'failed') { process.exit(1); }
@@ -34,30 +53,42 @@ function finish() {
     takeoverId: 'takeover', affectedTurnIds: ['protected-turn'] };
   try {
     const stop = executorStop('/fixture/config', 'test');
+    if (mode.startsWith('reply:')) {
+      const expectedReply = replies.get(mode.slice('reply:'.length));
+      assert.deepEqual(await stop(input), expectedReply);
+      return;
+    }
     if (mode === 'overflow') {
       // Leave malformed receipts to the writer after checking the connection and time limit.
-      expect(await stop(input)).toBe(Number.POSITIVE_INFINITY);
+      assert.equal(await stop(input), Number.POSITIVE_INFINITY);
       return;
     }
     if (mode === 'unexpected') {
       // The receipt validator needs the original keys to reject extra fields.
       const fields = { ['__proto__']: 'unexpected' };
-      expect(await stop(input)).toEqual(fields);
+      assert.deepEqual(await stop(input), fields);
       return;
     }
     if (mode !== 'success') {
-      await expect(stop(input)).rejects.toThrow(/^Stop unavailable$/u);
+      await assert.rejects(stop(input), /^Error: Stop unavailable$/u);
       return;
     }
-    expect(await stop(input)).toEqual({ request: input,
+    const expected = { request: input,
       args: ['--kubeconfig', '/fixture/config', '--namespace', 'test',
         'exec', '-i', 'computer', '-c', 'computer', '--',
         '/usr/bin/env', '-u', 'NODE_OPTIONS', '/usr/local/bin/node', '--disable-sigusr1',
-        '--experimental-strip-types', '/app/src/stop-executor.ts'] });
+        '--experimental-strip-types', '/app/src/stop-executor.ts'] };
+    assert.deepEqual(await stop(input), expected);
   } finally {
     vi.unstubAllEnvs();
     await rm(directory, { recursive: true, force: true });
   }
 }
-it.each(['success', 'failed', 'malformed', 'unexpected', 'overflow', 'large', 'timeout'])(
+function replyMode(value: string)
+{
+  return `reply:${value}`;
+}
+
+const examples = Array.from(replies.keys(), replyMode);
+it.each([...examples, 'success', 'failed', 'malformed', 'unexpected', 'overflow', 'large', 'timeout'])(
   'bounds the authenticated root stop transport and hides process errors: %s', boundedTransport);
