@@ -1,180 +1,231 @@
+/** @file Check that the member feed withholds directory rows once its permission expires. */
+
+import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, it, vi } from 'vitest';
+import { WebSocket } from 'ws';
+
 import type { SessionData } from '@opencrane/auth/session';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import type { Binding } from '@opencrane/authz/client';
-import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { WebSocket } from 'ws';
-import type { RealtimeOptions } from '../../../src/realtime.ts';
-import { memberSubscription } from '../../../src/realtime.ts';
+import { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
+import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
+import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
+
+import { memberSubscription, type RealtimeOptions } from '../../../src/realtime.ts';
 import { TEST_OIDC_ENV } from '../../support/process/process.ts';
+import { AccessRole, ActorId } from '../examples.ts';
 
-const access = vi.hoisted(() => ({ readActiveMember: vi.fn() }));
-
-vi.mock('@opencrane/people', async (importOriginal) => {
-  const models = await importOriginal<typeof import('@opencrane/people')>();
-  return { ...models, readActiveMember: access.readActiveMember };
-});
-
-class TestSocket extends EventEmitter {
-  readonly OPEN = 1;
-  readyState = this.OPEN;
-  bufferedAmount = 0;
-  readonly messages: unknown[] = [];
-  closeCode: number | undefined;
-
-  send(message: string) {
-    this.messages.push(JSON.parse(message));
-  }
-
-  close(code: number) {
-    this.closeCode = code;
-    this.readyState = 3;
-    this.emit('close');
-  }
+/** Control the duration of the authority check separately from the feed read. */
+function membershipCheck()
+{
+  return vi.fn<() => Promise<void>>();
 }
+const readActiveMember = vi.hoisted(membershipCheck);
+
+/** Preserve real access failures and replace only the active membership read. */
+async function peopleModule(
+  importOriginal: () => Promise<typeof import('@opencrane/people')>,
+)
+{
+  const people = await importOriginal();
+  return { ...people, readActiveMember };
+}
+vi.mock('@opencrane/people', peopleModule);
 
 const config = loadAuthConfig({ ...TEST_OIDC_ENV, OIDC_EXPECTED_ORG_ID: 'org-acme' });
+const leaseMs = 1500;
+const readMs = 200;
+const recheckMs = 1400;
+const unavailable = 1013;
+const changed = 'member';
+const joined = 'joined';
 
-afterEach(() => {
+/** Record validated frames without starting a TCP listener or connecting to a browser. */
+function testSocket()
+{
+  const socket = vi.mockObject(WebSocket.prototype);
+  const events = new EventEmitter();
+  const messages: RealtimeMessage[] = [];
+  let closeCode: number | undefined;
+
+  /** Expose the same state transition to the handler and to its close listener. */
+  function state()
+  {
+    return closeCode === undefined ? WebSocket.OPEN : WebSocket.CLOSED;
+  }
+  const properties = {
+    OPEN: { value: WebSocket.OPEN },
+    readyState: { get: state },
+    bufferedAmount: { value: 0 },
+    once: { value: events.once.bind(events) },
+  };
+  Object.defineProperties(socket, properties);
+
+  /** Reject an invalid wire message before checking whether a row was disclosed. */
+  function record(frame: string | number | object)
+  {
+    if (typeof frame !== 'string')
+      throw new Error('Expected a text frame');
+    messages.push(realtimeMessageSchema.parse(JSON.parse(frame)));
+  }
+  /** Notify the real subscription that its listener and timer can be released. */
+  function close(code?: number)
+  {
+    closeCode = code;
+    events.emit('close');
+  }
+  /** Read the close code after the simulated clock advances. */
+  function code()
+  {
+    return closeCode;
+  }
+  const sendFrame = vi.spyOn(socket, 'send');
+  const endSession = vi.spyOn(socket, 'close');
+  sendFrame.mockImplementation(record);
+  endSession.mockImplementation(close);
+  return { socket, code, messages };
+}
+
+/** Restore the actual clock and isolate the next membership check. */
+function restore()
+{
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
+  readActiveMember.mockReset();
+}
+afterEach(restore);
 
-function testSession(): SessionData {
-  return { sub: 'oidc-alice', orgId: 'org-acme', roles: ['owner'],
-    authTime: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 60 };
+/** Keep sign-in valid while the short delivery lease expires. */
+function testSession(): SessionData
+{
+  const authTime = Math.floor(Date.now() / 1000);
+  return { sub: 'oidc-alice', orgId: 'org-acme', roles: [AccessRole.Owner],
+    authTime, exp: authTime + 60 };
 }
 
-function testOptions(read: RealtimeOptions['feed']['read']): RealtimeOptions {
-  const feed = {
-    memberId,
-    generation,
-    head,
-    listen,
-    read,
-    close: closeFeed,
-  };
-  // Mocked access checks never call this store, but the handler requires a store to start.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-  const store = {} as unknown as EventStore;
-  // This binding only supplies the silo used by the handler's feed calls.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-  const binding = { silo: 'test' } as unknown as Binding;
+/** Provide an idle projection with a caller-selected read delay. */
+function testOptions(read: RealtimeOptions['feed']['read']): RealtimeOptions
+{
+  const feed = { memberId, generation: initialPosition, head: initialPosition,
+    listen, read, close: closeFeed };
+  const store = vi.mockObject(EventStore.prototype);
+  const binding: Binding = { silo: 'test', apiUrl: 'https://iam.invalid', storeId: 'store',
+    authorizationModelId: 'model' };
   return { store, feed, binding };
 }
 
-function memberId() {
-  return Promise.resolve('alice');
+/** Resolve the signed-in member without querying a database. */
+function memberId()
+{
+  return Promise.resolve(ActorId.Alice);
 }
 
-function generation() {
+/** Begin at the first generation and position of an empty directory. */
+function initialPosition()
+{
   return Promise.resolve(0);
 }
 
-function head() {
-  return Promise.resolve(0);
+/** Return a disposer for the idle member feed. */
+function listen()
+{
+  return noAction;
 }
 
-function listen() {
-  return stopListening;
-}
-
-function stopListening() {}
-
-function closeFeed() {
+/** A test feed owns no persistent handles. */
+function closeFeed()
+{
   return Promise.resolve();
 }
 
-function logger() {
-  return createLogger('realtime-guard-test');
+/** Delay a read or check on the same simulated clock as the watchdog. */
+function wait(milliseconds: number)
+{
+  const elapsed = Promise.withResolvers<void>();
+  setTimeout(elapsed.resolve, milliseconds);
+  return elapsed.promise;
 }
 
-function wait(milliseconds: number) {
-  return new Promise<void>((resolve) => {
-    setTimeout(resolve, milliseconds);
-  });
-}
-
-function intervalHandle() {
+/** Suppress periodic polls so only the checks under test run. */
+function intervalHandle()
+{
   return { unref: noAction };
 }
 
-function noAction() {}
+/** The simulated timer and subscription have no external resources to release. */
+function noAction()
+{
+  // Deliberately idle.
+}
 
-async function closesWhenAuthorityCheckStaysPending() {
+/** Exercise the watchdog when the authority service never answers. */
+async function closesWhenAuthorityCheckStaysPending()
+{
   vi.useFakeTimers();
   vi.stubGlobal('setInterval', intervalHandle);
-  access.readActiveMember.mockImplementation(pendingPromise);
-  const socket = new TestSocket();
-  // This socket supplies the methods used by the subscription handler.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-  const webSocket = socket as unknown as WebSocket;
-  const subscribe = memberSubscription(webSocket,
-    testSession(), config, logger(),
+  const pending = Promise.withResolvers<void>();
+  readActiveMember.mockReturnValue(pending.promise);
+  const client = testSocket();
+  const logger = createLogger('realtime-guard-test');
+  const subscribe = memberSubscription(client.socket, testSession(), config, logger,
     testOptions(emptyRead));
 
   void subscribe(0);
-  await vi.advanceTimersByTimeAsync(1500);
-
-  expect(socket.closeCode).toBe(1013);
-  expect(socket.messages).toEqual([]);
+  await vi.advanceTimersByTimeAsync(leaseMs);
+  assert.equal(client.code(), unavailable);
+  assert.deepEqual(client.messages, []);
 }
 
-function pendingPromise() {
-  return new Promise<void>(doNotFinish);
-}
-
-function doNotFinish() {
-  // Keep the authority check pending so only its watchdog can close the socket.
-}
-
-function emptyRead() {
+/** No member row should be necessary for a timed-out initial check. */
+function emptyRead(): ReturnType<RealtimeOptions['feed']['read']>
+{
   return Promise.resolve([]);
 }
 
 it('closes the members socket when its authority check stays pending',
   closesWhenAuthorityCheckStaysPending);
 
-async function withholdsContentAfterTheDeliveryLeaseExpires() {
+/** Use most of the lease on the second check and the remainder on the projection read. */
+async function withholdsContentAfterTheDeliveryLeaseExpires()
+{
   vi.useFakeTimers();
   vi.stubGlobal('setInterval', intervalHandle);
   let checkCount = 0;
-  let announceDrainCheck: () => void = () => undefined;
-  const drainCheckStarted = new Promise<void>((resolve) => {
-    announceDrainCheck = resolve;
-  });
-  access.readActiveMember.mockImplementation(async function checkAccess() {
+  const drainCheck = Promise.withResolvers<void>();
+  /** Signal the start of the recheck before consuming simulated time. */
+  async function checkAccess()
+  {
     checkCount++;
     if (checkCount === 2) {
-      announceDrainCheck();
-      await wait(1400);
+      drainCheck.resolve();
+      await wait(recheckMs);
     }
-  });
-  const socket = new TestSocket();
-  const read = delayedMemberRead;
-  // This socket supplies the methods used by the subscription handler.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-  const webSocket = socket as unknown as WebSocket;
-  const subscribe = memberSubscription(webSocket,
-    testSession(), config, logger(),
-    testOptions(read));
+  }
+  readActiveMember.mockImplementation(checkAccess);
+  const client = testSocket();
+  const logger = createLogger('realtime-guard-test');
+  const subscribe = memberSubscription(client.socket, testSession(), config, logger,
+    testOptions(delayedMemberRead));
 
   await subscribe(0);
-  await drainCheckStarted;
-  await vi.advanceTimersByTimeAsync(1400);
-  await vi.advanceTimersByTimeAsync(200);
+  await drainCheck.promise;
+  await vi.advanceTimersByTimeAsync(recheckMs);
+  await vi.advanceTimersByTimeAsync(readMs);
 
-  expect(socket.messages).not.toContainEqual(expect.objectContaining({ type: 'member' }));
-  expect(socket.closeCode).toBeUndefined();
+  for (const message of client.messages)
+    assert.notEqual(message.type, changed);
+  assert.equal(client.code(), undefined);
 }
 
-async function delayedMemberRead() {
-  await wait(200);
-  return [{ position: 1, member: { memberId: 'bob', email: 'bob@example.test',
-    displayName: 'Bob', role: 'member' as const, status: 'joined' as const } }];
+/** Return a real directory row after the current lease has expired. */
+async function delayedMemberRead(): ReturnType<RealtimeOptions['feed']['read']>
+{
+  await wait(readMs);
+  return [{ position: 1, member: { memberId: ActorId.Bob, email: 'bob@example.test',
+    displayName: 'Bob', role: AccessRole.Member, status: joined } }];
 }
 
 it('does not send a member row after the delivery lease expires',
