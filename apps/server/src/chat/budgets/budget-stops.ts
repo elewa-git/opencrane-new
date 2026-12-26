@@ -134,8 +134,8 @@ async function load(options: ChatOptions, conversationId: string, turnId: string
   }
   const recorded = stopRecord(rows, turnId);
   const work = { conversationId, turnId, assistantId: session.assistantId, payingGroupId };
-  const budget = await turnBudgetStopDetails(options.store, options.silo, work,
-    message.sequence, deadline, recorded?.stopId);
+  const query = { work, admittedAt: message.sequence, recordedStopId: recorded?.stopId };
+  const budget = await turnBudgetStopDetails(options.store, options.silo, query, deadline);
   if (performance.now() >= deadline)
     throw new Error('History unavailable');
   return { rows, computer, message, recorded, budget };

@@ -353,8 +353,11 @@ async function unavailable(subject: string) {
     turnId = next;
     const work = { conversationId: 'conversation', turnId, assistantId: 'assistant',
       payingGroupId: 'personal-default' };
-    await expect(models.turnBudgetStopDetails(setup.nats.store, 'test', work, 0,
-      performance.now() + 10_000, 'unknown')).rejects.toThrow('Saved stop unavailable');
+    const query = { work, admittedAt: 0, recordedStopId: 'unknown' };
+    const deadline = performance.now() + 10_000;
+    const pending = models.turnBudgetStopDetails(setup.nats.store, 'test', query, deadline);
+    const check = expect(pending);
+    await check.rejects.toThrow('Saved stop unavailable');
   } else {
     const original = setup.nats.store.readStream.bind(setup.nats.store);
     async function* fail(stream: string, from?: number, deadline?: number) {

@@ -8,6 +8,7 @@ import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
 import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
+import type { BudgetStopQuery } from './budget-stop.types.ts';
 
 type Descendant = Extract<ReturnType<typeof computerTurnStartedDataSchema.parse>,
   { task: 'native_descendant' }>;
@@ -93,8 +94,9 @@ export function turnBudgetStop(store: EventStore, silo: string,
  * Explain a turn’s saved or current spending stop and list its calls in the order they occurred.
  */
 export function turnBudgetStopDetails(store: EventStore, silo: string,
-  work: Parameters<typeof budgetStopId>[1], admittedAt: number, deadline: number,
-  recordedStopId?: string) {
+  query: BudgetStopQuery, deadline: number)
+{
+  const { work, admittedAt, recordedStopId } = query;
   /**
    * Read the stop and its calls from the same budget position. Treat a missing referenced stop as
    * an error.
