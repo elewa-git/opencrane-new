@@ -16,12 +16,11 @@ import { prepareLoadedMemory } from '../src/loaded-memory.ts';
 import type { MemoryContextRecord } from '@opencrane/events/memory-context';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
-import { parseMemoryRequest } from '../src/mcp.ts';
+import { memoryReadPermission, parseMemoryRequest, savedMemoryPolicy } from '../src/mcp.ts';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz/checks/authority';
 import { decisionActivity } from '../src/decision-activity.ts';
-import { mcpPolicy } from '../src/mcp.ts';
 import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 
 async function authorityModule() {
@@ -35,7 +34,7 @@ async function activityModule() {
 }
 async function mcpModule() {
   const actual = await vi.importActual<typeof import('../src/mcp.ts')>('../src/mcp.ts');
-  return { ...actual, mcpPolicy: vi.fn() };
+  return { ...actual, savedMemoryPolicy: vi.fn() };
 }
 vi.mock('@opencrane/authz/checks/authority', authorityModule);
 vi.mock('../src/decision-activity.ts', activityModule);
@@ -113,11 +112,13 @@ async function prepare() {
   vi.mocked(currentAuthority).mockResolvedValue('test-authority');
   vi.mocked(decisionActivity).mockResolvedValue(activity);
   const policyArgs = parseMcpCall(JSON.stringify(body)).args;
-  const policy: Awaited<ReturnType<typeof mcpPolicy>> = { outcome: 'allow',
+  const policy: Awaited<ReturnType<typeof savedMemoryPolicy>> = { outcome: 'allow',
     reason: 'policy_allow', schemaDigest: 'a'.repeat(64), review: undefined,
     destination: 'test', serverKind: 'hosted', waitLimited: false, expectedApproval: undefined,
     policy: emptyToolPolicy(), revision: undefined, name: 'recall', args: policyArgs };
-  vi.mocked(mcpPolicy).mockResolvedValue(policy);
+  const savedPolicy = vi.mocked(savedMemoryPolicy);
+  savedPolicy.mockClear();
+  savedPolicy.mockResolvedValue(policy);
 }
 beforeEach(prepare);
 
@@ -126,6 +127,34 @@ async function allowed() {
     .resolves.toMatchObject({ scope: { scopeId, ownerId: 'alice' } });
 }
 it('accepts matching saved access records', allowed);
+
+async function allowsLocalRead()
+{
+  const scope = { scopeId };
+  const permission = memoryReadPermission(claims.thread, scope);
+  const deadline = performance.now() + 2_000;
+  const rights = await memoryRights(store, binding, claims, permission, deadline);
+  const savedScope = expect(rights.scope);
+  const expected = { scopeId, ownerId: 'alice' };
+  savedScope.toMatchObject(expected);
+  const lookups = expect(savedMemoryPolicy);
+  lookups.toHaveBeenCalledWith(store, binding.silo, permission, deadline);
+}
+
+it('checks the same saved grants for a local read', allowsLocalRead);
+
+async function refusesOtherThread()
+{
+  const permission = memoryReadPermission('another-thread');
+  const deadline = performance.now() + 2_000;
+  const access = memoryRights(store, binding, claims, permission, deadline);
+  const result = expect(access);
+  await result.rejects.toThrow('Memory thread refused');
+  const lookups = expect(savedMemoryPolicy);
+  lookups.not.toHaveBeenCalled();
+}
+
+it('refuses discovery for a different thread before reading policy', refusesOtherThread);
 
 const serverGrant = { resourceType: 'mcp_server', resourceId: 'memory', revokedBy: 'admin' };
 const serverSubject = grantStream(serverGrant.resourceType, serverGrant.resourceId);
@@ -216,8 +245,7 @@ async function refusesExpiredRememberPolicy() {
   const now = Date.now();
   const dates = vi.spyOn(Date, 'now').mockReturnValue(now);
   try {
-    const policy = await mcpPolicy(store, 'test', 'memory', 'server',
-      parseMcpCall(JSON.stringify(body)), headers);
+    const policy = await savedMemoryPolicy(store, 'test', parsed, performance.now() + 2_000);
     policy.policy = { ...policy.policy, published: true, catalogue: personalMemoryCatalogue(),
       checkedAt: new Date(now - 1000).toISOString(), expiresAt: new Date(now + 100).toISOString() };
     for (const granteeKind of ['member', 'assistant']) {
@@ -233,12 +261,14 @@ async function refusesExpiredRememberPolicy() {
       arguments: argumentsValue } };
     const writeHeaders = { ...headers, 'mcp-name': 'remember' };
     const write = parseMemoryRequest(JSON.stringify(request), writeHeaders);
-    vi.mocked(mcpPolicy).mockClear();
+    const savedPolicy = vi.mocked(savedMemoryPolicy);
+    savedPolicy.mockClear();
     const rights = await memoryRights(store, binding, claims, write,
       performance.now() + 2000);
     dates.mockReturnValue(now + 100);
     await expect(rights.confirm()).rejects.toThrow('MCP context unavailable');
-    expect(mcpPolicy).toHaveBeenCalledTimes(1);
+    const lookups = expect(savedMemoryPolicy);
+    lookups.toHaveBeenCalledTimes(1);
   } finally {
     dates.mockRestore();
   }

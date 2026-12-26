@@ -20,8 +20,7 @@ import { type AuthorityPermissions, type authorityFence, authorityHistoryReader,
   currentAuthority, AuthorityRefused, type InitialMemoryReadStart,
   type RememberWriteStart } from '@opencrane/authz/checks/authority';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
-import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
-import { mcpPolicy, parseMemoryRequest, toolDecision } from './mcp.ts';
+import { parseMemoryRequest, savedMemoryPolicy, toolDecision } from './mcp.ts';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
@@ -29,6 +28,8 @@ import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { groupMembership } from '@opencrane/people/paying-group';
 import type { IncomingHttpHeaders } from 'node:http';
+
+type MemoryPermission = Parameters<typeof savedMemoryPolicy>[2];
 
 type PreparedMemoryReads = {
   activity: Awaited<ReturnType<typeof decisionActivity>>;
@@ -41,9 +42,10 @@ const savedExecutionModeSchema = computerTurnStartedDataSchema.options[0].shape.
 const identifier = recordIdSchema;
 /** Check saved and current permissions for the signed caller before using a Memory tool. */
 export async function memoryRights(store: EventStore, binding: Binding,
-  claims: ThreadIdentity, parsed: ReturnType<typeof parseMemoryRequest>,
+  claims: ThreadIdentity, parsed: MemoryPermission,
   deadline: number, includeDispatch?: (...subjects: string[]) => void,
-  prepared?: PreparedMemoryReads, permissions?: AuthorityPermissions) {
+  prepared?: PreparedMemoryReads, permissions?: AuthorityPermissions)
+{
   const activity = prepared?.activity ??
     await prepareMemoryActivity(store, binding, claims, parsed, deadline);
   if (prepared) await activity.confirm(deadline, false, true);
@@ -126,8 +128,10 @@ export async function memoryRights(store: EventStore, binding: Binding,
   }
 }
 
+/** Catch up on the catalogue before the access check except for a single Remember write. */
 function preparePolicyHistory(store: EventStore, silo: string,
-  parsed: ReturnType<typeof parseMemoryRequest>, deadline: number) {
+  parsed: MemoryPermission, deadline: number)
+{
   // Catch up before the short check. Keep Remember's one checked policy read inside it.
   if (parsed.input?.operation === 'remember') {
     return;
@@ -135,8 +139,10 @@ function preparePolicyHistory(store: EventStore, silo: string,
   return prepareCatalogueHistory(store, silo, 'memory', deadline);
 }
 
-function memoryAccessStart(parsed: ReturnType<typeof parseMemoryRequest>,
-  permissions: AuthorityPermissions | undefined): number | InitialMemoryReadStart | RememberWriteStart {
+/** Select the access window for this read or write before checking grants. */
+function memoryAccessStart(parsed: MemoryPermission,
+  permissions: AuthorityPermissions | undefined): number | InitialMemoryReadStart | RememberWriteStart
+{
   const started = performance.now();
   if (parsed.input?.operation === 'remember') {
     return { kind: 'remember_write', started };
@@ -147,9 +153,12 @@ function memoryAccessStart(parsed: ReturnType<typeof parseMemoryRequest>,
   return { kind: 'initial_memory_read', started };
 }
 
+/** Keep a validated Remember policy until it expires or a permission changes. */
 function memoryPolicyReader(store: EventStore, silo: string,
-  parsed: ReturnType<typeof parseMemoryRequest>) {
+  parsed: MemoryPermission)
+{
   let rememberPolicy: Awaited<ReturnType<typeof memoryToolPolicy>> | undefined;
+  /** Refuse an expired policy when confirming a write. */
   async function read(deadline: number) {
     if (rememberPolicy) {
       if (!isToolPolicyAvailable(rememberPolicy.policy)) {
@@ -320,8 +329,10 @@ function isResourceGrant(event: StoredEvent['event'], fields: z.infer<typeof sav
   return event.type === 'grant.given' || event.type === 'grant.revoked';
 }
 
-function discoveryAllowsRemember(parsed: ReturnType<typeof parseMemoryRequest>,
-  policy: Awaited<ReturnType<typeof memoryToolPolicy>>) {
+/** Include Remember in discovery only when the checked catalogue allows it. */
+function discoveryAllowsRemember(parsed: MemoryPermission,
+  policy: Awaited<ReturnType<typeof memoryToolPolicy>>)
+{
   if (parsed.input) {
     return false;
   }
@@ -329,36 +340,35 @@ function discoveryAllowsRemember(parsed: ReturnType<typeof parseMemoryRequest>,
   return policy.policy.tools.some(allowsRemember);
 }
 
-function allowsRemember(tool: Awaited<ReturnType<typeof mcpPolicy>>['policy']['tools'][number]) {
+/** Check whether the reviewed tool permits saving a fact without approval. */
+function allowsRemember(tool: Awaited<ReturnType<typeof savedMemoryPolicy>>['policy']['tools'][number])
+{
   return tool.name === 'remember' && toolDecision(tool).outcome === 'allow';
 }
 
+/** Check the saved permission without constructing a second tool request. */
 async function memoryToolPolicy(store: EventStore, silo: string,
-  parsed: ReturnType<typeof parseMemoryRequest>, deadline: number) {
-  // Check recall for discovery. Check each write's own policy before signing its pass.
-  const toolName = parsed.input?.operation ?? 'recall';
-  const request = { jsonrpc: '2.0', id: parsed.request.id, method: 'tools/call', params: {
-    name: toolName, arguments: parsed.input ?? {}, _meta: parsed.request.params._meta } };
-  const call = parseMcpCall(JSON.stringify(request));
-  const headers: IncomingHttpHeaders = { ...parsed.headers,
-    'mcp-method': 'tools/call', 'mcp-name': toolName };
-  if (toolName === 'correct' || toolName === 'forget') {
-    // Report Ask as a configuration refusal even when the caller offered Allow.
-    delete headers['x-opencrane-tool-mode'];
-  }
-  function readPolicy() {
-    return mcpPolicy(store, silo, 'memory', 'server', call, headers, deadline);
+  parsed: MemoryPermission, deadline: number)
+{
+  /** Include the catalogue lookup in the turn's policy timing. */
+  function readPolicy()
+  {
+    return savedMemoryPolicy(store, silo, parsed, deadline);
   }
   return measureMemoryStep('policy_history', readPolicy);
 }
 
 /** Check that the requested thread belongs to this live Computer and restricted turn. */
 export async function prepareMemoryActivity(store: EventStore, binding: Binding, claims: ThreadIdentity,
-  parsed: ReturnType<typeof parseMemoryRequest>, deadline: number | ActivityReadOptions) {
-  if (claims.silo !== binding.silo || claims.thread !== parsed.request.params._meta.threadId) {
+  parsed: MemoryPermission, deadline: number | ActivityReadOptions)
+{
+  const metadata = 'request' in parsed ? parsed.request.params._meta : parsed;
+  if (claims.silo !== binding.silo || claims.thread !== metadata.threadId) {
     throw new Error('Memory thread refused');
   }
-  const metadataThread = parsed.request.params._meta['x-codex-turn-metadata']?.['thread_id'];
+  const metadataThread = 'request' in parsed
+    ? parsed.request.params._meta['x-codex-turn-metadata']?.['thread_id']
+    : undefined;
   if (metadataThread !== undefined && metadataThread !== claims.thread) {
     throw new Error('Memory thread refused');
   }
