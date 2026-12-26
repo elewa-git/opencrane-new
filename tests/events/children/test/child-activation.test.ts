@@ -3,7 +3,7 @@
 import { assert, it } from 'vitest';
 
 import { childActivatedEventSchema } from '@opencrane/events-conversations-children/activation';
-import { parseEventByType } from '../src/parse.ts';
+import { parseEventByType } from '@opencrane/events/parse';
 
 const activation = { id: 'activation', commandId: 'activation',
   type: 'conversation.child_activated', source: 'opencrane-server', silo: 'test',

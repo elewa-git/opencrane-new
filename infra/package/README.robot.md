@@ -757,7 +757,9 @@ are absent from every shipped layer. The final stage restores Node's entry point
 version environment variables, working directory, user and default command.
 `image-layers.test.py` reads each layer from a real Docker save archive. It checks
 removed paths, one layer with filesystem contents, runtime settings and required
-executable files. It also compares the native files with the inventory, checks the
+executable files. The build context excludes `tests/events`. No
+`@opencrane/test-events-*` link may remain in the runtime image.
+The layer check also compares the native files with the inventory, checks the
 Codex link and version from the final image without network access, imports all four
 helpers, and refuses test or fixture files. Docker may also add an empty layer for `WORKDIR`:
 

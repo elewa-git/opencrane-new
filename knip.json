@@ -114,6 +114,10 @@
         "@fontsource/dm-sans"
       ]
     },
+    "tests/events/*": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["test/**/*.ts"]
+    },
     "libs/auth/main": {
       "entry": [
         "test/**/*.test.ts"

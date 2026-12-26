@@ -3,7 +3,7 @@
 import { assert, it } from 'vitest';
 
 import { childRetryRequestedEventSchema } from '@opencrane/events-conversations-children/request';
-import { parseEventByType } from '../src/parse.ts';
+import { parseEventByType } from '@opencrane/events/parse';
 
 const retry = { id: 'retry', commandId: 'retry',
   type: 'conversation.child_retry_requested', source: 'opencrane-server', silo: 'test',

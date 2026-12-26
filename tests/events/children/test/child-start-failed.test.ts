@@ -2,7 +2,7 @@
 
 import { assert, it } from 'vitest';
 
-import { parseEventByType } from '../src/parse.ts';
+import { parseEventByType } from '@opencrane/events/parse';
 
 const failure = { id: 'failure', commandId: 'failure',
   type: 'conversation.child_start_failed', source: 'opencrane-server', silo: 'test',

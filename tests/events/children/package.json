@@ -1,0 +1,15 @@
+{
+  "name": "@opencrane/test-events-children",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Check child conversation records against the event registry and the conversation rules.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0"
+  }
+}

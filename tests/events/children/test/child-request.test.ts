@@ -2,8 +2,8 @@
 
 import { assert, it } from 'vitest';
 
-import { getEventDefinition } from '../src/event-lookup.ts';
-import { parseEventByType } from '../src/parse.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
 
 function record()
 {

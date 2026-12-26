@@ -46,5 +46,5 @@ three. A partial reference is invalid for either kind. Use
 
 ## Verification
 
-Run the [package checks](README.md#how-to-run-or-test-it). The [registry tests](../../main/test/README.md)
+Run the [package checks](README.md#how-to-run-or-test-it). The [registry tests](../../../../tests/events/children/README.md)
 cover the accepted writer, event name, subject and position ordering.

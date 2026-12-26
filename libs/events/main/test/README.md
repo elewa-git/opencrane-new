@@ -10,6 +10,8 @@ that saved conversation data keeps private text out of records that must omit it
 
 ## Main files
 
+- [Child conversation tests](../../../../tests/events/children/README.md) compare the
+  registry with the direct checks on a request, retry and activation.
 - [Budget receipts](budget-receipts.test.ts) compare the registered reservation and
   settlement checks with their direct imports. [Stop examples](../../budgets/main/test/README.md)
   check refused turns and the event that stopped a root.

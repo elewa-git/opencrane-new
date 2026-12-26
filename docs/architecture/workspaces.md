@@ -2,7 +2,8 @@
 
 Start with an application to see which packages it loads. Follow the links to
 each package for its callers, tests and the work it owns. Each row lists direct
-OpenCrane dependencies from the workspace manifest. An import runs in the caller’s
+OpenCrane dependencies from the workspace manifest. Rows for registry tests include
+their development dependencies. An import runs in the caller’s
 process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 
 ## Application imports
@@ -173,4 +174,5 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/offers`](../../libs/tools/offers/README.md) | `tools-offers` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-agents`, `events-computers`, `events-conversations-turns`, `events-envelope`, `events-fields`, `events-tools-catalogue`, `events-tools-permissions`, `models`, `observability`, `projections`, `protocol`, `protocol-json` |
 | [`libs/tools/registry`](../../libs/tools/registry/README.md) | `tools-registry` | `isolation`, `protocol-json`, `protocol-tools-installation` |
 | [`libs/tools/remote`](../../libs/tools/remote/README.md) | `tools-remote` | `events`, `protocol-tools-requests`, `secrets` |
+| [`tests/events/children`](../../tests/events/children/README.md) | `test-events-children` | `events`, `events-conversations-children` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events`, `events-tools-calls` |

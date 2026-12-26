@@ -10,6 +10,7 @@
     "apps/*",
     "libs/*/*",
     "libs/*/*/*",
+    "tests/events/*",
     "tests/fixtures/*"
   ],
   "scripts": {

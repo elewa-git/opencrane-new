@@ -31,6 +31,19 @@ function checksSavedGraph() {
   expect(saved, 'Run npm run docs:workspaces to update the import graph.').toBe(workspaceGraph());
 }
 
+function registryImports()
+{
+  const graph = workspaceGraph();
+  expect(graph).toContain('| `test-events-children` | `events`, `events-conversations-children` |');
+  const rows = graph.split('\n');
+  for (const row of rows)
+  {
+    if (row.startsWith('| [`apps/') || row.startsWith('| [`libs/'))
+      expect(row).not.toContain('`test-events-');
+  }
+}
+
+test('show registry test dependencies while keeping them out of product packages', registryImports);
 test('shows nested packages and direct internal imports only', showsDeclaredImports);
 test('keeps the saved graph in step with npm workspaces', checksSavedGraph);
 
