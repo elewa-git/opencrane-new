@@ -482,6 +482,24 @@ import { loadToolAccess } from './policy/access-reads.ts';`,
 };
 const catalogueSplits = new Map([[accessReader, accessSplit], [factsReader, factsSplit]]);
 
+const settingsImport =
+  "import { settingsAvailability } from '@opencrane/protocol-tools-register/availability';";
+const settingsImports = factsSplit.readerImports.replace('import { integrationFactsSchema',
+  settingsImport + '\nimport { integrationFactsSchema');
+const policyCheck = '  const current = isToolReviewCurrent(policy) && isToolPolicyAvailable(acknowledged);';
+const availabilityCall = '  const availability = settingsAvailability(current, policy.sequence);';
+const inlineAvailability = `    availability: { status: 'unavailable', reason: 'requester_assistant_required',
+      policy: current ? 'current' : 'unavailable', sequence: policy.sequence,`;
+
+/** Apply the later reply change to the original source, leaving the registration read intact. */
+function expectedSettingsReply(original)
+{
+  if (!original.includes(policyCheck) || !original.includes(inlineAvailability))
+    return;
+  const checked = original.replace(policyCheck, policyCheck + '\n' + availabilityCall);
+  return checked.replace(inlineAvailability, '    availability: { ...availability,');
+}
+
 /** Move one recorded read to a fresh file. The route must lose its allowance and retain its checks. */
 export function movedCatalogueRead(file, count, before, after)
 {
@@ -516,11 +534,17 @@ function sameCatalogueSplit(file, original, handler)
   const operations = readFileSync(file, 'utf8');
   if (!_hasExactImports(handler, split.routeImports + '\n' + split.link))
     return false;
-  if (!_hasExactImports(operations, split.readerImports))
-    return false;
   const route = { content: handler, names: split.routeNames, wiring: [split.link] };
   const reader = { content: operations, names: split.readerNames, wiring: [split.publish] };
-  return sameDeclarations(original, [route, reader]);
+  if (_hasExactImports(operations, split.readerImports))
+    return sameDeclarations(original, [route, reader]);
+  if (file !== factsReader || !_hasExactImports(operations, settingsImports))
+    return false;
+  const expected = expectedSettingsReply(original);
+  if (!expected)
+    return false;
+  reader.wiring.push(settingsImport);
+  return sameDeclarations(expected, [route, reader]);
 }
 
 const imageHandler = 'libs/tools/catalogue/src/hosted/hosted-image-check.ts';

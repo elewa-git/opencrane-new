@@ -155,3 +155,60 @@ function _rejectsCatalogueChange(_reason, example, change)
 }
 
 test.each(catalogueChanges)('rejects catalogue reader drift in %s', _rejectsCatalogueChange);
+
+const inlineSettings = `function loadFacts(store) {
+  const installed = registration(store);
+  const current = isToolReviewCurrent(policy) && isToolPolicyAvailable(acknowledged);
+  const response = { serverId, loadedAt: new Date().toISOString(), installed,
+    availability: { status: 'unavailable', reason: 'requester_assistant_required',
+      policy: current ? 'current' : 'unavailable', sequence: policy.sequence,
+      checkedAt: policy.checkedAt } };
+  return integrationFactsSchema.parse(response);
+}`;
+const sharedSettings = `function loadFacts(store) {
+  const installed = registration(store);
+  const current = isToolReviewCurrent(policy) && isToolPolicyAvailable(acknowledged);
+  const availability = settingsAvailability(current, policy.sequence);
+  const response = { serverId, loadedAt: new Date().toISOString(), installed,
+    availability: { ...availability,
+      checkedAt: policy.checkedAt } };
+  return integrationFactsSchema.parse(response);
+}`;
+const settingsImport =
+  "import { settingsAvailability } from '@opencrane/protocol-tools-register/availability';";
+const factsStart = factsExample.operations.slice(0, factsExample.operations.indexOf('function loadFacts'));
+const savedSettings = { ...factsExample, operations: factsStart + inlineSettings };
+const readerImports = factsExample.readerImports.replace('import { integrationFactsSchema',
+  settingsImport + '\nimport { integrationFactsSchema');
+const operations = factsStart + sharedSettings;
+
+/** Keep the protected registration read identical while sharing the public reply contract. */
+function acceptsSettingsReply()
+{
+  const result = _checkCatalogueSplit(savedSettings, { operations, readerImports });
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 1; rebuild: 0');
+}
+
+test('accepts the shared settings reply with the original registration read', acceptsSettingsReply);
+
+const alteredReplies = [
+  ['wrong package', readerImports.replace('tools-register', 'tools-other'), operations],
+  ['renamed binding', readerImports.replace('{ settingsAvailability }',
+    '{ other as settingsAvailability }'), operations],
+  ['wrong policy', readerImports, operations.replace('current, policy.sequence', 'true, 0')],
+  ['other stream', readerImports, operations.replace("'tools'", "'other'")],
+  ['other deadline', readerImports, operations.replace('1, deadline', '1, end')],
+  ['missing review', readerImports, operations.replace('isToolReviewCurrent(policy)', 'true')],
+  ['shadowed helper', readerImports, operations.replace('const installed',
+    'const settingsAvailability = other; const installed')],
+];
+
+/** Reject changes to the read and the policy checks even when the helper is present. */
+function rejectsSettingsDrift(reason, imports, source)
+{
+  const change = { readerImports: imports, operations: source };
+  _rejectsCatalogueChange(reason, savedSettings, change);
+}
+
+test.each(alteredReplies)('rejects a shared settings reply with %s', rejectsSettingsDrift);
