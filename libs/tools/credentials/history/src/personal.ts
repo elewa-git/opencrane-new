@@ -15,7 +15,9 @@ import {
 } from '@opencrane/events-connections/profiles';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
-import { refreshedOAuth, connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
+import {
+  connectionOperationId, oauthConfirmationId, refreshedOAuth,
+} from '@opencrane/tools-credentials-oauth/refresh';
 import type { SavedAccount } from '@opencrane/tools-credentials-oauth/refresh/types';
 import { sameSavedAccount } from '@opencrane/tools-credentials-profiles/account';
 
@@ -229,8 +231,7 @@ function oauthOrder(consent: ConsentEvidence, row: StoredEvent, data: SavedAccou
 {
   const { start, claim, attempt, exchange } = consent;
   const claimId = exchangeId(row, attempt.attemptId);
-  const resultId = connectionOperationId(row.event.silo, row.event.subject, `${claimId}-result`);
-  const operationId = connectionOperationId(row.event.silo, row.event.subject, `${resultId}-confirm`);
+  const operationId = oauthConfirmationId(row.event.silo, row.event.subject, claimId);
   return exchange.purpose === OAuthExchangePurpose.Consent &&
     exchange.attemptId === attempt.attemptId && start.event.id === attempt.attemptId &&
     claim.event.id === claimId && claim.event.commandId === claimId &&

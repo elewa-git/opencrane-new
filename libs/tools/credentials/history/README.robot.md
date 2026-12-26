@@ -24,6 +24,8 @@ profile, connection, server and endpoint. A rotation must also preserve the
 
 The first sign-in requires the request, exchange claim and saved result in
 that order. Match the subject, member, silo, command and recorded deadlines.
+Derive the [confirmation ID](../oauth/README.robot.md#refresh-and-replay)
+from the expected claim on this profile before accepting the saved account.
 A later renewal uses the saved attempt and claim in
 [`RefreshHistory`](../oauth/src/oauth-refresh.types.ts). The
 [renewal check](../oauth/README.robot.md) decides whether the refreshed

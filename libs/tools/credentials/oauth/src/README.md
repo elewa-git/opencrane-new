@@ -11,7 +11,8 @@ account can accept the recorded replacement.
 
 - [oauth-configuration.ts](oauth-configuration.ts) validates the operator settings and calculates their digest.
 - [oauth-policy.ts](oauth-policy.ts) checks a policy revision against the saved publication.
-- [oauth-refresh-fold.ts](oauth-refresh-fold.ts) checks when to renew and whether a recorded renewal matches.
+- [oauth-refresh-fold.ts](oauth-refresh-fold.ts) derives the confirmation ID used at sign-in and
+  renewal. It also checks when to renew and whether a recorded renewal matches.
 - [Renewal evidence](oauth-refresh.types.ts) describes the saved account, attempt and claim.
 
 ## How it connects

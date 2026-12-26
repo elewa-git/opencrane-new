@@ -13,18 +13,17 @@ provider and changes to the secret store. [Models](../../../models/main/README.m
 checks the selected account before a tool call. Both use the same rules for
 settings and renewal. [Server](../../../../apps/server/src/integrations/profiles/README.md)
 uses the settings check when a member disconnects a profile.
+[Profile history](../history/README.md) checks which exchange saved the account.
 
 ```mermaid
 flowchart LR
-  server["Server"] -.-> config["OAuth settings"]
-  accounts["Tool accounts"] -.-> config
-  models["Models"] -.-> config
-  models -.-> policy["Policy revision"]
-  accounts -.-> policy
-  policy -.-> review["Reviewed tool catalogue"]
-  accounts -.-> renewal["Renewal checks"]
-  models -.-> renewal
-  config -.-> fields["Connection fields and tool names"]
+  server["Server"] -->|checks settings| oauth["OAuth checks"]
+  accounts["Tool accounts"] -->|checks renewal and sign-in| oauth
+  models["Models"] -->|checks account policy| oauth
+  history["Profile history"] -->|checks the saved confirmation| oauth
+  oauth -->|compares publication| review["Reviewed tool catalogue"]
+  oauth -->|matches account changes| events["Connection events"]
+  oauth -->|checks tool names| requests["Tool request contract"]
 ```
 
 ## What it is responsible for

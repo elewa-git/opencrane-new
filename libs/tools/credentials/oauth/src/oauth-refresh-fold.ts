@@ -24,11 +24,10 @@ export function oauthRefreshDue(expiresAt: number): boolean
   return Date.now() >= expiresAt - renewalLeadTimeMs;
 }
 
-/** Require the recorded result and confirmation to come from this claim. */
-function confirmationId(row: StoredEvent, claim: StoredEvent): string
+/** Derive the final activation ID from the consent or renewal claim on this profile stream. */
+export function oauthConfirmationId(silo: string, subject: string, claimId: string): string
 {
-  const { silo, subject } = row.event;
-  const resultId = connectionOperationId(silo, subject, `${claim.event.id}-result`);
+  const resultId = connectionOperationId(silo, subject, `${claimId}-result`);
   return connectionOperationId(silo, subject, `${resultId}-confirm`);
 }
 
@@ -54,7 +53,7 @@ export function refreshedOAuth(
 
   const before = saved.activation;
   const after = data.activation;
-  const operationId = confirmationId(row, claim);
+  const operationId = oauthConfirmationId(row.event.silo, row.event.subject, claim.event.id);
   const claimed = connectionOAuthExchangeClaimedDataSchema.parse(claim.event.data);
   const account = { ...before.account, expiresAt: after.account.expiresAt };
   const activation = {
