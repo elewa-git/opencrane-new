@@ -568,8 +568,8 @@ export async function noDelivery(state: string)
     verify: forbiddenEffect, verifyScanner: forbiddenEffect, memoryContext: forbiddenEffect,
     takeoverGate: forbiddenEffect, budget: forbiddenEffect, chatGptLink: forbiddenEffect,
     providerVerification: forbiddenEffect };
-  const result = await processConversation(options, tokens, conversation, assistant,
-    new Set(), connection);
+  const delivery = { refused: new Set<string>(), connection };
+  const result = await processConversation(options, tokens, conversation, assistant, delivery);
   const resultCheck = expect(result);
   resultCheck.toEqual({ pending: false, retry: false });
   const connectionCheck = expect(connection);

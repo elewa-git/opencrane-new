@@ -198,8 +198,9 @@ async function bridgeFixture(cachedControl = false, kind: AssistantType = Assist
       return processor.processAssistant([conversation]);
     const lifecycle = await history(options.store, computerSubject, 'test');
     const assistant = assistantSnapshot(lifecycle, kind, 'test');
-    return processConversation({ ...options, objects }, tokens, conversation,
-      assistant, new Set<string>(), connection);
+    const settings = { ...options, objects };
+    const delivery = { refused: new Set<string>(), connection };
+    return processConversation(settings, tokens, conversation, assistant, delivery);
   }
 
   /** Create a fresh processor to recover work using only the saved records. */

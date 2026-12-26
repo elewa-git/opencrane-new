@@ -388,8 +388,8 @@ async function prepareChat(setup: Setup, memory: MemoryOptions,
       if (refuseComputer) {
         refused.add(computerId);
       }
-      const progress = await processConversation(options, setup.tokens, conversation, assistant,
-        refused, connectedComputer);
+      const delivery = { refused, connection: connectedComputer };
+      const progress = await processConversation(options, setup.tokens, conversation, assistant, delivery);
       const rejection = expect(link.rejection);
       rejection.toBeUndefined();
       return progress;

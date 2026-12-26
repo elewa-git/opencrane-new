@@ -73,8 +73,8 @@ async function suppressesHistoricalDelivery(mode: ExecutionMode) {
   const objectRead = vi.spyOn(fixture.objects, 'getObject');
   objectRead.mockImplementation(readObject);
   const options = { ...fixture.options, objects: fixture.objects };
-  await processConversation(options, fixture.tokens, conversation, assistant, new Set(),
-    connection);
+  const delivery = { refused: new Set<string>(), connection };
+  await processConversation(options, fixture.tokens, conversation, assistant, delivery);
   expect(frames).toContainEqual(expect.objectContaining({ type: 'turn', id: message.id,
     executionMode: mode, attachments: [] }));
   expect(delivered).toEqual([]);

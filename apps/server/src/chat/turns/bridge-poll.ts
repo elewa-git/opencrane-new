@@ -152,9 +152,11 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
         computerHistoryUnavailable)) {
         return previous.pending;
       }
-      const result = await processConversation(options, tokens, conversation,
-        assistant, refused, connection, computerHistoryUnavailable, checkControl,
-        previous?.cursor);
+      const delivery = {
+        refused, connection, computerHistoryUnavailable, checkControl,
+        closeCursor: previous?.cursor,
+      };
+      const result = await processConversation(options, tokens, conversation, assistant, delivery);
       const progress = { ...result, head, computerEventId,
         computerStartHead: assistant.computerStartHead, kind: assistant.kind };
       seen.set(conversationId, progress);

@@ -339,8 +339,8 @@ function bridgeFixture(options: BridgeOptions = {})
   /** Deliver the current conversation with the selected Computer and member grants. */
   function process()
   {
-    return processConversation(watchOptions, tokens, conversation, assistant,
-      new Set<string>(), openLink);
+    const delivery = { refused: new Set<string>(), connection: openLink };
+    return processConversation(watchOptions, tokens, conversation, assistant, delivery);
   }
   return { process, sent, reads, rows, link, sentTurns, watchOptions, rowsBySubject, ...files };
 }

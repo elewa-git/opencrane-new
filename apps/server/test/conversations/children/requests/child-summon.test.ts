@@ -300,8 +300,8 @@ async function holdsWork(retry: boolean, allocate: boolean)
   for (const type of ['computer.ready', 'computer.suspended']) {
     const lifecycle = [{ sequence: before, event: { ...ready, type } }];
     const assistant = assistantSnapshot(lifecycle, ChatAccess.Team, 'test');
-    await processConversation(context.options, context.tokens, child, assistant,
-      new Set(), connection);
+    const delivery = { refused: new Set<string>(), connection };
+    await processConversation(context.options, context.tokens, child, assistant, delivery);
   }
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   await once(server, 'listening');

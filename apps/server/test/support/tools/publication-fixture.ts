@@ -214,8 +214,8 @@ async function bridgeTurn(setup: Setup, catalogue: ReturnType<typeof connectMcpC
       createdAt: new Date().toISOString() };
     const computers = await history(setup.nats.store, 'computer-assistant', 'test');
     const assistant = assistantSnapshot(computers, 'personal', 'test');
-    await processConversation(options, setup.tokens, conversation, assistant,
-      new Set(), connection);
+    const delivery = { refused: new Set<string>(), connection };
+    await processConversation(options, setup.tokens, conversation, assistant, delivery);
     function received() {
       expect(frames).toHaveLength(1);
     }

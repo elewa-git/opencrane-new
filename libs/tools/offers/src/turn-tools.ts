@@ -29,8 +29,8 @@ const maximumServerTextLength = 200;
 const maximumDefinitionLength = 32_768;
 const freeToolCents = 0;
 const serverKeyLength = 10;
-/** Identify omissions in the chat logs without recording server or account names. */
-const omittedServerLogTag = 'chat.turn_tools';
+/** Group partial and failed tool offers without logging server or account names. */
+export const turnToolLogTag = 'chat.turn_tools';
 const maximumToolBytes = 48 * 1024;
 const maximumTurnBytes = 120 * 1024;
 const maximumServers = 20;
@@ -402,7 +402,7 @@ function logOmittedServers(omittedServers: number)
 {
   if (omittedServers === 0)
     return;
-  const details = { operation: omittedServerLogTag, omittedServers };
+  const details = { operation: turnToolLogTag, omittedServers };
   logger.info(details, 'Some reviewed tool servers were left out of a turn');
 }
 
