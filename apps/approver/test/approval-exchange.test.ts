@@ -2,7 +2,9 @@
 
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import dns from 'node:dns';
 import { once } from 'node:events';
+import type { LookupFunction } from 'node:net';
 import { connect } from 'node:tls';
 
 import { afterEach, it, vi } from 'vitest';
@@ -16,6 +18,76 @@ import { approvalFixture } from '../../../infra/dev-stack/test/approval-exchange
 import { accountReview } from './personal-key-history.ts';
 
 afterEach(vi.restoreAllMocks);
+
+const testNamespace = 'approval-test';
+const serviceAddress = 'approver.approval-test.svc';
+
+/** Resolve the test Service locally while leaving the TLS certificate and host checks intact. */
+function localService()
+{
+  const queries: string[] = [];
+  const resolver: { lookup: LookupFunction } = dns;
+  const lookup: LookupFunction = function lookup(hostname, options, done)
+  {
+    queries.push(hostname);
+    const address = '127.0.0.1';
+    const family = 4;
+    if (options.all)
+    {
+      const result = { address, family };
+      done(null, [result]);
+      return;
+    }
+    done(null, address, family);
+  };
+  const serviceLookup = vi.spyOn(resolver, 'lookup');
+  serviceLookup.mockImplementation(lookup);
+  return queries;
+}
+
+/** Only use the Service named in this installation's independent approval certificate. */
+async function approvesInNamespace()
+{
+  const { store, approve, reference } = await accountReview();
+  const review = vi.fn(approve);
+  const peers = await approvalFixture(store, review, testNamespace);
+  const queries = localService();
+  const request = peers.client();
+  const permit = await request(reference);
+  await permit.confirm();
+  assert.deepEqual(queries, [serviceAddress]);
+  assert.deepEqual(review.mock.calls, [[reference]]);
+}
+
+it('uses the namespace Service name for both lookup and approval', approvesInNamespace);
+
+/** Refuse a different namespace even if DNS points both names to the same listener. */
+async function refusesOtherNamespace()
+{
+  const { store, approve, reference } = await accountReview();
+  const review = vi.fn(approve);
+  const peers = await approvalFixture(store, review, testNamespace);
+  const queries = localService();
+  const request = peers.client(peers.roles.gateway, peers.listener.port, 'another');
+  await assert.rejects(request(reference));
+  assert.deepEqual(queries, ['approver.another.svc']);
+  assert.equal(review.mock.calls.length, 0);
+}
+
+it('rejects another namespace before sending a member reference', refusesOtherNamespace);
+
+/** Reject a service address supplied in place of the trusted namespace before DNS. */
+async function refusesServiceOverride()
+{
+  const saved = await accountReview();
+  const peers = await approvalFixture(saved.store, saved.approve, testNamespace);
+  const queries = localService();
+  const client = peers.client.bind(undefined, peers.roles.gateway, peers.listener.port, serviceAddress);
+  assert.throws(client);
+  assert.deepEqual(queries, []);
+}
+
+it('rejects an arbitrary approval address before lookup', refusesServiceOverride);
 
 /** Both peers must agree on the saved address without accepting it from the request. */
 async function verifiesOnce()

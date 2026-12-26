@@ -37,8 +37,10 @@ here. Return an empty failure response so Server cannot log the underlying reply
 ## Reference-only approval client
 
 The [test connection](src/credentials/approval.ts) uses the dedicated approval
-identity. Connect only to the configured loopback port. Check Approver's
-certificate before sending a reference. Verify the echoed nonce and look up
+identity. Without a namespace, use the private loopback port. For a packaged
+installation derive `approver.<namespace>.svc` from the verified namespace.
+Reject malformed names before DNS. Require that name in Approver's certificate
+before sending a member reference. Verify the echoed nonce and look up
 the reviewed tool in this silo's saved registration. Compare the complete
 review digest before starting DNS. Return the fresh challenge on this same
 socket after the lookup. Require both matching nonces and the original catalogue

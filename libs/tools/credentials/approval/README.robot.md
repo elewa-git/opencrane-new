@@ -8,6 +8,13 @@ The current production launcher uses an in-process check. Submission certificate
 are never accepted for this exchange. Require TLS 1.3, a dedicated installation
 CA, both role certificates and a fresh connection. Reject resumed TLS sessions.
 
+Use `approvalServiceName` when issuing a packaged certificate and opening a
+connection from Gateway. Accept a single Kubernetes namespace label. Reject
+an empty label, a full hostname or a URL. The only allowed Service name is
+`approver.<namespace>.svc`. Local tests use a loopback port or resolve the
+packaged name to the local test listener. The latter still checks the real
+certificate for the full Service name.
+
 Send one JSON array per line in UTF-8. Permit at most 2,048 bytes including
 the newline. Each nonce is a fresh UUIDv4. The four arrays, in order, carry
 

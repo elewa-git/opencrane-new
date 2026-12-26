@@ -6,7 +6,7 @@ import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:f
 import { join } from 'node:path';
 
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
-import { ApprovalIdentity } from '@opencrane/tools-credentials-approval/channel';
+import { ApprovalIdentity, approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 
 import { privateCertificateIssuer } from '../../apps/ops/src/provisioning/openssl.ts';
 
@@ -46,7 +46,6 @@ const maxPemBytes = 16 * 1024;
 const missing = 'ENOENT';
 const localNames = 'IP:127.0.0.1,DNS:';
 const serviceName = 'DNS:';
-const namespacePattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u;
 const refused = 'Invalid private key check credentials';
 
 type Material = { ca: Buffer; cert: Buffer; key: Buffer };
@@ -247,8 +246,7 @@ function approvalRoles(namespace?: string): Roles
 {
   if (namespace === undefined)
     return approval;
-  assert(namespacePattern.test(namespace), refused);
-  const host = approval.host + '.' + namespace + '.svc';
+  const host = approvalServiceName(namespace);
   return { ...approval, host, local: false };
 }
 

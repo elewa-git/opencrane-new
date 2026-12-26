@@ -8,7 +8,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { identityTarget } from '@opencrane/models/bearer-connections';
 import {
   ApprovalChannel, ApprovalIdentity, approvalReceipt, approvalReview, approvalTls,
-  approvalUnavailable, confirmationWindowMs,
+  approvalServiceName, approvalUnavailable, confirmationWindowMs,
 } from '@opencrane/tools-credentials-approval/channel';
 import { checkTimeoutMs, keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 import type {
@@ -64,8 +64,10 @@ function pendingIdentity(
 /** Limit each authenticated connection to one member and one exact saved publication. */
 export function remoteApproval(
   store: EventStore, silo: string, port: number, credentials: ApprovalCredentials,
+  namespace?: string,
 ): ApproveIdentity
 {
+  const host = namespace === undefined ? loopback : approvalServiceName(namespace);
   const tls = approvalTls(credentials, ApprovalIdentity.Gateway);
 
   /** Read the destination locally only after the authenticated peer has approved the reference. */
@@ -76,7 +78,7 @@ export function remoteApproval(
       throw new Error(approvalUnavailable);
 
     const signal = AbortSignal.timeout(checkTimeoutMs);
-    const options = { ...tls, host: loopback, port, signal };
+    const options = { ...tls, host, port, signal };
     const socket = connect(options);
     try
     {

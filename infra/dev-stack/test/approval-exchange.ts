@@ -21,7 +21,8 @@ import { startPersonalApproval } from '../../../apps/approver/src/approval.ts';
 import { ensureApprovalCredentials, ensureKeyCheckCredentials } from '../key-check-certificates.ts';
 
 /** Keep test credentials separate from all installation and release files. */
-export async function approvalFixture(store: EventStore, review: ReviewIdentity)
+export async function approvalFixture(store: EventStore, review: ReviewIdentity,
+  namespace?: string)
 {
   const root = join(tmpdir(), 'approval-exchange-');
   const directory = await mkdtemp(root);
@@ -32,7 +33,7 @@ export async function approvalFixture(store: EventStore, review: ReviewIdentity)
     await rm(directory, options);
   }
   onTestFinished(clean);
-  const roles = await ensureApprovalCredentials(directory);
+  const roles = await ensureApprovalCredentials(directory, namespace);
   /** Give each replica its own sockets while sharing verified roles and saved history. */
   async function replica()
   {
@@ -44,9 +45,10 @@ export async function approvalFixture(store: EventStore, review: ReviewIdentity)
   const port = listener.port;
 
   /** Test how the client handles other credentials and a different listener. */
-  function client(identity: ApprovalCredentials = roles.gateway, destination = port)
+  function client(identity: ApprovalCredentials = roles.gateway, destination = port,
+    installation = namespace)
   {
-    return remoteApproval(store, 'one', destination, identity);
+    return remoteApproval(store, 'one', destination, identity, installation);
   }
 
   /** Issue the different client used only for sending the candidate to Gateway. */

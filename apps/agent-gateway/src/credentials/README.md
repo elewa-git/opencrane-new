@@ -15,7 +15,8 @@ before handing the request to the verifier. It returns a checked subject only.
 reviewed tool name to the verification agent. It checks permission again after
 resolving the address, then attaches the key to one outgoing HTTPS request.
 The [approval client](approval.ts) tests a separate Approver connection. It
-looks up the destination locally and compares the two reviews before DNS.
+checks the certificate for the installation’s Approver Service before sending a
+reference. It compares the two reviews before looking up the MCP destination.
 
 ## How it connects
 
