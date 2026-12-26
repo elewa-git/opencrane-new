@@ -5,27 +5,7 @@ import type { FastifyRequest } from 'fastify';
 import { connectionFailureCauses } from '@opencrane/tools-credentials-personal/diagnostic';
 
 import { IntegrationStatus } from './integration-status.ts';
-import type { PersonalConnectionReason as RefusalReason } from './personal-connection.types.ts';
-
-/** Explain why Server cannot change or display a personal tool connection. */
-export const PersonalConnectionReason = {
-  /** Ask the member to sign in again. */
-  NoSession: 'no_session',
-  /** Refuse a session from another organisation. */
-  WrongOrganisation: 'wrong_organisation',
-  /** Refuse a write submitted from another site. */
-  WrongOrigin: 'wrong_origin',
-  /** Stop if the authorisation service belongs to another silo. */
-  WrongSilo: 'wrong_silo',
-  /** Require an active member with access to this tool server. */
-  AccessRequired: 'access_required',
-  /** Reject a malformed command without describing its contents. */
-  InvalidInput: 'invalid_input',
-  /** Keep the current key when the account check fails. */
-  IdentityUnverified: 'identity_unverified',
-  /** Tell the caller that the operation could not finish. */
-  Unavailable: IntegrationStatus.Unavailable,
-} as const;
+import { PersonalConnectionReason } from './personal-connection.types.ts';
 
 /** Identify the operation that failed without including the member's private details. */
 export const ConnectionOperation = {
@@ -48,11 +28,11 @@ interface PersonalConnectionRefusal
   status: typeof IntegrationStatus.Refused | typeof PersonalConnectionReason.Unavailable |
     typeof PersonalConnectionReason.IdentityUnverified;
   /** Indicate which check stopped the request. */
-  reason: RefusalReason;
+  reason: PersonalConnectionReason;
 }
 
 /** Return only the reason and status that the browser can act on. */
-export function personalConnectionRefusal(reason: RefusalReason,
+export function personalConnectionRefusal(reason: PersonalConnectionReason,
   status: PersonalConnectionRefusal['status'] = IntegrationStatus.Refused): PersonalConnectionRefusal
 {
   if (reason === PersonalConnectionReason.Unavailable ||

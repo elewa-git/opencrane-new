@@ -16,9 +16,9 @@ import type { IntegrationOptions } from './routes.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
-  PersonalConnectionReason,
   personalConnectionRefusal,
 } from './personal-connection-failure.ts';
+import { PersonalConnectionReason } from './personal-connection.types.ts';
 import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
 
 const parameters = z.strictObject({ serverId: recordIdSchema });

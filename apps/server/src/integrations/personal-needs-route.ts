@@ -2,9 +2,9 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
-  PersonalConnectionReason,
   personalConnectionRefusal,
 } from './personal-connection-failure.ts';
+import { PersonalConnectionReason } from './personal-connection.types.ts';
 import { integrationFailureSchema } from './integration-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
