@@ -7,12 +7,12 @@ const conversationTypes = [
   'message.posted', 'agent.message_delta', 'agent.message_completed',
   'agent.reasoning_summarised', 'conversation.child_result_published',
 ];
-const command = 'agent.command_ran';
+const commandRan = 'agent.command_ran';
 const approval = 'tool.approval_requested';
 const routine = 'routine.created';
 const tooManyCharacters = 1_048_577;
 const routineFields = z.record(z.string(), z.json());
-const storageTypes = [...conversationTypes, command, approval, routine];
+const storageTypes = [...conversationTypes, commandRan, approval, routine];
 
 function plaintextConversation(type: string)
 {
@@ -42,7 +42,7 @@ function refusesStorageUnsafeProse(type: string)
 
   function withInvalidText(text: string)
   {
-    if (type === command)
+    if (type === commandRan)
       return { ...example, view: { preview: text } };
     if (type === approval)
       return { ...example, review: text };

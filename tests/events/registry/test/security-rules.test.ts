@@ -1,103 +1,91 @@
+/** @file Check privacy rules against every registered payload and deliberately broken schemas. */
 import { createHash } from 'node:crypto';
-import { record as asRecord } from './record.ts';
-// Security rules from docs/architecture/events.md rule 5 and plan.md,
-// checked as schema rules:
-// - bounded conversation prose uses named fields; memory and personal answers stay encrypted;
-// - credentials only as a secret reference id, never a raw token or password;
-// - tool arguments only as a digest, never the raw arguments;
-// - reasons are short codes, never free text.
-//
-// Every negative test starts from the event type's own valid registry
-// example and changes only the field under test, and `rejectedFields` names
-// the field(s) the schema complained about. So a test passes only if the
-// schema rejects *that field*: remove the rule and the result is an empty
-// list. A test built from an incomplete object would fail for the wrong
-// reason (a missing field) and keep passing after the rule was removed.
-import { describe, expect, it } from 'vitest';
+import { isDeepStrictEqual } from 'node:util';
+import { assert, describe, it } from 'vitest';
 import { z } from 'zod';
 import { eventRegistry } from '@opencrane/events/registry';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { declaredProperties, definitionFor, schemaFields, withField } from './record.ts';
 
-function definitionFor(type: string) {
-  const definition = getEventDefinition(type);
-  if (!definition) {
-    throw new Error(`no such event type: ${type}`);
-  }
-  return definition;
-}
+type Payload = (typeof eventRegistry)[number]['example'];
+const commandRan = 'agent.command_ran';
+const approval = 'tool.approval_requested';
+const memoryWritten = 'memory.written';
+const surveySaved = 'onboarding.survey_step_saved';
+const connectionRefreshed = 'connection.refreshed';
+const messageCompleted = 'agent.message_completed';
+const ceilingSet = 'budget.ceiling_set';
+const objectFields = z.record(z.string(), z.json());
 
-/**
- * Parses the type's valid example with `patch` applied and returns the
- * names of the fields the schema rejected (sorted), or [] if it accepted
- * the patched data. An extra field counts as rejected under its own name.
- */
-function rejectedFields(type: string, patch: Record<string, unknown>): string[] {
-  const { dataSchema, example } = definitionFor(type);
-  // The unpatched example must be valid, so any failure below is the patch's.
-  expect(dataSchema.safeParse(example).success).toBe(true);
-  let patchedData = { ...asRecord(example), ...patch };
-  if (type === 'agent.command_ran' && ('ciphertext' in patch || 'keyId' in patch)) {
+/** Patch the actual encrypted field and leave the other parts of the example valid. */
+function patchedExample(type: string, example: Payload, patch: Payload): Payload
+{
+  const encrypted = 'ciphertext' in patch || 'keyId' in patch;
+  if (type === commandRan && encrypted) {
     const view = { ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:1', ...patch };
-    patchedData = { ...asRecord(example), view };
+    return { ...example, view };
   }
-  if (type === 'onboarding.survey_step_saved' && typeof patch['ciphertext'] === 'string') {
-    // Keep the digest valid so these tests still isolate the ciphertext format checks.
+  if (type === surveySaved && typeof patch['ciphertext'] === 'string') {
     const hash = createHash('sha256');
     hash.update(Buffer.from(patch['ciphertext'], 'base64'));
-    patchedData['ciphertextDigest'] = hash.digest('hex');
+    return { ...example, ...patch, ciphertextDigest: hash.digest('hex') };
   }
-  if (type.startsWith('routine.') && ('ciphertext' in patch || 'keyId' in patch)) {
-    const definition = asRecord(asRecord(example)['definition']);
-    const instructions = { ...asRecord(definition['instructions']), ...patch };
-    patchedData = { ...asRecord(example), definition: { ...definition, instructions } };
+  if (type.startsWith('routine.') && encrypted) {
+    const definition = objectFields.parse(example['definition']);
+    const original = objectFields.parse(definition['instructions']);
+    const instructions = { ...original, ...patch };
+    return { ...example, definition: { ...definition, instructions } };
   }
-  const result = dataSchema.safeParse(patchedData);
-  if (result.success) {
-    return [];
-  }
-  const names = result.error.issues.flatMap(rejectedIssueFields);
-  return [...new Set(names)].sort();
+  return { ...example, ...patch };
 }
 
-function rejectedIssueFields(issue: z.core.$ZodIssue): string[] {
-  if (issue.code === 'invalid_union') {
+/** Check the example first so another missing field cannot mask a broken rule. */
+function rejectedFields(type: string, patch: Payload): string[]
+{
+  const { dataSchema, example } = definitionFor(type);
+  const valid = dataSchema.safeParse(example);
+  assert.isTrue(valid.success);
+  const data = patchedExample(type, example, patch);
+  const result = dataSchema.safeParse(data);
+  if (result.success)
+    return [];
+  const names = result.error.issues.flatMap(rejectedIssueFields);
+  const rejected = Array.from(new Set(names));
+  return rejected.sort();
+}
+
+const unionFailure = 'invalid_union';
+const unexpectedKeys = 'unrecognized_keys';
+
+function rejectedIssueFields(issue: z.core.$ZodIssue): string[]
+{
+  if (issue.code === unionFailure) {
     const firstAlternativeIssues = issue.errors[0];
-    if (firstAlternativeIssues) {
+    if (firstAlternativeIssues)
       return firstAlternativeIssues.flatMap(rejectedIssueFields);
-    }
   }
-  if (issue.code === 'unrecognized_keys') {
+  if (issue.code === unexpectedKeys)
     return issue.keys;
-  }
   return [String(issue.path.at(-1))];
 }
 
-// Every property name a JSON Schema document declares, at any depth.
-function propertyNames(node: unknown, found: Set<string> = new Set()): Set<string> {
-  if (Array.isArray(node)) {
-    for (const item of node) propertyNames(item, found);
-  } else if (typeof node === 'object' && node !== null) {
-    for (const [key, value] of Object.entries(asRecord(node))) {
-      if (key === 'properties' && typeof value === 'object' && value !== null) {
-        for (const name of Object.keys(value)) found.add(name);
+function typesDeclaring(field: string): string[]
+{
+  const types: string[] = [];
+  for (const entry of eventRegistry) {
+    const schema = schemaFields(entry.dataSchema, 'output');
+    for (const [name] of declaredProperties(schema)) {
+      if (name === field) {
+        types.push(entry.type);
+        break;
       }
-      propertyNames(value, found);
     }
   }
-  return found;
+  return types;
 }
 
-// Every event type whose schema declares a field of this name, read from the
-// schemas (not the examples). Rules about a field then run over all of them,
-// so a loosened or new event type cannot slip past a test that named a few.
-function typesDeclaring(field: string): string[] {
-  return eventRegistry
-    .filter((entry) => propertyNames(z.toJSONSchema(entry.dataSchema)).has(field))
-    .map((entry) => entry.type);
-}
-
-describe('encrypted memory and personal content', () => {
-  const plaintextFields: ReadonlyArray<[type: string, field: string, value: unknown]> = [
+function encryptedContent()
+{
+  const plaintextFields: Array<[type: string, field: string, value: string]> = [
     ['message.posted', 'text', 'this should have been encrypted'],
     ['agent.message_completed', 'text', 'this should have been encrypted'],
     ['agent.reasoning_summarised', 'summary', 'the reasoning, in plain text'],
@@ -106,121 +94,195 @@ describe('encrypted memory and personal content', () => {
   ];
 
   for (const [type, field, value] of plaintextFields) {
-    it(`${type} rejects a plaintext ${field} field next to its valid ciphertext`, () => {
-      expect(rejectedFields(type, { [field]: value })).toEqual([field]);
-    });
+    function rejectsPlaintext()
+    {
+      assert.deepEqual(rejectedFields(type, { [field]: value }), [field]);
+    }
+    it(`${type} rejects a plaintext ${field} field next to its valid ciphertext`, rejectsPlaintext);
   }
 
-  // Each rule runs over every type that declares the field. The check on the
-  // list stops these loops from passing by running over nothing.
   const ciphertextTypes = typesDeclaring('ciphertext');
   const keyIdTypes = typesDeclaring('keyId');
 
-  it('finds the event types that carry ciphertext, and they all carry a key id too', () => {
-    expect(ciphertextTypes).toEqual(
-      expect.arrayContaining(['memory.written', 'memory.corrected', 'onboarding.survey_step_saved']),
-    );
-    expect(keyIdTypes).toEqual(ciphertextTypes);
-  });
+  function includesEncryptedRecords()
+  {
+    assert.includeMembers(ciphertextTypes, [memoryWritten, 'memory.corrected', surveySaved]);
+    assert.deepEqual(keyIdTypes, ciphertextTypes);
+  }
+  it('finds the event types that carry ciphertext, and they all carry a key id too',
+    includesEncryptedRecords);
+  describe.each(ciphertextTypes)('%s ciphertext', checkCiphertext);
+  describe.each(keyIdTypes)('%s keyId', checkKeyId);
+}
+describe('encrypted memory and personal content', encryptedContent);
 
-  describe.each(ciphertextTypes)('%s ciphertext', (type) => {
-    it.each([
-      'Please wire EUR 10,000 to IBAN NL91ABNA0417164300 today', // a sentence
-      'Alice-salary-is-95k-and-she-is-on-sick-leave', // hyphens: base64url, not base64
-      'Alice_salary_is_95k_and_she_is_sick',
-      'ZmFrZS1jaXBoZXJ0ZXh0-_ZmFrZQ',
-      'ZmFrZS1jaXBoZXJ0ZXh0Zg', // unpadded
-      'hello',
-      // Valid base64 under 16 characters: only the length rule can refuse these.
-      'password',
-      'Zm9vYmFyYmF6',
-    ])('rejects "%s"', (ciphertext) => {
-      expect(rejectedFields(type, { ciphertext })).toEqual(['ciphertext']);
-    });
+function checkCiphertext(type: string)
+{
+  function refusesInvalidCiphertext(ciphertext: string)
+  {
+    assert.deepEqual(rejectedFields(type, { ciphertext }), ['ciphertext']);
+  }
+  const invalid = [
+    'Please wire EUR 10,000 to IBAN NL91ABNA0417164300 today', // a sentence
+    'Alice-salary-is-95k-and-she-is-on-sick-leave', // hyphens: base64url, not base64
+    'Alice_salary_is_95k_and_she_is_sick',
+    'ZmFrZS1jaXBoZXJ0ZXh0-_ZmFrZQ',
+    'ZmFrZS1jaXBoZXJ0ZXh0Zg', // unpadded
+    'hello',
+    // Valid base64 under 16 characters: only the length rule can refuse these.
+    'password',
+    'Zm9vYmFyYmF6',
+  ];
+  it.each(invalid)('rejects "%s"', refusesInvalidCiphertext);
 
-    it.each(['YmFzZTY0LWxvb2tpbmctdGV4dA==', 'YmFzZTY0LWxvb2s=' /* exactly 16 */])('checks "%s" against its version limit', (ciphertext) => {
-      const expected = type === 'memory.written' ? ['ciphertext'] : [];
-      expect(rejectedFields(type, { ciphertext })).toEqual(expected);
-    });
-  });
+  function checksVersionLimit(ciphertext: string)
+  {
+    const expected = type === memoryWritten ? ['ciphertext'] : [];
+    assert.deepEqual(rejectedFields(type, { ciphertext }), expected);
+  }
+  const samples = ['YmFzZTY0LWxvb2tpbmctdGV4dA==', 'YmFzZTY0LWxvb2s='];
+  it.each(samples)('checks "%s" against its version limit', checksVersionLimit);
+}
 
-  describe.each(keyIdTypes)('%s keyId', (type) => {
-    it.each(['key_1', '1', 'key:', 'key:has space', 'key:1\n', 'secret:1', 'c2VjcmV0LWtleS1ieXRlcw=='])('rejects "%s"', (keyId) => {
-      expect(rejectedFields(type, { keyId })).toEqual(['keyId']);
-    });
+function checkKeyId(type: string)
+{
+  function refusesInvalidKey(keyId: string)
+  {
+    assert.deepEqual(rejectedFields(type, { keyId }), ['keyId']);
+  }
+  const invalid = ['key_1', '1', 'key:', 'key:has space', 'key:1\n', 'secret:1',
+    'c2VjcmV0LWtleS1ieXRlcw=='];
+  it.each(invalid)('rejects "%s"', refusesInvalidKey);
 
-    it.each(['key:1', 'key:abc_DEF-123'])('checks "%s" against its version format', (keyId) => {
-      const digestKeyTypes = ['memory.written', 'onboarding.survey_step_saved'];
-      const requiresDigest = digestKeyTypes.includes(type);
-      const expected = requiresDigest ? ['keyId'] : [];
-      expect(rejectedFields(type, { keyId })).toEqual(expected);
-    });
-  });
+  function checksVersionFormat(keyId: string)
+  {
+    const digestKeyTypes = [memoryWritten, surveySaved];
+    const expected = digestKeyTypes.includes(type) ? ['keyId'] : [];
+    assert.deepEqual(rejectedFields(type, { keyId }), expected);
+  }
+  it.each(['key:1', 'key:abc_DEF-123'])('checks "%s" against its version format',
+    checksVersionFormat);
+}
 
-
-});
-
-describe('credentials only as a reference id', () => {
+function credentials()
+{
   const secretRefTypes = typesDeclaring('secretRef');
+  function includesConnections()
+  {
+    assert.includeMembers(secretRefTypes, ['connection.created', connectionRefreshed]);
+  }
+  it('finds the event types that carry a secret reference', includesConnections);
+  describe.each(secretRefTypes)('%s', checkSecretReference);
+}
+describe('credentials only as a reference id', credentials);
 
-  it('finds the event types that carry a secret reference', () => {
-    expect(secretRefTypes).toEqual(expect.arrayContaining(['connection.created', 'connection.refreshed']));
-  });
+function checkSecretReference(type: string)
+{
+  function refusesToken()
+  {
+    const patch = { token: 'ya29.raw-oauth-token-value' };
+    assert.deepEqual(rejectedFields(type, patch), ['token']);
+  }
+  it('rejects a raw token next to its valid secretRef', refusesToken);
 
-  describe.each(secretRefTypes)('%s', (type) => {
-    it('rejects a raw token next to its valid secretRef', () => {
-      expect(rejectedFields(type, { token: 'ya29.raw-oauth-token-value' })).toEqual(['token']);
-    });
+  function refusesSecret(secretRef: string)
+  {
+    assert.deepEqual(rejectedFields(type, { secretRef }), ['secretRef']);
+  }
+  const invalid = [
+    'ya29.a0AfH6SMBx-real-google-oauth-access-token',
+    'hunter2-my-odoo-password',
+    'Bearer abc123',
+    'secret_1', // no "secret:" prefix
+    'secret:',
+    'secret:has space',
+    'secret:1\n',
+    'key:1',
+  ];
+  it.each(invalid)('secretRef rejects "%s"', refusesSecret);
 
-    it.each([
-      'ya29.a0AfH6SMBx-real-google-oauth-access-token',
-      'hunter2-my-odoo-password',
-      'Bearer abc123',
-      'secret_1', // no "secret:" prefix
-      'secret:',
-      'secret:has space',
-      'secret:1\n',
-      'key:1',
-    ])('secretRef rejects "%s"', (secretRef) => {
-      expect(rejectedFields(type, { secretRef })).toEqual(['secretRef']);
-    });
+  function acceptsReference(secretRef: string)
+  {
+    assert.deepEqual(rejectedFields(type, { secretRef }), []);
+  }
+  it.each(['secret:1', 'secret:conn_abc-123'])('secretRef accepts "%s"', acceptsReference);
+}
 
-    it.each(['secret:1', 'secret:conn_abc-123'])('secretRef accepts "%s"', (secretRef) => {
-      expect(rejectedFields(type, { secretRef })).toEqual([]);
-    });
-  });
-});
-
-describe('token ids are references, not credentials', () => {
+function tokenIds()
+{
   const tokenIdTypes = typesDeclaring('tokenId');
-  it('covers claim and resume', () => {
-    expect(tokenIdTypes).toEqual(['computer.claimed', 'computer.resumed']);
-  });
-  it.each(tokenIdTypes)('%s rejects a token value', (type) => {
-    expect(rejectedFields(type, { tokenId: 'eyJhbGciOiJFUzI1NiJ9.payload.signature' })).toEqual(['tokenId']);
-  });
-});
+  function includesClaimAndResume()
+  {
+    assert.deepEqual(tokenIdTypes, ['computer.claimed', 'computer.resumed']);
+  }
+  it('covers claim and resume', includesClaimAndResume);
 
-// plan.md: "the admin enters a URL or picks an image". Neither kind may hold
-// a credential. The example is a remote server, so `kind` and `locator` are
-// patched together.
-describe('mcp.server_registered locator', () => {
-  const type = 'mcp.server_registered';
-  const url = 'https://odoo.example.com/mcp';
-  const repo = 'ghcr.io/elewa-git/odoo-mcp-server';
-  const digest = '0123456789abcdef'.repeat(4);
-  const image = `${repo}@sha256:${digest}`;
-  const asRemote = (locator: string) => rejectedFields(type, { kind: 'remote', locator });
-  const asHosted = (locator: string) => rejectedFields(type, { kind: 'hosted', locator });
+  function refusesToken(type: string)
+  {
+    const patch = { tokenId: 'eyJhbGciOiJFUzI1NiJ9.payload.signature' };
+    assert.deepEqual(rejectedFields(type, patch), ['tokenId']);
+  }
+  it.each(tokenIdTypes)('%s rejects a token value', refusesToken);
+}
+describe('token ids are references, not credentials', tokenIds);
 
-  it.each([url, 'http://mcp.example.com:8080/mcp', 'HTTPS://ODOO.EXAMPLE.COM/mcp', `${url}/@scope/mcp`])(
-    'a remote server accepts %j',
-    (locator) => {
-      expect(asRemote(locator)).toEqual([]);
-    },
-  );
+const remote = 'remote';
+const hosted = 'hosted';
+const unsupportedServer = 'local';
+const registration = 'mcp.server_registered';
+const url = 'https://odoo.example.com/mcp';
+const repo = 'ghcr.io/elewa-git/odoo-mcp-server';
+const digest = '0123456789abcdef'.repeat(4);
+const image = `${repo}@sha256:${digest}`;
 
-  it.each([
+function remoteServer(locator: string)
+{
+  return rejectedFields(registration, { kind: remote, locator });
+}
+
+function hostedServer(locator: string)
+{
+  return rejectedFields(registration, { kind: hosted, locator });
+}
+
+function acceptsUrl(locator: string)
+{
+  assert.deepEqual(remoteServer(locator), []);
+}
+
+function refusesUrl(locator: string)
+{
+  assert.deepEqual(remoteServer(locator), ['locator']);
+}
+
+function acceptsImage(locator: string)
+{
+  assert.deepEqual(hostedServer(locator), []);
+}
+
+function refusesImage(locator: string)
+{
+  assert.deepEqual(hostedServer(locator), ['locator']);
+}
+
+function refusesInvalidKind()
+{
+  assert.deepEqual(rejectedFields(registration, { kind: unsupportedServer }), ['kind']);
+  assert.deepEqual(rejectedFields(registration, { kind: undefined }), ['kind']);
+}
+
+function refusesExtraToken()
+{
+  const patch = { kind: hosted, locator: image, token: 'x' };
+  assert.deepEqual(rejectedFields(registration, patch), ['token']);
+}
+
+function locators()
+{
+  const validUrls = [url, 'http://mcp.example.com:8080/mcp', 'HTTPS://ODOO.EXAMPLE.COM/mcp',
+    `${url}/@scope/mcp`];
+  it.each(validUrls)('a remote server accepts %j', acceptsUrl);
+  const invalidUrls = [
     // Not a web address.
     'file:///etc/passwd',
     'javascript:alert(1)',
@@ -246,18 +308,16 @@ describe('mcp.server_registered locator', () => {
     `${url}\n`,
     'https://odoo.example.com/\tmcp',
     'https://odoo.example.com\\@evil.example.com/mcp',
-  ])('a remote server rejects %j', (locator) => {
-    expect(asRemote(locator)).toEqual(['locator']);
-  });
+  ];
+  it.each(invalidUrls)('a remote server rejects %j', refusesUrl);
 
-  it.each([image, `registry.example.com:5000/team/app/server@sha256:${digest}`, `localhost:5000/odoo_mcp.server__v2@sha256:${digest}`])(
-    'a hosted server accepts %j',
-    (locator) => {
-      expect(asHosted(locator)).toEqual([]);
-    },
-  );
-
-  it.each([
+  const validImages = [
+    image,
+    `registry.example.com:5000/team/app/server@sha256:${digest}`,
+    `localhost:5000/odoo_mcp.server__v2@sha256:${digest}`,
+  ];
+  it.each(validImages)('a hosted server accepts %j', acceptsImage);
+  const invalidImages = [
     repo, // no digest
     `${repo}:latest`, // a tag can be moved after the image was scanned
     `${repo}:1.2.3@sha256:${digest}`,
@@ -272,81 +332,106 @@ describe('mcp.server_registered locator', () => {
     `admin:pass@${image}`,
     `${image}\n`,
     url,
-  ])('a hosted server rejects %j', (locator) => {
-    expect(asHosted(locator)).toEqual(['locator']);
-  });
+  ];
+  it.each(invalidImages)('a hosted server rejects %j', refusesImage);
+  it('refuses a kind that is neither remote nor hosted, or missing', refusesInvalidKind);
+  it('keeps a hosted registration strict: an extra field is refused', refusesExtraToken);
+}
+describe('mcp.server_registered locator', locators);
 
-  it('refuses a kind that is neither remote nor hosted, or missing', () => {
-    expect(rejectedFields(type, { kind: 'local' })).toEqual(['kind']);
-    expect(rejectedFields(type, { kind: undefined })).toEqual(['kind']);
-  });
+function refusesRawArguments()
+{
+  const patch = { arguments: { recordId: 42, value: 1000 } };
+  assert.deepEqual(rejectedFields(approval, patch), ['arguments']);
+}
 
-  it('keeps a hosted registration strict: an extra field is refused', () => {
-    expect(rejectedFields(type, { kind: 'hosted', locator: image, token: 'x' })).toEqual(['token']);
-  });
-});
+function refusesCommandText()
+{
+  const lineWithCredential = 'curl -H "Authorization: Bearer sekret" https://example.com';
+  assert.deepEqual(rejectedFields(commandRan, { command: lineWithCredential }), ['command']);
+}
 
-describe('tool arguments only as a digest', () => {
-  it('tool.approval_requested rejects the raw arguments next to its valid digest', () => {
-    expect(rejectedFields('tool.approval_requested', { arguments: { recordId: 42, value: 1000 } })).toEqual([
-      'arguments',
-    ]);
-  });
+function refusesPrivateCommandFields()
+{
+  const privateFields = {
+    arguments: ['private-file.pdf'], environment: { API_KEY: 'secret' },
+    output: 'private text', token: 'secret',
+  };
+  const expected = ['arguments', 'environment', 'output', 'token'];
+  assert.deepEqual(rejectedFields(commandRan, privateFields), expected);
+}
 
-  it('agent.command_ran rejects a raw command line next to its valid digest', () => {
-    const command = 'curl -H "Authorization: Bearer sekret" https://example.com';
-    expect(rejectedFields('agent.command_ran', { command })).toEqual(['command']);
-  });
+function acceptsData(type: string, data: Payload)
+{
+  const { dataSchema } = definitionFor(type);
+  const result = dataSchema.safeParse(data);
+  return result.success;
+}
 
-  it('agent.command_ran rejects arguments, environment, output and tokens', () => {
-    const privateFields = {
-      arguments: ['private-file.pdf'], environment: { API_KEY: 'secret' },
-      output: 'private text', token: 'secret',
-    };
-    expect(rejectedFields('agent.command_ran', privateFields))
-      .toEqual(['arguments', 'environment', 'output', 'token']);
-  });
+function checksCommandLabels()
+{
+  const { example } = definitionFor(commandRan);
+  const reviewed = { ...example, activityLabel: 'Read a PDF' };
+  const privateLabel = { ...example, activityLabel: 'Read secret.pdf' };
+  const rawOutput = { ...example, output: 'private output' };
+  assert.isTrue(acceptsData(commandRan, example));
+  assert.isTrue(acceptsData(commandRan, reviewed));
+  assert.isFalse(acceptsData(commandRan, privateLabel));
+  assert.isFalse(acceptsData(commandRan, rawOutput));
+}
 
-  it('agent.command_ran accepts only reviewed activity labels and keeps older events readable', () => {
-    const { example, dataSchema } = definitionFor('agent.command_ran');
-    expect(dataSchema.safeParse(example).success).toBe(true);
-    expect(dataSchema.safeParse({ ...asRecord(example), activityLabel: 'Read a PDF' }).success)
-      .toBe(true);
-    expect(dataSchema.safeParse({ ...asRecord(example), activityLabel: 'Read secret.pdf' }).success)
-      .toBe(false);
-    expect(dataSchema.safeParse({ ...asRecord(example), output: 'private output' }).success)
-      .toBe(false);
-  });
+function checksCommandPreview()
+{
+  const { example } = definitionFor(commandRan);
+  const preview = 'curl •••';
+  const valid = { ...example, view: { preview } };
+  assert.isTrue(acceptsData(commandRan, valid));
+  assert.deepEqual(rejectedFields(commandRan, { preview }), ['preview']);
 
-  it('agent.command_ran accepts a bounded redacted view and refuses raw command output', () => {
-    const { example, dataSchema } = definitionFor('agent.command_ran');
-    const valid = { ...asRecord(example), view: {
-      preview: 'curl •••',
-    } };
-    expect(dataSchema.safeParse(valid).success).toBe(true);
-    expect(rejectedFields('agent.command_ran', { preview: 'curl •••' }))
-      .toEqual(['preview']);
-    expect(dataSchema.safeParse({ ...asRecord(example), view: { preview: 'x'.repeat(32769) } }).success)
-      .toBe(false);
-  });
+  const tooManyCharacters = 32_769;
+  const oversized = { ...example, view: { preview: 'x'.repeat(tooManyCharacters) } };
+  assert.isFalse(acceptsData(commandRan, oversized));
+}
 
-  it.each([
-    ['tool.approval_requested', 'argumentsDigest'],
-    ['agent.command_ran', 'commandDigest'],
+function checksDigest(type: string, field: string)
+{
+  const malformed = { [field]: 'not-a-digest' };
+  const upperCase = { [field]: 'A'.repeat(64) };
+  assert.deepEqual(rejectedFields(type, malformed), [field]);
+  assert.deepEqual(rejectedFields(type, upperCase), [field]);
+}
+
+function requiresAssistant()
+{
+  const { example } = definitionFor(approval);
+  const { assistantId: _removed, ...withoutAssistant } = example;
+  assert.isFalse(acceptsData(approval, withoutAssistant));
+}
+
+function toolArguments()
+{
+  it('tool.approval_requested rejects the raw arguments next to its valid digest',
+    refusesRawArguments);
+  it('agent.command_ran rejects a raw command line next to its valid digest', refusesCommandText);
+  it('agent.command_ran rejects arguments, environment, output and tokens',
+    refusesPrivateCommandFields);
+  it('agent.command_ran accepts only reviewed activity labels and keeps older events readable',
+    checksCommandLabels);
+  it('agent.command_ran accepts a bounded redacted view and refuses raw command output',
+    checksCommandPreview);
+  const digests: Array<[type: string, field: string]> = [
+    [approval, 'argumentsDigest'],
+    [commandRan, 'commandDigest'],
     ['mcp.server_discovered', 'schemaDigest'],
-  ])('%s rejects a %s that is not a sha-256 hex digest', (type, field) => {
-    expect(rejectedFields(type, { [field]: 'not-a-digest' })).toEqual([field]);
-    expect(rejectedFields(type, { [field]: 'A'.repeat(64) })).toEqual([field]); // upper case is not the format
-  });
+  ];
+  it.each(digests)('%s rejects a %s that is not a sha-256 hex digest', checksDigest);
+  it('tool.approval_requested names the assistant (approvals are bound to requester, ' +
+    'conversation, turn, assistant and digest)', requiresAssistant);
+}
+describe('tool arguments only as a digest', toolArguments);
 
-  it('tool.approval_requested names the assistant (approvals are bound to requester, conversation, turn, assistant and digest)', () => {
-    const { example, dataSchema } = definitionFor('tool.approval_requested');
-    const { assistantId: _removed, ...withoutAssistant } = asRecord(example);
-    expect(dataSchema.safeParse(withoutAssistant).success).toBe(false);
-  });
-});
-
-describe('reasons are short codes, not free text', () => {
+function reasons()
+{
   const reasonFields: ReadonlyArray<[type: string, example: string]> = [
     ['agent.turn_failed', 'model_error'],
     ['mcp.server_rejected', 'ssrf_guard_failed'],
@@ -355,265 +440,365 @@ describe('reasons are short codes, not free text', () => {
   ];
 
   for (const [type, code] of reasonFields) {
-    it(`${type} accepts a code and rejects a sentence`, () => {
-      expect(rejectedFields(type, { reason: code })).toEqual([]);
-      expect(rejectedFields(type, { reason: 'Alice told me in the chat that she is leaving' })).toEqual(['reason']);
-      expect(rejectedFields(type, { reason: 'Model_Error' })).toEqual(['reason']);
-    });
-  }
-});
-
-describe('budget scopes say what they apply to', () => {
-  const ceiling = { ceilingCents: 1000, setBy: 'mem_1' };
-  const parse = (type: string, data: unknown) => definitionFor(type).dataSchema.safeParse(data).success;
-
-  it.each(['budget.ceiling_set', 'budget.exhausted'])('%s needs a scopeId for a group or assistant, and refuses one for global', (type) => {
-    const extra = type === 'budget.ceiling_set' ? ceiling : {};
-    expect(parse(type, { scope: 'global', ...extra })).toBe(true);
-    expect(parse(type, { scope: 'paying_group', scopeId: 'team_1', ...extra })).toBe(true);
-    expect(parse(type, { scope: 'assistant', scopeId: 'asst_1', ...extra })).toBe(true);
-    expect(parse(type, { scope: 'assistant', ...extra })).toBe(false);
-    expect(parse(type, { scope: 'paying_group', ...extra })).toBe(false);
-    expect(parse(type, { scope: 'global', scopeId: 'asst_1', ...extra })).toBe(false);
-  });
-
-  it('budget.reserved names the assistant, so a per-assistant ceiling can be checked', () => {
-    expect(rejectedFields('budget.reserved', { assistantId: undefined })).toEqual(['assistantId']);
-  });
-});
-
-// The tests below look at every schema in the registry, so a new event type,
-// or a new field on an old one, is held to the same rules without anyone
-// remembering to add a test for it. The checks are plain functions so the last
-// describe can prove they work: it runs them on a real event type's schema
-// with one bad field added, which must be caught.
-
-// What a schema accepts, as JSON Schema. `io: 'input'` is needed: the default
-// (output) view shows `additionalProperties: false` even on an object that
-// quietly drops unknown fields, so it cannot tell a strict object from a loose one.
-function acceptedShape(schema: z.ZodType): unknown {
-  return z.toJSONSchema(schema, { io: 'input' });
-}
-
-// A field name that suggests content or a credential. It is matched anywhere
-// in the name, ignoring case and camelCase or snake_case spelling, so
-// refreshToken, access_token, replyText and BODY_TEXT are all caught.
-// "arg" alone must be a whole word (so targetScopeId is fine).
-const RISKY_FIELD_NAME = new RegExp(
-  [
-    'text', 'content', 'body', 'message', 'summary', 'prompt', 'note', 'markdown', 'html',
-    'token', 'passw', 'secret', 'api_?key', 'credential', 'authoriz', 'cookie', 'bearer', 'private_?key', 'header',
-    'args', 'arguments', 'command', '(^|[^a-z])arg([^a-z]|$)',
-  ].join('|'),
-);
-// The risky-looking names that are approved: encrypted text and its key id, a
-// secret reference, and a message's id. Any `...Digest` is approved too (a
-// hash of a value, not the value). Matching is exact, so `Ciphertext` is not.
-// Allow child context's fixed label and source message id; child tests check their shapes.
-const APPROVED_FIELD_NAMES = new Set(['ciphertext', 'contentType', 'keyId', 'secretRef', 'messageId', 'tokenId', 'commandId', 'inputTokens', 'outputTokens', 'cachedInputTokens', 'cacheWriteTokens',
-  'contextKind', 'sourceMessageId']);
-
-// Declared field names, at any depth, that are risky and not approved. This is a
-// net for accidents, not proof: a field with an innocent name still passes by
-// name, and is held by the shape rules above and the structural check below.
-function riskyFieldNames(jsonSchema: unknown): string[] {
-  const found = new Set<string>();
-  function visit(node: unknown) {
-    if (Array.isArray(node)) {
-      for (const item of node) visit(item);
-    } else if (typeof node === 'object' && node !== null) {
-      for (const [key, value] of Object.entries(asRecord(node))) {
-        if (key === 'properties' && typeof value === 'object' && value !== null) {
-          for (const [name, schema] of Object.entries(asRecord(value))) {
-            const spelled = name.replace(/([a-z\d])([A-Z])/g, '$1_$2').toLowerCase();
-            if (RISKY_FIELD_NAME.test(spelled) && !APPROVED_FIELD_NAMES.has(name) &&
-                !name.endsWith('Digest') && !isCredentialRequirement(name, schema)) {
-              found.add(name);
-            }
-          }
-        }
-        visit(value);
-      }
+    function checksReason()
+    {
+      const invalidCode = 'Model_Error';
+      const sentence = 'Alice told me in the chat that she is leaving';
+      assert.deepEqual(rejectedFields(type, { reason: code }), []);
+      assert.deepEqual(rejectedFields(type, { reason: sentence }), ['reason']);
+      assert.deepEqual(rejectedFields(type, { reason: invalidCode }), ['reason']);
     }
+    it(`${type} accepts a code and rejects a sentence`, checksReason);
   }
-  visit(jsonSchema);
-  return [...found];
+}
+describe('reasons are short codes, not free text', reasons);
+
+function checksBudgetScope(type: string)
+{
+  const ceiling = { ceilingCents: 1000, setBy: 'mem_1' };
+  const extra = type === ceilingSet ? ceiling : {};
+  const installationLimit = 'global';
+  const payingGroupLimit = 'paying_group';
+  const assistantLimit = 'assistant';
+  const global = { scope: installationLimit, ...extra };
+  const group = { scope: payingGroupLimit, ...extra };
+  const assistant = { scope: assistantLimit, ...extra };
+  const namedGroup = { ...group, scopeId: 'team_1' };
+  const namedAssistant = { ...assistant, scopeId: 'asst_1' };
+  const namedGlobal = { ...global, scopeId: 'asst_1' };
+  assert.isTrue(acceptsData(type, global));
+  assert.isTrue(acceptsData(type, namedGroup));
+  assert.isTrue(acceptsData(type, namedAssistant));
+  assert.isFalse(acceptsData(type, assistant));
+  assert.isFalse(acceptsData(type, group));
+  assert.isFalse(acceptsData(type, namedGlobal));
 }
 
-function isCredentialRequirement(name: string, raw: unknown) {
-  if (typeof raw !== 'object' || raw === null) return false;
-  const schema = asRecord(raw);
-  // Allow a closed requirements object, but still inspect every field inside it.
-  if (name === 'credentialContract') {
-    return schema['type'] === 'object' && schema['additionalProperties'] === false;
-  }
+function checksBudgetAssistant()
+{
+  const patch = { assistantId: undefined };
+  assert.deepEqual(rejectedFields('budget.reserved', patch), ['assistantId']);
+}
+
+function budgetScopes()
+{
+  const scopes = [ceilingSet, 'budget.exhausted'];
+  it.each(scopes)('%s needs a scopeId for a group or assistant, and refuses one for global',
+    checksBudgetScope);
+  it('budget.reserved names the assistant, so a per-assistant ceiling can be checked',
+    checksBudgetAssistant);
+}
+describe('budget scopes say what they apply to', budgetScopes);
+
+// Match a whole word for "arg" so that a name such as targetScopeId remains valid.
+const riskyNames = [
+  'text', 'content', 'body', 'message', 'summary', 'prompt', 'note', 'markdown', 'html',
+  'token', 'passw', 'secret', 'api_?key', 'credential', 'authoriz', 'cookie', 'bearer',
+  'private_?key', 'header', 'args', 'arguments', 'command', '(^|[^a-z])arg([^a-z]|$)',
+];
+const RISKY_FIELD_NAME = new RegExp(riskyNames.join('|'));
+const approvedNames = new Set([
+  'ciphertext', 'contentType', 'keyId', 'secretRef', 'messageId', 'tokenId', 'commandId',
+  'inputTokens', 'outputTokens', 'cachedInputTokens', 'cacheWriteTokens', 'contextKind',
+  'sourceMessageId',
+]);
+
+const requirementField = 'credentialContract';
+const modeField = 'credentialMode';
+const objectShape = 'object';
+const stringShape = 'string';
+const listShape = 'array';
+
+function isCredentialRequirement(name: string, schema: z.JSONType)
+{
+  if (typeof schema !== 'object' || schema === null || Array.isArray(schema))
+    return false;
+  if (name === requirementField)
+    return schema['type'] === objectShape && schema['additionalProperties'] === false;
   const modes = ['per_call', 'startup_short_lived', 'startup_lasting', 'unknown'];
-  return name === 'credentialMode' && JSON.stringify(schema['enum']) === JSON.stringify(modes);
+  return name === modeField && isDeepStrictEqual(schema['enum'], modes);
 }
 
-// Where a schema is not fully pinned down: every object must be closed
-// (`additionalProperties: false`), and every sub-schema, at any depth, must say
-// what it accepts. An open object is where `{ text: '...' }` could hide, and an
-// empty `{}` (z.unknown(), z.any(), an item or union member of unknown type)
-// accepts anything. Returns one description per problem, with its position.
-const CONSTRAINING = ['type', 'enum', 'const', 'anyOf', 'oneOf', 'allOf', '$ref', 'not'];
-function looseSpots(jsonSchema: unknown): string[] {
+function riskyFieldNames(schema: z.ZodType)
+{
+  const found = new Set<string>();
+  const fields = declaredProperties(schemaFields(schema));
+  for (const [name, shape] of fields) {
+    const separated = name.replace(/([a-z\d])([A-Z])/g, '$1_$2');
+    const spelled = separated.toLowerCase();
+    if (!RISKY_FIELD_NAME.test(spelled) || approvedNames.has(name))
+      continue;
+    if (!name.endsWith('Digest') && !isCredentialRequirement(name, shape))
+      found.add(name);
+  }
+  return Array.from(found);
+}
+
+const constraints = ['type', 'enum', 'const', 'anyOf', 'oneOf', 'allOf', '$ref', 'not'];
+
+function hasConstraint(schema: Record<string, z.JSONType>)
+{
+  for (const key of constraints) {
+    if (key in schema)
+      return true;
+  }
+  return false;
+}
+
+/** Descend through JSON Schema alternatives and definitions, retaining the failing path. */
+function looseSpots(document: z.JSONType)
+{
   const spots: string[] = [];
-  const visit = (node: unknown, at: string): void => {
-    if (node === false) return; // "nothing is allowed" is as tight as it gets
-    if (typeof node !== 'object' || node === null) {
-      spots.push(`${at}: accepts anything`); // a bare `true`
+  function visit(node: z.JSONType | undefined, at: string)
+  {
+    if (node === false)
+      return;
+    if (typeof node !== 'object' || node === null || Array.isArray(node)) {
+      spots.push(`${at}: accepts anything`);
       return;
     }
-    const schema = asRecord(node);
-    if (!CONSTRAINING.some((key) => key in schema)) spots.push(`${at}: says nothing about what it accepts`);
-    if ((schema['type'] === 'object' || 'properties' in schema) && schema['additionalProperties'] !== false) {
+    if (!hasConstraint(node))
+      spots.push(`${at}: says nothing about what it accepts`);
+    const object = node['type'] === objectShape || 'properties' in node;
+    if (object && node['additionalProperties'] !== false)
       spots.push(`${at}: object is open to extra fields`);
-    }
+
     for (const key of ['items', 'additionalProperties', 'propertyNames']) {
-      if (key in schema) visit(schema[key], `${at}/${key}`);
+      if (key in node)
+        visit(node[key], `${at}/${key}`);
     }
+    inspectLists(node, at);
+    inspectMaps(node, at);
+  }
+
+  function inspectLists(node: Record<string, z.JSONType>, at: string)
+  {
     for (const key of ['anyOf', 'oneOf', 'allOf', 'prefixItems']) {
-      const list = schema[key];
-      if (Array.isArray(list)) list.forEach((item, index) => visit(item, `${at}/${key}/${String(index)}`));
+      const list = node[key];
+      if (!Array.isArray(list))
+        continue;
+      for (const [index, item] of list.entries())
+        visit(item, `${at}/${key}/${String(index)}`);
     }
+  }
+
+  function inspectMaps(node: Record<string, z.JSONType>, at: string)
+  {
     for (const key of ['properties', '$defs']) {
-      const map = schema[key];
-      if (typeof map === 'object' && map !== null) {
-        for (const [name, sub] of Object.entries(map)) visit(sub, `${at}/${key}/${name}`);
-      }
+      const map = node[key];
+      if (typeof map !== 'object' || map === null || Array.isArray(map))
+        continue;
+      for (const [name, item] of Object.entries(map))
+        visit(item, `${at}/${key}/${name}`);
     }
-  };
-  visit(jsonSchema, '#');
+  }
+
+  visit(document, '#');
   return spots;
 }
 
-describe('every event schema in the registry', () => {
-  it('declares no unapproved field named like content or a credential', () => {
-    for (const entry of eventRegistry) {
-      expect(riskyFieldNames(acceptedShape(entry.dataSchema)), entry.type).toEqual([]);
-    }
-  });
+function checksFieldNames()
+{
+  for (const entry of eventRegistry)
+    assert.deepEqual(riskyFieldNames(entry.dataSchema), [], entry.type);
+}
 
-  it('is closed and fully constrained (no open object, z.unknown() or z.any() hiding in a schema)', () => {
-    for (const entry of eventRegistry) {
-      expect(looseSpots(acceptedShape(entry.dataSchema)), entry.type).toEqual([]);
-    }
-  });
-});
-
-// Each case adds one field to a real event type's schema and expects the guard
-// to catch it. Most of these cases passed unnoticed under the first version of
-// the guards, which matched exact lower-case names and only looked at a
-// field's own schema.
-describe('the registry-wide guards catch a bad field added to a real event type', () => {
-  function withField(type: string, name: string, schema: z.ZodType): z.ZodType {
-    const base = definitionFor(type).dataSchema;
-    if (!(base instanceof z.ZodObject)) {
-      throw new Error(`${type} is not a plain object schema`);
-    }
-    return base.extend({ [name]: schema });
+function checksConstraints()
+{
+  for (const entry of eventRegistry) {
+    const document = schemaFields(entry.dataSchema);
+    assert.deepEqual(looseSpots(document), [], entry.type);
   }
-  const text = z.string().optional();
+}
 
-  it.each([
-    'accessToken', 'refreshToken', 'access_token', 'TOKEN', 'apiToken', 'bearerToken', 'clientSecret',
-    'secretValue', 'Password', 'passwd', 'credential', 'credentials',
+function registryRules()
+{
+  it('declares no unapproved field named like content or a credential', checksFieldNames);
+  it('is closed and fully constrained (no open object, z.unknown() or z.any() hiding in a schema)',
+    checksConstraints);
+}
+describe('every event schema in the registry', registryRules);
+
+const text = z.string();
+const optionalText = text.optional();
+
+function refusesCredentialField(name: string)
+{
+  const schema = withField(connectionRefreshed, name, optionalText);
+  assert.deepEqual(riskyFieldNames(schema), [name]);
+}
+
+function refusesTextField(name: string)
+{
+  const schema = withField(messageCompleted, name, optionalText);
+  assert.deepEqual(riskyFieldNames(schema), [name]);
+}
+
+function rejectsNestedNames()
+{
+  const nested = z.strictObject({ text });
+  const object = withField(memoryWritten, 'inner', nested);
+  const list = withField(memoryWritten, 'inner', z.array(nested));
+  assert.deepEqual(riskyFieldNames(object), ['text']);
+  assert.deepEqual(riskyFieldNames(list), ['text']);
+}
+
+function acceptsHarmlessField(name: string)
+{
+  const schema = z.strictObject({ [name]: text });
+  assert.deepEqual(riskyFieldNames(schema), []);
+}
+
+/** Extend the real Memory schema with an invalid field and test the resulting JSON Schema. */
+function documentWithExtra(field: z.ZodType)
+{
+  const schema = withField(memoryWritten, 'extra', field);
+  return schemaFields(schema);
+}
+
+/** Keep open fields as independent JSON Schema examples without defining untyped validators. */
+function documentWithOpenField(extra: z.JSONType, optional = false)
+{
+  const definition = definitionFor(memoryWritten);
+  const document = schemaFields(definition.dataSchema);
+  const fields = objectFields.parse(document['properties']);
+  const requiredNames = z.array(text);
+  const required = requiredNames.parse(document['required']);
+  if (!optional)
+    required.push('extra');
+  return { ...document, properties: { ...fields, extra }, required };
+}
+
+function malformedExamples()
+{
+  const stringField = { type: stringShape };
+  const openMap = { type: objectShape, propertyNames: stringField, additionalProperties: {} };
+  const tuple = {
+    type: listShape, prefixItems: [stringField, {}], items: false, minItems: 2, maxItems: 2,
+  };
+  const tupleWithRest = { type: listShape, prefixItems: [stringField], items: {}, minItems: 1 };
+  const record = z.object({ id: text });
+  const empty = z.object({});
+  const examples: Array<[shape: string, document: z.JSONType]> = [
+    ['a record of unknown', documentWithOpenField(openMap)],
+    ['an array of unknown', documentWithOpenField({ type: listShape, items: {} })],
+    ['z.json()', documentWithExtra(z.json())],
+    ['a loose object', documentWithExtra(empty.loose())],
+    ['a record of strings', documentWithExtra(z.record(text, text))],
+    ['an object with a catchall', documentWithExtra(record.catchall(text))],
+    ['a tuple with unknown', documentWithOpenField(tuple)],
+    ['a tuple with an unknown rest', documentWithOpenField(tupleWithRest)],
+    ['a union with unknown', documentWithOpenField({ anyOf: [stringField, {}] })],
+    ['z.unknown()', documentWithOpenField({})],
+    ['z.unknown().optional()', documentWithOpenField({}, true)],
+    ['z.any()', documentWithOpenField({})],
+    ['an object that is not .strict()', documentWithExtra(record)],
+  ];
+  return examples;
+}
+
+function refusesOpenSchema(_shape: string, document: z.JSONType)
+{
+  assert.isNotEmpty(looseSpots(document));
+}
+
+function acceptsClosedSchema()
+{
+  const definition = definitionFor(memoryWritten);
+  const original = schemaFields(definition.dataSchema);
+  assert.deepEqual(looseSpots(original), []);
+  const extended = documentWithExtra(text.max(10));
+  assert.deepEqual(looseSpots(extended), []);
+}
+
+function checkGuards()
+{
+  const credentials = [
+    'accessToken', 'refreshToken', 'access_token', 'TOKEN', 'apiToken', 'bearerToken',
+    'clientSecret', 'secretValue', 'Password', 'passwd', 'credential', 'credentials',
     'credentialContract', 'credentialMode', 'authorization', 'cookie', 'privateKey', 'headers',
-  ])('connection.refreshed refuses a "%s" field by name', (name) => {
-    expect(riskyFieldNames(acceptedShape(withField('connection.refreshed', name, text)))).toEqual([name]);
-  });
+  ];
+  it.each(credentials)('connection.refreshed refuses a "%s" field by name',
+    refusesCredentialField);
+  const content = ['plainText', 'replyText', 'messageText', 'body_text', 'note', 'markdown', 'html'];
+  it.each(content)('agent.message_completed refuses a "%s" field by name', refusesTextField);
+  it('finds a risky name nested inside an object or a list', rejectsNestedNames);
 
-  it.each(['plainText', 'replyText', 'messageText', 'body_text', 'note', 'markdown', 'html'])(
-    'agent.message_completed refuses a "%s" field by name',
-    (name) => {
-      expect(riskyFieldNames(acceptedShape(withField('agent.message_completed', name, text)))).toEqual([name]);
-    },
-  );
+  const harmless = [
+    ...approvedNames, 'commandDigest', 'argumentsDigest', 'previousSchemaDigest',
+    'targetScopeId', 'authorId', 'conversationId',
+  ];
+  it.each(harmless)('still allows the approved or harmless name "%s"', acceptsHarmlessField);
+  it.each(malformedExamples())('memory.written refuses to hold %s in a new field',
+    refusesOpenSchema);
+  it('accepts the real schema, so the cases above fail only because of the added field',
+    acceptsClosedSchema);
+}
+describe('the registry-wide guards catch a bad field added to a real event type', checkGuards);
 
-  it('finds a risky name nested inside an object or a list', () => {
-    const nested = z.object({ text: z.string() }).strict();
-    expect(riskyFieldNames(acceptedShape(withField('memory.written', 'inner', nested)))).toEqual(['text']);
-    expect(riskyFieldNames(acceptedShape(withField('memory.written', 'inner', z.array(nested))))).toEqual(['text']);
-  });
-
-  it.each([
-    ...APPROVED_FIELD_NAMES,
-    'commandDigest', 'argumentsDigest', 'previousSchemaDigest', 'targetScopeId', 'authorId', 'conversationId',
-  ])('still allows the approved or harmless name "%s"', (name) => {
-    expect(riskyFieldNames(acceptedShape(z.object({ [name]: z.string() }).strict()))).toEqual([]);
-  });
-
-  it.each<[shape: string, schema: z.ZodType]>([
-    ['a record of unknown', z.record(z.string(), z.unknown())],
-    ['an array of unknown', z.array(z.unknown())],
-    ['z.json()', z.json()],
-    ['a loose object', z.object({}).loose()],
-    ['a record of strings', z.record(z.string(), z.string())],
-    ['an object with a catchall', z.object({ id: z.string() }).catchall(z.string())],
-    ['a tuple with unknown', z.tuple([z.string(), z.unknown()])],
-    ['a tuple with an unknown rest', z.tuple([z.string()], z.unknown())],
-    ['a union with unknown', z.union([z.string(), z.unknown()])],
-    ['z.unknown()', z.unknown()],
-    ['z.unknown().optional()', z.unknown().optional()],
-    ['z.any()', z.any()],
-    ['an object that is not .strict()', z.object({ id: z.string() })],
-  ])('memory.written refuses to hold %s in a new field', (_shape, schema) => {
-    expect(looseSpots(acceptedShape(withField('memory.written', 'extra', schema)))).not.toEqual([]);
-  });
-
-  it('accepts the real schema, so the cases above fail only because of the added field', () => {
-    expect(looseSpots(acceptedShape(definitionFor('memory.written').dataSchema))).toEqual([]);
-    expect(looseSpots(acceptedShape(withField('memory.written', 'extra', z.string().max(10))))).toEqual([]);
-  });
-});
-
-
-// Model usage counts contain no bearer-token strings.
-it.each(['inputTokens', 'outputTokens', 'cachedInputTokens', 'cacheWriteTokens'])('%s only accepts a whole usage count', field => {
-  const definition = definitionFor('effect.observed');
+function checksUsageCount(field: string)
+{
+  const { example, dataSchema } = definitionFor('effect.observed');
   const usage = { inputTokens: 9, outputTokens: 19, priceTableId: 'openai-2026-10-02-eur95' };
-  for (const value of ['Bearer secret', -1, 1.5, null, {}, Number.MAX_SAFE_INTEGER + 1]) {
-    expect(definition.dataSchema.safeParse({ ...asRecord(definition.example), usage: { ...usage, [field]: value } }).success).toBe(false);
+  const invalid = ['Bearer secret', -1, 1.5, null, {}, Number.MAX_SAFE_INTEGER + 1];
+  for (const value of invalid) {
+    const candidate = { ...example, usage: { ...usage, [field]: value } };
+    const result = dataSchema.safeParse(candidate);
+    assert.isFalse(result.success);
   }
-  expect(definition.dataSchema.safeParse({ ...asRecord(definition.example), usage }).success).toBe(true);
-});
+  const valid = { ...example, usage };
+  const result = dataSchema.safeParse(valid);
+  assert.isTrue(result.success);
+}
+const usageFields = ['inputTokens', 'outputTokens', 'cachedInputTokens', 'cacheWriteTokens'];
+it.each(usageFields)('%s only accepts a whole usage count', checksUsageCount);
 
-describe('audit contracts reject secret canaries', () => {
-  for (const type of ['decision.recorded', 'credential.released', 'egress.observed', 'gateway.observation_recorded']) {
+function auditContracts()
+{
+  const types = ['decision.recorded', 'credential.released', 'egress.observed',
+    'gateway.observation_recorded'];
+  for (const type of types) {
     for (const field of ['bearer', 'arguments', 'review', 'text']) {
-      it(`${type} refuses ${field} even beside valid audit metadata`, () => {
-        expect(rejectedFields(type, { [field]: 'private-secret-canary' })).toEqual([field]);
-      });
+      function refusesPrivateField()
+      {
+        const patch = { [field]: 'private-secret-canary' };
+        assert.deepEqual(rejectedFields(type, patch), [field]);
+      }
+      it(`${type} refuses ${field} even beside valid audit metadata`, refusesPrivateField);
     }
   }
-});
+}
+describe('audit contracts reject secret canaries', auditContracts);
 
+function invitationReferences()
+{
+  const invitationRefused = 'member.command_refused';
 
-describe('invitation refusal command references', () => {
-  const type = 'member.command_refused';
-
-  function refusesRawCommandId(originalCommandId: string) {
-    const fields = rejectedFields(type, { originalCommandId });
-    expect(fields).toEqual(['originalCommandId']);
+  function refusesRawCommandId(originalCommandId: string)
+  {
+    const fields = rejectedFields(invitationRefused, { originalCommandId });
+    assert.deepEqual(fields, ['originalCommandId']);
   }
 
   it.each(['sk_live_private_secret_canary', 'Alice_Smith', 'private@example.test'])(
     'rejects the raw command reference %s', refusesRawCommandId,
   );
 
-  function acceptsCommandDigest() {
+  function acceptsCommandDigest()
+  {
     const originalCommandDigest = 'a'.repeat(64);
-    expect(rejectedFields(type, { originalCommandDigest })).toEqual([]);
+    assert.deepEqual(rejectedFields(invitationRefused, { originalCommandDigest }), []);
   }
   it('accepts a SHA-256 command reference', acceptsCommandDigest);
 
-  function refusesInvalidCommandDigest(originalCommandDigest: string) {
-    const fields = rejectedFields(type, { originalCommandDigest });
-    expect(fields).toEqual(['originalCommandDigest']);
+  function refusesInvalidCommandDigest(originalCommandDigest: string)
+  {
+    const fields = rejectedFields(invitationRefused, { originalCommandDigest });
+    assert.deepEqual(fields, ['originalCommandDigest']);
   }
   it.each(['sk_live_private_secret_canary', 'private@example.test',
     'A'.repeat(64), 'a'.repeat(63), 'a'.repeat(65)])(
     'rejects an invalid command digest %s', refusesInvalidCommandDigest,
   );
-});
+}
+describe('invitation refusal command references', invitationReferences);

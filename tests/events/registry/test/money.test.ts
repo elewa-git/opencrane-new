@@ -1,181 +1,210 @@
-import { record as asRecord } from './record.ts';
-// Store money as whole euro cents: every amount in an
-// event is a whole, non-negative number of cents, and its name ends in `Cents`
-// (costCents, ceilingCents), never a float in euros and never "MinorUnits".
-//
-// Two kinds of test. The first checks the real amount fields one by one. The
-// second runs over every schema in the registry, so a new event type, or a new
-// field on an old one, is held to the same rule without anyone remembering to
-// add a test; the last describe proves those registry-wide checks work by adding
-// one bad field to a real event type and expecting it to be caught.
-import { describe, expect, it } from 'vitest';
+/** @file Require every registered amount to use a whole, non-negative number of euro cents. */
+import { assert, describe, it } from 'vitest';
 import { z } from 'zod';
-import { centsSchema } from '@opencrane/events-fields';
 import { eventRegistry } from '@opencrane/events/registry';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { centsSchema } from '@opencrane/events-fields';
+import { declaredProperties, definitionFor, schemaFields, withField } from './record.ts';
 
-function definitionFor(type: string) {
-  const definition = getEventDefinition(type);
-  if (!definition) {
-    throw new Error(`no such event type: ${type}`);
-  }
-  return definition;
-}
+const observed = 'effect.observed';
+const ceilingSet = 'budget.ceiling_set';
+const reserved = 'budget.reserved';
+const settled = 'budget.settled';
+const tax = 'taxCents';
+const amountFields: Array<[type: string, field: string]> = [
+  [observed, 'costCents'],
+  [ceilingSet, 'ceilingCents'],
+  [reserved, 'amountCents'],
+  [settled, 'settledCents'],
+];
 
-/**
- * Parses the type's valid example with one field set to `value` and returns
- * the names of the fields the schema rejected, or [] if it accepted the data.
- */
-function rejectedFields(type: string, field: string, value: unknown): string[] {
+function rejectedFields(type: string, field: string, value: number | string): string[]
+{
   const { dataSchema, example } = definitionFor(type);
-  expect(dataSchema.safeParse(example).success).toBe(true); // so any failure below is the patch's
-  const result = dataSchema.safeParse({ ...asRecord(example), [field]: value });
-  return result.success ? [] : [...new Set(result.error.issues.map((issue) => String(issue.path[0])))].sort();
+  const original = dataSchema.safeParse(example);
+  assert.isTrue(original.success);
+
+  const candidate = { ...example, [field]: value };
+  const result = dataSchema.safeParse(candidate);
+  if (result.success)
+    return [];
+
+  const names = new Set<string>();
+  for (const issue of result.error.issues)
+    names.add(String(issue.path[0]));
+  const rejected = Array.from(names);
+  return rejected.sort();
 }
 
-describe('amounts are whole euro cents', () => {
-  it.each([
-    ['effect.observed', 'costCents'],
-    ['budget.ceiling_set', 'ceilingCents'],
-    ['budget.reserved', 'amountCents'],
-    ['budget.settled', 'settledCents'],
-  ])('%s counts %s in integer cents', (type, field) => {
-    expect(rejectedFields(type, field, 0.1 + 0.2)).toEqual([field]); // a float in euros is exactly the bug
-    expect(rejectedFields(type, field, 1.5)).toEqual([field]);
-    expect(rejectedFields(type, field, -1)).toEqual([field]);
-    expect(rejectedFields(type, field, 2 ** 53)).toEqual([field]); // too big to add up exactly
-    expect(rejectedFields(type, field, Number.NaN)).toEqual([field]);
-    expect(rejectedFields(type, field, Number.POSITIVE_INFINITY)).toEqual([field]);
-    expect(rejectedFields(type, field, '150')).toEqual([field]); // a number, not text
-    expect(rejectedFields(type, field, 0)).toEqual([]);
-    expect(rejectedFields(type, field, 150)).toEqual([]); // 150 cents = EUR 1.50
-    expect(rejectedFields(type, field, Number.MAX_SAFE_INTEGER)).toEqual([]);
-  });
-});
+function countsIntegerCents(type: string, field: string)
+{
+  const invalid = [0.1 + 0.2, 1.5, -1, 2 ** 53, Number.NaN, Number.POSITIVE_INFINITY, '150'];
+  for (const amount of invalid)
+    assert.deepEqual(rejectedFields(type, field, amount), [field]);
 
-// Every declared property at any depth, as [name, its JSON Schema].
-function declaredProperties(node: unknown, found: Array<[string, unknown]> = []): Array<[string, unknown]> {
-  if (Array.isArray(node)) {
-    for (const item of node) declaredProperties(item, found);
-  } else if (typeof node === 'object' && node !== null) {
-    for (const [key, value] of Object.entries(asRecord(node))) {
-      if (key === 'properties' && typeof value === 'object' && value !== null) {
-        found.push(...Object.entries(value));
-      }
-      declaredProperties(value, found);
-    }
-  }
-  return found;
+  for (const amount of [0, 150, Number.MAX_SAFE_INTEGER])
+    assert.deepEqual(rejectedFields(type, field, amount), []);
 }
 
-function acceptedShape(schema: z.ZodType): unknown {
-  return z.toJSONSchema(schema, { io: 'input' });
+function checkAmounts()
+{
+  it.each(amountFields)('%s counts %s in integer cents', countsIntegerCents);
 }
+describe('amounts are whole euro cents', checkAmounts);
 
-// Words that mean money when they appear in a field name. A name with one of
-// them must end in `Cents`, unless it is an id (`rootBudgetId` names a budget,
-// it is not an amount). Names are split into words ignoring case and
-// camelCase or snake_case spelling, so `cost_eur` and `amountMinorUnits` are caught.
-const MONEY_WORDS = new Set([
+const centsSuffix = 'cents';
+const identifierSuffix = 'id';
+const integerShape = 'integer';
+const moneyWords = new Set([
   'eur', 'euro', 'euros', 'minor', 'units', 'cost', 'price', 'amount', 'fee', 'spend', 'spent',
   'charge', 'budget', 'ceiling', 'limit', 'reserved', 'settled', 'balance', 'total',
 ]);
-function moneyFieldsNotInCents(jsonSchema: unknown): string[] {
-  return declaredProperties(jsonSchema)
-    .map(([name]) => name)
-    .filter((name) => {
-      const words = name.replace(/([a-z\d])([A-Z])/g, '$1_$2').toLowerCase().split('_');
-      const last = words[words.length - 1];
-      return words.some((word) => MONEY_WORDS.has(word)) && last !== 'cents' && last !== 'id';
-    });
+
+function namesAmount(word: string)
+{
+  return moneyWords.has(word);
 }
 
-// A `...Cents` field must be an integer that cannot go below zero. A plain
-// number (a float), an integer with no lower bound or a string is wrong.
-function hasWrongCentsShape([, schema]: [string, unknown]) {
-  const shape = asRecord(schema);
+function moneyFieldsNotInCents(schema: z.ZodType)
+{
+  const fields = declaredProperties(schemaFields(schema));
+  const invalid: string[] = [];
+  for (const [name] of fields) {
+    const separated = name.replace(/([a-z\d])([A-Z])/g, '$1_$2');
+    const lowerCase = separated.toLowerCase();
+    const words = lowerCase.split('_');
+    const suffix = words.at(-1);
+    if (words.some(namesAmount) && suffix !== centsSuffix && suffix !== identifierSuffix)
+      invalid.push(name);
+  }
+  return invalid;
+}
+
+function validCentsShape(shape: z.JSONType)
+{
+  if (typeof shape !== 'object' || shape === null || Array.isArray(shape))
+    return false;
   const minimum = shape['minimum'];
   const exclusiveMinimum = shape['exclusiveMinimum'];
   const nonnegative = typeof minimum === 'number' && minimum >= 0;
   const positive = typeof exclusiveMinimum === 'number' && exclusiveMinimum >= 0;
-  return !(shape['type'] === 'integer' && (nonnegative || positive));
-}
-function centsFieldsWithWrongShape(jsonSchema: unknown): string[] {
-  return declaredProperties(jsonSchema)
-    .filter(([name]) => name.endsWith('Cents'))
-    .filter(hasWrongCentsShape)
-    .map(([name]) => name);
+  return shape['type'] === integerShape && (nonnegative || positive);
 }
 
-const typesCarryingCents = eventRegistry
-  .filter((entry) => declaredProperties(acceptedShape(entry.dataSchema)).some(([name]) => name.endsWith('Cents')))
-  .map((entry) => entry.type);
-
-describe('every event schema in the registry', () => {
-  it('finds the event types that carry an amount, so the checks below do not run over nothing', () => {
-    expect(typesCarryingCents).toEqual(
-      expect.arrayContaining(['effect.observed', 'budget.ceiling_set', 'budget.reserved', 'budget.settled']),
-    );
-  });
-
-  it('declares no money field that is not named in cents', () => {
-    for (const entry of eventRegistry) {
-      expect(moneyFieldsNotInCents(acceptedShape(entry.dataSchema)), entry.type).toEqual([]);
-    }
-  });
-
-  it('makes every ...Cents field a whole, non-negative number', () => {
-    for (const type of typesCarryingCents) {
-      expect(centsFieldsWithWrongShape(acceptedShape(definitionFor(type).dataSchema)), type).toEqual([]);
-    }
-  });
-});
-
-// Each case adds one field to a real event type's schema and expects the check
-// to catch it.
-describe('the money checks catch a bad field added to a real event type', () => {
-  function withField(type: string, name: string, schema: z.ZodType): z.ZodType {
-    const base = definitionFor(type).dataSchema;
-    if (!(base instanceof z.ZodObject)) {
-      throw new Error(`${type} is not a plain object schema`);
-    }
-    return base.extend({ [name]: schema });
+function centsFieldsWithWrongShape(schema: z.ZodType)
+{
+  const fields = declaredProperties(schemaFields(schema));
+  const invalid: string[] = [];
+  for (const [name, shape] of fields) {
+    if (name.endsWith('Cents') && !validCentsShape(shape))
+      invalid.push(name);
   }
+  return invalid;
+}
 
-  it.each(['costEur', 'amountMinorUnits', 'cost_eur', 'priceEur', 'price', 'totalAmount', 'limit', 'balance', 'feeEuros'])(
-    'effect.observed refuses an amount field named "%s"',
-    (name) => {
-      expect(moneyFieldsNotInCents(acceptedShape(withField('effect.observed', name, z.number())))).toEqual([name]);
-    },
-  );
+function centsField([name]: [string, z.JSONType])
+{
+  return name.endsWith('Cents');
+}
 
-  it.each(['rootBudgetId', 'reservationId', 'payingGroupId', 'toolCount'])('still allows the harmless name "%s"', (name) => {
-    expect(moneyFieldsNotInCents(acceptedShape(z.object({ [name]: z.string() }).strict()))).toEqual([]);
-  });
+function findAmounts()
+{
+  const types: string[] = [];
+  for (const entry of eventRegistry) {
+    const fields = declaredProperties(schemaFields(entry.dataSchema));
+    if (fields.some(centsField))
+      types.push(entry.type);
+  }
+  return types;
+}
 
-  it.each<[shape: string, schema: z.ZodType]>([
-    ['a float', z.number()],
-    ['a float with a lower bound', z.number().nonnegative()],
-    ['an integer with no lower bound', z.int()],
-    ['a negative-only integer', z.int().max(-1)],
-    ['an integer allowing minus one', z.int().gt(-2)],
+const typesCarryingCents = findAmounts();
+
+function includesKnownAmounts()
+{
+  assert.includeMembers(typesCarryingCents, [observed, ceilingSet, reserved, settled]);
+}
+
+function requiresCentsNames()
+{
+  for (const entry of eventRegistry)
+    assert.deepEqual(moneyFieldsNotInCents(entry.dataSchema), [], entry.type);
+}
+
+function requiresCentsBounds()
+{
+  for (const type of typesCarryingCents) {
+    const entry = definitionFor(type);
+    assert.deepEqual(centsFieldsWithWrongShape(entry.dataSchema), [], type);
+  }
+}
+
+function checkRegistry()
+{
+  it('finds the event types that carry an amount, so the checks below do not run over nothing',
+    includesKnownAmounts);
+  it('declares no money field that is not named in cents', requiresCentsNames);
+  it('makes every ...Cents field a whole, non-negative number', requiresCentsBounds);
+}
+describe('every event schema in the registry', checkRegistry);
+
+function refusesBadName(name: string)
+{
+  const schema = withField(observed, name, z.number());
+  assert.deepEqual(moneyFieldsNotInCents(schema), [name]);
+}
+
+function permitsHarmlessName(name: string)
+{
+  const schema = z.strictObject({ [name]: z.string() });
+  assert.deepEqual(moneyFieldsNotInCents(schema), []);
+}
+
+function refusesBadAmount(_shape: string, field: z.ZodType)
+{
+  const schema = withField(reserved, tax, field);
+  assert.deepEqual(centsFieldsWithWrongShape(schema), [tax]);
+}
+
+function acceptsPositiveAmount(field: z.ZodType)
+{
+  const schema = withField(reserved, tax, field);
+  assert.deepEqual(centsFieldsWithWrongShape(schema), []);
+}
+
+function acceptsActualAmounts()
+{
+  requiresCentsBounds();
+  acceptsPositiveAmount(centsSchema);
+}
+
+function checkInvalidSchemas()
+{
+  const badNames = [
+    'costEur', 'amountMinorUnits', 'cost_eur', 'priceEur', 'price',
+    'totalAmount', 'limit', 'balance', 'feeEuros',
+  ];
+  it.each(badNames)('effect.observed refuses an amount field named "%s"', refusesBadName);
+  const harmless = ['rootBudgetId', 'reservationId', 'payingGroupId', 'toolCount'];
+  it.each(harmless)('still allows the harmless name "%s"', permitsHarmlessName);
+
+  const number = z.number();
+  const integer = z.int();
+  const nonnegative = integer.nonnegative();
+  const invalid: Array<[shape: string, field: z.ZodType]> = [
+    ['a float', number],
+    ['a float with a lower bound', number.nonnegative()],
+    ['an integer with no lower bound', integer],
+    ['a negative-only integer', integer.max(-1)],
+    ['an integer allowing minus one', integer.gt(-2)],
     ['a string', z.string()],
-    ['a number or a string', z.union([z.int().nonnegative(), z.string()])],
-  ])('budget.reserved refuses a "taxCents" field that is %s', (_shape, schema) => {
-    expect(centsFieldsWithWrongShape(acceptedShape(withField('budget.reserved', 'taxCents', schema)))).toEqual(['taxCents']);
-  });
+    ['a number or a string', z.union([nonnegative, z.string()])],
+  ];
+  it.each(invalid)('budget.reserved refuses a "taxCents" field that is %s', refusesBadAmount);
 
-  const positiveAmounts = [z.int().min(1).max(1000), z.int().positive()];
-  function acceptsPositiveAmount(schema: z.ZodType) {
-    const definition = withField('budget.reserved', 'taxCents', schema);
-    expect(centsFieldsWithWrongShape(acceptedShape(definition))).toEqual([]);
-  }
+  const atLeastOne = integer.min(1);
+  const positiveAmounts = [atLeastOne.max(1000), integer.positive()];
   it.each(positiveAmounts)('accepts a stricter positive cents bound', acceptsPositiveAmount);
-
-  it('accepts the real schemas and a new whole, non-negative amount, so the cases above fail only because of the added field', () => {
-    for (const type of typesCarryingCents) {
-      expect(centsFieldsWithWrongShape(acceptedShape(definitionFor(type).dataSchema)), type).toEqual([]);
-    }
-    expect(centsFieldsWithWrongShape(acceptedShape(withField('budget.reserved', 'taxCents', centsSchema)))).toEqual([]);
-  });
-});
+  it('accepts the real schemas and a new whole, non-negative amount, ' +
+    'so the cases above fail only because of the added field', acceptsActualAmounts);
+}
+describe('the money checks catch a bad field added to a real event type', checkInvalidSchemas);

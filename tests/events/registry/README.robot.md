@@ -15,6 +15,11 @@ Check the input JSON Schema before Zod removes any undeclared field. Inspect
 nested properties for open objects, missing constraints and private field names.
 Amount fields end in `Cents` and require non-negative integers. Keep deliberately
 invalid schemas in the tests so a check that misses a field fails the suite.
+Represent an unconstrained field by the empty JSON Schema object. For a record,
+list, tuple or union put that object at the position of the unchecked value.
+For an optional field, omit its name from the required list. The privacy tests
+use those inputs to check for missing constraints without accepting arbitrary
+values in a typed validator.
 
 ## Verification
 
