@@ -5,9 +5,11 @@ import type { JsonValue } from '@opencrane/events-json/types';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
 type Tool = NonNullable<Catalogue['tools']>[number];
+type ToolRevision = Pick<Tool, 'name' | 'revision'>;
+type ReviewEvidence = Pick<Tool, 'costCents' | 'review'>;
 
 /** Hash tool names and revisions in a consistent order, regardless of discovery order. */
-export function catalogueDigest(tools: { name: string; revision: string }[]): string {
+export function catalogueDigest(tools: ToolRevision[]): string {
   const revisions = tools.map(toolRevision);
   revisions.sort(compareNames);
   const encoded = JSON.stringify(revisions);
@@ -16,7 +18,7 @@ export function catalogueDigest(tools: { name: string; revision: string }[]): st
 }
 
 /** Keep the name and revision used to identify a tool in the catalogue. */
-function toolRevision(tool: { name: string; revision: string }) {
+function toolRevision(tool: ToolRevision) {
   return { name: tool.name, revision: tool.revision };
 }
 
@@ -38,7 +40,7 @@ export function validateMcpCatalogue(catalogue: Catalogue): void {
     throw new Error('Incomplete tool catalogue');
   }
   const names = new Set<string>();
-  const revisions: { name: string; revision: string }[] = [];
+  const revisions: ToolRevision[] = [];
   for (const tool of tools) {
     if (names.has(tool.name)) {
       throw new Error('Duplicate tool names');
@@ -97,7 +99,7 @@ function objectFields(value: JsonValue): Map<string, JsonValue> {
 }
 
 /** Bind a review to both the cost in cents and the evidence supplied to the reviewer. */
-export function toolReviewDigest(tool: { costCents?: number | undefined; review?: unknown }): string {
+export function toolReviewDigest(tool: ReviewEvidence): string {
   const evidence = { costCents: tool.costCents ?? null, review: tool.review ?? null };
   const encoded = JSON.stringify(evidence);
   return losslessJson(encoded).digest;
