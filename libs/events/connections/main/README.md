@@ -20,7 +20,7 @@ the secret reference check. The checks run in memory.
 
 ```mermaid
 flowchart LR
-  tools["Tools<br/>account changes"] -.-> profiles["Connections<br/>profile revisions"]
+  tools["Tools<br/>account changes"] -.-> profiles["Connections<br/>accounts and choices"]
   events["Events<br/>validate and replay"] -.-> profiles
   models["Models<br/>check account selection"] -.-> profiles
   views["Projections<br/>list saved profiles"] -.-> profiles
@@ -31,9 +31,9 @@ flowchart LR
 
 ## What it is responsible for
 
-- Check how personal and company accounts identify their owner and revision.
-- Keep consent attempts separate from successful account changes.
-- Require the right details when a member selects a profile or clears a choice.
+- Check how [account records](src/accounts.ts) identify an owner and revision.
+- Keep [OAuth consent attempts](src/oauth.ts) separate from successful account changes.
+- Require a [profile choice](src/profiles.ts) to name a revision unless the member clears it.
 - Check the prefix and characters of a saved secret reference.
 - Leave key storage, retrieval and permission checks to the caller.
 

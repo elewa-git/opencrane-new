@@ -8,7 +8,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
+import { mcpOAuthConfigurationDataSchema } from '@opencrane/events-connections/oauth';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 import { companySelectionFacts, type CompanyProfileReader } from '@opencrane/models/company-selection';

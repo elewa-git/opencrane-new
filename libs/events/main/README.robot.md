@@ -15,8 +15,9 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
   [`/native-request`](src/native-request.ts) describes a refused request.
 - [`/data`](src/data.ts) checks conversation, turn and tool records.
   [`/decision-events`](src/decision-events.ts) includes personal tool requests.
-- [`/mcp-events`](src/mcp-events.ts) includes sign-in settings.
-  [`/hosted-image`](src/hosted-image.ts) covers scan requests, claims and receipts.
+- Import sign-in settings from [Connection events](../connections/main/README.robot.md).
+  The [tool registry](src/mcp-events.ts) uses the same checks on replay.
+- [`/hosted-image`](src/hosted-image.ts) covers scan requests, claims and receipts.
   Import `HostedImageEventType` and `HostedImageVerdict` from that module for
   the saved event names and the outcomes of the four checks.
   [`/mcp-instance`](src/mcp-instance.ts) covers starting, observing and stopping a tool server.
@@ -933,8 +934,10 @@ connected in this change. This contract does not qualify native memory or prove 
 
 ## Personal connection invalidation records
 
-Import the connection and account selection schemas from `@opencrane/events-connections/profiles`.
-They also check company opt-in changes and OAuth exchange claims.
+Import profile choices, revocations and company opt-in changes from
+`@opencrane/events-connections/profiles`. Use `@opencrane/events-connections/accounts`
+for activation and refresh records. Use `@opencrane/events-connections/oauth`
+for settings, consent attempts and exchange claims.
 
 `connection.revoked` adds optional expectedSequence and the fixed `owner_requested` reason
 to preserve legacy replay. New owner commands supply both. It does not confirm deletion.

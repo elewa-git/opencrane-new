@@ -1,6 +1,6 @@
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { connectionCreatedDataSchema, connectionSelectedDataSchema }
-  from '@opencrane/events-connections/profiles';
+import type { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';
 import { foldConnection } from './bearer-connections.ts';
 import { connectionAccount, sameAccountIdentity, selectedProfileMatches } from './connection-account.ts';

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
-import { connectionCreatedDataSchema, connectionSelectedDataSchema }
-  from '@opencrane/events-connections/profiles';
+import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import { envelope } from '@opencrane/event-store/model-event';
 import { foldConnection } from '../src/bearer-connections.ts';
 import * as connections from '../src/bearer-connections.ts';

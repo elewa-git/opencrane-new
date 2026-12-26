@@ -8,8 +8,8 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema, connectionSelectedDataSchema }
-  from '@opencrane/events-connections/profiles';
+import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { mcpServerPublishedDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';

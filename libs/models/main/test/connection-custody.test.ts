@@ -14,11 +14,10 @@ import { consentConfigurationWaits, consentWaits } from './support/consent-waits
 import { remoteFixture } from './support/remote-mcp.ts';
 import { open } from 'node:fs/promises';
 import { scanConnections } from '@opencrane/tools-accounts/scan';
+import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
 import {
-  connectionRevokedDataSchema,
-  companyConnectionRefreshedDataSchema,
-  connectionRefreshedDataSchema,
-} from '@opencrane/events-connections/profiles';
+  companyConnectionRefreshedDataSchema, connectionRefreshedDataSchema,
+} from '@opencrane/events-connections/accounts';
 import { parseEventByType } from '@opencrane/events/parse';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { createLogger } from '@opencrane/observability';

@@ -4,8 +4,10 @@ import { connectionAccount } from '@opencrane/models/connection-account';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema, connectionRevokedDataSchema,
-  personalConnectionCreation } from '@opencrane/events-connections/profiles';
+import {
+  connectionCreatedDataSchema, personalConnectionCreation,
+} from '@opencrane/events-connections/accounts';
+import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import {
   personalProfileMetadataSchema as metadataSchema,

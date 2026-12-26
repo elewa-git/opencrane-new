@@ -5,7 +5,7 @@ import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { companyConnectionCreatedDataSchema } from '@opencrane/events-connections/profiles';
+import { companyConnectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { pgDb } from '@opencrane/projections/postgres';
 import { data } from '@opencrane/events-envelope/fields';

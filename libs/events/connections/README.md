@@ -10,8 +10,10 @@ checks whether a caller may use it.
 
 ## Main files
 
-[Connection fields](main/README.md) checks how records refer to a secret.
-[Account changes](main/src/profiles.ts) describe personal and company connections.
+- [Account changes](main/src/accounts.ts) describe who owns each account and its revision.
+- [Profile choices](main/src/profiles.ts) identify the account a member wants to use.
+- [OAuth records](main/src/oauth.ts) track sign-in settings and attempts to renew access.
+- [Secret references](main/src/secret-reference.ts) check the names of stored credentials.
 
 ## How it connects
 

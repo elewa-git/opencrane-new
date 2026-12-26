@@ -17,9 +17,10 @@ import {
 import {
   personalToolChoiceDataSchema, ToolPermissionEventType,
 } from '@opencrane/events-tools-permissions';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import * as connections from '@opencrane/events-connections/profiles';
+import * as accounts from '@opencrane/events-connections/accounts';
+import * as oauth from '@opencrane/events-connections/oauth';
+import * as profiles from '@opencrane/events-connections/profiles';
 import {
   HostedImageEventType,
   HostedImageVerdict,
@@ -42,21 +43,6 @@ const receipt = { verdict: HostedImageVerdict.Pass, checkedAt: '2026-10-15T00:00
 const scanReceipt = { ...receipt, databaseDigest: DIGEST_EXAMPLE,
   databaseUpdatedAt: receipt.checkedAt };
 
-const oauthChangeFields = {
-  serverId: recordIdSchema,
-  changeId: z.uuid(),
-};
-const changingConfigurationFields = { ...oauthChangeFields,
-  status: z.literal('changing') };
-const readyConfigurationFields = { ...oauthChangeFields,
-  status: z.literal('ready'),
-  configurationDigest: z.string().regex(/^[0-9a-f]{64}$/u) };
-/** Check whether an OAuth configuration change is still pending or has a saved digest. */
-export const mcpOAuthConfigurationDataSchema = z.discriminatedUnion('status', [
-  z.strictObject(changingConfigurationFields),
-  z.strictObject(readyConfigurationFields),
-]);
-
 /** Pair each tool, connection and access record with the validator readers use on replay. */
 export const mcpEvents = [
   event(ToolPermissionEventType.ModeSet, 'permission',
@@ -65,7 +51,7 @@ export const mcpEvents = [
       toolName: 'search', mode: 'ask', expectedSequence: 0 }),
   event('mcp.oauth_configuration_recorded', 'mcp',
     'A trusted settings editor started or finished one OAuth configuration change.',
-    mcpOAuthConfigurationDataSchema,
+    oauth.mcpOAuthConfigurationDataSchema,
     { serverId: 'mcp_1', changeId: '9e734f62-1f2f-442a-b014-ff2373fae62d',
       status: 'ready', configurationDigest: DIGEST_EXAMPLE }),
   event(HostedImageEventType.ScanClaimed, 'mcp', 'Models claimed one hosted image scan attempt.',
@@ -176,21 +162,21 @@ export const mcpEvents = [
   event(
     'connection.company_opt_in_set', 'connection',
     'An admin recorded or removed company account opt-in for one exact installation.',
-    connections.companyOptInSetDataSchema,
+    profiles.companyOptInSetDataSchema,
     { serverId: 'mcp_1', connectionId: 'installed_1', registrationRevision: 1,
       enabled: true, changedBy: 'mem_1', expectedSequence: 0 },
   ),
   event(
     'connection.selected', 'connection',
     'A person explicitly selected a personal or company account revision or cleared their choice.',
-    connections.connectionSelectedDataSchema,
+    profiles.connectionSelectedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', connectionId: 'installed_1',
       action: 'select', profileId: 'personal_1', profileRevision: 1, expectedSequence: 0 },
   ),
   event(
     'connection.refresh_started', 'connection',
     'A member started one refresh attempt for the current OAuth generation.',
-    connections.connectionRefreshStartedDataSchema,
+    oauth.connectionRefreshStartedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', connectionId: 'installed_1', profile: 'personal_1',
       attemptId: DIGEST_EXAMPLE, configurationDigest: DIGEST_EXAMPLE,
       generation: 1, expectedSequence: 3, scopes: ['read'] },
@@ -198,7 +184,7 @@ export const mcpEvents = [
   event(
     'connection.oauth_started', 'connection',
     'A member recorded a private consent attempt without activating a profile.',
-    connections.connectionOAuthStartedDataSchema,
+    oauth.connectionOAuthStartedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', connectionId: 'installed_1', profile: 'personal_1',
       attemptId: DIGEST_EXAMPLE, attemptDigest: DIGEST_EXAMPLE, stateDigest: DIGEST_EXAMPLE,
       secretRef: 'secret:attempt_1', uid: 'uid_1', resourceVersion: '1',
@@ -207,7 +193,7 @@ export const mcpEvents = [
   event(
     'connection.oauth_exchange_claimed', 'connection',
     'One live worker claimed a private consent attempt; no provider send is confirmed.',
-    connections.connectionOAuthExchangeClaimedDataSchema,
+    oauth.connectionOAuthExchangeClaimedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', connectionId: 'installed_1', profile: 'personal_1',
       attemptId: DIGEST_EXAMPLE, workerId: 'worker_1', purpose: 'consent',
       secretRef: 'secret:exchange_1', uid: 'uid_1', resourceVersion: '1',
@@ -217,29 +203,29 @@ export const mcpEvents = [
     'connection.created',
     'connection',
     'A person or company saved a staged connection reference; identity may remain unverified.',
-    z.union([connections.connectionCreatedDataSchema,
-      connections.companyConnectionCreatedDataSchema,
-      connections.companyConnectionVerifiedDataSchema]),
+    z.union([accounts.connectionCreatedDataSchema,
+      accounts.companyConnectionCreatedDataSchema,
+      accounts.companyConnectionVerifiedDataSchema]),
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', secretRef: 'secret:1' },
   ),
   event(
     'connection.refreshed',
     'connection',
     "A command rotated a bearer reference, or a reaction refreshed an OAuth connection.",
-    connections.connectionRefreshedRecordSchema,
+    accounts.connectionRefreshedRecordSchema,
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', secretRef: 'secret:2' },
   ),
   event(
     'connection.revoked',
     'connection',
     'An owner revoked a connection. Secret cleanup is separate.',
-    connections.connectionRevokedDataSchema,
+    profiles.connectionRevokedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', revokedBy: 'mem_1' },
   ),
   event(
     'connection.operation_closed', 'connection',
     'An expired unsaved bearer operation was closed before exact secret cleanup.',
-    connections.connectionOperationClosedDataSchema,
+    profiles.connectionOperationClosedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', operationId: 'operation_1',
       generation: 1, expectedSequence: 0, appendUntil: 1, reason: 'append_deadline_passed' },
   ),
@@ -247,7 +233,7 @@ export const mcpEvents = [
     'connection.disabled',
     'connection',
     'An admin blocked personal connections for one member and server.',
-    connections.connectionDisabledDataSchema,
+    profiles.connectionDisabledDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', disabledBy: 'admin_1',
       expectedSequence: 0, reason: 'admin_disabled' },
   ),

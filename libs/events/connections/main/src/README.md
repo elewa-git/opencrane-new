@@ -8,8 +8,11 @@ Describe accepted records for personal and company accounts. The caller checks a
 
 ## Main files
 
-- [Profiles](profiles.ts) checks account changes, consent attempts and profile choices.
+- [Accounts](accounts.ts) checks how personal and company accounts start or renew access.
+- [OAuth](oauth.ts) checks sign-in settings, consent attempts and worker claims.
+- [Profiles](profiles.ts) checks selections, revocations, admin blocks and company opt-in.
 - [Secret references](secret-reference.ts) checks the prefix and characters of a saved key name.
+- [Identifiers](identifiers.ts) shares identifier and digest checks within this package.
 
 ## How it connects
 

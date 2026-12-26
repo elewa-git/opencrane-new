@@ -32,7 +32,6 @@
     "./session-configuration": "./src/session-configuration.ts",
     "./decision-events": "./src/decision-events.ts",
     "./data": "./src/data.ts",
-    "./mcp-events": "./src/mcp-events.ts",
     "./command-activity": "./src/command-activity.ts",
     "./mcp-instance": "./src/mcp-instance.ts",
     "./recall-receipt": "./src/recall-receipt.ts",

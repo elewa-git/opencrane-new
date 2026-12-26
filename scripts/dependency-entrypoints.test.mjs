@@ -82,11 +82,15 @@ function checksConnectionEntrypoints(rule)
 function checksConnectionOwner()
 {
   const rule = configuration.forbidden.find(checksConnectionEntrypoints);
-  const names = ['profiles.ts', 'secret-reference.ts'];
-  checkFieldOwner(rule, 'libs/events/connections/main/src/', names);
+  const names = ['accounts.ts', 'oauth.ts', 'profiles.ts', 'secret-reference.ts'];
+  const folder = 'libs/events/connections/main/src/';
+  checkFieldOwner(rule, folder, names);
+  const publicFiles = new RegExp(rule.to.pathNot);
+  expect(publicFiles.test(folder + 'identifiers.ts')).toBe(false);
   const main = configuration.forbidden.find(checksEventEntrypoints);
   const registry = new RegExp(main.to.pathNot);
   expect(registry.test(eventsSource + 'connections.ts')).toBe(false);
+  expect(registry.test(eventsSource + 'mcp-events.ts')).toBe(false);
 }
 
 it('lets only the connection package publish account contracts', checksConnectionOwner);

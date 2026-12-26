@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-connections/profiles';
+import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-connections/oauth';
 import type { Db } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';

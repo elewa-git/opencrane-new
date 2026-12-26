@@ -1,5 +1,5 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { personalConnectionCreation } from '@opencrane/events-connections/profiles';
+import { personalConnectionCreation } from '@opencrane/events-connections/accounts';
 import { z } from 'zod';
 import { foldConnectionSelection } from '@opencrane/models/connection-selection';
 import { loadPersonalProfileMetadata } from './connection-profile-admin-read.ts';

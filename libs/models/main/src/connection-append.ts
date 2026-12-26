@@ -4,7 +4,7 @@ import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema } from '@opencrane/events-connections/profiles';
+import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { activeMember } from '@opencrane/people/member-authority';
 import { connectionAccount } from './connection-account.ts';

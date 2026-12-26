@@ -8,7 +8,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { changePersonalConnection, foldConnection }
   from '../../../libs/models/main/src/bearer-connections.ts';
-import { connectionCreatedDataSchema } from '@opencrane/events-connections/profiles';
+import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

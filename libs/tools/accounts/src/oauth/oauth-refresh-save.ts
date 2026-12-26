@@ -4,8 +4,10 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionRefreshedDataSchema, connectionOAuthStartedDataSchema,
-  connectionRefreshStartedDataSchema } from '@opencrane/events-connections/profiles';
+import { connectionRefreshedDataSchema } from '@opencrane/events-connections/accounts';
+import {
+  connectionOAuthStartedDataSchema, connectionRefreshStartedDataSchema,
+} from '@opencrane/events-connections/oauth';
 import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

@@ -1,8 +1,8 @@
 # Connection record contracts
 
-## Accounts and profile choices
+## Account activation
 
-Use [profile records](src/profiles.ts) from `@opencrane/events-connections/profiles`.
+Use [account records](src/accounts.ts) from `@opencrane/events-connections/accounts`.
 A personal profile can predate the activation fields. When present, the
 fields must describe a complete bearer or OAuth activation.
 `personalConnectionCreation` checks the original user, server and profile
@@ -11,6 +11,9 @@ A company credential also needs its registration and opt-in revisions.
 `connectionRefreshedRecordSchema` checks the whole record against the rules
 for the recorded owner.
 
+## Profile choices
+
+Use [profile records](src/profiles.ts) from `@opencrane/events-connections/profiles`.
 `connectionSelectedDataSchema` checks which revision a member selected.
 A company selection also records the silo, generation and account digest.
 Clearing a choice carries no profile. An administrator can disable a profile
@@ -18,7 +21,11 @@ without deleting a credential. The [saved changes](../../main/src/mcp-events.ts)
 use separate records for an owner revoking a profile and an administrator
 disabling one.
 
-## Consent attempts
+## Sign-in settings and consent attempts
+
+Import [the OAuth checks](src/oauth.ts) from `@opencrane/events-connections/oauth`.
+`mcpOAuthConfigurationDataSchema` checks the server and change identifier.
+A `changing` record has no digest. A `ready` record needs the digest of the saved settings.
 
 A recorded OAuth attempt identifies its exact generation or expected position.
 A worker claiming an exchange must name the worker and purpose. A saved claim
