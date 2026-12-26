@@ -2,7 +2,7 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
-import { executorStop } from '@opencrane/computers-viewing/stop-executor';
+import { executorStop } from '../../../src/computers/desktop/stop-executor.ts';
 
 async function boundedTransport(mode: string) {
   const directory = await mkdtemp(join(tmpdir(), 'executor-stop-'));

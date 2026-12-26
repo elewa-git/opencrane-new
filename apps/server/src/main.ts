@@ -10,7 +10,7 @@ import { seedOwnership } from '@opencrane/people/ownership/state';
 import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { tokenIssuer } from '@opencrane/auth/tokens';
-import { desktopConnection } from '@opencrane/computers-viewing/desktop';
+import { desktopConnection } from './computers/desktop/desktop.ts';
 import { storageClient } from '@opencrane/files-storage';
 import { scanFile } from '@opencrane/files-submission/scanner';
 import type { FileOptions } from './files/routes.ts';

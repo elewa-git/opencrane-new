@@ -88,13 +88,13 @@ The [package image](../../../infra/package/Dockerfile) supplies `kubectl`
 in `/usr/local/bin`. The desktop connection and stop command both use this
 Kubernetes client. When running Server locally, keep it on the executable path.
 
-`@opencrane/computers-viewing/desktop` supplies `desktopConnection`.
+[Server](../../../apps/server/src/computers/desktop/desktop.ts) supplies `desktopConnection`.
 Server passes its kubeconfig path and namespace. Before opening the stream,
 match the Pod name, UID and computer label and reject a Pod marked for deletion.
 The process inside the Pod checks its own UID again. Desktop credentials stay
 inside the Pod. The connection closes with its child process.
 
-`@opencrane/computers-viewing/stop-executor` supplies `executorStop` to the
+[Server](../../../apps/server/src/computers/desktop/stop-executor.ts) supplies `executorStop` to the
 chat bridge. The command ignores stderr, stops after 15 seconds and rejects
 outputs above 16,384 bytes. It accepts JSON and keeps the original keys.
 The [transport tests](../../../apps/server/test/computers/desktop/executor-stop.test.ts) check

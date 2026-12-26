@@ -1,6 +1,7 @@
+/** @file Run the supervisor stop command for the chat bridge and limit the reply size and time. */
 import { spawn } from 'node:child_process';
 import { z } from 'zod';
-import type { StopExecution, StopInput, StopReply } from './options.types.ts';
+import type { StopExecution, StopInput, StopReply } from '@opencrane/computers-viewing/control-options';
 
 /** Limit the output before parsing or trusting the supervisor's reply. */
 const maximumReplyBytes = 16_384;

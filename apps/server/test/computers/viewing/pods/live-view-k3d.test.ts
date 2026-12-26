@@ -14,7 +14,7 @@ import { until } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { desktopPod } from '../../../support/desktop/desktop-pod.ts';
 import { viewFixture } from '../../../support/viewing/view-fixture.ts';
-import { desktopConnection } from '@opencrane/computers-viewing/desktop';
+import { desktopConnection } from '../../../../src/computers/desktop/desktop.ts';
 
 it.runIf(process.env['LIVE_VIEW_K3D'] === '1')('opens desktop pixels with the deployed service account and refuses permissions outside its namespace', async () => {
   const pod = await desktopPod();

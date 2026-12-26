@@ -164,7 +164,7 @@ vi.mock('@opencrane/observability', loggingModule);
 vi.mock('@opencrane/event-store/jetstream', eventModule);
 vi.mock('@opencrane/projections/postgres', projectionModule);
 vi.mock('@opencrane/conversations/participation', participationModule);
-vi.mock('@opencrane/computers-viewing/desktop', desktopModule);
+vi.mock('../../../src/computers/desktop/desktop.ts', desktopModule);
 vi.mock('../../../src/telemetry/telemetry.ts', telemetryModule);
 vi.mock('../../../src/chat/children/child-recovery.ts', childRecoveryModule);
 vi.mock('../../../src/chat/bridge/start.ts', mockBridgeStart);

@@ -8,8 +8,6 @@
   "exports": {
     "./access": "./src/view-access.ts",
     "./control-access": "./src/takeover-desktop-access.ts",
-    "./desktop": "./src/desktop.ts",
-    "./stop-executor": "./src/control/stop-executor.ts",
     "./control": "./src/control/takeover.ts",
     "./control-errors": "./src/control/takeover-errors.ts",
     "./pausing": "./src/control/bridge-pausing.ts",

@@ -15,7 +15,8 @@ check the member’s chat access and find the current computer. The
 [viewing lease](src/view-lease.ts) limits how long that permission lasts.
 The [browser contract](../../protocol/computers/viewing/src/lease-values.ts) sets the time
 limit used by both the viewing service and the desktop display.
-Viewing confirms the Pod identity and opens a stream through Kubernetes. Server uses the
+[Server](../../../apps/server/src/computers/desktop/README.md) confirms the Pod identity
+and opens a stream through Kubernetes. It uses the
 [stream checks](src/rfb.ts) to keep keyboard and mouse input out of a read-only view.
 A screenshot uses a separate connection that closes when capture ends.
 
@@ -31,7 +32,7 @@ flowchart LR
   server["apps/server<br/>authorised desktop connections"] -.->|check access and stream| viewing["libs/computers/viewing<br/>desktop messages and pictures"]
   viewing -.-> access["Auth, Conversations and People<br/>computer and membership checks"]
   viewing -.-> protocol["Protocol<br/>viewing permission and time limit"]
-  viewing -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
+  server -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
   viewing -.-> store["libs/event-store<br/>control history"]
   store -->|reads and saves changes| log["NATS JetStream<br/>event history"]
 ```
@@ -39,7 +40,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check the member’s access, conversation status and current computer on each renewal.
-- Connect to the computer identified by its saved Pod UID.
+- Give Server the saved Pod UID so it can reject a replacement computer.
 - Pause delivery if membership cannot be confirmed in time. Stop it on refusal.
 - Tell Server when viewing permission expires and which check was unavailable.
 - Check each complete desktop message before forwarding it.
@@ -50,7 +51,7 @@ flowchart LR
 
 ## Processes it handles
 
-**A member opens a live view.** Viewing checks access before opening the
+**A member opens a live view.** Viewing checks access before Server opens the
 connection. It joins partial messages and forwards display requests.
 A keyboard message is refused even if it arrives in several pieces.
 

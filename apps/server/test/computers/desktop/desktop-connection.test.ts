@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { desktopConnection } from '@opencrane/computers-viewing/desktop';
+import { desktopConnection } from '../../../src/computers/desktop/desktop.ts';
 
 const computer = { computerId: 'computer', generation: 2, podUid: 'current' };
 const metadata = { name: 'computer', uid: 'current', labels: { app: 'computer' } };

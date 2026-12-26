@@ -3,8 +3,8 @@ import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Duplex } from 'node:stream';
 import { z } from 'zod';
-import type { LiveViewOptions } from './options.ts';
-import { timeStage, ViewOutcome, ViewStage } from './view-timing.ts';
+import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
+import { timeStage, ViewOutcome, ViewStage } from '@opencrane/computers-viewing/timing';
 
 // Runs inside the selected Pod. Passwords never cross the Kubernetes connection.
 // Stderr is ignored because it may contain credentials or grow without line breaks.
