@@ -289,6 +289,33 @@ function requireCompanyAccount(
   return custodyRecordVersion;
 }
 
+/** Bind the final custody check to the profile and version verified for this occurrence. */
+function credentialConfirmation(
+  custodyRecordVersion: string,
+  readProfile: CompanyProfileReader,
+  profileRows: StoredEvent[],
+  profileEvidence: Awaited<ReturnType<CompanyProfileReader>>,
+)
+{
+  /** Refuse a changed credential version before use. */
+  async function confirmCredentialUse(authorisedVersion: string)
+  {
+    try {
+      if (authorisedVersion !== custodyRecordVersion)
+        refuse();
+      // Check custody again when the sender is ready to use the credential.
+      const current = await readProfile(profileRows);
+      if (!isDeepStrictEqual(current, profileEvidence))
+        refuse();
+      const checked = custodyVersionSchema.parse(current);
+      return checked.custodyRecordVersion;
+    } catch {
+      refuse();
+    }
+  }
+  return confirmCredentialUse;
+}
+
 /** Check the exact company choice and verified profile after the recorded computer wakes. */
 export async function checkRoutineCompanyPreflight(authority: RoutineAuthority, run: Run,
   computerGeneration: number, loadConfiguration: OAuthConfigurationLoader,
@@ -356,22 +383,9 @@ export async function checkRoutineCompanyPreflight(authority: RoutineAuthority, 
         refuse();
       }
     }
-    /** Refuse a changed credential version before use. */
-    async function confirmCredentialUse(authorisedVersion: string)
-    {
-      try {
-        if (authorisedVersion !== custodyRecordVersion)
-          refuse();
-        // Check custody again when the sender is ready to use the credential.
-        const current = await readProfile(profileRows);
-        if (!isDeepStrictEqual(current, profileEvidence))
-          refuse();
-        const checked = custodyVersionSchema.parse(current);
-        return checked.custodyRecordVersion;
-      } catch {
-        refuse();
-      }
-    }
+    const confirmCredentialUse = credentialConfirmation(
+      custodyRecordVersion, readProfile, profileRows, profileEvidence,
+    );
     await confirmCurrent();
     return { occurrenceId: run.occurrenceId, rootId: run.rootId,
       computerGeneration, configurationDigest: facts.oauth.configurationDigest,

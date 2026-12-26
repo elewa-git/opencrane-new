@@ -241,11 +241,6 @@
       "count": 1
     }
   },
-  "apps/server/src/routines/restrictions/routine-company-preflight.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "apps/server/src/routines/preparation/routine-root.ts": {
     "max-lines-per-function": {
       "count": 1
