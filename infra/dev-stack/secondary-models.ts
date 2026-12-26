@@ -22,7 +22,7 @@ const forwardedPorts = [
 // Only Compose needs to reach Server across network namespaces. The packaged
 // containers already share loopback. Never relay the Approver listener.
 if (process.argv.includes('--forward-gateway-commands'))
-  forwardedPorts.push('GATEWAY_COMMAND_PORT');
+  forwardedPorts.push('GATEWAY_COMMAND_PORT', 'GATEWAY_KEY_CHECK_PORT');
 if (localStandIn) {
   forwardedPorts.push('MODEL_STUB_PORT');
 }

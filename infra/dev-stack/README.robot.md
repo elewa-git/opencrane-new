@@ -893,16 +893,16 @@ operation lock held after the command finishes.
 | Tool dispatch (internal only) | 43006 | 25116 | 25216 |
 | Nightly Memory preparation | 43007 | 25117 | 25217 |
 | Server commands through Agent Gateway | 43008 | 25118 | 25218 |
+| Personal MCP key checks over mutual TLS | 43009 | 25119 | 25219 |
 
-Server uses `GATEWAY_COMMAND_URL` on host loopback. The private launcher gets
-`GATEWAY_COMMAND_PORT`. Set the owner port before generating settings. Older installations
-use the listed defaults. Only secondary Compose passes `--forward-gateway-commands`.
-The relay listens on the NATS container's private IPv4 interfaces, including k3d.
-Compose publishes on host loopback only. Gateway still checks signed commands.
-Approver's `MODEL_DECISION_PORT` stays on private loopback for authorisation and key lookup.
-The [key issuer](key-check-certificates.ts) gives Server and Agent Gateway separate
-client and server certificates for personal MCP key checks. It destroys the signing key.
-The CA lasts ten years and each leaf one year. Restarts reuse the original files.
+Server gets `GATEWAY_COMMAND_URL` and `GATEWAY_KEY_CHECK_URL` (HTTPS) on host loopback.
+Set `GATEWAY_COMMAND_PORT` and `GATEWAY_KEY_CHECK_PORT` before generating owner settings.
+Older stacks default to these ports. Only secondary Compose passes `--forward-gateway-commands`.
+Its TCP relay uses the NATS container's private IPv4 interfaces including k3d. Docker publishes
+only on host loopback. The gateway checks signed commands. Approver stays on private loopback.
+The [issuer](key-check-certificates.ts) gives Server and Agent Gateway separate client and
+server certificates. It destroys the signing key. Each gets only its leaf, key and public CA.
+The CA lasts ten years, each leaf one year. Restarts reuse the files in `gateway-key-check`.
 Missing or inconsistent files in an existing pair block startup.
 
 Agent Gateway binds `GATEWAY_MAINTENANCE_PORT` on loopback. The secondary

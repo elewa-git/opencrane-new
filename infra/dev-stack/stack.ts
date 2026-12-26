@@ -5,6 +5,7 @@ import './stack-entry.ts';
 import { fleetProviderRefusal, requireAutomatedJourney, requireFleetStandInProvider,
   runsCoreAtStartup } from './journey-guard.ts';
 import { issueMinioLease } from './minio-tokens.ts';
+import { ensureKeyCheckCredentials, keyCheckFiles } from './key-check-certificates.ts';
 import { memoryGatewayGeneration } from './memory-generation.ts';
 import { Client } from 'minio';
 import { execFile, spawn } from 'node:child_process';
@@ -221,6 +222,7 @@ async function compose(...args: string[]) {
   const composeEnvironment = { ...base, DEV_STACK_ROOT: root,
     DEV_STACK_UID: String(process.getuid!()), DEV_STACK_GID: String(process.getgid!()),
     // Older settings can lack private ports when Compose first stops the previous stack.
+    GATEWAY_KEY_CHECK_PORT: defaultPorts['GATEWAY_KEY_CHECK_PORT']!,
     GATEWAY_COMMAND_PORT: defaultPorts['GATEWAY_COMMAND_PORT']!,
     GATEWAY_MAINTENANCE_PORT: defaultPorts['GATEWAY_MAINTENANCE_PORT']!,
     BUDGET_SETTLEMENT_PORT: defaultPorts['BUDGET_SETTLEMENT_PORT']!,
@@ -592,6 +594,8 @@ async function prepareModelsSettings(options: ModelsStartupOptions) {
     MODEL_UPSTREAM: `127.0.0.1:${settings['MODEL_STUB_PORT']}`,
     AGENTGATEWAY_BINARY: gatewayBinary,
     MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!,
+    GATEWAY_KEY_CHECK_PORT: settings['GATEWAY_KEY_CHECK_PORT']!,
+    ...keyCheckFiles(directory).gateway,
     GATEWAY_COMMAND_PORT: settings['GATEWAY_COMMAND_PORT']!,
     TOOL_DISPATCH_PORT: settings['TOOL_DISPATCH_PORT']!,
     GATEWAY_MAINTENANCE_PORT: settings['GATEWAY_MAINTENANCE_PORT']!,
@@ -640,6 +644,7 @@ async function up(fresh: boolean) {
     if (secondary) await writeEnv('models', {});
   }
   const settings = { ...defaultPorts, ...await readEnv('settings') };
+  await ensureKeyCheckCredentials(directory);
   const custodyNamespace = `${namespace}-connections`;
   const custodyFile = await prepareConnectionCustodyFile({ namespace: custodyNamespace, directory,
     port: settings['CUSTODY_PROXY_PORT'] ?? defaultPorts['CUSTODY_PROXY_PORT']!, save });
@@ -854,6 +859,8 @@ async function up(fresh: boolean) {
       MEMORY_MCP_GENERATION: memoryGateway['MEMORY_MCP_GENERATION']!,
       ...scanner,
       ...(tokenBootstrap ? { BOOTSTRAP_TOKEN_FILE: `${directory}/bootstrap-token.json` } : {}),
+      GATEWAY_KEY_CHECK_URL: `https://127.0.0.1:${settings['GATEWAY_KEY_CHECK_PORT']}`,
+      ...keyCheckFiles(directory).server,
       GATEWAY_COMMAND_URL: `http://127.0.0.1:${settings['GATEWAY_COMMAND_PORT']}`,
       MINIO_URL: `http://127.0.0.1:${settings['MINIO_PORT']}`, MINIO_CREDENTIALS_FILE: `${directory}/minio-lease.json`, CLAMD_PORT: settings['CLAMD_PORT'] ?? '43310',
       ...ownerMemorySettings,

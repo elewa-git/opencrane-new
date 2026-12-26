@@ -12,6 +12,7 @@ services:
     ports:
       - "127.0.0.1:${MODEL_GATEWAY_PORT}:${MODEL_GATEWAY_PORT}"
       - "127.0.0.1:${GATEWAY_COMMAND_PORT}:${GATEWAY_COMMAND_PORT}"
+      - "127.0.0.1:${GATEWAY_KEY_CHECK_PORT}:${GATEWAY_KEY_CHECK_PORT}"
       - "127.0.0.1:${GATEWAY_MAINTENANCE_PORT}:${GATEWAY_MAINTENANCE_PORT}"
       - "127.0.0.1:${BUDGET_SETTLEMENT_PORT}:${BUDGET_SETTLEMENT_PORT}"
       - "127.0.0.1:${MODEL_READINESS_PORT}:${MODEL_READINESS_PORT}"
@@ -43,6 +44,9 @@ services:
       - ${DEV_STACK_DIR}/ca.crt:${DEV_STACK_DIR}/ca.crt:ro
       - ${DEV_STACK_DIR}/command.crt:${DEV_STACK_DIR}/command.crt:ro
       - ${DEV_STACK_DIR}/command.key:${DEV_STACK_DIR}/command.key:ro
+      - ${DEV_STACK_DIR}/gateway-key-check/ca.crt:${DEV_STACK_DIR}/gateway-key-check/ca.crt:ro
+      - ${DEV_STACK_DIR}/gateway-key-check/gateway.crt:${DEV_STACK_DIR}/gateway-key-check/gateway.crt:ro
+      - ${DEV_STACK_DIR}/gateway-key-check/gateway.key:${DEV_STACK_DIR}/gateway-key-check/gateway.key:ro
       - ${DEV_STACK_DIR}/command.seed:${DEV_STACK_DIR}/command.seed:ro
       - ${DEV_STACK_DIR}/agentgateway:${DEV_STACK_DIR}/agentgateway:ro
       - ${DEV_STACK_DIR}/model-jwks.json:${DEV_STACK_DIR}/model-jwks.json:ro

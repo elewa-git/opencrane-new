@@ -12,6 +12,7 @@ const certificatesPath = '/etc/ssl/certs';
 const bundle = `${certificatesPath}/ca-certificates.crt`;
 const privateModels = 'models';
 const commandPort = 25118;
+const keyCheckPort = 25119;
 const approverPort = 25108;
 const settlementPort = 25115;
 const settlementPortText = String(settlementPort);
@@ -66,6 +67,7 @@ async function composeConfiguration(home: string, secondary: boolean): Promise<C
     MODEL_GATEWAY_PORT: '43000',
     MODEL_DECISION_PORT: String(approverPort),
     GATEWAY_COMMAND_PORT: String(commandPort),
+    GATEWAY_KEY_CHECK_PORT: String(keyCheckPort),
     GATEWAY_MAINTENANCE_PORT: '25117',
     BUDGET_SETTLEMENT_PORT: settlementPortText,
     MODEL_READINESS_PORT: '43002',
@@ -222,3 +224,45 @@ async function limitsCommandPort()
 }
 
 test('only secondary Compose publishes Gateway commands on host loopback', limitsCommandPort);
+
+async function restrictsKeyCheck()
+{
+  const home = await mkdtemp(`${tmpdir()}/secondary-keys-`);
+  const folder = `${home}/gateway-key-check`;
+  const cleanup = { recursive: true, force: true };
+  try {
+    for (const secondary of [false, true]) {
+      const configuration = await composeConfiguration(home, secondary);
+      const published: string[] = [];
+      const mounted: string[] = [];
+      for (const [service, definition] of Object.entries(configuration.services)) {
+        for (const port of definition.ports ?? []) {
+          if (port.target !== keyCheckPort && port.published !== String(keyCheckPort))
+            continue;
+          assert.equal(port.host_ip, '127.0.0.1');
+          assert.equal(port.published, String(keyCheckPort));
+          assert.equal(port.target, keyCheckPort);
+          published.push(service);
+        }
+        for (const volume of definition.volumes ?? []) {
+          assert(!folder.startsWith(`${volume.source}/`));
+          assert.notEqual(volume.source, folder);
+          if (!volume.source.startsWith(`${folder}/`))
+            continue;
+          assert.equal(service, privateModels);
+          assert.equal(volume.read_only, true);
+          assert.equal(volume.target, volume.source);
+          mounted.push(volume.source.slice(folder.length + 1));
+        }
+      }
+      const services = secondary ? ['nats'] : [];
+      const files = secondary ? ['ca.crt', 'gateway.crt', 'gateway.key'] : [];
+      assert.deepEqual(published, services);
+      assert.deepEqual(mounted.sort(), files);
+    }
+  } finally {
+    await rm(home, cleanup);
+  }
+}
+
+test('restrict the secondary key check relay and TLS files to their intended roles', restrictsKeyCheck);

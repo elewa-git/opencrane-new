@@ -56,7 +56,10 @@ function failureAt(stage) {
   }
 }
 
+const realExec = promisify(childProcess.execFile);
 async function execute(command, args, options) {
+  if (command === 'openssl')
+    return realExec(command, args, { env: { PATH: process.env.TEST_OPENSSL_PATH } });
   record(`exec ${command} ${args.join(' ')}`);
   if (args.includes('infra/dev-stack/journey.ts')) {
     throw new Error('Automated journey reached');
@@ -115,7 +118,29 @@ function execFixture() { throw new Error('Use the asynchronous command fixture')
 execFixture[promisify.custom] = execute;
 childProcess.execFile = execFixture;
 let modelMemoryGeneration;
+function checkKeyFiles(args, env)
+{
+  const gateway = args.includes('infra/dev-stack/private-services.ts');
+  const server = args.includes('apps/server/src/main.ts');
+  if (!server)
+    assert.equal(env.GATEWAY_KEY_CHECK_URL, undefined);
+  if (!gateway)
+    assert.equal(env.GATEWAY_KEY_CHECK_PORT, undefined);
+  if (!gateway && !server) {
+    assert.equal(env.GATEWAY_KEY_CHECK_CA_FILE, undefined);
+    assert.equal(env.GATEWAY_KEY_CHECK_CERT_FILE, undefined);
+    assert.equal(env.GATEWAY_KEY_CHECK_KEY_FILE, undefined);
+    return;
+  }
+  const root = `${directory}/gateway-key-check`;
+  const name = gateway ? 'gateway' : 'server';
+  assert.equal(env.GATEWAY_KEY_CHECK_CA_FILE, `${root}/ca.crt`);
+  assert.equal(env.GATEWAY_KEY_CHECK_CERT_FILE, `${root}/${name}.crt`);
+  assert.equal(env.GATEWAY_KEY_CHECK_KEY_FILE, `${root}/${name}.key`);
+  record(`key-check ${name} ${env.GATEWAY_KEY_CHECK_URL ?? env.GATEWAY_KEY_CHECK_PORT}`);
+}
 function spawnFixture(_command, args, options) {
+  checkKeyFiles(args, options.env);
   record(`spawn ${args.join(' ')}`);
   assert.equal(options.env.MODEL_DECISION_URL, undefined);
   if (!args.includes('apps/server/src/main.ts'))

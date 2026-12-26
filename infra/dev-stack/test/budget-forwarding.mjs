@@ -2,7 +2,10 @@
 
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { connect, createServer as serveTls } from 'node:tls';
+import { ensureKeyCheckCredentials } from '../key-check-certificates.ts';
 import { registerHooks, syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import { setImmediate } from 'node:timers/promises';
@@ -31,6 +34,20 @@ function receive(request, response)
   response.end(`${request.method} ${request.url}`);
 }
 
+function welcome(socket)
+{
+  socket.end('verified');
+}
+
+const scratch = await mkdtemp(`${os.tmpdir()}/gateway-relay-`);
+const keys = await ensureKeyCheckCredentials(scratch);
+await rm(scratch, { recursive: true, force: true });
+const tls = { ...keys.gateway, requestCert: true, rejectUnauthorized: true };
+const endpoint = serveTls(tls, welcome);
+endpoint.listen(0, local);
+await once(endpoint, 'listening');
+const keyAddress = endpoint.address();
+process.env.GATEWAY_KEY_CHECK_PORT = String(keyAddress.port);
 const settings = { resolve };
 const hooks = registerHooks(settings);
 const listener = createServer(receive);
@@ -77,8 +94,14 @@ try {
   if (process.argv.includes('--forward-gateway-commands')) {
     const response = await fetch(`http://${container}:${command.port}/commands`, options);
     assert.equal(await response.text(), 'POST /commands');
+    const peer = { ...keys.server, host: container, port: keyAddress.port, servername: 'agent-gateway' };
+    const client = connect(peer);
+    const [reply] = await once(client, 'data');
+    assert.equal(reply.toString(), 'verified');
+    client.destroy();
   } else {
     await requirePrivate(command.port);
+    await requirePrivate(keyAddress.port);
   }
   for (const route of ['/settle', '/computer-lost']) {
     const response = await fetch(`http://${container}:${address.port}${route}`, options);
@@ -86,6 +109,7 @@ try {
     assert.equal(text, `POST ${route}`);
   }
 } finally {
+  endpoint.close();
   hooks.deregister();
   process.emit('SIGTERM');
   for (const server of [listener, commands, approver]) {
