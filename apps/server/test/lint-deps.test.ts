@@ -1,3 +1,5 @@
+/** @file Verify that the dependency check distinguishes shared test helpers from app source. */
+
 import { execFile } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,7 +10,9 @@ import { expect, it } from 'vitest';
 const execute = promisify(execFile);
 const repository = resolve(import.meta.dirname, '../../..');
 
-async function recordFixtureBaseline(directory: string) {
+/** Record the production baseline so only the rules for tests can refuse this fixture. */
+async function recordFixtureBaseline(directory: string)
+{
   const applications = [
     'apps/agent-gateway/src', 'apps/approver/src', 'apps/computer/src',
     'apps/ops/src', 'apps/server/src', 'apps/web/src', 'libs',
@@ -21,8 +25,11 @@ async function recordFixtureBaseline(directory: string) {
   await writeFile(join(directory, '.dependency-cruiser-known-violations.json'), result.stdout);
 }
 
-const applications = ['agent-gateway', 'computer', 'approver', 'ops', 'server', 'web'];
+const server = 'server';
+const computer = 'computer';
+const applications = ['agent-gateway', computer, 'approver', 'ops', server, 'web'];
 
+/** Give each app its own source and a test, with a single shared bridge helper. */
 async function createRepository(directory: string)
 {
   const packageText = await readFile(join(repository, 'package.json'), 'utf8');
@@ -67,6 +74,7 @@ async function createRepository(directory: string)
   await writeFile(specification, "import { fixture } from './fixture.ts';\n");
 }
 
+/** Allow each test to import its own app and another test helper. */
 async function acceptsOwnSource()
 {
   const directory = await mkdtemp(join(tmpdir(), 'lint-deps-'));
@@ -79,6 +87,7 @@ async function acceptsOwnSource()
   }
 }
 
+/** Expect every cross-app source reference to appear in the failed check. */
 async function rejectsCrossAppTestImport()
 {
   const directory = await mkdtemp(join(tmpdir(), 'lint-deps-'));
@@ -87,8 +96,7 @@ async function rejectsCrossAppTestImport()
     const specification = join(directory, 'apps/server/src/fixture.spec.ts');
     const options = { cwd: directory, encoding: 'utf8' as const };
     for (const app of applications) {
-      let otherApp = 'server';
-      if (app === 'server') otherApp = 'computer';
+      const otherApp = app === server ? computer : server;
       const forbiddenImport = `import { fixture } from '../../${otherApp}/src/fixture.ts';\n`;
       const testFile = join(directory, 'apps', app, 'test/fixture.test.ts');
       await writeFile(testFile, forbiddenImport);
@@ -98,10 +106,12 @@ async function rejectsCrossAppTestImport()
     await recordFixtureBaseline(directory);
     const result = execute('npm', ['run', 'lint:deps'], options);
     const specificationPath = 'apps/server/src/fixture.spec.ts';
-    await expect(result).rejects.toHaveProperty('stdout', expect.stringContaining(specificationPath));
+    const specificationFailure = expect(result).rejects;
+    await specificationFailure.toHaveProperty('stdout', expect.stringContaining(specificationPath));
     for (const app of applications) {
       const testPath = `apps/${app}/test/fixture.test.ts`;
-      await expect(result).rejects.toHaveProperty('stdout', expect.stringContaining(testPath));
+      const importFailure = expect(result).rejects;
+      await importFailure.toHaveProperty('stdout', expect.stringContaining(testPath));
     }
   } finally {
     await rm(directory, { recursive: true, force: true });

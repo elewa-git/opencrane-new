@@ -1,3 +1,5 @@
+/** @file Check that both replicas can stop their member readers when chat cleanup stalls. */
+
 import { expect, it, vi } from 'vitest';
 import { replicasFixture } from './realtime-replicas-fixture.ts';
 
@@ -34,8 +36,11 @@ const hooks = { load };
 registerHooks(hooks);
 `;
 
-async function runsOnlyMemberReaders() {
-  const inherited = process.env['NODE_OPTIONS'] ?? '';
+/** Keep one unrelated worker open and check both process exits. */
+async function runsOnlyMemberReaders()
+{
+  const noOptions = '';
+  const inherited = process.env['NODE_OPTIONS'] ?? noOptions;
   const fault = '--import=data:text/javascript,' + encodeURIComponent(heldChatCleanup);
   vi.stubEnv('NODE_OPTIONS', inherited + ' ' + fault);
   vi.stubEnv('PILOT_RESTORE_READ_ONLY', 'false');
@@ -45,9 +50,12 @@ async function runsOnlyMemberReaders() {
       const viewer = await fixture.connect(server);
       viewer.subscribe();
       await viewer.waitFor('ready');
-      expect(server.stdout()).toContain('test chat cleanup fault installed');
+      const output = expect(server.stdout());
+      output.toContain('test chat cleanup fault installed');
       await server.stop();
-      expect((await server.exited).code).toBe(0);
+      const exit = await server.exited;
+      const status = expect(exit.code);
+      status.toBe(0);
     }
   } finally {
     vi.unstubAllEnvs();
