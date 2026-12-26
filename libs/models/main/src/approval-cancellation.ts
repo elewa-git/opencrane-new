@@ -74,7 +74,7 @@ export function policyReason(type: string, data: unknown, request: Request): Rea
   }
   const changesRules = [
     'mcp.server_registered', ToolReviewEventType.Reviewed, ToolReviewEventType.Published,
-    'mcp.server_rejected', ToolReviewEventType.ModeSet, 'mcp.catalogue_checked',
+    'mcp.server_rejected', ToolReviewEventType.ModeSet, ToolDiscoveryEventType.Checked,
   ];
   if (changesRules.includes(type)) return 'policy_changed';
   return undefined;

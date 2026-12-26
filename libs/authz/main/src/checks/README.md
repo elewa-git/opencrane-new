@@ -24,6 +24,9 @@ ownership confirmation when it changes the evidence for the member's role.
 
 The [AI access library](../../../../models/README.md) uses the list for ownership
 and turn checks. [Events](../../../../events/README.md) defines the event data.
+When the selected tool server reports an
+[inspection](../../../../events/tools/catalogue/README.md), check that its
+review still applies before allowing the pending request.
 The grant and turn checks name the fields they need when they
 [read saved events](../../../../events/envelope/src/fields.ts).
 

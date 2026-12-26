@@ -85,7 +85,7 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
       const renewal = { serverId: memoryPolicyServerId, outcome: 'unchanged',
         schemaDigest: catalogue.schemaDigest, checkedAt: catalogue.checkedAt,
         expiresAt: catalogue.expiresAt };
-      policy = await appendMemoryPolicy(store, silo, 'mcp.catalogue_checked',
+      policy = await appendMemoryPolicy(store, silo, ToolDiscoveryEventType.Checked,
         renewal, policy.sequence);
     }
     /** Bind each installed permission to the exact reviewed tool revision. */

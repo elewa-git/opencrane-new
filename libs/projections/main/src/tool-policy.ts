@@ -55,7 +55,7 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
   if (event.type === 'mcp.configuration_observed') {
     return applyConfigurationObservation(state, event, sequence);
   }
-  if (event.type === 'mcp.catalogue_checked') {
+  if (event.type === ToolDiscoveryEventType.Checked) {
     return applyCheck(state, data, sequence);
   }
   requireHostedCaptureSource(event, data);

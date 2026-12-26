@@ -41,7 +41,8 @@ flowchart LR
 - Check that a scheduled turn still has the same owner, payer and permission to run.
 - Check the latest model grants for a person, assistant or team. Read earlier
   references using the [original conversion](../../events/grants/src/legacy-identifier.ts).
-- Recheck catalogue renewals before a pending tool request can proceed.
+- Check each [catalogue inspection](../../events/tools/catalogue/README.md) before
+  letting a pending tool request continue.
 - Let another call to the same tool server start without overlooking a change to
   its [access rules](src/checks/mcp-position.ts).
 - Recheck access when a write or a turn starts.

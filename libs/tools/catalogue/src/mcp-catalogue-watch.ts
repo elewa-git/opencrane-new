@@ -190,7 +190,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
       invalidated = true;
     }
     const changed = catalogueChanged(catalogue, policy.catalogue);
-    let type: WatchEvent = 'mcp.catalogue_checked';
+    let type: WatchEvent = ToolDiscoveryEventType.Checked;
     let data: EventPayload = { serverId, outcome: 'unchanged', schemaDigest: catalogue.schemaDigest,
       checkedAt: catalogue.checkedAt, expiresAt: catalogue.expiresAt };
     if (changed) {
@@ -247,7 +247,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     signal?.throwIfAborted();
     const data = { serverId, outcome: 'failed', checkedAt: new Date().toISOString(),
       reason: 'catalogue_watch_unavailable' };
-    const event = envelope(silo, `mcp-${serverId}`, 'mcp.catalogue_checked', data);
+    const event = envelope(silo, `mcp-${serverId}`, ToolDiscoveryEventType.Checked, data);
     // Use the policy already checked above; this new event id cannot be a replay.
     const command = { event, expectedSequence: policy.sequence, deadline,
       historyChecked: true as const, ...(signal ? { signal } : {}) };

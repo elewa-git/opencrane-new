@@ -55,7 +55,11 @@ reads from the next position through the requested one and accepts only
 a missing final event, a policy change or another silo. The
 [position tests](test/mcp-position.test.ts) cover each case.
 
-`confirmCatalogueRenewal` checks all saved changes through the requested position.
+[Discovery](../../events/tools/catalogue/README.robot.md#discovery) defines
+`ToolDiscoveryEventType.Checked` for both successful and failed inspections.
+For that event in the selected tool server stream, `decisionAuthorityFence`
+calls `confirmCatalogueRenewal`. Check every saved change through the requested
+position so a later success cannot hide a failed inspection.
 Reject an expired policy, a changed revision or a missed deadline. Models still
 prepares Memory history and records its duration. Both readers use the same
 `catalogueAuthoritySummary` and copy the policy before checking availability.

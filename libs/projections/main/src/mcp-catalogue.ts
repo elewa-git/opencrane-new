@@ -15,7 +15,7 @@ import type { Projection } from './runner.ts';
 
 const eventTypes = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.configuration_observed',
-  'mcp.dispatch_admitted', 'mcp.catalogue_checked', 'mcp.hosted_start_observed',
+  'mcp.dispatch_admitted', ToolDiscoveryEventType.Checked, 'mcp.hosted_start_observed',
   'mcp.server_registered',
   ToolDiscoveryEventType.Discovered, 'mcp.server_rejected', ToolReviewEventType.Reviewed,
   ToolReviewEventType.Published, 'mcp.server_unpublished', ToolReviewEventType.ModeSet,
@@ -23,7 +23,7 @@ const eventTypes = new Set<string>([
   'mcp.oauth_configuration_recorded',
 ]);
 const policyOnlyEvents = new Set([
-  HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.catalogue_checked',
+  HostedImageEventType.CheckRequested, HostedImageEventType.Checked, ToolDiscoveryEventType.Checked,
   'mcp.hosted_start_observed',
   ToolReviewEventType.Reviewed, 'mcp.dispatch_admitted',
   'mcp.oauth_configuration_recorded',

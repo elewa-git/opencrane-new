@@ -1,4 +1,5 @@
 /** @file Check access at the relevant stream positions and refuse stale writes or turn starts. */
+import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
 import { FileEventType } from '@opencrane/events-files/names';
 import { sha256HexOfJson } from '@opencrane/events-digest';
@@ -492,7 +493,7 @@ export async function decisionAuthorityFence(store: EventStore, started: Authori
     to: number, deadline: number) {
     for await (const row of changeStore.readStream(subject, from, deadline)) {
       if (row.sequence > to) break;
-      if (subject.startsWith('mcp-') && row.event.type === 'mcp.catalogue_checked') {
+      if (subject.startsWith('mcp-') && row.event.type === ToolDiscoveryEventType.Checked) {
         const position = { silo: row.event.silo, subject, before: from - 1, through: to, deadline };
         await confirmCatalogueRenewal(store, position);
         continue;
