@@ -1,12 +1,16 @@
 /** @file Check the first owner claim, retries and access to the assigned assistant. */
+
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, rm, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as crypto from 'node:crypto';
+
+import type { LightMyRequestResponse } from 'fastify';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+
 import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -15,7 +19,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { appendEvent, manualClock, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, event, manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
@@ -27,8 +31,11 @@ import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
 import { members } from '@opencrane/projections/members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { siloClaimReplySchema } from '@opencrane/protocol-identity-sessions';
+
+import { buildServer } from '../src/server.ts';
+import { MemberRecord, MemberReply } from './people/wire/membership.ts';
 import { firstInvitation as invitation } from './support/people/first-owner.ts';
 
 vi.mock('node:crypto', { spy: true });
@@ -39,61 +46,122 @@ const session: SessionData = {
   roles: [], authTime: 0, exp: 2_000_000_000,
 };
 let nats: Awaited<ReturnType<typeof natsFixture>>;
-let directory: string, path: string, token: string;
+let directory: string;
+let path: string;
+let token: string;
 let app: ReturnType<typeof buildServer>;
 let clock: Date;
-beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), 'claim-'));
-  path = join(directory, 'token.json');
-  const generated = spawnSync(process.execPath, ['--experimental-strip-types', resolve('apps/server/src/bootstrap-token.ts')], {
-    env: { ...process.env, BOOTSTRAP_TOKEN_FILE: path, SILO_ID: 'test' }, encoding: 'utf8',
-  });
-  expect(generated.status, generated.stderr).toBe(0);
-  token = generated.stdout.trim(); clock = new Date();
-  nats = await natsFixture();
-  // The process entrypoint uses this same deployment-owned path.
-  process.env['BOOTSTRAP_TOKEN_FILE'] = path;
-  app = buildServer(config, { membership: { silo: 'test', store: nats.store, now: () => clock } });
-});
-afterEach(async () => {
-  delete process.env['BOOTSTRAP_TOKEN_FILE'];
-  await app?.close(); await nats?.close(); await rm(directory, { recursive: true, force: true });
-});
-function claim(identity = session, presented = token) {
-  return app.inject({ method: 'POST', url: '/api/silo/claim', payload: { token: presented, displayName: 'Alice', email: 'alice@example.test' },
-    headers: { origin: 'https://app.example.test', cookie: `${config.cookieName}=${encodeSession(config, identity)}` } });
-}
 
-// Keep independent examples of the stored event and HTTP replies.
+// Keep HTTP expectations independent of the values the route uses.
 const claimAccepted = 'claimed';
-const firstOwnerEvent = 'silo.owner_bootstrapped';
 const humanPrincipal = 'human';
 const ClaimRole = {
   Admin: 'admin',
   Owner: 'owner',
   Member: 'member',
 } as const;
-const MemberStatus = {
-  Invited: 'invited',
-  Joined: 'joined',
+const Refusal = {
+  Concurrent: 'concurrent_claim',
+  ExistingMembers: 'members_exist',
+  UsedToken: 'token_used',
+  ExistingOwner: 'owner_exists',
+  WrongOrganisation: 'wrong_organisation',
+  WrongToken: 'wrong_token',
+  ExpiredToken: 'token_expired',
 } as const;
-const claimRefused = 'refused';
-const concurrentClaim = 'concurrent_claim';
-const existingMembers = 'members_exist';
+type Refusal = typeof Refusal[keyof typeof Refusal];
+const claimUrl = '/api/silo/claim';
+const memberSubjects = 'member-*';
+const minuteMs = 60_000;
+const tokenLifetimeMs = 86_400_000;
+const projectionTimeoutMs = 60_000;
+const restartTimeoutMs = 45_000;
+const ownerReceipt = siloClaimReplySchema.extend({ memberId: z.string() });
+const failureReceipt = siloClaimReplySchema.strict();
 
+/** Fix membership checks to the time chosen by the test. */
+function now()
+{
+  return clock;
+}
+
+/** Run the installation command to issue a real token before serving requests. */
+async function startClaimServer()
+{
+  const temporaryPath = join(tmpdir(), 'claim-');
+  directory = await mkdtemp(temporaryPath);
+  path = join(directory, 'token.json');
+  const args = ['--experimental-strip-types', resolve('apps/server/src/bootstrap-token.ts')];
+  const env = { ...process.env, BOOTSTRAP_TOKEN_FILE: path, SILO_ID: 'test' };
+  const generated = spawnSync(process.execPath, args, { env, encoding: 'utf8' });
+  assert.equal(generated.status, 0, generated.stderr);
+  token = generated.stdout.trim();
+  clock = new Date();
+  nats = await natsFixture();
+  process.env['BOOTSTRAP_TOKEN_FILE'] = path;
+  app = buildServer(config, { membership: { silo: 'test', store: nats.store, now } });
+}
+
+/** Remove the installation secret and stop each service before the next claim. */
+async function closeClaimServer()
+{
+  delete process.env['BOOTSTRAP_TOKEN_FILE'];
+  await app?.close();
+  await nats?.close();
+  await rm(directory, { recursive: true, force: true });
+}
+
+beforeEach(startClaimServer);
+afterEach(closeClaimServer);
+
+/** Sign the session as the real login route would for this account. */
+function cookie(identity: SessionData)
+{
+  return `${config.cookieName}=${encodeSession(config, identity)}`;
+}
+
+/** Include a matching origin on authenticated requests unless the test omits it. */
+function claimHeaders(identity: SessionData)
+{
+  return { origin: 'https://app.example.test', cookie: cookie(identity) };
+}
+
+/** Submit a claim to the current installation with the chosen identity and token. */
+function claim(identity = session, presented = token)
+{
+  const payload = { token: presented, displayName: 'Alice', email: 'alice@example.test' };
+  const headers = claimHeaders(identity);
+  return app.inject({ method: 'POST', url: claimUrl, payload, headers });
+}
+
+/** Check that a refusal carries only the status and the expected reason. */
+function checkRefusal(response: LightMyRequestResponse, reason: Refusal)
+{
+  const refusal = failureReceipt.parse(response.json());
+  assert.deepEqual(refusal, { status: MemberReply.Refused, reason });
+}
+
+/** Require the saved event before replaying it through a handler. */
+function firstEvent(records: StoredEvent[])
+{
+  const first = records[0];
+  assert.ok(first);
+  return first.event;
+}
+
+/** Confirm that a single saved claim grants ownership without storing the token. */
 async function claimFirstOwner()
 {
   const response = await claim();
   assert.equal(response.statusCode, 201);
-  const receipt = z.json();
-  const accepted = receipt.parse(response.json());
+  const accepted = ownerReceipt.parse(response.json());
   assert.partialDeepStrictEqual(accepted, { status: claimAccepted, memberId: 'bootstrap-owner' });
   const rows: StoredEvent[] = [];
-  for await (const row of nats.store.readStream('member-*'))
+  for await (const row of nats.store.readStream(memberSubjects))
     rows.push(row);
   assert.equal(rows.length, 1);
   const expectedOwner = {
-    type: firstOwnerEvent,
+    type: MemberRecord.Bootstrapped,
     subject: 'member-bootstrap-owner',
     silo: 'test',
     principal: { kind: humanPrincipal, id: 'alice' },
@@ -111,17 +179,23 @@ async function claimFirstOwner()
 it('claims the first owner with one durable event and no token in history',
   claimFirstOwner);
 
-function invite(identity: SessionData) {
-  const headers = {
-    origin: 'https://app.example.test',
-    cookie: `${config.cookieName}=${encodeSession(config, identity)}`,
-  };
+/** Invite the first guest as the caller whose session is being tested. */
+function invite(identity: SessionData)
+{
+  const headers = claimHeaders(identity);
   return app.inject({ method: 'POST', url: '/api/invitations', headers, payload: invitation });
 }
 
-type ApplyingDependency = 'members_projection' | 'openfga' | 'ownership_worker';
+const ApplyingDependency = {
+  Members: 'members_projection',
+  AccessStore: 'openfga',
+  Ownership: 'ownership_worker',
+} as const;
+type ApplyingDependency = typeof ApplyingDependency[keyof typeof ApplyingDependency];
 
-async function waitsForClaim(dependency: ApplyingDependency) {
+/** Hold the invitation until every service has applied the first owner claim. */
+async function waitsForClaim(dependency: ApplyingDependency)
+{
   const dbs = await databases();
   const fga = await openfga();
   const db = pgDb(dbs.queue);
@@ -131,48 +205,59 @@ async function waitsForClaim(dependency: ApplyingDependency) {
   const receiptReads = vi.spyOn(auth, 'checkApplied');
   const runner = new ProjectionRunner(db, nats.store, createLogger('claim-invite-test'));
   const waiting = Promise.withResolvers<string>();
-  function writeLog(line: string) {
-    if (line.includes(`"dependency":"${dependency}"`)) waiting.resolve(dependency);
+
+  /** Detect the dependency that is delaying the first invitation. */
+  function writeLog(line: string)
+  {
+    if (line.includes(`"dependency":"${dependency}"`))
+      waiting.resolve(dependency);
   }
   try {
     await runner.initialise(members);
     await app.close();
     vi.stubEnv('LOG_LEVEL', 'warn');
-    const membership = { silo: 'test', store: nats.store, now: () => clock, db };
+    const membership = { silo: 'test', store: nats.store, now, db };
     const invitationEmail = { ...membership, binding, feed };
     app = buildServer(config, { membership, invitationEmail, logDestination: { write: writeLog } });
-    expect((await claim()).statusCode).toBe(201);
+    assert.equal((await claim()).statusCode, 201);
     const owner = await history(nats.store, 'member-bootstrap-owner', 'test');
-    await auth.handler.handle(owner[0]!.event, db);
+    await auth.handler.handle(firstEvent(owner), db);
     const seed = ownershipSeedHandler(nats.store);
-    if (dependency !== 'members_projection') await runner.run(members);
-    if (dependency !== 'ownership_worker') await seed.handle(owner[0]!.event, db);
-    if (dependency === 'members_projection') {
+    if (dependency !== ApplyingDependency.Members)
+      await runner.run(members);
+    if (dependency !== ApplyingDependency.Ownership)
+      await seed.handle(firstEvent(owner), db);
+    if (dependency === ApplyingDependency.Members) {
       const ownership = await history(nats.store, 'ownership-test', 'test');
-      await auth.handler.handle(ownership[0]!.event, db);
+      await auth.handler.handle(firstEvent(ownership), db);
     }
 
     const injection = invite(session);
-    const pending = injection.then(invitationStatus);
-    expect(await Promise.race([pending, waiting.promise])).toBe(dependency);
-    if (dependency === 'openfga') {
-      const claim = await history(nats.store, 'member-bootstrap-owner', 'test');
+    const pending = injection.then(responseStatus);
+    assert.equal(await Promise.race([pending, waiting.promise]), dependency);
+    if (dependency === ApplyingDependency.AccessStore) {
+      const savedClaim = await history(nats.store, 'member-bootstrap-owner', 'test');
       const ownership = await history(nats.store, 'ownership-test', 'test');
-      expect(receiptReads).toHaveBeenCalledWith(claim[0]!.event.id);
-      expect(receiptReads).toHaveBeenCalledWith(ownership[0]!.event.id);
+      const receiptReadsCheck = expect(receiptReads);
+      receiptReadsCheck.toHaveBeenCalledWith(firstEvent(savedClaim).id);
+      receiptReadsCheck.toHaveBeenCalledWith(firstEvent(ownership).id);
     }
     const refused = await invite({ ...session, sub: 'another-account' });
-    expect(refused.statusCode).toBe(403);
-    expect(await history(nats.store, `member-${invitation.memberId}`, 'test')).toEqual([]);
-    if (dependency === 'members_projection') await runner.run(members);
-    if (dependency === 'ownership_worker') await seed.handle(owner[0]!.event, db);
+    assert.equal(refused.statusCode, 403);
+    const attempts = await history(nats.store, `member-${invitation.memberId}`, 'test');
+    assert.deepEqual(attempts, []);
+    if (dependency === ApplyingDependency.Members)
+      await runner.run(members);
+    if (dependency === ApplyingDependency.Ownership)
+      await seed.handle(firstEvent(owner), db);
     const ownership = await history(nats.store, 'ownership-test', 'test');
-    await auth.handler.handle(ownership[0]!.event, db);
-    expect(await pending).toBe(200);
+    await auth.handler.handle(firstEvent(ownership), db);
+    assert.equal(await pending, 200);
     const saved = await history(nats.store, `member-${invitation.memberId}`, 'test');
-    expect(saved).toHaveLength(1);
-    expect(saved[0]?.event).toMatchObject({
-      type: 'member.invited', principal: { kind: 'human', id: 'bootstrap-owner' },
+    assert.equal(saved.length, 1);
+    const eventCheck = expect(saved[0]?.event);
+    eventCheck.toMatchObject({
+      type: MemberRecord.Invited, principal: { kind: humanPrincipal, id: 'bootstrap-owner' },
     });
   } finally {
     vi.unstubAllEnvs();
@@ -182,48 +267,83 @@ async function waitsForClaim(dependency: ApplyingDependency) {
   }
 }
 
-function invitationStatus(response: { statusCode: number }) {
+/** Read the HTTP result without consuming the body. */
+function responseStatus(response: LightMyRequestResponse)
+{
   return response.statusCode;
 }
 
-const applyingDependencies: ApplyingDependency[] = ['members_projection', 'ownership_worker', 'openfga'];
-it.each(applyingDependencies)('waits for %s before saving the first invitation', waitsForClaim, 60_000);
+const applyingDependencies = [
+  ApplyingDependency.Members,
+  ApplyingDependency.Ownership,
+  ApplyingDependency.AccessStore,
+];
+it.each(applyingDependencies)('waits for %s before saving the first invitation',
+  waitsForClaim, projectionTimeoutMs);
 
-it.each([
-  ['wrong_token', 'wrong', 0],
-  ['token_expired', undefined, 86_400_000],
-] as const)('refuses %s without an event', async (reason, presented, elapsed) => {
+/** Reject a guessed or expired token without leaving an event. */
+async function refuseInvalidToken(reason: Refusal, presented: string | undefined, elapsed: number)
+{
   clock = new Date(clock.getTime() + elapsed);
   const response = await claim(session, presented ?? token);
-  expect(response.json()).toEqual({ status: 'refused', reason });
-  expect(await nats.store.head()).toBe(0);
-});
+  checkRefusal(response, reason);
+  assert.equal(await nats.store.head(), 0);
+}
 
-it('refuses reuse after a restart, including after removal of the bootstrap owner', async () => {
-  expect((await claim()).statusCode).toBe(201);
-  await nats.stop(); await nats.restart();
+it.each([
+  [Refusal.WrongToken, 'wrong', 0],
+  [Refusal.ExpiredToken, undefined, tokenLifetimeMs],
+] as const)('refuses %s without an event', refuseInvalidToken);
+
+/** Keep the spent token invalid after restart and removal of the first owner. */
+async function refuseReusedToken()
+{
+  assert.equal((await claim()).statusCode, 201);
+  await nats.stop();
+  await nats.restart();
   await app.close();
-  app = buildServer(config, { membership: { silo: 'test', store: nats.store, now: () => clock } });
-  expect((await claim()).json()).toEqual({ status: 'refused', reason: 'token_used' });
-  expect((await claim({ ...session, sub: 'bob' })).json()).toEqual({ status: 'refused', reason: 'owner_exists' });
-  const { event } = await import('@opencrane/event-store/testing');
-  await nats.store.append({ expectedSequence: 1, event: { ...event('remove', 'member-bootstrap-owner', 'member.removed'),
-    silo: 'test', data: { memberId: 'bootstrap-owner', removedBy: 'admin' } } });
-  expect((await claim()).json()).toEqual({ status: 'refused', reason: 'token_used' });
-  expect(await nats.store.head()).toBe(2);
-});
+  app = buildServer(config, { membership: { silo: 'test', store: nats.store, now } });
+  checkRefusal(await claim(), Refusal.UsedToken);
+  const otherClaim = await claim({ ...session, sub: 'bob' });
+  checkRefusal(otherClaim, Refusal.ExistingOwner);
+  const removed = {
+    ...event('remove', 'member-bootstrap-owner', MemberRecord.Removed),
+    silo: 'test',
+    data: { memberId: 'bootstrap-owner', removedBy: 'admin' },
+  };
+  await nats.store.append({ expectedSequence: 1, event: removed });
+  checkRefusal(await claim(), Refusal.UsedToken);
+  assert.equal(await nats.store.head(), 2);
+}
 
-it('refuses an existing owner even when that member came through the dev invitation path', async () => {
-  const { event } = await import('@opencrane/event-store/testing');
-  expect((await nats.store.append({ expectedSequence: 0, event: { ...event('dev-owner', 'member-jente', 'member.joined'),
-    silo: 'test', data: { memberId: 'jente', email: 'jente@example.test', displayName: 'Jente', role: 'owner' } } })).status).toBe('appended');
-  expect((await claim()).json()).toEqual({ status: 'refused', reason: 'owner_exists' });
-  expect(await nats.store.head()).toBe(1);
-});
+it('refuses reuse after a restart, including after removal of the bootstrap owner',
+  refuseReusedToken);
 
+/** Prevent an installation claim from replacing an invited owner. */
+async function refuseDevOwner()
+{
+  const existing = {
+    ...event('dev-owner', 'member-jente', MemberRecord.Joined),
+    silo: 'test',
+    data: {
+      memberId: 'jente',
+      email: 'jente@example.test',
+      displayName: 'Jente',
+      role: ClaimRole.Owner,
+    },
+  };
+  const saved = await nats.store.append({ expectedSequence: 0, event: existing });
+  assert.equal(saved.status, MemberReply.Appended);
+  checkRefusal(await claim(), Refusal.ExistingOwner);
+  assert.equal(await nats.store.head(), 1);
+}
+
+it('refuses an existing owner even when that member came through the dev invitation path',
+  refuseDevOwner);
+
+/** Check that replay still recognises the existing member after a refusal. */
 async function preservesExistingMemberIdentity()
 {
-  const { event } = await import('@opencrane/event-store/testing');
   const dbs = await databases();
   const feed = await connectMemberFeed(String(dbs.queue.options.connectionString));
   const logger = createLogger('bootstrap-test', { level: 'silent' });
@@ -231,7 +351,7 @@ async function preservesExistingMemberIdentity()
   try {
     await runner.initialise(members);
     const adminEvent = {
-      ...event('joined-admin', 'member-admin', 'member.joined'),
+      ...event('joined-admin', 'member-admin', MemberRecord.Joined),
       silo: 'test',
       data: {
         memberId: 'admin', displayName: 'Admin', email: 'admin@example.test', role: ClaimRole.Admin,
@@ -239,31 +359,30 @@ async function preservesExistingMemberIdentity()
     };
     const adminCommand = { event: adminEvent, expectedSequence: 0 };
     const admin = await nats.store.append(adminCommand);
-    assert.equal(admin.status, 'appended');
+    assert.equal(admin.status, MemberReply.Appended);
     const invited = {
-      ...event('invite-alice', 'member-alice', 'member.invited'),
+      ...event('invite-alice', 'member-alice', MemberRecord.Invited),
       silo: 'test',
       data: {
         memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test',
         role: ClaimRole.Member, invitedBy: 'admin',
         invitedIdentity: { issuer: config.issuerUrl, sub: session.sub },
-        expiresAt: new Date(clock.getTime() + 60_000).toISOString(),
+        expiresAt: new Date(clock.getTime() + minuteMs).toISOString(),
       },
     };
     const invitation = await nats.store.append({ expectedSequence: 0, event: invited });
-    assert.equal(invitation.status, 'appended');
+    assert.equal(invitation.status, MemberReply.Appended);
 
-    const joiningSession = { ...session, authTime: Math.floor(clock.getTime() / 1000) };
+    const authTime = Math.floor(clock.getTime() / 1000);
+    const joiningSession = { ...session, authTime };
     const join = {
       method: 'POST' as const,
       url: '/members/join',
       payload: {
-        memberId: 'alice', invitationId: 'invite-alice', commandId: 'join-alice', displayName: 'Alice',
+        memberId: 'alice', invitationId: 'invite-alice',
+        commandId: 'join-alice', displayName: 'Alice',
       },
-      headers: {
-        origin: 'https://app.example.test',
-        cookie: `${config.cookieName}=${encodeSession(config, joiningSession)}`,
-      },
+      headers: claimHeaders(joiningSession),
     };
     const joined = await app.inject(join);
     assert.equal(joined.statusCode, 200);
@@ -272,9 +391,7 @@ async function preservesExistingMemberIdentity()
     await verifyMembership();
     const response = await claim();
     assert.equal(response.statusCode, 409);
-    const receipt = z.json();
-    const refusal = receipt.parse(response.json());
-    assert.deepEqual(refusal, { status: claimRefused, reason: existingMembers });
+    checkRefusal(response, Refusal.ExistingMembers);
     assert.equal(await nats.store.head(), 3);
     await runner.run(members);
     await verifyMembership();
@@ -290,15 +407,15 @@ async function preservesExistingMemberIdentity()
   {
     const admin = {
       memberId: 'admin', email: 'admin@example.test', displayName: 'Admin',
-      role: ClaimRole.Admin, status: MemberStatus.Joined,
+      role: ClaimRole.Admin, status: MemberReply.Joined,
     };
     const invited = {
       memberId: 'alice', email: 'alice@example.test', displayName: null,
-      role: ClaimRole.Member, status: MemberStatus.Invited,
+      role: ClaimRole.Member, status: MemberReply.Invited,
     };
     const joined = {
       memberId: 'alice', email: 'alice@example.test', displayName: 'Alice',
-      role: ClaimRole.Member, status: MemberStatus.Joined,
+      role: ClaimRole.Member, status: MemberReply.Joined,
     };
     const original = [
       { position: 1, member: admin },
@@ -313,28 +430,46 @@ async function preservesExistingMemberIdentity()
 it('refuses an existing non-owner member without changing their identity binding or role',
   preservesExistingMemberIdentity);
 
-it('refuses another organisation even when the dev identity exception allows it to sign in', async () => {
+/** Keep the development login exception separate from organisation membership. */
+async function refuseForeignOrganisation()
+{
   await app.close();
-  const exceptional = { ...config, extraIdentities: [{ issuer: config.issuerUrl, subject: session.sub }] };
-  app = buildServer(exceptional, { membership: { silo: 'test', store: nats.store, now: () => clock } });
-  expect((await claim({ ...session, orgId: 'elsewhere' })).json()).toEqual({ status: 'refused', reason: 'wrong_organisation' });
-  expect(await nats.store.head()).toBe(0);
-});
+  const extraIdentities = [{ issuer: config.issuerUrl, subject: session.sub }];
+  const exceptional = { ...config, extraIdentities };
+  const membership = { silo: 'test', store: nats.store, now };
+  app = buildServer(exceptional, { membership });
+  const response = await claim({ ...session, orgId: 'elsewhere' });
+  checkRefusal(response, Refusal.WrongOrganisation);
+  assert.equal(await nats.store.head(), 0);
+}
 
-it('allows exactly one winner across two HTTP servers racing the same token', async () => {
-  const other = buildServer(config, { membership: { silo: 'test', store: nats.store, now: () => clock } });
+it('refuses another organisation even when the dev identity exception allows it to sign in',
+  refuseForeignOrganisation);
+
+/** Race two Server instances against the same saved token. */
+async function raceInstallations()
+{
+  const other = buildServer(config, { membership: { silo: 'test', store: nats.store, now } });
   try {
-    const responses = await Promise.all([claim(), other.inject({ method: 'POST', url: '/api/silo/claim',
-      payload: { token, displayName: 'Bob', email: 'bob@example.test' }, headers: { origin: 'https://app.example.test',
-        cookie: `${config.cookieName}=${encodeSession(config, { ...session, sub: 'bob' })}` } })]);
-    expect(responses.map(r => r.statusCode).sort()).toEqual([201, 409]);
-    expect(await nats.store.head()).toBe(1);
-  } finally { await other.close(); }
-});
+    const headers = claimHeaders({ ...session, sub: 'bob' });
+    const payload = { token, displayName: 'Bob', email: 'bob@example.test' };
+    const request = { method: 'POST' as const, url: claimUrl, payload, headers };
+    const responses = await Promise.all([claim(), other.inject(request)]);
+    const statuses = responses.map(responseStatus);
+    statuses.sort();
+    assert.deepEqual(statuses, [201, 409]);
+    assert.equal(await nats.store.head(), 1);
+  } finally {
+    await other.close();
+  }
+}
 
+it('allows exactly one winner across two HTTP servers racing the same token',
+  raceInstallations);
+
+/** Insert a member between the claim history check and the conditional write. */
 async function refuseConcurrentClaim(sub: string)
 {
-  const { event } = await import('@opencrane/event-store/testing');
   const reached = Promise.withResolvers<void>();
   const resume = Promise.withResolvers<void>();
   await app.close();
@@ -342,6 +477,8 @@ async function refuseConcurrentClaim(sub: string)
     head: nats.store.head.bind(nats.store),
     clock: nats.store.clock,
     readStream: nats.store.readStream.bind(nats.store),
+
+    /** Pause the claim until the other member has joined. */
     async append(command)
     {
       reached.resolve();
@@ -349,18 +486,18 @@ async function refuseConcurrentClaim(sub: string)
       return nats.store.append(command);
     },
   };
-  const membership = { silo: 'test', now: () => clock, store };
+  const membership = { silo: 'test', now, store };
   app = buildServer(config, { membership });
   const claimant = { ...session, sub };
   const claiming = Promise.resolve(claim(claimant));
   try
   {
     await reached.promise;
-    const expiry = new Date(clock.getTime() + 60_000);
+    const expiry = new Date(clock.getTime() + minuteMs);
     const invited = await nats.store.append({
       expectedSequence: 0,
       event: {
-        ...event('invite-racing-alice', 'member-alice', 'member.invited'),
+        ...event('invite-racing-alice', 'member-alice', MemberRecord.Invited),
         silo: 'test',
         data: {
           memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test',
@@ -370,11 +507,11 @@ async function refuseConcurrentClaim(sub: string)
         },
       },
     });
-    assert.equal(invited.status, 'appended');
+    assert.equal(invited.status, MemberReply.Appended);
     const joined = await nats.store.append({
       expectedSequence: 1,
       event: {
-        ...event('join-racing-alice', 'member-alice', 'member.joined'),
+        ...event('join-racing-alice', 'member-alice', MemberRecord.Joined),
         silo: 'test',
         principal: { kind: humanPrincipal, id: session.sub },
         data: {
@@ -383,7 +520,7 @@ async function refuseConcurrentClaim(sub: string)
         },
       },
     });
-    assert.equal(joined.status, 'appended');
+    assert.equal(joined.status, MemberReply.Appended);
   }
   finally
   {
@@ -391,53 +528,80 @@ async function refuseConcurrentClaim(sub: string)
   }
   const response = await claiming;
   assert.equal(response.statusCode, 409);
-  assert.deepEqual(response.json(), { status: claimRefused, reason: concurrentClaim });
+  checkRefusal(response, Refusal.Concurrent);
   assert.equal(await nats.store.head(), 2);
   const bootstrap: StoredEvent[] = [];
   for await (const row of nats.store.readStream('member-bootstrap-owner'))
     bootstrap.push(row);
   assert.deepEqual(bootstrap, []);
   const retry = await claim();
-  assert.deepEqual(retry.json(), { status: claimRefused, reason: existingMembers });
+  checkRefusal(retry, Refusal.ExistingMembers);
 }
 
 it.each(['alice', 'bob'])('refuses a claim by %s when a member binds after the history read',
   refuseConcurrentClaim);
 
-it('limits failed guesses across authenticated identities and allows attempts after one minute', async () => {
-  for (let i = 0; i < 5; i++) expect((await claim({ ...session, sub: `guesser-${i}` }, 'wrong')).statusCode).toBe(409);
-  const blocked = await claim();
-  expect(blocked.statusCode).toBe(429);
-  expect(blocked.headers['retry-after']).toBe('60');
-  expect(await nats.store.head()).toBe(0);
-  clock = new Date(clock.getTime() + 60_000);
-  expect((await claim()).statusCode).toBe(201);
-});
-
-it.each([undefined, 'https://evil.example.test'])('requires a same-origin authenticated claim (origin: %s)', async origin => {
-  const response = await app.inject({ method: 'POST', url: '/api/silo/claim', payload: { token },
-    headers: { cookie: `${config.cookieName}=${encodeSession(config, session)}`, ...(origin ? { origin } : {}) } });
-  expect(response.statusCode).toBe(403);
-  expect(await nats.store.head()).toBe(0);
-});
-it('requires a session and rejects body authority and invalid contact data', async () => {
-  expect((await app.inject({ method: 'POST', url: '/api/silo/claim', payload: { token } })).statusCode).toBe(401);
-  for (const extra of [{ role: 'owner' }, { memberId: 'mallory' }, { email: 'invalid' }]) {
-    const response = await app.inject({ method: 'POST', url: '/api/silo/claim',
-      payload: { token, displayName: 'Alice', email: 'alice@example.test', ...extra }, headers: {
-        origin: 'https://app.example.test', cookie: `${config.cookieName}=${encodeSession(config, session)}` } });
-    expect(response.statusCode).toBe(400);
+/** Share the guess limit across accounts and release it after one minute. */
+async function rateLimitGuesses()
+{
+  const guessLimit = 5;
+  for (let i = 0; i < guessLimit; i++) {
+    const failed = await claim({ ...session, sub: `guesser-${i}` }, 'wrong');
+    assert.equal(failed.statusCode, 409);
   }
-  expect(await nats.store.head()).toBe(0);
-});
+  const blocked = await claim();
+  assert.equal(blocked.statusCode, 429);
+  assert.equal(blocked.headers['retry-after'], '60');
+  assert.equal(await nats.store.head(), 0);
+  clock = new Date(clock.getTime() + minuteMs);
+  assert.equal((await claim()).statusCode, 201);
+}
 
-async function seedsAfterAContendedClaim() {
+it('limits failed guesses across authenticated identities and allows attempts after one minute',
+  rateLimitGuesses);
+
+/** Refuse both absent and unrelated origins before saving a claim. */
+async function requireSameOrigin(origin: string | undefined)
+{
+  const headers = { cookie: cookie(session), ...(origin ? { origin } : {}) };
+  const payload = { token };
+  const response = await app.inject({ method: 'POST', url: claimUrl, payload, headers });
+  assert.equal(response.statusCode, 403);
+  assert.equal(await nats.store.head(), 0);
+}
+
+const rejectedOrigins = [undefined, 'https://evil.example.test'];
+it.each(rejectedOrigins)('requires a same-origin authenticated claim (origin: %s)',
+  requireSameOrigin);
+
+/** Require a signed session and reject attempts to set authority in the body. */
+async function validateClaimBody()
+{
+  const request = { method: 'POST' as const, url: claimUrl, payload: { token } };
+  const unsigned = await app.inject(request);
+  assert.equal(unsigned.statusCode, 401);
+  const invalid = [{ role: ClaimRole.Owner }, { memberId: 'mallory' }, { email: 'invalid' }];
+  const headers = claimHeaders(session);
+  for (const extra of invalid) {
+    const payload = { token, displayName: 'Alice', email: 'alice@example.test', ...extra };
+    const response = await app.inject({ ...request, payload, headers });
+    assert.equal(response.statusCode, 400);
+  }
+  assert.equal(await nats.store.head(), 0);
+}
+
+it('requires a session and rejects body authority and invalid contact data',
+  validateClaimBody);
+
+/** Force a competing write between two slow scans of the installation members. */
+async function seedsAfterAContendedClaim()
+{
   const response = await claim();
-  expect(response.statusCode).toBe(201);
+  assert.equal(response.statusCode, 201);
   const silo = 'test';
   const claimed = await history(nats.store, 'member-bootstrap-owner', silo);
   const trigger = claimed[0]?.event;
-  expect(trigger?.type).toBe('silo.owner_bootstrapped');
+  assert.equal(trigger?.type, MemberRecord.Bootstrapped);
   if (!trigger) {
     throw new Error('Missing owner claim');
   }
@@ -447,16 +611,22 @@ async function seedsAfterAContendedClaim() {
   const read = store.readStream.bind(store);
   const append = store.append.bind(store);
   const deadlines: Array<number | undefined> = [];
-  async function* scanMembership(...args: Parameters<EventStore['readStream']>) {
-    if (args[0] === 'member-*') {
+
+  /** Record the time limit assigned to each scan and advance the test clock. */
+  async function* scanMembership(...args: Parameters<EventStore['readStream']>)
+  {
+    if (args[0] === memberSubjects) {
       deadlines.push(args[2]);
       seedClock.advance(6_000);
     }
     yield* read(...args);
   }
-  async function saveCompetingWrite(command: Parameters<EventStore['append']>[0]) {
+
+  /** Save a separate team so the original write must try again. */
+  async function saveCompetingWrite(command: Parameters<EventStore['append']>[0])
+  {
     const teamId = 'other-installation-write';
-    const team = { silo, subject: `team-${teamId}`, type: 'team.created',
+    const team = { silo, subject: `team-${teamId}`, type: MemberRecord.GroupCreated,
       data: { teamId, name: 'Installation team', createdBy: 'bootstrap-owner' } };
     await appendEvent(nats.store, team);
     return append(command);
@@ -465,13 +635,19 @@ async function seedsAfterAContendedClaim() {
   reads.mockImplementation(scanMembership);
   const appends = vi.spyOn(store, 'append');
   appends.mockImplementationOnce(saveCompetingWrite);
-  function query(): never {
+
+  /** Reject any attempt to consult a projection during seeding. */
+  function query(): never
+  {
     throw new Error('Unexpected SQL');
   }
   const handler = ownershipSeedHandler(store);
   const noSql = { query };
   const sleep = seedClock.sleep.bind(seedClock);
-  function advanceRetryWait(milliseconds: number, signal?: AbortSignal) {
+
+  /** Advance the test clock only for the wait between write attempts. */
+  function advanceRetryWait(milliseconds: number, signal?: AbortSignal)
+  {
     const wait = sleep(milliseconds, signal);
     if (!signal) {
       seedClock.advance(milliseconds);
@@ -481,15 +657,17 @@ async function seedsAfterAContendedClaim() {
   const waits = vi.spyOn(seedClock, 'sleep');
   waits.mockImplementation(advanceRetryWait);
   await handler.handle(trigger, noSql);
-  expect(deadlines).toEqual([10_000, 16_000]);
-  expect(appends).toHaveBeenCalledTimes(2);
+  assert.deepEqual(deadlines, [10_000, 16_000]);
+  assert.equal(appends.mock.calls.length, 2);
   const seeds = await history(nats.store, 'ownership-test', silo);
-  expect(seeds).toHaveLength(1);
-  expect(seeds[0]?.event.data).toEqual({ ownerIds: ['bootstrap-owner'] });
+  assert.equal(seeds.length, 1);
+  assert.deepEqual(seeds[0]?.event.data, { ownerIds: ['bootstrap-owner'] });
 }
+
 it('saves ownership in the first token claim delivery after two slow scans and a conflict',
   seedsAfterAContendedClaim);
 
+/** Replay the claim and check that each grant is present once. */
 async function replaysOwnerGrants()
 {
   const dbs = await databases();
@@ -504,8 +682,9 @@ async function replaysOwnerGrants()
     const response = await claim();
     assert.equal(response.statusCode, 201);
     const rows: StoredEvent[] = [];
-    for await (const row of nats.store.readStream('member-bootstrap-owner')) rows.push(row);
-    const trigger = rows[0]!.event;
+    for await (const row of nats.store.readStream('member-bootstrap-owner'))
+      rows.push(row);
+    const trigger = firstEvent(rows);
     await runner.run(members);
     assert.equal(await feed.memberId('test', config.issuerUrl, 'alice'), owner);
     assert.equal(await feed.memberId('test', config.issuerUrl, 'bob'), undefined);
@@ -514,9 +693,9 @@ async function replaysOwnerGrants()
     const binding = await createStore(fga.apiUrl, 'test');
     const auth = memberAuthorisation(binding);
     await auth.handler.handle(trigger, db);
-    const authOwner = await auth.check(owner, 'owner');
+    const authOwner = await auth.check(owner, ClaimRole.Owner);
     assert.equal(authOwner.allowed, true);
-    const authAdmin = await auth.check(owner, 'admin');
+    const authAdmin = await auth.check(owner, ClaimRole.Admin);
     assert.equal(authAdmin.allowed, true);
     const assistant = lifecycleHandlers(nats.store)[0];
     await assistant.handle(trigger, db);
@@ -546,7 +725,8 @@ async function replaysOwnerGrants()
     assert.equal(assistants.length, 1);
     const assigned = expect(assistants[0]?.data);
     assigned.toMatchObject({ kind: AssistantKind.Personal, ownerId: owner });
-    for await (const { event } of nats.store.readStream('grant-*')) await auth.handler.handle(event, db);
+    for await (const { event } of nats.store.readStream('grant-*'))
+      await auth.handler.handle(event, db);
     for (const model of models) {
       if (model.retired)
         continue;
@@ -554,7 +734,7 @@ async function replaysOwnerGrants()
       assert.equal(permission.allowed, true);
     }
     const replay = await rebuildMembers(fga.apiUrl, 'test', nats.store, { verifyAgainst: binding });
-    const replayOwner = await replay.check(owner, 'owner');
+    const replayOwner = await replay.check(owner, ClaimRole.Owner);
     assert.equal(replayOwner.allowed, true);
     const budget = new BudgetActor(nats.store, 'test');
     await budget.start(2000, 20000, 'installation-default');
@@ -565,65 +745,96 @@ async function replaysOwnerGrants()
     await fga.close();
   }
 }
-it('claim reactions seed ownership once and replay identity, IAM, assistant and model grants',
-  replaysOwnerGrants, 60_000);
 
-it('keeps tokens out of success, refusal, malformed-body and dependency-error logs', async () => {
-  const { vi } = await import('vitest');
+it('claim reactions seed ownership once and replay identity, IAM, assistant and model grants',
+  replaysOwnerGrants, projectionTimeoutMs);
+
+/** Keep the token out of logs on success and every tested failure path. */
+async function protectTokenInLogs()
+{
   vi.stubEnv('LOG_LEVEL', 'info');
   let logs = '';
+
+  /** Collect exactly what Server emits while processing each request. */
+  function write(message: string)
+  {
+    logs += message;
+  }
+
   await app.close();
-  app = buildServer(config, { membership: { silo: 'test', store: nats.store, now: () => clock },
-    logDestination: { write: (message: string) => { logs += message; } } });
+  const membership = { silo: 'test', store: nats.store, now };
+  app = buildServer(config, { membership, logDestination: { write } });
   try {
-    await app.inject({ method: 'POST', url: '/api/silo/claim', payload: `{"token":"${token}"`, headers: {
-      'content-type': 'application/json', origin: 'https://app.example.test', cookie: `${config.cookieName}=${encodeSession(config, session)}` } });
-    expect(logs).not.toContain(token);
+    const headers = { ...claimHeaders(session), 'content-type': 'application/json' };
+    const payload = `{"token":"${token}"`;
+    await app.inject({ method: 'POST', url: claimUrl, payload, headers });
+    assert.equal(logs.includes(token), false);
     await claim(session, `${token}wrong`);
-    expect(logs).not.toContain(token);
-    const { chmod } = await import('node:fs/promises');
+    assert.equal(logs.includes(token), false);
     await chmod(path, 0o644);
-    expect((await claim()).statusCode).toBe(503);
-    expect(logs).not.toContain(token);
+    assert.equal((await claim()).statusCode, 503);
+    assert.equal(logs.includes(token), false);
     await chmod(path, 0o600);
     await claim();
-    expect(logs).not.toContain(token);
+    assert.equal(logs.includes(token), false);
     await claim();
-    expect(logs).not.toContain(token);
-  } finally { vi.unstubAllEnvs(); }
-});
+    assert.equal(logs.includes(token), false);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}
 
-it('fails closed on unsafe secret-file permissions or a missing file without writing events', async () => {
-  const { chmod, unlink } = await import('node:fs/promises');
+it('keeps tokens out of success, refusal, malformed-body and dependency-error logs',
+  protectTokenInLogs);
+
+/** Keep files that others can read and missing files from granting ownership. */
+async function rejectUnsafeFile()
+{
   await chmod(path, 0o644);
-  expect((await claim()).statusCode).toBe(503);
+  assert.equal((await claim()).statusCode, 503);
   await unlink(path);
-  expect((await claim()).statusCode).toBe(503);
-  expect(await nats.store.head()).toBe(0);
-});
+  assert.equal((await claim()).statusCode, 503);
+  assert.equal(await nats.store.head(), 0);
+}
 
-it('reports an unavailable event store and admits a safe retry after it recovers', async () => {
+it('fails closed on unsafe secret-file permissions or a missing file without writing events',
+  rejectUnsafeFile);
+
+/** Accept a retry only after the event store comes back online. */
+async function retryAfterRecovery()
+{
   await nats.stop();
   const response = await claim();
-  expect(response.statusCode).toBe(503);
-  expect(response.json()).toEqual({ status: 'unavailable' });
+  assert.equal(response.statusCode, 503);
+  const receipt = failureReceipt.parse(response.json());
+  assert.deepEqual(receipt, { status: MemberReply.Unavailable });
   await nats.restart();
-  expect((await claim()).statusCode).toBe(201);
-  expect(await nats.store.head()).toBe(1);
-}, 45_000);
+  assert.equal((await claim()).statusCode, 201);
+  assert.equal(await nats.store.head(), 1);
+}
 
-async function usesConstantTimeTokenComparison(): Promise<void> {
+it('reports an unavailable event store and admits a safe retry after it recovers',
+  retryAfterRecovery, restartTimeoutMs);
+
+/** Verify that the same comparison primitive handles valid and invalid tokens. */
+async function usesConstantTimeTokenComparison(): Promise<void>
+{
   const compare = vi.mocked(crypto.timingSafeEqual);
   compare.mockClear();
   const response = await claim(session, 'incorrect-token');
-  expect(response.json()).toEqual({ status: 'refused', reason: 'wrong_token' });
-  expect(compare).toHaveBeenCalledOnce();
+  checkRefusal(response, Refusal.WrongToken);
+  assert.equal(compare.mock.calls.length, 1);
   const comparison = compare.mock.calls[0];
-  expect(comparison?.[0]).toHaveLength(32);
-  expect(comparison?.[1]).toHaveLength(32);
+  const digestBytes = 32;
+  assert.ok(comparison);
+  assert.ok(Buffer.isBuffer(comparison[0]));
+  assert.ok(Buffer.isBuffer(comparison[1]));
+  assert.equal(comparison[0].length, digestBytes);
+  assert.equal(comparison[1].length, digestBytes);
   compare.mockClear();
-  expect((await claim()).statusCode).toBe(201);
-  expect(compare).toHaveBeenCalledOnce();
+  assert.equal((await claim()).statusCode, 201);
+  assert.equal(compare.mock.calls.length, 1);
 }
+
 it('delegates both refused and accepted token comparisons to the constant-time primitive',
   usesConstantTimeTokenComparison);
