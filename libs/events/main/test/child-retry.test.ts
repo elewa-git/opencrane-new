@@ -1,4 +1,7 @@
-import { expect, it } from 'vitest';
+/** @file Check the registered retry and its link to the failure the requester saw. */
+
+import { assert, it } from 'vitest';
+
 import { childRetryRequestedEventSchema } from '@opencrane/events-conversations-children/request';
 import { parseEventByType } from '../src/parse.ts';
 
@@ -8,28 +11,40 @@ const retry = { id: 'retry', commandId: 'retry',
   principal: { kind: 'human', id: 'alice' },
   data: { conversationId: 'parent', requestId: 'request', retryId: 'retry',
     failureEventId: 'failure', attempt: 2 } };
-function acceptsRetry() {
-  expect(parseEventByType(retry).success).toBe(true);
+
+function acceptsRetry()
+{
+  assert.isTrue(parseEventByType(retry).success);
 }
 it('accepts a saved requester retry', acceptsRetry);
-function refusesFields(patch: object) {
+
+function refusesFields(patch: (typeof invalidFields)[number])
+{
   const data = { ...retry.data, ...patch };
-  expect(parseEventByType({ ...retry, data }).success).toBe(false);
+  const changed = { ...retry, data };
+  assert.isFalse(parseEventByType(changed).success);
 }
-it.each([{ attempt: 1 }, { attempt: 4 }, { attempt: 1.5 }, { retryId: '' },
-  { text: 'private canary' }])('refuses retry fields %j', refusesFields);
-function refusesWriter(patch: object) {
-  expect(parseEventByType({ ...retry, ...patch }).success).toBe(false);
+const invalidFields = [{ attempt: 1 }, { attempt: 4 }, { attempt: 1.5 }, { retryId: '' },
+  { text: 'private canary' }];
+const checkFields = it.each(invalidFields);
+checkFields('refuses retry fields %j', refusesFields);
+
+function refusesWriter(patch: (typeof invalidWriters)[number])
+{
+  const changed = { ...retry, ...patch };
+  assert.isFalse(parseEventByType(changed).success);
 }
-it.each([{ source: 'computer' }, { subject: 'conversation-other' },
+const invalidWriters = [{ source: 'computer' }, { subject: 'conversation-other' },
   { principal: { kind: 'system', id: 'opencrane-server' } },
   { principal: { kind: 'system', id: 'computer' } }, { commandId: 'other' },
-  { report: { computerId: 'pc', sequence: 1, digest: 'a'.repeat(64) } }])(
-  'refuses retry writer %j', refusesWriter);
+  { report: { computerId: 'pc', sequence: 1, digest: 'a'.repeat(64) } }];
+const checkWriter = it.each(invalidWriters);
+checkWriter('refuses retry writer %j', refusesWriter);
 
-function rejectsDifferentEventType() {
-  expect(childRetryRequestedEventSchema.safeParse(retry).success).toBe(true);
+function rejectsDifferentEventType()
+{
+  assert.isTrue(childRetryRequestedEventSchema.safeParse(retry).success);
   const changed = { ...retry, type: 'conversation.child_requested' };
-  expect(childRetryRequestedEventSchema.safeParse(changed).success).toBe(false);
+  assert.isFalse(childRetryRequestedEventSchema.safeParse(changed).success);
 }
 it('rejects a different type through the direct retry schema', rejectsDifferentEventType);

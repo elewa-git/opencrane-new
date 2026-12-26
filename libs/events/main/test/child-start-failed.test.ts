@@ -1,4 +1,7 @@
-import { expect, it } from 'vitest';
+/** @file Check that the registry recognises a failure recorded by Server. */
+
+import { assert, it } from 'vitest';
+
 import { parseEventByType } from '../src/parse.ts';
 
 const failure = { id: 'failure', commandId: 'failure',
@@ -7,27 +10,40 @@ const failure = { id: 'failure', commandId: 'failure',
   principal: { kind: 'system', id: 'opencrane-server' },
   data: { conversationId: 'parent', requestId: 'request', childConversationId: 'child',
     intentEventId: 'intent', attempt: 1, stage: 'create', reason: 'access_refused' } };
-function acceptsFailure() {
-  expect(parseEventByType(failure).success).toBe(true);
+
+function acceptsFailure()
+{
+  assert.isTrue(parseEventByType(failure).success);
 }
 it('accepts a saved server refusal', acceptsFailure);
-function refusesFields(patch: object) {
+
+function refusesFields(patch: (typeof invalidFields)[number])
+{
   const data = { ...failure.data, ...patch };
-  expect(parseEventByType({ ...failure, data }).success).toBe(false);
+  const changed = { ...failure, data };
+  assert.isFalse(parseEventByType(changed).success);
 }
-it.each([{ attempt: 0 }, { attempt: 4 }, { attempt: 1.5 }, { stage: 'dispatch' },
-  { reason: 'outage' }, { text: 'private canary' }])('refuses failure fields %j', refusesFields);
-function refusesWriter(patch: object) {
-  expect(parseEventByType({ ...failure, ...patch }).success).toBe(false);
+const invalidFields = [{ attempt: 0 }, { attempt: 4 }, { attempt: 1.5 }, { stage: 'dispatch' },
+  { reason: 'outage' }, { text: 'private canary' }];
+const checkFields = it.each(invalidFields);
+checkFields('refuses failure fields %j', refusesFields);
+
+function refusesWriter(patch: (typeof invalidWriters)[number])
+{
+  const changed = { ...failure, ...patch };
+  assert.isFalse(parseEventByType(changed).success);
 }
-it.each([{ source: 'computer' }, { subject: 'conversation-other' },
+const invalidWriters = [{ source: 'computer' }, { subject: 'conversation-other' },
   { principal: { kind: 'human', id: 'opencrane-server' } },
   { principal: { kind: 'system', id: 'computer' } }, { commandId: 'other' },
-  { report: { computerId: 'pc', sequence: 1, digest: 'a'.repeat(64) } }])(
-  'refuses failure writer %j', refusesWriter);
+  { report: { computerId: 'pc', sequence: 1, digest: 'a'.repeat(64) } }];
+const checkWriter = it.each(invalidWriters);
+checkWriter('refuses failure writer %j', refusesWriter);
 
-function acceptsActivationFailure() {
+function acceptsActivationFailure()
+{
   const data = { ...failure.data, stage: 'activation' };
-  expect(parseEventByType({ ...failure, data }).success).toBe(true);
+  const changed = { ...failure, data };
+  assert.isTrue(parseEventByType(changed).success);
 }
 it('accepts a proven activation refusal', acceptsActivationFailure);

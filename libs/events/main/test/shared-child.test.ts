@@ -1,3 +1,5 @@
+/** @file Check that shared child joins are recorded separately from access to the parent. */
+
 import { assert, it } from 'vitest';
 import { conversationCreatedDataSchema } from '../src/data.ts';
 import { parseEventByType } from '../src/parse.ts';
@@ -44,7 +46,8 @@ function refusesChild(data: (typeof invalidChildren)[number])
 {
   assert.strictEqual(conversationCreatedDataSchema.safeParse(data).success, false);
 }
-it.each(invalidChildren)('refuses malformed origins and mixed child modes %#', refusesChild);
+const checkChild = it.each(invalidChildren);
+checkChild('refuses malformed origins and mixed child modes %#', refusesChild);
 
 function refusesParentJoinAtSourcePosition()
 {

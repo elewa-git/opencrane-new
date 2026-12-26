@@ -1,10 +1,14 @@
-import { expect, it } from 'vitest';
+/** @file Check the parent request and joins that allow a child conversation to start. */
+
+import { assert, it } from 'vitest';
+
 import { getEventDefinition } from '../src/event-lookup.ts';
 import { parseEventByType } from '../src/parse.ts';
 
-function record() {
+function record()
+{
   const definition = getEventDefinition('conversation.child_requested');
-  expect(definition).toBeDefined();
+  assert.isDefined(definition);
   return { id: 'intent', commandId: 'intent', type: 'conversation.child_requested',
     source: 'opencrane-server', silo: 'test', subject: 'conversation-parent',
     time: '2026-10-14T00:00:00Z', principal: { kind: 'human', id: 'alice' },
@@ -14,30 +18,48 @@ function record() {
       allowanceBoundCents: 1000, initialJoins: [{ participantId: 'alice',
         parentJoinEventId: 'join', parentJoinPosition: 1 }] } };
 }
-function acceptsRecord() {
-  expect(parseEventByType(record()).success).toBe(true);
+
+function acceptsRecord()
+{
+  const saved = record();
+  assert.isTrue(parseEventByType(saved).success);
 }
 it('accepts the server intent without source text', acceptsRecord);
-function refusesData(patch: object) {
+
+function refusesData(patch: (typeof invalidData)[number])
+{
   const saved = record();
   saved.data = { ...saved.data, ...patch };
-  expect(parseEventByType(saved).success).toBe(false);
+  assert.isFalse(parseEventByType(saved).success);
 }
-it.each([{ allowanceBoundCents: 0 }, { allowanceBoundCents: 1001 },
-  { allowanceBoundCents: 1.5 }, { initialJoins: [] }, { createdBy: 'bob' },
-  { text: 'canary' }, { childConversationId: 'parent' }])('refuses invalid data %j', refusesData);
-function refusesEnvelope(patch: object) {
-  expect(parseEventByType({ ...record(), ...patch }).success).toBe(false);
-}
-it.each([{ source: 'computer' }, { subject: 'conversation-other' },
-  { principal: { kind: 'human', id: 'bob' } }, { principal: { kind: 'agent', id: 'alice' } },
-  { commandId: undefined }, { report: { computerId: 'pc', sequence: 1, digest: 'a'.repeat(64) } }])(
-  'refuses a forged writer %j', refusesEnvelope);
-function refusesJoins() {
+const noJoins: ReturnType<typeof record>['data']['initialJoins'] = [];
+const invalidData = [{ allowanceBoundCents: 0 }, { allowanceBoundCents: 1001 },
+  { allowanceBoundCents: 1.5 }, { initialJoins: noJoins }, { createdBy: 'bob' },
+  { text: 'canary' }, { childConversationId: 'parent' }];
+const checkData = it.each(invalidData);
+checkData('refuses invalid data %j', refusesData);
+
+function refusesEnvelope(patch: (typeof invalidEnvelopes)[number])
+{
   const saved = record();
-  const join = saved.data.initialJoins[0]!;
+  const changed = { ...saved, ...patch };
+  assert.isFalse(parseEventByType(changed).success);
+}
+const invalidEnvelopes = [{ source: 'computer' }, { subject: 'conversation-other' },
+  { principal: { kind: 'human', id: 'bob' } }, { principal: { kind: 'agent', id: 'alice' } },
+  { commandId: undefined }, { report: { computerId: 'pc', sequence: 1, digest: 'a'.repeat(64) } }];
+const checkEnvelope = it.each(invalidEnvelopes);
+checkEnvelope('refuses a forged writer %j', refusesEnvelope);
+
+function refusesJoins()
+{
+  const saved = record();
+  const join = saved.data.initialJoins[0];
+  assert.isDefined(join);
+  const oversized = Array<typeof join>(98);
   for (const initialJoins of [[join, join], [{ ...join, parentJoinPosition: 3 }],
-    [{ ...join, parentJoinPosition: 4 }], Array(98).fill(join)]) {
+    [{ ...join, parentJoinPosition: 4 }], oversized.fill(join)])
+  {
     refusesData({ initialJoins });
   }
 }
