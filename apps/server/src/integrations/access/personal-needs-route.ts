@@ -21,10 +21,12 @@ const querySchema = queryObject.strict();
 
 /** Give chat a way to ask which connections the selected assistant still needs. */
 export function registerPersonalConnectionNeeds(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions) {
+  options?: GroupOptions)
+{
   app.get('/api/my/tools/needs', handler);
   /** Resolve the requester from the session before looking up missing accounts. */
-  async function handler(request: FastifyRequest, reply: FastifyReply) {
+  async function handler(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
     if (!session) {
