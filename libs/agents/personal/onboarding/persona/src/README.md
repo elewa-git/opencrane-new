@@ -11,6 +11,7 @@ member’s current access. Leave approval and revision writes to the survey comm
 ## Main files
 
 - [persona.ts](persona.ts) labels the saved answers and checks the resulting text.
+- [Reader inputs](approved-persona.types.ts) describe access and identity for one turn.
 - [approved-persona.ts](approved-persona.ts) checks ownership and supplies the approved revision.
 
 ## How it connects
