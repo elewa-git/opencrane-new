@@ -32,6 +32,8 @@ const aggregates = ['@opencrane/tools', '@opencrane/tools-accounts'];
 it.each(aggregates)('requires a specific tools module instead of %s', rejectsAggregate);
 
 const privateImports = [
+  '@opencrane/tools-catalogue/image-admission-writer',
+  '@opencrane/tools-images-malware/walk',
   '@opencrane/tools-catalogue/hosted-admission',
   '@opencrane/tools-catalogue/src/hosted/hosted-admission.ts',
   '@opencrane/tools-catalogue/image-scan-evidence',

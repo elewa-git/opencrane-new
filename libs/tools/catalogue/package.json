@@ -18,7 +18,6 @@
     "./hosted-image-reader": "./src/hosted/hosted-image-reader.ts",
     "./hosted-request": "./src/hosted/hosted-request.ts",
     "./hosted-image-check": "./src/hosted/hosted-image-check.ts",
-    "./image-admission-writer": "./src/hosted/image-admission-writer.ts",
     "./monitor": "./src/mcp-catalogue-watch.ts",
     "./tool-permissions": "./src/policy/tool-permissions.ts",
     "./gateway/prepare": "./src/gateway-configuration.ts",
@@ -30,7 +29,9 @@
     "./hosted-registration": "./src/hosted/hosted-registration.ts",
     "./member-availability": "./src/policy/member-availability.ts",
     "./instances/refusal": "./src/instances/refusal.ts",
-    "./instances/commands": "./src/instances/commands.ts"
+    "./instances/commands": "./src/instances/commands.ts",
+    "./image-scan": "./src/hosted/image-scan.ts",
+    "./hosted-admission/types": "./src/hosted/hosted-admission.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -69,7 +70,6 @@
     "@opencrane/tools-credentials-startup": "0.1.0",
     "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",
-    "@opencrane/tools-images-malware": "0.1.0",
     "zod": "4.6.6"
   }
 }

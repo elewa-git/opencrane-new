@@ -418,10 +418,11 @@ The [image worker](../../../infra/clamav/image-worker.mjs) reads the active
 [attempt](src/hosted/hosted-image-reader.ts) through `@opencrane/tools-catalogue/hosted-image-reader`.
 Server uses the same reader for status. Only the [retry command](src/hosted/hosted-request.ts)
 asks the policy writer for another check. The reader, retry command and
-[private worker](src/hosted/image-admission-writer.ts) share the
+[scan policy](src/hosted/image-scan.ts) share the
 [history and field checks](src/hosted/hosted-admission.ts).
-Only the scanner worker and its tests import
-`@opencrane/tools-catalogue/image-admission-writer`. The image reader exposes
+Only the private worker, its Ops writer and their tests import
+`@opencrane/tools-catalogue/image-scan`. The policy prepares the event with
+the expected stream sequence. The Ops writer owns the conditional append. The image reader exposes
 only the saved decisions and scan attempts. The
 [boundary tests](test/hosted-admission-boundary.test.ts) check the application imports.
 The [dependency rules](../../../.dependency-cruiser.cjs) restrict the writer,
@@ -444,8 +445,9 @@ same silo, server, attempt, image digest and platform. Only the authenticated
 image walk adds objects to its private proof set. Its checker cannot add an
 object.
 
-The [writer](src/hosted/image-admission-writer.ts) checks the original object
-with [the private image walk](../images/malware/src/image-walk.ts).
+The [writer](../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
+checks the original object before reading and immediately before appending with
+[the private image walk](../../../apps/ops/src/dispatcher/images/image-walk.ts).
 Only the image walk can add objects to its private set.
 
 Append validation refuses any principal other than system/models. The fold keeps
@@ -458,8 +460,8 @@ changed retries conflict. Only the models source and system principal count.
 scan databases must also be no older than 24 hours when the result is recorded.
 All-pass admission expires at the earliest check expiry or database age limit.
 
-Run the [scan tests](test/hosted-admission.test.ts) and
-[proof tests](test/hosted-admission-proof.test.ts) with the local NATS fixture.
+Run the [scan tests](../../../apps/ops/test/tools/hosted-admission.test.ts) and
+[proof tests](../../../apps/ops/test/tools/hosted-admission-proof.test.ts) with the local NATS fixture.
 The [Ops guide](../../../apps/ops/README.robot.md#hosted-image-check-jobs)
 lists the private settings and local checking tools.
 

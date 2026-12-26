@@ -376,7 +376,10 @@ calls the private scanner route for one regular file at a time.
 
 The [image check](../../libs/tools/images/malware/README.robot.md#private-image-layer-walk)
 checks coverage and issues proof inside the caller’s process. The worker
-must present that exact proof to Catalogue.
+must present that exact proof to the
+[Ops writer](../../apps/ops/src/dispatcher/images/image-admission-writer.ts).
+[Catalogue](../../libs/tools/catalogue/src/hosted/image-scan.ts)
+checks the saved attempt and prepares the event for that writer.
 
 `image-worker.d.mts` imports the `Scan` type from `@opencrane/tools-images-contracts/scan` for
 `runAndWriteHostedImageCheck`. The Ops worker uses the same type for its callback.

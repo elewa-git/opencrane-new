@@ -25,6 +25,7 @@ flowchart LR
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
+  ops -->|checks each file| scanner["Private ClamAV service"]
   ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership, image checks and gateway settings"]
   ops -.-> agents["libs/agents, libs/computers and libs/memory<br/>welcome, computers and Memory checks"]
   ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and workload checks"]
@@ -45,6 +46,7 @@ flowchart LR
 - Run [image checks](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
   for [supported platforms](../../libs/events/tools/registration/src/platform.ts)
   using [local files](../../libs/tools/images/inputs/README.md) and restore missing jobs after a restart.
+  [Save a decision](src/dispatcher/images/image-admission-writer.ts) only with the original scan proof.
 - Prepare private answer keys. Use [Agents](../../libs/agents/README.md)
   to confirm welcome answers and recover unfinished work.
 - Remove forgotten memory keys and old personal connection copies when configured.

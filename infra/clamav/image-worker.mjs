@@ -2,10 +2,10 @@
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { ImageClaimStatus, MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
 import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
-import { claimHostedImageScan, writeHostedAdmission }
-  from '@opencrane/tools-catalogue/image-admission-writer';
+import { claimHostedImageScan } from '@opencrane/tools-catalogue/image-scan';
+import { writeHostedAdmission } from '../../apps/ops/src/dispatcher/images/image-admission-writer.ts';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
-import { scanHostedImageAttempt } from '@opencrane/tools-images-malware/walk';
+import { scanHostedImageAttempt } from '../../apps/ops/src/dispatcher/images/image-walk.ts';
 
 const unavailable = Object.freeze({ verdict: MalwareVerdict.Unavailable, reasonCode: 'image_scan_unavailable' });
 

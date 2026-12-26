@@ -3,8 +3,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import { envelope } from '@opencrane/event-store/model-event';
-import { writeHostedAdmission } from '@opencrane/tools-catalogue/image-admission-writer';
-import { hasAuthenticatedImageEvidence } from '@opencrane/tools-images-malware/walk';
+import { writeHostedAdmission } from '../../src/dispatcher/images/image-admission-writer.ts';
+import { hasAuthenticatedImageEvidence } from '../../src/dispatcher/images/image-walk.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 

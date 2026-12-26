@@ -35,9 +35,12 @@ The [Ops launcher](src/dispatcher/images/checks.ts) starts Cosign, Syft, the Pyt
 licence checker and Grype without a shell. Each verifier selects its own arguments,
 environment, working directory and limits. The operator file cannot supply a callback.
 The [image worker](../../infra/clamav/image-worker.mjs)
-uses the [private writer](../../libs/tools/catalogue/src/hosted/image-admission-writer.ts)
-to claim one scan in the MCP stream,
-then scans the image and saves the result in that same stream. A duplicate job or
+uses [Catalogue](../../libs/tools/catalogue/src/hosted/image-scan.ts) to claim one scan
+in the MCP stream. The [Ops image walk](src/dispatcher/images/image-walk.ts)
+starts the [Python reader](src/dispatcher/images/image-walk.py) and uses the
+[malware client](../../libs/tools/images/malware/README.robot.md) on every regular file.
+The [Ops writer](src/dispatcher/images/image-admission-writer.ts) verifies the
+original clean proof both before reading and before writing to that same stream. A duplicate job or
 lost result reply reads the claim or original result; it cannot start a second
 scan. Replay only rebuilds missing jobs from event history and never scans.
 

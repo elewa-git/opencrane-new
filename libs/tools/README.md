@@ -29,7 +29,7 @@ access before showing an account notice or offering a tool.
 | [Image inputs](images/inputs/README.md) | Open operator settings and assemble scanner evidence for a saved attempt. |
 | [Publisher verification](images/verification/README.md) | Check a publisher signature against the requested tool image. |
 | [Image licences](images/licences/README.md) | Check the signed image against the operator’s package and notice review. |
-| [Image malware](images/malware/README.md) | Send every file in every layer to the private scanner and keep the resulting proof in memory. |
+| [Image malware](images/malware/README.md) | Send one regular file to the private scanner and verify the reply for Ops. |
 | [Image vulnerabilities](images/vulnerabilities/README.md) | Check a verified package inventory against a local database. |
 | [Dispatch](dispatch/README.md) | Check the destination and interpret evidence of delivery. |
 | [Remote tool replies](remote/README.md) | Check revision support and keep credentials out of responses. |

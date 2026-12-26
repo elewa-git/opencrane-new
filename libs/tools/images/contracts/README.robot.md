@@ -23,9 +23,9 @@ whether to write a result using those receipts and its own malware verdict.
 
 `AuthenticatedImageEvidence` identifies the installation, tool, attempt,
 platform, manifest digest and malware receipt. Matching fields alone do not
-establish origin. The [private image walk](../malware/README.md) records
-the exact object in its own process only after a clean scan. Catalogue
-checks that identity before consulting any field.
+establish origin. The [private image walk](../../../../apps/ops/src/dispatcher/images/image-walk.ts)
+records the exact object in its own process only after a clean scan.
+The Ops writer checks that identity before consulting any field and before it appends.
 
 ## Scanner processes
 

@@ -833,7 +833,7 @@ retry delivery and fresh-install qualification remain outside this change.
 The [private image worker](../../../infra/clamav/image-worker.mjs) uses
 `@opencrane/tools-catalogue/hosted-image-reader` to load the current attempt.
 It sends the signature, licence and vulnerability results to the
-[admission writer](../../tools/catalogue/src/hosted/image-admission-writer.ts).
+[admission writer](../../../apps/ops/src/dispatcher/images/image-admission-writer.ts).
 
 `readHostedImageScanAttempt` reads the current `mcp` stream through the existing
 admission fold. It returns the exact silo, server, attempt, platform and image

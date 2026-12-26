@@ -10,14 +10,13 @@ import {
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { AuthenticatedImageEvidence } from '@opencrane/tools-images-contracts/scan';
-import { writeHostedAdmission as exportedWriter } from
-  '@opencrane/tools-catalogue/image-admission-writer';
-
-import type { SubmittedResult } from '../src/hosted/hosted-admission.types.ts';
+import type { SubmittedResult } from '@opencrane/tools-catalogue/hosted-admission/types';
 import { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission }
-  from '../src/hosted/hosted-image-reader.ts';
-import { writeHostedAdmission as rawWriter, claimHostedImageScan }
-  from '../src/hosted/image-admission-writer.ts';
+  from '@opencrane/tools-catalogue/hosted-image-reader';
+import { claimHostedImageScan } from '@opencrane/tools-catalogue/image-scan';
+
+import { writeHostedAdmission } from '../../src/dispatcher/images/image-admission-writer.ts';
+
 // Pin the independent examples supplied to the writer and read back from the stream.
 const RegistrationKind = { Hosted: 'hosted', Remote: 'remote' } as const;
 const PrincipalKind = { Human: 'human', System: 'system' } as const;
@@ -42,7 +41,7 @@ function mockScannerProof()
   }
   return { hasAuthenticatedImageEvidence: hasTestProof };
 }
-vi.mock('@opencrane/tools-images-malware/walk', mockScannerProof);
+vi.mock('../../src/dispatcher/images/image-walk.ts', mockScannerProof);
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 async function setup()
@@ -83,15 +82,15 @@ async function writeTestAdmission(store: typeof nats.store, silo: string, raw: S
     return Promise.resolve({ verdict: 'clean' as const, malware });
   }
   const proof = { scanEvidence, validateEvidence: evidence };
-  return rawWriter(store, silo, raw, at, proof);
+  return writeHostedAdmission(store, silo, raw, at, proof);
 }
 
-async function refusesUnvalidatedExport()
+async function refusesUnvalidatedWrite()
 {
   const serverId = await installed();
   const invented = result(serverId);
   // @ts-expect-error Check callers that omit the required private validator.
-  const unchecked = await exportedWriter(nats.store, 'test', invented, now);
+  const unchecked = await writeHostedAdmission(nats.store, 'test', invented, now);
   assert.strictEqual(unchecked.status, SavedStatus.Conflict);
   assert.lengthOf(await registrations(), 1);
   function invalidEvidence()
@@ -100,12 +99,12 @@ async function refusesUnvalidatedExport()
   }
   const incomplete = { scanEvidence: undefined, validateEvidence: invalidEvidence };
   // @ts-expect-error Check runtime rejection of an incomplete validator result.
-  const refused = await exportedWriter(nats.store, 'test', invented, now, incomplete);
+  const refused = await writeHostedAdmission(nats.store, 'test', invented, now, incomplete);
   assert.strictEqual(refused.status, SavedStatus.Conflict);
   assert.lengthOf(await registrations(), 1);
 }
-it('refuses caller-authored malware facts without checked evidence at the package export',
-  refusesUnvalidatedExport);
+it('refuses caller-authored malware facts without checked evidence at the Ops writer',
+  refusesUnvalidatedWrite);
 
 async function refusesIncompleteEvidence()
 {
@@ -120,7 +119,7 @@ async function refusesIncompleteEvidence()
     return Promise.resolve({ verdict: 'clean' as const, malware: wrongMalware });
   }
   const proof = { scanEvidence, validateEvidence: mismatchedEvidence };
-  const outcome = await exportedWriter(nats.store, 'test', invented, now, proof);
+  const outcome = await writeHostedAdmission(nats.store, 'test', invented, now, proof);
   assert.strictEqual(outcome.status, SavedStatus.Conflict);
   assert.lengthOf(await registrations(), 1);
 }
@@ -138,7 +137,7 @@ async function acceptsMatchingEvidence()
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
   const proof = { scanEvidence, validateEvidence: matchingEvidence };
-  const outcome = await exportedWriter(nats.store, 'test', checked, now, proof);
+  const outcome = await writeHostedAdmission(nats.store, 'test', checked, now, proof);
   assert.strictEqual(outcome.status, SavedStatus.Appended);
   assert.lengthOf(await registrations(), 2);
 }
@@ -153,11 +152,11 @@ async function refusesFabricatedMatchingEvidence()
     return Promise.resolve({ verdict: 'clean' as const, malware: invented.checks.malware });
   }
   const proof = { scanEvidence: undefined, validateEvidence: inventedEvidence };
-  const outcome = await exportedWriter(nats.store, 'test', invented, now, proof);
+  const outcome = await writeHostedAdmission(nats.store, 'test', invented, now, proof);
   assert.strictEqual(outcome.status, SavedStatus.Conflict);
   assert.lengthOf(await registrations(), 1);
 }
-it('refuses a caller-invented matching validator at the package export',
+it('refuses a caller-invented matching validator at the Ops writer',
   refusesFabricatedMatchingEvidence);
 
 
@@ -177,7 +176,7 @@ async function refusesProofFromAnotherAttempt()
     const scanEvidence: AuthenticatedImageEvidence = { ...binding, ...change,
       malware: checked.checks.malware };
     const proof = { scanEvidence, validateEvidence: matchingEvidence };
-    const outcome = await exportedWriter(nats.store, 'test', checked, now, proof);
+    const outcome = await writeHostedAdmission(nats.store, 'test', checked, now, proof);
     assert.strictEqual(outcome.status, SavedStatus.Conflict);
     assert.lengthOf(await registrations(), 1);
   }
@@ -220,7 +219,7 @@ async function refusesMalwareBoundary(kind: MalwareBoundary)
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
   const proof = { scanEvidence, validateEvidence: evidence };
-  const written = await exportedWriter(nats.store, 'test', checked, eventTime, proof);
+  const written = await writeHostedAdmission(nats.store, 'test', checked, eventTime, proof);
   assert.strictEqual(written.status, SavedStatus.Conflict);
   assert.lengthOf(await registrations(), 1);
 }
@@ -246,7 +245,7 @@ async function rechecksOtherDatabaseAgeAfterValidation()
     return { verdict: 'clean' as const, malware };
   }
   const proof = { scanEvidence, validateEvidence: evidence };
-  const outcome = await exportedWriter(nats.store, 'test', checked, eventTime, proof);
+  const outcome = await writeHostedAdmission(nats.store, 'test', checked, eventTime, proof);
   assert.strictEqual(outcome.status, SavedStatus.Conflict);
   assert.lengthOf(await registrations(), 1);
 }

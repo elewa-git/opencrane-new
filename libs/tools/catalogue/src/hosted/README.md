@@ -16,8 +16,9 @@ For catalogue discovery, recheck the approved run before saving its list.
 - [Image decisions](hosted-image-reader.ts) rebuild the outcome from the saved registration and checks.
 - [Retry requests](hosted-request.ts) check the member and the saved revision before asking for another scan.
 - [Private history](hosted-admission.ts) reads the stream and checks the dates, claims and saved fields.
-- [The worker entry point](image-admission-writer.ts) lets the scanner claim and finish a check.
-- [The malware scan](../../../images/malware/README.md) verifies the proof it issued.
+- [Image checks](image-scan.ts) let the scanner claim a check and prepare its result.
+- [The Ops writer](../../../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
+  verifies the original proof before it saves a result.
 - [Publisher verification](../../../images/verification/README.md) checks the image, platform and signature.
 - [The licence checker](../../../images/licences/README.md)
   compares the installed files and packages with the operator’s review.

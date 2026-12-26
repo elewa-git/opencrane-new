@@ -162,26 +162,35 @@ const accountMaintenance = _restrictedEntry('account-maintenance-only-in-cleanup
 // Only the image walk may send package contents to the private scanner.
 const imageParts = _restrictedEntry('image-part-client-only-in-walk',
   'libs/tools/images/malware/src/image-client.ts', [
-    'libs/tools/images/malware/src/image-walk.ts',
+    'apps/ops/src/dispatcher/images/image-walk.ts',
     'scripts/clamav-image-client.test.mjs',
   ]);
 
 // Only the worker may request a walk. The admission check verifies the object it issued.
 const imageWalk = _restrictedEntry('image-walk-only-in-worker-and-proof',
-  'libs/tools/images/malware/src/image-walk.ts', [
+  'apps/ops/src/dispatcher/images/image-walk.ts', [
     'infra/clamav/image-worker.mjs',
-    'libs/tools/catalogue/src/hosted/image-admission-writer.ts',
-    'libs/tools/catalogue/test/hosted-admission-proof.test.ts',
+    'apps/ops/src/dispatcher/images/image-admission-writer.ts',
+    'apps/ops/test/tools/hosted-admission-proof.test.ts',
     'scripts/hosted-image-worker-guards.test.mjs',
     'scripts/hosted-image-walk.test.mjs',
   ]);
 
 // Only the scanner can record a checked image. Keep its existing proof and guard tests.
 const imageWriter = _restrictedEntry('hosted-image-writer-only-in-scanner',
-  'libs/tools/catalogue/src/hosted/image-admission-writer.ts', [
+  'apps/ops/src/dispatcher/images/image-admission-writer.ts', [
     'infra/clamav/image-worker.mjs',
-    'libs/tools/catalogue/test/hosted-admission.test.ts',
-    'libs/tools/catalogue/test/hosted-admission-proof.test.ts',
+    'apps/ops/test/tools/hosted-admission.test.ts',
+    'apps/ops/test/tools/hosted-admission-proof.test.ts',
+    'scripts/hosted-image-worker-guards.test.mjs',
+  ]);
+
+// Keep image claims and receipt preparation with the worker and its trusted writer.
+const imageScan = _restrictedEntry('hosted-image-scan-only-in-worker-and-writer',
+  'libs/tools/catalogue/src/hosted/image-scan.ts', [
+    'infra/clamav/image-worker.mjs',
+    'apps/ops/src/dispatcher/images/image-admission-writer.ts',
+    'apps/ops/test/tools/hosted-admission.test.ts',
     'scripts/hosted-image-worker-guards.test.mjs',
   ]);
 
@@ -198,7 +207,7 @@ const hostedAdmission = _restrictedEntry('hosted-admission-only-in-catalogue-cal
   'libs/tools/catalogue/src/hosted/hosted-admission.ts', [
     'libs/tools/catalogue/src/hosted/hosted-image-reader.ts',
     'libs/tools/catalogue/src/hosted/hosted-request.ts',
-    'libs/tools/catalogue/src/hosted/image-admission-writer.ts',
+    'libs/tools/catalogue/src/hosted/image-scan.ts',
   ]);
 
 // Only the installation worker checks the original registration before recording a refusal.
@@ -380,6 +389,7 @@ module.exports = {
     imageParts,
     imageWalk,
     imageWriter,
+    imageScan,
     hostedCommand,
     hostedAdmission,
     registrationReview,

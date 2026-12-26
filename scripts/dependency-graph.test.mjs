@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
@@ -456,37 +456,47 @@ function refusesSubpathCycle() {
 }
 test('keeps cycles visible through a public subpath in a subfolder', refusesSubpathCycle);
 
-const imageWriteImport = "import '@opencrane/tools-catalogue/image-admission-writer';";
+const imageScanImport = "import '@opencrane/tools-catalogue/image-scan';";
 const hostedCommandImport = "import '@opencrane/models/hosted-tool-command';";
 const hostedFolder = 'libs/tools/catalogue/src/hosted/';
-
 const malwareFolder = 'libs/tools/images/malware/src/';
-const walkImport = "import '@opencrane/tools-images-malware/walk';";
 const partImport = "import '@opencrane/tools-images-malware/client';";
+const imageFolder = 'apps/ops/src/dispatcher/images/';
+const imageWalk = imageFolder + 'image-walk.ts';
+const imageWriter = imageFolder + 'image-admission-writer.ts';
+const imageWorker = 'infra/clamav/image-worker.mjs';
+const workerTest = 'scripts/hosted-image-worker-guards.test.mjs';
+const admissionTest = 'apps/ops/test/tools/hosted-admission.test.ts';
+const proofTest = 'apps/ops/test/tools/hosted-admission-proof.test.ts';
+
+/** Exercise a direct import between two modules without publishing the scanner. */
+function imageImport(file, target)
+{
+  const path = relative(dirname(file), target);
+  const specifier = path.startsWith('.') ? path : './' + path;
+  return "import '" + specifier + "';";
+}
 
 /** Model the image scanner without starting a service or issuing a pass. */
 function malwareEntries()
 {
   library('tools/catalogue', '@opencrane/tools-catalogue');
   library('tools/images/malware', '@opencrane/tools-images-malware', {
-    './walk': './src/image-walk.ts',
     './client': './src/image-client.ts',
   });
   write(malwareFolder + 'image-client.ts', 'export const part = 1;');
-  write(malwareFolder + 'image-walk.ts', "import './image-client.ts';");
+  write(imageWalk, partImport);
 }
 
 /** Only the private worker and admission check may consult the scanner directly. */
 function acceptsMalwareCallers()
 {
   malwareEntries();
-  write('infra/clamav/image-worker.mjs', walkImport);
-  write(hostedFolder + 'image-admission-writer.ts', walkImport);
-  write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', walkImport);
-  write('scripts/hosted-image-worker-guards.test.mjs', walkImport);
-  write('scripts/hosted-image-walk.test.mjs', walkImport);
+  for (const caller of [imageWorker, imageWriter, proofTest, workerTest,
+    'scripts/hosted-image-walk.test.mjs'])
+    write(caller, imageImport(caller, imageWalk));
   write('scripts/clamav-image-client.test.mjs', partImport);
-  expect(ruleNames(['libs', 'infra', 'scripts'])).toEqual([]);
+  expect(ruleNames(['apps', 'libs', 'infra', 'scripts'])).toEqual([]);
 }
 test('keeps the private malware scan with its worker and evidence check', acceptsMalwareCallers);
 
@@ -494,15 +504,17 @@ test('keeps the private malware scan with its worker and evidence check', accept
 function refusesMalwareCallers()
 {
   malwareEntries();
-  write('apps/server/src/images.ts', [walkImport, partImport].join('\n'));
-  write('infra/clamav/image-worker-copy.mjs', walkImport);
-  write(hostedFolder + 'hosted-request.ts', walkImport);
-  write(hostedFolder + 'image-scan-evidence.ts', walkImport);
-  write('libs/tools/catalogue/test/hosted-admission-proof-copy.test.ts', walkImport);
+  const route = 'apps/server/src/images.ts';
+  write(route, [imageImport(route, imageWalk), partImport].join('\n'));
+  for (const caller of ['infra/clamav/image-worker-copy.mjs', hostedFolder + 'hosted-request.ts',
+    hostedFolder + 'image-scan-evidence.ts', 'apps/ops/test/tools/hosted-admission-proof-copy.test.ts',
+    imageFolder + 'other.ts'])
+    write(caller, imageImport(caller, imageWalk));
   write(malwareFolder + 'unrelated.mjs', "import './image-client.ts';");
-  const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
+  const problems = ruleNames(['libs', 'infra', 'apps']);
   problems.sort();
   expect(problems).toEqual([
+    'apps-do-not-import-other-apps',
     'image-part-client-only-in-walk',
     'image-part-client-only-in-walk',
     'image-walk-only-in-worker-and-proof',
@@ -510,6 +522,9 @@ function refusesMalwareCallers()
     'image-walk-only-in-worker-and-proof',
     'image-walk-only-in-worker-and-proof',
     'image-walk-only-in-worker-and-proof',
+    'image-walk-only-in-worker-and-proof',
+    'libraries-do-not-import-apps',
+    'libraries-do-not-import-apps',
   ]);
 }
 test('refuses direct malware scans from a route or a neighbouring module', refusesMalwareCallers);
@@ -521,28 +536,28 @@ function _hostedEntries()
     './hosted-tool-command': './src/hosted-tool-command.ts',
   });
   library('tools/catalogue', '@opencrane/tools-catalogue', {
-    './image-admission-writer': './src/hosted/image-admission-writer.ts',
+    './image-scan': './src/hosted/image-scan.ts',
   });
   write('libs/models/main/src/hosted-tool-command.ts', 'export const policy = 1;');
-  write(hostedFolder + 'image-admission-writer.ts', 'export const writer = 1;');
+  write(hostedFolder + 'image-scan.ts', 'export const claim = 1;');
+  write(imageWriter, imageScanImport);
 }
 
 /** Accept the existing scanner, the two callers of the policy command and their tests. */
 function _acceptsHostedWriters()
 {
   _hostedEntries();
-  write('infra/clamav/image-worker.mjs', imageWriteImport);
-  write('scripts/hosted-image-worker-guards.test.mjs', imageWriteImport);
-  write('libs/tools/catalogue/test/hosted-admission.test.ts', imageWriteImport);
-  write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', imageWriteImport);
+  for (const caller of [imageWorker, workerTest, admissionTest])
+    write(caller, [imageImport(caller, imageWriter), imageScanImport].join('\n'));
+  write(proofTest, imageImport(proofTest, imageWriter));
   write('libs/models/main/src/tool-policy.ts', "import './hosted-tool-command.ts';");
   write(hostedFolder + 'hosted-registration.ts', hostedCommandImport);
   write(hostedFolder + 'hosted-admission.ts', 'export const rowsFor = 1;');
   write(hostedFolder + 'hosted-request.ts',
     [hostedCommandImport, "import './hosted-admission.ts';"].join('\n'));
   write(hostedFolder + 'hosted-image-reader.ts', "import './hosted-admission.ts';");
-  write(hostedFolder + 'image-admission-writer.ts', "import './hosted-admission.ts';");
-  expect(ruleNames(['libs', 'infra', 'scripts'])).toEqual([]);
+  write(hostedFolder + 'image-scan.ts', "import './hosted-admission.ts';");
+  expect(ruleNames(['libs', 'infra', 'scripts', 'apps'])).toEqual([]);
 }
 test('keeps the hosted image writer and policy command with their existing callers', _acceptsHostedWriters);
 
@@ -550,20 +565,21 @@ test('keeps the hosted image writer and policy command with their existing calle
 function _rejectsOtherHostedWriters()
 {
   _hostedEntries();
-  write('apps/server/src/image.ts', imageWriteImport);
+  for (const caller of ['apps/server/src/image.ts', 'infra/clamav/image-worker-copy.mjs',
+    'apps/ops/test/tools/other.test.ts', imageFolder + 'other.ts'])
+    write(caller, [imageImport(caller, imageWriter), imageScanImport].join('\n'));
   write('apps/server/src/policy.ts', hostedCommandImport);
   write('libs/models/main/src/tool-policy-copy.ts', "import './hosted-tool-command.ts';");
-  write('infra/clamav/image-worker-copy.mjs', imageWriteImport);
-  write('libs/tools/catalogue/test/other.test.ts', imageWriteImport);
   write(hostedFolder + 'hosted-admission-copy.ts', hostedCommandImport);
-  write(hostedFolder + 'internal.ts', "import './image-admission-writer.ts';");
+  write(hostedFolder + 'internal.ts', "import './image-scan.ts';");
   write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);
   write(hostedFolder + 'other.ts', "import './hosted-admission.ts';");
   write('libs/tools/catalogue/src/index.ts', "import './hosted/hosted-admission.ts';");
   write(hostedFolder + 'hosted-capture.ts', "import './hosted-admission.ts';");
-  const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
+  const problems = ruleNames(['libs', 'infra', 'apps']);
   problems.sort();
   expect(problems).toEqual([
+    'apps-do-not-import-other-apps',
     'hosted-admission-only-in-catalogue-callers',
     'hosted-admission-only-in-catalogue-callers',
     'hosted-admission-only-in-catalogue-callers',
@@ -571,6 +587,11 @@ function _rejectsOtherHostedWriters()
     'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-scan-only-in-worker-and-writer',
     'hosted-image-writer-only-in-scanner',
     'hosted-image-writer-only-in-scanner',
     'hosted-image-writer-only-in-scanner',
@@ -579,6 +600,32 @@ function _rejectsOtherHostedWriters()
 }
 test('refuses the hosted image writer and policy command outside their exact callers',
   _rejectsOtherHostedWriters);
+
+/** Repeat the scanner restrictions when CI looks at app tests on their own. */
+function protectsImageWorkerInAppTests()
+{
+  _hostedEntries();
+  library('tools/images/malware', '@opencrane/tools-images-malware', {
+    './client': './src/image-client.ts',
+  });
+  write(malwareFolder + 'image-client.ts', 'export const part = 1;');
+  write(imageWalk, partImport);
+  write(admissionTest, [imageImport(admissionTest, imageWriter), imageScanImport].join('\n'));
+  write(proofTest, [imageImport(proofTest, imageWriter), imageImport(proofTest, imageWalk)].join('\n'));
+  const other = 'apps/ops/test/tools/unrelated.test.ts';
+  const imports = [imageImport(other, imageWriter), imageImport(other, imageWalk),
+    imageScanImport, partImport];
+  write(other, imports.join('\n'));
+  const problems = ruleNames(['apps/ops/test'], testConfig);
+  problems.sort();
+  expect(problems).toEqual([
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-writer-only-in-scanner',
+    'image-part-client-only-in-walk',
+    'image-walk-only-in-worker-and-proof',
+  ]);
+}
+test('protects scanner checks and evidence in separate app tests', protectsImageWorkerInAppTests);
 
 const savedAccess = "import '@opencrane/tools-catalogue/access-reads';";
 const savedFacts = "import '@opencrane/tools-catalogue/integration-facts';";

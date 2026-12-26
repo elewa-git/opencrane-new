@@ -8,6 +8,10 @@ const { options } = production;
 function _checksRestrictedOperations(rule)
 {
   return rule.name === 'storage-lease-only-in-client-readiness-and-pilot-storage' ||
+    rule.name === 'image-part-client-only-in-walk' ||
+    rule.name === 'image-walk-only-in-worker-and-proof' ||
+    rule.name === 'hosted-image-scan-only-in-worker-and-writer' ||
+    rule.name === 'hosted-image-writer-only-in-scanner' ||
     rule.name === 'account-hint-only-in-needs-and-proof' ||
     rule.name === 'company-oauth-only-in-custody-tests' ||
     rule.name === 'account-maintenance-only-in-cleanup-and-proof' ||

@@ -12,7 +12,8 @@ and scanner paths. [Publisher verification](../verification/README.md)
 checks the signature on the exact files that the licence checker inspects.
 [Ops](../../../../apps/ops/src/dispatcher/images/checks.ts) starts Syft and the Python policy checker.
 The [private worker](../../../../infra/clamav/image-worker.mjs) collects
-the results and asks Catalogue to save the decision.
+the results and asks the [Ops writer](../../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
+to save the decision.
 
 ```mermaid
 flowchart LR

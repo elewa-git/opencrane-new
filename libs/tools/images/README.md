@@ -19,8 +19,9 @@ the receipts from three checks. Use
 and make sure the image files match the signed digest. Then
 [check the licences](licences/README.md) in the same image bytes and
 [look up vulnerabilities](vulnerabilities/README.md) in that package list.
-The [malware check](malware/README.md) sends every file in every layer to
-the silo's private scanner. Only this check may issue proof of a clean scan.
+The [Ops image walk](../../../apps/ops/src/dispatcher/images/image-walk.ts)
+uses the [malware client](malware/README.md) to send every regular file to
+the silo's private scanner. Only that walk may issue proof of a clean scan.
 
 ## How it connects
 

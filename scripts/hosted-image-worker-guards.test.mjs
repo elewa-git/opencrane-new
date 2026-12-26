@@ -4,19 +4,23 @@ function mockModels() {
   return { readHostedAdmission: vi.fn(), readHostedImageScanAttempt: vi.fn() };
 }
 function mockWriter() {
-  return { claimHostedImageScan: vi.fn(), writeHostedAdmission: vi.fn() };
+  return { writeHostedAdmission: vi.fn() };
+}
+function mockClaim() {
+  return { claimHostedImageScan: vi.fn() };
 }
 function mockWalk() {
   return { scanHostedImageAttempt: vi.fn() };
 }
 vi.mock('@opencrane/tools-catalogue/hosted-image-reader', mockModels);
-vi.mock('@opencrane/tools-catalogue/image-admission-writer', mockWriter);
-vi.mock('@opencrane/tools-images-malware/walk', mockWalk);
+vi.mock('@opencrane/tools-catalogue/image-scan', mockClaim);
+vi.mock('../apps/ops/src/dispatcher/images/image-admission-writer.ts', mockWriter);
+vi.mock('../apps/ops/src/dispatcher/images/image-walk.ts', mockWalk);
 
 import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
-import { claimHostedImageScan, writeHostedAdmission }
-  from '@opencrane/tools-catalogue/image-admission-writer';
-import { scanHostedImageAttempt } from '@opencrane/tools-images-malware/walk';
+import { claimHostedImageScan } from '@opencrane/tools-catalogue/image-scan';
+import { writeHostedAdmission } from '../apps/ops/src/dispatcher/images/image-admission-writer.ts';
+import { scanHostedImageAttempt } from '../apps/ops/src/dispatcher/images/image-walk.ts';
 import { runAndWriteHostedImageCheck, runHostedImageScan }
   from '../infra/clamav/image-worker.mjs';
 

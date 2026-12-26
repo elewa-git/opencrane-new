@@ -1,4 +1,4 @@
-/** @file Let the private worker claim one image check and save its verified result. */
+/** @file Claim one image scan and check the saved attempt before Ops records a result. */
 import { randomUUID } from 'node:crypto';
 
 import type { z } from 'zod';
@@ -12,17 +12,15 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import {
   HostedImageEventType,
   HostedImageVerdict,
-  hostedImageCheckedSchema,
   hostedImageScanClaimedSchema,
 } from '@opencrane/events-tools-images';
 import { ImageClaimStatus, MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
-import { hasAuthenticatedImageEvidence } from '@opencrane/tools-images-malware/walk';
 
 import {
   day, imageScanClaimInput, matches, modelsResult, rowsFor, same, validDates,
 } from './hosted-admission.ts';
 import type {
-  HostedImageProof, Result, SubmittedImage, SubmittedResult, ValidatedMalwareEvidence,
+  HostedImageProof, Result, SubmittedImage, ValidatedMalwareEvidence,
 } from './hosted-admission.types.ts';
 import { foldHostedAdmission } from './hosted-image-reader.ts';
 
@@ -139,7 +137,7 @@ async function currentMalwareEvidence(result: Result, silo: string, scanEvidence
 }
 
 /** Read the current attempt and revalidate the receipt before preparing a conditional write. */
-async function prepareHostedAdmission(
+export async function prepareHostedAdmission(
   store: EventStore,
   silo: string,
   result: Result,
@@ -173,43 +171,7 @@ async function prepareHostedAdmission(
 }
 
 /** Match the confirmed event to both the supplied receipt and the permitted worker identity. */
-function savedImageCheckMatches(event: EventEnvelope, silo: string, result: Result)
+export function savedImageCheckMatches(event: EventEnvelope, silo: string, result: Result)
 {
   return same(event.data, result) && modelsResult(event, silo, result.serverId);
-}
-
-/** Record an image decision only after matching the current attempt and evidence. */
-export async function writeHostedAdmission(
-  store: EventStore,
-  silo: string,
-  raw: SubmittedResult,
-  now: Date | undefined,
-  proof: HostedImageProof,
-)
-{
-  const parsed = hostedImageCheckedSchema.safeParse(raw);
-  const conflict = { status: AppendStatus.Conflict } as const;
-  if (!proof)
-    return conflict;
-  const { scanEvidence, validateEvidence } = proof;
-  if (!parsed.success || !hasAuthenticatedImageEvidence(scanEvidence) ||
-      typeof validateEvidence !== 'function')
-    return conflict;
-  const result = parsed.data;
-  const original = { scanEvidence, validateEvidence };
-  const appendInput = await prepareHostedAdmission(store, silo, result, now, original);
-  if ('status' in appendInput)
-    return appendInput;
-  if (!hasAuthenticatedImageEvidence(scanEvidence))
-    return conflict;
-  const appended = await store.append(appendInput);
-  if (appended.status !== AppendStatus.Appended)
-    return appended;
-  // Check saved bytes because simultaneous retries can reach event-store deduplication.
-  const saved = await store.readEvent(appended.sequence);
-  if (!savedImageCheckMatches(saved.event, silo, result))
-  {
-    return conflict;
-  }
-  return { status: AppendStatus.Appended } as const;
 }

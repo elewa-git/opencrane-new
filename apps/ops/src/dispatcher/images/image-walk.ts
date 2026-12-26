@@ -1,4 +1,4 @@
-/** @file Check layer coverage and hold the original clean proof for Catalogue. */
+/** @file Check layer coverage and hold the original clean proof for the Ops writer. */
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -31,8 +31,7 @@ import {
 } from '@opencrane/tools-images-contracts/settings';
 import type { AuthenticatedImageEvidence, Inputs } from '@opencrane/tools-images-contracts/scan';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
-
-import { scanImagePart } from './image-client.ts';
+import { scanImagePart } from '@opencrane/tools-images-malware/client';
 
 const checking = hostedAdmissionSchema.shape.status.enum.checking;
 const scanError = 'Image scan unavailable';

@@ -52,7 +52,8 @@ with the current image and operator settings. The [worker](../../infra/clamav/im
 collects those checks before it can report a result. [Hosted admission](catalogue/README.robot.md#hosted-image-admission-receipts)
 provides `registerHosted`, `hostedRegistrationChange`, `requestHostedCheck`,
 `readHostedAdmission`, `readHostedImageScanAttempt` and `foldHostedAdmission`.
-The scanner’s private writer is separate.
+The [Ops writer](../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
+requires the original private proof to record a result.
 
 ## Accounts
 
