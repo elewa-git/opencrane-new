@@ -1,7 +1,7 @@
 /** @file Describe the options for tool instance routes and the worker’s temporary pass. */
 import type { mcpInstanceWorkerRegistration }
   from '@opencrane/tools-instances/observation';
-import type { ChatOptions } from '../chat/options.ts';
+import type { ChatOptions } from '../../chat/options.ts';
 
 /** Reuse the member checks without passing the chat keys to an instance route. */
 export type McpInstanceOptions = Omit<ChatOptions, 'keys'>;

@@ -11,7 +11,7 @@ same answer as someone who supplies a missing ID.
 The [instance commands](../main/src/commands.ts) check the
 caller and the saved run. The [worker checks](../main/src/mcp-instance-observation.ts)
 compare a report with the registered worker. Both use the same refusal class
-as [Server](../../../../apps/server/src/integrations/instance-routes.ts).
+as [Server](../../../../apps/server/src/integrations/instances/instance-routes.ts).
 This package has no runtime dependencies, credentials or network connections.
 
 ```mermaid

@@ -940,9 +940,9 @@ run with `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres` under
 
 ## Personal tool-instance HTTP routes
 
-Import `McpInstanceOptions` from [instance.types.ts](src/integrations/instance.types.ts).
+Import `McpInstanceOptions` from [instance.types.ts](src/integrations/instances/instance.types.ts).
 Use the membership checks from chat without passing the chat keys.
-[Instance routes](src/integrations/instance-routes.ts) register the HTTP handlers.
+[Instance routes](src/integrations/instances/instance-routes.ts) register the HTTP handlers.
 
 `GET /api/my/tools/:serverId/profiles/:profileId/instance?instanceId=…` returns
 the current owner's safe status. Its `/stop` and `/wake` POST routes take only
@@ -955,7 +955,7 @@ The exact instance reference identifies saved history. It grants no access.
 These query fields are needed until usable personal profile lookup is available.
 
 `requireMember` checks the session, organisation, silo and mapped member.
-Its `sameOrigin` check protects writes. [Request limits](src/integrations/instance-input.ts)
+Its `sameOrigin` check protects writes. [Request limits](src/integrations/instances/instance-input.ts)
 use `mcpInstanceStartSchema.shape.instanceId` from `@opencrane/events-tools-instances`.
 The routes and worker reports accept the same 64 lowercase hexadecimal digits.
 Tools loads instance history before its final membership check or short write check.
@@ -1001,7 +1001,7 @@ member and admin cookies grant no observation permission. Each new report checks
 saved history again and makes one conditional append. Changed retries conflict.
 The pass supplies all instance, user, profile, server, run and Pod fields.
 Replies and parser errors use no-store and hide internal errors.
-The [worker type](src/integrations/instance.types.ts) comes from the registration
+The [worker type](src/integrations/instances/instance.types.ts) comes from the registration
 check in Tools. A failed check must raise a recognised error before Server
 can give a specific refusal. Both constructed and thrown validation errors
 give a 400. Other failures give a 503 with no details.

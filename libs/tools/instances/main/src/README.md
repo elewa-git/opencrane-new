@@ -17,8 +17,8 @@ Match the worker and run before accepting a report about a workload.
 
 ## How it connects
 
-The [instance routes](../../../../../apps/server/src/integrations/instance-routes.ts)
-serve status and change requests. The [worker routes](../../../../../apps/server/src/integrations/instance-worker.ts)
+The [instance routes](../../../../../apps/server/src/integrations/instances/instance-routes.ts)
+serve status and change requests. The [worker routes](../../../../../apps/server/src/integrations/instances/instance-worker.ts)
 accept observations for a specific Pod. The [Ops worker](../../../../../apps/ops/src/worker.ts) supplies
 [Isolation](../../../../isolation/README.md) and the event store.
 A delayed stop never records an absence for a replacement run.

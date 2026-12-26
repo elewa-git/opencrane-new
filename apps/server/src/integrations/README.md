@@ -12,7 +12,7 @@ This folder lets admins register tools an assistant can use and review their acc
 - Lists the organisation’s tools using the
   [register contract](../../../../libs/protocol/tools/register/README.md).
   Reports each member’s own access and connection status. Reads saved personal profiles and saves account choices.
-- Reads personal tool-instance status, records stop requests and accepts reports from a registered worker.
+- Shows the status of [hosted tools](instances/README.md), records stop requests and checks worker reports.
 - Serves model prices, spending limits and saved spending-change results.
   Spending totals include budget events saved since the read table was last updated.
 - Keeps remote checks fresh and supplies the models process with the information needed to refuse changed tools.
@@ -88,7 +88,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Asks [Tools](../../../../libs/tools/accounts/README.md) for profile status and the result of an earlier change. |
 | [Failure checks](integration-failure.ts) and [reply states](integration-status.ts) | Reject invalid bodies across settings and worker routes without returning private parser details. |
-| [Request limits](instance-input.ts), [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Route options and worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
+| [Request limits](instances/instance-input.ts), [instance-routes.ts](instances/instance-routes.ts), [instance-worker.ts](instances/instance-worker.ts), [Route options and worker passes](instances/instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
 ## How it connects
 

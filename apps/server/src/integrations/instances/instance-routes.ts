@@ -13,9 +13,9 @@ import {
 import { McpInstanceOutcome } from '@opencrane/tools-instances-results/outcome';
 import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-instances-results/refusal';
 
-import { requireMember } from '../members/guard.ts';
-import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
-import { IntegrationStatus } from './integration-status.ts';
+import { requireMember } from '../../members/guard.ts';
+import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
+import { IntegrationStatus } from '../integration-status.ts';
 import { instanceBodyLimitBytes, instanceId } from './instance-input.ts';
 import type { McpInstanceOptions } from './instance.types.ts';
 

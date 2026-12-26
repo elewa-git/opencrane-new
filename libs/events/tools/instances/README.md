@@ -11,7 +11,7 @@ a restart from a delayed report about the previous run.
 These [Tool events](../README.md) run in memory. [Tools](../../../tools/instances/main/src/README.md)
 writes requests and worker reports. The [event parser](../../main/src/parse.ts) checks them
 before [the projection](../../../projections/main/src/mcp-instances.ts) rebuilds the status.
-[Server](../../../../apps/server/src/integrations/instance-worker.ts) records observations.
+[Server](../../../../apps/server/src/integrations/instances/instance-worker.ts) records observations.
 [Ops](../../../../apps/ops/src/worker.ts) runs the worker that stops Pods.
 
 ```mermaid

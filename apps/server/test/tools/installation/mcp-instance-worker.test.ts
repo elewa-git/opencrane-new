@@ -5,7 +5,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { applyMcpInstance, mcpInstanceId } from '@opencrane/projections/mcp-instances';
 import { buildServer } from '../../../src/server.ts';
-import { registerMcpInstanceWorkerRoutes } from '../../../src/integrations/instance-worker.ts';
+import { registerMcpInstanceWorkerRoutes } from '../../../src/integrations/instances/instance-worker.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 // Keep real promise timers except when a test controls the retry backoff.

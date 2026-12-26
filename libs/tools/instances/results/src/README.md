@@ -14,7 +14,7 @@ Separate the public reason from the diagnostic message on the error.
 ## How it connects
 
 The [instance commands](../../main/src/commands.ts) raise
-the error. [Server](../../../../../apps/server/src/integrations/instance-routes.ts)
+the error. [Server](../../../../../apps/server/src/integrations/instances/instance-routes.ts)
 chooses which details the caller can see.
 
 ## How to run or test it

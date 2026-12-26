@@ -9,8 +9,8 @@ import { sha256Hex as credentialDigest } from '@opencrane/events-digest';
 import { mcpInstanceWorkerRegistration, mcpInstanceObservation }
   from '@opencrane/tools-instances/observation';
 
-import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
-import { IntegrationStatus } from './integration-status.ts';
+import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
+import { IntegrationStatus } from '../integration-status.ts';
 import { instanceBodyLimitBytes, instanceId } from './instance-input.ts';
 import { instanceError } from './instance-routes.ts';
 import type { InstanceLease, InstanceWorker } from './instance.types.ts';
