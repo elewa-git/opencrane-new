@@ -10,7 +10,9 @@ Restore the command search path after each test so other tests use their own cli
 ## Main files
 
 [The substitute kubectl](fake-kubectl.ts) records commands and returns the replies
-a test supplies. It also captures what a replacement or credential request sent.
+a test supplies. Pass the expected request schema to `input` when checking a
+replacement or credential request. The helper validates the recorded JSON before
+returning it to the test.
 
 ## How it connects
 
