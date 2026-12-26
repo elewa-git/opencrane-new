@@ -142,7 +142,7 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
   }
   /** Reject the waiting operation when the scan is cancelled. */
   function aborted(
-    _resolve: (value: never | PromiseLike<never>) => void,
+    _resolve: (value: PromiseLike<never>) => void,
     reject: (error: Error) => void,
   )
   {
