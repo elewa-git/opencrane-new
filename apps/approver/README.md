@@ -34,6 +34,9 @@ and the member's grant. A change to the registration or an access grant during
 address lookup cancels the check, even if someone restores the previous setting.
 Return only the approved destination, tool, catalogue
 digest and a way to confirm access. The key stays with Gateway.
+The [separate listener](src/approval.ts) lets tests exercise this check
+over a private TLS connection. It returns a digest of the saved destination
+and review so Gateway must read the address from the same registration.
 
 Open the loopback port, install the [request handler](../../libs/models/main/src/decision.ts)
 and close connections during shutdown. The caller supplies the existing

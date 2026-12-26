@@ -14,6 +14,8 @@ budget leader stops the current process.
 
 [Personal key approval](personal-key.ts) checks the member and the saved catalogue.
 Gateway must confirm access again just before sending the credential.
+The [approval listener](approval.ts) checks both steps over the same TLS
+connection in tests. Its replies never include an address or key.
 
 ## How it connects
 

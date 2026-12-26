@@ -30,6 +30,22 @@ id, a failed result, a malformed subject or an echo of the key. Record only
 here. Return an empty failure response so Server cannot log the underlying reply.
 [Protocol tests](test/credentials/bearer-identity.test.ts) use a local HTTPS MCP.
 
+## Reference-only approval client
+
+The [test connection](src/credentials/approval.ts) uses the dedicated approval
+identity. Connect only to the configured loopback port. Check Approver's
+certificate before sending a reference. Verify the echoed nonce and look up
+the reviewed tool in this silo's saved registration. Compare the complete
+review digest before starting DNS. Return the fresh challenge on this same
+socket after the lookup. Require both matching nonces and the original catalogue
+expiry before releasing the pending send. A stalled or closed connection must
+abort the lookup. Never resume a failed exchange or fall back to a local check.
+
+[The protocol](../../libs/tools/credentials/verification/README.robot.md#reference-approval-between-separate-services)
+carries no credential or address. The [shared launcher](../../infra/dev-stack/private-services.ts)
+continues to inject the in-process check. The separate client is exercised only
+by the [exchange tests](../approver/test/approval-exchange.test.ts).
+
 ## Signed service commands
 
 [The command listener](src/commands/listener.ts) binds to `127.0.0.1` using

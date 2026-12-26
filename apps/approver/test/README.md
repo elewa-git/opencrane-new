@@ -18,6 +18,9 @@ a membership refusal even when the grant read also failed.
 [The saved history](personal-key-history.ts) publishes a free, read-only tool
 and changes member and team grants during address lookup. Check that a restored
 grant or publication requires a new request and that unrelated changes are safe.
+[Exchange tests](approval-exchange.test.ts) verify the private TLS roles, a
+single successful delivery to a local MCP, lost connections, altered reviews,
+timeouts, challenges replayed on another replica and a replaced grant during DNS.
 
 ## How it connects
 

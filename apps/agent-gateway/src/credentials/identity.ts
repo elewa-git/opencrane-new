@@ -60,7 +60,8 @@ export function gatewayIdentity(
       if (requested || call.name !== permit.toolName || supplied.length > 0)
         throw new Error(unavailable);
       requested = true;
-      const signal = AbortSignal.timeout(network.deadlineMs ?? identityTimeoutMs);
+      const timeout = AbortSignal.timeout(network.deadlineMs ?? identityTimeoutMs);
+      const signal = permit.signal ? AbortSignal.any([permit.signal, timeout]) : timeout;
       const target = await prepareRemote(permit.locator, network, signal);
       await permit.confirm();
       signal.throwIfAborted();
@@ -71,7 +72,14 @@ export function gatewayIdentity(
       return checkedSubject(reply.data, request.id, material);
     }
 
-    return requestIdentity(permit.toolName, send);
+    try
+    {
+      return await requestIdentity(permit.toolName, send);
+    }
+    finally
+    {
+      permit.close?.();
+    }
   }
   return verify;
 }

@@ -38,6 +38,9 @@ a caller-supplied tool name or destination. Approver checks the saved grant.
 The [verification agent](../../libs/agents/personal/verification/README.md)
 requests the approved tool once. Only Gateway adds the key to the outgoing request.
 Server receives just the account identifier.
+The launcher still supplies the permission check directly. Tests also use
+[a private approval client](src/credentials/approval.ts) that reads the address
+from the registered tool and checks the review with Approver over mutual TLS.
 
 Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
 checks its executable and writes the approved routes. Send usage reports back to

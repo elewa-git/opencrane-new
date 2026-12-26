@@ -14,6 +14,8 @@ before handing the request to the verifier. It returns a checked subject only.
 [Identity verification](identity.ts) passes the reference to Approver and the
 reviewed tool name to the verification agent. It checks permission again after
 resolving the address, then attaches the key to one outgoing HTTPS request.
+The [approval client](approval.ts) tests a separate Approver connection. It
+looks up the destination locally and compares the two reviews before DNS.
 
 ## How it connects
 
