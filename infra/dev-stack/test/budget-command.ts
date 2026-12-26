@@ -21,7 +21,7 @@ import { ensureApprovalCredentials, ensureBudgetCommandCredentials } from '../ke
 const keyEncoding = 'pkcs8';
 
 /** Provision private test identities outside the installation and delete their files after use. */
-export async function budgetIdentities()
+export async function budgetIdentities(namespace?: string)
 {
   const root = join(tmpdir(), 'budget-command-');
   const directory = await mkdtemp(root);
@@ -45,7 +45,7 @@ export async function budgetIdentities()
   const signing = { issuer, privateKeyPath };
   const tokens = await tokenIssuer(signing);
   const identity = { jwks: tokens.jwks, issuer };
-  const roles = await ensureBudgetCommandCredentials(directory);
+  const roles = await ensureBudgetCommandCredentials(directory, namespace);
   const writer = join(directory, 'budget-command');
   const publicKeys = join(directory, 'public.json');
   await writeFile(publicKeys, JSON.stringify(identity.jwks), owner);
@@ -87,8 +87,10 @@ export function commandGateway(
 }
 
 /** Exercise only the Gateway transport, without creating a local writer for the process test. */
-export function processGateway(port: number, credentials: BudgetCommandCredentials)
+export function processGateway(
+  port: number, credentials: BudgetCommandCredentials, namespace?: string,
+)
 {
-  const send = budgetClient(port, credentials);
+  const send = budgetClient(port, credentials, namespace);
   return startPrivateHttp(0, send);
 }

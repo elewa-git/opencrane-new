@@ -7,7 +7,7 @@ import { CommandAccessRefused } from '@opencrane/auth/command-capability';
 import { respondBudgetRefusal } from '@opencrane/budgets-choices/refusal';
 import {
   BudgetCommandIdentity, budgetCommandHost, budgetCommandTimeoutMs, budgetCommandTls,
-  checkBudgetWriter,
+  budgetServiceName, checkBudgetWriter,
 } from '@opencrane/budgets-commands/transport';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import { readSignedBytes } from '@opencrane/models-decision-request';
@@ -21,10 +21,13 @@ const unavailable = 'Budget command unavailable';
 const maximumPort = 65_535;
 
 /** Supply only the original bearer header and checked JSON bytes to the independent writer. */
-export function budgetClient(port: number, credentials: BudgetCommandCredentials): SignedCommandHandler
+export function budgetClient(
+  port: number, credentials: BudgetCommandCredentials, namespace?: string,
+): SignedCommandHandler
 {
   if (!Number.isInteger(port) || port < 1 || port > maximumPort)
     throw new Error(unavailable);
+  const host = namespace === undefined ? budgetCommandHost : budgetServiceName(namespace);
   const tls = budgetCommandTls(credentials, BudgetCommandIdentity.Gateway);
 
   /** Use one fresh authenticated connection without redirects, pooling or retries. */
@@ -32,7 +35,7 @@ export function budgetClient(port: number, credentials: BudgetCommandCredentials
   {
     const headers = { authorization, 'content-type': 'application/json' };
     const options = {
-      ...tls, checkServerIdentity: checkBudgetWriter, host: budgetCommandHost, port,
+      ...tls, checkServerIdentity: checkBudgetWriter, host, port,
       method: 'POST', path: budgetCommandPath, agent: false as const, headers,
       signal: AbortSignal.timeout(budgetCommandTimeoutMs),
     };

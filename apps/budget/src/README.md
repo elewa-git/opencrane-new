@@ -17,6 +17,8 @@ keep it on the test services and stop it when the connection fails.
 
 [commands.ts](commands.ts) listens for signed spending changes in tests.
 Its [settings](commands.types.ts) tie it to the existing writer and lease.
+Supply the installation namespace when testing a DNS-only certificate.
+The listener always stays on loopback.
 
 [settlement.ts](settlement.ts) listens for saved event references on a private port.
 

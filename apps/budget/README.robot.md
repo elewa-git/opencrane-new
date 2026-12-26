@@ -65,6 +65,14 @@ a private port (zero for an unused local port) and only the
 Listen on loopback using mutual TLS. Only the dedicated Gateway client may
 send `POST /budgets`. Return 404 for other paths and methods.
 
+To exercise a DNS identity, pass the installation namespace as the fourth
+argument to `startBudgetCommands`. Require the writer certificate for
+`budget.<namespace>.svc`. The test listener still binds only on loopback.
+The [test resolver](../../infra/dev-stack/test/service-name.ts) sends both
+an expected name and a different namespace to that address. The wrong name
+must leave the budget sequence unchanged. Neither DNS nor the spending
+transport is enabled in the installed launcher.
+
 Check the locked session before passing the signed request to
 [changeBudget](../../libs/models/main/src/admission/gateway-commands.ts).
 It checks the signature and member, then asks the same writer to apply the

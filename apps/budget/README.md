@@ -34,7 +34,9 @@ signed change to a spending limit from Agent Gateway. Tests can run that
 listener in a [standalone process](src/command-main.ts) with its own
 disposable event log, database and permission service. The broker limits
 its writes to the budget stream for that silo. That process handles
-limit changes only. Installed gateways still use their existing writer.
+limit changes only. A separate test gives the listener a private Service
+name and checks that a Gateway for another installation cannot send it a
+change. Installed gateways still use their existing writer.
 
 ## What it is responsible for
 

@@ -86,6 +86,10 @@ The launcher still checks a spending change in the same process. To exercise
 the private route, supply [budgetClient](src/commands/budget.ts) as the `budget`
 handler with a private port and the dedicated
 [Gateway identity](../../libs/budgets/commands/README.robot.md#private-budget-connection).
+Supply a namespace as the third argument to `budgetClient` to use
+`budget.<namespace>.svc`. The client derives the name before opening the
+socket. A full hostname, invalid label or certificate for a different name
+cannot redirect the request. Omit the namespace for the loopback test.
 Forward only the signed body and authorisation header to `POST /budgets`.
 The [byte reader](../../libs/models/decision-request/README.robot.md) refuses
 a byte order mark, malformed UTF-8, trailing bytes and duplicate JSON fields

@@ -40,9 +40,10 @@ async function receive(request: IncomingMessage, response: ServerResponse, setti
 /** Drain accepted writes even when the Gateway no longer waits for its receipt. */
 export async function startBudgetCommands(
   settings: BudgetCommandSettings, port: number, credentials: BudgetCommandCredentials,
+  namespace?: string,
 )
 {
-  const tls = budgetCommandTls(credentials, BudgetCommandIdentity.Writer);
+  const tls = budgetCommandTls(credentials, BudgetCommandIdentity.Writer, namespace);
   const options = {
     ...tls, requestCert: true, handshakeTimeout: budgetCommandTimeoutMs,
     requestTimeout: budgetCommandTimeoutMs, headersTimeout: budgetCommandTimeoutMs,

@@ -15,7 +15,8 @@ Keep permission requests, tool calls and recovery traffic on separate sockets.
 The listener can ask the budget writer for a change. It cannot read the
 writer's state or the provider settings. Tests supply the
 [Budget client](budget.ts) to send a signed limit change over mutual TLS.
-A connection failure returns a refusal without calling the writer locally.
+With a namespace the client checks the exact Service name on the writer's
+certificate. A connection failure returns a refusal without calling the writer locally.
 
 ## How it connects
 

@@ -14,6 +14,9 @@ selected paying group and spending limits visible in the assertions.
 [commands.test.ts](commands.test.ts) sends signed changes through Agent Gateway.
 It checks concurrent requests, a stale revision, changed bytes, missing access,
 a failed lease check and losing the first reply after a successful append.
+The [local resolver](../../../infra/dev-stack/test/service-name.ts) points
+two private Service names at the same listener. Only the expected name can
+send a spending change. This test uses the writer's dedicated NATS role.
 The [process fixture](writer-process.ts) starts independent writers against
 one temporary database. Each uses the dedicated
 [test NATS identity](../../../libs/event-store/main/test/fixture/README.md).

@@ -12,6 +12,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { budgetReply } from '@opencrane/budgets-commands';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture, tcpProxy } from '@opencrane/event-store/testing';
 import { sha256Hex } from '@opencrane/events-digest';
@@ -20,6 +21,7 @@ import type { Db } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections/postgres';
 
 import { budgetIdentities, commandGateway, processGateway } from '../../../infra/dev-stack/test/budget-command.ts';
+import { localService } from '../../../infra/dev-stack/test/service-name.ts';
 import { startBudgetCommands } from '../src/commands.ts';
 import { runBudget } from '../src/main.ts';
 import { commandProcess } from './writer-process.ts';
@@ -166,9 +168,9 @@ async function loseSession(locked: Db, url: string, actor: BudgetActor, keys: Ke
 }
 
 /** Exercise the real lease, event stream and current membership on a fresh installation. */
-async function installation(separateWriter = false)
+async function installation(separateWriter = false, namespace?: string)
 {
-  const keys = await budgetIdentities();
+  const keys = await budgetIdentities(namespace);
   const options = separateWriter ? { budgetSilo: silo } : {};
   const log = await natsFixture(options);
   onTestFinished(log.close);
@@ -331,3 +333,66 @@ async function transferLease()
 
 it('keeps standbys closed, stops on lease loss and recovers a signed receipt in a new process',
   transferLease, testTimeoutMs);
+
+/** A DNS answer pointing to another silo must fail before that writer receives a spending change. */
+async function namedWriter()
+{
+  const namespace = 'budget-test';
+  const { keys, log, binding, database } = await installation(true, namespace);
+  const user = await log.client('budget');
+  const writer = await createEventStore(user);
+
+  /** Use the dedicated NATS role and an actual lease for every request to the named Service. */
+  async function serve(locked: Db, actor: BudgetActor)
+  {
+    const settings = { actor, binding, locked, identity: keys.identity };
+    const listener = await startBudgetCommands(settings, 0, keys.roles.writer, namespace);
+    try
+    {
+      const version = actor.state.sequence;
+      const signed = await change(keys, 'named-service', version, 4500);
+      const invalid = processGateway.bind(null, listener.port, keys.roles.gateway, 'budget.other.svc');
+      assert.throws(invalid);
+      const wrong = await processGateway(listener.port, keys.roles.gateway, 'other-install');
+      try
+      {
+        const queries = localService();
+        const denied = await fetch(wrong.url + budgetPath, signed.options);
+        assert.equal(denied.status, unavailable);
+        await denied.body?.cancel();
+        assert.equal(actor.state.sequence, version);
+        assert.deepEqual(queries, ['budget.other-install.svc']);
+      }
+      finally
+      {
+        vi.restoreAllMocks();
+        await wrong.close();
+      }
+
+      const correct = await processGateway(listener.port, keys.roles.gateway, namespace);
+      try
+      {
+        const queries = localService();
+        const result = await fetch(correct.url + budgetPath, signed.options);
+        const saved = await receipt(result, signed);
+        assert.equal(actor.state.sequence, saved.sequence);
+        assert.equal(actor.state.ceilingCents, 4500);
+        assert.deepEqual(queries, ['budget.budget-test.svc']);
+      }
+      finally
+      {
+        vi.restoreAllMocks();
+        await correct.close();
+      }
+    }
+    finally
+    {
+      await listener.close();
+    }
+  }
+
+  await runBudget(database, writer, silo, serve);
+}
+
+it('delivers a signed change only to the Budget Service in the expected namespace',
+  namedWriter, testTimeoutMs);
