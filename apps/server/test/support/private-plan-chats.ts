@@ -16,6 +16,8 @@ import { buildServer } from '../../src/server.ts';
 import { completeWelcome } from './onboarding/completed-welcome.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
+import type { PlanChatOptions, PlanMessageFields } from './private-plan-chats.types.ts';
+
 const output = z.object({
   type: z.literal('response.output_item.done'),
   item: z.object({ id: z.string(), content: z.tuple([z.object({ text: z.string() })]) }),
@@ -114,7 +116,7 @@ const receipt = z.strictObject({ status: z.literal('appended'), sequence: z.int(
 
 /** Exercise the installed message route with separate signed-in members and one models store. */
 export async function privatePlanMessages({ managedOnly = false, linkOnly = false, managedModel, configure }:
-  { managedOnly?: boolean; linkOnly?: boolean; managedModel?: string; configure?: typeof personalPlanOptions } = {}) {
+  PlanChatOptions = {}) {
   const fixture = await privatePlanChats(linkOnly, managedModel, configure);
   const { actor, binding, tokens, alice, bob, confirm } = fixture;
   const { store, silo } = actor;
@@ -171,14 +173,14 @@ export async function privatePlanMessages({ managedOnly = false, linkOnly = fals
   }
 
   /** Submit the composer body under the selected member's own session. */
-  function post(chat: PrivateChat, id: string, fields: Record<string, unknown> = {}) {
+  function post(chat: PrivateChat, id: string, fields: PlanMessageFields = {}) {
     const url = '/api/conversations/' + chat.conversationId + '/messages';
     const payload = { id, text: 'Say hello.', executionMode: 'memory_free', ...fields };
     return app.inject({ method: 'POST', url, headers: headers(chat), payload });
   }
 
   /** Follow the receipt through turn admission without supplying any private reference. */
-  async function send(chat: PrivateChat, id: string, fields?: Record<string, unknown>) {
+  async function send(chat: PrivateChat, id: string, fields?: PlanMessageFields) {
     const response = await post(chat, id, fields);
     expect(response.statusCode).toBe(200);
     const saved = receipt.parse(response.json());

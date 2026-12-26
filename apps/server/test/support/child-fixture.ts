@@ -11,6 +11,7 @@ import { auditTrail, members, computers, conversations, files, pgDb, ProjectionR
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
 import { Client } from 'minio/dist/esm/minio.mjs';
+import type { ChildSessionOptions } from './child-fixture.types.ts';
 import type { ChatOptions } from '../../src/chat/options.ts';
 import { buildServer } from '../../src/server.ts';
 
@@ -86,7 +87,7 @@ export async function childFixture(existingNats?: Awaited<ReturnType<typeof nats
 }
 
 export async function childSession(context: Awaited<ReturnType<typeof childFixture>>,
-  conversationId = 'child', options: { parentSource?: boolean } = {}) {
+  conversationId = 'child', options: ChildSessionOptions = {}) {
   const parentData = { conversationId: 'parent', createdBy: 'alice', mode: 'group',
     participantIds: ['alice', 'bob'] };
   const parent = await context.append('conversation-parent', 'conversation.created', parentData);

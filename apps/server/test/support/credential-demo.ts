@@ -7,10 +7,7 @@ import { freePort } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
 import { onTestFinished } from 'vitest';
 
-export type CredentialDemoAccounts = readonly [
-  { account: string; key: string; permitted: true },
-  { account: string; key: string; permitted: false },
-];
+import type { CredentialDemoAccounts } from './credential-demo.types.ts';
 
 /** Run the demo service in a child process to keep the test between applications. */
 export async function credentialDemo(accounts: CredentialDemoAccounts) {
