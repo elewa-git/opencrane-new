@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -255,3 +256,15 @@ function redactsRetryResponse(auditAttempted: boolean) {
 }
 it.each([false, true])('returns only fixed retry refusal text; audit attempted=%s',
   redactsRetryResponse);
+
+function leavesOtherFailuresToApprover()
+{
+  const incoming = new IncomingMessage(new Socket());
+  const response = new ServerResponse(incoming);
+  const unrelated = new Error('Model call retry refused');
+  assert.equal(refuseCallRetry(undefined, response, false), false);
+  assert.equal(refuseCallRetry(unrelated, response, true), false);
+  assert.equal(response.headersSent, false);
+}
+
+it('leaves unrelated failures to the normal decision response', leavesOtherFailuresToApprover);

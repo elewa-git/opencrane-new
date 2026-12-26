@@ -489,9 +489,9 @@ async function respond(pending: PendingRequest)
   catch (failure)
   {
     const { requestId } = audit;
-    if (refuseCallRetry(failure, res, audit.attempted))
-      return;
     const error = decisionFailureSchema.safeParse(failure).data;
+    if (refuseCallRetry(error, res, audit.attempted))
+      return;
     const capped = error instanceof BudgetRefused;
     const originRefused = error instanceof TurnOriginRefused;
     const accessRefused = error instanceof AuthorityRefused;
