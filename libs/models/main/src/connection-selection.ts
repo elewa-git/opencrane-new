@@ -204,18 +204,22 @@ function savedGrant(
   }
   return allowed;
 }
-async function access(store: EventStore, binding: Binding, userId: string, serverId: string,
-  writing = false) {
-  let grants;
-  let failure: unknown;
+/** Check saved grants and projected permissions before confirming access for a write. */
+async function access(
+  store: EventStore, binding: Binding, userId: string, serverId: string,
+  writing = false,
+)
+{
+  let grants: Awaited<ReturnType<typeof grantFacts>>;
   try {
     grants = await grantFacts(store, binding, userId, serverId);
   } catch (error) {
-    failure = error;
+    await readActiveMember(store, binding, userId);
+    throw error;
   }
   let fresh: Awaited<ReturnType<typeof authorityFence>> | undefined;
   try {
-    if (writing && grants) {
+    if (writing) {
       fresh = await authorityFence(store, performance.now(), [...grants.positions.keys()]);
       const options = { requiredRole: 'member' as const, fresh };
       await activeMember(store, binding, userId, options);
@@ -227,13 +231,10 @@ async function access(store: EventStore, binding: Binding, userId: string, serve
     if (error instanceof MemberAccessRefused) {
       throw error;
     }
-    if (grants?.allowed === false) {
+    if (!grants.allowed) {
       throw new MemberAccessRefused('Selection access unavailable');
     }
     throw error;
-  }
-  if (!grants) {
-    throw failure;
   }
   // Refuse from saved grants before asking projections that may still allow a revoked grant.
   if (!grants.allowed) {

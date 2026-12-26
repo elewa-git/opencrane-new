@@ -42,3 +42,25 @@ async function rejectsOverrides()
 }
 
 it('rejects a malformed or extended reference before reading authority', rejectsOverrides);
+
+/** Keep membership refusals ahead of grant errors and preserve the original error otherwise. */
+async function grantFailure()
+{
+  const { store, binding } = privateChatHistory();
+  const approve = personalKeyApproval(store, binding);
+  const read = vi.spyOn(store, 'readStream');
+  const failure = new Error('Cannot read the grant');
+  function unavailable(): never
+  {
+    throw failure;
+  }
+
+  const sequence = await store.head();
+  const member = { ...reference, sequence };
+  const absent = { ...member, memberId: 'removed' };
+  read.mockImplementationOnce(unavailable);
+  await assert.rejects(approve(member), failure);
+  read.mockImplementationOnce(unavailable);
+  await assert.rejects(approve(absent), /Active silo membership required/);
+}
+it('checks membership before exposing a failed grant read', grantFailure);

@@ -12,7 +12,8 @@ Keep candidate keys and caller instructions out of permission checks.
 [decision-listener.test.ts](decision-listener.test.ts) leaves a budget request
 unfinished, closes the listener and checks that closing it again succeeds.
 [Personal key checks](personal-key.test.ts) pin the reference type and reject
-unrecognised fields before reading the event log.
+unrecognised fields before reading the event log. A missing member must receive
+a membership refusal even when the grant read also failed.
 
 ## How it connects
 
