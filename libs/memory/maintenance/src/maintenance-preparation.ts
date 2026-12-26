@@ -1,7 +1,7 @@
 /** @file Prepare one night or recover the result without starting any work. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent, type ServerEventFields } from '@opencrane/event-store/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
   MaintenanceAction,
@@ -229,7 +229,7 @@ async function saveResult(
   const recorded = { ...intent, ...outcome, selectedAt: time };
   const data = memoryMaintenanceRecordedDataSchema.parse(recorded);
   const id = digest([options.silo, intent.scopeId, intent.nightId, 'preflight']);
-  const receipt = {
+  const receipt: ServerEventFields = {
     id,
     commandId: id,
     subject: `scope-${intent.scopeId}`,
@@ -238,7 +238,7 @@ async function saveResult(
     type: MaintenanceEventType.Recorded,
     principal: { kind: PrincipalKind.System, id: EventSource.Server },
     data,
-  } as const;
+  };
   const event = serverEvent(receipt);
   if (!parseEventByType(event).success)
     throw new Error('Invalid maintenance result');
