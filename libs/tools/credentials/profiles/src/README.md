@@ -18,6 +18,8 @@ profile change. Leave credential custody and provider calls to the caller.
 The [event definitions](../../../../events/connections/main/README.md) describe
 saved profiles. [People](../../../../people/README.md) checks current membership.
 The [Event Store](../../../../event-store/README.md) records the change.
+[Protocol](../../../../protocol/main/src/personal-connections.ts) names the verification
+states returned with the saved revision.
 
 ## How to run or test it
 

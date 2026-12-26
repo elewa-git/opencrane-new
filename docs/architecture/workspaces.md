@@ -190,7 +190,7 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/credentials/consent`](../../libs/tools/credentials/consent/README.md) | `tools-credentials-consent` | `event-store`, `events-agents`, `events-connections` |
 | [`libs/tools/credentials/oauth`](../../libs/tools/credentials/oauth/README.md) | `tools-credentials-oauth` | `event-store`, `events-connections`, `events-digest`, `events-envelope`, `events-fields`, `projections`, `protocol`, `protocol-tools-requests` |
 | [`libs/tools/credentials/personal`](../../libs/tools/credentials/personal/README.md) | `tools-credentials-personal` | `authz`, `event-store`, `models`, `projections`, `protocol`, `secrets`, `tools-credentials-verification` |
-| [`libs/tools/credentials/profiles`](../../libs/tools/credentials/profiles/README.md) | `tools-credentials-profiles` | `authz`, `event-store`, `events-connections`, `events-envelope`, `people` |
+| [`libs/tools/credentials/profiles`](../../libs/tools/credentials/profiles/README.md) | `tools-credentials-profiles` | `authz`, `event-store`, `event-store-receipts`, `events-connections`, `events-envelope`, `events-people-membership`, `people`, `protocol` |
 | [`libs/tools/credentials/startup`](../../libs/tools/credentials/startup/README.md) | `tools-credentials-startup` | `event-store`, `event-store-receipts`, `events-tools-credentials`, `events-tools-registration` |
 | [`libs/tools/credentials/verification`](../../libs/tools/credentials/verification/README.md) | `tools-credentials-verification` | `events-connections`, `events-fields`, `models-decision-request`, `protocol`, `secrets` |
 | [`libs/tools/discovery/node_modules/ajv`](../../libs/tools/discovery/node_modules/ajv/README.md) | `ajv` | `fast-uri`, `json-schema-traverse` |
