@@ -7,6 +7,7 @@ import { z, ZodError } from 'zod';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { DecisionRefusal } from '@opencrane/models-decision-audit';
 import { ModelRequestRefused } from '@opencrane/budgets-replay';
+import { TurnOriginRefused } from '@opencrane/authz/checks/turn-origin';
 import { ModelAccessRefused } from '@opencrane/authz/checks/authority';
 import { BudgetRefused } from '../budgets/budget-refusal.ts';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
@@ -14,7 +15,6 @@ import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory/tool-context';
 import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people/paying-group';
 import { NativeDelegationDisabled } from '../native-call-check.ts';
-import { RoutineDispatchRefused } from '@opencrane/authz/checks/turn-origin';
 
 /**
  * Keep the original failure and cause for private logs, including a ZodError
@@ -27,7 +27,7 @@ function decisionError(error: Error | undefined)
 {
   if (error instanceof BudgetRefused || error instanceof ModelRequestRefused ||
       error instanceof LoadedMemoryRefused || error instanceof MemoryToolRefused ||
-      error instanceof PayingGroupRefused || error instanceof RoutineDispatchRefused ||
+      error instanceof PayingGroupRefused || error instanceof TurnOriginRefused ||
       error instanceof AuthorityApplying || error instanceof NativeDelegationDisabled ||
       error instanceof ConversationHistoryApplying) {
     return error.message;

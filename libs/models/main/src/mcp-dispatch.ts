@@ -273,7 +273,7 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
         await permit.confirmAccess();
       }
       await requirePublishedPositions(permit, admittedPosition, deadline);
-      await permit.budget.confirmRoutine();
+      await permit.budget.confirmTurnOrigin();
       // Allow this acknowledged generation if a replacement was saved after the last
       // gateway-position read: that replacement is not live yet. Refuse changes visible
       // at that read, then check local state and send without another read or a lock.

@@ -1,3 +1,6 @@
+/** @file Reuse the recorded call and its original expiry without spending the same allowance twice. */
+
+import { TurnOriginRefused } from '@opencrane/authz/checks/turn-origin';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import type { ServerResponse } from 'node:http';
 import { history } from '@opencrane/event-store/event-history';
@@ -6,7 +9,6 @@ import { data } from '@opencrane/events-envelope/fields';
 import type { BudgetActor } from './budgets/actor.ts';
 import { CallRetryRefused, RootBudgetRefused, turnRootId } from './budgets/root-budget.ts';
 import { BudgetRefused, requireBudget } from './budgets/budget-refusal.ts';
-import { RoutineDispatchRefused } from '@opencrane/authz/checks/turn-origin';
 
 type NativeCall = {
   callId: string;
@@ -66,13 +68,15 @@ export async function grantModelCall(actor: BudgetActor,
     await actor.admitDispatch(dispatch, confirmAccess, admittedAt, native?.rootTurn);
     return { reservationId, requestId };
   } catch (error) {
-    refuseRootCall(actor, call, error);
+    refuseRootCall(actor, call, error instanceof Error ? error : undefined);
   }
 }
 
-/** Pass on known budget and routine refusals while keeping failures to verify a retry private. */
-function refuseRootCall(actor: BudgetActor, call: ModelCall, error: unknown): never {
-  if (error instanceof RoutineDispatchRefused || error instanceof BudgetRefused) throw error;
+/** Pass on known budget and turn refusals while keeping failures to verify a retry private. */
+function refuseRootCall(actor: BudgetActor, call: ModelCall, error: Error | undefined): never
+{
+  if (error instanceof TurnOriginRefused || error instanceof BudgetRefused)
+    throw error;
   if (error instanceof RootBudgetRefused) {
     if (error.reason === 'allowance_exhausted' && error.availableCents === 0) {
       throw new BudgetRefused('This run has reached its spending limit.');

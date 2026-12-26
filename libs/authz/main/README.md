@@ -38,6 +38,7 @@ flowchart LR
 ## What it is responsible for
 
 - Match a signed turn to the recorded request and the computer that started it.
+- Check that a scheduled turn still has the same owner, payer and permission to run.
 - Check the latest model grants for a person, assistant or team. Read earlier
   references using the [original conversion](../../events/grants/src/legacy-identifier.ts).
 - Recheck catalogue renewals before a pending tool request can proceed.

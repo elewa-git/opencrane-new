@@ -38,8 +38,8 @@ export interface MemorySend {
 
 /** Associate the tool call with the decision that allowed the spend. */
 export interface BudgetBinding {
-  /** Refuse the call if a routine that supplied the budget can no longer run. */
-  confirmRoutine: () => Promise<void>;
+  /** Refuse the call if the recorded turn no longer has the same admission. */
+  confirmTurnOrigin: () => Promise<void>;
   /** Identify the root call when several actions share a budget. */
   rootId?: string;
   /** Carry the model call responsible for the spend. */

@@ -1,3 +1,5 @@
+/** @file Check changes to the signed turn's computer, grants and conversation before admission. */
+
 import { memoryContextRecordedDataSchema } from '@opencrane/events/memory-context';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -196,11 +198,15 @@ export function changesDecisionActivity(event: EventEnvelope, turnId: string, ne
   return !olderTurnEnded;
 }
 
-export function decisionHistoryDeadline(managedRoute: boolean, decisionDeadline: number,
-  routineSession = false) {
-  if (managedRoute || routineSession) {
-    return performance.now() + 10_000;
-  }
+const historyWindowMs = 10_000;
+
+/** Load managed or scheduled history before starting the short access deadline. */
+export function decisionHistoryDeadline(
+  managedRoute: boolean, decisionDeadline: number, scheduled = false,
+)
+{
+  if (managedRoute || scheduled)
+    return performance.now() + historyWindowMs;
   return decisionDeadline;
 }
 

@@ -21,6 +21,17 @@ check the source and closure before reading the signed fields. The computer must
 `computer.ready` position. A delegation starts with the requester. Only native
 descendants carry more than one identity. Shared turns cannot use tools.
 
+[Turn origin](src/checks/turn-origin.ts) checks the original conversation creation,
+its exact due claim, owner, assistant, paying group and admitted run. The reader
+accepts only the same silo and subject, advances by the last applied position
+and refuses a gap at the captured end. It folds repeated older completions
+without replacing the current run. A saved Stop, Pause or Retire takes effect
+before cleanup. The reader can inspect events but cannot start or stop work.
+[Models](../../models/main/src/admission/turn-allocation.ts) checks the allowance
+against this admission and calls the reader again under the original deadline.
+Exercise both the model and free-tool cases with
+`nice -n 10 npx vitest run apps/server/test/routine-session.test.ts -t 'routine dispatch'`.
+
 `readDecisionGrants` captures the log position before reading the model grant stream.
 The Grants domain owns the event fields. The reader reconstructs a subset of a saved
 record and has no append operation. Both readers pass their own schemas to

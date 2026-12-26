@@ -1274,24 +1274,26 @@ for pending private reply removal only. Later loads remain refused; replay creat
 execution permission. The server invalidation writer verifies the saved cause and permits
 one invalidation per context. Other terminal transitions retain their existing refusals.
 
-## Routine dispatch prohibition (P4-24 PR 11a)
+## Permission to use a scheduled turn
 
-Part of #106. `routine-dispatch.ts` reads the trusted conversation creation marker,
-validates the exact claim and frozen run, and matches its activation to the allocated
-budget root and recorded computer turn. Routine history has a separate ten-second
+[Authz](../../../../authz/main/src/checks/turn-origin.ts) verifies the trusted
+conversation creation marker and the exact claim and frozen run.
+[Turn allocation](turn-allocation.ts) matches that admission to the allocated
+budget root and recorded computer turn. Approver has no scheduler or delivery
+operation. Both checks read existing records. Routine history has a separate ten-second
 limit before access starts. `authorityFence` watches no routine or conversation
 stream. Later routine checks read only new events and compare exact
 positions separately before model admission and final MCP send, including free calls.
 Saved Stop, Pause or Retire refuses without `applyRoutineStop`. Missing or mismatched
 evidence refuses too. Event-store outages and expired routine read limits return 503
 without a refusal header or permit. Ordinary chats keep their existing deadlines.
-`RoutineDispatchRefused` preserves HTTP 403, the `x-opencrane-decision: refused`
+`TurnOriginRefused` preserves HTTP 403, the `x-opencrane-decision: refused`
 header and fixed `Routine dispatch refused` message if a later deny-audit append fails
 or an earlier audit was already attempted. Other audit failures keep their existing handling.
 Model retry handling retains this refusal too, without repeating an uncertain send.
 Repeated older completions use `foldRoutineHistory`; they cannot replace the active run.
 The guard saves nothing and grants no replay effect. Settlement and uncertain holds
-retain their existing rules. No event or public API field or dependency was added.
+retain their existing rules. The event and public API fields are unchanged.
 Company calls, Ask enablement, scheduling and automatic execution remain disabled.
 
 Tests extend the real internal routine admissions in `routine-session.test.ts`, then
