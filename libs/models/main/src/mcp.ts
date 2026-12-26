@@ -26,7 +26,7 @@ import {
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import type { PersonalToolContext } from '@opencrane/tools-credentials-selection/personal';
+import type { PersonalToolContext } from '@opencrane/tools-credentials-selection/types';
 
 const blockedByPolicy = 'policy_block';
 

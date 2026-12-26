@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthStartedDataSchema } from '@opencrane/events-connections/oauth';

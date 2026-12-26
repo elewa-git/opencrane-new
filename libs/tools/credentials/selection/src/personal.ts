@@ -1,35 +1,18 @@
 /** @file Match the member's selected profile to the personal account and tool they may use. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
-import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   connectionAccount, sameAccountIdentity, selectedProfileMatches,
 } from '@opencrane/tools-credentials-profiles/account';
-import { selectedOAuth, type OAuthConfigurationLoader } from './oauth.ts';
+import { selectedOAuth } from './oauth.ts';
+import type { OAuthConfigurationLoader, SelectedProfile } from './selection.types.ts';
 import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/tools-review/choices';
-
-type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;
-
-export interface PersonalToolContext {
-  requesterId: string;
-  serverId: string;
-  connectionId: string;
-  profileId: string;
-  profileRevision: number;
-  selectionRevision: number;
-  generation: number;
-  policyRevision: number;
-  accountDigest: string;
-  scopeDigest: string;
-  accountLabel: string;
-  expiresAt: number;
-}
 
 /** Apply the same verified-account checks when choosing an account and using its key. */
 export async function selectedPersonalAccount(rows: StoredEvent[], serverRows: StoredEvent[],
-  selection: Selection, loadConfiguration?: OAuthConfigurationLoader, toolName?: string) {
+  selection: SelectedProfile, loadConfiguration?: OAuthConfigurationLoader, toolName?: string) {
   const profile = foldConnection(rows);
   const saved = profile.data;
   if (saved?.activation.reason === 'oauth_confirmed') {

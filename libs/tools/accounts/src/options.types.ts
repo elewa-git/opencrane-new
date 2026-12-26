@@ -2,7 +2,7 @@
 import type { AuthConfig } from '@opencrane/auth/config';
 import type { readCatalogueState } from '@opencrane/models/catalogue-authority';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { Db } from '@opencrane/projections/db';

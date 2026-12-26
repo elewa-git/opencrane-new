@@ -27,7 +27,7 @@ import { companySelectionFacts } from '@opencrane/models/company-selection';
 import { foldCompanyConnection } from '@opencrane/models/company-bearer';
 import { foldConnectionSelection } from '@opencrane/models/connection-selection';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { groupMembership } from '@opencrane/people/paying-group';
 import { history } from '@opencrane/event-store/event-history';
 

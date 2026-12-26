@@ -1,6 +1,5 @@
 /** @file Compare the selected OAuth profile with the operator's current configuration and scopes. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';
 import { sameAccountIdentity, selectedProfileMatches }
   from '@opencrane/tools-credentials-profiles/account';
@@ -9,16 +8,12 @@ import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/t
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
 
-type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;
-export class SelectionConfigurationUnavailable extends Error {}
-/** Read the operator's candidate settings. Check every required field before using them. */
-export type OAuthConfigurationLoader = (
-  serverId: string,
-) => Promise<Partial<z.input<typeof oauthConfigurationSchema>> | undefined>;
+import type { OAuthConfigurationLoader, SelectedProfile } from './selection.types.ts';
 
+export class SelectionConfigurationUnavailable extends Error {}
 /** Check saved account evidence only. No result from here permits a credential release. */
 export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent[],
-  selection: Selection, loadConfiguration?: OAuthConfigurationLoader, toolName?: string) {
+  selection: SelectedProfile, loadConfiguration?: OAuthConfigurationLoader, toolName?: string) {
   const current = foldConnection(rows);
   function beforeChoice(row: StoredEvent) {
     return row.sequence <= selection.profileRevision;
@@ -55,7 +50,7 @@ export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent
 }
 
 function matchingAccount(current: ReturnType<typeof foldConnection>,
-  original: ReturnType<typeof foldConnection>, selection: Selection) {
+  original: ReturnType<typeof foldConnection>, selection: SelectedProfile) {
   const saved = current.data;
   // Refuse the old access token while a refresh is unfinished, including after provider refusal.
   if (!saved || current.refreshAttempt || saved.activation.reason !== 'oauth_confirmed') {
@@ -76,7 +71,7 @@ function matchingAccount(current: ReturnType<typeof foldConnection>,
 
 function toolEligible(policy: ReturnType<typeof toolPolicyFromRows>,
   configuration: z.infer<typeof oauthConfigurationSchema>, granted: string[], toolName: string) {
-  function namedTool(tool: { name: string }) {
+  function namedTool(tool: Pick<typeof policy.tools[number], 'name'>) {
     return tool.name === toolName;
   }
   const tool = policy.tools.find(namedTool);

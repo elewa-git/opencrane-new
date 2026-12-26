@@ -10,7 +10,7 @@ Require matching account evidence for both personal keys and OAuth sign-ins.
 
 [Personal accounts](personal.ts) checks the saved identity and current review.
 [OAuth](oauth.ts) checks the issuer, settings and scopes.
-[Renewal](selection.types.ts) describes the callback a caller can provide.
+[Account types](selection.types.ts) describe the choice, call details and renewal callback.
 
 ## How it connects
 

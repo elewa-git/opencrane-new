@@ -19,7 +19,8 @@ The key path checks the verified identity against the original account and
 the reviewed read-only identity tool. That tool must cost zero cents.
 The OAuth path checks the issuer, endpoint, configuration, policy and granted
 scopes. Missing or invalid settings cannot confirm a selection.
-Import `SelectionConfigurationUnavailable` and `OAuthConfigurationLoader`
+Import `SelectionConfigurationUnavailable`
 from `@opencrane/tools-credentials-selection/oauth`.
-Import `PreparePersonalOAuth` from `@opencrane/tools-credentials-selection/types`.
+Import `SelectedProfile`, `PersonalToolContext`, `OAuthConfigurationLoader` and
+`PreparePersonalOAuth` from `@opencrane/tools-credentials-selection/types`.
 The callback requests renewal. It does not authorise a call.

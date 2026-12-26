@@ -5,7 +5,7 @@ import { mcpOAuthConfigurationDataSchema } from '@opencrane/events-connections/o
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 
 type Change = { changeId: string; sequence: number };
 

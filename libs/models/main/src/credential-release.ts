@@ -21,7 +21,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
 import { assistantMayUsePersonalKey } from '@opencrane/tools-credentials-consent';
 import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { routineCompanyAskFacts, routineCompanyReleaseFacts }
   from './routine-company-release.ts';
 import type { CompanyProfileReader } from './connection-selection.types.ts';

@@ -1,4 +1,4 @@
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import type { z } from 'zod';
 import type { GroupOptions, PersonalOAuthDependencies } from '../options.types.ts';
 import type { handoffSchema } from './personal-oauth-handoff.validator.ts';

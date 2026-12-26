@@ -17,7 +17,7 @@ import { companySelectionFacts } from './company-selection.ts';
 import type { CompanyProfileReader } from './connection-selection.types.ts';
 import { foldConnectionSelection } from './connection-selection.ts';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 type Ask = z.infer<typeof toolApprovalRequestedDataSchema>;

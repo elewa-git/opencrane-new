@@ -10,7 +10,7 @@ import { foldCompanyConnection } from './company-bearer.ts';
 import { foldCompanyOptIn } from './company-opt-in-fold.ts';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 const id = recordIdSchema;

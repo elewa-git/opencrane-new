@@ -5,8 +5,8 @@ import { maximumPersonalSelections, type PersonalTurnSelection } from '@opencran
 import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { SessionMemory } from '@opencrane/events/session-configuration/types';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
-import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
+import type { OAuthConfigurationLoader, PreparePersonalOAuth }
+  from '@opencrane/tools-credentials-selection/types';
 import { AssistantEventType, sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';

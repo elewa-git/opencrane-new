@@ -54,7 +54,7 @@ import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
 import { checkNativeCall } from './native-call-check.ts';
 import { preparePersonalCall } from './personal-tool-context.ts';
-import type { PersonalToolContext } from '@opencrane/tools-credentials-selection/personal';
+import type { PersonalToolContext } from '@opencrane/tools-credentials-selection/types';
 import { prepareTurnAllocation } from './admission/turn-allocation.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';

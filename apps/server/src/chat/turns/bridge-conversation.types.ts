@@ -5,8 +5,8 @@ import type { WebSocket } from 'ws';
 import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
-import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
+import type { OAuthConfigurationLoader, PreparePersonalOAuth }
+  from '@opencrane/tools-credentials-selection/types';
 import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
 
 import type { memoryBridge } from '../../memory/turns/bridge.ts';

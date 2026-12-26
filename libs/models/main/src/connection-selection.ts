@@ -31,7 +31,7 @@ import type {
 import { data } from '@opencrane/events-envelope/fields';
 import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
 import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 
 export class SelectionInputInvalid extends Error {}
 export class SelectionConflict extends Error {}
