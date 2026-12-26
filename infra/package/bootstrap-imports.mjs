@@ -1,9 +1,13 @@
+/** @file Check that the packaged services can start with just the modules in the image. */
+
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, posix } from 'node:path';
 import ts from 'typescript';
 
-function runtimeImports(source) {
+/** Ignore types that disappear before Node loads the module. */
+function runtimeImports(source)
+{
   const options = { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext,
     verbatimModuleSyntax: true };
   const compiled = ts.transpileModule(source, { compilerOptions: options });
@@ -11,7 +15,9 @@ function runtimeImports(source) {
   return imports.importedFiles;
 }
 
-function checkRuntimeSources(sources) {
+/** Reject test modules even when they are outside the normal startup paths. */
+function checkRuntimeSources(sources)
+{
   for (const [file, source] of Object.entries(sources)) {
     // Check every shipped TypeScript module, even outside the entry-point import trees.
     if (!file.endsWith('.ts')) {
@@ -29,9 +35,12 @@ function checkRuntimeSources(sources) {
 }
 
 /** Follow emitted imports so the bootstrap image needs only the files it loads at runtime. */
-function checkImports(sources) {
+function checkImports(sources)
+{
   checkRuntimeSources(sources);
-  const pending = ['apps/admin-api/src/main.ts', 'infra/package/bootstrap.ts', 'infra/dev-stack/owner-bootstrap.ts',
+  const pending = [
+    'apps/admin-api/src/main.ts', 'apps/approver/src/personal-main.ts',
+    'infra/package/bootstrap.ts', 'infra/dev-stack/owner-bootstrap.ts',
     'infra/dev-stack/secondary-models.ts', 'infra/package/scheduled-backup-run.ts',
     'infra/package/pilot-restore-run.ts'];
   const visited = new Set();

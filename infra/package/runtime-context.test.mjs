@@ -12,6 +12,7 @@ async function includesPrivateProviderStartup() {
   const directory = await mkdtemp(join(tmpdir(), 'provider-build-context-'));
   const files = ['apps/agent-gateway/src/main.ts', 'apps/agent-gateway/src/relay-listener.ts',
     'apps/admin-api/src/main.ts', 'apps/approver/src/main.ts', 'apps/budget/src/main.ts',
+    'apps/approver/src/personal-main.ts',
     'apps/ops/src/provisioning/openssl.ts',
     'infra/dev-stack/private-services.ts', 'infra/dev-stack/private-gateway.ts',
     'infra/package/model-settings.ts', 'infra/package/model-settings.types.ts',
@@ -72,6 +73,7 @@ async function checksRecursiveRuntimeImports(output) {
   assert.match(result.stdout, /PASS .* packaged runtime modules/u);
   const required = ['apps/agent-gateway/src/main.ts', 'apps/agent-gateway/src/relay-listener.ts',
     'apps/admin-api/src/main.ts', 'apps/approver/src/main.ts', 'apps/budget/src/main.ts',
+    'apps/approver/src/personal-main.ts',
     'apps/ops/src/provisioning/openssl.ts',
     'infra/dev-stack/private-services.ts', 'infra/dev-stack/private-gateway.ts',
     'infra/dev-stack/file-sharing-model.ts', 'infra/dev-stack/exec-tool-call.ts',
