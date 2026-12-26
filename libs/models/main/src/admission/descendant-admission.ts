@@ -9,8 +9,8 @@ import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz/check
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
-  conversationCreatedDataSchema,
-} from '@opencrane/events/data';
+} from '@opencrane/events-computers-turns';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { parseEventByType } from '@opencrane/events/parse';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';

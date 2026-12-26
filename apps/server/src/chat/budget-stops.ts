@@ -10,10 +10,8 @@ import { BudgetStopExecution, BudgetStopRemedy, BudgetStopState }
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
-import {
-  conversationCreatedDataSchema,
-  computerTurnStartedDataSchema,
-} from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { queuedPayer } from '@opencrane/models/budget-stop-handler';
 import { turnBudgetStopDetails } from '@opencrane/models/budget-turn';

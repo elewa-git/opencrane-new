@@ -1,4 +1,4 @@
-import type { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { JSONWebKeySet } from 'jose';
 import type { z } from 'zod';
 

@@ -1,6 +1,6 @@
 /** @file Apply saved routine stops while the budget leader remains current. */
 import { foldRoutineHistory } from '@opencrane/authz/routines';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';

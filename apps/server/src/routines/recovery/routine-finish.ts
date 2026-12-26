@@ -17,7 +17,7 @@ import {
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
-} from '@opencrane/events/data';
+} from '@opencrane/events-computers-turns';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { history } from '@opencrane/event-store/event-history';

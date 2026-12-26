@@ -7,7 +7,7 @@ import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
-} from '@opencrane/events/data';
+} from '@opencrane/events-computers-turns';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { priceTableId } from '@opencrane/models-pricing';

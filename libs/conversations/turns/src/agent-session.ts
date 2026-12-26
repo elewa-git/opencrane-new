@@ -1,5 +1,5 @@
 /** @file Check which saved chats may receive reports from a Computer. */
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ReportRejected } from './report-rejected.ts';

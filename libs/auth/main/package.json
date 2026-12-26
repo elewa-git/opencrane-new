@@ -33,6 +33,7 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-computers-control": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-egress": "0.1.0",

@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
-} from '@opencrane/events/data';
+} from '@opencrane/events-computers-turns';
 import {
   ComputerTurnEventType,
   DelegationEventType,

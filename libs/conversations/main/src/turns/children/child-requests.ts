@@ -17,7 +17,7 @@ import {
   childRetryRequestedDataSchema,
 } from '@opencrane/events-conversations-children/request';
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';

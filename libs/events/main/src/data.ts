@@ -1,34 +1,10 @@
 /** @file Check event data for the registry before an append or during replay. */
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import {
-  nativeTurnCompleted,
-  turnExecutionModeSchema,
-  turnSharingClassSchema,
-  TurnStatus,
-} from '@opencrane/events-conversations-turns/fields';
-import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { optionalProviderTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 import { artifactRefusalSchema } from './file-events.ts';
-import {
-  groupConversationSchema,
-  hasDirectParticipants,
-} from '@opencrane/events-conversations/groups';
-import {
-  sharedChildConversationSchema,
-  childParticipantAddedSchema,
-  childParticipantRemovedSchema,
-} from '@opencrane/events-conversations/children';
 import { isToolCallText } from '@opencrane/events-tools-calls/text';
 import { toolCallFields } from '@opencrane/events-tools-calls/dispatch';
-import {
-  delegationOutcomeSchema,
-  hasDistinctDelegationChild,
-  nativeDelegationBindingSchema,
-  nativeDelegationTaskSchema,
-  repeatedDelegationChild,
-} from '@opencrane/events-computers/delegation';
 import { routineApprovalBindingSchema } from './routine-approval.ts';
 // Check the fields that projections and reactions read from these events.
 // See docs/architecture/events.md for the identifiers and actors each one needs.
@@ -54,67 +30,6 @@ export const ciphertextSchema = z
 
 // --- Conversations and agent activity ----------------------------------
 
-const routinePreparationSchema = z.strictObject({
-  routineId: id, occurrenceId: id, claimId: id,
-  claimPosition: z.int().positive(), workerId: id,
-});
-
-const assistantMode = z.literal(ConversationMode.Assistant);
-const assistantSession = z.strictObject({
-  conversationId: id,
-  assistantId: id,
-  createdBy: id,
-  mode: assistantMode.default(ConversationMode.Assistant),
-  payingGroupId: id.optional(),
-  routinePreparation: routinePreparationSchema.optional(),
-});
-const directChatSize = 2;
-const participantList = z.array(id);
-const directConversation = z.strictObject({
-  conversationId: id,
-  createdBy: id,
-  mode: z.literal(ConversationMode.Colleague),
-  participantIds: participantList.length(directChatSize),
-});
-
-/** Restore the mode of an earlier assistant session and require a mode for every human chat. */
-export const conversationCreatedDataSchema = z.union([
-  groupConversationSchema,
-  sharedChildConversationSchema,
-  assistantSession,
-  directConversation.refine(hasDirectParticipants, 'Direct conversations require two distinct people'),
-]);
-
-type ConversationCreation = z.infer<typeof conversationCreatedDataSchema>;
-/** List the original audience for an assistant session, child conversation or human chat. */
-export function conversationParticipantIds(created: ConversationCreation): string[]
-{
-  if ('contextKind' in created) {
-    type InitialJoin = (typeof created.initialJoins)[number];
-
-    /** Return only the member identifier from the saved parent join. */
-    function participantId(join: InitialJoin)
-    {
-      return join.participantId;
-    }
-    return created.initialJoins.map(participantId);
-  }
-  if (created.mode === ConversationMode.Assistant) {
-    return [created.createdBy];
-  }
-  return created.participantIds;
-}
-
-export const participantAddedDataSchema = z.union([
-  z.object({ conversationId: id, participantId: id, addedBy: id }).strict(),
-  childParticipantAddedSchema,
-]);
-
-export const participantRemovedDataSchema = z.union([
-  z.object({ conversationId: id, participantId: id, removedBy: id }).strict(),
-  childParticipantRemovedSchema,
-]);
-
 export const agentNativeConsentRefusedDataSchema = z.object({
   conversationId: toolCallFields.conversationId, turnId: toolCallFields.turnId,
   nativeRequestId: z.string().refine(isToolCallText),
@@ -137,10 +52,6 @@ export const agentFileChangedDataSchema = z
     changeType: z.enum(['created', 'modified', 'deleted']),
     reason: artifactRefusalSchema.optional(),
   })
-  .strict();
-
-export const conversationClosedDataSchema = z
-  .object({ conversationId: id, closedBy: id })
   .strict();
 
 // --- Tools and approvals ---------------------------------------
@@ -196,48 +107,3 @@ export const securityAlertRaisedDataSchema = z
       contextDigest: digestSchema }).strict().optional(),
   })
   .strict();
-
-// Let only the server start or close turns that affect computer suspension. Reports cannot
-// claim this authority.
-const computerTurnStartedFieldsSchema = optionalProviderTurnBindingSchema.safeExtend({
-  assistantId: id, computerId: id, conversationId: id, turnId: id, threadId: id,
-  messageId: id.optional(), rootId: id.optional(),
-  requesterId: id, task: z.literal('chat_turn'), payingGroupId: id.optional(),
-  chatGptPlanRef: digestSchema.optional(),
-  executionMode: turnExecutionModeSchema.optional(),
-  sharingClass: turnSharingClassSchema.optional(),
-  model: id.optional(),
-});
-const chatTurnStarted = computerTurnStartedFieldsSchema
-  .refine(hasProviderTurnModel, 'Provider turns require a model');
-const nativeTurnFields = optionalProviderTurnBindingSchema.safeExtend({
-  ...nativeDelegationBindingSchema.shape, task: nativeDelegationTaskSchema,
-  executionMode: turnExecutionModeSchema.optional(), model: id.optional(),
-});
-const boundNativeTurn = nativeTurnFields.refine(hasProviderTurnModel, 'Provider turns require a model');
-const nativeTurnStarted = boundNativeTurn.refine(hasDistinctDelegationChild, repeatedDelegationChild);
-/** Check the initial task and provider binding for either kind of Computer turn. */
-export const computerTurnStartedDataSchema = z.union([chatTurnStarted, nativeTurnStarted]);
-
-type TurnModel = { providerId?: string | undefined; model?: string | undefined };
-
-/** Reject a partially recorded provider and model pair. */
-function hasProviderTurnModel(data: TurnModel)
-{
-  return (data.providerId === undefined) === (data.model === undefined);
-}
-
-const completedNativeTurn = z.literal(nativeTurnCompleted);
-const computerTurnClosedFieldsSchema = optionalProviderTurnBindingSchema.safeExtend({
-  ...computerTurnStartedFieldsSchema.shape,
-  threadId: id.optional(), status: z.enum([TurnStatus.Completed, TurnStatus.Failed]),
-  budgetStopId: id.optional(),
-  nativeTermination: completedNativeTurn.optional(),
-});
-const chatTurnClosed = computerTurnClosedFieldsSchema
-  .refine(hasProviderTurnModel, 'Provider turns require a model');
-const nativeTurnClosed = nativeTurnStarted.safeExtend({
-  status: delegationOutcomeSchema,
-});
-/** Check the final status against the task that ran on the Computer. */
-export const computerTurnClosedDataSchema = z.union([chatTurnClosed, nativeTurnClosed]);

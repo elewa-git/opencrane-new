@@ -19,6 +19,8 @@ and [model reservations and registration](budgets/records/README.md).
 [control leases and stop receipts](computers/control/README.md).
 Use [Connection events](connections/README.md) for saved tool accounts, profile choices and the
 [secret reference check](connections/main/README.md) shared by accounts and providers.
+Use [Conversation membership](conversations/membership/README.md) for the initial audience and
+later changes. [Computer turns](computers/turns/README.md) checks the work admitted on a Computer.
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.
 The [conversation checks](conversations/main/README.md) cover identifiers, membership and
 each member’s read position and archive setting.

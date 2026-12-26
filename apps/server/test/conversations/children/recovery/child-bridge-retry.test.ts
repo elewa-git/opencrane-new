@@ -10,7 +10,7 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { computerChannel } from '../../../../../computer/test/support/bridge/channel.ts';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';

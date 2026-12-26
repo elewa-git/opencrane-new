@@ -7,10 +7,8 @@ import {
   approvalUsedDataSchema,
 } from '@opencrane/events-tools-approvals/decision';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
-import {
-  conversationCreatedDataSchema,
-  toolApprovalRequestedDataSchema,
-} from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { parseEventByType } from '@opencrane/events/parse';

@@ -2,7 +2,7 @@
 
 ## Provider choice
 
-Read the turn schemas from `@opencrane/events/data` and the reservation from
+Read the turn schemas from `@opencrane/events-computers-turns` and the reservation from
 `@opencrane/events/event-lookup`. A turn that names a provider includes a model
 and positive binding sequence. The suite checks invalid IDs, fractional sequences
 and unsafe integers against both turn schemas and the registered reservation.

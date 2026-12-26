@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Binding } from '@opencrane/authz/client';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { admissions, descendantAccess, readDescendantAgreement, requireParent, requireRoot,
   requireRootActivity, requireSavedAdmission } from './admission/descendant-admission.ts';
 import { decisionActivity } from './decision-activity.ts';

@@ -14,7 +14,7 @@ import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract'
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { data as eventFields } from '@opencrane/events-envelope/fields';

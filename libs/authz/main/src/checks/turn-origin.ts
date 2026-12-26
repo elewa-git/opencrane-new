@@ -7,7 +7,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { data } from '@opencrane/events-envelope/fields';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { RoutineEventType } from '@opencrane/events/routines';
 

@@ -203,6 +203,12 @@ support the domains. Keep existing event names and payloads. Each event in the
 [event catalogue](docs/architecture/events.md) has one owner even when several
 libraries consume it.
 
+The [event registry](libs/events/main/src/registry.ts) brings the checks together
+for storage and replay. Callers that already know the record use its owning
+package. For example, [conversation membership](libs/events/conversations/membership/README.md)
+reads who joined and [Computer turns](libs/events/computers/turns/README.md) checks
+the saved task and provider choice. Neither check starts a Computer or grants access.
+
 ### Who answers a question
 
 This example from the [domain map](docs/architecture/dependencies.md#domain-dependencies)

@@ -17,7 +17,7 @@ import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { computerTurnClosedDataSchema } from '@opencrane/events/data';
+import { computerTurnClosedDataSchema } from '@opencrane/events-computers-turns';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';

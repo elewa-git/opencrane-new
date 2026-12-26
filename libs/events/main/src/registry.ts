@@ -85,16 +85,18 @@ import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,
   agentToolCallStartedDataSchema,
-  conversationClosedDataSchema,
-  conversationCreatedDataSchema,
   memoryConsolidatedDataSchema,
-  participantAddedDataSchema,
-  participantRemovedDataSchema,
   scopePromotedDataSchema,
   scopePromotionRequestedDataSchema,
   securityAlertRaisedDataSchema,
   toolApprovalRequestedDataSchema,
 } from './data.ts';
+import {
+  conversationClosedDataSchema,
+  conversationCreatedDataSchema,
+  participantAddedDataSchema,
+  participantRemovedDataSchema,
+} from '@opencrane/events-conversations-membership';
 import {
   agentReasoningSummarisedDataSchema,
   messagePostedDataSchema,

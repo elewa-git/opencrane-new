@@ -1,7 +1,7 @@
 /** @file Check that shared child joins are recorded separately from access to the parent. */
 
 import { assert, it } from 'vitest';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { parseEventByType } from '@opencrane/events/parse';
 
 const assistantSession = 'agent_session' as const;

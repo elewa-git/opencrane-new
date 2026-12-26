@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { parseEventByType } from '@opencrane/events/parse';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';

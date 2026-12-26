@@ -4,7 +4,7 @@ import { assert, it } from 'vitest';
 import { assistantCreatedDataSchema, sessionAssistantSchema } from '@opencrane/events-agents';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
 
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 
 const groupChat = 'group' as const;
 const assistantSession = 'agent_session' as const;

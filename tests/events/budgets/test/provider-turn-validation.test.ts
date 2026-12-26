@@ -2,7 +2,8 @@
 
 import { assert, it } from 'vitest';
 
-import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema, computerTurnClosedDataSchema }
+  from '@opencrane/events-computers-turns';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 const turn = {

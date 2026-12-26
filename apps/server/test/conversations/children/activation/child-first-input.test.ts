@@ -13,7 +13,7 @@ import { ParticipationApplying } from '@opencrane/conversations/participation';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';

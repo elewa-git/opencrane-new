@@ -11,7 +11,7 @@ import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
-} from '@opencrane/events/data';
+} from '@opencrane/events-computers-turns';
 import {
   providerBindingSchema,
   providerDrainSchema,

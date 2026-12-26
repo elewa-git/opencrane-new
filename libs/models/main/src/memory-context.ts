@@ -13,7 +13,7 @@ import type { Binding } from '@opencrane/authz/client';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,

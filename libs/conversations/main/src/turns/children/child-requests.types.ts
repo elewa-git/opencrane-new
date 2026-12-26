@@ -6,7 +6,7 @@ import type { childRetryRequestedDataSchema }
   from '@opencrane/events-conversations-children/request';
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
 import type { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
-import type { conversationCreatedDataSchema } from '@opencrane/events/data';
+import type { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import type { BudgetActor } from '@opencrane/models/budget-actor';

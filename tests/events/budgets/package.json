@@ -11,6 +11,7 @@
   "devDependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/events-budgets": "0.1.0",
-    "@opencrane/events-budgets-records": "0.1.0"
+    "@opencrane/events-budgets-records": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0"
   }
 }

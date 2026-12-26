@@ -7,7 +7,7 @@ import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { expect, vi } from 'vitest';
 
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';

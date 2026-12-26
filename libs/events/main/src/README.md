@@ -12,6 +12,7 @@ producers and readers.
 
 - [Routines](routines.ts) names the changes a routine can record and checks their fields.
 - [Ownership](../../people/ownership/src/ownership.ts) checks the initial owners, transfers and confirmations.
+- [Membership](../../conversations/membership/README.md) identifies who joined and left.
 - [Conversation subjects](conversation.ts) match a saved record to its conversation or member.
   [Conversation checks](../../conversations/main/README.md) validate the fields.
 - [Child work](../../conversations/children/README.md) checks requests, activation and publication.
@@ -61,7 +62,7 @@ producers and readers.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
 - [Messages](../../conversations/turns/src/messages.ts) check the plan reference on a post.
-  [Turn records](data.ts) check the corresponding reference when work starts.
+  [Computer turns](../../computers/turns/src/turns.ts) check the corresponding reference when work starts.
 - [Effects](../../effects/README.md) checks the outcome of a call and any later resolution.
 - [Model usage](../../models/usage/README.md) checks the counts and price table on a receipt.
 - [`digest.ts`](digest.ts) provides the shared digest calculation.

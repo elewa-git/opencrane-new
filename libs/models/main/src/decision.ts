@@ -14,7 +14,7 @@ import type { Binding } from '@opencrane/authz/client';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
   from '@opencrane/authz/checks/turn-binding-check';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';

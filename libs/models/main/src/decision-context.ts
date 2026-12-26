@@ -8,7 +8,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { isScheduledTurn } from '@opencrane/authz/checks/turn-origin';
 import type { DecisionGrants } from '@opencrane/authz/checks/decision-grants';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { conversationEventId } from '@opencrane/events/conversation';

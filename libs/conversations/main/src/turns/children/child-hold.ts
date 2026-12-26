@@ -5,7 +5,7 @@ import { readEventAt } from '@opencrane/event-store/read-event-at';
 import {
   childActivated, childActivatedEventSchema,
 } from '@opencrane/events-conversations-children/activation';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 
 type ChildHistory = { store: EventStore; silo: string };
 type StartOptions = ChildHistory & { gatewayCommandUrl?: string };

@@ -22,6 +22,34 @@ function checkEventVisibility(publicEntrypoints)
   published.toBe(true);
 }
 
+/** Find the package that checks the audience at the start of a conversation. */
+function membershipEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-membership';
+}
+
+/** Keep the checks for starting a conversation separate from the work on a Computer. */
+function membershipRecords()
+{
+  const rule = configuration.forbidden.find(membershipEntrypoints);
+  checkFieldOwner(rule, 'libs/events/conversations/membership/src/', ['membership.ts']);
+}
+it('publishes conversation membership at its own boundary', membershipRecords);
+
+/** Locate the turn checks shared by Computer admission, replay and model requests. */
+function computerTurnEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-computers-turns';
+}
+
+/** Check both ends of a Computer turn without loading the registry or the desktop controller. */
+function computerTurns()
+{
+  const rule = configuration.forbidden.find(computerTurnEntrypoints);
+  checkFieldOwner(rule, 'libs/events/computers/turns/src/', ['turns.ts']);
+}
+it('publishes Computer turn records independently of desktop control', computerTurns);
+
 /** Find the boundary that applies when Server reads a Computer report. */
 function checksReportEntrypoints(rule)
 {

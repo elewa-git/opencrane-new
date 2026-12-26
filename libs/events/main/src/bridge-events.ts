@@ -28,7 +28,8 @@ import {
 import { agentMessageCompletedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { ConversationEventType } from './chat-event-type.ts';
-import { computerTurnClosedDataSchema, computerTurnStartedDataSchema } from './data.ts';
+import { computerTurnClosedDataSchema, computerTurnStartedDataSchema }
+  from '@opencrane/events-computers-turns';
 import {
   TakeoverEvent,
   takeoverStartedLeaseDataSchema,

@@ -8,7 +8,7 @@ import { legacyMemberRole } from "@opencrane/events-people-membership/records";
 import {
   conversationParticipantIds,
   conversationCreatedDataSchema,
-} from "@opencrane/events/data";
+} from "@opencrane/events-conversations-membership";
 import {
   ownershipSeededSchema,
   ownershipTransferredSchema,

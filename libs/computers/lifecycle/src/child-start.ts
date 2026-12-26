@@ -4,10 +4,8 @@ import { z } from 'zod';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { sharedOnly, TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { childRequestedEventSchema } from '@opencrane/events-conversations-children/request';
-import {
-  computerTurnStartedDataSchema,
-  conversationCreatedDataSchema,
-} from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';

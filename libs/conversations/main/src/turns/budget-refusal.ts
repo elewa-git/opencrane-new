@@ -4,7 +4,7 @@ import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { computerTurnClosedDataSchema } from '@opencrane/events/data';
+import { computerTurnClosedDataSchema } from '@opencrane/events-computers-turns';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';

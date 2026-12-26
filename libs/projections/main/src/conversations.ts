@@ -1,7 +1,7 @@
 import {
   conversationParticipantIds,
   conversationCreatedDataSchema,
-} from '@opencrane/events/data';
+} from '@opencrane/events-conversations-membership';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { conversationEventId } from '@opencrane/events/conversation';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
