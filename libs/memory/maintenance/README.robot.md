@@ -3,9 +3,8 @@
 ## Maintenance settings and history
 
 Import the settings handlers from `@opencrane/memory-maintenance/binding`.
-Server checks the session and read access for
-`GET /api/memory/:scopeId/maintenance` and
-`GET /api/memory/:scopeId/maintenance/:runId`.
+Use [nightly history](../maintenance-history/README.robot.md)
+to read earlier settings or inspect one choice.
 
 For `POST /api/memory/:scopeId/maintenance/binding`, the writer reads the
 scope history before starting the short access check. It checks membership
@@ -15,11 +14,7 @@ when enabling maintenance. A successful change appends one
 original receipt. An occupied command id or stale revision conflicts.
 No call to a model starts here.
 
-The history reader checks the scope position and projection generation
-before and after reading. Its page reference is bound to the silo, scope
-and requester. Show a prepared allowance in cents and leave the actual
-charge unavailable until spending evidence exists. The
-[preparation tests](../../../apps/server/test/memory/maintenance/memory-maintenance-preparation.test.ts)
+The [preparation tests](../../../apps/server/test/memory/maintenance/memory-maintenance-preparation.test.ts)
 cover a changed binding, a missing route and recovery of a saved night.
 
 ## Nightly preparation

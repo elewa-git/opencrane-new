@@ -491,7 +491,9 @@ so it does not have to import Tools.
 
 [Memory maintenance](../../libs/memory/maintenance/README.md) checks
 the original nightly request and the member’s permission to use its assistant.
-The inventory calls for separating the allowance from these checks.
+[Nightly history](../../libs/memory/maintenance-history/README.md) handles the
+separate read of earlier choices. The inventory calls for separating the
+allowance from these checks.
 Today the [model process](../../apps/server/src/models-main.ts) supplies a budget
 actor that repeats the check before committing the allowance. Keep eligibility
 with Memory. In the target, request permission through Agent Gateway and keep

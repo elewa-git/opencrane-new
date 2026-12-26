@@ -15,7 +15,9 @@ Models uses [recorded facts](recorded-facts/README.md) to check whether
 the facts supplied to a turn are still current.
 Conversations uses the same package to rebuild what that turn received.
 [Maintenance](maintenance/README.md) checks nightly settings and the spending
-limit for a saved night. [Memory history](history/README.md) reads the permitted page and checks
+limit for a saved night. [Nightly history](maintenance-history/README.md)
+shows earlier choices and which facts await review.
+[Memory history](history/README.md) reads the permitted page and checks
 the links back to chat. [Memory changes](changes/README.md) saves, corrects
 and hides facts. [Write admission](write-admission/README.md) shares
 capacity among members. [Command recovery](command-recovery/README.md) finds
@@ -84,6 +86,7 @@ nice -n 10 npm run typecheck -w @opencrane/memory-write-admission
 nice -n 10 npm run typecheck -w @opencrane/memory-agent-evidence
 nice -n 10 npm run typecheck -w @opencrane/memory-cleanup
 nice -n 10 npm run typecheck -w @opencrane/memory-maintenance
+nice -n 10 npm run typecheck -w @opencrane/memory-maintenance-history
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
 nice -n 10 npm run typecheck -w @opencrane/memory-tool-writes
 nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}

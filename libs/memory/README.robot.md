@@ -19,7 +19,8 @@ and all supporting facts before a change from an assistant.
 [`@opencrane/memory-changes`](changes/README.robot.md) asks [`@opencrane/memory-change-access`](change-access/README.robot.md) to
 verify sources and confirm permission to change a fact. It saves changes
 to facts. [Maintenance](maintenance/README.robot.md) saves nightly settings
-and checks a night’s eligibility. [Command recovery](command-recovery/README.robot.md)
+and checks a night’s eligibility. [Nightly history](maintenance-history/README.robot.md)
+shows saved choices within the original read deadline. [Command recovery](command-recovery/README.robot.md)
 tracks interrupted writes and finds the original receipt. Server authenticates
 the request. [`@opencrane/memory-recall`](recall/README.robot.md) checks
 the references on a page and signs the returned revisions for this turn.

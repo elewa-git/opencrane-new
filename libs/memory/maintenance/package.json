@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check nightly Memory settings, read earlier choices and prepare one allowance for an eligible night.",
+  "description": "Check nightly Memory settings and prepare one allowance for an eligible night.",
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./binding": "./src/binding.ts",
@@ -35,7 +35,6 @@
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/people": "0.1.0",
-    "@opencrane/projections": "0.1.0",
     "@opencrane/protocol-memory-reads": "0.1.0",
     "@opencrane/protocol-memory-receipts": "0.1.0",
     "@opencrane/secrets": "0.1.0",

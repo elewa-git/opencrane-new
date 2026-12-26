@@ -31,7 +31,7 @@ import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
 import { prepareNightlyMaintenance } from '@opencrane/memory-maintenance/maintenance-preparation';
-import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-maintenance/binding';
+import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-maintenance-history';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import {

@@ -2,7 +2,7 @@
 
 ## What this is
 
-Check nightly Memory settings, read earlier choices and prepare one allowance for an eligible night.
+Check nightly Memory settings and prepare one allowance for an eligible night.
 A member can choose an assistant and a paying group for their collection of
 facts. A saved allowance tells them how much could be spent. Actual spending
 needs a separate receipt.
@@ -10,7 +10,8 @@ needs a separate receipt.
 ## Where it fits
 
 [Server](../../../apps/server/src/memory/README.md) supplies a checked
-session when the member changes a setting or opens history. The
+session when the member changes a setting. [Nightly history](../maintenance-history/README.md)
+handles the separate read of earlier choices. The
 [private process](../../../apps/server/src/models-main.ts) asks whether a
 saved night still qualifies for an allowance. The caller supplies the
 connections and the clock. This package starts no worker, Computer or model.
@@ -19,18 +20,16 @@ connections and the clock. This package starts no worker, Computer or model.
 flowchart LR
   server["apps/server<br/>settings and preparation"] -.-> maintenance["libs/memory/maintenance<br/>nightly choices"]
   maintenance -.-> access["libs/memory/main<br/>scope rights"]
-  maintenance -.-> history["libs/memory/history<br/>read position and paging"]
+  maintenance -.-> history["libs/memory/history<br/>stale writes"]
   maintenance -.-> models["libs/models<br/>provider and allowance checks"]
   maintenance -.-> events["libs/event-store<br/>settings and receipts"]
-  maintenance -->|reads choices| db["PostgreSQL<br/>Memory read tables"]
+  maintenance -.-> replies["Protocol<br/>saved receipt values"]
 ```
 
 ## What it is responsible for
 
 - Check membership, scope rights and the expected revision before saving settings.
 - Check the assistant and payer when a member enables nightly work.
-- Return the current choice and a page of earlier outcomes for the same
-  requester and scope.
 - Verify the selected revisions and the available provider before asking
   for one spending limit.
 
@@ -41,8 +40,6 @@ flowchart LR
 2. **A night is ready for preparation.** Check the saved facts and access
    again. If the allowance was already saved, recover the result from the
    budget event. Leave dispatch disabled.
-3. **A member opens history.** Show the saved allowance in cents. Report
-   a charge only when the worker has evidence of actual spending.
 
 ## How to run or test it
 

@@ -228,7 +228,7 @@ apps/server/src/memory/invalidation.ts,Move,libs/memory/recall/src/,Memory / Rec
 apps/server/src/memory/journal.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
 apps/server/src/memory/maintenance-preparation.ts,Move,libs/memory/maintenance/src/,Memory / Changes,2,Share preparation for a nightly memory run across process entry points.
 apps/server/src/memory/maintenance-root.ts,Split,libs/memory/maintenance/src/ + libs/models/main/src/budgets/,Memory / Changes + Models and spending / Budget and settlement,1,Separate preparation of a maintenance run from its budget allocation.
-apps/server/src/memory/maintenance.ts,Move,libs/memory/maintenance/src/,Memory / Changes,1,"Own maintenance scheduling facts, preparation and maintenance runs."
+apps/server/src/memory/maintenance.ts,Split,libs/memory/maintenance/src/ + libs/memory/maintenance-history/src/,Memory / Changes,1,"Own maintenance scheduling facts, preparation and maintenance runs."
 apps/server/src/memory/mcp.ts,Keep,apps/server/src/memory/,App wiring,0,"Keep HTTP and tool request handling, installation checks and computer transport in Server."
 apps/server/src/memory/message-source.ts,Move,libs/memory/history/src/,Memory / History,0,Read saved facts and resolve their source status.
 apps/server/src/memory/package-readiness.ts,Move,libs/isolation/main/src/workloads/,Isolation / Workload boundary,0,Extract deployment readiness. Leave HTTP handling in the app.

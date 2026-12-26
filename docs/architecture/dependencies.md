@@ -172,7 +172,10 @@ The app then supplies an answer or operation.
    [Cleanup](../../libs/memory/cleanup/README.md) uses Projections and the
    handler queue independently of Changes.
    [Maintenance](../../libs/memory/maintenance/README.md) uses Models
-   and History to check a nightly allowance. Changes reads saved settings
+   and the History conflict check for nightly settings.
+   [Nightly history](../../libs/memory/maintenance-history/README.md)
+   uses History and Projections to read the earlier choices.
+   Changes reads saved settings
    receipts from Maintenance. Routines follow when reopened.
 
 The certificate issuer uses only Node file and path operations. The caller supplies

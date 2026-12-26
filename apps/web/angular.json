@@ -196,6 +196,7 @@
                 "@opencrane/memory-command-recovery",
                 "@opencrane/memory-history",
                 "@opencrane/memory-maintenance",
+                "@opencrane/memory-maintenance-history",
                 "@opencrane/memory-preparation",
                 "@opencrane/memory-recall",
                 "@opencrane/memory-recorded-facts",

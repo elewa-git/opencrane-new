@@ -172,6 +172,8 @@ and checks access again before releasing a receipt.
 [Memory changes](libs/memory/changes/README.md) saves each fact change.
 [Maintenance](libs/memory/maintenance/README.md) checks nightly settings
 and the spending limit for a saved night.
+[Nightly history](libs/memory/maintenance-history/README.md) shows a member
+their permitted settings and earlier outcomes without scheduling work.
 [Cleanup](libs/memory/cleanup/README.md) checks that old keys and search
 entries are gone before Ops records completion.
 [Command recovery](libs/memory/command-recovery/README.md) finds the original

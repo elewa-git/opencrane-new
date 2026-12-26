@@ -181,7 +181,7 @@
       "count": 4
     }
   },
-  "libs/memory/maintenance/src/binding.ts": {
+  "libs/memory/maintenance-history/src/history.ts": {
     "max-params": {
       "count": 2
     }

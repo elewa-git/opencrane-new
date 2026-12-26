@@ -98,7 +98,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | File | What it does |
 | --- | --- |
 | [http-failure.ts](http-failure.ts) | Return the same safe response when a read or write loses access. |
-| [routes.ts](routes.ts) | Check access and request pages and source links from [Memory history](../../../../libs/memory/history/README.md). |
+| [routes.ts](routes.ts) | Check access and request [saved facts](../../../../libs/memory/history/README.md) or an [earlier nightly choice](../../../../libs/memory/maintenance-history/README.md). |
 | [Memory access](../../../../libs/memory/main/README.md), [Write admission](../../../../libs/memory/write-admission/README.md) | Check scope permissions and share capacity between writers. |
 | [Agent evidence](../../../../libs/memory/agent-evidence/README.md) | Match the assistant’s turn and the facts it saw. |
 | [commands-routes.ts](commands-routes.ts) | Check the session, pass writes to [Memory changes](../../../../libs/memory/changes/src/README.md) and return the result. |
