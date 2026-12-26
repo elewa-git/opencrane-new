@@ -519,24 +519,27 @@ function unrelatedConnectionNames()
 
 test('rejects a profile event imported from the account module', unrelatedConnectionNames);
 
-/** Follow catalogue discovery through the first installation and a later replacement. */
+/** Follow catalogue discovery through installation, replacement and a repeated inspection. */
 function discoveryWriters()
 {
   const owner = "import { ToolDiscoveryEventType as Discovery } from '@opencrane/events-tools-catalogue';";
   const first = 'appendMemoryPolicy(store, silo, Discovery.Discovered, data, sequence);';
   const next = 'envelope(silo, subject, Discovery.ToolsChanged, data, id);';
-  const records = eventWriters('catalogue.ts', owner + first + next);
+  const check = 'envelope(silo, subject, Discovery.Checked, data, id);';
+  const records = eventWriters('catalogue.ts', owner + first + next + check);
   expect(records).toMatchObject([
     { type: 'mcp.server_discovered' },
     { type: 'mcp.tools_changed' },
+    { type: 'mcp.catalogue_checked' },
   ]);
   const wrong = owner.replace('catalogue', 'catalogue/review');
   expect(recordedType(wrong + first)).toBe('unresolved Discovery.Discovered');
+  expect(recordedType(wrong + check)).toBe('unresolved Discovery.Checked');
   const shadowed = owner + 'function send(Discovery) { ' + next + ' }';
   expect(recordedType(shadowed)).toBe('unresolved Discovery.ToolsChanged');
 }
 
-test('binds both discovery events only to the catalogue module', discoveryWriters);
+test('binds discovery events only to the catalogue module', discoveryWriters);
 
 /** Follow tool event names through the shared writer, including an import alias. */
 function reviewWriters()
