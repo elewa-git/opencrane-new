@@ -2,6 +2,10 @@
 
 ## Survey checks
 
+Import [answer choices](src/survey-choices.ts) from `@opencrane/events-agents-onboarding/choices`.
+Protocol reads the saved step numbers, tones, reply lengths, suggested tasks and
+revision modes here without loading the encrypted record checks.
+
 `onboarding.survey_step_saved`, `onboarding.survey_restarted`, `onboarding.survey_skipped`,
 `onboarding.persona_revised` and `onboarding.persona_approved` use `personal-<memberId>`
 (wire `ev.personal.<memberId>`). Strict version-1 schemas require the matching human

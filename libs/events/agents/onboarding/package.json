@@ -6,7 +6,8 @@
   "description": "Check the private survey, persona and welcome records saved for each member.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/survey.ts"
+    ".": "./src/survey.ts",
+    "./choices": "./src/survey-choices.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

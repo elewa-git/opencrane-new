@@ -24,6 +24,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Share the choices and step numbers with the browser form.
 - Check all four survey steps and the record of a restart or skip.
 - Check the encrypted bytes against the saved digest without a private key.
 - Match the recorded subject and writer to the member or the completion worker.

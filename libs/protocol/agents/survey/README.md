@@ -20,6 +20,7 @@ flowchart LR
   progress["Onboarding<br/>progress"] -.-> fields
   agent["Personal onboarding"] -.-> command["Survey<br/>change requests"]
   command -.-> events["Events<br/>answer and ID rules"]
+  fields -.-> choices["Events<br/>saved survey choices"]
 ```
 
 ## What it is responsible for

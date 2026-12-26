@@ -18,6 +18,8 @@ for a save, skip, restart, revision or approval.
 ## How it connects
 
 The browser can import the answer checks without loading the command checks.
+[Saved choices](../../../../events/agents/onboarding/src/survey-choices.ts) supply
+the field validators and browser labels without loading the encryption checks.
 New answers use the [event rules](../../../../events/agents/onboarding/src/survey.ts)
 so the handler and the reader agree about valid text and group IDs.
 

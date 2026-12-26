@@ -19,6 +19,9 @@ Require a command ID, a positive survey generation and a non-negative expected
 position. Reject extra fields. Use `chatIdSchema` from
 `@opencrane/events-conversations/ids` for command and revision IDs.
 
+The browser reads the [saved survey choices](../../../events/agents/onboarding/src/survey-choices.ts)
+for steps, tone, length, task and revision mode. The same validators check commands and replies.
+
 | Operation | Additional fields |
 | --- | --- |
 | `save_step` | `answers` must pass `surveyAnswersSchema` from `@opencrane/events-agents-onboarding`. |

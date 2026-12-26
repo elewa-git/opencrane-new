@@ -12,6 +12,13 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { memoryTextSchema } from '@opencrane/events-memory-text';
 
 import { ciphertextSchema } from './ciphertext.ts';
+import {
+  answerStep,
+  replyLengthSchema,
+  revisionModeSchema,
+  suggestedTaskSchema,
+  toneSchema,
+} from './survey-choices.ts';
 import type { EncryptedPersonalAnswer, EncryptedSurveyStep } from './encrypted-answer.types.ts';
 
 const encoder = new TextEncoder();
@@ -23,12 +30,11 @@ const maximumNameCharacters = 200;
 const maximumPronounCharacters = 100;
 const integer = z.int();
 const generation = integer.positive();
-const positiveStep = integer.min(1);
-const step = positiveStep.max(4);
+const positiveStep = integer.min(answerStep.Name.value);
+const step = positiveStep.max(answerStep.Tasks.value);
 const name = memoryTextSchema.max(maximumNameCharacters);
 const pronouns = memoryTextSchema.max(maximumPronounCharacters);
 const optionalPronouns = pronouns.nullable();
-const task = z.enum(['draft_documents', 'compare_supplier_proposals', 'summarise_meetings']);
 
 /** Reject repeated group or task choices within the same answer. */
 function distinct(values: string[]): boolean
@@ -40,18 +46,22 @@ function distinct(values: string[]): boolean
 const groups = z.array(chatIdSchema);
 const boundedGroups = groups.max(maximumSelectedGroups);
 const groupIds = boundedGroups.refine(distinct);
-const tasks = z.array(task);
+const tasks = z.array(suggestedTaskSchema);
 const boundedTasks = tasks.max(maximumSuggestedTasks);
 const taskChoices = boundedTasks.refine(distinct);
 const identity = { schemaVersion: z.literal(1), memberId: chatIdSchema, generation };
 
 /** Check the four answer formats. A preference grants no permissions and gives no instructions. */
 export const surveyAnswersSchema = z.discriminatedUnion('step', [
-  z.strictObject({ step: z.literal(1), preferredName: name, pronouns: optionalPronouns }),
-  z.strictObject({ step: z.literal(2), workDescription: memoryTextSchema, groupIds }),
-  z.strictObject({ step: z.literal(3), tone: z.enum(['direct', 'warm', 'formal']),
-    length: z.enum(['brief', 'detailed']), citations: z.boolean() }),
-  z.strictObject({ step: z.literal(4), tasks: taskChoices, ownTask: memoryTextSchema.nullable() }),
+  z.strictObject({ step: answerStep.Name, preferredName: name, pronouns: optionalPronouns }),
+  z.strictObject({ step: answerStep.Work, workDescription: memoryTextSchema, groupIds }),
+  z.strictObject({
+    step: answerStep.Style,
+    tone: toneSchema,
+    length: replyLengthSchema,
+    citations: z.boolean(),
+  }),
+  z.strictObject({ step: answerStep.Tasks, tasks: taskChoices, ownTask: memoryTextSchema.nullable() }),
 ]);
 
 const text = z.string();
@@ -108,7 +118,7 @@ function hasMatchingPersonaDigest(data: EncryptedPersonalAnswer): boolean
 
 const personaRevision = z.strictObject({
   ...identity, revision, rendererVersion: z.literal('persona-v1'),
-  mode: z.enum(['generate', 'replace']), encrypted: surveyCiphertext,
+  mode: revisionModeSchema, encrypted: surveyCiphertext,
   encryptedDigest: ciphertextDigest, keyRef: keyReference,
 });
 const personalAnswerMismatch = {

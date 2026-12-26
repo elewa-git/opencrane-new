@@ -346,7 +346,7 @@ function onboardingRecords()
 {
   const rule = configuration.forbidden.find(onboardingEntrypoints);
   const folder = 'libs/events/agents/onboarding/src/';
-  checkFieldOwner(rule, folder, ['survey.ts']);
+  checkFieldOwner(rule, folder, ['survey.ts', 'survey-choices.ts']);
   const published = new RegExp(rule.to.pathNot);
   expect(published.test(folder + 'ciphertext.ts')).toBe(false);
 }

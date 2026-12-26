@@ -9,6 +9,7 @@ The caller handles access, encryption and storage.
 
 ## Main files
 
+[Survey choices](survey-choices.ts) check page numbers and the options offered to a member.
 [Survey](survey.ts) checks personal answers, persona choices and welcome records.
 [Ciphertext](ciphertext.ts) checks the base64 format before comparing digests.
 [Encrypted fields](encrypted-answer.types.ts) list the byte and digest fields for each reader.

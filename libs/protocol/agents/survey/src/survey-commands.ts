@@ -3,8 +3,9 @@
 import { z } from 'zod';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { surveyAnswersSchema } from '@opencrane/events-agents-onboarding';
+import { revisionModeSchema } from '@opencrane/events-agents-onboarding/choices';
 
-import { RevisionMode, SurveyOperation } from './choices.ts';
+import { SurveyOperation } from './choices.ts';
 
 /** Keep generations and revisions positive while allowing the first write at position zero. */
 const integer = z.int();
@@ -39,7 +40,7 @@ const replacement = text.optional();
 const revise = z.strictObject({
   ...common,
   operation: z.literal(SurveyOperation.Revise),
-  mode: z.enum([RevisionMode.Generate, RevisionMode.Replace]),
+  mode: revisionModeSchema,
   replacement,
 });
 
