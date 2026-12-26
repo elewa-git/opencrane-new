@@ -1812,7 +1812,7 @@ databases and uses real NATS and OpenFGA:
 
 ```sh
 PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres \
-  nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integrations.test.ts \
+  nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations/administration/integrations.test.ts \
     apps/server/test/tools/integrations/browser
 ```
 

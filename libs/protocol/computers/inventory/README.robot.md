@@ -42,5 +42,5 @@ Other statuses still require `canStartSession`.
 
 [Unit examples](test/computers.test.ts) cover both assistant kinds, valid
 statuses, malformed identifiers and extra private fields. The
-[Server integration tests](../../../../apps/server/test/integrations.test.ts)
+[Server integration tests](../../../../apps/server/test/tools/integrations/administration/integrations.test.ts)
 exercise the signed-in and refused routes against the projected rows.

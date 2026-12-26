@@ -113,7 +113,6 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integrations.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations/administration
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations/browser
 ```

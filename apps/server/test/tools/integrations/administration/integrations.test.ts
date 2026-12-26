@@ -10,13 +10,13 @@ import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import {
   ActorId, AccessRole, AssistantKind, SessionFrame, SharedEvent, WorkStatus, HttpMethod,
-} from './conversations/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
-import { AdministrationExample } from './support/tools/administration/examples.ts';
+} from '../../../conversations/examples.ts';
+import { IntegrationExample } from '../support/examples.ts';
+import { AdministrationExample } from '../../../support/tools/administration/examples.ts';
 import {
   config, feed, catalogue, app, runner, authorisation, headers, useIntegrationServices,
   fixture, append,
-} from './support/tools/administration/installation.ts';
+} from '../../../support/tools/administration/installation.ts';
 
 useIntegrationServices();
 

@@ -11,7 +11,7 @@ leaves access grants to the administrator.
 
 ## Main files
 
-- [The organisation register](../../../integrations.test.ts) checks the list of
+- [The organisation register](integrations.test.ts) checks the list of
   registered servers and Computers after replay and after a change of membership.
 - [Registration](registration.test.ts) checks duplicate requests, discovery that
   needs a sign-in and tool descriptions returned by a local HTTPS server.
@@ -32,6 +32,5 @@ same settings through the Web application.
 Use the [Server test services](../../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integrations.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations/administration
 ```
