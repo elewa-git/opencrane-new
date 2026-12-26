@@ -179,5 +179,6 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/remote`](../../libs/tools/remote/README.md) | `tools-remote` | `events`, `protocol-tools-requests`, `secrets` |
 | [`tests/events/budgets`](../../tests/events/budgets/README.md) | `test-events-budgets` | `events`, `events-budgets`, `events-budgets-records` |
 | [`tests/events/children`](../../tests/events/children/README.md) | `test-events-children` | `events`, `events-conversations-children` |
+| [`tests/events/people`](../../tests/events/people/README.md) | `test-events-people` | `events`, `events-agents`, `events-conversations`, `events-fields`, `events-grants`, `events-models-providers` |
 | [`tests/events/tools`](../../tests/events/tools/README.md) | `test-events-tools` | `events`, `events-definitions`, `events-tools-calls`, `events-tools-credentials`, `events-tools-requests` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events`, `events-tools-calls` |

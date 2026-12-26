@@ -29,7 +29,7 @@ needs the assistant kind, owner and optional paying group. Ignore other fields.
 Require a string for each supplied identifier, including empty strings in
 earlier records. Never use this partial check to validate a new creation event.
 Import [`SessionAssistant`](src/assistant.types.ts) from `@opencrane/events-agents/types`.
-[Session examples](../main/test/group-mode.test.ts) cover both checks.
+[Session examples](../../../tests/events/people/test/group-mode.test.ts) cover both checks.
 
 ## Initial grants
 

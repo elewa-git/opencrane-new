@@ -7,7 +7,7 @@ import {
   surveyGenerationDataSchema,
   surveyRestartedDataSchema,
 } from '@opencrane/events/survey';
-import { parseEventByType } from '../src/parse.ts';
+import { parseEventByType } from '@opencrane/events/parse';
 
 const savedEvent = 'onboarding.survey_step_saved';
 const human = 'human';

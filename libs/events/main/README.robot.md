@@ -400,7 +400,7 @@ The Grants [legacyIdentifierTextSchema](../grants/src/legacy-identifier.ts) pres
 JavaScript's original `String` conversion for older grant and team receipt lookups.
 It can produce text from a number or a missing value. It does not check record ids.
 Keep it out of command parsing and event validation. The
-[identifier tests](test/ids.test.ts) distinguish it from `recordIdSchema`.
+[identifier tests](../../../tests/events/people/test/ids.test.ts) distinguish it from `recordIdSchema`.
 
 From the repository root, validate unknown input without trusting its declared type:
 
@@ -474,7 +474,7 @@ Read organisation, first owner, invitation, membership and team payloads directl
 `member.invited` and `member.joined` accept optional
 `personalAssistant: provision|none`. Missing fields remain valid for older events.
 The server supplies `provision` when accepting an older invitation. Bootstrap
-does not accept this field. `test/assistant-choice.test.ts` checks these contracts.
+does not accept this field. [The membership test](../../../tests/events/people/test/assistant-choice.test.ts) checks these contracts.
 
 ```sh
 npm test -- libs/events
