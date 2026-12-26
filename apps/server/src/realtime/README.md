@@ -16,7 +16,9 @@ or its session expires.
 - [Member updates](realtime.ts) send ordered directory changes and stop
   delivery when the subscription loses access.
 - [Subscription settings](realtime.types.ts) describe the event store,
-  member feed, permissions and optional conversation service.
+  member feed, permissions, clock and optional conversation service.
+- [Socket limits](socket-limits.ts) define the queue limit, default heartbeat
+  interval and close codes used on browser connections.
 
 ## How it connects
 
@@ -32,4 +34,5 @@ With the [test services](../../test/README.md) available, run from the repositor
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/identity/websocket-auth.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/realtime/realtime-guards.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/realtime/realtime.test.ts -t 'heartbeats'
 ```

@@ -276,14 +276,6 @@
       "count": 2
     }
   },
-  "apps/server/src/realtime/websocket.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/authz/main/src/members.ts": {
     "max-lines-per-function": {
       "count": 1

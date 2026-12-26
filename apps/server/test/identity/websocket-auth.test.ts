@@ -194,7 +194,8 @@ function rejectHeartbeat(intervalMs: number)
   /** Try the same startup path that installs the live browser listener. */
   function install()
   {
-    attachWebSocketServer(server.server, server.log, authConfig, undefined, undefined, intervalMs);
+    const timing = { heartbeatIntervalMs: intervalMs };
+    attachWebSocketServer(server.server, server.log, authConfig, undefined, timing);
   }
 
   const startup = expect(install);
@@ -213,9 +214,8 @@ function allowHeartbeat(intervalMs: number)
   const server = buildServer(authConfig);
   app = server;
   const before = server.server.listenerCount('upgrade');
-  const sockets = attachWebSocketServer(
-    server.server, server.log, authConfig, undefined, undefined, intervalMs,
-  );
+  const timing = { heartbeatIntervalMs: intervalMs };
+  const sockets = attachWebSocketServer(server.server, server.log, authConfig, undefined, timing);
   try {
     const count = server.server.listenerCount('upgrade');
     const registered = expect(count);
@@ -422,7 +422,8 @@ async function expiresOnConnection()
   const now = () => times.shift() ?? expiredAtConnection;
   app = buildServer(authConfig);
   await app.listen({ port: 0, host: '127.0.0.1' });
-  attachWebSocketServer(app.server, app.log, authConfig, undefined, now);
+  const timing = { sessionNow: now };
+  attachWebSocketServer(app.server, app.log, authConfig, undefined, timing);
   const port = listeningPort(app);
   const headers = requestHeaders(encodeSession(authConfig, session));
   const socket = new WebSocket(`ws://127.0.0.1:${port}${WEBSOCKET_PATH}`, { headers });
@@ -520,7 +521,8 @@ async function expiredUnmaskedMessage()
   app = buildServer(authConfig);
   await app.listen({ port: 0, host: '127.0.0.1' });
   const now = () => times.shift() ?? expiredAtConnection;
-  attachWebSocketServer(app.server, app.log, authConfig, undefined, now);
+  const timing = { sessionNow: now };
+  attachWebSocketServer(app.server, app.log, authConfig, undefined, timing);
   const port = listeningPort(app);
 
   await sendUnmaskedFrame(port, encodeSession(authConfig, session));

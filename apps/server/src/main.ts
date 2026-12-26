@@ -35,6 +35,7 @@ import type { RealtimeOptions } from './realtime/realtime.types.ts';
 import { createLogger } from '@opencrane/observability';
 import { startTelemetry } from './telemetry/telemetry.ts';
 import { buildProductionServer } from './server.ts';
+import { defaultHeartbeatIntervalMs } from './realtime/socket-limits.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from './realtime/websocket.ts';
 import { startServerProtection } from './service-protection.ts';
 
@@ -46,7 +47,8 @@ startTelemetry({ serviceName: 'opencrane-server' });
 const readOnly = process.env['PILOT_RESTORE_READ_ONLY'] === 'true';
 const port = Number(process.env['PORT'] ?? 8080);
 const host = process.env['HOST'] ?? '0.0.0.0';
-const heartbeatIntervalMs = Number(process.env['WS_HEARTBEAT_INTERVAL_MS'] ?? 15_000);
+const heartbeatSetting = process.env['WS_HEARTBEAT_INTERVAL_MS'] ?? defaultHeartbeatIntervalMs;
+const heartbeatIntervalMs = Number(heartbeatSetting);
 
 const graceMs = Number(process.env['SHUTDOWN_GRACE_MS'] ?? 10_000);
 if (!Number.isSafeInteger(graceMs) || graceMs < 1 || graceMs > 2_147_483_647) {
@@ -225,8 +227,8 @@ if (events && silo && !readOnly) {
 }
 const closeChildRecovery = chat && !readOnly ? startChildRecovery(chat, createLogger('child-recovery')) : undefined;
 const address = await app.listen({ port, host });
-const sockets = attachWebSocketServer(app.server, app.log, authConfig, realtime,
-  undefined, heartbeatIntervalMs);
+const socketTiming = { heartbeatIntervalMs };
+const sockets = attachWebSocketServer(app.server, app.log, authConfig, realtime, socketTiming);
 installShutdown(app, sockets, graceMs, async () => {
   await closeChildRecovery?.();
   await closeBridges?.();

@@ -16,3 +16,12 @@ export interface RealtimeOptions
   /** Restrict reads and permission checks to this organisation. */
   binding: Binding;
 }
+
+/** Control session expiry checks and how often to check that the browser still responds. */
+export interface SocketTiming
+{
+  /** Read the current time at upgrade and again before attaching a live feed. */
+  sessionNow?: () => Date;
+  /** Set the interval in milliseconds between checks for an unanswered ping. */
+  heartbeatIntervalMs?: number;
+}

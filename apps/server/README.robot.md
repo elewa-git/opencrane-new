@@ -1409,12 +1409,19 @@ client-secret indirection, scopes, cookie settings and provider claim names.
 `HOST` defaults to `0.0.0.0`, `PORT` to `8080`, `LOG_LEVEL` to `info`.
 [WebSocket setup](src/realtime/websocket.ts) checks the origin and session on each upgrade.
 [Member updates](src/realtime/realtime.ts) recheck directory access during delivery.
-`WS_HEARTBEAT_INTERVAL_MS` sets the `/ws` heartbeat interval. The unchanged default
-is 15000 ms. It must be a positive integer no larger than 2147483647. Embedded
-servers can pass the same interval as the sixth `attachWebSocketServer` argument.
-The heartbeat test uses 500 ms and still uses real sockets and timers: unanswered
-pings close at the next tick, while answered pings keep the connection open. Other
-realtime tests keep the production default, including the paused-consumer test.
+`WS_HEARTBEAT_INTERVAL_MS` sets the `/ws` heartbeat interval. It defaults to
+15,000 ms and must be an integer from 1 to 2,147,483,647. Embedded servers
+can supply [SocketTiming](src/realtime/realtime.types.ts) as the optional
+fifth argument of `attachWebSocketServer`. Set `heartbeatIntervalMs` to
+change the interval. The `sessionNow` clock supplies a fresh time during
+the upgrade and again before the server connects any subscriptions.
+
+[Upgrade tests](test/identity/websocket-auth.test.ts) check both timer
+limits and require the exact configured origin even with a valid cookie.
+The [heartbeat test](test/conversations/realtime/realtime.test.ts) uses
+500 ms with real sockets and timers. Unanswered pings close at the next
+tick. Answered pings keep the connection open. Other realtime tests keep
+the production default, including the paused-consumer test.
 
 `OTEL_EXPORTER_OTLP_ENDPOINT` enables optional trace export when set.
 Disabling secure cookies or allowing insecure OIDC HTTP is only for local testing.
