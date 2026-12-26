@@ -14,6 +14,7 @@ installation. Leave automatic scheduling disabled.
 - [Routine visibility and status](availability/README.md)
 - [Company access before a run](company/README.md)
 - [Preparing a delivery](composition/README.md)
+- [Sending and stopping a Routine](sender/README.md)
 - [Routine delivery and consent](delivery/README.md)
 - [Changes to access and approvals](controls/README.md)
 - [Run results and receipts](results/README.md)
