@@ -17,15 +17,13 @@ the request body. The saved approval use identifies the gateway’s decision.
 ## Where it fits
 
 Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares Kubernetes.
-The launcher starts the apps with their service connections and private settings.
-Server sends signed commands to Agent Gateway on this installation's loopback address.
-Server and Gateway use mutual TLS to check a personal MCP key. Gateway checks
-permission with Approver in the shared process. The [certificate issuer](key-check-certificates.ts)
-can prepare an independent identity pair for tests of that permission check.
+The launcher supplies private settings. Server sends signed commands to Gateway
+over loopback and uses mutual TLS for personal MCP keys. Approver checks permission
+in the Gateway process. Tests use [separate certificates](key-check-certificates.ts)
+to check the identities of Gateway and Approver.
 [Gateway startup and catalogue checks](private-gateway.ts) share the budget leader's lifetime.
-Local tests use the [Isolation library](../../libs/isolation/README.md) to check
-assistant computers in Kubernetes. They use [Computers](../../libs/computers/README.md)
-to pause computers and measure how long it takes them to wake.
+Tests use [Isolation](../../libs/isolation/README.md) to check computers in Kubernetes
+and [Computers](../../libs/computers/README.md) to measure wake time after a pause.
 A private socket lets the models container call the host server’s Memory tools.
 [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) provides test sign-in.
 
@@ -70,9 +68,8 @@ flowchart LR
   stop only after saving its last usage records. Updates copy temporary volumes
   and mounts from the installed computer template and keep each member's home.
   They check running computers are ready and restore the previous template on failure.
-- Provide guarded demo checks, a local browser consent provider and a daily fresh-stack check.
-  Generate separate test credentials for local consent and refuse credentials copied
-  in part into the public account label.
+- Guard demo checks and test a fresh stack daily. The local consent provider uses
+  separate test credentials and rejects labels containing parts of a credential.
 - Schedule scanner updates for a running package on the host.
 
 Not built yet:
