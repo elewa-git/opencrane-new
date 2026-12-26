@@ -1,14 +1,29 @@
 /** @file Check that a saved privacy result still belongs to the current silo and installation. */
-import { execFileSync } from 'node:child_process';
-import { hash } from '@opencrane/events-digest';
 import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
+
 import { z } from 'zod';
+
+import { hash } from '@opencrane/events-digest';
+
 import { checks, qualifications } from './qualification-checks.ts';
 
 /** Require the caller to validate each probe reply with the supplied deployment schema. */
 type Probe = <Reply>(
   containerId: string, args: string[], validator: z.ZodType<Reply>,
 ) => Promise<Reply>;
+
+/** Require the same validated inspections from the collector and from Server. */
+interface DeploymentReader
+{
+  /** Read exactly the container selected for the installation. */
+  container<Reply>(containerId: string, validator: z.ZodType<Reply>): Reply;
+  /** Read the metadata for that container's running image. */
+  image<Reply>(imageId: string, validator: z.ZodType<Reply>): Reply;
+  /** Read only the identity of the local Docker host. */
+  host<Reply>(validator: z.ZodType<Reply>): Reply;
+  /** Inspect the event stream through the supervised command in the selected container. */
+  probe: Probe;
+}
 
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
 const containerSchema = z.object({
@@ -21,6 +36,16 @@ const containerSchema = z.object({
 const imageSchema = z.object({
   Id: digest, Config: z.object({ Labels: z.record(z.string(), z.string()) }),
 });
+/** Require exactly one match so a partial or ambiguous lookup cannot identify a deployment. */
+const containerList = z.array(containerSchema);
+const imageList = z.array(imageSchema);
+const singleContainer = containerList.length(1);
+const singleImage = imageList.length(1);
+const identityText = z.string();
+const nonemptyIdentity = identityText.min(1);
+const identity = nonemptyIdentity.max(200);
+
+/** Bind a successful run to one fresh silo, image, host and container installation. */
 const bindingSchema = z.strictObject({
   sourceSha: z.string().regex(/^[a-f0-9]{40}$/u), imageDigest: digest,
   environmentId: z.string().regex(/^[a-f0-9]{64}$/u), siloId: digest,
@@ -47,6 +72,7 @@ try {
 }
 `;
 
+/** Keep the verified result at the administrator-owned path shared with the collector. */
 const resultPath = '/etc/opencrane/private-memory-qualification-result.json';
 const resultSchema = bindingSchema.extend({
   result: z.literal('PASS'),
@@ -73,7 +99,7 @@ function savedResult(): string {
 
 // Read the collector's protected output and measure the deployment again on every use.
 /** Match all saved checks to this silo and the installation currently running. */
-export async function readDeploymentQualification(silo: string, probe: Probe)
+export async function readDeploymentQualification(silo: string, reader: DeploymentReader)
 {
   const target = deploymentTarget();
   if (target.siloId !== silo) throw new Error('wrong_silo');
@@ -82,14 +108,14 @@ export async function readDeploymentQualification(silo: string, probe: Probe)
   if (new Set(result.receiptDigests).size !== checks.length + qualifications.length) {
     throw new Error('incomplete_qualification');
   }
-  const before = measure(target.containerId);
-  const state = await readEventState(target.containerId, probe);
+  const before = measure(target.containerId, reader);
+  const state = await readEventState(target.containerId, reader.probe);
   const installationId = hash(JSON.stringify([before.installationId, state.created]));
   const expected = { sourceSha: before.sourceSha, imageDigest: before.imageDigest,
     environmentId: before.environmentId, siloId: hash(silo), installationId };
   if (before.siloId !== expected.siloId) throw new Error('wrong_silo');
   assertSame(expected, result);
-  await assertInstallation(target.containerId, before, state.created, probe);
+  await assertInstallation(target.containerId, before, state.created, reader);
   assertSame(target, deploymentTarget());
   /** Refuse a changed target or result before releasing private data. */
   function confirm() {
@@ -103,23 +129,11 @@ export async function readDeploymentQualification(silo: string, probe: Probe)
   return { runId: result.runId, confirm, catalogue: { runtime, qualification } };
 }
 
-/** Read a bounded reply from the local Docker service. */
-function docker(args: string[], input = ''): unknown {
-  const command = ['--host', 'unix:///var/run/docker.sock', ...args];
-  const options = {
-    encoding: 'utf8' as const, input, timeout: 120_000, killSignal: 'SIGKILL' as const,
-    maxBuffer: 65_536, stdio: 'pipe' as const,
-  };
-  // Keep Docker errors and child output in memory; callers receive only a fixed refusal.
-  const output = execFileSync('/usr/bin/docker', command, options);
-  return JSON.parse(output) as unknown;
-}
-
-
 /** Identify the running installation and reject changes to its code. */
-export function measure(containerId: string) {
-  const containers = docker(['inspect', '--type', 'container', containerId]);
-  const container = z.array(containerSchema).length(1).parse(containers)[0]!;
+export function measure(containerId: string, reader: DeploymentReader)
+{
+  const containers = reader.container(containerId, singleContainer);
+  const container = containers[0]!;
   if (container.Id !== containerId) {
     throw new Error('container_changed');
   }
@@ -129,17 +143,17 @@ export function measure(containerId: string) {
       throw new Error('mutable_code');
     }
   }
-  const images = docker(['image', 'inspect', container.Image]);
-  const image = z.array(imageSchema).length(1).parse(images)[0]!;
+  const images = reader.image(container.Image, singleImage);
+  const image = images[0]!;
   if (image.Id !== container.Image) {
     throw new Error('image_changed');
   }
-  const host = z.string().min(1).max(200).parse(docker(['info', '--format', '{{json .ID}}']));
+  const host = reader.host(identity);
   const silos = container.Config.Env.filter(isSiloSetting);
   if (silos.length !== 1) {
     throw new Error('silo_missing');
   }
-  const silo = z.string().min(1).max(200).parse(silos[0]!.slice(8));
+  const silo = identity.parse(silos[0]!.slice(8));
   const siloId = hash(silo);
   const environmentId = hash(JSON.stringify([host, siloId])).slice(7);
   const installationId = hash(JSON.stringify([container.Id, container.State.StartedAt]));
@@ -192,11 +206,12 @@ export async function assertFresh(
 /** Recheck the container identity and creation time of the event stream. */
 export async function assertInstallation(
   containerId: string, before: ReturnType<typeof measure>, streamCreated: string,
-  probe: Probe,
+  reader: DeploymentReader,
 ): Promise<void>
 {
-  assertSame(before, measure(containerId));
-  if ((await readEventState(containerId, probe)).created !== streamCreated) {
+  assertSame(before, measure(containerId, reader));
+  const state = await readEventState(containerId, reader.probe);
+  if (state.created !== streamCreated) {
     throw new Error('event_store_replaced');
   }
 }

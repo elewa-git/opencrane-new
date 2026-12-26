@@ -72,8 +72,10 @@ include local socket tests and restricted Docker tests of the native helper.
 ## Container checks
 
 The [Server adapter](../../../apps/server/src/qualification/reader.ts) supplies
-`runProbe` to `readDeploymentQualification`, `assertFresh` and `assertInstallation`.
-Isolation supplies the command and the strict schema for the event stream response.
+`deploymentReader` to the collector and the live result check. Each local inspection
+uses the Docker socket at `/var/run/docker.sock` and allows 120 seconds and 64 KiB
+of output. Isolation supplies the container, image and host schemas. It chooses
+the command and the strict schema for the event stream response.
 Server runs the [supervisor](../../../apps/server/src/qualification/supervisor.mjs)
 in the selected container. A failed probe or malformed response refuses the check.
 

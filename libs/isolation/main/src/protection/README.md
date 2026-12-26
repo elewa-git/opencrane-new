@@ -26,7 +26,7 @@ under supervision until they stop.
 [Computer](../../../../../apps/computer/src/supervisor/service-protection.ts) own their listeners.
 Both ask Isolation to check each challenge. Server also supplies the
 [supervised container check](../../../../../apps/server/src/qualification/README.md).
-Isolation selects the event stream fields that the reply must contain. The
+Isolation supplies a validator for each host, container, image and event stream reply. The
 [collector](../../../../../scripts/private-memory-qualification/README.md)
 checks the identity of the process that answers.
 

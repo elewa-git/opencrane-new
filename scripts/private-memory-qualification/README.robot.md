@@ -3,7 +3,11 @@
 For people, read [README.md](README.md) first.
 
 Use `@opencrane/isolation/protection/deployment` for the shared target, measurement
-and protected result reader. The collector writes the result in `deployment.ts`.
+and protected result reader. [Server](../../apps/server/src/qualification/reader.ts)
+runs the same bounded Docker inspections during collection and admission. The
+[command tests](inspection.test.ts) check the local socket, argument list, time
+and output limits and rejection of malformed replies. The collector writes the
+result in `deployment.ts`.
 
 ## Local qualification image build
 

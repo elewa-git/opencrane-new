@@ -1,4 +1,4 @@
-import { runProbe } from '../../apps/server/src/qualification/reader.ts';
+import { deploymentReader } from '../../apps/server/src/qualification/reader.ts';
 import { hash } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { renameSync, writeFileSync } from 'node:fs';
@@ -104,11 +104,11 @@ export async function collectDeployment(...unexpectedArguments: unknown[]): Prom
     saveResult({ result: 'FAIL', reason: 'collection_failed' });
     const target = deploymentTarget();
     const containerId = target.containerId;
-    const before = measure(containerId);
+    const before = measure(containerId, deploymentReader);
     if (before.siloId !== hash(target.siloId)) {
       throw new Error('wrong_silo');
     }
-    const streamCreated = await assertFresh(containerId, before.created, runProbe);
+    const streamCreated = await assertFresh(containerId, before.created, deploymentReader.probe);
     const installationId = hash(JSON.stringify([before.installationId, streamCreated]));
     const binding = bindingSchema.parse({
       sourceSha: before.sourceSha, imageDigest: before.imageDigest,
@@ -127,7 +127,7 @@ export async function collectDeployment(...unexpectedArguments: unknown[]): Prom
     }
     const supervisorBeforeBridge = await proveComputerSupervisor(computerContainerId,
       installationId);
-    await assertInstallation(containerId, before, streamCreated, runProbe);
+    await assertInstallation(containerId, before, streamCreated, deploymentReader);
     assertSame(target, deploymentTarget());
     if (!computerStillInstalled(computerContainerId, computerAtStart)) {
       return saveProcessRefusal('private_process_identity_changed');
@@ -136,7 +136,7 @@ export async function collectDeployment(...unexpectedArguments: unknown[]): Prom
       return saveProcessRefusal(supervisorBeforeBridge);
     }
     const bridge = await proveComputerBridge(computerContainerId, installationId);
-    await assertInstallation(containerId, before, streamCreated, runProbe);
+    await assertInstallation(containerId, before, streamCreated, deploymentReader);
     assertSame(target, deploymentTarget());
     if (!computerStillInstalled(computerContainerId, computerAtStart)) {
       return saveProcessRefusal('private_process_identity_changed');
@@ -146,7 +146,7 @@ export async function collectDeployment(...unexpectedArguments: unknown[]): Prom
     }
     const supervisorAfterBridge = await proveComputerSupervisor(computerContainerId,
       installationId);
-    await assertInstallation(containerId, before, streamCreated, runProbe);
+    await assertInstallation(containerId, before, streamCreated, deploymentReader);
     assertSame(target, deploymentTarget());
     if (!computerStillInstalled(computerContainerId, computerAtStart)) {
       return saveProcessRefusal('private_process_identity_changed');
@@ -159,7 +159,7 @@ export async function collectDeployment(...unexpectedArguments: unknown[]): Prom
     const receiptDigests: string[] = [];
     let status: 'PASS' | 'PARTIAL' = 'PASS';
     for (const name of [...checks, ...qualifications]) {
-      await assertInstallation(containerId, before, streamCreated, runProbe);
+      await assertInstallation(containerId, before, streamCreated, deploymentReader);
       const challengeId = randomUUID();
       const inventoryContext: InventoryContext = {
         serverInstallationId: installationId,
@@ -176,7 +176,7 @@ export async function collectDeployment(...unexpectedArguments: unknown[]): Prom
       if (!initialJoin.ok) {
         return saveProcessRefusal('private_process_missing', initialJoin.group);
       }
-      await assertInstallation(containerId, before, streamCreated, runProbe);
+      await assertInstallation(containerId, before, streamCreated, deploymentReader);
       assertSame(target, deploymentTarget());
       if (!computerStillInstalled(computerContainerId, computerAtStart)) {
         return saveProcessRefusal('private_process_identity_changed');
@@ -189,7 +189,7 @@ export async function collectDeployment(...unexpectedArguments: unknown[]): Prom
       }
       const supervisorAfterWork = await proveComputerSupervisor(computerContainerId,
         installationId);
-      await assertInstallation(containerId, before, streamCreated, runProbe);
+      await assertInstallation(containerId, before, streamCreated, deploymentReader);
       assertSame(target, deploymentTarget());
       if (!computerStillInstalled(computerContainerId, computerAtStart)) {
         return saveProcessRefusal('private_process_identity_changed');
@@ -218,7 +218,7 @@ export async function collectDeployment(...unexpectedArguments: unknown[]): Prom
       if (receipt.result !== 'PASS') {
         status = 'PARTIAL';
       }
-      await assertInstallation(containerId, before, streamCreated, runProbe);
+      await assertInstallation(containerId, before, streamCreated, deploymentReader);
       if (checks.includes(name)) {
         results[name] = receipt.result;
       } else {
