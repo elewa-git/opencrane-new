@@ -66,14 +66,14 @@ function checksActivityEntrypoints(rule)
 function checksActivityOwner()
 {
   const activity = configuration.forbidden.find(checksActivityEntrypoints);
-  const names = ['private-reports.ts', 'command-activity.ts'];
+  const names = ['private-reports.ts', 'command-activity.ts', 'native-request.ts'];
   checkFieldOwner(activity, 'libs/events/conversations/activity/src/', names);
   const reports = configuration.forbidden.find(checksReportEntrypoints);
   const visible = new RegExp(reports.to.pathNot);
   expect(visible.test('libs/events/conversations/reports/src/private-reports.ts')).toBe(false);
 }
 
-it('publishes private reply and command records through conversation activity', checksActivityOwner);
+it('publishes private replies, commands and refusals through conversation activity', checksActivityOwner);
 
 /** Find the checks shared by the Computer, the Agent Gateway and event readers. */
 function checksCallEntrypoints(rule)

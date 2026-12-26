@@ -13,7 +13,8 @@ mode, sharing restriction, native completion value and plain text format.
 Only the Computer report reader supplies the default reason for an older
 failure. A saved failure must already have a reason.
 [Activity](../../events/conversations/activity/README.robot.md) checks the command
-label against the same list used for saved commands.
+label against the same list used for saved commands. It also checks the fields
+of a refused native request.
 
 Keep the field order of `existingReportSchema`. A replay compares a digest
 with the earlier report, so reordering the parsed fields can invalidate

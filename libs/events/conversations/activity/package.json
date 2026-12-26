@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./command-activity": "./src/command-activity.ts",
-    "./private": "./src/private-reports.ts"
+    "./private": "./src/private-reports.ts",
+    "./native-request": "./src/native-request.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -17,6 +18,7 @@
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
     "zod": "4.6.6"
   }
 }

@@ -35,8 +35,8 @@ Never include the program, arguments or private file names.
 Import `NativeRequestKind` and `NativeRequestOutcome` from
 `@opencrane/events-conversations-reports/native`. The Computer records the
 request category and either `declined` or `unsupported`. The
-[stored event](../../main/src/native-request.ts) rejects extra fields.
-Check [all saved choices](../../main/test/native-request.test.ts) before changing them.
+[stored event](../activity/src/native-request.ts) rejects extra fields.
+Check [all saved choices](../activity/test/native-request.test.ts) before changing them.
 
 ## Who records a start
 

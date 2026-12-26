@@ -37,7 +37,6 @@
     "./hosted-image": "./src/hosted-image.ts",
     "./child-request": "./src/child-request.ts",
     "./child-publication": "./src/child-publication.ts",
-    "./native-request": "./src/native-request.ts",
     "./child-activation": "./src/child-activation.ts",
     "./addon-requests": "./src/addon-requests.ts"
   },

@@ -66,7 +66,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/computers/main`](../../libs/events/computers/main/README.md) | `events-computers` | `events-conversations-turns`, `events-envelope`, `events-fields` |
 | [`libs/events/computers/viewing`](../../libs/events/computers/viewing/README.md) | `events-computers-viewing` | `events-fields` |
 | [`libs/events/connections/main`](../../libs/events/connections/main/README.md) | `events-connections` | `events-envelope`, `events-fields` |
-| [`libs/events/conversations/activity`](../../libs/events/conversations/activity/README.md) | `events-conversations-activity` | `events-conversations-reports`, `events-conversations-turns`, `events-definitions`, `events-fields` |
+| [`libs/events/conversations/activity`](../../libs/events/conversations/activity/README.md) | `events-conversations-activity` | `events-conversations-reports`, `events-conversations-turns`, `events-definitions`, `events-fields`, `events-tools-calls` |
 | [`libs/events/conversations/main`](../../libs/events/conversations/main/README.md) | `events-conversations` | None |
 | [`libs/events/conversations/prose`](../../libs/events/conversations/prose/README.md) | `events-conversations-prose` | `events-fields` |
 | [`libs/events/conversations/reports`](../../libs/events/conversations/reports/README.md) | `events-conversations-reports` | None |

@@ -15,7 +15,7 @@ checks the report, verifies the admitted turn and saves the event. This
 part of [Conversations](../README.md) runs in Server and needs no connection
 to the event store. The [event catalogue](../../events/conversations/reports/README.md)
 names the report types shared with the browser.
-[Activity](../../events/conversations/activity/README.md) checks the command label.
+[Activity](../../events/conversations/activity/README.md) checks command labels and native refusals.
 
 ```mermaid
 flowchart LR

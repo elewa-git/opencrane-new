@@ -4,12 +4,13 @@ These definitions describe the safe details that can remain in a conversation.
 
 ## What it is responsible for
 
-Check saved command activity and define two reports about private replies.
+Check command activity and native refusals. Define two reports about private replies.
 Callers check who may send the report and which turn it belongs to.
 
 ## Main files
 
 - [Command activity](command-activity.ts) checks the digest, label, exit code and optional preview.
+- [Native refusals](native-request.ts) checks the request ID, kind and refusal outcome.
 - [Private replies](private-reports.ts) describes lost output and a private process exiting.
 
 ## How it connects

@@ -4,7 +4,8 @@ import { DecisionEventType } from '@opencrane/events-decisions';
 import { ConversationEventType } from './chat-event-type.ts';
 import { addonRequestEvents } from './addon-requests.ts';
 import { egressDomainsEvent } from '@opencrane/events-egress/domains';
-import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
+import { agentNativeRequestRefusedDataSchema }
+  from '@opencrane/events-conversations-activity/native-request';
 import { agentCommandRanDataSchema }
   from '@opencrane/events-conversations-activity/command-activity';
 import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';

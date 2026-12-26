@@ -22,13 +22,14 @@ flowchart LR
   reports["Incoming reports"] -.-> activity
   activity -.-> names["Report names and labels"]
   activity -.-> turns["Turn identifiers"]
-  activity -.-> fields["Event fields"]
-  activity -.-> definitions["Event definitions"]
+  activity -.-> fields["Event fields and definitions"]
+  activity -.-> calls["Tool call IDs"]
 ```
 
 ## What it is responsible for
 
 - Check a [command record](src/command-activity.ts) and its optional masked preview.
+- Check a [native refusal](src/native-request.ts) without saving the request arguments.
 - Pair [private reply events](src/private-reports.ts) with their checks and examples.
 - Leave admission and permission to Server and persistence to the event store.
 
@@ -45,6 +46,7 @@ Run the checks from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-conversations-activity
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/conversations/activity/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/conversations/reports/test/report-events.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/security-rules.test.ts
 ```

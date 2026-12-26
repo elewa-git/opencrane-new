@@ -7,7 +7,8 @@ import {
   agentToolCallFinishedDataSchema,
   agentToolCallStartedDataSchema,
 } from '@opencrane/events/data';
-import { agentNativeRequestRefusedDataSchema } from '@opencrane/events/native-request';
+import { agentNativeRequestRefusedDataSchema }
+  from '@opencrane/events-conversations-activity/native-request';
 import { commandActivityLabelSchema }
   from '@opencrane/events-conversations-activity/command-activity';
 import { artifactListSchema } from '@opencrane/events/file-events';
