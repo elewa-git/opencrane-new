@@ -12,6 +12,7 @@ and the reply that another participant receives.
 
 - [Computer bridge lifetime](bridge/README.md)
 - [Live updates](realtime/README.md)
+- [Direct and group conversations](direct/README.md) cover membership, messages and private lists.
 
 [Wire examples](examples.ts) keep saved values and assertions independent of the service code.
 

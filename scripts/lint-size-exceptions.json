@@ -10,11 +10,6 @@
     "max": 2706
   },
   {
-    "file": "apps/server/test/direct-chat-http.test.ts",
-    "rule": "max-lines",
-    "max": 1946
-  },
-  {
     "file": "apps/server/test/integrations.test.ts",
     "rule": "max-lines",
     "max": 2189

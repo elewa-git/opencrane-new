@@ -114,7 +114,8 @@ Desktop control checks the saved join within the caller's deadline.
 Run the Account and group tests from the repository root with NATS and PostgreSQL.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/identity/account/account-http.test.ts apps/server/test/direct-chat-http.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/identity/account/account-http.test.ts \
+  apps/server/test/conversations/direct/groups.test.ts
 ```
 
 ## Posting a chat command
@@ -252,7 +253,7 @@ archive change raises `ParticipationApplying` from `@opencrane/conversations/par
 Some callers import it as `ChatAccessApplying`. Server rechecks the welcome revision
 and chat access before returning the list.
 
-Run [direct chat](../../../apps/server/test/direct-chat-http.test.ts) and the
+Run [conversation lists](../../../apps/server/test/conversations/direct/lists.test.ts) and the
 [welcome list cases](../../../apps/server/test/survey/survey-http.test.ts) with the
 Server test services.
 

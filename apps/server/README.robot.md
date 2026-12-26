@@ -838,7 +838,7 @@ Invalid bodies return 400, denied access 403, conflicts 409 and unavailable writ
 All replies use no-store. Reads, archive and read markers start no turns or computer
 activity and reserve no money. Screens and fresh-install qualification: NOT RUN.
 
-`test/direct-chat-http.test.ts` covers lost replies, changed and concurrent retries,
+`test/conversations/direct/closing.test.ts` covers lost replies, changed and concurrent retries,
 stale opposite choices, unrelated stream changes, read verification and maximum,
 rebuild, re-addition, two server instances and closed personal sessions.
 
@@ -3281,12 +3281,13 @@ even without a personal assistant. The [group API](../../docs/api/group-chats.md
 owns the request shapes, limits, retry rules and refusal responses. Group sends
 use the existing message route. Commands load an incremental history summary
 before the two-second access check and point-read saved replies.
-`test/direct-chat-http.test.ts` uses real NATS, PostgreSQL and OpenFGA for group
-picker access, changed snapshots, lost replies and zero assistant activity.
+`test/conversations/direct/groups.test.ts` uses real NATS, PostgreSQL and OpenFGA to
+check group picker access, changed snapshots and lost replies.
 It checks the same generic refusal for unknown, foreign and removed participant ids.
 Separate cases check changed audiences, changed positions, departed members without
 a group association, and group changes before and during the write check. Each
-refusal leaves the conversation stream empty.
+refusal leaves the conversation stream empty. `test/direct-chat-http.test.ts` also
+checks that direct and group messages start no work for an assistant.
 Participant controls use separate commands. Fresh-install qualification remains NOT RUN.
 
 ## Delivering the admitted model to computers
