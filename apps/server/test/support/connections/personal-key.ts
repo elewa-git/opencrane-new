@@ -204,6 +204,7 @@ export async function personalKeyFixture(runtime?: Runtime, accountSubject?: (ke
     const definitions = before.catalogue.tools ?? [];
     const tools = definitions.map(allowTool);
     const personal = accountMode === AccountReview.Personal;
+    assert.ok(before.connectionId);
     const input = {
       commandId: 'review-personal',
       expectedSequence: before.sequence,
@@ -223,6 +224,7 @@ export async function personalKeyFixture(runtime?: Runtime, accountSubject?: (ke
   async function publish(accountMode: AccountMode = AccountReview.Personal)
   {
     const policy = await review(accountMode);
+    assert.ok(policy.reviewRevision);
     const command = {
       commandId: publication,
       expectedSequence: policy.sequence,

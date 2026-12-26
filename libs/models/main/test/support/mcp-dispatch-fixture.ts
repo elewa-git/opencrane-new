@@ -1,8 +1,10 @@
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { grantStream } from '@opencrane/authz/members';
 import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';
+import type { ToolModeCommand } from '@opencrane/protocol/integrations';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { readApproval, decideApproval } from '../../src/approvals.ts';
 import { reviewToolPolicy, publishToolPolicy } from '@opencrane/tools-review/policy';
@@ -74,14 +76,16 @@ export async function send(setup: Fixture, value: string, changedBody = body,
   return fetch(`${setup.options.dispatchUrl}${path}`, request);
 }
 
-export async function reviewRestoration(setup: Fixture, commandId: string, mode = 'allow',
-  serverId = 'fixture') {
+export async function reviewRestoration(setup: Fixture, commandId: string,
+  mode: ToolModeCommand['mode'] = 'allow', serverId = 'fixture') {
   const policy = await readToolPolicy(setup.nats.store, 'test', serverId);
   const catalogue = policy.catalogue!;
   function choice(declaration: NonNullable<typeof catalogue.tools>[number]) {
     return { name: declaration.name, revision: declaration.revision,
       reviewDigest: toolReviewDigest(declaration), mode };
   }
+  assert.ok(policy.connectionId);
+  assert.ok(policy.accountMode);
   const command = { commandId, expectedSequence: policy.sequence,
     policyRevision: policy.policyRevision, catalogueDigest: catalogue.schemaDigest,
     connectionId: policy.connectionId, accountMode: policy.accountMode,
@@ -93,6 +97,7 @@ export async function reviewRestoration(setup: Fixture, commandId: string, mode 
 
 export async function publishRestoration(setup: Fixture, commandId: string, serverId = 'fixture') {
   const policy = await readToolPolicy(setup.nats.store, 'test', serverId);
+  assert.ok(policy.reviewRevision);
   const command = { commandId, expectedSequence: policy.sequence,
     reviewRevision: policy.reviewRevision };
   const result = await publishToolPolicy(setup.nats.store, setup.binding, 'alice',
@@ -138,8 +143,8 @@ export function generationHeaders(record: { generation: number; recordDigest: st
     'x-opencrane-review-revision': String(entry.reviewRevision) };
 }
 
-export async function publishedFixture(mode = 'allow', remote = false, declared = true,
-  accountMode: 'none' | 'personal' = 'none') {
+export async function publishedFixture(mode: ToolModeCommand['mode'] = 'allow',
+  remote = false, declared = true, accountMode: 'none' | 'personal' = 'none') {
   const setup = await fixture();
   onTestFinished(setup.close.bind(setup));
   const headers = await prepare(setup, 'remote', remote, declared, accountMode);
@@ -153,7 +158,7 @@ export async function publishedFixture(mode = 'allow', remote = false, declared 
   return { setup, headers, record, delivery, constants };
 }
 
-export async function selectedPersonalFixture(mode: 'allow' | 'ask' | 'block' = 'allow',
+export async function selectedPersonalFixture(mode: ToolModeCommand['mode'] = 'allow',
   material = 'alice-access') {
   const context = await publishedFixture(mode, true, true, 'personal');
   const { setup } = context;

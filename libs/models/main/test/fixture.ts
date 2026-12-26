@@ -1,5 +1,6 @@
 /** @file Build isolated Models histories for decisions, tool approvals and budget checks. */
 export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
+import assert from 'node:assert/strict';
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
 import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
@@ -434,8 +435,10 @@ export async function reviewCatalogue(setup: Awaited<ReturnType<typeof fixture>>
   const catalogue = state.catalogue!;
   function choice(tool: NonNullable<typeof catalogue.tools>[number]) {
     return { name: tool.name, revision: tool.revision,
-      reviewDigest: toolReviewDigest(tool), mode: 'block' };
+      reviewDigest: toolReviewDigest(tool), mode: 'block' as const };
   }
+  assert.ok(state.connectionId);
+  assert.ok(state.accountMode);
   const command = { commandId: `review-${serverId}-${state.sequence}`,
     expectedSequence: state.sequence,
     policyRevision: state.policyRevision, catalogueDigest: catalogue.schemaDigest,

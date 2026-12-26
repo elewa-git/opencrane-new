@@ -231,6 +231,7 @@ async function changedToolPolicyStillRefuses()
   const tool = policy.tools.find(quoteTool);
   if (!tool)
     throw new Error('Missing quote tool');
+  assert.ok(policy.connectionId);
   const command = { commandId: randomUUID(), expectedSequence: policy.sequence,
     connectionId: policy.connectionId, toolName: tool.name, toolRevision: tool.revision,
     mode: AccountReview.Block };

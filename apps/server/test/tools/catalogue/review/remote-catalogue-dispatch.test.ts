@@ -190,6 +190,7 @@ async function reviewAndPublish(setup: Setup, mode: typeof ToolExample.Allow | t
     ActorId.Alice, Discovery.Server, review);
   assert.equal(reviewedResult.status, WorkStatus.Appended);
   const reviewed = await readToolPolicy(setup.nats.store, installation, Discovery.Server);
+  assert.ok(reviewed.reviewRevision);
   const publication = { commandId: 'publish', expectedSequence: reviewed.sequence,
     reviewRevision: reviewed.reviewRevision };
   const publishedResult = await publishToolPolicy(setup.nats.store, setup.binding,

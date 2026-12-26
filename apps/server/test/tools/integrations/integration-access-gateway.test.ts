@@ -100,6 +100,7 @@ async function publication(setup: Setup, mode: typeof IntegrationExample.Allow |
     ActorId.Alice, IntegrationExample.Server, review);
   assert.equal(reviewed.status, WorkStatus.Appended);
   const current = await readToolPolicy(setup.nats.store, 'test', IntegrationExample.Server);
+  assert.ok(current.reviewRevision);
   const publish = { commandId: 'publish', expectedSequence: current.sequence,
     reviewRevision: current.reviewRevision };
   const published = await publishToolPolicy(setup.nats.store, setup.binding,

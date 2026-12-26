@@ -77,7 +77,7 @@ export function registerDispatchCases(checkDispatch: () => void)
     await nats.seed(events);
     const policy = await readToolPolicy(nats.store, RoutineExample.Silo, 'fixture');
     const choice = { name: tool.name, revision: tool.revision,
-      reviewDigest: toolReviewDigest(tool), mode: allowedCall };
+      reviewDigest: toolReviewDigest(tool), mode: allowedCall } as const;
     const command = { commandId: 'review-tool', expectedSequence: policy.sequence,
       policyRevision: policy.policyRevision, catalogueDigest: schemaDigest,
       connectionId: 'installed', accountMode: SessionExample.NoChanges, tools: [choice] };

@@ -181,6 +181,7 @@ async function reviewedPublication()
   const factsCheck = expect(await facts());
   factsCheck.toMatchObject({ availability: { reviewRevision: reviewed.reviewRevision,
     publication: { status: IntegrationExample.Disabled } } });
+  assert.ok(reviewed.reviewRevision);
   const publication = { commandId: 'publish', expectedSequence: reviewed.sequence,
     reviewRevision: reviewed.reviewRevision };
   assert.equal((await publishToolPolicy(nats.store, auth.binding, ActorId.Owner,

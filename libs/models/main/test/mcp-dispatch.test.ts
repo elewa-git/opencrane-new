@@ -40,6 +40,7 @@ import { budgetStopHandler } from '../src/budgets/budget-stop-handler.ts';
 import { grantStream } from '@opencrane/authz/members';
 import { decideApproval, readApproval } from '../src/approvals.ts';
 import { ingestUsage } from '../src/admission/gateway.ts';
+import type { ToolModeCommand } from '@opencrane/protocol/integrations';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { setToolPolicy } from '@opencrane/tools-review/policy';
 import { priceTableId } from '@opencrane/models-pricing';
@@ -232,7 +233,7 @@ async function refusesBlockDuringFinalAccessReads(point: typeof blockPoints[numb
       if (blocked) return;
       blocked = true;
       const command = { commandId: 'block-during-dispatch', expectedSequence: policy.sequence,
-        connectionId: 'installed', toolName: 'write', toolRevision: tool.revision, mode: 'block' };
+        connectionId: 'installed', toolName: 'write', toolRevision: tool.revision, mode: 'block' as const };
       const result = await setToolPolicy(setup.nats.store, setup.binding, 'alice',
         'fixture', command);
       expect(result.status).toBe('appended');
@@ -372,7 +373,7 @@ async function allowsAdmissionBeforeBlock() {
       const event = z.object({ type: z.string() }).parse(command.event);
       if (event.type === 'mcp.dispatch_admitted' && result.status === 'appended') {
         const block = { commandId: 'block-after-admission', expectedSequence: result.sequence,
-          connectionId: 'installed', toolName: 'write', toolRevision: tool.revision, mode: 'block' };
+          connectionId: 'installed', toolName: 'write', toolRevision: tool.revision, mode: 'block' as const };
         const saved = await setToolPolicy(setup.nats.store, setup.binding, 'alice',
           'fixture', block);
         expect(saved.status).toBe('appended');
@@ -3372,7 +3373,7 @@ async function keepsGenericEvidence(serverId: string, refused: boolean) {
 it.each([['fixture', false], ['fixture', true], ['memory', false], ['memory', true]] as const)(
   'keeps generic gateway evidence for %s (refused %s)', keepsGenericEvidence);
 
-async function publishedWatchFixture(mode = 'allow') {
+async function publishedWatchFixture(mode: ToolModeCommand['mode'] = 'allow') {
   const setup = await fixture();
   async function closeSetup() {
     await setup.close();
