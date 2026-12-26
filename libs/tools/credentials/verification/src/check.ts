@@ -17,13 +17,18 @@ export const maximumCheckBytes = 16_384;
 
 const sequence = z.int();
 
-/** Forbid caller-supplied destinations, headers and tool arguments. */
-export const checkRequest = z.strictObject({
+/** Allow Approver to receive the member and exact saved revision without any key material. */
+export const keyCheckReference = z.strictObject({
   silo: recordIdSchema,
   memberId: recordIdSchema,
   serverId: recordIdSchema,
   connectionId: recordIdSchema,
   sequence: sequence.positive(),
+});
+
+/** Add the candidate only for the authenticated request from Server to Gateway. */
+export const checkRequest = z.strictObject({
+  ...keyCheckReference.shape,
   material: personalKeyCommandSchema.shape.material,
 });
 

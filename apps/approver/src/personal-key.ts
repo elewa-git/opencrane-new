@@ -5,6 +5,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { eligibleConnectionServer } from '@opencrane/models/bearer-connections';
 import { reviewedIdentity } from '@opencrane/models/bearer-identity';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 import type {
   ApproveIdentity,
   IdentityPermit,
@@ -19,12 +20,15 @@ export function personalKeyApproval(store: EventStore, binding: Binding): Approv
   /** Give Gateway just the reviewed address, tool and permission to confirm before release. */
   async function approve(reference: KeyCheckReference): Promise<IdentityPermit>
   {
-    const { silo, memberId, serverId, sequence } = reference;
+    const checked = keyCheckReference.safeParse(reference);
+    if (!checked.success)
+      throw new Error(unavailable);
+    const { silo, memberId, serverId, sequence } = checked.data;
     if (silo !== binding.silo)
       throw new Error(unavailable);
 
     await requirePersonalConnectionAccess(store, binding, memberId, serverId);
-    const server = await eligibleConnectionServer(store, silo, reference);
+    const server = await eligibleConnectionServer(store, silo, checked.data);
     if (server.sequence !== sequence || !(Date.now() < server.expiresAt))
       throw new Error(unavailable);
 

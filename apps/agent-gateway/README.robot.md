@@ -18,7 +18,8 @@ Use the [private contract](../../libs/tools/credentials/verification/README.robo
 Close after one request. Do not send diagnostics or the key in a reply. The
 [role tests](test/credentials/verification.test.ts) use two independent issuers.
 
-[Gateway](src/credentials/identity.ts) removes the candidate before asking
+[Gateway](src/credentials/identity.ts) removes the candidate, validates the
+remaining identifiers and sequence and rejects extra fields before asking
 [Approver](../approver/src/personal-key.ts) for the saved destination and tool.
 The [agent](../../libs/agents/personal/verification/README.robot.md) receives
 only the tool name. It requests that tool with empty arguments. Resolve the pinned

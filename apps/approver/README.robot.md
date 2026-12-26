@@ -19,7 +19,8 @@ model list and close function. Binding errors reject startup.
 The [launcher](../../infra/dev-stack/private-services.ts) plugs
 [personalKeyApproval](src/personal-key.ts) into Agent Gateway. This check runs
 in the current shared process. It receives the member, silo, MCP server,
-connection and saved stream sequence. Reject another silo, a stale or expired
+connection and saved stream sequence. Validate this [reference](../../libs/tools/credentials/verification/src/check.ts)
+before looking up any grant. Reject another silo, a stale or expired
 catalogue, a lost grant and any tool outside the published read-only review.
 Gateway calls `confirm` after DNS. Recheck membership, grants, expiry and the
 current sequence. Never accept a key or start a network call to the MCP here.

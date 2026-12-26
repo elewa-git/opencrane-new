@@ -5,11 +5,14 @@ Exercise the real listener without a running gateway or a paid provider.
 ## What it is responsible for
 
 Check that the private service listens on loopback and releases unfinished requests.
+Keep candidate keys and caller instructions out of permission checks.
 
 ## Main files
 
 [decision-listener.test.ts](decision-listener.test.ts) leaves a budget request
 unfinished, closes the listener and checks that closing it again succeeds.
+[Personal key checks](personal-key.test.ts) pin the reference type and reject
+unrecognised fields before reading the event log.
 
 ## How it connects
 

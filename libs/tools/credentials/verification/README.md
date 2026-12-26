@@ -17,6 +17,7 @@ the silo determines which MCP the Gateway can contact.
 flowchart LR
   server["Server"] -->|unsaved key and connection revision| client["Private client"]
   client -->|mutual TLS| gateway["Agent Gateway"]
+  gateway -->|member and saved connection revision only| approver["Approver"]
   gateway -->|account subject| client
   client -->|checked subject| server
 ```
@@ -24,6 +25,7 @@ flowchart LR
 ## What it is responsible for
 
 - Accept a member and connection reference with one key and no tool instructions.
+- Let [Approver](../../../../apps/approver/README.md) see only the saved connection reference.
 - Restrict the destination to the installation's private verification listener.
 - Reject malformed replies and any account identifier that exposes the key.
 

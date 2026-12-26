@@ -38,6 +38,18 @@ async function deniedBeforeResolution()
 
 it('refuses a denied account before resolving any address', deniedBeforeResolution);
 
+/** Reject additional private data before calling Approver, even from an in-process caller. */
+async function refusesExtendedReference()
+{
+  const approve = vi.fn<ApproveIdentity>();
+  const verify = gatewayIdentity(approve);
+  const extended = { ...candidate, additional: material };
+  await assert.rejects(verify(extended), /Identity check unavailable/);
+  assert.equal(approve.mock.calls.length, 0);
+}
+
+it('keeps unexpected candidate fields out of Approver', refusesExtendedReference);
+
 async function revokedBeforeRelease()
 {
   const remote = await remoteFixture();

@@ -15,7 +15,11 @@ setting is absent or `PILOT_RESTORE_READ_ONLY` is `true`.
 Use [checkRequest](src/check.ts) for `silo`, `memberId`, `serverId`, `connectionId`,
 the positive saved stream `sequence` and `material`. The member's
 [API schema](../../../protocol/main/src/personal-connections.ts) sets the key limits.
-Never record the body, authorisation material or a parser's raw diagnostics.
+Gateway removes the candidate before asking Approver. Both services apply
+`keyCheckReference` to the remaining fields. Accept just `silo`, `memberId`,
+`serverId`, `connectionId` and `sequence`. Reject unexpected fields before
+looking up a grant. Never record the body, authorisation material or a parser's
+raw diagnostics.
 Only accept HTTP 200 and a strict JSON object with a single `subject` matching
 the [account rules](../../../events/connections/main/src/accounts.ts). Refuse a
 credential echo before returning the identifier. Use a 15-second timeout and

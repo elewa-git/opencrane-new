@@ -2,13 +2,13 @@
 
 import type { z } from 'zod';
 
-import type { checkRequest } from './check.ts';
+import type { checkRequest, keyCheckReference } from './check.ts';
 
 /** Keep the unsaved credential inside the authenticated exchange with Gateway. */
 export type KeyCheck = z.infer<typeof checkRequest>;
 
 /** Give Approver the connection revision and member, with no access to the candidate. */
-export type KeyCheckReference = Omit<KeyCheck, 'material'>;
+export type KeyCheckReference = z.infer<typeof keyCheckReference>;
 
 /** Resolve to a checked account subject or reject before the candidate can enter storage. */
 export type CheckPersonalKey = (input: KeyCheck) => Promise<string>;

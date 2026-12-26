@@ -16,7 +16,8 @@ Check the private request and reply. Send one request to a fixed local address.
 ## How it connects
 
 Server uses the client. Agent Gateway uses the same schemas. The two processes
-load separate certificates.
+load separate certificates. Gateway and Approver both validate the shorter
+reference that contains only the member, silo and saved connection revision.
 
 ## How to run or test it
 
