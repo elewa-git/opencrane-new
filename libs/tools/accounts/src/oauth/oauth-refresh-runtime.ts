@@ -16,7 +16,7 @@ import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-re
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
-import { oauthRefreshDue } from '@opencrane/models/oauth-refresh-fold';
+import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
 
 export interface PersonalOAuthRefreshOptions {
   store: EventStore;

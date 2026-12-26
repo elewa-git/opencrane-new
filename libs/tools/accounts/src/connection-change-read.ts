@@ -9,7 +9,7 @@ import { connectionCreatedDataSchema } from '@opencrane/events-connections/accou
 import {
   connectionRevokedDataSchema, ProfileControl, ProfileEventType,
 } from '@opencrane/events-connections/profiles';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { history } from '@opencrane/event-store/event-history';
 import { readActiveMember } from '@opencrane/people/member-authority';

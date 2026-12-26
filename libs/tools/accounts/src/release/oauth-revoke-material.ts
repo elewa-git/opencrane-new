@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-connections/oauth';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
-import type { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import type { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { verifyRefreshResult } from '../oauth/oauth-refresh-worker.ts';
 import { readRetainedAccess } from './oauth-retained-access.ts';
 

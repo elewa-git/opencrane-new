@@ -1,7 +1,7 @@
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 import { importSPKI, jwtVerify } from 'jose';
 import { z } from 'zod';
-import type { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import type { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 
 type Configuration = Pick<z.infer<typeof oauthConfigurationSchema>,
   'issuer' | 'clientId' | 'identityVerification'>;

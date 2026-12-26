@@ -19,7 +19,7 @@ import { activeMember } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { connectionServer } from '@opencrane/models/connection-server';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
 
 const id = recordIdSchema;

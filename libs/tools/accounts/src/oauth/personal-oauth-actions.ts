@@ -7,7 +7,7 @@ import {
   readConnectionSelection,
   requirePersonalConnectionAccess,
 } from '@opencrane/models/connection-selection';
-import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { PersonalOAuthOutcome } from '@opencrane/protocol/personal-connections';
 
 import { matchesOAuthSetup } from './oauth-attempt.ts';

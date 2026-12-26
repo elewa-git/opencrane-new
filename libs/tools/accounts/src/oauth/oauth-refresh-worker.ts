@@ -6,11 +6,11 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-connections/oauth';
 import type { Db } from '@opencrane/projections/db';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
+import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthProviderTransport } from './oauth-exchange.ts';
 import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { prepareRefresh, refreshAccess, refreshInput,

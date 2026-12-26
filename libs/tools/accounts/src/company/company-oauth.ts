@@ -10,7 +10,7 @@ import { connectionServer } from '@opencrane/models/connection-server';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { prepareOAuthAttempt } from '../oauth/oauth-attempt.ts';
 
 const id = recordIdSchema;

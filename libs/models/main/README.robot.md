@@ -1194,15 +1194,15 @@ must still check the selected profile and permission to use the tool.
 
 ### OAuth account checks
 
-The [operator settings](src/oauth-configuration.ts) are shared by personal
+The [operator settings](../../tools/credentials/oauth/src/oauth-configuration.ts) are shared by personal
 and company selection. `oauthConfigurationDigest` covers the entire checked
 configuration, including the identity verifier. A mismatch prevents reuse
 of the earlier sign-in request.
 
 [Tools](../../tools/accounts/README.robot.md#oauth-callback) imports the
-[endpoint digest](src/connection-server.ts), [scope format](src/oauth-configuration.ts),
-[saved tool policy](src/oauth-policy.ts) and [renewal time](src/oauth-refresh-fold.ts)
-from the matching Models subpaths. [Tools](../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request)
+[endpoint digest](src/connection-server.ts), [scope format](../../tools/credentials/oauth/src/oauth-configuration.ts),
+[saved tool policy](../../tools/credentials/oauth/src/oauth-policy.ts) and [renewal time](../../tools/credentials/oauth/src/oauth-refresh-fold.ts)
+from Models for the endpoint and from Tool credentials for the OAuth rules. [Tools](../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request)
 checks which permissions to request and where to return the browser.
 It also owns the request and session schemas, transport and identity verification.
 The shared checks cannot start a session or read a saved token.

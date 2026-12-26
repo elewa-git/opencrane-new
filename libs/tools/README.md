@@ -26,6 +26,7 @@ access before showing an account notice or offering a tool.
 | [Hosted instances](instances/README.md), [commands](instances/main/README.md) and [results](instances/results/README.md) | Check a run, stop it or report its outcome. |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and check publication. |
 | [Tool credentials](credentials/README.md) | Check [startup requirements](credentials/startup/README.md) and verify [personal keys](credentials/personal/README.md) before storage. |
+| [OAuth checks](credentials/oauth/README.md) | Check account settings, review revisions and saved renewals. |
 | [Personal key approval](credentials/approval/README.md) | Check the member’s saved grant without receiving the key. |
 | [Assistant consent](credentials/consent/README.md) | Check which assistants may use a selected personal account. |
 | [Personal verification](credentials/verification/README.md) | Protect the key and check the account reply before storage. |

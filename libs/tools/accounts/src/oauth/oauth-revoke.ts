@@ -7,7 +7,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import type { refreshInput } from './oauth-refresh.ts';
 

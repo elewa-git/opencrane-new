@@ -11,11 +11,11 @@ import { pgDb } from '@opencrane/projections/postgres';
 import { data } from '@opencrane/events-envelope/fields';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '../src/oauth-refresh-fold.ts';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
-import { oauthConfigurationDigest } from '../src/oauth-configuration.ts';
+import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthSelectionFixture } from './support/oauth-selection.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

@@ -14,8 +14,9 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
 
 [Tools](../../../tools/accounts/README.robot.md#oauth-callback) checks the callback,
 exchanges the code and confirms a personal account. Models supplies
-the [endpoint digest](connection-server.ts), [permitted scope format](oauth-configuration.ts)
-and [renewal checks](oauth-refresh-fold.ts). Tools
+the [endpoint digest](connection-server.ts). Tool credentials supplies the
+[permitted scope format](../../../tools/credentials/oauth/src/oauth-configuration.ts)
+and [renewal checks](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts). Tools
 [prepares the request](../../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request),
 checks the return address and verifies the identity returned by the provider. The
 [expiry check](../../../tools/accounts/src/release/oauth-access-expiry.ts) calculates the same private reference
@@ -460,7 +461,7 @@ asking Models to import Tools.
   the saved activation. [Credential release](credential-release.ts) also checks this account.
 - [connectionServer](connection-server.ts) checks the reviewed server and endpoint.
   [Bearer saves](bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/src/oauth/oauth-refresh.ts) use it too.
-- [connectionOperationId](oauth-refresh-fold.ts) derives the original operation id
+- [connectionOperationId](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts) derives the original operation id
   used by saved changes and renewal.
 - [validSelectionIdentity](connection-selection.ts) checks who made a choice and
   which stream recorded it. Rebuilding a selection needs that same check.

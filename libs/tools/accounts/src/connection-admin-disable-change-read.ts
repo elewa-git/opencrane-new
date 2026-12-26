@@ -7,7 +7,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   connectionDisabledDataSchema, ProfileControl, ProfileEventType,
 } from '@opencrane/events-connections/profiles';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { isPersonalProfile } from './connection-profile-admin-read.ts';
 import { history } from '@opencrane/event-store/event-history';

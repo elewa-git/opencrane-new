@@ -12,7 +12,7 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { rootTotals } from '@opencrane/models/root-budget';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldCompanyConnection } from '@opencrane/models/company-bearer';
 import { foldConnectionSelection } from '@opencrane/models/connection-selection';
 import { companySelectionFacts } from '@opencrane/models/company-selection';

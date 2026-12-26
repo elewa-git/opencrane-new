@@ -1,5 +1,5 @@
-import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
-import { digestSchema, scopes } from '@opencrane/models/oauth-configuration';
+import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
+import { digestSchema, scopes } from '@opencrane/tools-credentials-oauth/configuration';
 import type { Target } from '../options.types.ts';
 import { oauthRedirectUri } from './oauth-redirect.ts';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
@@ -11,12 +11,12 @@ import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type {
   ConnectionStage, CompanyConnectionStage, CustodyStage,
 } from '@opencrane/secrets/connection-custody-stage';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { connectionEndpointDigest } from '@opencrane/models/connection-server';
 import { connectionServer } from '@opencrane/models/connection-server';
 import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/models/tool-policy';
-import { oauthPolicyCurrent } from '@opencrane/models/oauth-policy';
+import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
 
 type Configuration = z.infer<typeof oauthConfigurationSchema>;
 const id = recordIdSchema;

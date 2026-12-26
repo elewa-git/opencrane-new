@@ -27,6 +27,8 @@ a public status. A missing receipt tells the caller nothing about another member
 [Server](../../../README.md) checks the session and site.
 [Tool accounts](../../../../../libs/tools/accounts/README.md) checks which
 profile fields and receipts the caller may see.
+[OAuth settings](../../../../../libs/tools/credentials/oauth/README.md) check the operator
+configuration used when disconnecting a profile.
 [Connection commands](../../../../../libs/models/main/src/bearer-connections.ts)
 record the change. Agents still need permission to use a connected tool.
 These routes never call the tool or return a stored key.

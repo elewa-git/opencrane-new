@@ -19,8 +19,8 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { openfga } from '@opencrane/authz/testing';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
-import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
+import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 import {

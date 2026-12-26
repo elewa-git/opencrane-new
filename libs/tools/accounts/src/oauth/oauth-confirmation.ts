@@ -9,7 +9,7 @@ import { connectionCreatedDataSchema } from '@opencrane/events-connections/accou
 import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
@@ -17,7 +17,7 @@ import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { oauthProviderReplySchema } from './oauth-exchange.ts';
-import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
+import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { personalOAuthEvidence } from './oauth-worker.ts';
 

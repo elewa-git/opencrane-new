@@ -3,9 +3,9 @@ import type { connectionSelectedDataSchema } from '@opencrane/events-connections
 import type { z } from 'zod';
 import { sameAccountIdentity, selectedProfileMatches } from './connection-account.ts';
 import { foldConnection } from './bearer-connections.ts';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from './oauth-configuration.ts';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { toolPolicyFromRows } from './tool-policy.ts';
-import { oauthPolicyCurrent } from './oauth-policy.ts';
+import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
 
 type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;
 export class SelectionConfigurationUnavailable extends Error {}

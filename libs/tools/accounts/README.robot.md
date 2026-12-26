@@ -668,8 +668,8 @@ The existing scanner and deletion adapter retain every OAuth attempt, including 
 uncertain ones. Bearer folds and cleanup keep their existing behaviour. The journal holds
 no state or verifier.
 
-[Models](../../models/main/src/oauth-configuration.ts) checks the configured
-scope format. It supplies the same [endpoint digest](../../models/main/src/connection-server.ts)
+[Tool credentials](../credentials/oauth/src/oauth-configuration.ts) checks the configured
+scope format. Models supplies the same [endpoint digest](../../models/main/src/connection-server.ts)
 used for a saved selection. Only Tools checks which permissions to request.
 The [consent test entry](test/consent.ts) lets the
 [custody tests](../../models/main/test/connection-custody.test.ts) call preparation

@@ -15,7 +15,7 @@ import { AccountEventType, ActivationReason,
 import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from './oauth-refresh-fold.ts';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldCompanyOptIn } from './company-opt-in-fold.ts';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { CompanyConnectionStage } from '@opencrane/secrets/connection-custody-stage';

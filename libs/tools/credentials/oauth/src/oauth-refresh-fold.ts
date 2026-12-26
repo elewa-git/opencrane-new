@@ -1,3 +1,4 @@
+/** @file Check a replacement token against its saved attempt and claim during replay. */
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -10,10 +11,12 @@ type Saved = Created & { activation: NonNullable<Created['activation']> };
 type State = { sequence: number; data?: Saved;
   refreshAttempt?: StoredEvent; refreshClaim?: StoredEvent };
 
+/** Identify one account operation across retries in the same silo and stream. */
 export function connectionOperationId(silo: string, subject: string, changeRef: string) {
   return sha256HexOfJson([silo, subject, changeRef]);
 }
 
+/** Start renewal when a token has at most a minute left to run. */
 export function oauthRefreshDue(expiresAt: number) {
   return Date.now() >= expiresAt - 60_000;
 }

@@ -7,7 +7,7 @@ import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remo
 import {
   RemoteReply, type RemoteNetwork,
 } from '@opencrane/isolation/network/remote-https.types';
-import type { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import type { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 
 import { oauthRedirectUri } from './oauth-redirect.ts';
 

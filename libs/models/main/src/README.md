@@ -23,7 +23,7 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Tool dispatch](mcp-dispatch.ts) checks the permit and passes remote responses to
   [Tools](../../../tools/remote/README.md) before replying to the computer.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
-- [Key verification](bearer-identity.ts) and [sign-in settings](oauth-configuration.ts)
+- [Key verification](bearer-identity.ts) and [sign-in settings](../../../tools/credentials/oauth/src/oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).
   Bind the [verified account](../../../events/connections/main/src/accounts.ts)
   returned by Gateway to the administrator's reviewed tool and registered address.

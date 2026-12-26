@@ -123,6 +123,7 @@
     "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-credentials-consent": "0.1.0",
     "@opencrane/tools-credentials-personal": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
     "@opencrane/tools-credentials-verification": "0.1.0",
     "@opencrane/tools-dispatch": "0.1.0",
     "@opencrane/tools-instances": "0.1.0",

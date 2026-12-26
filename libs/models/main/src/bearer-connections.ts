@@ -8,7 +8,7 @@ import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
 import { reviewedIdentity, type identityEvidence } from './bearer-identity.ts';
 import { sameSavedAccount } from './connection-account.ts';
 import { isDeepStrictEqual } from 'node:util';
-import { refreshedOAuth, connectionOperationId } from './oauth-refresh-fold.ts';
+import { refreshedOAuth, connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { z } from 'zod';
 import type { Db } from '@opencrane/projections/db';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';

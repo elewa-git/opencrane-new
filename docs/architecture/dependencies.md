@@ -150,7 +150,7 @@ The app then supplies an answer or operation.
 2. Projections, Handlers, Authz
 3. Isolation, People, credential storage (`libs/secrets/main`), shared Memory (`libs/memory/main`),
    [personal account consent](../../libs/tools/credentials/consent/README.md),
-   OAuth settings and renewal checks (`libs/tools/credentials/oauth`), then tool checks
+   [OAuth settings and renewal checks](../../libs/tools/credentials/oauth/README.md), then tool checks
    (`libs/tools/dispatch` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
    [private request checks](../../libs/models/decision-request/README.md),

@@ -5,8 +5,8 @@ import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import { event, type natsFixture } from '@opencrane/event-store/testing';
 import { routineActivationSchema, routineDefinitionSchema } from '@opencrane/events/routines';
-import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 
 import { oauthSelectionFixture } from '../../../../../../libs/models/main/test/support/oauth-selection.ts';

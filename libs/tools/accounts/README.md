@@ -18,7 +18,7 @@ When a member signs in through the service, [Server](../../../apps/server/src/in
 checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
 [records the request](src/oauth/personal-oauth-actions.ts), checks the service’s
 reply and verifies the identity. Models checks the [endpoint](../../models/main/src/connection-server.ts)
-and [token renewal](../../models/main/src/oauth-refresh-fold.ts).
+while [Tool credentials](../credentials/oauth/src/oauth-refresh-fold.ts) checks token renewal.
 [Isolation](../../isolation/main/src/network/remote-https.ts) sends the HTTPS request to
 the checked address. Tools checks the return address
 and asks only for the permissions needed by the reviewed tools and the sign-in service.

@@ -84,9 +84,9 @@ flowchart LR
   one-use approvals and personal account before a call.
 - Supply [Tools](../../tools/approvals/README.md) with the saved approval and turn activity
   when the member asks what happened to a call.
-- Check [operator settings](src/oauth-configuration.ts) before using a saved tool account.
-- Share [endpoint](src/connection-server.ts), [scope](src/oauth-configuration.ts)
-  and [renewal checks](src/oauth-refresh-fold.ts) with Tools.
+- Check [operator settings](../../tools/credentials/oauth/src/oauth-configuration.ts) before using a saved tool account.
+- Share [endpoint](src/connection-server.ts), [scope](../../tools/credentials/oauth/src/oauth-configuration.ts)
+  and [renewal checks](../../tools/credentials/oauth/src/oauth-refresh-fold.ts) with Tools.
 - Supply [Tools](../../tools/accounts/README.md) with checks for personal keys,
   sign-in settings and saved account events.
 - Refuse a call that relies on a memory the assistant can no longer use.

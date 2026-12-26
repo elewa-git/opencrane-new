@@ -9,8 +9,8 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revis
 import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '../../src/oauth-refresh-fold.ts';
-import { oauthConfigurationDigest } from '../../src/oauth-configuration.ts';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
+import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { toolPolicyFromRows } from '../../src/tool-policy.ts';
 
 function declaration(name: string) {

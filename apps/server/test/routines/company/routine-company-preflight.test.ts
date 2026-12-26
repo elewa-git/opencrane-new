@@ -14,8 +14,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { routineDueSchema } from '@opencrane/events/routines';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
-import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
+import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
+import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 import { startOAuthConfigurationChange, finishOAuthConfigurationChange }

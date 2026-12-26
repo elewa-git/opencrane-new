@@ -7,7 +7,7 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { ProfileControl } from '@opencrane/events-connections/profiles';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { changePersonalConnection } from '@opencrane/models/bearer-connections';
-import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

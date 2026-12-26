@@ -1,3 +1,4 @@
+/** @file Check the operator settings shared by personal and company sign-in. */
 import { z } from 'zod';
 
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';

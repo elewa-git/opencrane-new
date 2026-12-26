@@ -2,7 +2,7 @@
 import type { AuthConfig } from '@opencrane/auth/config';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { createLogger } from '@opencrane/observability';
-import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { readCatalogueState } from '@opencrane/models/catalogue-authority';
 import { PersonalAuthentication } from '@opencrane/protocol/personal-connections';
 
