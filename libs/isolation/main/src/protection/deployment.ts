@@ -167,12 +167,15 @@ function isSiloSetting(value: string): boolean {
   return value.startsWith('SILO_ID=');
 }
 
-/** Reject any change in the fields used to identify the deployment. */
-function assertSame(expected: object, actual: object): void {
-  for (const [name, value] of Object.entries(expected)) {
-    if (Reflect.get(actual, name) !== value) {
+type IdentityFields = Readonly<Record<string, string | boolean | undefined>>;
+
+/** Compare only the supplied identity fields. A receipt can include extra checks and timings. */
+function assertSame<Fields extends IdentityFields>(expected: Fields, actual: NoInfer<Fields>): void
+{
+  for (const name in expected)
+  {
+    if (Object.hasOwn(expected, name) && actual[name] !== expected[name])
       throw new Error('deployment_changed');
-    }
   }
 }
 
