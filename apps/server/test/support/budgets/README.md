@@ -19,7 +19,7 @@ Both requests must be refused before either can reach the budget writer.
 
 ## How it connects
 
-[The integration tests](../../integrations.test.ts) run the browser against
+[The browser journey](../../tools/integrations/browser/browser.test.ts) runs Web against
 Server. The fixture replaces one directory reply and sends both budget saves
 to the budget service.
 
@@ -28,5 +28,6 @@ to the budget service.
 With Chromium and the Server test services available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integrations.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations/browser
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budgets/administration
 ```

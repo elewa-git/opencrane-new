@@ -10,6 +10,8 @@ or a browser loses the reply. Reject changed targets and requests from another s
 
 ## Main files
 
+- [Registration, review and publication](administration/README.md) follow each administrator request.
+- [Browser checks](browser/README.md) exercise settings through Chromium.
 - [Grant changes](integration-access.test.ts) check who can change access and
   recover the original command receipt.
 - [Grant reads](integration-access-reads.test.ts) check who appears in a grant

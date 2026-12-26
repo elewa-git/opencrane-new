@@ -381,7 +381,7 @@ after the initial read. A budget change between that catch-up and the append can
 still race the decision within the two-second access limit, as before. Closing
 that gap needs an append condition that also covers the budget stream.
 
-`apps/server/test/integrations.test.ts` covers a hold released during the first
+`apps/server/test/budgets/administration/effects.test.ts` covers a hold released during the first
 budget read and a saved admin role whose OpenFGA admin permission is denied. Both
 refusals leave the effect stream without `effect.resolved`.
 
@@ -429,7 +429,7 @@ recovery, unchanged edits, settlement, rollover and replay with real NATS. It al
 checks refusal persistence without reads, access rechecks, stale-writer conflicts,
 both configuration/reservation orderings and the first assistant ceiling boundary.
 `libs/events/budgets/main/test/budget-refusal.test.ts` checks the strict stop-reference shape.
-`apps/server/test/integrations.test.ts` checks its PostgreSQL rebuild and admin read.
+`apps/server/test/budgets/administration/spending.test.ts` checks its PostgreSQL rebuild and admin read.
 
 ## Free tool calls and stopped renewals (P3-14 PR 3; Part of #55)
 

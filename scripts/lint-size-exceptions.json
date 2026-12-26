@@ -1,10 +1,5 @@
 [
   {
-    "file": "apps/server/test/integrations.test.ts",
-    "rule": "max-lines",
-    "max": 2189
-  },
-  {
     "file": "apps/server/test/memory-delivery.test.ts",
     "rule": "max-lines",
     "max": 1558

@@ -15,7 +15,7 @@ of evidence, older replies without receipts and the status of a conflict.
 ## How it connects
 
 Vitest supplies example replies directly to the [checks](../src/effects.ts).
-The [Server tests](../../../../../apps/server/test/integrations.test.ts) exercise
+The [Server tests](../../../../../apps/server/test/budgets/administration/effects.test.ts) exercise
 access and persistence separately.
 
 ## How to run or test it

@@ -1812,10 +1812,11 @@ databases and uses real NATS and OpenFGA:
 
 ```sh
 PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres \
-  npx vitest run apps/server/test/integrations.test.ts
+  nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integrations.test.ts \
+    apps/server/test/tools/integrations/browser
 ```
 
-That suite also drives Chromium through Angular's development proxy into this route.
+The browser suite drives Chromium through Angular's development proxy into this route.
 
 Sockets allow 20 application messages per one-second window and 16 KiB inbound
 frames. Ping/pong runs every 15 seconds; a missing pong terminates the peer at the
@@ -2135,7 +2136,7 @@ only fixed readable reasons. Run the `audit` ops worker alongside the existing
 projections. API startup enables these reads with the existing event store,
 database, member feed and OpenFGA settings; no conversation encryption key is needed.
 
-Tests: `PG_TEST_URL=… npx vitest run apps/server/test/integrations.test.ts
+Tests: `PG_TEST_URL=… nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations/administration/audit.test.ts
 apps/server/test/audit/audit-browser.test.ts`. Browser evidence covers 1280/390px and
 Loading/Empty/Unavailable/Outcome unknown with keyboard filters. Fresh-install
 qualification is NOT RUN; this change does not alter or operate a dev stack.
@@ -2300,7 +2301,7 @@ and `accountMode: none`. Retries and worker restarts retain that saved reference
 During remote discovery, HTTP 401 records `discovery_sign_in` (needs input) and
 403 records `discovery_denied` (failed). Older `connection_required` records can
 mean either. Discovery uses no personal or company account.
-`test/tools/catalogue/review/tool-declarations.test.ts` covers parsing and policy. `test/integrations.test.ts`
+`test/tools/catalogue/review/tool-declarations.test.ts` covers parsing and policy. `test/tools/integrations/administration/registration.test.ts`
 covers register → discovery → tools GET → exact Allow/Ask review and projection rebuild
 through product APIs, using the local TLS fixture and no seeded discovery for that server.
 Fresh-install qualification remains NOT RUN.
@@ -2308,7 +2309,7 @@ Fresh-install qualification remains NOT RUN.
 Discovery leaves tools blocked and unpublished. A sign-in challenge stops discovery
 before publication or grants. The local HTTPS,
 DNS rebinding and browser fixtures use no external MCP endpoints. Run
-`PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run apps/server/test/tools/catalogue/inventory.test.ts apps/server/test/tools/catalogue/mcp-discovery.test.ts apps/server/test/integrations.test.ts --maxWorkers=2`.
+`PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run apps/server/test/tools/catalogue/inventory.test.ts apps/server/test/tools/catalogue/mcp-discovery.test.ts apps/server/test/tools/integrations/administration/registration.test.ts --maxWorkers=2`.
 See the [qualification receipt](../../docs/process/p3-3-mcp-discover.md).
 
 ## Personal tool offer preparation
@@ -2632,7 +2633,7 @@ outside its access check. A warmed summary reads only new budget events.
 
 `test/conversations/turns/admission/personal-payer.test.ts` covers changed defaults, skipped scoped ceilings,
 missing defaults and at most two new budget rows after warming a 500-event stream.
-`test/integrations.test.ts` covers resolution after a long history read and member
+`test/budgets/administration/effects.test.ts` covers resolution after a long history read and member
 removal during that read, through the real HTTP route and disposable services.
 
 ## Chat summary and report writes
@@ -4744,7 +4745,7 @@ The stop status is `stopping` with `stopId`, or `not_recorded`. It never reports
 termination completion. Existing stop policy remains unchanged; current main does
 not record reductions above spent-plus-held money as stops.
 
-`test/integrations.test.ts` covers lost HTTP replies, later edits/reservations,
+`test/budgets/administration/spending.test.ts` covers lost HTTP replies, later edits/reservations,
 concurrent edits, replay, restricted receipts, slow history, role loss, unrelated
 chat activity and unavailable or lagging history. Fresh-install qualification: NOT RUN.
 

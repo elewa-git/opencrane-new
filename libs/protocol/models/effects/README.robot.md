@@ -39,11 +39,11 @@ Other statuses trigger another read for the same call.
 ## Verification
 
 The [contract examples](test/effects.test.ts) check the public fields and
-older receipts. The [Server tests](../../../../apps/server/test/integrations.test.ts)
+older receipts. The [Server tests](../../../../apps/server/test/budgets/administration/effects.test.ts)
 check both endpoints. Run the focused Server cases with Docker and the local
 NATS test binary available.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integrations.test.ts \
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budgets/administration/effects.test.ts \
   -t 'lists 50 unresolved|exposes safe effect evidence'
 ```

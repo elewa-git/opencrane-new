@@ -9,6 +9,7 @@ participants.
 
 ## Main files
 
+- [Spending limits, receipts and unsettled calls](administration/README.md)
 - [Budget admission and renewal](admission/README.md)
 - [Stopping paid work](stops/README.md)
 - [Spending reports and settled charges](spending/README.md)

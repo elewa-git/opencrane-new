@@ -9,6 +9,7 @@ without a live provider.
 
 ## Main files
 
+- [Organisation settings](administration/README.md) start isolated services for each case.
 - [Catalogue examples](catalogue-examples.ts) cover reviewed, retired and rejected servers.
 - [addon-requests.ts](addon-requests.ts)
 - [integration-session.ts](integration-session.ts)
