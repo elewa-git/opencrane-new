@@ -56,7 +56,8 @@ Run `node --experimental-strip-types apps/approver/src/personal-main.ts` from th
 repository root. Only the two steps of personal reference approval are available.
 Leave ordinary model, budget and dispatch traffic with the shared launcher.
 
-Supply these [settings](src/personal/settings.ts). File paths must be absolute
+Supply these [settings](src/personal/settings.ts). [Authz](../../libs/authz/settings/README.robot.md)
+checks the installation’s silo, permission model and store. File paths must be absolute
 and already normalised. Keep Gateway's client private key out of this process.
 
 | Setting | Required value |

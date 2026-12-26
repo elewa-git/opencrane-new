@@ -15,7 +15,8 @@ supplies the writer and starts the gateway after the listener is ready.
 
 The [personal approval process](src/personal-main.ts) has a
 [private Service](../../infra/package/chart/templates/approver.yaml) in the package.
-It needs read access to the event log and the permission store. It holds no budget
+[Authz](../../libs/authz/settings/README.md) checks which permission store to use.
+The service needs read access to the event log and that store. It holds no budget
 lease and accepts only personal connection references. Compose keeps this check local.
 
 ```mermaid

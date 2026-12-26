@@ -3,8 +3,7 @@
 import { BlockList, isIP } from 'node:net';
 import { basename } from 'node:path';
 
-import type { Binding } from '@opencrane/authz/client';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { permissions } from '@opencrane/authz-settings';
 import { approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 import {
   approvalFile, approvalSetting, approvalSettings,
@@ -23,10 +22,6 @@ const projectionFiles = {
   seed: 'projection.seed',
 } as const;
 const projectionInbox = '_INBOX.projection';
-const openFgaProtocols = new Set(['http:', 'https:']);
-const rootPath = '/';
-const openFgaId = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/u;
-const invalidBinding = 'Invalid permission store binding';
 
 /** Require the read-only projection identity supplied by the installation. */
 function projection(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv
@@ -48,23 +43,6 @@ function projection(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv
     NATS_NKEY_SEED_FILE: seed,
     NATS_INBOX_PREFIX: projectionInbox,
   };
-}
-
-/** Require one silo and an existing OpenFGA store and model at the configured origin. */
-function permissions(
-  env: NodeJS.ProcessEnv, setting: (env: NodeJS.ProcessEnv, name: string) => string,
-): Binding
-{
-  const apiUrl = setting(env, 'OPENFGA_API_URL');
-  const address = new URL(apiUrl);
-  const storeId = setting(env, 'OPENFGA_STORE_ID');
-  const authorizationModelId = setting(env, 'OPENFGA_MODEL_ID');
-  if (!openFgaProtocols.has(address.protocol) || address.username || address.password ||
-      address.pathname !== rootPath || address.search || address.hash ||
-      !openFgaId.test(storeId) || !openFgaId.test(authorizationModelId))
-    throw new Error(invalidBinding);
-  const silo = recordIdSchema.parse(setting(env, 'SILO_ID'));
-  return { silo, apiUrl, storeId, authorizationModelId };
 }
 
 /** Bind the private listener to one IP, never a wildcard or a DNS result. */

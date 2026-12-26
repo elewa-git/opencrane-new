@@ -11,6 +11,7 @@ the standalone process.
 ## Main files
 
 [settings.ts](settings.ts) validates the environment and chooses one IP address.
+[Authz](../../../../libs/authz/settings/README.md) checks the silo and OpenFGA settings.
 [credentials.ts](credentials.ts) checks the installation name on the listener certificate. The shared
 [approval settings](../../../../libs/tools/credentials/approval/src/settings.ts)
 load one role and check its lifetime, purpose and matching private key.

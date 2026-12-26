@@ -163,6 +163,7 @@ Enforce business rules with OpenFGA, applied-event receipts and change detection
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
+| Store selection | Which OpenFGA store and model belong to this silo? | `libs/authz/settings/src/` | [Binding settings](../../libs/authz/settings/src/permissions.ts) |
 | Applied changes | Has the permission service applied this change? | `libs/authz/main/src/applied/` | [`memberAuthorisation`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/authz/src/members.ts#L46) |
 | Checks at use | Is the earlier decision still valid for this action? | `libs/authz/main/src/checks/` | [`authorityFence`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/authority.ts#L364) |
 
