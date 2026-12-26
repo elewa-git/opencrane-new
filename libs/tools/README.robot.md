@@ -10,6 +10,11 @@ Server imports `readOriginalCallStatus` and the `RetainedCall` reply type
 directly from [Approvals](approvals/README.robot.md). A status result never starts a
 second call. Models still owns approval decisions and saved retry requests.
 
+## Hosted tool instances
+
+Use [the instance result contract](instances/results/README.robot.md)
+in Server and the checked commands. No route should import the history reader.
+
 ## Catalogue
 
 Import [each operation](catalogue/README.robot.md#direct-imports) from its

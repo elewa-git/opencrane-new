@@ -216,6 +216,7 @@
         ["npm", "@opencrane/tools-images-malware", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-images-verification", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-images-vulnerabilities", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
+        ["npm", "@opencrane/tools-instances-results", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-offers", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-registry", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-remote", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],

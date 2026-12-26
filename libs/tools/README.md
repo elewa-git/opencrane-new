@@ -23,6 +23,7 @@ access before showing an account notice or offering a tool.
 | [Registry](registry/README.md) | Check public listings and suggest tool addresses for review. |
 | [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
 | [Add-on requests](addons/README.md) | Let members request a tool and administrators decide which reviewed tool to offer. |
+| [Hosted instances](instances/README.md) and [results](instances/results/README.md) | Report an instance refusal without revealing another member’s account. |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
 | [Tool credentials](credentials/README.md) | Check [startup requirements](credentials/startup/README.md) and verify [personal keys](credentials/personal/README.md) before storage. |
 | [Personal verification](credentials/verification/README.md) | Protect the key and check the account reply before storage. |

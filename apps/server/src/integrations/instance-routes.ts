@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { z } from 'zod';
 import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
-import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-catalogue/instances/refusal';
+import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-instances-results/refusal';
 import {
   McpInstanceAction,
   mcpInstanceStatus,

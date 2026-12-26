@@ -20,7 +20,7 @@ import {
 } from '@opencrane/projections/mcp-instances';
 
 import { McpInstanceOutcome, readMcpInstance } from './mcp-instance.ts';
-import { McpInstanceRefusal, McpInstanceRefused } from './refusal.ts';
+import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-instances-results/refusal';
 
 const observationReadTimeoutMs = 10_000;
 const payloadMismatch = 'Observation payload mismatch';

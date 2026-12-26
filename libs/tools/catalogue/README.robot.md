@@ -11,7 +11,6 @@ Import the operations from their own modules. Each row is a subpath of
 | `/hosted-registration` | Request a hosted installation and check the saved change. |
 | `/hosted-capture` | Check the tool list reported by a reviewed image. |
 | `/gateway/prepare` | Prepare gateway settings for a saved publication. |
-| `/instances/refusal` | Recognise a refused instance request in a route or worker. |
 | `/instances/commands` | Check the member or administrator before reading or stopping a run. |
 | `/instances/stop` | Stop the requested instance after checking its current run. |
 | `/instances/observation` | Check a worker registration or record an observation. |

@@ -115,6 +115,7 @@
     "@opencrane/tools-catalogue": "0.1.0",
     "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-dispatch": "0.1.0",
+    "@opencrane/tools-instances-results": "0.1.0",
     "@opencrane/tools-offers": "0.1.0",
     "@opencrane/tools-registry": "0.1.0",
     "@opentelemetry/exporter-trace-otlp-http": "0.222.0",

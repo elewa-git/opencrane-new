@@ -7,7 +7,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections/mcp-instances';
 import { history, wrongSilo } from '@opencrane/event-store/event-history';
 
-import { McpInstanceRefusal, McpInstanceRefused } from './refusal.ts';
+import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-instances-results/refusal';
 
 /** Report the saved result or ask the caller to keep the original change reference. */
 export const McpInstanceOutcome = {
