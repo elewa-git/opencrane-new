@@ -21,3 +21,12 @@ export interface PersonalSelectionRead {
   /** Check whether the account covers this specific tool. */
   toolName?: string | undefined;
 }
+
+/** Bind the final personal key check to the authority and catalogue seen before DNS. */
+export interface PersonalKeyReview
+{
+  /** Reject changes to the member or grant streams after this event log position. */
+  readonly authorityHead: number;
+  /** Require the same MCP registration, discovery, review and publication at release. */
+  readonly registrationSequence: number;
+}
