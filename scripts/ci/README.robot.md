@@ -395,7 +395,9 @@ Only the dispatcher branch in the Ops worker and `dispatcherHandlerNames`
 may read `BUDGET_SETTLEMENT_URL`. The latter selects the same subscriptions
 for setup, upgrade and dispatch. Only the dispatcher branch registers
 `settlementHandler`. Its `settleBudget` reaction sends references to Budget.
-Only Budget's `startSettlement` installs `settlementReceiver`.
+Only `listenForSettlement` in `apps/budget/src/settlement.ts` installs
+`settlementReceiver`. Production code must never register the isolated
+`privateSettlementHandler`, even in the dispatcher branch.
 The check recognises the settlement paths `/settle` and `/computer-lost` on
 the packaged service and all three development stacks. It flags both paths
 on the former Approver addresses even when the caller is Agent Gateway.

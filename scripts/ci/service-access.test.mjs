@@ -372,6 +372,27 @@ function retiredRoutes()
 
 test('even Agent Gateway cannot route settlement through Approver', retiredRoutes);
 
+function privateSettlementRegistration()
+{
+  const privateHandler = [
+    "import { privateSettlementHandler as connect } from '@opencrane/budgets-writer/settlement-handler';",
+    dispatchOnly('connect(port, credentials);'),
+  ].join('\n');
+  const finding = ['settlement-registration'];
+  assert.deepEqual(violations(privateHandler, worker), finding);
+  assert.deepEqual(violations(privateHandler, listener), finding);
+  assert.deepEqual(violations(privateHandler, gateway), finding);
+  const relative = [
+    "import * as jobs from './settlement-handler.ts';",
+    'jobs.privateSettlementHandler(port, credentials);',
+  ].join('\n');
+  const receiver = 'libs/budgets/writer/src/settlement.ts';
+  assert.deepEqual(violations(relative, receiver), finding);
+  assert.deepEqual(violations(relative), []);
+}
+
+test('no production worker registers the isolated settlement transport', privateSettlementRegistration);
+
 function settlementOwners()
 {
   const dispatch = [
@@ -380,7 +401,7 @@ function settlementOwners()
   ].join('\n');
   const receive = [
     "import * as budget from '@opencrane/budgets-writer/settlement';",
-    'function startSettlement() { return budget.settlementReceiver(writer); }',
+    'function listenForSettlement() { return budget.settlementReceiver(writer); }',
   ].join('\n');
   assert.deepEqual(violations(dispatch, worker), []);
   assert.deepEqual(violations(dispatch, listener), ['settlement-registration']);
@@ -388,8 +409,13 @@ function settlementOwners()
     ['settlement-registration']);
   assert.deepEqual(violations(receive, listener), []);
   assert.deepEqual(violations(receive, worker), ['settlement-receiver']);
-  assert.deepEqual(violations(receive.replace('startSettlement', 'other'), listener),
-    ['settlement-receiver']);
+  for (const owner of ['startSettlement', 'startPrivateSettlement', 'other'])
+  {
+    const another = receive.replace('listenForSettlement', owner);
+    assert.deepEqual(violations(another, listener), ['settlement-receiver']);
+  }
+  const otherFile = 'apps/budget/src/commands.ts';
+  assert.deepEqual(violations(receive, otherFile), ['settlement-receiver']);
   const relative = [
     "import { settlementReceiver } from './settlement.ts';",
     'settlementReceiver(writer);',

@@ -33,9 +33,9 @@ flowchart LR
   shutdown signals. Run `nice -n 10 npm run audit:architecture` for
   every path that needs attention.
 - Check [which service can call another](service-access.mjs). For example, the
-  dispatcher sends saved event references to Budget. Other workers must never
-  read the address or send settlement requests. Only Agent Gateway starts
-  the signed command receiver. Check the four approved clients and flag a new
+  dispatcher alone can read Budget's address or send saved event references.
+  Tests alone use the encrypted settlement connection. Only Agent Gateway
+  starts the signed command receiver. Check the four approved clients and flag a new
   consumer of the private command address. Keep Approver on Authz's read-only
   turn check. Reject Routines imports in its listener, handler and retry checks,
   including callbacks imported under other names. Only Server may create

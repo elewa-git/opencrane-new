@@ -401,11 +401,14 @@ function writerSource(binding, path, module)
 /** Keep the queue registration in Ops and the listener in Budget. */
 function settlementViolation(binding, path, node)
 {
+  if (binding?.name === 'privateSettlementHandler' &&
+    writerSource(binding, path, 'settlement-handler'))
+    return 'settlement-registration';
   if (binding?.name === 'settlementHandler' && writerSource(binding, path, 'settlement-handler') &&
     !dispatcherSetup(path, node))
     return 'settlement-registration';
   if (binding?.name === 'settlementReceiver' && writerSource(binding, path, 'settlement') &&
-    (path !== 'apps/budget/src/settlement.ts' || caller(node) !== 'startSettlement'))
+    (path !== 'apps/budget/src/settlement.ts' || caller(node) !== 'listenForSettlement'))
     return 'settlement-receiver';
 }
 
