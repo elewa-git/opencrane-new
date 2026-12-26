@@ -1,31 +1,35 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, assert, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 
-function accessMocks() {
+function accessMocks()
+{
   return { currentMembership: vi.fn(), checkApplied: vi.fn(), delay: vi.fn() };
 }
 const access = vi.hoisted(accessMocks);
 
-type ImportOriginal = <T>() => Promise<T>;
-async function modelsModule(importOriginal: ImportOriginal) {
-  const models = await importOriginal<typeof import('@opencrane/people')>();
-  return { ...models, currentMembership: access.currentMembership };
+async function membershipModule(importOriginal: () => Promise<typeof import('@opencrane/people')>)
+{
+  const membership = await importOriginal();
+  return { ...membership, currentMembership: access.currentMembership };
 }
-function authorisation() {
+function authorisation()
+{
   return { checkApplied: access.checkApplied };
 }
-async function authzModule(importOriginal: ImportOriginal) {
-  const authz = await importOriginal<typeof import('@opencrane/authz')>();
+async function authzModule(importOriginal: () => Promise<typeof import('@opencrane/authz')>)
+{
+  const authz = await importOriginal();
   return { ...authz, memberAuthorisation: authorisation };
 }
-async function timersModule(importOriginal: ImportOriginal) {
-  const timers = await importOriginal<typeof import('node:timers/promises')>();
+async function timersModule(importOriginal: () => Promise<typeof import('node:timers/promises')>)
+{
+  const timers = await importOriginal();
   return { ...timers, setTimeout: access.delay };
 }
-vi.mock('@opencrane/people', modelsModule);
+vi.mock('@opencrane/people', membershipModule);
 vi.mock('@opencrane/authz', authzModule);
 vi.mock('node:timers/promises', timersModule);
 
@@ -38,37 +42,46 @@ const logger = createLogger('invitation-access-test', loggerOptions);
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let store: EventStore;
 
+// Keep the expected invitation roles and event independent of the production validators.
+const ClaimRole = {
+  Owner: 'owner',
+  Admin: 'admin',
+} as const;
+const unrelatedJoinEvent = 'member.joined';
+
 type ClaimCase = {
   name: string;
   facts: StoredEvent[];
-  role: string;
+  role: typeof ClaimRole[keyof typeof ClaimRole];
   account: { issuer: string; sub: string };
 };
 
-function claimCases(): ClaimCase[] {
+function claimCases(): ClaimCase[]
+{
   const claim = ownerClaim();
   const oldClaim = structuredClone(claim);
   oldClaim.event.time = new Date(claimTime.getTime() - 30_000).toISOString();
   const futureClaim = structuredClone(claim);
   futureClaim.event.time = new Date(claimTime.getTime() + 1).toISOString();
   const wrongTypeClaim = structuredClone(claim);
-  wrongTypeClaim.event.type = 'member.joined';
+  wrongTypeClaim.event.type = unrelatedJoinEvent;
   const wrongIssuer = { ...claimIdentity, issuer: 'https://other.example.test' };
   const wrongIssuerClaim = ownerClaim(wrongIssuer);
 
   return [
-    { name: 'missing claim', facts: [], role: 'owner', account: claimIdentity },
-    { name: 'wrong claim type', facts: [wrongTypeClaim], role: 'owner', account: claimIdentity },
-    { name: 'old claim', facts: [oldClaim], role: 'owner', account: claimIdentity },
-    { name: 'future claim', facts: [futureClaim], role: 'owner', account: claimIdentity },
-    { name: 'wrong claim issuer', facts: [wrongIssuerClaim], role: 'owner', account: claimIdentity },
-    { name: 'wrong claim subject', facts: [claim], role: 'owner',
+    { name: 'missing claim', facts: [], role: ClaimRole.Owner, account: claimIdentity },
+    { name: 'wrong claim type', facts: [wrongTypeClaim], role: ClaimRole.Owner, account: claimIdentity },
+    { name: 'old claim', facts: [oldClaim], role: ClaimRole.Owner, account: claimIdentity },
+    { name: 'future claim', facts: [futureClaim], role: ClaimRole.Owner, account: claimIdentity },
+    { name: 'wrong claim issuer', facts: [wrongIssuerClaim], role: ClaimRole.Owner, account: claimIdentity },
+    { name: 'wrong claim subject', facts: [claim], role: ClaimRole.Owner,
       account: { ...claimIdentity, sub: 'another-subject' } },
-    { name: 'claim without owner role', facts: [claim], role: 'admin', account: claimIdentity },
+    { name: 'claim without owner role', facts: [claim], role: ClaimRole.Admin, account: claimIdentity },
   ];
 }
 
-function membershipFor(testCase: ClaimCase) {
+function membershipFor(testCase: ClaimCase)
+{
   const ownership: StoredEvent[] = [];
   return {
     role: testCase.role,
@@ -79,28 +92,34 @@ function membershipFor(testCase: ClaimCase) {
   };
 }
 
-function bootstrapMember() {
+function bootstrapMember()
+{
   return Promise.resolve('bootstrap-owner');
 }
 
-async function refusesToWaitForAnUnrelatedOrInvalidClaim(testCase: ClaimCase) {
+async function refusesToWaitForAnUnrelatedOrInvalidClaim(testCase: ClaimCase)
+{
   const membership = membershipFor(testCase);
   access.currentMembership.mockResolvedValue(membership);
   const input = { store, memberId: bootstrapMember };
   const options = invitationOptions(input);
   const actor = await invitationActor(options, testCase.account, claimTime, logger);
-  expect(actor).toBe('bootstrap-owner');
-  expect(access.checkApplied).not.toHaveBeenCalled();
+  assert.equal(actor, 'bootstrap-owner');
+  const receipts = expect(access.checkApplied);
+  receipts.not.toHaveBeenCalled();
 }
 
-async function openStore() {
+async function openStore()
+{
   nats = await natsFixture();
   store = nats.store;
 }
-async function closeStore() {
+async function closeStore()
+{
   await nats?.close();
 }
-function resetAccess() {
+function resetAccess()
+{
   access.currentMembership.mockReset();
   access.checkApplied.mockReset();
   access.delay.mockReset();
@@ -109,7 +128,8 @@ function resetAccess() {
   const applied = { allowed: true };
   access.checkApplied.mockResolvedValue(applied);
 }
-function restoreClock() {
+function restoreClock()
+{
   vi.restoreAllMocks();
 }
 beforeAll(openStore);
@@ -117,36 +137,44 @@ afterAll(closeStore);
 beforeEach(resetAccess);
 afterEach(restoreClock);
 
-async function bypassesUnavailableBootstrapHistory() {
+async function bypassesUnavailableBootstrapHistory()
+{
   const unavailable = new Error('Bootstrap history unavailable');
   access.currentMembership.mockRejectedValue(unavailable);
-  function establishedMember() {
+  function establishedMember()
+  {
     return Promise.resolve('established-admin');
   }
   const input = { store, memberId: establishedMember };
   const options = invitationOptions(input);
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
-  expect(actor).toBe('established-admin');
-  expect(access.currentMembership).not.toHaveBeenCalled();
-  expect(access.checkApplied).not.toHaveBeenCalled();
+  assert.equal(actor, 'established-admin');
+  const membership = expect(access.currentMembership);
+  membership.not.toHaveBeenCalled();
+  const receipts = expect(access.checkApplied);
+  receipts.not.toHaveBeenCalled();
 }
 
-async function stopsBeforeLateAccessBecomesReady() {
+async function stopsBeforeLateAccessBecomesReady()
+{
   const claim = ownerClaim();
-  const testCase = { facts: [claim], role: 'owner', account: claimIdentity, name: 'pending' };
+  const testCase = { facts: [claim], role: ClaimRole.Owner, account: claimIdentity, name: 'pending' };
   const membership = membershipFor(testCase);
   access.currentMembership.mockResolvedValue(membership);
   const readyMembership = membershipForReadyClaim();
   let elapsedMs = 0;
-  function elapsedTime() {
+  function elapsedTime()
+  {
     return elapsedMs;
   }
-  function poll(milliseconds: number) {
-    expect(milliseconds).toBe(100);
+  function poll(milliseconds: number)
+  {
+    assert.equal(milliseconds, 100);
     elapsedMs += milliseconds;
     return Promise.resolve();
   }
-  function lateMember() {
+  function lateMember()
+  {
     // Make access ready only after the five-second wait has ended.
     if (elapsedMs >= 5_000) {
       access.currentMembership.mockResolvedValue(readyMembership);
@@ -160,29 +188,35 @@ async function stopsBeforeLateAccessBecomesReady() {
   const input = { store, memberId: lateMember };
   const options = invitationOptions(input);
   const pending = invitationActor(options, claimIdentity, claimTime, logger);
-  await expect(pending).rejects.toMatchObject({ dependency: 'members_projection' });
-  expect(elapsedMs).toBe(4_900);
-  expect(access.delay).toHaveBeenCalledTimes(49);
+  const refusal = expect(pending);
+  await refusal.rejects.toMatchObject({ dependency: 'members_projection' });
+  assert.equal(elapsedMs, 4_900);
+  const waits = expect(access.delay);
+  waits.toHaveBeenCalledTimes(49);
 }
 
-function membershipForReadyClaim() {
+function membershipForReadyClaim()
+{
   const claim = ownerClaim();
-  const testCase = { facts: [claim], role: 'owner', account: claimIdentity, name: 'ready' };
+  const testCase = { facts: [claim], role: ClaimRole.Owner, account: claimIdentity, name: 'ready' };
   const membership = membershipFor(testCase);
   const seed = ownershipSeed();
   membership.ownership = [seed];
   return membership;
 }
 
-async function logsEachPendingDependencyOnce() {
+async function logsEachPendingDependencyOnce()
+{
   const membership = membershipForReadyClaim();
   access.currentMembership.mockResolvedValue(membership);
   let polls = 0;
-  function poll() {
+  function poll()
+  {
     polls += 1;
     return Promise.resolve();
   }
-  function receipt() {
+  function receipt()
+  {
     const result = { allowed: polls >= 3 };
     return Promise.resolve(result);
   }
@@ -192,22 +226,26 @@ async function logsEachPendingDependencyOnce() {
   const options = invitationOptions(input);
   const warn = vi.spyOn(logger, 'warn');
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
-  expect(actor).toBe('bootstrap-owner');
-  expect(polls).toBe(3);
-  expect(warn).toHaveBeenCalledTimes(1);
-  expect(warn).toHaveBeenCalledWith({ dependency: 'openfga' },
+  assert.equal(actor, 'bootstrap-owner');
+  assert.equal(polls, 3);
+  const warnings = expect(warn);
+  warnings.toHaveBeenCalledTimes(1);
+  warnings.toHaveBeenCalledWith({ dependency: 'openfga' },
     'First-owner invitation access is still being applied');
 }
 
-async function checksBothReceipts(pendingEventId: string) {
+async function checksBothReceipts(pendingEventId: string)
+{
   const membership = membershipForReadyClaim();
   access.currentMembership.mockResolvedValue(membership);
   let polls = 0;
-  function poll() {
+  function poll()
+  {
     polls += 1;
     return Promise.resolve();
   }
-  function receipt(eventId: string) {
+  function receipt(eventId: string)
+  {
     const allowed = eventId !== pendingEventId || polls > 0;
     const result = { allowed };
     return Promise.resolve(result);
@@ -217,17 +255,20 @@ async function checksBothReceipts(pendingEventId: string) {
   const input = { store, memberId: bootstrapMember };
   const options = invitationOptions(input);
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
-  expect(actor).toBe('bootstrap-owner');
-  expect(polls).toBe(1);
-  expect(access.checkApplied).toHaveBeenCalledWith('claim-event');
-  expect(access.checkApplied).toHaveBeenCalledWith('seed-event');
+  assert.equal(actor, 'bootstrap-owner');
+  assert.equal(polls, 1);
+  const receipts = expect(access.checkApplied);
+  receipts.toHaveBeenCalledWith('claim-event');
+  receipts.toHaveBeenCalledWith('seed-event');
 }
 
-async function waitsUntilOwnershipExists() {
+async function waitsUntilOwnershipExists()
+{
   const readyMembership = membershipForReadyClaim();
   const pendingMembership = { ...readyMembership, ownership: [] };
   access.currentMembership.mockResolvedValue(pendingMembership);
-  function poll() {
+  function poll()
+  {
     access.currentMembership.mockResolvedValue(readyMembership);
     return Promise.resolve();
   }
@@ -235,9 +276,11 @@ async function waitsUntilOwnershipExists() {
   const input = { store, memberId: bootstrapMember };
   const options = invitationOptions(input);
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
-  expect(actor).toBe('bootstrap-owner');
-  expect(access.delay).toHaveBeenCalledTimes(1);
-  expect(access.checkApplied).toHaveBeenCalledWith('seed-event');
+  assert.equal(actor, 'bootstrap-owner');
+  const waits = expect(access.delay);
+  waits.toHaveBeenCalledTimes(1);
+  const receipts = expect(access.checkApplied);
+  receipts.toHaveBeenCalledWith('seed-event');
 }
 
 const invalidClaims = claimCases();
