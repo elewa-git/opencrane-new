@@ -18,6 +18,7 @@ runs these apps together while they share the same writer.
 ```mermaid
 flowchart LR
   process["apps/server<br/>private services"] -->|requests leadership| budget["apps/budget<br/>single writer"]
+  gateway["Agent Gateway in tests"] -->|Signed limit change| budget
   worker["Ops dispatcher"] -->|saved event references| budget
   budget -->|holds the lease| db["PostgreSQL<br/>session lock"]
   budget -.-> actor["libs/models<br/>budget rules"]
@@ -27,12 +28,16 @@ flowchart LR
 
 The [private listener](src/settlement.ts) accepts references to saved events.
 Only the writer can determine a charge. A caller cannot supply an amount.
+In tests a [separate listener](src/commands.ts) accepts an administrator’s
+signed change to a spending limit from Agent Gateway. Both use one writer.
 
 ## What it is responsible for
 
 - Acquire a lease for this silo before starting its writer.
 - Supply the installation's default paying group when the writer starts.
 - Check each saved effect or Computer loss before changing what a call costs.
+- Check the Gateway certificate, signed command and current access before
+  changing a limit over the private connection.
 - Keep the lease until the private services have shut down.
 
 ## Processes it handles
@@ -45,7 +50,8 @@ Only the writer can determine a charge. A caller cannot supply an amount.
 
 ## How to run or test it
 
-Use the repository's local NATS test binary. Run these from the repository root.
+Use the local NATS test binary and Docker for PostgreSQL and OpenFGA.
+Run these from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w apps/budget
@@ -55,7 +61,7 @@ nice -n 10 npx vitest run apps/budget/test
 ## Folders
 
 - [Startup](src/README.md) connects the lease to the writer.
-- [Tests](test/README.md) cover replay failures and shutdown.
+- [Tests](test/README.md) cover replay, lost replies and shutdown.
 
 ## Where to read more
 

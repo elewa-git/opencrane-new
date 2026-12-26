@@ -5,8 +5,8 @@
 [The private launcher](../../infra/dev-stack/private-services.ts) passes
 `runBudget` to [runPrivateServices](../server/src/models-main.ts). The
 existing models process still owns both database pools and the event store.
-Budget starts no HTTP listener. It has no dependency on Approver, the gateway
-or any scheduled work.
+The launcher starts the settlement listener. The separate spending command
+listener is available to tests. No deployment enables it yet.
 
 ## Lease and defaults
 
@@ -17,6 +17,25 @@ with `budget-leader:<silo>`. Inside that callback it creates one
 The writer's initial ceilings are 2,000 cents a day and 20,000 cents a month.
 Recorded limits survive restart. Replay and the period append finish before
 the caller receives the writer.
+
+## Signed spending commands
+
+Call [startBudgetCommands](src/commands.ts) inside the `runBudget` callback.
+Pass [the active writer and its locked session](src/commands.types.ts), the
+member permission store and the issuer’s public verification keys. Supply
+a private port (zero for an unused local port) and only the
+[writer role](../../libs/budgets/commands/README.robot.md#private-budget-connection).
+Listen on loopback using mutual TLS. Only the dedicated Gateway client may
+send `POST /budgets`. Return 404 for other paths and methods.
+
+Check the locked session before passing the signed request to
+[changeBudget](../../libs/models/main/src/admission/gateway-commands.ts).
+It checks the signature and member, then asks the same writer to apply the
+change. A closed connection after an append leaves the result uncertain.
+Confirm it with the same command ID. Never send a second change automatically.
+
+Wait for `close()` before leaving the callback. Stop incomplete requests
+and handshakes, then wait for accepted changes before releasing the lease.
 
 ## Private settlement listener
 

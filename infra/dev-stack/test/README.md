@@ -19,6 +19,8 @@ user sees in the tests next to each journey.
   client role without gaining access to the listener key. The process tests
   resolve the exact Service name on loopback and still verify the certificate.
 
+- [Budget commands](budget-command.ts) provide a temporary signer and distinct
+  private certificates for a real Gateway and a single leased writer.
 - [Private forwarding](budget-forwarding.mjs) tests the TCP relay on two loopback
   addresses. It checks Budget forwarding, the Compose command route and the
   isolation of Approver and packaged Gateway commands without starting a stack.

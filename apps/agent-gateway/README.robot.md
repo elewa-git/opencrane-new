@@ -78,6 +78,17 @@ accepts four operations. Each validates its own signed input and silo.
 | `/personal-plan` | Check the member and account command before linking or confirming a plan. |
 | `/child-start` | Verify the computer generation and look up the saved child request. |
 
+The launcher still checks a spending change in the same process. To exercise
+the private route, supply [budgetClient](src/commands/budget.ts) as the `budget`
+handler with a private port and the dedicated
+[Gateway identity](../../libs/budgets/commands/README.robot.md#private-budget-connection).
+Forward only the signed body and authorisation header to `POST /budgets`.
+The [byte reader](../../libs/models/decision-request/README.robot.md) refuses
+a byte order mark, malformed UTF-8, trailing bytes and duplicate JSON fields
+before opening the connection. No retry, redirect or local fallback is allowed. Propagate only
+200, 400, 403, 409, 422 or 503 with a bounded JSON reply. Lost connections
+and invalid replies return a refusal with 503. Server checks the receipt.
+
 Keep credential release under `/authorize/providers/` on Approver. The
 [isolation tests](../../libs/models/main/test/decision-internal.test.ts)
 check both directions. The command listener drains accepted work before

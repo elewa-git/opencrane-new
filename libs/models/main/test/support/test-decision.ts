@@ -129,7 +129,8 @@ export async function startTestDecision(
   try
   {
     const childStart = options.dispatchOptions?.childStart;
-    const service = gatewayCommands(actor, identity, binding, options.providers, childStart);
+    const handlers = { childStart };
+    const service = gatewayCommands(actor, identity, binding, options.providers, handlers);
     commands = await listen(service);
     const closeCommands = commands.close;
     const settle = settlementReceiver(actor);

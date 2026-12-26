@@ -11,6 +11,9 @@ Leave all changes to spending and limits to the event writer.
 
 [main.ts](main.ts) starts one writer and gives the caller its locked connection.
 
+[commands.ts](commands.ts) listens for signed spending changes in tests.
+Its [settings](commands.types.ts) tie it to the existing writer and lease.
+
 [settlement.ts](settlement.ts) listens for saved event references on a private port.
 
 ## How it connects

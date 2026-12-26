@@ -11,7 +11,9 @@ Keep permission requests, tool calls and recovery traffic on separate sockets.
 
 [The listener](listener.ts) opens the port using the shared
 [shutdown logic](../private-http.ts). [Its settings](listener.types.ts)
-identify the silo and the existing writer.
+identify the silo and the existing writer. Tests supply the
+[Budget client](budget.ts) to send a signed limit change over mutual TLS.
+A connection failure returns a refusal without calling the writer locally.
 
 ## How it connects
 
@@ -22,6 +24,8 @@ Only the [verification agent](../../../../libs/agents/verification/README.md) se
 
 ## How to run or test it
 
+Run `nice -n 10 npx vitest run apps/budget/test/commands.test.ts` with
+the [Budget test services](../../../budget/test/README.md).
 Use the [gateway settings](../../README.robot.md#signed-service-commands) and run
 `nice -n 10 npx vitest run libs/models/main/test/decision-internal.test.ts` with
 the [Models test services](../../../../libs/models/main/README.robot.md#run-and-test).

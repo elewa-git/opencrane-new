@@ -14,6 +14,9 @@
   },
   "dependencies": {
     "@opencrane/agents-personal-verification": "0.1.0",
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/budgets-choices": "0.1.0",
+    "@opencrane/budgets-commands": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
@@ -29,6 +32,7 @@
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-models-budgets": "0.1.0",
     "@opencrane/protocol-tools-requests": "0.1.0",
     "@opencrane/secrets": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",

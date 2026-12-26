@@ -56,8 +56,12 @@ on a different port from `decisionUrl` before installing a tool route. A failed 
 returns `403` with the refusal header. Only a refusal about previously loaded
 Memory can also return its public reason.
 
-Handle `GET /jwks.json`, signed budget changes and provider checks before the
-assistant's model or tool credentials. Approver returns 404 for `POST /computer-lost`
+Serve `GET /jwks.json` and final provider checks before checking the assistant’s
+model or tool credentials. Gateway routes `POST /budgets` to `changeBudget`
+locally or supplies the [private client](../../../../../apps/agent-gateway/src/commands/budget.ts).
+The [Budget listener](../../../../../apps/budget/src/commands.ts) uses the
+same handler with only the issuer’s public keys and the existing writer.
+Approver returns 404 for `POST /computer-lost`
 and `POST /settle`. The [Budget receiver](../../../../budgets/writer/src/settlement.ts)
 passes the stream or permit ID and event ID to the [writer](../budgets/actor.ts),
 which reads the saved evidence.

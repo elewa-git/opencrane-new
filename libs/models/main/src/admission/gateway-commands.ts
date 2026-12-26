@@ -17,12 +17,12 @@ import { personalPlanRoute } from '../chatgpt/route.ts';
 import { personalPlanPath } from './chatgpt/personal-plan-path.ts';
 import { childStartRoute } from './decision-child-start.ts';
 import type { DecisionServiceIdentity } from './decision-listener.types.ts';
-import type { ChildStartHandler, DecisionIssuer } from './decision-operations.types.ts';
+import type { CommandHandlers, DecisionIssuer } from './decision-operations.types.ts';
 import { providerRoutes } from './providers/provider-routes.ts';
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 
 /** Check the original signed fields before the budget writer decides whether to append a change. */
-async function changeBudget(
+export async function changeBudget(
   request: IncomingMessage, response: ServerResponse, actor: BudgetActor,
   identity: DecisionIssuer, binding: Binding,
 ): Promise<void>
@@ -49,7 +49,7 @@ async function changeBudget(
 /** Give each command only the operation it needs. Reject permission and dispatch paths here. */
 export function gatewayCommands(
   actor: BudgetActor, identity: DecisionServiceIdentity, binding: Binding,
-  providers: ProviderVerificationOptions | undefined, childStart: ChildStartHandler | undefined,
+  providers: ProviderVerificationOptions | undefined, handlers: CommandHandlers = {},
 )
 {
   const options = { identity, binding, providers };
@@ -67,10 +67,14 @@ export function gatewayCommands(
     if (request.method === 'POST')
     {
       if (request.url === budgetCommandPath)
+      {
+        if (handlers.budget)
+          return handlers.budget(request, response);
         return changeBudget(request, response, actor, identity, binding);
+      }
       if (request.url === personalPlanPath)
         return personalPlanRoute(request, response, actor, identity, binding);
-      if (await childStartRoute(request, response, context, childStart))
+      if (await childStartRoute(request, response, context, handlers.childStart))
         return;
     }
     response.writeHead(404);

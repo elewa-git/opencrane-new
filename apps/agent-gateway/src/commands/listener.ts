@@ -7,7 +7,7 @@ import type { CommandSettings } from './listener.types.ts';
 /** Keep commands separate from approval, dispatch, settlement and nightly Memory traffic. */
 export function startCommands(settings: CommandSettings, port: number)
 {
-  const { actor, identity, binding, providers, childStart } = settings;
-  const receive = gatewayCommands(actor, identity, binding, providers, childStart);
+  const { actor, identity, binding, providers, ...handlers } = settings;
+  const receive = gatewayCommands(actor, identity, binding, providers, handlers);
   return startPrivateHttp(port, receive);
 }
