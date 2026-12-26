@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { HostedImageEventType } from '@opencrane/events/hosted-image';
+import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { data as eventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';

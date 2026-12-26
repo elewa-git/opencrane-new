@@ -3,7 +3,7 @@ import type { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { AppendStatus } from '@opencrane/event-store-receipts';
-import type { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import type { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 
 import type { Attempt, Configuration } from './settings.types.ts';
 

@@ -29,8 +29,7 @@
     "./data": "./src/data.ts",
     "./recall-receipt": "./src/recall-receipt.ts",
     "./routines": "./src/routines.ts",
-    "./routine-fold": "./src/routine-fold.ts",
-    "./hosted-image": "./src/hosted-image.ts"
+    "./routine-fold": "./src/routine-fold.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -64,6 +63,7 @@
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-credentials": "0.1.0",
     "@opencrane/events-tools-gateway": "0.1.0",
+    "@opencrane/events-tools-images": "0.1.0",
     "@opencrane/events-tools-instances": "0.1.0",
     "@opencrane/events-tools-permissions": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",

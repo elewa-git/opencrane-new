@@ -3,7 +3,7 @@ import ts from 'typescript';
 
 import { AddonEventType } from '../libs/events/tools/requests/src/addon-requests.ts';
 import { ConversationEventType } from '../libs/events/main/src/chat-event-type.ts';
-import { HostedImageEventType } from '../libs/events/main/src/hosted-image.ts';
+import { HostedImageEventType } from '../libs/events/tools/images/src/hosted-image.ts';
 import { MaintenanceEventType } from '../libs/events/main/src/memory.ts';
 import { McpInstanceEventType } from '../libs/events/tools/instances/src/mcp-instance.ts';
 import { RoutineEventType } from '../libs/events/main/src/routines.ts';
@@ -23,7 +23,7 @@ const eventOwners = new Map([
     symbol: 'ConversationEventType',
     names: ConversationEventType,
   }],
-  ['@opencrane/events/hosted-image', {
+  ['@opencrane/events-tools-images', {
     symbol: 'HostedImageEventType',
     names: HostedImageEventType,
   }],

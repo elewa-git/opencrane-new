@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
 import { handlerSubscriptions } from '@opencrane/events/handlers';
-import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';

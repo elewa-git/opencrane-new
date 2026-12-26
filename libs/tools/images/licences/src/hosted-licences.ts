@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { sha256Hex as digest } from '@opencrane/events/digest';
-import { HostedImageVerdict } from '@opencrane/events/hosted-image';
+import { HostedImageVerdict } from '@opencrane/events-tools-images';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   blob, blobPrefix, HostedImageRefusal, manifestFormat, maximumScannerOutputBytes, scannerTimeoutMs,

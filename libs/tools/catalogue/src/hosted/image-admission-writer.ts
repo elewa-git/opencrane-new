@@ -14,7 +14,7 @@ import {
   HostedImageVerdict,
   hostedImageCheckedSchema,
   hostedImageScanClaimedSchema,
-} from '@opencrane/events/hosted-image';
+} from '@opencrane/events-tools-images';
 import { ImageClaimStatus, MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
 import { hasAuthenticatedImageEvidence } from '@opencrane/tools-images-malware/walk';
 

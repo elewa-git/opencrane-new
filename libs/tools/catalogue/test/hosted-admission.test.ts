@@ -6,7 +6,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import {
   hostedImageCheckedSchema,
   hostedImageScanClaimedSchema,
-} from '@opencrane/events/hosted-image';
+} from '@opencrane/events-tools-images';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { AuthenticatedImageEvidence } from '@opencrane/tools-images-contracts/scan';

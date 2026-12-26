@@ -8,7 +8,7 @@ Import common money, digest, reason, text and identifier checks from
 Use a path from the [package manifest](package.json) to load just the reader a caller needs.
 Use [the registry](src/registry.ts) when the event type is only known at runtime.
 
-- [Add-on requests](../tools/requests/README.robot.md) checks a member's request and the admin's decision.
+- [Add-on requests](../tools/requests/README.robot.md) check a member's request and the admin's decision.
 - [Child conversation checks](../conversations/children/README.robot.md)
   follow delegated work from a request to a published update.
 - [Conversation activity](../conversations/activity/README.robot.md) checks commands run by an agent.
@@ -17,10 +17,10 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
   [Decisions](../decisions/README.robot.md) includes personal tool requests.
 - Import sign-in settings from [Connection events](../connections/main/README.robot.md).
   The [tool registry](src/mcp-events.ts) uses the same checks on replay.
-- [`/hosted-image`](src/hosted-image.ts) covers scan requests, claims and receipts.
+- [Hosted images](../tools/images/README.robot.md) cover scan requests, claims and receipts.
   Import `HostedImageEventType` and `HostedImageVerdict` from that module for
   the saved event names and the outcomes of the four checks.
-- [Tool instances](../tools/instances/README.robot.md) covers starting, observing and stopping a tool server.
+- [Tool instances](../tools/instances/README.robot.md) cover starting, observing and stopping a tool server.
 - [`/recall-receipt`](src/recall-receipt.ts) checks the private thread and owner in a
   Computer receipt. Server verifies that it matches the pending request before loading tools.
 - [`/routines`](src/routines.ts) checks saved definitions and controls.

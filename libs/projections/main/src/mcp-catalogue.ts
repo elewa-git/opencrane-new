@@ -4,7 +4,7 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';
-import { HostedImageEventType } from '@opencrane/events/hosted-image';
+import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';

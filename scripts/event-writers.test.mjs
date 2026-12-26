@@ -424,9 +424,9 @@ function gatewayWriters()
 test('identifies the owner of gateway requests and both kinds of receipt', gatewayWriters);
 
 const hostedImport =
-  "import { HostedImageEventType } from '@opencrane/events/hosted-image';";
+  "import { HostedImageEventType } from '@opencrane/events-tools-images';";
 const imageAlias =
-  "import { HostedImageEventType as Image } from '@opencrane/events/hosted-image';";
+  "import { HostedImageEventType as Image } from '@opencrane/events-tools-images';";
 
 /** Resolve all three choices made by the hosted image request and private worker. */
 function hostedImageWriters()
@@ -446,7 +446,7 @@ function hostedImageWriters()
 function otherImageNames()
 {
   const call = 'envelope(silo, subject, Image.Checked, data);';
-  const wrongOwner = imageAlias.replace('/hosted-image', '/digest');
+  const wrongOwner = imageAlias.replace('events-tools-images', 'events/digest');
   const typeOnly = imageAlias.replace('import {', 'import type {');
   const wrongSymbol = imageAlias.replace('HostedImageEventType', 'HostedImageVerdict');
   const hidden = imageAlias + 'function write(Image) { ' + call + ' }';
@@ -504,7 +504,7 @@ function instanceEvents()
   const start = 'envelope(silo, subject, McpInstanceEventType.StartRequested, data);';
   const observed = 'envelope(silo, subject, Instance.Observed, data);';
   const stop = 'envelope(silo, subject, Instance.StopRequested, data);';
-  const unrelated = alias.replace('events-tools-instances', 'events/hosted-image');
+  const unrelated = alias.replace('events-tools-instances', 'events-tools-images');
   const local = alias + 'function write(Instance) { ' + stop + ' }';
   const startName = recordedType(direct + start);
   const reportedName = recordedType(alias + observed);

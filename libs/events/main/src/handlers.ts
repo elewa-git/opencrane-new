@@ -3,7 +3,7 @@ import { ProviderEventType } from '@opencrane/events-models-providers/choices';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 
-import { HostedImageEventType } from './hosted-image.ts';
+import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { ConversationEventType } from './chat-event-type.ts';
 
 /** List the triggers for each handler. A worker must register the handler before it can run. */

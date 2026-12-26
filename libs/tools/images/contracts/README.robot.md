@@ -9,7 +9,7 @@ loader, independent checks and an optional cancellation signal, in that order.
 The same module supplies `Inputs` to [Ops](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
 and the Catalogue handler. Its three methods are the callbacks above.
 
-The three [independent checks](../../../events/main/src/hosted-image.ts)
+The three [independent checks](../../../events/tools/images/src/hosted-image.ts)
 supply signature, licence and vulnerability receipts. The worker decides
 whether to write a result using those receipts and its own malware verdict.
 `ScanResult.status` is `appended` or `unavailable`.

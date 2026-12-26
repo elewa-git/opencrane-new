@@ -534,7 +534,7 @@ const scannerImport =
 const eventStoreType = "import type { EventStore } from '@opencrane/event-store';";
 const imageEventImports = [
   "import { getEventDefinition } from '@opencrane/events/event-lookup';",
-  "import { hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image';",
+  "import { hostedImageCheckRequestedSchema } from '@opencrane/events-tools-images';",
   "import type { EventEnvelope } from '@opencrane/events-envelope/types';",
 ].join('\n');
 const imageImports = [

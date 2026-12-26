@@ -16,6 +16,7 @@ owns the decision to accept a change to a catalogue.
 [Permissions](permissions/README.md) checks saved personal choices and combines them with policy.
 [Gateway](gateway/README.md) checks the requested routes and delivery confirmations.
 [Requests](requests/README.md) records which tool a member wants and the answer.
+[Hosted images](images/README.md) checks claims, retries and scanner receipts.
 [Instances](instances/README.md) checks starts, observations and stops for one tool server.
 [Registration](registration/README.md) distinguishes remote services from hosted images.
 

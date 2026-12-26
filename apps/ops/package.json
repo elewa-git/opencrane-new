@@ -18,6 +18,7 @@
     "@opencrane/budgets-writer": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-tools-images": "0.1.0",
     "@opencrane/memory-preparation": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/agents-personal-onboarding": "0.1.0",

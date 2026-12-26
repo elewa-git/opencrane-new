@@ -46,6 +46,7 @@ Use [Tool calls](tools/calls/README.md) for call identifiers and dispatch eviden
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Gateway](tools/gateway/README.md) for publication requests and the running gateway’s replies.
 Use [Tool requests](tools/requests/README.md) for a member's suggestion and the recorded answer.
+Use [Hosted images](tools/images/README.md) for scan claims and receipts.
 Use [Tool instances](tools/instances/README.md) for a server run and the worker's observations.
 Use [Tool registration](tools/registration/README.md) for remote addresses and hosted images.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.

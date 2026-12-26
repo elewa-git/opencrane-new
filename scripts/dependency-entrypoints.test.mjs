@@ -75,6 +75,21 @@ function checksActivityOwner()
 
 it('publishes private replies, commands and refusals through conversation activity', checksActivityOwner);
 
+/** Locate the checks on a hosted image that the scanner and the registry share. */
+function imageEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-images';
+}
+
+/** Require callers to import a claim or receipt from the image contract itself. */
+function hostedImageRecords()
+{
+  const rule = configuration.forbidden.find(imageEntrypoints);
+  checkFieldOwner(rule, 'libs/events/tools/images/src/', ['hosted-image.ts']);
+}
+
+it('publishes hosted image claims and receipts from their own package', hostedImageRecords);
+
 /** Locate the checks for a member's request and the administrator's response. */
 function requestEntrypoints(rule)
 {

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { beforeAll, it } from 'vitest';
-import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import { inspectHostedVulnerabilities, scanPinnedHostedSbom }
   from '../src/hosted-vulnerabilities.ts';
 

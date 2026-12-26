@@ -157,6 +157,7 @@
                 "@opencrane/events-tools-catalogue",
                 "@opencrane/events-tools-credentials",
                 "@opencrane/events-tools-gateway",
+                "@opencrane/events-tools-images",
                 "@opencrane/events-tools-instances",
                 "@opencrane/events-tools-permissions",
                 "@opencrane/events-tools-registration",

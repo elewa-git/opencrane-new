@@ -57,7 +57,7 @@ import {
   hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema,
-} from './hosted-image.ts';
+} from '@opencrane/events-tools-images';
 
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 const CHANGED_DIGEST_EXAMPLE = 'fedcba9876543210'.repeat(4);

@@ -6,7 +6,7 @@ import type {
   CheckedRejection,
 } from '@opencrane/event-store-receipts/types';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { HostedImageEventType } from '@opencrane/events/hosted-image';
+import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { getEventDefinition } from "@opencrane/events/event-lookup";

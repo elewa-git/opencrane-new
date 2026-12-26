@@ -1213,7 +1213,7 @@ const currentHandlerImport = oldHandlerImport.replace('HandlerRuntime', 'Handler
 const newImageImports = imageImports.replace(oldHandlerImport, currentHandlerImport);
 const newImageEvents = [
   "import { getEventDefinition } from '@opencrane/events/event-lookup';",
-  "import { hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image';",
+  "import { hostedImageCheckRequestedSchema } from '@opencrane/events-tools-images';",
   "import type { EventEnvelope } from '@opencrane/events-envelope/types';",
 ].join('\n');
 const directImageImports = newImageImports.replace(originalImageEvents, newImageEvents);
@@ -1284,8 +1284,11 @@ const changedImageChecks = [
   ['a runtime scanner import', { imports: catalogueImageImports.replace('type Scan', 'Scan') }],
   ['another handler package', { imports: catalogueImageImports.replace('handlers', 'other') }],
   ['another lookup', { imports: catalogueImageImports.replace('events/event-lookup', 'events') }],
+  ['the former registry module', {
+    imports: catalogueImageImports.replace('events-tools-images', 'events/hosted-image'),
+  }],
   ['the old image import', {
-    imports: catalogueImageImports.replace('events/hosted-image', 'events'),
+    imports: catalogueImageImports.replace('events-tools-images', 'events'),
   }],
   ['another envelope', { imports: catalogueImageImports.replace('events-envelope/types', 'events') }],
   ['a different reader', { imports: catalogueImageImports.replace('index.ts', 'other.ts') }],

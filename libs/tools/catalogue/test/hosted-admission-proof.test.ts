@@ -1,7 +1,7 @@
 import { afterEach, assert, beforeEach, it } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import { envelope } from '@opencrane/event-store/model-event';
 import { writeHostedAdmission } from '@opencrane/tools-catalogue/image-admission-writer';
 import { hasAuthenticatedImageEvidence } from '@opencrane/tools-images-malware/walk';

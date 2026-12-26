@@ -11,7 +11,7 @@ import {
   type HostedImagePlatform,
   hostedImagePlatformSchema,
 } from '@opencrane/events-tools-registration/platform';
-import { type hostedImageCheckedSchema, HostedImageVerdict } from '@opencrane/events/hosted-image';
+import { type hostedImageCheckedSchema, HostedImageVerdict } from '@opencrane/events-tools-images';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import type {
   PublisherRequest, PublisherTrust, RegistryRead,

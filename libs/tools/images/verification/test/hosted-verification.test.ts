@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { beforeAll, it, vi } from 'vitest';
 import { z } from 'zod';
-import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import { verifyHostedImage, currentHostedVerification } from '../src/hosted-verification.ts';
 import { verifyPublisherSignature } from '../src/hosted-cosign.ts';
 
