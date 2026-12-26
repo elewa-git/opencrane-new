@@ -801,6 +801,9 @@ licence. The Computer reads only the required source files from each package.
 
 - `@opencrane/events` and `@opencrane/events-fields` supply identifiers, session rules,
   private Recall receipts and other checks used by the bridge.
+- `@opencrane/events-digest` supplies the shared digest functions.
+  `@opencrane/events-files` names attachment types and file delivery outcomes.
+  `@opencrane/events-memory-text` checks the size and characters of a personal note.
 - `@opencrane/events-agents/kinds`, `@opencrane/events-conversations-turns/fields`
   and `@opencrane/events-tools-catalogue/modes` identify assistant kinds, execution modes
   and tool permissions. The reports package supplies only Computer report names.

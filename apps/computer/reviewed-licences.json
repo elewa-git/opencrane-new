@@ -2861,6 +2861,54 @@
       },
       "bundled": []
     },
+    "npm:@opencrane/events-digest@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-digest/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-digest/LICENSE",
+        "reason": "OpenCrane supplies the digest helpers used by the Computer under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-files@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-files/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-files/LICENSE",
+        "reason": "OpenCrane supplies file delivery outcomes and attachment types under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-memory-text@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-memory-text/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-memory-text/LICENSE",
+        "reason": "OpenCrane supplies the size and character checks for personal Memory text under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
     "npm:@opencrane/events-tools-calls@0.1.0": {
       "detected": [
         "AGPL-3.0-or-later"
