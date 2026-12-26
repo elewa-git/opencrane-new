@@ -6,6 +6,7 @@ Check saved tool accounts, profile choices and references to stored credentials.
 A member can have two accounts on the same tool server. Choosing one records
 the profile and its revision so a later request can check that exact choice.
 The record identifies the secret without containing the credential itself.
+A company account can have a saved key while its identity still needs checking.
 
 ## Where it fits
 

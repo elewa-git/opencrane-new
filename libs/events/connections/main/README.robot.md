@@ -18,6 +18,11 @@ its recorded owner.
 
 ## Profile choices
 
+`CompanyProfileStatus` describes the saved account history. An inconsistent history
+is unavailable. Saving a bearer token leaves its identity unverified. A confirmed
+OAuth sign-in verifies the saved generation. In every case, check current access
+and the credential version before using the account.
+
 Read `ConnectionOwner` from [identifiers](src/identifiers.ts) through
 `@opencrane/events-connections/identifiers`. A company choice never marks a
 member's personal account as selected, even if both have the same profile ID.

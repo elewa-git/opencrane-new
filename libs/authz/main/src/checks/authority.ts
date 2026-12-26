@@ -215,7 +215,8 @@ function permissionDenied(permission: AuthorityPermission) {
 }
 
 /** Require an explicit grant from the permission service. */
-function permissionAllowed(permission: AuthorityPermission) {
+export function permissionAllowed(permission: AuthorityPermission)
+{
   return permission.status === 'ok' && permission.allowed;
 }
 

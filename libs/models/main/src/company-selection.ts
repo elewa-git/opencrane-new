@@ -1,6 +1,8 @@
 /** @file Check a company account, tool policy and current provider settings before selection. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
+import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
+import { CompanyProfileStatus } from '@opencrane/events-connections/profiles';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
@@ -14,8 +16,8 @@ import { toolPolicyFromRows } from './tool-policy.ts';
 const id = recordIdSchema;
 const digest = z.string().regex(/^[0-9a-f]{64}$/u);
 const evidenceSchema = z.strictObject({
-  status: z.literal('verified'), siloId: id, serverId: id, profileId: id,
-  ownerKind: z.literal('company'), connectionId: id, profileRevision: z.int().positive(),
+  status: z.literal(CompanyProfileStatus.Verified), siloId: id, serverId: id, profileId: id,
+  ownerKind: z.literal(ConnectionOwner.Company), connectionId: id, profileRevision: z.int().positive(),
   generation: z.int().positive(), accountDigest: digest, configurationDigest: digest,
   custodyRecordVersion: z.string().min(1).optional(),
   accountId: z.string().min(1).max(300).optional(),
@@ -81,8 +83,8 @@ export async function companySelectionFacts(store: EventStore, silo: string, cho
   }
   const positions = new Map([[subject, sequence], [serverSubject, server.sequence],
     [optInSubject, optIn.sequence]]);
-  const binding = { ownerKind: 'company' as const, siloId: silo,
-    generation: account.generation, accountDigest: account.accountDigest };
+  const binding = { ownerKind: ConnectionOwner.Company, siloId: silo,
+    generation: account.generation, accountDigest: account.accountDigest } as const;
   const expiresAt = Math.min(server.expiresAt, account.expiresAt);
   if (Date.now() >= expiresAt) {
     throw new Error('Selection unavailable');

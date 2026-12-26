@@ -1,3 +1,4 @@
+/** @file Save company bearer references and check the order and identity of each generation. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
@@ -6,7 +7,9 @@ import type { Binding } from '@opencrane/authz/client';
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { companyConnectionCreatedDataSchema, companyConnectionRefreshedDataSchema,
+import { CompanyProfileStatus } from '@opencrane/events-connections/profiles';
+import { AccountEventType, ActivationReason,
+  companyConnectionCreatedDataSchema, companyConnectionRefreshedDataSchema,
   companyConnectionVerifiedDataSchema }
   from '@opencrane/events-connections/accounts';
 import type { Db } from '@opencrane/projections/db';
@@ -42,7 +45,9 @@ function subjectFor(serverId: string, profileId: string) {
 
 /** Rebuild silo ownership and custody metadata without granting account use. */
 export function foldCompanyConnection(rows: StoredEvent[]): {
-  status: 'unavailable' | 'saved_unverified' | 'verified'; sequence: number; data?: Saved;
+  status: typeof CompanyProfileStatus[keyof typeof CompanyProfileStatus];
+  sequence: number;
+  data?: Saved;
 } {
   const sequence = rows.at(-1)?.sequence ?? 0;
   let previous: Saved | undefined;
@@ -50,7 +55,7 @@ export function foldCompanyConnection(rows: StoredEvent[]): {
   for (const row of rows) {
     const parsed = savedSchema.safeParse(row.event.data);
     if (!parsed.success || row.sequence <= previousSequence) {
-      return { status: 'unavailable', sequence };
+      return { status: CompanyProfileStatus.Unavailable, sequence };
     }
     const data = parsed.data;
     const subject = subjectFor(data.serverId, data.profile);
@@ -58,26 +63,26 @@ export function foldCompanyConnection(rows: StoredEvent[]): {
     if (!validRecord(row, data, subject, operationId) ||
         data.activation.expectedSequence !== previousSequence ||
         !validReplacement(previous, data)) {
-      return { status: 'unavailable', sequence };
+      return { status: CompanyProfileStatus.Unavailable, sequence };
     }
     previous = data;
     previousSequence = row.sequence;
   }
   if (!previous) {
-    return { status: 'unavailable', sequence };
+    return { status: CompanyProfileStatus.Unavailable, sequence };
   }
-  const status = previous.activation.reason === 'oauth_confirmed'
-    ? 'verified' : 'saved_unverified';
+  const status = previous.activation.reason === ActivationReason.OAuthConfirmed
+    ? CompanyProfileStatus.Verified : CompanyProfileStatus.SavedUnverified;
   return { status, sequence, data: previous };
 }
 function validReplacement(previous: Saved | undefined, data: Saved) {
   if (!previous) {
-    return data.activation.reason === 'bearer_create' ||
-      data.activation.reason === 'oauth_confirmed';
+    return data.activation.reason === ActivationReason.BearerCreate ||
+      data.activation.reason === ActivationReason.OAuthConfirmed;
   }
   const old = previous.activation;
   const next = data.activation;
-  return next.reason === 'bearer_rotation' && next.generation === old.generation + 1 &&
+  return next.reason === ActivationReason.BearerRotation && next.generation === old.generation + 1 &&
     data.siloId === previous.siloId && data.custodianId === previous.custodianId &&
     data.serverId === previous.serverId && data.profile === previous.profile &&
     data.secretRef !== previous.secretRef && next.connectionId === old.connectionId &&
@@ -86,8 +91,8 @@ function validReplacement(previous: Saved | undefined, data: Saved) {
 }
 function validRecord(row: StoredEvent, data: Saved, subject: string, operationId: string) {
   const event = row.event;
-  const expectedType = data.activation.reason === 'bearer_rotation'
-    ? 'connection.refreshed' : 'connection.created';
+  const expectedType = data.activation.reason === ActivationReason.BearerRotation
+    ? AccountEventType.Refreshed : AccountEventType.Created;
   return event.type === expectedType && event.silo === data.siloId &&
     event.subject === subject && event.source === 'opencrane-server' &&
     event.principal?.kind === 'human' && event.principal.id === data.custodianId &&
@@ -171,7 +176,7 @@ async function prepareSave(custody: Custody, input: Input, material: string,
   const preceding = original ? rows.slice(0, rows.indexOf(original)) : rows;
   const previous = foldCompanyConnection(preceding);
   const generation = 'expectedGeneration' in input ? input.expectedGeneration + 1 : 1;
-  if (rows.length > 0 && foldCompanyConnection(rows).status !== 'saved_unverified') {
+  if (rows.length > 0 && foldCompanyConnection(rows).status !== CompanyProfileStatus.SavedUnverified) {
     throw new Error('Company connection conflict');
   }
   requirePrevious(previous, input, custodianId);
@@ -189,7 +194,7 @@ async function prepareSave(custody: Custody, input: Input, material: string,
   if (!validReplacement(previous.data, data)) {
     throw new Error('Company connection conflict');
   }
-  const type = generation === 1 ? 'connection.created' : 'connection.refreshed';
+  const type = generation === 1 ? AccountEventType.Created : AccountEventType.Refreshed;
   const event = serverEvent({ ...envelope(silo, subject, type, data, operationId),
     commandId: input.changeRef,
     principal: { kind: 'human' as const, id: custodianId } });
@@ -201,7 +206,7 @@ function requirePrevious(previous: ReturnType<typeof foldCompanyConnection>,
     throw new Error('Company connection conflict');
   }
   if ('expectedGeneration' in input && (!previous.data ||
-      previous.status !== 'saved_unverified' || previous.data.custodianId !== custodianId ||
+      previous.status !== CompanyProfileStatus.SavedUnverified || previous.data.custodianId !== custodianId ||
       previous.data.activation.generation !== input.expectedGeneration)) {
     throw new Error('Company connection conflict');
   }
@@ -228,7 +233,7 @@ async function stageCompanyData(custody: Custody, stage: CompanyConnectionStage,
       endpointDigest: stage.endpointDigest, operationId: stage.operationId,
       changedBy: stage.custodianId, expectedSequence: stage.expectedSequence,
       appendUntil: stage.appendUntil,
-      reason: stage.generation === 1 ? 'bearer_create' : 'bearer_rotation',
+      reason: stage.generation === 1 ? ActivationReason.BearerCreate : ActivationReason.BearerRotation,
       registrationRevision: stage.registrationRevision, optInRevision: stage.optInRevision } };
   return savedSchema.parse(payload);
 }
@@ -274,7 +279,7 @@ async function saveLocked(store: EventStore, binding: Binding, custodianId: stri
     throw new Error('Company connection append unconfirmed');
   }
   const saved = await history(store, subject, binding.silo, performance.now() + 10_000);
-  if (foldCompanyConnection(saved).status !== 'saved_unverified' ||
+  if (foldCompanyConnection(saved).status !== CompanyProfileStatus.SavedUnverified ||
       !isDeepStrictEqual(saved.at(-1)?.event.data, data)) {
     throw new Error('Company connection append unconfirmed');
   }
@@ -282,6 +287,6 @@ async function saveLocked(store: EventStore, binding: Binding, custodianId: stri
 }
 function receipt(row: StoredEvent) {
   const generation = savedSchema.parse(row.event.data).activation.generation;
-  return { status: 'saved_unverified' as const, sequence: row.sequence,
-    generation, changeRef: row.event.commandId };
+  return { status: CompanyProfileStatus.SavedUnverified, sequence: row.sequence,
+    generation, changeRef: row.event.commandId } as const;
 }

@@ -52,6 +52,16 @@ export const ProfileControlResult = {
   Disabled: 'disabled',
 } as const;
 
+/** Describe what saved company account records establish before checking the live credential. */
+export const CompanyProfileStatus = {
+  /** No consistent account history was found. */
+  Unavailable: 'unavailable',
+  /** The account has a stored credential whose identity still needs checking. */
+  SavedUnverified: 'saved_unverified',
+  /** The sign-in confirmed the account for this generation. */
+  Verified: 'verified',
+} as const;
+
 /** Choose whether a member is selecting a specific revision or removing their choice. */
 export const ProfileAction = {
   /** Use one account revision, subject to current access checks. */
