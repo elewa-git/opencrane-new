@@ -20,9 +20,11 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { history } from '@opencrane/event-store/event-history';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { preparationReceiver } from '@opencrane/memory-preparation/receiver';
-import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner,
-  type Query }
-  from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
 import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-changes/maintenance';
 

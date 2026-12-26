@@ -19,7 +19,7 @@ The host owns PostgreSQL/NATS connections, TLS, credentials and telemetry.
 ```ts
 import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
 import { dispatch } from '@opencrane/handlers/dispatcher';
-import { members } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
 
 // db is pgDb(pool); connection is this silo's NATS connection.
 await members.create(db);

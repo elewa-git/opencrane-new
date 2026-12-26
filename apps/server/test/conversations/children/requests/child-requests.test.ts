@@ -14,8 +14,10 @@ import { natsFixture, event } from '@opencrane/event-store/testing';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
-import { computers, conversations, connectMemberFeed, pgDb, ProjectionRunner, readConversation }
-  from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../../src/server.ts';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

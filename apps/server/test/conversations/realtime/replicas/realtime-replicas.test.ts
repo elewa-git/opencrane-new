@@ -4,7 +4,9 @@ import { WebSocket } from 'ws';
 import { until } from '@opencrane/authz/testing';
 import { event } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { members, pgDb, rebuildMemberProjection } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
+import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import { checkClosure, checkDelivery } from './realtime-replicas-check.ts';
 import { replicasFixture } from '../../../realtime-replicas-fixture.ts';
 

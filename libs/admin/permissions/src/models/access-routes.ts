@@ -14,7 +14,7 @@ import {
 } from '@opencrane/models/access-projection';
 import { models } from '@opencrane/models-pricing';
 import { readActiveMember, type GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections';
+import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections/model-access';
 import { modelAccessCandidatesQuerySchema,
   modelAccessCandidatesResponseSchema, modelAccessResponseSchema } from '@opencrane/protocol-models-access';
 import { getDomains, saveDomains } from '../egress/domains.ts';

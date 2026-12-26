@@ -107,7 +107,7 @@ list in `libs/events`.
 ```ts
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 
 async function checkEvent(event: EventEnvelope, transaction: Query): Promise<void> {
   await transaction.query('SELECT $1::text', [event.id]);

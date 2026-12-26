@@ -2,12 +2,12 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { memorySink } from '@opencrane/observability/testing';
-import { connectProjectionDb } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';
 import { captureSession } from './support/routine-leadership.ts';
 import { withRoutineFixtureClock } from './support/routine-clock.ts';
 
-import * as projections from '@opencrane/projections';
+import * as projections from '@opencrane/projections/postgres';
 import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import * as broker from '../../../libs/models/main/src/credential-broker.ts';

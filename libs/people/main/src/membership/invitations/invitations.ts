@@ -13,7 +13,7 @@ import {
   invitationCommandSchema, invitationChangeSchema,
 } from '@opencrane/protocol-people-members';
 import { refusalDigest, refusalHistory } from '../refusals.ts';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 
 type Input = z.infer<typeof invitationCommandSchema>;
 const newInvitationId = z.uuid({ version: 'v4' });

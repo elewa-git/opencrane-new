@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { seedOwnership } from '@opencrane/people';
-import { computers, conversations, members, readEvents } from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
+import { readEvents } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { reviewedRemoval } from '../../support/people/reviewed-removal.ts';

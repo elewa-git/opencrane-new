@@ -1,6 +1,6 @@
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Logger } from '@opencrane/observability';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import type { connectionCustody } from '@opencrane/secrets';
 import { reconcileConnectionPage } from './connection-reconciliation.ts';
 

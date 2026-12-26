@@ -19,8 +19,11 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { createLogger } from '@opencrane/observability';
 import type { LogDestination } from '@opencrane/observability/logger.types';
-import { pgDb, connectMemberFeed, members, conversations, computers, ProjectionRunner }
-  from '@opencrane/projections';
+import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections/members';
+import { conversations } from '@opencrane/projections/conversations';
+import { computers } from '@opencrane/projections/computers';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
 
 type ViewKind = (typeof AssistantKind)[keyof typeof AssistantKind];

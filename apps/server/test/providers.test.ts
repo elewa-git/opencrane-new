@@ -29,8 +29,10 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { pgDb, providers, readProviders, ProjectionRunner,
-  rebuildProviderProjection } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
+import { providers, readProviders } from '@opencrane/projections/providers';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildProviderProjection } from '@opencrane/projections/provider-rebuild';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

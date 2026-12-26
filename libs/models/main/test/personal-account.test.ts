@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { emptyToolPolicy } from '@opencrane/projections';
+import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events/connections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { foldConnection } from '../src/bearer-connections.ts';

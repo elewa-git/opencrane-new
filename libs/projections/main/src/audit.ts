@@ -30,7 +30,6 @@ import {
   isDestinationRule,
   prefixCondition,
 } from './audit-filters.ts';
-export { readAuditOwnershipConfirmation } from './audit-outcomes.ts';
 
 /** Check each event family and omit private command previews before indexing. */
 function auditData(event: EventEnvelope): Record<string, unknown> | undefined {

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { Pool } from 'pg';
 import { dispatch, provisionDispatcher } from '../src/dispatcher.ts';
 import { HandlerRuntime } from '../src/queue.ts';

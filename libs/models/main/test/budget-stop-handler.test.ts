@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { conversations, type Query } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import type { Query } from '@opencrane/projections/db';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { budgetStopHandler } from '../src/budgets/budget-stop-handler.ts';

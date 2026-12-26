@@ -10,9 +10,12 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { welcomeAnswerRecordedDataSchema } from '@opencrane/events/survey';
-import { conversationKeys, pgDb, personalSettings, readSurvey, conversations, computers,
-  ProjectionRunner }
-  from '@opencrane/projections';
+import { conversationKeys } from '@opencrane/projections/keys';
+import { pgDb } from '@opencrane/projections/postgres';
+import { personalSettings, readSurvey } from '@opencrane/projections/personal-settings';
+import { conversations } from '@opencrane/projections/conversations';
+import { computers } from '@opencrane/projections/computers';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { chatListWithWelcomeSchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';

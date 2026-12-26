@@ -7,7 +7,7 @@ import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configurat
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { envelope } from '@opencrane/event-store/model-event';
 import { connectionCustody } from '@opencrane/secrets';
-import { emptyToolPolicy } from '@opencrane/projections';
+import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import {
   myToolsSchema,
   personalConnectionNeedsSchema,

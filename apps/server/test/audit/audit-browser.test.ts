@@ -17,7 +17,10 @@ import { history } from '@opencrane/event-store/event-history';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail, members, connectMemberFeed, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { members } from '@opencrane/projections/members';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

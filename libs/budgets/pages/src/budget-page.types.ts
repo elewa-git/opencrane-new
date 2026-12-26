@@ -1,7 +1,7 @@
 /** @file Define the event and projection access needed for one silo’s budget pages. */
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 
 /** Read one budget page. Server checks current access after the read settles. */
 export type BudgetPageOptions = {

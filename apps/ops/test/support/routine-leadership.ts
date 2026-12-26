@@ -1,6 +1,6 @@
 import { onTestFinished, vi } from 'vitest';
-import * as projections from '@opencrane/projections';
-import type { Db } from '@opencrane/projections';
+import * as projections from '@opencrane/projections/postgres';
+import type { Db } from '@opencrane/projections/db';
 
 export function captureSession() {
   let session: Db;

@@ -14,7 +14,7 @@ import {
   readActiveMember, MemberAccessRefused as GroupRefused,
 } from '@opencrane/people/member-authority';
 import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
-import { readGroups } from '@opencrane/projections';
+import { readGroups } from '@opencrane/projections/groups';
 import { groupChangeSchema } from '@opencrane/protocol-people-groups';
 import { groupRequestSchema } from '@opencrane/protocol-people-groups/commands';
 

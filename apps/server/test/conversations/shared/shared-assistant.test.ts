@@ -23,9 +23,11 @@ import { until } from '@opencrane/authz/testing';
 import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import {
-  computers, conversations, groups, connectMemberFeed, pgDb, ProjectionRunner, readEvents, readGroups,
-} from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { groups, readGroups } from '@opencrane/projections/groups';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { lifecycleHandlers } from '@opencrane/computers';
 import * as privateHistory from '@opencrane/conversations-context/private';

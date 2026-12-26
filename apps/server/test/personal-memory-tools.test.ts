@@ -12,7 +12,7 @@ import { privateCallers } from '@opencrane/models/private-callers';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { MemberAccessRefused } from '@opencrane/people';
 import { envelope } from '@opencrane/event-store/model-event';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';

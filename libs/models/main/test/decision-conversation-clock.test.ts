@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { manualClock, natsFixture } from '@opencrane/event-store/testing';
-import { conversations, ProjectionRunner } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections/testing';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';

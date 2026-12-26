@@ -11,7 +11,7 @@ import {
   connectionOAuthExchangeClaimedDataSchema,
 } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';

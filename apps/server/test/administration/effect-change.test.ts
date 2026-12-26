@@ -11,7 +11,7 @@ import { readEffectChange, resolveEffect } from '@opencrane/models/reconciliatio
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { buildServer } from '../../src/server.ts';
 import type { IntegrationOptions } from '../../src/integrations/routes.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from '../support/process/events/duplicate-window.ts';

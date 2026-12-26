@@ -9,8 +9,10 @@ import { promisify } from 'node:util';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { databases } from '@opencrane/authz/testing';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb, pgDb, ProjectionRunner, mcpCatalogue, readPublication }
-  from '@opencrane/projections';
+import { connectProjectionDb, pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { readPublication } from '@opencrane/projections/publication-status';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { getEventDefinition } from '@opencrane/events/event-lookup';

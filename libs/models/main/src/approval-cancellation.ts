@@ -3,7 +3,7 @@ import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
+import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { z } from 'zod';
 import { readComputerControl } from '@opencrane/auth/computer-summary';

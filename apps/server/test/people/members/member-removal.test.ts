@@ -12,8 +12,13 @@ import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { ownershipConfirmationHandler } from '@opencrane/people';
 import { currentMembership, currentOwnershipMembership, seedOwnership } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
-import { computers, conversations, members, routines, pgDb, ProjectionRunner,
-  readEvents, memoryScopeId } from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
+import { routines } from '@opencrane/projections/routines';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../../../src/server.ts';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

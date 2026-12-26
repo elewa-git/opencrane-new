@@ -7,7 +7,7 @@ import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { pullArtifact } from '../src/files/artifacts.ts';
 import { createHash } from 'node:crypto';
 import { encodeSession } from '@opencrane/auth';
-import { files } from '@opencrane/projections';
+import { files } from '@opencrane/projections/files';
 import { expect, it, vi } from 'vitest';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
@@ -78,7 +78,7 @@ async function publishesAssistantFiles() {
     const data = z.object({ path: z.string() }).parse(cards[0]!.event.data);
     await fixture.runner.initialise(files);
     await fixture.runner.run(files);
-    await fixture.runner.run((await import('@opencrane/projections')).conversations);
+    await fixture.runner.run((await import('@opencrane/projections/conversations')).conversations);
     for (const memberId of ['alice', 'bob']) {
       const now = Math.floor(Date.now() / 1000);
       const session = { sub: memberId, orgId: 'org-test', roles: [], authTime: now, exp: now + 300 };
@@ -140,7 +140,7 @@ async function publishesAssistantFiles() {
       return row.event.type === 'file.uploaded' &&
         z.object({ name: z.string() }).parse(row.event.data).name === 'race.txt';
     }
-    await fixture.runner.run((await import('@opencrane/projections')).conversations);
+    await fixture.runner.run((await import('@opencrane/projections/conversations')).conversations);
     for (const memberId of ['alice', 'bob']) {
       const now = Math.floor(Date.now() / 1000);
       const session = { sub: memberId, orgId: 'org-test', roles: [], authTime: now,

@@ -12,7 +12,8 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import { scheduleNightly } from '@opencrane/handlers/queue';
 import { clockDatabase, fixture, logger, until } from '@opencrane/handlers/testing';
-import { memoryProjection, ProjectionRunner } from '@opencrane/projections';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { scanNightlyMemory } from '../../../src/nightly-memory.ts';
 import { MemoryActor, MemoryRecord } from '../records.ts';

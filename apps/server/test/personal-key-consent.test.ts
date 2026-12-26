@@ -1,4 +1,4 @@
-import { connectMcpCatalogue } from '@opencrane/projections';
+import { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { decodeJwt } from 'jose';
 import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
 import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';

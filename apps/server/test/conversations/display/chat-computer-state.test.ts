@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { lifecycleComputerState } from '@opencrane/projections';
+import { lifecycleComputerState } from '@opencrane/projections/computer-chat-state';
 
 function event(type: string) {
   const time = type === 'computer.lost' ? '2026-10-02T10:03:00.000Z'

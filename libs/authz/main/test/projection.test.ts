@@ -9,7 +9,7 @@ import { event, natsFixture } from "@opencrane/event-store/testing";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { createLogger } from "@opencrane/observability";
-import { pgDb } from "@opencrane/projections";
+import { pgDb } from "@opencrane/projections/postgres";
 import { HandlerRuntime } from "@opencrane/handlers";
 import { dispatch, provisionDispatcher } from "@opencrane/handlers/dispatcher";
 import {

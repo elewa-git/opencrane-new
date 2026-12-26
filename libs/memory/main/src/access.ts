@@ -9,7 +9,7 @@ import {
   assistantCreatedDataSchema,
   assistantSettingsChangedDataSchema,
 } from '@opencrane/events-agents';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import type { MemoryOptions, Scope } from './access.types.ts';
 
 export type { MemoryOptions, Scope } from './access.types.ts';

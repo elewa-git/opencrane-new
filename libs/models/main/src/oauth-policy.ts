@@ -1,5 +1,5 @@
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
-import { isToolReviewCurrent } from '@opencrane/projections';
+import { isToolReviewCurrent } from '@opencrane/projections/tool-policy';
 
 export function oauthPolicyCurrent(policy: ToolPolicy, revision: number,
   purpose: 'personal' | 'company' = 'personal') {

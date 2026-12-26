@@ -8,7 +8,7 @@ import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 
 export const joinInputSchema = z.object({
   memberId: z.string().min(1).max(200).regex(/^[^.*>\s]+$/u),

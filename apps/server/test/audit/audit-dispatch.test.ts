@@ -12,8 +12,11 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
-import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
-  rebuildAuditProjection } from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildAuditProjection } from '@opencrane/projections/audit-rebuild';
 import { buildServer } from '../../src/server.ts';
 import {
   appendSucceeded, AuditEvent, AuditOutcome, canary, Decision, Principal, Reader,

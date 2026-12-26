@@ -2,7 +2,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Handler, HandlerRuntime } from '@opencrane/handlers';
-import { readEvents, type EventSource, type Query } from '@opencrane/projections';
+import { readEvents, type EventSource } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 
 /** Skip recovery when the dispatcher has no welcome handler. */
 function isWelcomeHandler(handler: HandlerRuntime['options']['handlers'][number]) {

@@ -5,7 +5,7 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { QueryDeadlineExceeded } from '@opencrane/projections/db';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 import { BudgetActor } from '../src/budgets/actor.ts';

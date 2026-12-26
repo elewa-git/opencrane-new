@@ -12,7 +12,9 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 import type { GroupOptions } from '@opencrane/people';
 import { createLogger } from '@opencrane/observability';
-import { members, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { startAdminApi } from '../src/permission-setter/listener.ts';
 import { launchAdmin } from './process.ts';

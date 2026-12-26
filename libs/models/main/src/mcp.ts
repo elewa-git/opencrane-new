@@ -5,7 +5,7 @@ import {
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { isToolPolicyAvailable } from '@opencrane/projections';
+import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { gatewayAdmission } from './admission/gateway-admission.ts';
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import { z } from 'zod';

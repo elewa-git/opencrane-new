@@ -1,4 +1,5 @@
-import { onboardingKeyIdentity, surveyCanBeSkipped } from '@opencrane/projections';
+import { onboardingKeyIdentity } from '@opencrane/projections/keys';
+import { surveyCanBeSkipped } from '@opencrane/projections/personal-settings';
 import type { OnboardingOptions } from '../options.ts';
 import { parseEventByType } from '@opencrane/events/parse';
 import {

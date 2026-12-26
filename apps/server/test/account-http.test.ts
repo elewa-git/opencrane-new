@@ -10,7 +10,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sha256Hex } from '@opencrane/events/digest';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { memberGroupLimit } from '@opencrane/protocol-people-members';
-import { conversationKeys, QueryDeadlineExceeded, type Query } from '@opencrane/projections';
+import { conversationKeys } from '@opencrane/projections/keys';
+import { QueryDeadlineExceeded, type Query } from '@opencrane/projections/db';
 import { buildServer } from '../src/server.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });

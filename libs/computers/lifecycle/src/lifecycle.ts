@@ -12,7 +12,7 @@ import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { computerActivity } from './computer-activity.ts';
-import { readEvents } from '@opencrane/projections';
+import { readEvents } from '@opencrane/projections/runner';
 import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-input';
 import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
 import type { JetStreamRecoveryReporter } from '@opencrane/handlers-recovery/types';

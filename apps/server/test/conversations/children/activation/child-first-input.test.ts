@@ -16,8 +16,10 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { createLogger } from '@opencrane/observability';
-import { conversations, computers, pgDb, ProjectionRunner }
-  from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { computers } from '@opencrane/projections/computers';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/process/events/duplicate-window.ts';
 import {

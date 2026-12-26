@@ -2,7 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';

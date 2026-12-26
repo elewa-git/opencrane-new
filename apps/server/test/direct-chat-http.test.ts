@@ -14,9 +14,8 @@ import { writeFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
 import { rebuildMembers, deleteStoreById } from '@opencrane/authz';
 import { wireSubject, type StoredEvent } from '@opencrane/event-store/contract';
-import {
-  groups, conversations,
-} from '@opencrane/projections';
+import { groups } from '@opencrane/projections/groups';
+import { conversations } from '@opencrane/projections/conversations';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { chatListSchema, chatFeedSchema, chatColleaguesSchema, chatChangeSchema,

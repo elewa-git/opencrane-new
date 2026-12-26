@@ -11,7 +11,7 @@ import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 import { history } from '@opencrane/event-store/event-history';
 import { budgetSummarySchema } from '@opencrane/protocol-models-budgets';
 import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
-import { readEvents } from '@opencrane/projections';
+import { readEvents } from '@opencrane/projections/runner';
 import { postJourneyCommand, readJourneyApi } from './browser-api.ts';
 import { directory, root } from './config.ts';
 import type { BeforePageNavigation } from './browser-signin.ts';

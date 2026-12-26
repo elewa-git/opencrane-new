@@ -1,4 +1,4 @@
-import { reviewedToolChoices } from '@opencrane/projections';
+import { reviewedToolChoices } from '@opencrane/projections/tool-policy';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/models/tool-policy';

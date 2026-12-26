@@ -18,7 +18,7 @@ import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { publicationEntry } from '@opencrane/models/publication';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';
-import { connectProjectionDb } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 

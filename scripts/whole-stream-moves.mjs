@@ -134,7 +134,7 @@ function sameMemoryOptions(options, scope) {
   const contract = [
     "import type { MemoryIdentity } from '@opencrane/events/memory';",
     "import type { GroupOptions, ParticipationOptions } from '@opencrane/people';",
-    "import type { Db } from '@opencrane/projections';",
+    "import type { Db } from '@opencrane/projections/db';",
     "import type { JSONWebKeySet } from 'jose';",
     expected,
     scope,
@@ -438,7 +438,7 @@ const accessSplit = {
   routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
-import { readModelAccessCandidates } from '@opencrane/projections';
+import { readModelAccessCandidates } from '@opencrane/projections/model-access';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';`,
@@ -449,7 +449,8 @@ import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
-import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
+import { inventoryIndexState } from '@opencrane/projections/inventory-inputs';
+import { readToolGrantReferences } from '@opencrane/projections/model-access';
 import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';`,
   publish: 'export { parameters, registered, progress };',
@@ -471,7 +472,8 @@ import type { GroupOptions } from '@opencrane/people';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
-import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
+import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
+import { readPublication } from '@opencrane/projections/publication-status';
 import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { GroupOptions } from '@opencrane/people';
 import { loadToolAccess } from './policy/access-reads.ts';`,

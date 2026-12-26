@@ -2,7 +2,7 @@
 import { once } from 'node:events';
 
 import { connectEventStore } from '@opencrane/event-store/jetstream';
-import { connectProjectionDb } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 
 import { scanNightlyMemory } from '../../../src/nightly-memory.ts';
 

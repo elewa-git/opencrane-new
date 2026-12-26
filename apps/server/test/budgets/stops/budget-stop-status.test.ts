@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { conversations } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
 import * as models from '@opencrane/models/budget-turn';
 import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
 import { priceTableId } from '@opencrane/models-pricing';

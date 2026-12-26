@@ -2,7 +2,7 @@
 
 import { vi } from 'vitest';
 import { z } from 'zod';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import { threadRequest } from '../shared-assistant-messages.ts';
 
 /** Expect one text item in the first turn, with no extra input or tools. */

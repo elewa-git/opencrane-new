@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { legacyParticipation, participation, chatMembership, ParticipationRefused }
   from '../participation/participation.ts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 
 const explicitJoin = z.object({
   contextKind: z.literal('shared_child'), joinKind: z.literal('explicit_child'),

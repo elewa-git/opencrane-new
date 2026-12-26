@@ -6,8 +6,10 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { inventoryCategoryPositions, inventoryIndexState, readInventoryReferences,
-  type Query } from '@opencrane/projections';
+import {
+  inventoryCategoryPositions, inventoryIndexState, readInventoryReferences,
+} from '@opencrane/projections/inventory-inputs';
+import type { Query } from '@opencrane/projections/db';
 
 const categories = ['team', 'assistant', 'grant'];
 const actor = 'opencrane-worker';

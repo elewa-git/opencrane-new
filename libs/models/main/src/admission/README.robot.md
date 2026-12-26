@@ -767,7 +767,7 @@ and `grants-backfill.test.ts`; settlement history remains covered by `reconcile.
 `providerDependencies` receives the read database from the provider route.
 It shares [the routine presence check](../../../../projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
 with `providerRetirementPreview` and member inventory. Both Models callers import
-`providerRoutinePresence` from `@opencrane/projections`. Provider replies expose
+`providerRoutinePresence` from `@opencrane/projections/provider-routine-presence`. Provider replies expose
 only the status and category position, even when duplicate outcomes leave a row's
 position unchanged. The reader saves the requested provider's creation record
 separately for its permission check. Failed or expired provider inventory and

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { HandlerRuntime, registerHandler } from '../src/index.ts';
 import { dispatch } from '../src/dispatcher.ts';
 import { fixture, logger } from './helpers.ts';

@@ -25,7 +25,7 @@ import { connectBridge } from '../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation }
   from '../src/chat/bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
-import { conversations, listOpenConversations } from '@opencrane/projections';
+import { conversations, listOpenConversations } from '@opencrane/projections/conversations';
 import { viewFixture } from './support/viewing/view-fixture.ts';
 import { suspendComputer } from '@opencrane/computers';
 

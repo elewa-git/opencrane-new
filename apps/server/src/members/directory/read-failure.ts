@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { AuthorisationUnavailable } from '@opencrane/authz';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { AuthorityApplying } from '@opencrane/people';
-import { QueryDeadlineExceeded } from '@opencrane/projections';
+import { QueryDeadlineExceeded } from '@opencrane/projections/db';
 
 /** Match errors raised while the directory prepares a member's details. */
 export const DirectoryError = {

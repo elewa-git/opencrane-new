@@ -12,7 +12,11 @@ import { createLogger } from '@opencrane/observability';
 import {
   budgetChoicesQuerySchema, budgetChoicesResponseSchema,
 } from '@opencrane/protocol-models-budgets';
-import { groups, members, modelAccess, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { groups } from '@opencrane/projections/groups';
+import { members } from '@opencrane/projections/members';
+import { modelAccess } from '@opencrane/projections/model-access';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
 import type { IntegrationOptions } from '../../../src/integrations/routes.ts';
 

@@ -16,7 +16,7 @@ import { createStore, grantStream, memberAuthorisation, authorityFence } from '@
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
 import { saveBearerConnection, changePersonalConnection, foldConnection } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }

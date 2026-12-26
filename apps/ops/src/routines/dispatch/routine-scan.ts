@@ -7,7 +7,8 @@ import { routineRecordIdentitySchema } from '@opencrane/events/routines';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }
   from '@opencrane/events/routine-schedule';
-import { routineCandidatePage, type Query } from '@opencrane/projections';
+import { routineCandidatePage } from '@opencrane/projections/routines';
+import type { Query } from '@opencrane/projections/db';
 import { claimRoutineDue } from '../occurrences/routine-due.ts';
 import { skipRoutineOccurrence } from '../occurrences/routine-skip.ts';
 import { recordRoutineMissed } from '../occurrences/routine-missed.ts';

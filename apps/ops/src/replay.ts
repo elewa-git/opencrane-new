@@ -8,24 +8,20 @@ import {
 } from "@opencrane/authz";
 import { connectEventStore } from "@opencrane/event-store/jetstream";
 import { createLogger } from "@opencrane/observability";
+import { connectProjectionDb } from "@opencrane/projections/postgres";
+import { readEvents, ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
+import { rebuildAuditProjection } from "@opencrane/projections/audit-rebuild";
+import { rebuildRoutineProjection } from "@opencrane/projections/routine-rebuild";
+import { rebuildConversationsProjection } from "@opencrane/projections/conversations";
 import {
-  connectProjectionDb,
-  readEvents,
-  rebuildAuditProjection,
-  rebuildRoutineProjection,
-  rebuildConversationsProjection,
-  rebuildMemberProjection,
-  rebuildGroupProjection,
-  rebuildProviderProjection,
-  rebuildModelAccessProjection,
-  rebuildMcpCatalogueProjection,
-  rebuildComputersProjection,
-  memoryProjection,
-  memoryKeys,
-  ProjectionRunner,
-  type Db,
-  type EventSource,
-} from "@opencrane/projections";
+  rebuildMemberProjection, rebuildMcpCatalogueProjection, rebuildComputersProjection,
+} from "@opencrane/projections/rebuild";
+import { rebuildGroupProjection } from "@opencrane/projections/group-rebuild";
+import { rebuildProviderProjection } from "@opencrane/projections/provider-rebuild";
+import { rebuildModelAccessProjection } from "@opencrane/projections/model-access-rebuild";
+import { memoryProjection } from "@opencrane/projections/memory";
+import { memoryKeys } from "@opencrane/projections/memory-keys";
+import type { Db } from "@opencrane/projections/db";
 
 const usage =
   "Usage: npm run replay -- " +

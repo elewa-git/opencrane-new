@@ -7,7 +7,7 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events/digest';
-import { conversationKeys } from '@opencrane/projections';
+import { conversationKeys } from '@opencrane/projections/keys';
 import {
   approvedPersonaReader,
 } from '@opencrane/agents-personal-onboarding/persona/approved-persona';

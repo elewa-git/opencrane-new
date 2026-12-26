@@ -11,7 +11,7 @@ import { publishToolPolicy, readToolPolicy, reviewToolPolicy } from '@opencrane/
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { mcpCatalogue } from '@opencrane/projections';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';

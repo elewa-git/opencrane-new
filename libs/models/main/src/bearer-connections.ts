@@ -8,7 +8,7 @@ import { sameSavedAccount } from './connection-account.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { refreshedOAuth, connectionOperationId } from './oauth-refresh-fold.ts';
 import { z } from 'zod';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import { withConnectionStage } from '@opencrane/secrets';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt } from '@opencrane/event-store/read-event-at';

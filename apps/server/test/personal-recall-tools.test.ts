@@ -3,7 +3,7 @@ import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { buildPrivateTurnRecallTools, buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';

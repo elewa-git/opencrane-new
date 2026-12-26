@@ -9,7 +9,10 @@ import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generatio
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
-import { connectMcpCatalogue, groups, members, mcpCatalogue } from '@opencrane/projections';
+import { connectMcpCatalogue } from '@opencrane/projections/postgres';
+import { groups } from '@opencrane/projections/groups';
+import { members } from '@opencrane/projections/members';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';
 import { buildServer } from '../../../src/server.ts';

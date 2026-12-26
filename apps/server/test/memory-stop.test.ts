@@ -5,7 +5,7 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-conte
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import { savedJournal } from '../../computer/test/support/bridge/recovery.ts';
 import { localTestProxy } from '../../computer/test/support/bridge/local-proxy.ts';

@@ -1,6 +1,6 @@
 import { memberAuthorisation } from '@opencrane/authz';
 import { z } from 'zod';
-import type { readProviders } from '@opencrane/projections';
+import type { readProviders } from '@opencrane/projections/providers';
 import { providerReceipt, providerHistory, providerPermission, providerStatus } from './providers.ts';
 import { providerSwitchOnChange } from '../../admission/providers/provider-switch-on.ts';
 import type { GroupOptions as ProviderReadOptions } from '@opencrane/people';

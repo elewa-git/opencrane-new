@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { turnTokenAudience } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { parseMemoryRequest } from '../src/mcp.ts';
 import { verifyMemoryContext } from '@opencrane/memory/tool-context';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from './fixture.ts';

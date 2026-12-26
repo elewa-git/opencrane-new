@@ -26,7 +26,9 @@ import { createStore, memberAuthorisation, grantStream } from '@opencrane/authz'
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
-import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { reviewToolPolicy, readToolPolicy } from '../src/tool-policy.ts';
 import { modelGrantHandler } from '../src/grants.ts';

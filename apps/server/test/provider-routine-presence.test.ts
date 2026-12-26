@@ -5,8 +5,10 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { ProjectionRunner, rebuildRoutineProjection, routines,
-  type Db } from '@opencrane/projections';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
+import { routines } from '@opencrane/projections/routines';
+import type { Db } from '@opencrane/projections/db';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';

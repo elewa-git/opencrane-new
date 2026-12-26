@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 
 import { recallBackend, factText, scopeId, threadId }
   from '../../apps/server/test/support/memory/delivery/recall-backend.ts';

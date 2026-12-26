@@ -1,7 +1,7 @@
 /** @file Load the part of a conversation that a member may read. */
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readConversation } from '@opencrane/projections';
+import { readConversation } from '@opencrane/projections/conversations';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../../members/guard.ts';
 import { sessionFor } from '@opencrane/auth/request-session';

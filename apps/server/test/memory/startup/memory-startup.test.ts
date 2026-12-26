@@ -5,7 +5,8 @@ import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
 import { buildServer } from '../../../src/server.ts';
 import { installWorker } from '../../../../../infra/dev-stack/test/installation.ts';
 import { discoveryStatus } from '@opencrane/tools-catalogue/registration';

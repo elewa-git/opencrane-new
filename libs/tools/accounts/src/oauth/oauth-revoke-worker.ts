@@ -1,6 +1,6 @@
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';

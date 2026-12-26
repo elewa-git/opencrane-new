@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { conversations } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
 import { viewHeaders } from '../../support/viewing/view-requests.ts';
 

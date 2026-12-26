@@ -10,7 +10,9 @@ import { createLogger } from '@opencrane/observability';
 import { budgets } from '../src/budgets/accounting/accounting.ts';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
-import { delegations, ProjectionRunner, type Query } from '@opencrane/projections';
+import { delegations } from '@opencrane/projections/delegations';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import { database } from '@opencrane/projections/testing';
 
 type SavedTask = {

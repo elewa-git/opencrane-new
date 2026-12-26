@@ -5,7 +5,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memoryReferences } from '@opencrane/memory/references';
 import { AuthorityApplying, readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryKeys } from '@opencrane/projections';
+import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { isMemoryDenial, memoryFailureSchema, memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused,

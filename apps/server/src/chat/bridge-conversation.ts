@@ -22,7 +22,7 @@ import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { WebSocket } from 'ws';
-import type { connectMcpCatalogue } from '@opencrane/projections';
+import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import { resumeComputer } from '@opencrane/computers';

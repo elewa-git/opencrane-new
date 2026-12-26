@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { EventSource } from "@opencrane/projections";
-import { readEvents } from "@opencrane/projections";
+import type { EventSource } from "@opencrane/projections/runner";
+import { readEvents } from "@opencrane/projections/runner";
 import { createStore, deleteStore, TupleClient, type Binding } from "./client.ts";
 import { memberAuthorisation } from "./members.ts";
 

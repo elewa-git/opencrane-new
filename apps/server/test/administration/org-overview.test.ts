@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import { buildOverview } from '@opencrane/admin-overview';
 import type { OverviewRow, OverviewSource } from '@opencrane/admin-overview/types';
 import { loadSource, memoryRow, providerRow, routineRow } from '../../src/overview/routes.ts';

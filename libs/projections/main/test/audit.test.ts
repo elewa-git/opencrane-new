@@ -11,7 +11,9 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AuditFilter, AuditRow } from '@opencrane/protocol-record-history/types';
 import type { Query } from '../src/db.ts';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail, readAudit, readAuditDetail, rebuildAuditProjection, ProjectionRunner } from '../src/index.ts';
+import { auditTrail, readAudit, readAuditDetail } from '../src/audit.ts';
+import { rebuildAuditProjection } from '../src/audit-rebuild.ts';
+import { ProjectionRunner } from '../src/runner.ts';
 import { isAuditEventType } from '../src/audit-filters.ts';
 import { database } from './database.ts';
 

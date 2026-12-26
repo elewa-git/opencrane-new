@@ -11,7 +11,9 @@ import { event } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { connectMemberFeed, groups, members, pgDb } from '@opencrane/projections';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { groups } from '@opencrane/projections/groups';
+import { members } from '@opencrane/projections/members';
 import { memberDirectorySchema } from '@opencrane/protocol-people-members';
 
 import { buildServer } from '../../../../src/server.ts';

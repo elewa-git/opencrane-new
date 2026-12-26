@@ -4,7 +4,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { z } from 'zod';
 import { AuthorityApplying } from '@opencrane/people';
-import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections';
+import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections/computers';
 import type { ChatOptions } from '../chat/options.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { readActiveMember, GroupConflict, GroupRefused } from '@opencrane/people';

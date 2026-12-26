@@ -9,7 +9,7 @@ import { tokenIssuer } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { createLogger } from '@opencrane/observability';
-import { conversations } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';

@@ -5,7 +5,7 @@ import { readIntegrationFacts } from './facts.ts';
 import { readCompanyOptIn } from './company-opt-in-read.ts';
 import { writeCompanyOptIn } from './company-opt-in-write.ts';
 import { budgetChange } from '@opencrane/budgets-ceilings/change';
-import { readPublication, publicationChange } from '@opencrane/projections';
+import { readPublication, publicationChange } from '@opencrane/projections/publication-status';
 import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
@@ -32,11 +32,11 @@ import { taskRouting } from '@opencrane/models/routing';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals, budgetSummary } from '@opencrane/budgets-replay/totals';
 import { models, priceTableId, shortContextTokens } from '@opencrane/models-pricing';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig, type tokenIssuer } from '@opencrane/auth';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections';
+import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections/postgres';
 import type { IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
 import { sessionFor } from '@opencrane/auth/request-session';
 

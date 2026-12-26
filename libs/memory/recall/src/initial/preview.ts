@@ -7,7 +7,7 @@ import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
-import { memoryKeys } from '@opencrane/projections';
+import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { MemoryRefused, scopeFor, type MemoryOptions, type Scope } from '@opencrane/memory';
 import { memorySnapshot } from '@opencrane/memory-history';

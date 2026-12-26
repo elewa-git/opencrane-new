@@ -4,7 +4,7 @@ import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue
 import { catalogueDigest, toolReviewDigest, validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { envelope } from '@opencrane/event-store/model-event';
-import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
+import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 
 const review = { action: 'Read a record', consequence: 'Show the record',

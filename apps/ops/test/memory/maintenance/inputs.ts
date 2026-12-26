@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 
 import { memoryWrittenDataSchema, memoryWrittenExample } from '@opencrane/events/memory';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 
 /** Use the same personal scope as the facts in the saved history. */
 export const personalScope = memoryWrittenDataSchema.shape.scopeKind.enum.person;

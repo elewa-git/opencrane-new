@@ -1,7 +1,7 @@
 import { connectNats } from '@opencrane/event-store/nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { lostReplyStore } from '@opencrane/event-store/testing';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { Pool } from 'pg';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';

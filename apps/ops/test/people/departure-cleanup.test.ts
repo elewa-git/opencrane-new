@@ -26,7 +26,9 @@ import { dispatcherHandlerNames, HandlerRuntime } from '@opencrane/handlers';
 import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { createLogger } from '@opencrane/observability';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { members, memoryScopeId, ProjectionRunner, readEvents } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections/testing';
 
 const departingMember = 'alice';

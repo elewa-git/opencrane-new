@@ -7,7 +7,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
 import { currentMembership } from '@opencrane/people';
-import type { conversationKeys } from '@opencrane/projections';
+import type { conversationKeys } from '@opencrane/projections/keys';
 
 const membershipData = memberJoinedDataSchema.or(siloOwnerBootstrappedDataSchema);
 /** Prepare a private conversation key for each current member when the worker is enabled. */

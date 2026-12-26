@@ -5,7 +5,9 @@ import { extname, resolve } from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Browser, Locator, Page, Route } from 'playwright';
 import { expect } from 'vitest';
-import { computers, conversations, members } from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
 import { approvalFixture } from './approval-fixture.ts';
 import type { ApprovalFixture } from './approval-fixture.types.ts';
 

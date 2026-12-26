@@ -13,7 +13,9 @@ import { currentMembership, currentOwnershipMembership,
   seedOwnership } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
-import { members, pgDb, ProjectionRunner, readEvents } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { OwnershipAction } from '@opencrane/protocol-people-ownership';
 import type { OwnershipCommand } from '@opencrane/protocol-people-ownership/types';

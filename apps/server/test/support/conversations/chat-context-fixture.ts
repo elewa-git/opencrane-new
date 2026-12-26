@@ -9,8 +9,11 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture, type AppendEventOptions }
   from '@opencrane/event-store/testing';
-import { computers, members, pgDb, ProjectionRunner, connectMemberFeed, type Query }
-  from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { members } from '@opencrane/projections/members';
+import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import { budgets } from '@opencrane/models/accounting';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';

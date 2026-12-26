@@ -10,12 +10,15 @@ import type { Binding } from '@opencrane/authz';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { applyProvider, retirementBinding, type ProviderState, type Query } from '@opencrane/projections';
+import {
+  applyProvider, retirementBinding, type ProviderState,
+} from '@opencrane/projections/providers';
+import type { Query } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { readActiveMember } from '@opencrane/people';
 import { modelForTask } from '../routing.ts';
 import { models } from '@opencrane/models-pricing';
-import { providerRoutinePresence } from '@opencrane/projections';
+import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, providerSecretRef, providerStatus,

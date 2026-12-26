@@ -3,7 +3,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
-import { applyProvider } from '@opencrane/projections';
+import { applyProvider } from '@opencrane/projections/providers';
 import { decisionProvider } from '../src/admission/providers/decision-provider.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { managedFixture, provider, credential } from './managed-fixture.ts';

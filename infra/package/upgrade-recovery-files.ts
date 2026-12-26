@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import type { storageClient } from '@opencrane/files';
 
 const sequenceSchema = z.number().int().nonnegative().safe();

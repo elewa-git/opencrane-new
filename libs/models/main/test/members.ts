@@ -4,7 +4,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { appendEvent } from '@opencrane/event-store/testing';
 import type { memberAuthorisation } from '@opencrane/authz';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 
 export type TestMember = Pick<MemberJoinedData, 'memberId' | 'role'> &
   Partial<Pick<MemberJoinedData, 'email' | 'displayName'>>;

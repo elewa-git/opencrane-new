@@ -18,7 +18,7 @@ import {
 import { mcpServerReviewedDataSchema, mcpToolModeSetDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable, isToolReviewCurrent,
-  reviewedToolChoices } from '@opencrane/projections';
+  reviewedToolChoices } from '@opencrane/projections/tool-policy';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

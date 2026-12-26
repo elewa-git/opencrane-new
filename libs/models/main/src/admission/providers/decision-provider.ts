@@ -6,7 +6,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { applyProvider, type ProviderState } from '@opencrane/projections';
+import { applyProvider, type ProviderState } from '@opencrane/projections/providers';
 import { providerSecretRef } from '../../selection/providers/providers.ts';
 import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
 import { modelForTask } from '../../selection/routing.ts';

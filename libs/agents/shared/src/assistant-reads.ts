@@ -4,7 +4,7 @@ import { creationEvent, sharedAssistantRead } from '@opencrane/conversations/pri
 import { history } from '@opencrane/event-store/event-history';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { GroupRefused, PayingGroupRefused, groupMembership } from '@opencrane/people';
-import { mapComputerRows } from '@opencrane/projections';
+import { mapComputerRows } from '@opencrane/projections/computers';
 import { z } from 'zod';
 
 const turnDetails = z.object({ turnId: z.string() });

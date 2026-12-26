@@ -14,7 +14,8 @@ import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch'
 
 import { chatFeedSchema } from '@opencrane/protocol/chat';
 import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
-import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
+import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
 import { readApproval, decideApproval } from '@opencrane/models/approvals';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { ingestUsage } from '@opencrane/models/gateway';

@@ -6,7 +6,7 @@ import { isOrganisationSession, type AuthConfig, type SessionData } from '@openc
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import type { connectMemberFeed } from '@opencrane/projections';
+import type { connectMemberFeed } from '@opencrane/projections/postgres';
 import { MemberFeed } from '@opencrane/protocol-people-updates/values';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 

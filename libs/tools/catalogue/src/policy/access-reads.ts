@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
-import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
+import { inventoryIndexState } from '@opencrane/projections/inventory-inputs';
+import { readToolGrantReferences } from '@opencrane/projections/model-access';
 import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';
 

@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { databases } from '@opencrane/authz/testing';
-import { connectProjectionDb, type Db } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import type { Db } from '@opencrane/projections/db';
 import { expect, it, onTestFinished } from 'vitest';
 
 async function keepsOtherChatWorkDuringPersonalCredentialWork() {

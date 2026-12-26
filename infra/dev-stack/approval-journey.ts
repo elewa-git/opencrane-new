@@ -14,7 +14,7 @@ import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded'
 import { approvalUsedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { history } from '@opencrane/event-store/event-history';
-import { connectProjectionDb } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { directory, readEnv } from './config.ts';
 import { approvalToolBody, issueApprovalComputer, prepareApprovalTool,
   type ApprovalJourneyIdentity } from './approval-tool.ts';

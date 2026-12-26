@@ -7,8 +7,10 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { conversationKeys, memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner }
-  from '@opencrane/projections';
+import { conversationKeys } from '@opencrane/projections/keys';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '../../../../libs/projections/main/test/database.ts';
 import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';

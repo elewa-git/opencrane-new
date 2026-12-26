@@ -5,7 +5,7 @@ import type { privateCallers } from '@opencrane/models/private-callers';
 import { envelope } from '@opencrane/event-store/model-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import {
   buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,
   buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools, buildPrivateTurnMemoryTools,

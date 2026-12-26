@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 
 import { dispatcherHandlerNames, handlerWorkerConcurrency } from '@opencrane/handlers';
 import { connectComputers, connectMcpCatalogue, connectMemberFeed,
-  connectProjectionDb } from '@opencrane/projections';
+  connectProjectionDb } from '@opencrane/projections/postgres';
 
 import { connectDispatcherDb } from '../../../src/dispatcher/dispatcher-database.ts';
 

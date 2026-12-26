@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from
 import type { AuthConfig } from '@opencrane/auth';
 import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
-import { onboardingKeyIdentity } from '@opencrane/projections';
+import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
 import { ParticipationApplying as ChatAccessApplying }
   from '@opencrane/conversations/participation';

@@ -14,8 +14,13 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { conversations, members, routines, computers, pgDb, ProjectionRunner,
-  rebuildMemberProjection } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
+import { routines } from '@opencrane/projections/routines';
+import { computers } from '@opencrane/projections/computers';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   memberAccessSchema, memberDepartureSchema, toolAccessExplanationSchema,

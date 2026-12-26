@@ -18,7 +18,7 @@ import { MemoryToolRefused } from '@opencrane/memory/tool-context';
 import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
-import { memoryKeys, memoryIdentity } from '@opencrane/projections';
+import { memoryKeys, memoryIdentity } from '@opencrane/projections/memory-keys';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,

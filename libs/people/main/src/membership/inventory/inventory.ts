@@ -5,8 +5,8 @@ import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-
 import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readInventoryReferences, inventoryCategoryPositions,
-  inventoryIndexState, inventoryCategories } from '@opencrane/projections';
-import { providerRoutinePresence } from '@opencrane/projections';
+  inventoryIndexState, inventoryCategories } from '@opencrane/projections/inventory-inputs';
+import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 import type { GroupOptions } from '../groups/options.ts';

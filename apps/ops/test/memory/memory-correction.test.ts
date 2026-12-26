@@ -18,8 +18,10 @@ import { HandlerRuntime, type Handler } from '@opencrane/handlers';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import { memoryReferences } from '@opencrane/memory/references';
 import { createLogger } from '@opencrane/observability';
-import { memoryKeys, memoryProjection, memoryScopeId, memoryErasureHistory, ProjectionRunner,
-  readMemoryFactIds } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection, readMemoryFactIds } from '@opencrane/projections/memory';
+import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections/testing';
 
 import { scanNightlyMemory } from '../../src/nightly-memory.ts';

@@ -15,7 +15,7 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { models } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectProjectionDb } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { authEnv, directory, readEnv } from './config.ts';
 import { secondary, stackId } from './identity.ts';
 import { browserSessions } from './browser-signin.ts';

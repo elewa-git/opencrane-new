@@ -4,13 +4,10 @@ import { Pool } from "pg";
 import { expect, it } from "vitest";
 import { event, natsFixture } from "@opencrane/event-store/testing";
 import { createLogger } from "@opencrane/observability";
-import {
-  members,
-  pgDb,
-  ProjectionRunner,
-  rebuildMemberProjection,
-  type EventSource,
-} from "../src/index.ts";
+import { members } from "../src/members.ts";
+import { pgDb } from "../src/pg.ts";
+import { ProjectionRunner, type EventSource } from "../src/runner.ts";
+import { rebuildMemberProjection } from "../src/rebuild.ts";
 import { database } from "./database.ts";
 
 it.skipIf(!process.env["PG_TEST_URL"])(

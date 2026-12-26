@@ -15,7 +15,11 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { deriveAdmission } from '@opencrane/people';
-import { groups, members, pgDb, ProjectionRunner, rebuildGroupProjection } from '@opencrane/projections';
+import { groups } from '@opencrane/projections/groups';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildGroupProjection } from '@opencrane/projections/group-rebuild';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   GroupAction, groupsResponseSchema, type createGroupCommandSchema,

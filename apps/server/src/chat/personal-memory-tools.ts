@@ -1,6 +1,6 @@
 import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
 import { z } from 'zod';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { readDeploymentQualification } from '../qualification/reader.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';

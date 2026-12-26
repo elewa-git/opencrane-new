@@ -67,7 +67,8 @@ async function checksResolutionReplay()
 {
   const { budgets } = await import('../src/budgets/accounting/accounting.ts');
   const { databases } = await import('@opencrane/authz/testing');
-  const { ProjectionRunner, pgDb } = await import('@opencrane/projections');
+  const { ProjectionRunner } = await import('@opencrane/projections/runner');
+  const { pgDb } = await import('@opencrane/projections/postgres');
   const { createLogger } = await import('@opencrane/observability');
   const silo = 'test';
   const administrators = ['owner', 'admin'];

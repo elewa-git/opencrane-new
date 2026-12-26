@@ -9,7 +9,9 @@ import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
-import * as projections from '@opencrane/projections';
+import * as projections from '@opencrane/projections/memory-keys';
+import * as postgres from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { until } from '@opencrane/authz/testing';
 import { collectEventBackup } from '../../../../infra/package/event-backup.ts';
@@ -145,8 +147,8 @@ async function fixture(fault?: string) {
   }
   const memory = { source: current.connection, sourceDirectory, candidateDirectory };
   const effects = recoveryEffectProbes();
-  const probes = [vi.spyOn(projections, 'connectProjectionDb'),
-    vi.spyOn(projections.ProjectionRunner.prototype, 'run'),
+  const probes = [vi.spyOn(postgres, 'connectProjectionDb'),
+    vi.spyOn(ProjectionRunner.prototype, 'run'),
     vi.spyOn(HandlerRuntime.prototype, 'start')];
   function forbidden(): never {
     throw new Error('Offline activity probe');

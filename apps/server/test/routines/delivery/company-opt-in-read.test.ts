@@ -8,7 +8,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { changeCompanyOptIn } from '@opencrane/tools-accounts/company/opt-in';
 import { envelope } from '@opencrane/event-store/model-event';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

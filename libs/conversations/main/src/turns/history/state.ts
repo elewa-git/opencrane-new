@@ -13,7 +13,7 @@ import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stre
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationAccessFence } from '@opencrane/authz';
 import { chatStateCommandSchema } from '@opencrane/protocol/chat';
-import { isHiddenConversationRow } from '@opencrane/projections';
+import { isHiddenConversationRow } from '@opencrane/projections/conversations';
 import { activeChatMember, conversationParticipation } from '../../participation/access.ts';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { privateSessionCreation, requirePrivateReader } from '../../sessions/private-session.ts';

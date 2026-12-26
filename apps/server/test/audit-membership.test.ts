@@ -12,8 +12,11 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
-import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
-  readAudit, rebuildAuditProjection } from '@opencrane/projections';
+import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildAuditProjection } from '@opencrane/projections/audit-rebuild';
 import { buildServer } from '../src/server.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };

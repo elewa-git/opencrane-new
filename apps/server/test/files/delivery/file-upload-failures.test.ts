@@ -8,14 +8,11 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import {
-  connectMemberFeed,
-  conversations,
-  files,
-  members,
-  pgDb,
-  ProjectionRunner,
-} from '@opencrane/projections';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { conversations } from '@opencrane/projections/conversations';
+import { files } from '@opencrane/projections/files';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { chatDisplayData } from '@opencrane/conversations/display';

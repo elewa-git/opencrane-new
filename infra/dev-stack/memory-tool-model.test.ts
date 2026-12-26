@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { deferredToolCall } from './stage-b-model.ts';
 import { memoryToolReply } from './memory-tool-model.ts';
 

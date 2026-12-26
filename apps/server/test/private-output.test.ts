@@ -12,8 +12,10 @@ import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz';
-import { connectMemberFeed, conversations, computers, memoryKeys, memoryScopeId, readConversation }
-  from '@opencrane/projections';
+import { connectMemberFeed } from '@opencrane/projections/postgres';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { computers } from '@opencrane/projections/computers';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { privateReplySchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';

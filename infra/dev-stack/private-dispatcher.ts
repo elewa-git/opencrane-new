@@ -2,7 +2,7 @@ import type { HandlerName } from '@opencrane/events/handlers';
 import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
 import { prepareDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 
 function noReaction(): Promise<void> {

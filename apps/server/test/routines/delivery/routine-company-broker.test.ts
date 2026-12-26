@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { routineActivationSchema, routineDefinitionSchema } from '@opencrane/events/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';

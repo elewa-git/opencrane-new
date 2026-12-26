@@ -34,7 +34,7 @@ vi.mock('@opencrane/observability', () => ({
 vi.mock('@opencrane/event-store/jetstream', () => ({
   connectEventStore: () => Promise.resolve({ store: {}, close: vi.fn() }),
 }));
-vi.mock('@opencrane/projections', () => ({
+vi.mock('@opencrane/projections/postgres', () => ({
   connectMemberFeed: () => Promise.resolve({ close: vi.fn() }),
   connectMcpCatalogue: () => ({ close: vi.fn() }),
   connectComputers: () => ({ close: vi.fn() }),

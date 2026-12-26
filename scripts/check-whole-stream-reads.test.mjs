@@ -1041,7 +1041,8 @@ import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-fa
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
-import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
+import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
+import { readPublication } from '@opencrane/projections/publication-status';
 import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { GroupOptions } from '@opencrane/people';
 import { loadToolAccess } from './policy/access-reads.ts';`,
@@ -1127,6 +1128,9 @@ const catalogueChanges = [
   }],
   ['old Protocol path', factsExample, {
     readerImports: factsExample.readerImports.replace('protocol/integrations', 'protocol'),
+  }],
+  ['retired publication reader', factsExample, {
+    readerImports: factsExample.readerImports.replace('projections/publication-status', 'projections'),
   }],
   ['retired access query', accessExample, {
     routeImports: accessExample.routeImports.replace('protocol-models-access', 'protocol'),
@@ -1406,7 +1410,7 @@ function moveMemoryAccess(change = {}) {
 
 const memoryOptions = `import type { MemoryIdentity } from '@opencrane/events/memory';
 import type { GroupOptions, ParticipationOptions } from '@opencrane/people';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import type { JSONWebKeySet } from 'jose';
 
 /** Check the source conversation with the same saved membership used by chat. */
@@ -1507,6 +1511,7 @@ const rejectedMemoryMoves = [
     options: memoryOptions.replace('import type { GroupOptions,', 'import { GroupOptions,'),
   }],
   ['changed type import', { options: memoryOptions.replace('@opencrane/people', 'unrelated') }],
+  ['old database import', { options: memoryOptions.replace('projections/db', 'projections') }],
   ['old Memory barrel', { options: memoryOptions.replace('events/memory', 'events') }],
   ['another Memory module', { options: memoryOptions.replace('events/memory', 'events/other') }],
   ['runtime Memory import', { options: memoryOptions.replace('import type', 'import') }],

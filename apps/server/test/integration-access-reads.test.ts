@@ -9,8 +9,13 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { createLogger } from '@opencrane/observability';
-import { groups, members, modelAccess, pgDb, ProjectionRunner,
-  rebuildModelAccessProjection, rebuildMemberProjection } from '@opencrane/projections';
+import { groups } from '@opencrane/projections/groups';
+import { members } from '@opencrane/projections/members';
+import { modelAccess } from '@opencrane/projections/model-access';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildModelAccessProjection } from '@opencrane/projections/model-access-rebuild';
+import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

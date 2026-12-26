@@ -6,8 +6,10 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { seedOwnership } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
-import { members, pgDb, ProjectionRunner,
-  readEvents, rebuildMemberProjection } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
+import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import { buildServer } from '../../../src/server.ts';
 import { ownershipCommand } from '@opencrane/people/ownership';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

@@ -1,5 +1,5 @@
 import { rememberPreparationMs, memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import type { Clock } from '@opencrane/event-store/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';

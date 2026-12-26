@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { privateCallers } from '@opencrane/models/private-callers';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { approvalHolds } from '../../../src/turns/approval-holds.ts';
 import { mcpProxy } from '../../../src/gateway/mcp-proxy.ts';
 import { threadLoads } from '../../../src/turns/threads/thread-loads.ts';

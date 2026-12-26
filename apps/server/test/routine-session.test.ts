@@ -19,8 +19,10 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { WebSocket } from 'ws';
 import { encodeSession, computerCredentials, tokenVerifier } from '@opencrane/auth';
 import { createLogger } from '@opencrane/observability';
-import { connectMemberFeed, conversations, computers, ProjectionRunner, readConversation }
-  from '@opencrane/projections';
+import { connectMemberFeed } from '@opencrane/projections/postgres';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { computers } from '@opencrane/projections/computers';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { until } from '@opencrane/authz/testing';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';

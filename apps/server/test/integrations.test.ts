@@ -47,9 +47,16 @@ import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/r
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMemberFeed,
-  isToolPolicyAvailable, mcpCatalogue, members, pgDb, ProjectionRunner, type Query
-} from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { computers } from '@opencrane/projections/computers';
+import {
+  connectComputers, connectMcpCatalogue, connectMemberFeed, pgDb,
+} from '@opencrane/projections/postgres';
+import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import { integrationsResponseSchema } from '@opencrane/protocol-tools-register';
 import {

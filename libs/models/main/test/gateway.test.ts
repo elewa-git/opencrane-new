@@ -14,7 +14,8 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import { rebuildMembers, grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
-import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
+import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
 
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { budgets } from '../src/budgets/accounting/accounting.ts';

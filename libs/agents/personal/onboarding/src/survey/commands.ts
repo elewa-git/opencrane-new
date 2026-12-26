@@ -9,7 +9,7 @@ import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { groupMembership } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
-import { onboardingKeyIdentity } from '@opencrane/projections';
+import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
 import { surveyCommandSchema as commandSchema, type personaReviseCommandSchema as revise }

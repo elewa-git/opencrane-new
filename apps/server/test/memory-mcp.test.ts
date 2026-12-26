@@ -29,7 +29,8 @@ import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { verifyMemoryContext } from '@opencrane/memory/tool-context';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { limits, listFacts } from '@opencrane/memory-history';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
@@ -1681,7 +1682,7 @@ async function refusesChangedWrite(change: string) {
   const originalLock = setup.db.lock!.bind(setup.db);
   let revoked: Awaited<ReturnType<typeof setup.append>> | undefined;
   async function changedLock<Result>(name: string,
-    work: (db: import('@opencrane/projections').Db) => Promise<Result>,
+    work: (db: import('@opencrane/projections/db').Db) => Promise<Result>,
     options?: { timeoutMs: number }) {
     if (change === 'expiry') {
       await pause(2100);

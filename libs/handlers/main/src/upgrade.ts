@@ -1,6 +1,7 @@
 import { failedJobSummaries } from '@opencrane/handlers-jobs';
 import type { FailedJob } from '@opencrane/handlers-jobs/types';
-import type { Db, EventSource, Query } from "@opencrane/projections";
+import type { Db, Query } from "@opencrane/projections/db";
+import type { EventSource } from "@opencrane/projections/runner";
 import { scanUpgrade, requireOnlySession, type UpgradeProgress, type SubscriptionChange } from "./upgrade-scan.ts";
 import { HandlerRuntime } from "./queue.ts";
 import { checkHandlers } from "./registration.ts";

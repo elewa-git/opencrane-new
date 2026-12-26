@@ -11,8 +11,10 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { registerHandler } from '@opencrane/handlers';
-import { memoryIdentity, memoryErasureHistory, type memoryKeys,
-  readEvents, type EventSource, type Query } from '@opencrane/projections';
+import { memoryIdentity, type memoryKeys } from '@opencrane/projections/memory-keys';
+import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
+import { readEvents, type EventSource } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import type { Handler, HandlerRuntime } from '@opencrane/handlers';
 
 type Keys = ReturnType<typeof memoryKeys>;

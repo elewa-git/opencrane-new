@@ -15,7 +15,8 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { spendingCallsResponseSchema, spendingEffectsResponseSchema }
   from '@opencrane/protocol-models-spending/responses';
-import { pgDb, ProjectionRunner } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../src/server.ts';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';
 

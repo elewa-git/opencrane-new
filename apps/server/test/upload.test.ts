@@ -99,7 +99,11 @@ async function rebuildScannedUploads()
   const { natsFixture } = await import('@opencrane/event-store/testing');
   const { databases, openfga, until: wait } = await import('@opencrane/authz/testing');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
-  const { pgDb, ProjectionRunner, members, conversations, files, connectMemberFeed } = await import('@opencrane/projections');
+  const { pgDb, connectMemberFeed } = await import('@opencrane/projections/postgres');
+  const { ProjectionRunner } = await import('@opencrane/projections/runner');
+  const { members } = await import('@opencrane/projections/members');
+  const { conversations } = await import('@opencrane/projections/conversations');
+  const { files } = await import('@opencrane/projections/files');
   const { BudgetActor } = await import('@opencrane/models/budget-actor');
   const { envelope } = await import('@opencrane/event-store/model-event');
   const { history } = await import('@opencrane/event-store/event-history');

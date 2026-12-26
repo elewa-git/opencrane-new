@@ -7,8 +7,11 @@ import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { ownershipConfirmationHandler } from '@opencrane/people';
 import { currentMembership, seedOwnership } from '@opencrane/people';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
-  readEvents, rebuildMemberProjection } from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
+import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { refusalDigest } from '@opencrane/people';

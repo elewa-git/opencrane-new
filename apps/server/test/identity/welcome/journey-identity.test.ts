@@ -8,8 +8,11 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import { connectMemberFeed, conversationKeys, members, computers, pgDb, ProjectionRunner }
-  from '@opencrane/projections';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { conversationKeys } from '@opencrane/projections/keys';
+import { members } from '@opencrane/projections/members';
+import { computers } from '@opencrane/projections/computers';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });

@@ -27,7 +27,7 @@ import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth';
 import {
   conversationListCandidates, conversationListRevision,
-} from '@opencrane/projections';
+} from '@opencrane/projections/conversation-list';
 import {
   chatAccess,
   writeChatAccess,

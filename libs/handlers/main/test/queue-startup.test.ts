@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { type Query } from '@opencrane/projections';
+import { type Query } from '@opencrane/projections/db';
 import { HandlerRuntime, registerHandler } from '../src/index.ts';
 import { fixture, logger } from './helpers.ts';
 

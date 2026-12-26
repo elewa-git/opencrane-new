@@ -2,8 +2,9 @@
 
 ## Spending tables
 
-`@opencrane/projections/budgets` exposes [table setup](src/budgets/tables.ts) and
-[replay checks](src/budgets/compare.ts) to Models. Pass only the fixed table
+Models imports [table setup](src/budgets/tables.ts) from
+`@opencrane/projections/budgets/tables` and [replay checks](src/budgets/compare.ts)
+from `@opencrane/projections/budgets/compare`. Pass only the fixed table
 names chosen by the budget projection. They appear in the SQL itself.
 
 Read the live and replayed silo budgets in silo order. Compare calls, reports
@@ -110,11 +111,14 @@ and workers stopped. No online replay command or browser read route is added her
 `libs/models/main/test/delegations.test.ts` uses disposable NATS/PostgreSQL and rebuilds the existing
 budget projection alongside the hierarchy, preserving 240 settled and 110 held cents.
 
-The public entrypoint is `src/index.ts`:
+Import the runner, database adapter and the projection you want to run from their
+[own modules](package.json). For example, replay the members table with PGlite.
 
 ```ts
 import { createLogger } from '@opencrane/observability';
-import { ProjectionRunner, pgliteDb, members } from '@opencrane/projections';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { pgliteDb } from '@opencrane/projections/pglite';
+import { members } from '@opencrane/projections/members';
 import { PGlite } from '@electric-sql/pglite';
 
 const engine = new PGlite();
@@ -346,7 +350,9 @@ event log once with `npm run provision`.
 ```ts
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb, ProjectionRunner, members } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { members } from '@opencrane/projections/members';
 
 const logger = createLogger('members');
 function logDatabaseError(error: Error): void {

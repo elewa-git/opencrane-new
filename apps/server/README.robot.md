@@ -217,7 +217,7 @@ recall qualification is NOT RUN. No access deadline or event contract changes.
 for already recorded calls. This check cannot start a new routine.
 
 Member inventory excludes routine references and category aggregation from its member
-index query. It calls `providerRoutinePresence` from `@opencrane/projections`.
+index query. It calls `providerRoutinePresence` from `@opencrane/projections/provider-routine-presence`.
 The [routine presence check](../../libs/projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
 reads one indexed position and checks the category position, checkpoint coverage
 and generation. No routine payload is read.

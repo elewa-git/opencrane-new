@@ -8,7 +8,7 @@ import { rootTotals } from '@opencrane/models/root-budget';
 import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store/model-event';
-import { conversations } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { history } from '@opencrane/event-store/event-history';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';

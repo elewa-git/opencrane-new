@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { connectMcpCatalogue, addonRequests, members, ProjectionRunner }
-  from '@opencrane/projections';
+import { connectMcpCatalogue } from '@opencrane/projections/postgres';
+import { addonRequests } from '@opencrane/projections/addon-requests';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import type { AddonDecisionInput, AddonRequestRow } from '@opencrane/protocol/addon-requests/types';
 import { onTestFinished } from 'vitest';

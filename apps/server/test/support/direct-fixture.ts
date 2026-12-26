@@ -8,8 +8,12 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { members, groups, computers, conversations, pgDb, ProjectionRunner,
-  connectMemberFeed } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
+import { groups } from '@opencrane/projections/groups';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

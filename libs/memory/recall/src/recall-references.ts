@@ -1,6 +1,6 @@
 import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { checkMemoryReferences } from '@opencrane/memory/references';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { z } from 'zod';
 import type { Scope } from '@opencrane/memory';
 import type {

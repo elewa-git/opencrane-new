@@ -19,10 +19,11 @@ import { databases, openfga, until } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture, type AppendEventOptions } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import {
-  computers, conversations, members, connectMemberFeed, pgDb,
-  ProjectionRunner,
-} from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 
 import { completeWelcome } from '../../support/onboarding/completed-welcome.ts';

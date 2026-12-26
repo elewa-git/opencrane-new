@@ -5,7 +5,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readProviders } from '@opencrane/projections';
+import { readProviders } from '@opencrane/projections/providers';
 import {
   providerAuthority,
   providerCommand,

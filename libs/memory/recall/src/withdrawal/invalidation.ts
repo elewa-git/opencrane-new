@@ -14,7 +14,7 @@ import { memoryCorrectedEventSchema, memoryForgottenEventSchema } from '@opencra
 import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
 import { memoryReferences } from '@opencrane/memory/references';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 

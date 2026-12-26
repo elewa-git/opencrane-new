@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { connectNats } from '@opencrane/event-store/nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { rebuildMembers, deleteStoreById, type Binding } from '@opencrane/authz';
-import { connectProjectionDb } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { hashBackupBytes } from './backup-bytes.ts';
 import { captureBounds, infoSchema, eventBackupMaximumBytes } from './event-backup.ts';
 import { checkHistory, restoreOfflineEventBackup } from './event-restore.ts';

@@ -8,7 +8,7 @@ import type { Binding } from '@opencrane/authz';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { applyProvider, type ProviderState } from '@opencrane/projections';
+import { applyProvider, type ProviderState } from '@opencrane/projections/providers';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import { appendCheckedState } from '@opencrane/event-store/append-checked-state';

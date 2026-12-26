@@ -13,8 +13,10 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { createLogger } from '@opencrane/observability';
 import type { joinInputSchema } from '@opencrane/people/join';
-import type { Query } from '@opencrane/projections';
-import { members, pgDb, ProjectionRunner } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

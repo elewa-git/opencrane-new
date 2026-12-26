@@ -14,7 +14,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { changeConnectionSelection, readConnectionSelection }
   from '../../../../../libs/models/main/src/connection-selection.ts';
 import { changePersonalConnection } from '../../../../../libs/models/main/src/bearer-connections.ts';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

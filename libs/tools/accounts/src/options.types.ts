@@ -3,7 +3,7 @@ import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { RemoteNetwork } from '@opencrane/isolation';
 import type { connectionCustody } from '@opencrane/secrets';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import type { GroupOptions as MembershipOptions } from '@opencrane/people';
 
 import type { PersonalKeyDependencies } from './personal/personal-key-save.ts';

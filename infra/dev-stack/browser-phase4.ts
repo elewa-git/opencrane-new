@@ -11,7 +11,7 @@ import { grantStream } from '@opencrane/authz';
 import { models } from '@opencrane/models-pricing';
 import { ownershipSubject } from '@opencrane/people';
 import { modelForTask } from '@opencrane/models/routing';
-import { readEvents } from '@opencrane/projections';
+import { readEvents } from '@opencrane/projections/runner';
 import { chatContextSchema } from '@opencrane/protocol/chat';
 import { openFormerOwnerChat, type DirectExchange } from './browser-former-owner.ts';
 import { readConversations } from './browser-group-chat.ts';

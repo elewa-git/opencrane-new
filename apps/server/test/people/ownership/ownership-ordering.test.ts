@@ -7,7 +7,8 @@ import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { seedOwnership } from '@opencrane/people';
-import { pgDb, type Query } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
+import type { Query } from '@opencrane/projections/db';
 
 async function retriesDelayedOwnerSeed() {
   const nats = await natsFixture();

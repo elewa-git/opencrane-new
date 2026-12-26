@@ -9,8 +9,10 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryReferences } from '@opencrane/memory/references';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
-import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner }
-  from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { expect, it, onTestFinished } from 'vitest';
 import { listFacts, memorySnapshot } from '@opencrane/memory-history';
 import { recallReferences } from '@opencrane/memory-recall';

@@ -1,4 +1,4 @@
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 
 export async function sessionDiagnostics(db: Query, databaseName?: string) {
   // Exclude query text and application names because clients can put secrets in either field.

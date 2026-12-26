@@ -8,7 +8,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyConnectionCreatedDataSchema, companyConnectionRefreshedDataSchema,
   companyConnectionVerifiedDataSchema }
   from '@opencrane/events/connections';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from './oauth-refresh-fold.ts';

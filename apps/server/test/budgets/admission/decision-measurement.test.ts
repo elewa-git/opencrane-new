@@ -1,4 +1,4 @@
-import { conversations } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
 import { envelope } from '@opencrane/event-store/model-event';
 import { countConversationReads } from '../../support/conversations/conversation-reads.ts';
 import { appendFile } from 'node:fs/promises';

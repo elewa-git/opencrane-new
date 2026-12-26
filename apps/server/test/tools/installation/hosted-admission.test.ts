@@ -11,7 +11,10 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { readHostedAdmission, foldHostedAdmission }
   from '@opencrane/tools-catalogue/hosted-image-reader';
 import { envelope } from '@opencrane/event-store/model-event';
-import { emptyToolPolicy, mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { registerIntegrationRoutes } from '../../../src/integrations/routes.ts';
 import { installWorker } from '../../../../../infra/dev-stack/test/installation.ts';

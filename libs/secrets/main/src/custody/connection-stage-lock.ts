@@ -1,5 +1,5 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import type { ConnectionStage, CompanyConnectionStage } from './connection-custody.ts';
 
 type Profile = Pick<ConnectionStage, 'siloId' | 'userId' | 'serverId' | 'profileId'> |

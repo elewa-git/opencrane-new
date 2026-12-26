@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest';
 import { createLogger } from '@opencrane/observability';
+import { conversations } from '../src/conversations.ts';
 import {
-  conversations, decisionConversationPositions, ProjectionRunner,
-  type Db, type DecisionConversationLookup, type EventSource, type Query,
-} from '../src/index.ts';
+  decisionConversationPositions, type DecisionConversationLookup,
+} from '../src/decision-conversation-index.ts';
+import { ProjectionRunner, type EventSource } from '../src/runner.ts';
+import type { Db, Query } from '../src/db.ts';
 import { database } from './database.ts';
 
 const emptySource: EventSource = {

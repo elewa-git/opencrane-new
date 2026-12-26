@@ -21,6 +21,11 @@ It belongs to the event core.
 It reads saved events, checks their definitions and stores the results in PostgreSQL.
 Callers check access before returning private data.
 
+Import each reader from the module that maintains its table. For example, use
+[`@opencrane/projections/members`](src/members.ts) for membership and
+[`@opencrane/projections/runner`](src/runner.ts) to apply changes. A reader can load
+its own table without loading unrelated database adapters and rebuild commands.
+
 ```mermaid
 flowchart LR
   ops["apps/ops<br/>background workers"] -.->|resumes live reads and updates tables| projections["libs/projections<br/>read tables"]
@@ -89,7 +94,7 @@ nice -n 10 npx vitest run libs/projections/main/test --maxWorkers=2
 With an initialised `ProjectionRunner` named `runner`, fill the member tables:
 
 ```ts
-import { members } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
 
 await runner.initialise(members);
 await runner.run(members);

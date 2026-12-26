@@ -10,8 +10,12 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
 import { publishToolPolicy, readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
 import { createLogger } from '@opencrane/observability';
-import { groups, members, modelAccess, mcpCatalogue, pgDb,
-  ProjectionRunner } from '@opencrane/projections';
+import { groups } from '@opencrane/projections/groups';
+import { members } from '@opencrane/projections/members';
+import { modelAccess } from '@opencrane/projections/model-access';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { integrationFactsSchema } from '@opencrane/protocol/integrations';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

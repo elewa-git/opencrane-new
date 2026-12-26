@@ -2,8 +2,10 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { groups, members, modelAccess, ProjectionRunner, readToolGrantReferences }
-  from '../src/index.ts';
+import { groups } from '../src/groups.ts';
+import { members } from '../src/members.ts';
+import { modelAccess, readToolGrantReferences } from '../src/model-access.ts';
+import { ProjectionRunner } from '../src/runner.ts';
 import { database } from './database.ts';
 
 const subject = grantStream('mcp_server', 'reference-test');

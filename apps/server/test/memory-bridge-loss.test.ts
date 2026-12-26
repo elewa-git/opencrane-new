@@ -8,7 +8,9 @@ import { createEventStore, type EventStore } from '@opencrane/event-store/jetstr
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { databases, until } from '@opencrane/authz/testing';
-import { conversations, pgDb, ProjectionRunner, readConversation } from '@opencrane/projections';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';

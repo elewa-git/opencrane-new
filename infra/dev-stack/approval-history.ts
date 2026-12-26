@@ -4,7 +4,7 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import { envelope } from '@opencrane/event-store/model-event';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import { completedApprovalMessage } from './approval-tool.ts';
 
 export type ApprovalHistorySeed = {

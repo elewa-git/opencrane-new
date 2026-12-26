@@ -12,7 +12,9 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
-import { mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

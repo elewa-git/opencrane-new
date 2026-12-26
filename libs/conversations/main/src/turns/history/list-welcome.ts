@@ -1,4 +1,4 @@
-import { readSurvey } from '@opencrane/projections';
+import { readSurvey } from '@opencrane/projections/personal-settings';
 import { ParticipationApplying as ChatAccessApplying } from '../../participation/participation.ts';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 

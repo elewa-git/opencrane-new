@@ -11,7 +11,7 @@ import { encodeSession } from '@opencrane/auth';
 import { computerSummary } from '@opencrane/auth/computer-summary';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { AppendCommand } from '@opencrane/event-store/contract';
-import { auditTrail, readAudit } from '@opencrane/projections';
+import { auditTrail, readAudit } from '@opencrane/projections/audit';
 import { viewAccess } from '@opencrane/computers-viewing/access';
 import { parseEventByType } from '@opencrane/events/parse';
 import { grantStream } from '@opencrane/authz';

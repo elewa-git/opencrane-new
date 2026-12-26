@@ -6,7 +6,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { companyConnectionCreatedDataSchema } from '@opencrane/events/connections';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { data } from '@opencrane/events-envelope/fields';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

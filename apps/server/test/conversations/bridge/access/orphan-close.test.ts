@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { chatListSchema } from '@opencrane/protocol/chat';
-import { conversations } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
 import { history } from '@opencrane/event-store/event-history';
 import * as models from '@opencrane/people';
 import { directFixture } from '../../../support/direct-fixture.ts';

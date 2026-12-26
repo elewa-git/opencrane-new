@@ -1,6 +1,6 @@
 /** @file Provide a private turn, the affected grants and the changes that stop delivery. */
 import { grantStream } from '@opencrane/authz';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 
 /** Identify the test member, their Computer and the chat about to receive Memory. */
 export const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',

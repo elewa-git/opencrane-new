@@ -7,7 +7,8 @@ import * as authz from '@opencrane/authz';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { recoverChildRequest } from '@opencrane/conversations/child-recovery';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
-import { childRequests, conversations } from '@opencrane/projections';
+import { childRequests } from '@opencrane/projections/child-requests';
+import { conversations } from '@opencrane/projections/conversations';
 import { requestChild, createRequestedChild, retryChildRequest, ChildRequestChanged }
   from '@opencrane/conversations/children/requests';
 import { recordChildStartFailure } from '@opencrane/conversations/children/failure';

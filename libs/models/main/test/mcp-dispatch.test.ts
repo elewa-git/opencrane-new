@@ -14,8 +14,11 @@ import {
   toolDispatchStartedDataSchema,
 } from '@opencrane/events/tool-dispatch';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { applyToolPolicy, mcpCatalogue, readPublication,
-  rebuildMcpCatalogueProjection, memoryScopeId } from '@opencrane/projections';
+import { applyToolPolicy } from '@opencrane/projections/tool-policy';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { readPublication } from '@opencrane/projections/publication-status';
+import { rebuildMcpCatalogueProjection } from '@opencrane/projections/rebuild';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { createLogger } from '@opencrane/observability';
 import { gatewayObservationSchema, mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
@@ -31,7 +34,8 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
-import { auditTrail, conversations } from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { conversations } from '@opencrane/projections/conversations';
 import { budgetStopHandler } from '../src/budgets/budget-stop-handler.ts';
 import { grantStream } from '@opencrane/authz';
 import { decideApproval, readApproval } from '../src/approvals.ts';

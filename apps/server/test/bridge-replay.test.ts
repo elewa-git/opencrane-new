@@ -22,7 +22,9 @@ import { expectReplacement, finishHeldTurn } from './support/bridge/credential-c
 import { BridgeExample } from '../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
 import { tokenIssuer, turnTokenAudience } from '@opencrane/auth';
 import { createLogger } from '@opencrane/observability';
-import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { SandboxClient } from '@opencrane/isolation';
 import { createServer } from 'node:http';
 import { once } from 'node:events';

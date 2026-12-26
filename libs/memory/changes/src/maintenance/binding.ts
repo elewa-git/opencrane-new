@@ -12,7 +12,7 @@ import {
 } from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { selectMaintenanceInputs, type MaintenanceFact } from '@opencrane/projections';
+import { selectMaintenanceInputs, type MaintenanceFact } from '@opencrane/projections/memory-maintenance';
 import { memoryAccessChecks, scopeAccess, readAssistant, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict, memorySnapshot, pageCursor, readCursor } from '@opencrane/memory-history';

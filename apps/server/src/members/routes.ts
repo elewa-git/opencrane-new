@@ -6,7 +6,7 @@ import {
   type AuthConfig,
 } from '@opencrane/auth';
 import { sessionFor } from '@opencrane/auth/request-session';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from '@opencrane/people/join';
 
 export interface MembershipOptions {

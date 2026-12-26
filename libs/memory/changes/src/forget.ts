@@ -10,7 +10,8 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
-import { memoryErasureHistory, memoryIdentity, memoryKeys } from '@opencrane/projections';
+import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
+import { memoryIdentity, memoryKeys } from '@opencrane/projections/memory-keys';
 import { memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
   memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { StoredEvent } from '@opencrane/event-store/contract';

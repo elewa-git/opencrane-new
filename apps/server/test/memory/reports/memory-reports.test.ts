@@ -10,7 +10,8 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-conte
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
 import { buildServer } from '../../../src/server.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

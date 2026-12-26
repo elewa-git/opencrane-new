@@ -4,7 +4,8 @@ import Fastify, {
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { connectMcpCatalogue, conversationKeys, pgDb } from '@opencrane/projections';
+import { connectMcpCatalogue, pgDb } from '@opencrane/projections/postgres';
+import { conversationKeys } from '@opencrane/projections/keys';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { afterAll, beforeAll, expect, it } from 'vitest';

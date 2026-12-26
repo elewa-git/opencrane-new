@@ -10,7 +10,7 @@ import {
   welcomeAnswerRecordedDataSchema,
 } from '@opencrane/events/survey';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { onboardingKeyIdentity, type conversationKeys } from '@opencrane/projections';
+import { onboardingKeyIdentity, type conversationKeys } from '@opencrane/projections/keys';
 import { z } from 'zod';
 import { beginBackupDecryption, beginBackupEncryption, hashBackupBytes,
   privateDirectory } from './backup-bytes.ts';

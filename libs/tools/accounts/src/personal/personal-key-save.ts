@@ -2,7 +2,7 @@ import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connectio
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import type { connectionCustody } from '@opencrane/secrets';
 import type { RemoteNetwork } from '@opencrane/isolation';
 import { saveBearerConnection } from '@opencrane/models/bearer-connections';

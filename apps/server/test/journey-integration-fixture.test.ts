@@ -7,7 +7,8 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { mcpCatalogue, pgDb } from '@opencrane/projections';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { pgDb } from '@opencrane/projections/postgres';
 import { mapMcpCatalogueRows, type McpCatalogueRow }
   from '../../../libs/projections/main/src/mcp-catalogue.ts';
 import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';

@@ -17,7 +17,7 @@ import { reviewedRemoval } from './support/people/reviewed-removal.ts';
 import { viewFixture } from './support/viewing/view-fixture.ts';
 import { recordLeaseNotices } from './support/viewing/viewer-messages.ts';
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
-import { conversations } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
 
 type Fixture = Awaited<ReturnType<typeof viewFixture>>;
 type InjectionPoint = 'chat creation read' | 'computer read';

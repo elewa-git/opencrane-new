@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { applyToolPolicy, emptyToolPolicy } from '../src/index.ts';
+import { applyToolPolicy, emptyToolPolicy } from '../src/tool-policy.ts';
 
 const checkedAt = '2026-10-10T12:00:00.000Z';
 const expiresAt = '2026-10-10T12:05:00.000Z';

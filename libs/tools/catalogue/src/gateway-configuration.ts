@@ -1,4 +1,4 @@
-import type { Db, Query } from '@opencrane/projections';
+import type { Db, Query } from '@opencrane/projections/db';
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';

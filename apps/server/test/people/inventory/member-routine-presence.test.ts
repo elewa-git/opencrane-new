@@ -10,8 +10,14 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { ProjectionRunner, rebuildRoutineProjection, readInventoryReferences, routines, members, conversations, computers,
-  type Db, type Query } from '@opencrane/projections';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
+import { readInventoryReferences } from '@opencrane/projections/inventory-inputs';
+import { routines } from '@opencrane/projections/routines';
+import { members } from '@opencrane/projections/members';
+import { conversations } from '@opencrane/projections/conversations';
+import { computers } from '@opencrane/projections/computers';
+import type { Db, Query } from '@opencrane/projections/db';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../../../libs/projections/main/test/database.ts';

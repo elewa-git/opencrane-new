@@ -5,7 +5,10 @@ import { changeConnectionSelection } from '@opencrane/models/connection-selectio
 import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import { connectMcpCatalogue, connectionProfiles, personalToolPermissions, ProjectionRunner } from '@opencrane/projections';
+import { connectMcpCatalogue } from '@opencrane/projections/postgres';
+import { connectionProfiles } from '@opencrane/projections/connection-profiles';
+import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { buildServer } from '../../../src/server.ts';
 import { integrationSessionHeaders } from '../../support/tools/integration-session.ts';

@@ -1,5 +1,5 @@
 import { dirname } from 'node:path';
-import { memoryKeys } from '@opencrane/projections';
+import { memoryKeys } from '@opencrane/projections/memory-keys';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { AssertionError } from 'node:assert';
 import * as childProcess from 'node:child_process';

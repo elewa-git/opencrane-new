@@ -1,5 +1,5 @@
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { descriptorSchema } from './event-backup.ts';

@@ -5,7 +5,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { history } from '@opencrane/event-store/event-history';
-import { connectProjectionDb, mcpCatalogue } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { expect, it, onTestFinished } from 'vitest';
 import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
 

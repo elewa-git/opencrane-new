@@ -22,9 +22,13 @@ import {
   type AppendCommand,
   type AppendResult,
 } from '@opencrane/event-store/contract';
-import {
-  auditTrail, members, computers, conversations, files, pgDb, ProjectionRunner, connectMemberFeed,
-} from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { members } from '@opencrane/projections/members';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { files } from '@opencrane/projections/files';
+import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
 import {

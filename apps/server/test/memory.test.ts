@@ -13,8 +13,15 @@ import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
 import { until } from '@opencrane/handlers/testing';
-import { computers, groups, memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner, conversations, type Db } from '@opencrane/projections';
-import * as projections from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { groups } from '@opencrane/projections/groups';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { conversations } from '@opencrane/projections/conversations';
+import type { Db } from '@opencrane/projections/db';
+import * as projections from '@opencrane/projections/memory-keys';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema, type MemoryIdentity,
   type memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { losslessJson } from '@opencrane/events/lossless-json';
@@ -2416,8 +2423,8 @@ it('accepts accessible personal chat messages and refuses missing or private mes
     const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(bounded);
     const lock = memory.db.lock!.bind(memory.db);
     let locked = false;
-    async function trackedLock<T>(name: string, work: (db: import('@opencrane/projections').Db) => Promise<T>) {
-      async function tracked(db: import('@opencrane/projections').Db) {
+    async function trackedLock<T>(name: string, work: (db: import('@opencrane/projections/db').Db) => Promise<T>) {
+      async function tracked(db: import('@opencrane/projections/db').Db) {
         locked = true;
         try { return await work(db); }
         finally { locked = false; }

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { conversations } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
 import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol/chat';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';

@@ -15,8 +15,10 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { createLogger } from '@opencrane/observability';
-import { childRequests, conversations, members } from '@opencrane/projections';
-import type { Db } from '@opencrane/projections';
+import { childRequests } from '@opencrane/projections/child-requests';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
+import type { Db } from '@opencrane/projections/db';
 import {
   childRequestStatusSchema,
   childReviewResponseSchema,
