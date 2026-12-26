@@ -519,6 +519,23 @@ function unrelatedConnectionNames()
 
 test('rejects a profile event imported from the account module', unrelatedConnectionNames);
 
+/** Follow tool event names through the shared writer, including an import alias. */
+function reviewWriters()
+{
+  const owner = "import { ToolReviewEventType as Review } from '@opencrane/events-tools-catalogue/review';";
+  const save = 'saveToolCommand(store, binding, member, change, Review.ModeSet);';
+  const publish = 'appendMemoryPolicy(store, silo, Review.Published, intent, sequence);';
+  const records = eventWriters('review.ts', owner + save + publish);
+  expect(records).toMatchObject([
+    { type: 'mcp.tool_mode_set' },
+    { type: 'mcp.server_published' },
+  ]);
+  const shadowed = owner + 'function save(Review) { ' + save + ' }';
+  expect(recordedType(shadowed)).toBe('unresolved Review.ModeSet');
+}
+
+test('checks a saved tool choice against the review module and rejects a shadow', reviewWriters);
+
 const hostedImport =
   "import { HostedImageEventType } from '@opencrane/events-tools-images';";
 const imageAlias =

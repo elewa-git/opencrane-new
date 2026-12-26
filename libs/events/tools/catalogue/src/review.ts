@@ -5,6 +5,16 @@ import { digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 
 import { accountModeSchema, toolModeSchema } from './modes.ts';
 
+/** Identify the administrator's decisions about a specific revision of a tool catalogue. */
+export const ToolReviewEventType = {
+  /** Record the definitions and choices the administrator inspected. */
+  Reviewed: 'mcp.server_reviewed',
+  /** Update one tool's mode for the reviewed connection and revision. */
+  ModeSet: 'mcp.tool_mode_set',
+  /** Request publication of the reviewed choices. Gateway still has to confirm them. */
+  Published: 'mcp.server_published',
+} as const;
+
 const maxIdentityToolLength = 128;
 const maxReviewedTools = 1_000;
 const identityTool = id.max(maxIdentityToolLength);

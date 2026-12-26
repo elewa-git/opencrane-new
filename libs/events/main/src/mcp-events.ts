@@ -42,6 +42,7 @@ import {
   mcpServerRejectedDataSchema,
   mcpServerReviewedDataSchema,
   mcpToolModeSetDataSchema,
+  ToolReviewEventType,
 } from '@opencrane/events-tools-catalogue/review';
 import {
   personalToolChoiceDataSchema, ToolPermissionEventType,
@@ -120,7 +121,7 @@ export const mcpEvents = [
       checkedAt: '2026-10-10T12:00:00.000Z', expiresAt: '2026-10-10T12:05:00.000Z' },
   ),
   event(
-    'mcp.server_reviewed', 'mcp',
+    ToolReviewEventType.Reviewed, 'mcp',
     'An owner or admin reviewed exact saved tools and chose their modes.',
     mcpServerReviewedDataSchema,
     { serverId: 'mcp_1', catalogueDigest: DIGEST_EXAMPLE, connectionId: 'installed',
@@ -134,7 +135,7 @@ export const mcpEvents = [
     { serverId: 'mcp_1', reason: 'ssrf_guard_failed' },
   ),
   event(
-    'mcp.tool_mode_set',
+    ToolReviewEventType.ModeSet,
     'mcp',
     'An admin set a tool to Allow automatically, Ask, or Block.',
     mcpToolModeSetDataSchema,
@@ -149,7 +150,7 @@ export const mcpEvents = [
       schemaDigest: DIGEST_EXAMPLE, generation: 'instance-1' },
   ),
   event(
-    'mcp.server_published',
+    ToolReviewEventType.Published,
     'mcp',
     'An admin saved publication intent; older records retain their legacy meaning.',
     mcpServerPublishedDataSchema,

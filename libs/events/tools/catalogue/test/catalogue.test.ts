@@ -2,7 +2,23 @@
 import { assert, it } from 'vitest';
 
 import { mcpPublicationIntentDataSchema, mcpServerPublishedDataSchema } from '../src/publication.ts';
-import { mcpServerReviewedDataSchema, mcpToolModeSetDataSchema } from '../src/review.ts';
+import {
+  mcpServerReviewedDataSchema,
+  mcpToolModeSetDataSchema,
+  ToolReviewEventType,
+} from '../src/review.ts';
+
+/** Keep the names already saved on the tool server stream readable on replay. */
+function savedReviewEvents()
+{
+  assert.deepEqual(ToolReviewEventType, {
+    Reviewed: 'mcp.server_reviewed',
+    ModeSet: 'mcp.tool_mode_set',
+    Published: 'mcp.server_published',
+  });
+}
+
+it('retains each saved review, mode and publication event name', savedReviewEvents);
 
 const noAccount = 'none';
 const digest = 'a'.repeat(64);

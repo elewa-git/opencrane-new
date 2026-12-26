@@ -2,6 +2,12 @@
 
 Use the [four schemas](src/discovery.ts) through `@opencrane/events-tools-catalogue`.
 
+## Review events
+
+Use `ToolReviewEventType` from `@opencrane/events-tools-catalogue/review` when recording
+or replaying a review, mode change or publication request. A saved publication
+requests a Gateway update. The [Gateway receipt](../gateway/README.md) confirms the result.
+
 ## Discovery
 
 Check the platform in `mcpHostedRunSchema` with the same [platform check](../registration/src/platform.ts)
