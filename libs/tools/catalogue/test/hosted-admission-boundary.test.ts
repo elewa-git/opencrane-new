@@ -1,11 +1,11 @@
 import { createRequire } from 'node:module';
 import { assert, it } from 'vitest';
-import * as models from '@opencrane/tools';
+import * as imageReader from '@opencrane/tools-catalogue/hosted-image-reader';
 import * as policy from '@opencrane/models/tool-policy';
 
 function keepsWriterPrivate()
 {
-  assert.notProperty(models, 'writeHostedAdmission');
+  assert.notProperty(imageReader, 'writeHostedAdmission');
 }
 it('does not export the hosted admission writer to server callers', keepsWriterPrivate);
 
@@ -16,6 +16,21 @@ function keepsCommandPrivate()
 it('keeps the raw tool writer out of the policy reader', keepsCommandPrivate);
 
 const serverRequire = createRequire(new URL('../../../../apps/server/package.json', import.meta.url));
+
+/** Make callers name the operation they need, without loading every account implementation. */
+function rejectsAggregate(specifier: string)
+{
+  function loadFromServer()
+  {
+    return serverRequire.resolve(specifier);
+  }
+
+  assert.throws(loadFromServer, /Cannot find module|No "exports" main defined/u);
+}
+
+const aggregates = ['@opencrane/tools', '@opencrane/tools-accounts'];
+it.each(aggregates)('requires a specific tools module instead of %s', rejectsAggregate);
+
 const privateImports = [
   '@opencrane/tools-catalogue/hosted-admission',
   '@opencrane/tools-catalogue/src/hosted/hosted-admission.ts',
@@ -32,10 +47,9 @@ function refusesPrivateImport(specifier: string)
 }
 it.each(privateImports)('refuses the server package import %s', refusesPrivateImport);
 
-async function exposesOnlyImageReads()
+function exposesOnlyImageReads()
 {
-  const reader = await import('@opencrane/tools-catalogue/hosted-image-reader');
-  const operations = Object.keys(reader);
+  const operations = Object.keys(imageReader);
   operations.sort();
   const expected = ['foldHostedAdmission', 'readHostedAdmission', 'readHostedImageScanAttempt'];
   assert.deepEqual(operations, expected);

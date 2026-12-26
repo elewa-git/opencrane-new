@@ -421,8 +421,8 @@ asks the policy writer for another check. The reader, retry command and
 [private worker](src/hosted/image-admission-writer.ts) share the
 [history and field checks](src/hosted/hosted-admission.ts).
 Only the scanner worker and its tests import
-`@opencrane/tools-catalogue/image-admission-writer`. Neither `@opencrane/tools`
-nor the catalogue’s main entry point exports the two writes. The
+`@opencrane/tools-catalogue/image-admission-writer`. The image reader exposes
+only the saved decisions and scan attempts. The
 [boundary tests](test/hosted-admission-boundary.test.ts) check the application imports.
 The [dependency rules](../../../.dependency-cruiser.cjs) restrict the writer,
 its implementation and the shared command entry point.

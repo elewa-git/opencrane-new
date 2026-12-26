@@ -19,7 +19,6 @@ access before showing an account notice or offering a tool.
 
 | Package | When to use it |
 | --- | --- |
-| [Tools](main/README.md) | Find personal and company account operations used by Server and Ops. |
 | [Tool offers](offers/README.md) | Check the requester, assistant, account and tool policy for a chat turn. |
 | [Registry](registry/README.md) | Check public listings and suggest tool addresses for review. |
 | [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
@@ -37,7 +36,7 @@ access before showing an account notice or offering a tool.
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
 | [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |
 
-The package runs inside Server, Agent Gateway and [Ops](../../apps/ops/src/worker.ts).
+These packages run inside Server, Agent Gateway and [Ops](../../apps/ops/src/worker.ts).
 A publication is an event in NATS JetStream. A PostgreSQL lock keeps the
 worker preparing new settings and the worker delivering them in order.
 [Models](../models/README.md) checks permission for each actual call.
@@ -95,7 +94,7 @@ Run from the repository root. The [chat tests](../../apps/server/test/bridge-tur
 cover a failed renewal and a repeated request for the same tool list.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/tools
+nice -n 10 npm run typecheck -w @opencrane/tools-discovery -w @opencrane/tools-accounts
 nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts
 ```
 
@@ -103,15 +102,18 @@ Ask a tool server about its capabilities. The caller supplies the stored
 address, a network client and a signal to cancel the request.
 
 ```ts
-import { remoteRequest, type RemoteNetwork } from '@opencrane/tools';
+import type { RemoteNetwork } from '@opencrane/isolation';
+import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { remoteRequest } from '@opencrane/tools-discovery/remote';
 
-function discover(address: string, network: RemoteNetwork, signal: AbortSignal) {
-  return remoteRequest(address, 'server/discover', undefined, network, signal);
+function discover(address: string, network: RemoteNetwork, signal: AbortSignal)
+{
+  return remoteRequest(address, InventoryMethod.Discover, undefined, network, signal);
 }
 ```
 
 ## Where to read more
 
 - [Why calls pass through a gateway](../../docs/adr/0002-gateway-agentgateway.md) explains routing.
-- [Public imports](main/README.robot.md) link each operation to its contract.
+- [Public imports](README.robot.md) link each operation to its contract.
 - [Secrets](../secrets/README.md) explains where private account details live.

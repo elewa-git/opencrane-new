@@ -221,7 +221,6 @@
                 "@opencrane/protocol-tools-requests",
                 "@opencrane/secrets",
                 "@opencrane/server",
-                "@opencrane/tools",
                 "@opencrane/tools-accounts",
                 "@opencrane/tools-addons",
                 "@opencrane/tools-approvals",
