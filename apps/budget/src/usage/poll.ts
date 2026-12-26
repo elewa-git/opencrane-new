@@ -10,7 +10,9 @@ type PollWriter = Pick<BudgetActor, 'period' | 'expire'> & {
 };
 
 /** Bind one reader to the current writer inside its lease. The caller owns the poll schedule. */
-export function budgetPoll(locked: Db, writer: PollWriter, ingest: () => Promise<void>)
+export function budgetPoll(
+  locked: Db, writer: PollWriter, ingest: () => Promise<void>, requireIdle: () => void,
+)
 {
   let active = false;
 
@@ -26,8 +28,10 @@ export function budgetPoll(locked: Db, writer: PollWriter, ingest: () => Promise
       await writer.store.head();
       await ingest();
       await checkLease(locked);
+      requireIdle();
       await writer.period();
       await checkLease(locked);
+      requireIdle();
       await writer.expire();
     }
     finally

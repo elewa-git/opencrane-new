@@ -113,6 +113,13 @@ broker first. After the reader succeeds, check the same session before
 `period()` and again before `expire()`. Let a failure stop the remaining
 steps. The actor still owns the UTC month and three-minute expiry rule.
 
+Supply `requireIdle` from the same private usage listener. Each successful
+lease check immediately before a period or expiry pass must also find the
+listener open and idle. An authenticated `POST /usage` counts as pending
+from acceptance of its headers through the writer's response. A pending
+upload stops the poll even if its own file reader had no lines to send.
+The next pass checks the lease and reads usage again.
+
 The reader advances past each confirmed line even if a later line fails.
 An incomplete last line waits for the next regular read. The shutdown
 read rejects a truncated line and never starts a new poll.
@@ -120,7 +127,9 @@ read rejects a truncated line and never starts a new poll.
 The installed [models process](../server/src/models-main.ts) still owns
 this order, including provider readiness and outage handling. A separate
 service would need to learn which Gateway reports have been delivered
-before expiring holds. It would also need permission to record effects and
+before expiring holds. This listener only sees requests that reached it.
+It cannot tell whether another Gateway has unsent reports or needs to
+retry a disconnected request. It would also need permission to record effects and
 alerts without gaining authority to grant permits. The command-only writer
 has neither permission. It continues to probe its lease without running this poll.
 

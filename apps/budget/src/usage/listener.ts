@@ -46,6 +46,17 @@ export async function startPrivateUsage(
 {
   const tls = usageTls(credentials, UsageIdentity.Writer, namespace);
   await checkLease(locked);
+  let pending = 0;
+  let closed = false;
+
+  /** Check accepted uploads before advancing the period or expiring a reservation. */
+  function requireIdle()
+  {
+    if (closed)
+      throw new Error('Usage listener closed');
+    if (pending)
+      throw new Error('Usage report in progress');
+  }
 
   /** Acknowledge only the permit on this connection after the queued operation succeeds. */
   async function receive(request: IncomingMessage, response: ServerResponse)
@@ -61,19 +72,36 @@ export async function startPrivateUsage(
       response.end();
       return;
     }
-    const report = await readReport(request);
-    if (!report)
+    pending++;
+    try
     {
-      response.writeHead(400);
-      response.end();
-      return;
+      const report = await readReport(request);
+      if (!report)
+      {
+        response.writeHead(400);
+        response.end();
+        return;
+      }
+      await checkLease(locked);
+      await deliverGatewayUsage(writer, report);
+      const receipt = { id: report.id };
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify(receipt));
     }
-    await checkLease(locked);
-    await deliverGatewayUsage(writer, report);
-    const receipt = { id: report.id };
-    response.setHeader('content-type', 'application/json');
-    response.end(JSON.stringify(receipt));
+    finally
+    {
+      pending--;
+    }
   }
 
-  return startBudgetListener(port, tls, receive);
+  const listener = await startBudgetListener(port, tls, receive);
+
+  /** Prevent a stopped receiver from certifying that its writer is ready to expire a call. */
+  function close()
+  {
+    closed = true;
+    return listener.close();
+  }
+
+  return { port: listener.port, close, requireIdle };
 }

@@ -15,7 +15,8 @@ report and checks that the writer still holds its database lease.
 
 [The poll](poll.ts) checks the same session and event log before the Gateway
 reader runs. It waits for successful delivery before the writer checks the
-month and any overdue reservations. Only the test starts a poll.
+month and any overdue reservations. It also checks whether the listener has
+accepted a report that is still arriving. Only the test starts a poll.
 
 ## How it connects
 

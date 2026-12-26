@@ -17,7 +17,9 @@ listener also returns malformed receipts, a redirect and another permit.
 The [Budget poll](../../src/usage/poll.ts) tests cross a month boundary
 with one reported and one unsent call. They also interrupt a batch, lose
 the database session and stop the event log check. Replaying the batch
-must start at the first unconfirmed line.
+must start at the first unconfirmed line. The tests hold back a report body
+after authentication, once before the period check and once during it.
+The writer must receive the counts before it can record a timeout.
 
 ## How it connects
 

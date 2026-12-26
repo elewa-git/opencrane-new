@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ClientRequest, IncomingMessage, ServerResponse } from 'node:http';
 import { createServer, request } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -397,7 +397,7 @@ async function pollsAfterDelivery()
     {
       const gateway = usageReporter(log, listener.port, roles.gateway);
       const read = ingestUsage.bind(null, gateway, file, cursor);
-      const poll = budgetPoll(locked, actor, read);
+      const poll = budgetPoll(locked, actor, read, listener.requireIdle);
       const period = vi.spyOn(actor, 'period');
       const expiry = vi.spyOn(actor, 'expire');
       const effects = vi.spyOn(actor, 'effect');
@@ -448,67 +448,78 @@ it('saves complete reports before a period change and expiry', pollsAfterDeliver
 /** Never skip a lease or event-store failure and never start a second batch while one runs. */
 async function stopsOnUnavailableOwner()
 {
-  const { log, database } = await installation();
+  const { roles, log, database } = await installation();
 
   /** Interleave service failures at each boundary while keeping the same database session. */
   async function serve(locked: Db, actor: BudgetActor)
   {
-    const lease = vi.spyOn(locked, 'query');
-    const broker = vi.spyOn(actor.store, 'head');
-    const applyPeriod = actor.period.bind(actor);
-    const period = vi.spyOn(actor, 'period');
-    const expiry = vi.spyOn(actor, 'expire');
-    const reading = Promise.withResolvers<void>();
-    const resume = Promise.withResolvers<void>();
-    const lost = new Error('Lease unavailable');
-    const offline = new Error('Broker unavailable');
-
-    /** Pause the first batch in the same place the Gateway would wait for a receipt. */
-    async function pause()
-    {
-      reading.resolve();
-      await resume.promise;
-    }
-
-    const ingest = vi.fn<typeof pause>();
-    ingest.mockResolvedValue();
-    ingest.mockImplementationOnce(pause);
-    const poll = budgetPoll(locked, actor, ingest);
-    lease.mockRejectedValueOnce(lost);
-    await assert.rejects(poll(), lost);
-    broker.mockRejectedValueOnce(offline);
-    await assert.rejects(poll(), offline);
-    assert.equal(ingest.mock.calls.length, 0);
-    const pending = poll();
+    const listener = await startPrivateUsage(actor, locked, 0, roles.writer);
     try
     {
-      await Promise.race([reading.promise, pending]);
-      await assert.rejects(poll(), /in progress/u);
-      assert.equal(ingest.mock.calls.length, 1);
+      const lease = vi.spyOn(locked, 'query');
+      const broker = vi.spyOn(actor.store, 'head');
+      const applyPeriod = actor.period.bind(actor);
+      const period = vi.spyOn(actor, 'period');
+      const expiry = vi.spyOn(actor, 'expire');
+      const reading = Promise.withResolvers<void>();
+      const resume = Promise.withResolvers<void>();
+      const lost = new Error('Lease unavailable');
+      const offline = new Error('Broker unavailable');
+
+      /** Pause the first batch in the same place the Gateway would wait for a receipt. */
+      async function pause()
+      {
+        reading.resolve();
+        await resume.promise;
+      }
+
+      const ingest = vi.fn<typeof pause>();
+      ingest.mockResolvedValue();
+      ingest.mockImplementationOnce(pause);
+      const poll = budgetPoll(locked, actor, ingest, listener.requireIdle);
       lease.mockRejectedValueOnce(lost);
+      await assert.rejects(poll(), lost);
+      broker.mockRejectedValueOnce(offline);
+      await assert.rejects(poll(), offline);
+      assert.equal(ingest.mock.calls.length, 0);
+      const pending = poll();
+      try
+      {
+        await Promise.race([reading.promise, pending]);
+        await assert.rejects(poll(), /in progress/u);
+        assert.equal(ingest.mock.calls.length, 1);
+        lease.mockRejectedValueOnce(lost);
+      }
+      finally
+      {
+        resume.resolve();
+      }
+      await assert.rejects(pending, lost);
+      assert.equal(period.mock.calls.length, 0);
+      const blocked = new Error('Period unavailable');
+      period.mockRejectedValueOnce(blocked);
+      await assert.rejects(poll(), blocked);
+
+      /** Simulate losing the writer session after a valid period change. */
+      async function dropSession()
+      {
+        await applyPeriod();
+        lease.mockRejectedValueOnce(lost);
+      }
+
+      period.mockImplementationOnce(dropSession);
+      await assert.rejects(poll(), lost);
+      assert.equal(expiry.mock.calls.length, 0);
+      await poll();
+      assert.equal(expiry.mock.calls.length, 1);
+      await listener.close();
+      await assert.rejects(poll(), /listener closed/u);
+      assert.equal(expiry.mock.calls.length, 1);
     }
     finally
     {
-      resume.resolve();
+      await listener.close();
     }
-    await assert.rejects(pending, lost);
-    assert.equal(period.mock.calls.length, 0);
-    const blocked = new Error('Period unavailable');
-    period.mockRejectedValueOnce(blocked);
-    await assert.rejects(poll(), blocked);
-
-    /** Simulate losing the writer session after a valid period change. */
-    async function dropSession()
-    {
-      await applyPeriod();
-      lease.mockRejectedValueOnce(lost);
-    }
-
-    period.mockImplementationOnce(dropSession);
-    await assert.rejects(poll(), lost);
-    assert.equal(expiry.mock.calls.length, 0);
-    await poll();
-    assert.equal(expiry.mock.calls.length, 1);
   }
 
   await runBudget(database, log.store, silo, serve);
@@ -516,3 +527,108 @@ async function stopsOnUnavailableOwner()
 
 it('stops a poll on lease loss, broker outage or a failed period change', stopsOnUnavailableOwner,
   testTimeoutMs);
+
+/** An admitted call has send permission even if its provider reply is still arriving. */
+async function reservedSend(actor: BudgetActor)
+{
+  const id = await reserve(actor);
+  const reservation = actor.state.reservations.at(-1);
+  assert(reservation);
+  const dispatch = {
+    callId: id, decisionId: 'decision-' + id, bodyDigest: '1'.repeat(64),
+    reservationId: id, modelCall: reservation.call,
+  };
+
+  /** The test principal keeps its original permission throughout this call. */
+  function confirmAccess()
+  {
+    return Promise.resolve();
+  }
+
+  await actor.admitDispatch(dispatch, confirmAccess);
+  return id;
+}
+
+/** Hold the body back after TLS authentication and acceptance of the request headers. */
+async function startReport(port: number, credentials: BudgetCommandCredentials)
+{
+  const headers = { expect: '100-continue' };
+  const options = {
+    ...credentials, host, port, method: 'POST', path: fixture.Usage, headers, agent: false as const,
+  };
+  const operation = request(options);
+  const accepted = Promise.withResolvers<void>();
+  operation.once('continue', accepted.resolve);
+  operation.once('error', accepted.reject);
+  operation.flushHeaders();
+  await accepted.promise;
+  return operation;
+}
+
+/** An idle reader must not expire a call while its accepted report is still in flight. */
+async function keepsEarlierReportFirst(duringPeriod: boolean)
+{
+  const { directory, roles, log, database } = await installation();
+
+  /** Make the first report arrive during a poll that has no remaining local lines. */
+  async function serve(locked: Db, actor: BudgetActor)
+  {
+    const id = await reservedSend(actor);
+    const file = join(directory, 'usage.jsonl');
+    await writeFile(file, '');
+    const listener = await startPrivateUsage(actor, locked, 0, roles.writer);
+    const gateway = usageReporter(log, listener.port, roles.gateway);
+    const reader = ingestUsage.bind(null, gateway, file);
+    const poll = budgetPoll(locked, actor, reader, listener.requireIdle);
+    let operation: ClientRequest | undefined;
+    const change = actor.period.bind(actor);
+
+    /** Exercise a report accepted after the period check but before the expiry pass. */
+    async function startDuringPeriod()
+    {
+      await change();
+      operation = await startReport(listener.port, roles.gateway);
+    }
+
+    try
+    {
+      advanceWriter(actor);
+      const revision = actor.state.sequence;
+      if (duringPeriod)
+      {
+        const period = vi.spyOn(actor, 'period');
+        period.mockImplementationOnce(startDuringPeriod);
+      }
+      else
+        operation = await startReport(listener.port, roles.gateway);
+      await assert.rejects(poll(), /report in progress/u);
+      assert(operation);
+      const before = await history(log.store, 'effect-' + id, silo);
+      const after = actor.state.sequence;
+      const reply = Promise.withResolvers<IncomingMessage>();
+      operation.once('response', reply.resolve);
+      operation.once('error', reply.reject);
+      const measured = { id, inputTokens: 17, outputTokens: 1 };
+      operation.end(JSON.stringify(measured));
+      const response = await reply.promise;
+      response.resume();
+      assert.equal(response.statusCode, 200);
+      assert.equal(before[0]?.event.type, undefined);
+      assert.equal(after, duringPeriod ? revision + 1 : revision);
+      await poll();
+      const effects = await history(log.store, 'effect-' + id, silo);
+      assert.equal(effects[0]?.event.type, fixture.Observed);
+      assert.equal(effects[1]?.event.type, fixture.Uncertain);
+    }
+    finally
+    {
+      operation?.destroy();
+      await listener.close();
+    }
+  }
+
+  await runBudget(database, log.store, silo, serve);
+}
+
+it.each([false, true])('records an accepted usage upload before expiry, during period change = %s',
+  keepsEarlierReportFirst, testTimeoutMs);
