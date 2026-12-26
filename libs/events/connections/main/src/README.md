@@ -9,6 +9,7 @@ Describe accepted records for personal and company accounts. The caller checks a
 ## Main files
 
 - [Accounts](accounts.ts) checks how personal and company accounts start or renew access.
+  The same subject check applies to a returned identity and a saved account.
 - [OAuth](oauth.ts) checks sign-in settings, consent attempts and worker claims.
 - [Profiles](profiles.ts) checks selections, revocations, admin blocks and company opt-in.
 - [Secret references](secret-reference.ts) checks the prefix and characters of a saved key name.

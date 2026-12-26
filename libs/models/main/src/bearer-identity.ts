@@ -1,12 +1,16 @@
-/** @file Check a personal tool credential against the identity lookup reviewed by an administrator. */
+/** @file Check one reviewed identity tool before a personal key can enter custody. */
 import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { losslessJson } from '@opencrane/events/lossless-json';
+import { connectionSubjectSchema } from '@opencrane/events-connections/accounts';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
+import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 
@@ -14,72 +18,86 @@ import { toolPolicyFromRows } from './tool-policy.ts';
 
 type ReviewedTool = ReturnType<typeof toolPolicyFromRows>['tools'][number];
 
-interface BearerIdentityInput {
+/** Keep the member's candidate key separate from the saved, administrator-reviewed tool. */
+interface BearerIdentityInput
+{
+  /** Supply only the saved catalogue history for the selected server. */
   rows: StoredEvent[];
+  /** Use the candidate once. Never include it in a reply or an event. */
   material: string;
+  /** Allow the test fixture to supply a pinned HTTPS endpoint. */
   network?: RemoteNetwork;
 }
-export class BearerIdentityRefused extends Error {}
 
-const registrationFields = { kind: z.literal('remote'), locator: z.url() };
-const registrationSchema = z.object(registrationFields);
-const subjectTextSchema = z.string();
-const subjectSchema = subjectTextSchema.regex(/^[\x21-\x7e]{1,255}$/u);
-const identityFields = { subject: subjectSchema };
+/** Report an unverified identity to the account route without returning the underlying failure. */
+export class BearerIdentityRefused extends Error
+{
+}
+
+const identityTimeoutMs = 10_000;
+const maximumReplyBytes = 16_384;
+const unavailable = 'Identity check unavailable';
+
+const registrationSchema = z.object({ kind: z.literal('remote'), locator: z.url() });
+const identityFields = { subject: connectionSubjectSchema };
 const identityResultFields = {
   isError: z.literal(false),
   structuredContent: z.object(identityFields),
 };
 const identityReplyFields = {
-  jsonrpc: z.literal('2.0'),
+  jsonrpc: z.literal(jsonRpcVersion),
   id: z.string(),
   result: z.object(identityResultFields),
 };
 const identitySchema = z.object(identityReplyFields);
 
-/** Check only the admin's reviewed read-only tool; never accept a tool name from a member. */
-export async function verifyBearerIdentity(input: BearerIdentityInput) {
-  try {
+/** Check only the administrator's reviewed tool. Leave an absent identity tool unverified. */
+export async function verifyBearerIdentity(input: BearerIdentityInput)
+{
+  try
+  {
     return await checkIdentity(input);
-  } catch (error) {
-    throw new BearerIdentityRefused('Identity not verified', { cause: error });
+  }
+  catch (cause)
+  {
+    throw new BearerIdentityRefused('Identity not verified', { cause });
   }
 }
 
-async function checkIdentity(input: BearerIdentityInput) {
+/** Find the registered address independently of any URL supplied by the member. */
+function isRegistration(row: StoredEvent)
+{
+  return row.event.type === 'mcp.server_registered';
+}
+
+/** Make one read-only call after checking the review, price and publication status. */
+async function checkIdentity(input: BearerIdentityInput)
+{
   const policy = toolPolicyFromRows(input.rows);
-  if (!policy.identityTool) {
+  if (!policy.identityTool)
     return undefined;
-  }
-  function namedIdentity(tool: ReviewedTool) {
+
+  /** Resolve the tool from the current catalogue and return its reviewed revision. */
+  function namedIdentity(tool: ReviewedTool)
+  {
     return tool.name === policy.identityTool;
   }
+
   const tool = policy.tools.find(namedIdentity);
   if (!tool?.readOnly || !tool.reviewed || tool.costCents !== 0 ||
-      policy.accountMode !== 'personal' || !policy.published) {
-    throw new Error('Identity check unavailable');
-  }
-  function isRegistration(row: StoredEvent) {
-    return row.event.type === 'mcp.server_registered';
-  }
+      policy.accountMode !== ToolAccountMode.Personal || !policy.published)
+    throw new Error(unavailable);
+
   const registration = input.rows.findLast(isRegistration);
   const source = registrationSchema.parse(registration?.event.data);
   const network = input.network ?? {};
-  const signal = AbortSignal.timeout(network.deadlineMs ?? 10_000);
+  const signal = AbortSignal.timeout(network.deadlineMs ?? identityTimeoutMs);
   const request = identityRequest(policy.identityTool, policy.catalogue?.schemaDigest, input.material);
   const target = await prepareRemote(source.locator, network, signal);
-  const reply = await exchangeRemote(target, request.raw, request.headers, network, signal, 16_384);
-  const decoderOptions = { fatal: true };
-  const decoder = new TextDecoder('utf-8', decoderOptions);
-  const text = decoder.decode(reply.data);
-  losslessJson(text);
-  const replyBody: unknown = JSON.parse(text);
-  const parsed = identitySchema.parse(replyBody);
-  const subject = parsed.result.structuredContent.subject;
-  const patterns = credentialPatterns(input.material);
-  if (parsed.id !== request.id || containsCredentialText(subject, patterns)) {
-    throw new Error('Identity check unavailable');
-  }
+  const reply = await exchangeRemote(
+    target, request.raw, request.headers, network, signal, maximumReplyBytes,
+  );
+  const subject = checkedSubject(reply.data, request.id, input.material);
   const account = {
     issuer: source.locator,
     subject,
@@ -89,18 +107,33 @@ async function checkIdentity(input: BearerIdentityInput) {
   return { toolName: tool.name, toolRevision: tool.revision, account };
 }
 
-/** Build a request for the reviewed identity tool. Keep its bearer value out of logs and events. */
-function identityRequest(toolName: string, revision: string | undefined, material: string) {
+/** Reject ambiguous JSON, replies to another request and subjects containing the credential. */
+function checkedSubject(bytes: Uint8Array, requestId: string, material: string): string
+{
+  const decoderOptions = { fatal: true };
+  const decoder = new TextDecoder('utf-8', decoderOptions);
+  const text = decoder.decode(bytes);
+  losslessJson(text);
+  const reply = identitySchema.parse(JSON.parse(text));
+  const subject = reply.result.structuredContent.subject;
+  const patterns = credentialPatterns(material);
+  if (reply.id !== requestId || containsCredentialText(subject, patterns))
+    throw new Error(unavailable);
+  return subject;
+}
+
+/** Build the empty-argument request and keep the credential in its HTTPS header. */
+function identityRequest(toolName: string, revision: string | undefined, material: string)
+{
   const id = randomUUID();
-  const version = '2026-07-28';
   const request = {
-    jsonrpc: '2.0',
+    jsonrpc: jsonRpcVersion,
     id,
-    method: 'tools/call',
+    method: toolCallMethod,
     params: {
       name: toolName,
       arguments: {},
-      _meta: { 'io.modelcontextprotocol/protocolVersion': version },
+      _meta: { 'io.modelcontextprotocol/protocolVersion': toolProtocolVersion },
     },
   };
   const raw = JSON.stringify(request);
@@ -108,8 +141,8 @@ function identityRequest(toolName: string, revision: string | undefined, materia
     'content-type': 'application/json',
     accept: 'application/json',
     authorization: `Bearer ${material}`,
-    'mcp-protocol-version': version,
-    'mcp-method': 'tools/call',
+    'mcp-protocol-version': toolProtocolVersion,
+    'mcp-method': toolCallMethod,
     'mcp-name': toolName,
     [toolRevisionHeader]: revision,
   };

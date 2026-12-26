@@ -59,9 +59,12 @@ const activationFields = z.strictObject({
   appendUntil: timestampSchema,
 });
 
+/** Require the same printable account identifier in a verified reply and a saved activation. */
+export const connectionSubjectSchema = text.regex(/^[\x21-\x7e]{1,255}$/u);
+
 const connectionAccountSchema = z.strictObject({
   issuer: url.max(maximumIssuerLength),
-  subject: text.regex(/^[\x21-\x7e]{1,255}$/u),
+  subject: connectionSubjectSchema,
   scopes: scopesSchema,
   expiresAt: timestampSchema,
 });

@@ -5,6 +5,8 @@
 Use [account records](src/accounts.ts) from `@opencrane/events-connections/accounts`.
 Use `AccountEventType` to identify a creation or refresh. The `ActivationReason`
 distinguishes the first bearer token, a rotation and confirmed sign-in.
+Use `connectionSubjectSchema` to check a returned identity before storing a key.
+A subject must contain 1 to 255 printable ASCII characters with no spaces.
 A personal profile can predate the activation fields. When present, the
 fields must describe a complete bearer or OAuth activation.
 `personalConnectionCreation` checks the original user, server and profile

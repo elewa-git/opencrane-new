@@ -25,6 +25,8 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
 - [Key verification](bearer-identity.ts) and [sign-in settings](oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).
+  Before saving a key, check the reply against the original request and the
+  [account identifier](../../../events/connections/main/src/accounts.ts) that can be saved.
 - [Account identity](connection-account.ts), [server status](connection-server.ts)
   and [selection history](connection-selection.ts) support saved account checks in Tools.
   The [selection options](connection-selection.types.ts) describe when to check a tool grant,
