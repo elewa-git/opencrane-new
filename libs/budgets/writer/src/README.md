@@ -17,6 +17,8 @@ budget operation can ask the writer to record.
 
 [The settlement handler](settlement-handler.ts) sends the saved event ID to the writer.
 It carries the permit ID for a charge or the stream name for a lost Computer.
+Installed workers use the original URL. Tests also check delivery with
+[separate certificates](../../commands/src/README.md) for the two services.
 
 [The receiver](settlement.ts) checks the body before passing a reference to the
 [writer operations](settlement.types.ts). The application owns the listening socket.

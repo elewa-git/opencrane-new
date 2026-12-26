@@ -21,6 +21,8 @@ Supply the installation namespace when testing a DNS-only certificate.
 The listener always stays on loopback.
 
 [settlement.ts](settlement.ts) listens for saved event references on a private port.
+Its test connection verifies the dispatcher certificate and checks the locked
+session before applying each reference. Both connections drain accepted work.
 
 ## How it connects
 

@@ -8,7 +8,7 @@ import { DecisionAudit, DecisionRefusal } from '@opencrane/models-decision-audit
 import { readBody } from '@opencrane/models-decision-request';
 import { createLogger } from '@opencrane/observability';
 
-import { SettlementPath, type SettlementWriter } from './settlement.types.ts';
+import { SettlementPath, settlementReceipt, type SettlementWriter } from './settlement.types.ts';
 
 const maximumReferenceLength = 300;
 const text = z.string();
@@ -77,7 +77,7 @@ async function reconcile(
       const { permitId, eventId } = effect.parse(JSON.parse(body));
       await writer.settleRecorded(permitId, eventId);
     }
-    response.end('{}');
+    response.end(settlementReceipt);
   }
   catch (cause)
   {

@@ -39,6 +39,15 @@ Keep the existing refusal audit. An unavailable audit returns HTTP 503.
 The receiver returns a promise for the write or its refusal audit. Await this
 work before giving up the lease, even if the dispatcher has disconnected.
 
+Only isolated tests use `privateSettlementHandler(port, credentials, namespace?)`
+from the same module. Pass only the dispatcher's
+[settlement credentials](../commands/README.robot.md#settlement-identities).
+It uses the same `settle-budget` registration, two reference formats and
+ten-second deadline. Require HTTP 200 with exactly `{}` over a fresh
+connection. Reject redirects, extra bytes, malformed UTF-8 and missing replies.
+Never retry in the client or switch to the local handler. Leave the job
+unfinished so the queue can retry the original event.
+
 ## Verification
 
 [Recovery tests](../../models/main/test/budget-recovery.test.ts) exercise

@@ -29,6 +29,8 @@ flowchart LR
 
 The [private listener](src/settlement.ts) accepts references to saved events.
 Only the writer can determine a charge. A caller cannot supply an amount.
+In [isolated tests](test/settlement/README.md) the dispatcher and listener use
+separate certificates. The writer checks its database lease before settlement.
 In tests a [separate listener](src/commands.ts) accepts an administrator’s
 signed change to a spending limit from Agent Gateway. Tests can run that
 listener in a [standalone process](src/command-main.ts) with its own

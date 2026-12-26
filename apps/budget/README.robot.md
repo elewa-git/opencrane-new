@@ -98,6 +98,19 @@ incomplete bodies. If a worker disconnects during a charge, wait for the
 writer to finish. Repeated close calls wait for the same operation.
 See the [accepted event references](../../libs/budgets/writer/README.robot.md#settlement-jobs).
 
+Only [isolated tests](test/settlement/README.md) call `startPrivateSettlement`.
+Supply the current writer, locked database connection, local port, writer
+[settlement credentials](../../libs/budgets/commands/README.robot.md#settlement-identities)
+and optional namespace. Verify the lease before opening the socket and after
+reading a valid event reference. The same receiver validates the saved fields
+and records refusals. Both listeners use the same shutdown operation.
+
+Run these tests with the original writer's event permissions. A lost Computer
+can cause an `effect-<permit>` record. An unmatched report can require a
+`security-<permit>` alert. Refusals use `decision-<request>` for the audit.
+The standalone spending process cannot save these events and does not
+start this listener. The installed dispatcher still uses its local URL.
+
 ## Failure and shutdown
 
 Reject if locking is unavailable or replay fails. Only a successful start

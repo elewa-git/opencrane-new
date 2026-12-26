@@ -9,6 +9,12 @@ export const SettlementPath = {
   Loss: '/computer-lost',
 } as const;
 
+/** Wait at most ten seconds before returning an unfinished job to the queue. */
+export const settlementTimeoutMs = 10_000;
+
+/** Acknowledge only the saved event. The dispatcher never receives an amount or credential. */
+export const settlementReceipt = '{}';
+
 /** Give the receiver access to recorded evidence and the refusal audit only. */
 export interface SettlementWriter
 {

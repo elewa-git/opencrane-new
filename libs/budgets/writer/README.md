@@ -18,6 +18,7 @@ decision through the [event store](../../event-store/main/README.md).
 flowchart LR
   service["Budget service"] -->|starts| actor["Budget actor"]
   worker["Ops worker"] -.->|send saved event references| writer
+  writer -.->|check peers in tests| commands["Budget certificates"]
   actor -->|save a decision| writer["Budget writer"]
   writer -->|conditional append| store["Event store"]
   store -->|publish| log["NATS JetStream"]
@@ -31,6 +32,8 @@ and fields. The event catalogue checks the fields before a write.
 The [Ops worker](../../../apps/ops/src/worker.ts) uses the
 [settlement handler](src/settlement-handler.ts) when a saved report changes a charge.
 It sends references only. The actor reads the amount from the event log.
+In isolated tests, [Budget certificates](../commands/README.md) let the
+dispatcher and Budget check each other's identity before sharing a reference.
 
 The [receiver](src/settlement.ts) checks those references. It records a refusal
 if the event is invalid or the writer cannot apply it.
