@@ -1,4 +1,5 @@
 /** @file Describe the saved turn and rights needed for assistant changes. */
+import type { MemoryTool } from '@opencrane/events/memory-server-id';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
 import type { readRecallContext } from '@opencrane/memory-recall/delivery';
@@ -16,7 +17,10 @@ export type Reference = NonNullable<Evidence['chat']['memoryContext']>['referenc
 export type Input = ReturnType<typeof parseMemoryRequest>['input'];
 
 /** Accept only a request to save a new fact. */
-export type RememberInput = Extract<NonNullable<Input>, { operation: 'remember' }>;
+export type RememberInput = Extract<NonNullable<Input>, {
+  /** Use only the private tool that saves a new fact. */
+  operation: typeof MemoryTool.Remember;
+}>;
 
 /** Reuse the check for the original grants and their deadline at every confirmation. */
 type Rights = Awaited<ReturnType<typeof memoryRights>>;

@@ -15,6 +15,8 @@
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-recall": "0.1.0",

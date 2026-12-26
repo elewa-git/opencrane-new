@@ -19,5 +19,8 @@ export type TurnEvidence = {
   /** Refuse a request if the turn has no saved record. */
   saved: SavedTurn | undefined;
   /** Check that the conversation still has the requested facts. */
-  chat: { memoryContext: LoadedFacts | undefined };
+  chat: {
+    /** Compare the request with the facts that were available for this turn. */
+    memoryContext: LoadedFacts | undefined;
+  };
 };

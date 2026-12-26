@@ -1,8 +1,12 @@
 /** @file Recheck the turn and the facts an assistant used before changing Memory. */
 import { z } from 'zod';
+
+import { ConversationEventType } from '@opencrane/events-conversations/names';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { memoryContextEvent } from '@opencrane/events/memory-context';
 import { correctTool, forgetTool } from '@opencrane/events/memory-recall';
 import { memoryReferences } from '@opencrane/memory/references';
-import { type MemoryContext } from '@opencrane/memory/tool-context';
+import type { MemoryContext } from '@opencrane/memory/tool-context';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
@@ -12,6 +16,7 @@ import type {
   AgentChangeAdmission, ConfirmRights, Evidence, Input, Reference, RememberLineageAccess,
 } from './admission.types.ts';
 
+const millisecondsPerSecond = 1_000;
 const turnData = z.object({ turnId: z.string() });
 
 /** Check access before and after reading changes to the turn. */
@@ -22,7 +27,8 @@ function confirmAgentLineage(options: MemoryOptions, context: MemoryContext,
   checkEvidence(context, evidence, dependencies, target);
   const confirmChanges = confirmLineageChanges(options, context, evidence, confirmRights, deadline);
   /** Confirm rights again after checking for later changes to this turn. */
-  async function confirm() {
+  async function confirm()
+  {
     await confirmRights();
     await confirmChanges();
   }
@@ -31,7 +37,8 @@ function confirmAgentLineage(options: MemoryOptions, context: MemoryContext,
 
 /** Keep the first access check and verify the revisions behind this new fact. */
 export function confirmRememberLineage(options: MemoryOptions, context: MemoryContext,
-  evidence: Evidence, dependencies: Reference[], access: RememberLineageAccess) {
+  evidence: Evidence, dependencies: Reference[], access: RememberLineageAccess)
+{
   checkEvidence(context, evidence, dependencies);
   // Keep the call's earlier access check. Confirm all rights after reading later chat changes.
   return confirmLineageChanges(options, context, evidence, access.confirmRights, access.deadline);
@@ -39,17 +46,19 @@ export function confirmRememberLineage(options: MemoryOptions, context: MemoryCo
 
 /** Watch for conversation closure and changes to this turn since it loaded its input. */
 function confirmLineageChanges(options: MemoryOptions, context: MemoryContext,
-  evidence: Evidence, confirmRights: ConfirmRights, deadline: number) {
+  evidence: Evidence, confirmRights: ConfirmRights, deadline: number)
+{
   /** Refuse stale or withdrawn input even if the original grant was valid. */
-  async function confirm() {
+  async function confirm()
+  {
     // Read only changes since the saved evidence, including participation-stream closure.
     const rows = options.store.readStream(`conversation-${context.conversation}`,
       evidence.chat.sequence + 1, deadline, true);
     for await (const row of rows) {
       const event = row.event;
-      const relevant = event.type === 'agent.memory_context_recorded' ||
-        event.type === 'agent.turn_completed' || event.type === 'agent.turn_failed';
-      if (event.silo !== options.silo || event.type === 'conversation.closed') {
+      const relevant = event.type === memoryContextEvent.type ||
+        event.type === ComputerReportType.TurnCompleted || event.type === ComputerReportType.TurnFailed;
+      if (event.silo !== options.silo || event.type === ConversationEventType.Closed) {
         throw new MemoryRefused();
       }
       if (relevant) {
@@ -61,7 +70,7 @@ function confirmLineageChanges(options: MemoryOptions, context: MemoryContext,
     }
     // Recheck access because grants can change while the conversation tail is read.
     await confirmRights();
-    if (Date.now() >= context.exp * 1000 || performance.now() >= deadline) {
+    if (Date.now() >= context.exp * millisecondsPerSecond || performance.now() >= deadline) {
       throw new MemoryRefused();
     }
   }
@@ -99,7 +108,8 @@ export async function checkAgentChange(options: MemoryOptions, secret: string,
     rows.push(row);
   }
   /** Refuse a replacement or deletion when a supporting revision is no longer current. */
-  function requireReferences() {
+  function requireReferences()
+  {
     const references = memoryReferences(rows, options.silo, target.scopeId, 'event-only');
     for (const reference of proved) {
       if (references.current(reference) !== 'current') {
@@ -109,7 +119,8 @@ export async function checkAgentChange(options: MemoryOptions, secret: string,
   }
   requireReferences();
   /** Verify the revisions again after the last asynchronous access check. */
-  async function confirm() {
+  async function confirm()
+  {
     await confirmLineage();
     requireReferences();
   }
