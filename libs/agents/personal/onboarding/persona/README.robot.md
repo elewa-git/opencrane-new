@@ -1,5 +1,8 @@
 # Personal assistant instructions
 
+Read execution mode and the shared-only restriction from
+`@opencrane/events-conversations-turns/fields` so persona lookup follows the saved turn.
+
 ## Drafts
 
 `renderPersona` needs the four saved steps in order. `checkedPersona` uses the shared
