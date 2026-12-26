@@ -1,195 +1,287 @@
-import { z } from 'zod';
-import { personalToolChoiceSchema, personalToolPermissionsSchema } from '@opencrane/protocol-tools-permissions';
+/** @file Check each member’s tool access, profile selection and permission changes over HTTP. */
+
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { changeConnectionSelection } from '@opencrane/models/connection-selection';
-import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
-import { envelope } from '@opencrane/event-store/model-event';
-import { createLogger } from '@opencrane/observability';
-import { connectMcpCatalogue } from '@opencrane/projections/postgres';
-import { connectionProfiles } from '@opencrane/projections/connection-profiles';
-import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
-import { ProjectionRunner } from '@opencrane/projections/runner';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { buildServer } from '../../../src/server.ts';
-import { integrationSessionHeaders } from '../../support/tools/integration-session.ts';
-import { personalKeyFixture } from '../../support/connections/personal-key.ts';
+
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { envelope } from '@opencrane/event-store/model-event';
+import { changeConnectionSelection } from '@opencrane/models/connection-selection';
+import { createLogger } from '@opencrane/observability';
+import { connectionProfiles } from '@opencrane/projections/connection-profiles';
+import { connectMcpCatalogue } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
+import {
+  type MyTool, myToolsSchema, personalConnectionNeedsSchema, personalConnectionSettingsSchema,
+} from '@opencrane/protocol/personal-connections';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
+import {
+  personalToolChoiceSchema, personalToolPermissionsSchema,
+} from '@opencrane/protocol-tools-permissions';
+import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';
+import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 
-const receiptSchema = z.object({ sequence: z.int().positive() });
+import { buildServer } from '../../../src/server.ts';
+import {
+  AccountCommand, AccountHint, AccountReview, keySaveWindowMs, stagedKey,
+} from '../../connections/account-examples.ts';
+import {
+  AccessRole, ActorId, AssistantKind, HttpMethod, SharedEvent, WorkStatus,
+} from '../../conversations/examples.ts';
+import { personalKeyFixture } from '../../support/connections/personal-key.ts';
+import { integrationSessionHeaders } from '../../support/tools/integration-session.ts';
+import { readFailure } from '../integrations/support/access-replies.ts';
+import { IntegrationExample } from '../integrations/support/examples.ts';
 
-const config = testAuthConfig({ expectedOrgId: 'org-acme' });
+type Setup = Awaited<ReturnType<typeof personalKeyFixture>>;
+type AccountMode = typeof AccountReview.Personal | typeof IntegrationExample.NoAccount;
+
+const fixtureTimeoutMs = 120_000;
+const config = testAuthConfig({ expectedOrgId: IntegrationExample.Organisation });
 const headers = integrationSessionHeaders(config);
+const origin = new URL(config.redirectUri).origin;
+const toolsPath = '/api/my/tools';
+const toolServerName = 'OpenCrane demo';
+const ready = 'ready';
+const refusedReply = 'refused';
+const invalidInput = 'invalid_input';
 
-async function listFixture(mode: 'personal' | 'none', supportKeys = true) {
+/** Read a real tool name from discovery so the permission command targets the current review. */
+function firstToolName(setup: Setup)
+{
+  const tool = setup.before.catalogue?.tools?.[0];
+  assert.ok(tool);
+  return tool.name;
+}
+
+/** Compare a single permission without depending on the order of other tools in the list. */
+function checkChoice(rows: PersonalToolPermission[], expected: PersonalToolPermission)
+{
+  const actual = expect(rows);
+  actual.toContainEqual(expected);
+}
+
+/** Start the member and integration routes with a reviewed catalogue and real projections. */
+async function listFixture(mode: AccountMode, supportKeys = true)
+{
   const setup = await personalKeyFixture();
   const policy = await setup.publish(mode);
   await setup.project();
-  await setup.grant('alice');
+  await setup.grant(ActorId.Alice);
 
-  if (!setup.databaseUrl) throw new Error('Missing fixture database URL');
+  if (!setup.databaseUrl)
+    throw new Error('Missing fixture database URL');
   const catalogue = connectMcpCatalogue(setup.databaseUrl);
   onTestFinished(catalogue.close);
   const logger = createLogger('my-tools-test', { level: 'silent' });
   const profiles = new ProjectionRunner(setup.db, setup.nats.reader, logger);
   await profiles.initialise(connectionProfiles);
   await profiles.initialise(personalToolPermissions);
-  function memberId(_silo: string, _issuer: string, subject: string) {
+
+  /** Use the session subject as the candidate member for the access checks. */
+  function memberId(_silo: string, _issuer: string, subject: string)
+  {
     return Promise.resolve(subject);
   }
-  const memberReads = { silo: 'test', binding: setup.binding, store: setup.nats.store,
+  const memberReads = {
+    silo: 'test', binding: setup.binding, store: setup.nats.store,
     db: setup.db, feed: { memberId },
-    ...(supportKeys ? { personalKeys: keyDependencies(setup) } : {}) };
+    ...(supportKeys ? { personalKeys: keyDependencies(setup) } : {}),
+  };
   const app = buildServer(config, { memberReads, integrations: { ...memberReads, catalogue } });
-  async function closeApp() {
+
+  /** Stop accepting requests before closing the catalogue and stores. */
+  async function closeApp()
+  {
     await app.close();
   }
   onTestFinished(closeApp);
 
-  async function status(member: string, state: string, canManageConnection: boolean) {
-    const reply = await app.inject({ url: '/api/my/tools', headers: headers(member) });
-    expect(reply.statusCode, reply.body).toBe(200);
-    expect(reply.headers['cache-control']).toBe('no-store');
-    expect(reply.json()).toEqual({ rows: [{
-      serverId: setup.serverId, name: 'OpenCrane demo', status: state, canManageConnection,
-    }] });
+  /** Check that a private response contains exactly one tool with the expected access. */
+  async function status(member: string, state: MyTool['status'], canManageConnection: boolean)
+  {
+    const reply = await app.inject({ url: toolsPath, headers: headers(member) });
+    assert.equal(reply.statusCode, 200, reply.body);
+    assert.equal(reply.headers['cache-control'], 'no-store');
+    const list = myToolsSchema.parse(reply.json());
+    const row = { serverId: setup.serverId, name: toolServerName, status: state, canManageConnection };
+    assert.deepEqual(list, { rows: [row] });
   }
 
   return { setup, policy, app, profiles, status };
 }
 
-async function memberToolList() {
-  const { setup, policy, app, profiles, status } = await listFixture('personal');
-  const url = '/api/my/tools';
+/** Follow the member’s access from first grant to account setup and revocation. */
+async function memberToolList()
+{
+  const { setup, policy, app, profiles, status } = await listFixture(AccountReview.Personal);
+  const url = toolsPath;
   const anonymous = await app.inject({ url });
-  expect(anonymous.statusCode).toBe(401);
-  const wrongOrganisation = await app.inject({ url, headers: headers('alice', 'foreign') });
-  expect(wrongOrganisation.statusCode).toBe(403);
+  assert.equal(anonymous.statusCode, 401);
+  const foreign = headers(ActorId.Alice, IntegrationExample.Foreign);
+  const wrongOrganisation = await app.inject({ url, headers: foreign });
+  assert.equal(wrongOrganisation.statusCode, 403);
   const inactive = await app.inject({ url, headers: headers('missing') });
-  expect(inactive.statusCode).toBe(403);
-  const otherMemberQuery = await app.inject({ url: url + '?memberId=alice', headers: headers('bob') });
-  expect(otherMemberQuery.statusCode).toBe(400);
-  const adminRead = await app.inject({ url: '/api/org/integrations', headers: headers('alice') });
-  expect(adminRead.statusCode).toBe(403);
+  assert.equal(inactive.statusCode, 403);
+  const otherMember = { url: url + '?memberId=alice', headers: headers(ActorId.Bob) };
+  const otherMemberQuery = await app.inject(otherMember);
+  assert.equal(otherMemberQuery.statusCode, 400);
+  const adminRequest = { url: '/api/org/integrations', headers: headers(ActorId.Alice) };
+  const adminRead = await app.inject(adminRequest);
+  assert.equal(adminRead.statusCode, 403);
 
-  await status('bob', 'unavailable', false);
-  await status('alice', 'needs_account', true);
-  await selectVerifiedKey(setup, policy.connectionId!);
+  await status(ActorId.Bob, AccountHint.Unavailable, false);
+  await status(ActorId.Alice, AccountHint.NeedsAccount, true);
+  assert.ok(policy.connectionId);
+  await selectVerifiedKey(setup, policy.connectionId);
   await profiles.run(connectionProfiles);
-  await status('alice', 'ready', true);
+  await status(ActorId.Alice, ready, true);
   await checkConsent(app, setup, true);
-  await setup.grant('bob');
-  await status('bob', 'needs_account', true);
-  await setup.grant('alice', 'member', 'revoke');
-  await status('alice', 'unavailable', true);
+  await setup.grant(ActorId.Bob);
+  await status(ActorId.Bob, AccountHint.NeedsAccount, true);
+  await setup.grant(ActorId.Alice, AccessRole.Member, IntegrationExample.Revoke);
+  await status(ActorId.Alice, AccountHint.Unavailable, true);
 }
 
-function keyDependencies(setup: Awaited<ReturnType<typeof personalKeyFixture>>) {
-  function stage() {
-    return Promise.resolve({ status: 'staged' as const, identity: {
-      reference: 'fixture', uid: 'fixture', resourceVersion: '1',
-    } });
+/** Verify an account through the Gateway and use synthetic references for stored keys. */
+function keyDependencies(setup: Setup)
+{
+  /** Acknowledge a test write without retaining the supplied credential. */
+  function stage()
+  {
+    return Promise.resolve(stagedKey);
   }
   return { custody: { stage }, db: setup.db, verify: setup.verify };
 }
 
-async function selectVerifiedKey(setup: Awaited<ReturnType<typeof personalKeyFixture>>,
-  connectionId: string) {
+/** Save a verified key and choose it for this member without granting assistant access. */
+async function selectVerifiedKey(setup: Setup, connectionId: string)
+{
   const dependencies = keyDependencies(setup);
-  const command = { action: 'create' as const, serverId: setup.serverId, connectionId,
-    profileId: 'personal', changeRef: randomUUID(), expectedSequence: 0,
-    expectedGeneration: 0, appendUntil: Date.now() + 60_000 };
+  const command = {
+    action: AccountCommand.Create, serverId: setup.serverId, connectionId,
+    profileId: AccountCommand.Profile, changeRef: randomUUID(), expectedSequence: 0,
+    expectedGeneration: 0, appendUntil: Date.now() + keySaveWindowMs,
+  };
   const input = { command, material: setup.accounts[0].key };
-  const saved = await savePersonalKey(setup.nats.store, setup.binding, 'alice', dependencies, input);
-  const selection = { action: 'select' as const, serverId: setup.serverId, connectionId,
-    profileId: 'personal', profileRevision: saved.sequence, expectedSequence: 0,
-    changeRef: randomUUID(), allowedAssistantIds: [] };
-  await changeConnectionSelection(setup.nats.store, setup.binding, 'alice', selection);
+  const saved = await savePersonalKey(
+    setup.nats.store, setup.binding, ActorId.Alice, dependencies, input,
+  );
+  const selection = {
+    action: AccountCommand.Select, serverId: setup.serverId, connectionId,
+    profileId: AccountCommand.Profile, profileRevision: saved.sequence, expectedSequence: 0,
+    changeRef: randomUUID(), allowedAssistantIds: [],
+  };
+  await changeConnectionSelection(setup.nats.store, setup.binding, ActorId.Alice, selection);
 }
 
-it('lists only the signed-in member’s access and connection status', memberToolList, 120_000);
+it('lists only the signed-in member’s access and connection status',
+  memberToolList, fixtureTimeoutMs);
 
-async function setupMissing() {
-  const { app, profiles, setup, policy, status } = await listFixture('personal', false);
-  await status('bob', 'unavailable', false);
-  const alice = headers('alice');
-  async function check(canManageConnection: boolean) {
-    const list = await app.inject({ url: '/api/my/tools', headers: alice });
-    expect(list.json()).toEqual({ rows: [{ name: 'OpenCrane demo', serverId: setup.serverId,
-      status: 'unavailable', setupRequired: true, canManageConnection }] });
+/** Keep existing profiles manageable when new keys cannot be saved. */
+async function setupMissing()
+{
+  const { app, profiles, setup, policy, status } = await listFixture(AccountReview.Personal, false);
+  await status(ActorId.Bob, AccountHint.Unavailable, false);
+  const alice = headers(ActorId.Alice);
+
+  /** Verify that the list and connection settings agree about missing setup. */
+  async function check(canManageConnection: boolean)
+  {
+    const list = await app.inject({ url: toolsPath, headers: alice });
+    const tools = myToolsSchema.parse(list.json());
+    const row = {
+      name: toolServerName, serverId: setup.serverId,
+      status: AccountHint.Unavailable, setupRequired: true, canManageConnection,
+    };
+    assert.deepEqual(tools, { rows: [row] });
     const url = `/api/my/tools/${setup.serverId}/connection`;
     const connection = await app.inject({ url, headers: alice });
-    expect(connection.statusCode).toBe(503);
-    expect(connection.json()).toEqual({ status: 'unavailable', reason: 'unavailable' });
+    assert.equal(connection.statusCode, 503);
+    const unavailable = { status: AccountHint.Unavailable, reason: AccountHint.Unavailable };
+    assert.deepEqual(readFailure(connection), unavailable);
   }
   await check(false);
-  await selectVerifiedKey(setup, policy.connectionId!);
+  assert.ok(policy.connectionId);
+  await selectVerifiedKey(setup, policy.connectionId);
   await profiles.run(connectionProfiles);
   await check(true);
   await checkConsent(app, setup, false);
 }
 
+/** Show the need for assistant consent without offering a key form when setup is missing. */
 async function checkConsent(app: ReturnType<typeof buildServer>,
-  setup: Awaited<ReturnType<typeof personalKeyFixture>>, enabled: boolean) {
+  setup: Setup, enabled: boolean)
+{
   const { serverId } = setup;
-  const assistant = envelope('test', 'assistant-assistant', 'assistant.created', {
-    assistantId: 'assistant', ownerId: 'alice', kind: 'personal',
-  });
+  const assistantId = IntegrationExample.Assistant;
+  const details = { assistantId, ownerId: ActorId.Alice, kind: AssistantKind.Personal };
+  const assistant = envelope('test', 'assistant-assistant', SharedEvent.AssistantCreated, details);
   await setup.nats.seed([assistant]);
   await setup.auth.handler.handle(assistant, setup.db);
-  await setup.grant('assistant', 'assistant');
-  const alice = headers('alice');
-  const needs = await app.inject({ url: '/api/my/tools/needs?assistantId=assistant', headers: alice });
-  expect(needs.statusCode, needs.body).toBe(200);
-  const reason = enabled ? 'assistant_not_allowed' : 'setup_required';
-  expect(needs.json()).toEqual({ rows: [{ serverId, name: 'OpenCrane demo', reason }] });
+  await setup.grant(assistantId, IntegrationExample.Assistant);
+  const alice = headers(ActorId.Alice);
+  const request = { url: '/api/my/tools/needs?assistantId=assistant', headers: alice };
+  const needs = await app.inject(request);
+  assert.equal(needs.statusCode, 200, needs.body);
+  const reason = enabled ? AccountHint.Withheld : AccountHint.Setup;
+  const notices = personalConnectionNeedsSchema.parse(needs.json());
+  assert.deepEqual(notices, { rows: [{ serverId, name: toolServerName, reason }] });
   const url = `/api/my/tools/${serverId}/connection`;
   const connection = await app.inject({ url, headers: alice });
-  expect(connection.statusCode).toBe(enabled ? 200 : 503);
-  if (enabled) {
-    expect(connection.json()).toMatchObject({ selectedProfileId: 'personal', allowedAssistantIds: [] });
+  assert.equal(connection.statusCode, enabled ? 200 : 503);
+  if (enabled)
+  {
+    const settings = personalConnectionSettingsSchema.parse(connection.json());
+    assert.equal(settings.selectedProfileId, AccountCommand.Profile);
+    assert.deepEqual(settings.allowedAssistantIds, []);
   }
 }
-it('keeps saved accounts reachable without offering an unusable key form', setupMissing, 120_000);
 
-async function noAccountNeeded() {
-  const { status } = await listFixture('none');
-  await status('alice', 'ready', false);
-  await status('bob', 'unavailable', false);
+it('keeps saved accounts reachable without offering an unusable key form',
+  setupMissing, fixtureTimeoutMs);
+
+/** Require a grant even when the server needs no external account. */
+async function noAccountNeeded()
+{
+  const { status } = await listFixture(IntegrationExample.NoAccount);
+  await status(ActorId.Alice, ready, false);
+  await status(ActorId.Bob, AccountHint.Unavailable, false);
 }
 
-it('marks granted tools as ready when no account is needed', noAccountNeeded, 120_000);
+it('marks granted tools as ready when no account is needed', noAccountNeeded, fixtureTimeoutMs);
 
 /**
  * An invalid change and an invalid query both return 400.
  * Check which validator ran so a change in the order cannot hide behind the same status.
  */
-async function _checkChoiceInputOrder()
+async function checkChoiceInputOrder()
 {
-  const { setup, app } = await listFixture('none');
+  const { setup, app } = await listFixture(IntegrationExample.NoAccount);
   const url = `/api/my/tools/${setup.serverId}/permissions`;
-  const payload = { toolName: '', mode: 'block' };
-  const withoutOrigin = { method: 'POST' as const, url, headers: headers('alice'), payload };
-  const origin = new URL(config.redirectUri).origin;
+  const payload = { toolName: '', mode: IntegrationExample.Block };
+  const withoutOrigin = { method: HttpMethod.Write, url, headers: headers(ActorId.Alice), payload };
   const withOrigin = { ...withoutOrigin, headers: { ...withoutOrigin.headers, origin } };
   const extraQuery = { ...withOrigin, url: `${url}?memberId=bob` };
-  const invalid = { status: 'refused', reason: 'invalid_input' };
+  const invalid = { status: refusedReply, reason: invalidInput };
   const checked = vi.spyOn(personalToolChoiceSchema, 'parse');
 
   try
   {
     const missingOrigin = await app.inject(withoutOrigin);
-    expect(missingOrigin.statusCode).toBe(403);
-    expect(checked).not.toHaveBeenCalled();
+    assert.equal(missingOrigin.statusCode, 403);
+    assert.equal(checked.mock.calls.length, 0);
 
     const badQueryAndBody = await app.inject(extraQuery);
-    expect(badQueryAndBody.statusCode).toBe(400);
-    expect(badQueryAndBody.json()).toEqual(invalid);
-    expect(checked).not.toHaveBeenCalled();
+    assert.equal(badQueryAndBody.statusCode, 400);
+    assert.deepEqual(readFailure(badQueryAndBody), invalid);
+    assert.equal(checked.mock.calls.length, 0);
 
     const badBody = await app.inject(withOrigin);
-    expect(badBody.statusCode).toBe(400);
-    expect(badBody.json()).toEqual(invalid);
-    expect(checked).toHaveBeenCalledOnce();
+    assert.equal(badBody.statusCode, 400);
+    assert.deepEqual(readFailure(badBody), invalid);
+    assert.equal(checked.mock.calls.length, 1);
   }
   finally
   {
@@ -198,99 +290,107 @@ async function _checkChoiceInputOrder()
 }
 
 it('checks the origin and empty query before reading a personal tool choice',
-  _checkChoiceInputOrder, 120_000);
+  checkChoiceInputOrder, fixtureTimeoutMs);
 
-async function ownToolChoices() {
-  const { setup, app, profiles } = await listFixture('none');
+/** Keep each member’s preference private and reject a write based on an old position. */
+async function ownToolChoices()
+{
+  const { setup, app, profiles } = await listFixture(IntegrationExample.NoAccount);
   const url = `/api/my/tools/${setup.serverId}/permissions`;
-  const toolName = setup.before.catalogue!.tools![0]!.name;
+  const toolName = firstToolName(setup);
   const anonymousRequest = { url };
   const anonymous = await app.inject(anonymousRequest);
-  expect(anonymous.statusCode).toBe(401);
-  const otherRequest = { url, headers: headers('bob') };
+  assert.equal(anonymous.statusCode, 401);
+  const otherRequest = { url, headers: headers(ActorId.Bob) };
   const withoutGrant = await app.inject(otherRequest);
-  expect(withoutGrant.statusCode).toBe(403);
-  const ownRequest = { url, headers: headers('alice') };
+  assert.equal(withoutGrant.statusCode, 403);
+  const ownRequest = { url, headers: headers(ActorId.Alice) };
   const initial = await app.inject(ownRequest);
-  expect(initial.statusCode, initial.body).toBe(200);
+  assert.equal(initial.statusCode, 200, initial.body);
   const initialChoices = personalToolPermissionsSchema.parse(initial.json());
   const defaultChoice = { toolName, mode: null, sequence: 0 };
-  expect(initialChoices.rows).toContainEqual(defaultChoice);
-  const ownHeaders = { ...headers('alice'), origin: new URL(config.redirectUri).origin };
-  const otherHeaders = { ...headers('bob'), origin: new URL(config.redirectUri).origin };
-  const payload = { toolName, mode: 'block', expectedSequence: 0, commandId: randomUUID() };
-  const wrongOriginRequest = { method: 'POST' as const, ...ownRequest, payload };
+  checkChoice(initialChoices.rows, defaultChoice);
+  const ownHeaders = { ...headers(ActorId.Alice), origin };
+  const otherHeaders = { ...headers(ActorId.Bob), origin };
+  const payload = {
+    toolName, mode: IntegrationExample.Block, expectedSequence: 0, commandId: randomUUID(),
+  };
+  const wrongOriginRequest = { method: HttpMethod.Write, ...ownRequest, payload };
   const wrongOrigin = await app.inject(wrongOriginRequest);
-  expect(wrongOrigin.statusCode).toBe(403);
-  const saveRequest = { method: 'POST' as const, url, headers: ownHeaders, payload };
+  assert.equal(wrongOrigin.statusCode, 403);
+  const saveRequest = { method: HttpMethod.Write, url, headers: ownHeaders, payload };
   const saved = await app.inject(saveRequest);
-  expect(saved.statusCode, saved.body).toBe(200);
-  const expectedSave = { status: 'appended' };
-  expect(saved.json()).toMatchObject(expectedSave);
+  assert.equal(saved.statusCode, 200, saved.body);
+  const savedReceipt = appendReceiptSchema.parse(saved.json());
+  assert.equal(savedReceipt.status, WorkStatus.Appended);
   await profiles.run(personalToolPermissions);
   const reloaded = await app.inject(ownRequest);
   const reloadedChoices = personalToolPermissionsSchema.parse(reloaded.json());
-  const savedReceipt = receiptSchema.parse(saved.json());
-  const blockedChoice = { toolName, mode: 'block', sequence: savedReceipt.sequence };
-  expect(reloadedChoices.rows).toContainEqual(blockedChoice);
-  await setup.grant('bob');
+  const blockedChoice = { toolName, mode: IntegrationExample.Block, sequence: savedReceipt.sequence };
+  checkChoice(reloadedChoices.rows, blockedChoice);
+  await setup.grant(ActorId.Bob);
   const other = await app.inject(otherRequest);
   const otherChoices = personalToolPermissionsSchema.parse(other.json());
-  expect(otherChoices.rows).toContainEqual(defaultChoice);
+  checkChoice(otherChoices.rows, defaultChoice);
   const snoopRequest = { ...otherRequest, url: `${url}?memberId=alice` };
   const snoop = await app.inject(snoopRequest);
-  expect(snoop.statusCode).toBe(400);
-  const overwritePayload = { ...payload, memberId: 'alice' };
+  assert.equal(snoop.statusCode, 400);
+  const overwritePayload = { ...payload, memberId: ActorId.Alice };
   const overwriteRequest = { ...saveRequest, headers: otherHeaders, payload: overwritePayload };
   const overwrite = await app.inject(overwriteRequest);
-  expect(overwrite.statusCode).toBe(400);
-  const ownOtherChoice = { ...payload, mode: 'ask', commandId: randomUUID() };
+  assert.equal(overwrite.statusCode, 400);
+  const ownOtherChoice = { ...payload, mode: IntegrationExample.Ask, commandId: randomUUID() };
   const otherSave = { ...saveRequest, headers: otherHeaders, payload: ownOtherChoice };
   const otherSaved = await app.inject(otherSave);
-  expect(otherSaved.statusCode, otherSaved.body).toBe(200);
+  assert.equal(otherSaved.statusCode, 200, otherSaved.body);
   await profiles.run(personalToolPermissions);
   const stillBlocked = await app.inject(ownRequest);
   const stillOwnChoices = personalToolPermissionsSchema.parse(stillBlocked.json());
-  expect(stillOwnChoices.rows).toContainEqual(blockedChoice);
-  const ask = { ...payload, mode: 'ask', expectedSequence: savedReceipt.sequence,
+  checkChoice(stillOwnChoices.rows, blockedChoice);
+  const ask = { ...payload, mode: IntegrationExample.Ask, expectedSequence: savedReceipt.sequence,
     commandId: randomUUID() };
   const askRequest = { ...saveRequest, payload: ask };
   const changed = await app.inject(askRequest);
-  expect(changed.statusCode, changed.body).toBe(200);
+  assert.equal(changed.statusCode, 200, changed.body);
   await profiles.run(personalToolPermissions);
   const final = await app.inject(ownRequest);
   const finalChoices = personalToolPermissionsSchema.parse(final.json());
-  const changedReceipt = receiptSchema.parse(changed.json());
-  const askChoice = { toolName, mode: 'ask', sequence: changedReceipt.sequence };
-  expect(finalChoices.rows).toContainEqual(askChoice);
+  const changedReceipt = appendReceiptSchema.parse(changed.json());
+  const askChoice = { toolName, mode: IntegrationExample.Ask, sequence: changedReceipt.sequence };
+  checkChoice(finalChoices.rows, askChoice);
   const stalePayload = { ...payload, commandId: randomUUID() };
   const staleRequest = { ...saveRequest, payload: stalePayload };
   const stale = await app.inject(staleRequest);
-  expect(stale.statusCode).toBe(409);
+  assert.equal(stale.statusCode, 409);
 }
 
-it('saves only the signed-in person’s Block or Ask choice', ownToolChoices, 120_000);
+it('saves only the signed-in person’s Block or Ask choice', ownToolChoices, fixtureTimeoutMs);
 
-async function savedAllowChoice() {
-  const { setup, app, profiles } = await listFixture('none');
+/** Check that changing the saved choice updates both the mode and the sequence. */
+async function savedAllowChoice()
+{
+  const { setup, app, profiles } = await listFixture(IntegrationExample.NoAccount);
   const url = `/api/my/tools/${setup.serverId}/permissions`;
-  const toolName = setup.before.catalogue!.tools![0]!.name;
-  const ownHeaders = { ...headers('alice'), origin: new URL(config.redirectUri).origin };
+  const toolName = firstToolName(setup);
+  const ownHeaders = { ...headers(ActorId.Alice), origin };
   let expectedSequence = 0;
-  for (const mode of ['ask', 'allow', 'block']) {
+  const modes = [IntegrationExample.Ask, IntegrationExample.Allow, IntegrationExample.Block];
+  for (const mode of modes)
+  {
     const payload = { toolName, mode, expectedSequence, commandId: randomUUID() };
-    const request = { method: 'POST' as const, url, headers: ownHeaders, payload };
+    const request = { method: HttpMethod.Write, url, headers: ownHeaders, payload };
     const saved = await app.inject(request);
-    expect(saved.statusCode, saved.body).toBe(200);
-    expectedSequence = receiptSchema.parse(saved.json()).sequence;
+    assert.equal(saved.statusCode, 200, saved.body);
+    const savedReceipt = appendReceiptSchema.parse(saved.json());
+    expectedSequence = savedReceipt.sequence;
     await profiles.run(personalToolPermissions);
-    const ownRequest = { url, headers: headers('alice') };
+    const ownRequest = { url, headers: headers(ActorId.Alice) };
     const loaded = await app.inject(ownRequest);
     const choices = personalToolPermissionsSchema.parse(loaded.json());
     const expectedChoice = { toolName, mode, sequence: expectedSequence };
-    expect(choices.rows).toContainEqual(expectedChoice);
+    checkChoice(choices.rows, expectedChoice);
   }
 }
 
 it('shows saved Allow in personal settings and lets Ask or Block replace it',
-  savedAllowChoice, 120_000);
+  savedAllowChoice, fixtureTimeoutMs);
