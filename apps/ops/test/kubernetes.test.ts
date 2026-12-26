@@ -141,7 +141,7 @@ async function readinessKubectl(example: ReadinessObservation) {
   const sandbox = { kind: 'Sandbox', metadata, spec,
     status: observedReady(example.sandboxReady !== false) };
   const claim = { kind: 'SandboxClaim', metadata: { name: 'computer', uid: 'claim' } };
-  const bindings = [];
+  const bindings: (typeof sandbox | typeof claim)[] = [];
   if (example.missingBinding !== 'Sandbox') bindings.push(sandbox);
   if (example.missingBinding !== 'SandboxClaim') bindings.push(claim);
   const named = namedComputerPod(example.pod);

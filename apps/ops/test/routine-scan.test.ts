@@ -57,7 +57,7 @@ function creation(routineId: string, localDate = '2027-03-27', zone = 'UTC', loc
   const calculation = { silo: 'test', routineId, scheduleRevision: 1, schedule, localDate };
   const occurrence = calculateRoutineOccurrence(calculation);
   const effectiveAt = new Date(Date.parse(occurrence.checkAt) - 1).toISOString();
-  let next = null;
+  let next: typeof saved.next = null;
   if (occurrence.status === 'scheduled') {
     next = { localDate, localTime, zone, at: occurrence.at,
       offsetMinutes: occurrence.offsetMinutes };
