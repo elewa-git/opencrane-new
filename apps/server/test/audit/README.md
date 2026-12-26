@@ -11,6 +11,7 @@ evidence out of the reply, including when permission changes during a read.
 ## Main files
 
 - [Membership history](access/README.md) checks changes to membership and ownership.
+- [Task history](tasks/README.md) checks shared results, delegated work and scheduled tasks.
 - [Browser history](audit-browser.test.ts) checks what an administrator can see on screen.
 - [Saved values](choices.ts) keep test roles and outcomes independent of the service constants.
 - [Event examples](example.ts) fill in the saved fields shared by both suites.

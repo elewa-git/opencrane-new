@@ -32,9 +32,9 @@ import { overviewReplySchema } from '@opencrane/protocol-organisation-overview';
 import type { OverviewReply } from '@opencrane/protocol-organisation-overview/types';
 import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history/types';
 
-import { buildServer } from '../src/server.ts';
-import { Reader, Principal, AuditEvent, Decision, AuditOutcome } from './audit/choices.ts';
-import { AccessRole, WorkStatus, MessageField } from './conversations/examples.ts';
+import { buildServer } from '../../../src/server.ts';
+import { Reader, Principal, AuditEvent, Decision, AuditOutcome } from '../choices.ts';
+import { AccessRole, WorkStatus, MessageField } from '../../conversations/examples.ts';
 
 const serverSource = 'opencrane-server';
 const memoryRecorded = 'memory.maintenance_recorded';

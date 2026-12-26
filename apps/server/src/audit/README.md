@@ -55,7 +55,7 @@ checks access again.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/audit-child-publication.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/audit/tasks/audit-child-publication.test.ts`
 for authorised history and private data checks.
 
 ## Where to read more
