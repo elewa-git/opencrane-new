@@ -495,11 +495,13 @@ saved decision id, strict normal-call binding and trusted `prepareAccess` functi
 The function must prepare current dispatch authority after saved evidence loads and
 return the original short deadline plus repeatable final checks. Those checks own
 requester/assistant rights, active computer/turn/thread, tool policy, approval and
-budget hard stops. No production caller supplies them yet. This helper alone is
-not a complete authorisation service, and its receipt cannot authorise forwarding.
+budget hard stops. The [credential broker](../src/credential-broker.ts) uses this
+operation to recover a receipt. For a send it claims a fresh receipt through
+`confirmPreparedCredentialRelease` and checks access again before delivery.
 
-The saved decision must include the identical `release` binding. Existing decision
-writers do not populate it. Legacy decisions and release records cannot confirm.
+The saved decision must include the identical `release` binding.
+[Tool decisions](../src/decision.ts) supply it for approved personal calls.
+Legacy decisions and release records without that binding cannot confirm.
 The helper checks the owner’s assistant consent, exact selected personal profile,
 generation, owner, installation,
 profile/selection/policy positions, endpoint and account/scope fingerprints. Legacy
@@ -521,8 +523,10 @@ current positions, access and expiry again. The receipt has only status,
 eventId and sequence. It is audit evidence, never a lease or permission to send.
 
 The audit helper reads no custody and starts no network, reaction or spending work.
-The private broker described below supplies access-only reads. Tests use real NATS/OpenFGA
-and PostgreSQL fixtures. Live qualification and production dispatch integration are NOT RUN.
+The broker reads the credential from custody after the audit. Tests use NATS,
+OpenFGA and PostgreSQL fixtures. The [personal dispatch test](../../../../apps/server/test/conversations/turns/tools/personal-key-dispatch.test.ts)
+checks a single send and refusal on replay. A fresh installation still needs
+its own live qualification.
 
 Dependency-error checks distinguish `Release unavailable` from `MemberAccessRefused`.
 After a history outage, a new attempt checks permission again and saves one exact audit.

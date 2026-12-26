@@ -32,6 +32,7 @@ export async function credentialReleaseEvidence(store: EventStore, silo: string,
   requireLifetime(release);
   const deadline = performance.now() + 10_000;
   const positions = new Map<string, number>();
+  /** Keep the last position of each stream so the caller can check it again before use. */
   async function read(subject: string) {
     const rows = await history(store, subject, silo, deadline);
     positions.set(subject, rows.at(-1)?.sequence ?? 0);
@@ -84,6 +85,7 @@ export async function credentialReleaseEvidence(store: EventStore, silo: string,
   return { decision, positions, receipts, profile: profile.data!, oauth,
     expiresAt: Math.min(server.expiresAt, oauth?.expiresAt ?? Infinity) };
 }
+/** Tie the release receipt to the original decision, turn and permit. */
 function auditEvent(silo: string, release: Release, decision: EventEnvelope) {
   const eventId = `${decision.id}:release`;
   const event = envelope(silo, `credential-${release.requestId}`, 'credential.released',
@@ -92,6 +94,7 @@ function auditEvent(silo: string, release: Release, decision: EventEnvelope) {
     conversation: release.conversationId, turn: release.turnId, permit: release.permitId };
   return event;
 }
+/** Accept only one saved receipt with the exact expected event and a valid position. */
 function confirmed(rows: StoredEvent[], expected: EventEnvelope) {
   const row = rows[0];
   if (rows.length !== 1 || !row || row.sequence <= 0 ||
@@ -108,8 +111,10 @@ export async function confirmCredentialRelease(store: EventStore, silo: string,
   prepareAccess: () => Promise<Access>, action: 'append' | 'recover' | 'claim' = 'append',
   loadConfiguration?: OAuthConfigurationLoader, readCompanyProfile?: CompanyProfileReader) {
   let refusal: MemberAccessRefused | undefined;
+  /** Keep a membership refusal even if the store later reports a write failure. */
   async function prepare() {
     const access = await prepareAccess();
+    /** Remember a refusal from any later check of this member. */
     async function checkAccess() {
       try {
         await access.checkAccess();
@@ -141,6 +146,7 @@ export async function confirmCredentialRelease(store: EventStore, silo: string,
     return refuse();
   }
 }
+/** Check the owner and gather history before the short access check starts. */
 async function prepareEvidence(store: EventStore, silo: string, requesterId: string,
   decisionId: string, raw: Release, loadConfiguration?: OAuthConfigurationLoader,
   readCompanyProfile?: CompanyProfileReader) {
@@ -164,6 +170,7 @@ export interface PreparedCredentialRelease {
   evidence: Awaited<ReturnType<typeof credentialReleaseEvidence>>;
 }
 
+/** Check permission before disclosing whether the supplied release was valid. */
 async function confirm(store: EventStore, silo: string, requesterId: string,
   decisionId: string, raw: Release, prepareAccess: () => Promise<Access>,
   action: 'append' | 'recover' | 'claim', loadConfiguration?: OAuthConfigurationLoader,
@@ -188,6 +195,7 @@ export async function confirmPreparedCredentialRelease(store: EventStore, silo: 
   if (!Number.isFinite(deadline)) {
     refuse();
   }
+  /** Recheck rights, observed positions and expiry before accepting the release. */
   async function checkAccess() {
     await access.checkAccess();
     if ('company' in evidence) {

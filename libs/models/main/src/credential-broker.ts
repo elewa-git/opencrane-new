@@ -33,10 +33,12 @@ type PersonalPreparedRelease = PreparedCredentialRelease & {
 };
 type Access = { deadline: number; checkAccess: () => Promise<void> };
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
+/** Stop the request without disclosing account details. */
 function refuse(): never {
   throw new Error('Release unavailable');
 }
 
+/** Prevent the personal broker from using a company credential. */
 function personalEvidence(evidence: Awaited<ReturnType<typeof credentialReleaseEvidence>>) {
   if ('company' in evidence) {
     refuse();
@@ -72,12 +74,15 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
   let prepared: PersonalPreparedRelease | undefined;
   // Copy before any wait, so caller mutation cannot replace the authenticated request.
   const context = contextSchema.safeParse(raw);
+  /** Hold the profile lock while sending once or recovering the original receipt. */
   async function execute(recover: boolean) {
     let permission: Promise<Access> | undefined;
     let refusal: MemberAccessRefused | undefined;
+    /** Remember a membership refusal so a later failure cannot obscure it. */
     async function decide() {
       try {
         const access = await prepareAccess();
+        /** Preserve a permission change during the final checks. */
         async function checkAccess() {
           try {
             await access.checkAccess();
@@ -96,6 +101,7 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
         throw error;
       }
     }
+    /** Share the permission decision across all paths for this request. */
     function prepare() {
       permission ??= decide();
       return permission;
@@ -104,6 +110,7 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
       const release = prepared?.release ?? await binding(store, silo, context);
       const profile = { siloId: silo, userId: release.userId,
         serverId: release.serverId, profileId: release.profileId };
+      /** Keep the credential locked until the send or receipt check finishes. */
       async function work(locked: Db) {
         if (recover) {
           return confirmCredentialRelease(store, silo, release.userId, decisionId, release,
@@ -128,6 +135,7 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
       return refuse();
     }
   }
+  /** Gather evidence for this request before entering the spending queue. */
   async function prepare() {
     if (used) refuse();
     const release = await binding(store, silo, context);
@@ -135,6 +143,7 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
       loadConfiguration);
     prepared = { release, evidence };
   }
+  /** Consume this broker before invoking the transport, even if it fails. */
   async function send() {
     if (used) {
       refuse();
@@ -142,6 +151,7 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
     used = true;
     await execute(false);
   }
+  /** Read the original receipt without requesting a credential. */
   async function recover() {
     // Recover only evidence. Neither this result nor a restarted instance permits another send.
     return execute(true);
@@ -149,13 +159,21 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
   return { prepare, send, recover };
 }
 
+/** Supply the checked identity and callbacks for a single delivery. */
 export interface CredentialSendRequest {
+  /** Identify the installation that owns the saved decision. */
   silo: string;
+  /** Match the decision recorded for this tool call. */
   decisionId: string;
+  /** Identify the personal account and permit that were approved. */
   release: PersonalCredentialRelease;
+  /** Read the operator settings used to verify a renewed sign-in. */
   loadConfiguration: OAuthConfigurationLoader;
+  /** Supply live access checks with their original deadline. */
   prepareAccess: () => Promise<Access>;
+  /** Send the credential once and never retain it after the call. */
   sendAccess: (material: string) => Promise<void>;
+  /** Reuse evidence prepared for this exact request before queuing. */
   prepared?: PreparedCredentialRelease | undefined;
 }
 
@@ -177,12 +195,14 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
   const until = performance.now() + Math.min(maximumReleaseLifetimeMs,
     release.expiresAt - Date.now());
   let material: string | undefined;
+  /** Drop the private reference on timeout and after invoking the transport. */
   function discard() {
     material = undefined;
   }
   const timer = setTimeout(discard, Math.max(0, until - performance.now()));
   try {
     let access: Access | undefined;
+    /** Keep the same access deadline for the receipt and the final send. */
     async function prepare() {
       const current = await prepareAccess();
       const deadline = Math.min(current.deadline, store.clock.now() + 2000, until);
@@ -234,6 +254,7 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
   }
 }
 
+/** Reject expired accounts and any request that already has a release receipt. */
 async function readSendEvidence(store: EventStore, request: CredentialSendRequest) {
   const { silo, decisionId, release, loadConfiguration } = request;
   const checked = request.prepared?.evidence ?? await credentialReleaseEvidence(store,
