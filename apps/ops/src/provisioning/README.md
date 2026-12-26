@@ -12,12 +12,13 @@ to create them. Workers keep their own credentials.
 ## Main files
 
 [provision.ts](provision.ts) opens the operator connection and closes it even
-when NATS rejects a request.
+when NATS rejects a request. [openssl.ts](openssl.ts) runs OpenSSL during
+installation to prepare the private credentials each NATS connection needs.
 
 ## How it connects
 
 [Ops](../../README.md) uses [Event Store](../../../../libs/event-store/README.md)
-to prepare the stream. [Handlers](../../../../libs/handlers/README.md) sets up
+to choose the certificate identities and prepare the stream. [Handlers](../../../../libs/handlers/README.md) sets up
 the consumer that delivers events to the dispatcher.
 
 ## How to run or test it
@@ -25,5 +26,6 @@ the consumer that delivers events to the dispatcher.
 From the repository root, check the command against a disposable event store.
 
 ```sh
+nice -n 10 node --test --test-name-pattern "certificate issuer" infra/package/chart.test.mjs
 nice -n 10 npx vitest run libs/handlers/main/test/runtime.test.ts -t 'fresh production provisioning'
 ```

@@ -51,6 +51,7 @@ const files = [
   'infra/dev-stack/private-directories.ts',
   'infra/dev-stack/target.ts',
   'infra/package/journey-check.ts',
+  'apps/ops/src/provisioning/openssl.ts',
   'libs/event-store/main/src/certificates.ts',
   'libs/event-store/main/test/certificates.ts',
 ];

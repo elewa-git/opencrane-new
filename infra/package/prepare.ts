@@ -6,6 +6,7 @@ import { chmod, copyFile, mkdtemp, open, readFile, rm, writeFile } from 'node:fs
 import { basename, dirname, isAbsolute, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { issueCertificate } from '../../libs/event-store/main/src/certificates.ts';
+import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import {
   authEnv, directory, generate, readEnv, readOwnerEmail, root, writeEnv,
@@ -194,8 +195,11 @@ async function prepareSettings(values: PublicPackageValues & {
   const replicas = packageReplicas(values);
   const auth = await packageAuthSettings(values);
   // Give the private Kubernetes service its own DNS name on the existing short-lived certificate.
-  await issueCertificate(directory, 'server', '/CN=nats',
-    'subjectAltName=DNS:nats,DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n', 30);
+  const serverCertificate = {
+    extensions: 'subjectAltName=DNS:nats,DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n',
+    days: 30,
+  };
+  await issueCertificate(runOpenSsl, directory, 'server', '/CN=nats', serverCertificate);
   const passwords = JSON.parse(await readFile(`${directory}/passwords.json`, 'utf8')) as
     Record<string, string>;
   await prepareModelFiles(values.models);

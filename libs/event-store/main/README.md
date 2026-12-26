@@ -23,14 +23,14 @@ tell callers whether they can rely on the result.
 [Ops](../../../apps/ops/src/worker.ts) opens its own connections for
 background work. [Projections](../../projections/main/src/runner.ts) can
 rebuild the database tables by reading the saved events in order.
-The [local development stack](../../../infra/dev-stack/README.md) also uses
-this library to issue certificates for NATS.
+The local stack and installer use this library to prepare NATS certificate requests.
+[Ops](../../../apps/ops/src/provisioning/openssl.ts) runs OpenSSL during setup.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>member requests"] -.->|opens connection| store["libs/event-store/main<br/>ordered event history"]
   people["libs/people<br/>invitations and membership"] -.->|records accepted invitations| store
-  ops["apps/ops<br/>background workers"] -.->|opens worker connections| store
+  ops["apps/ops<br/>installation and workers"] -.->|prepares credentials and opens connections| store
   projections["libs/projections<br/>read tables"] -.->|reads events in order| store
   store -.-> receipts["Write receipts"]
   store -.-> events["libs/events/main<br/>record checks"]
