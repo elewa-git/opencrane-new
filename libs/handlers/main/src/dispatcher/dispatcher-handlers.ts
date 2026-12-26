@@ -1,4 +1,4 @@
-import type { HandlerName } from "@opencrane/events/handlers";
+import { memoryCleanupQueue, type HandlerName } from "@opencrane/events/handlers";
 
 // Keep the operator command and dispatcher on the same enabled handler list.
 /** Select the configured reactions in order, using the worker's cleanup check when supplied. */
@@ -17,7 +17,7 @@ export function dispatcherHandlerNames(
     names.push("cleanup-connection");
   }
   if (env["MEMORY_KEY_DIRECTORY"]?.trim()) {
-    names.push("cleanup-memory");
+    names.push(memoryCleanupQueue);
   }
   if (env['BUDGET_SETTLEMENT_URL']?.trim())
     names.push('settle-budget');

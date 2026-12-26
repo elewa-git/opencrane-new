@@ -137,7 +137,9 @@ runtime against the same projection tables concurrently.
 Failed heads remain in place and block their stream. Monitor
 `runtime.deadLetters(name)` and pg-boss queue errors in the host. Each exhausted job
 also has a diagnostic copy in `<handler>-dead`; these queues disable automatic deletion.
-`cleanup-memory` handles correction and forget copies after confirming that the original is failed.
+Use `memoryCleanupQueue` from `@opencrane/events/handlers` when selecting
+`cleanup-memory`. It handles correction and forget copies after confirming that
+the original job failed.
 Its callback records one durable unavailable result. The runtime then logs only the
 change id, scope id and original job id. Duplicate copies cannot add another result.
 The ops recovery pass checks the same retained failed original after restart. If the

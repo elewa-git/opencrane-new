@@ -2,7 +2,7 @@ import { handlerJobKey } from './job-key.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { PgBoss, type Queue, type JobWithMetadata } from "pg-boss";
-import { welcomeCompletionQueue } from '@opencrane/events/handlers';
+import { memoryCleanupQueue, welcomeCompletionQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { runHandler } from '@opencrane/observability/handler-log';
@@ -225,7 +225,7 @@ export class HandlerRuntime {
     originalId: string,
     expectedData: unknown = event,
   ): Promise<boolean> {
-    if (handler.name !== 'cleanup-memory' ||
+    if (handler.name !== memoryCleanupQueue ||
         (event.type !== 'memory.forgotten' && event.type !== 'memory.corrected') ||
         event.silo !== this.options.silo) {
       throw new Error('Invalid cleanup original');
@@ -288,12 +288,12 @@ export class HandlerRuntime {
     async function perform() {
       await database.transaction(transactionWork);
     }
-    if (handler.name === 'cleanup-memory' || handler.name === 'cleanup-connection') {
+    if (handler.name === memoryCleanupQueue || handler.name === 'cleanup-connection') {
       // Keep custody errors out of logs and the job queue's saved error output.
       try {
         await perform();
       } catch {
-        const failure = handler.name === 'cleanup-memory'
+        const failure = handler.name === memoryCleanupQueue
           ? 'Memory cleanup attempt failed' : 'Connection cleanup attempt failed';
         throw new Error(failure);
       }
