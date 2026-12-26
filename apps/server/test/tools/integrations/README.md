@@ -18,7 +18,7 @@ or a browser loses the reply. Reject changed targets and requests from another s
   only the current catalogue and bounded grant information.
 - [Change receipts](integration-changes.test.ts) check that a later review or
   publication cannot replace the earlier record.
-- [Gateway access](../../integration-access-gateway.test.ts) checks both the caller
+- [Gateway access](integration-access-gateway.test.ts) checks both the caller
   and assistant at dispatch. It also checks when a stopped call can safely be retried.
 - [Fixture records](support/README.md) describe events used to make those changes.
 
@@ -33,6 +33,5 @@ an attempt to send a request after access ended.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integration-access-gateway.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations
 ```

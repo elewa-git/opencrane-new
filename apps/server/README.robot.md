@@ -275,7 +275,7 @@ for approval cancellation. History and access keep the same two-second request d
 original two-second authorisation timeout. Managed-model and memory preparation keep
 their existing separate deadlines, including memory's fifteen-second gateway wait.
 
-`test/integration-access-gateway.test.ts` checks an ordinary tool call, 2,100 ms spent
+`test/tools/integrations/integration-access-gateway.test.ts` checks an ordinary tool call, 2,100 ms spent
 on history, and 1,900 ms on history followed by 200 ms on access. It advances the
 monotonic clock while real service timers keep running. The ordinary call must send
 once. Both over-budget calls must return 503 with one saved refusal, no remote
@@ -5052,7 +5052,7 @@ checks a competing Stop append, replay identity and recovered text.
 
 ## Published tool access qualification
 
-`test/integration-access-gateway.test.ts` uses disposable NATS, PostgreSQL and
+`test/tools/integrations/integration-access-gateway.test.ts` uses disposable NATS, PostgreSQL and
 OpenFGA, pinned agentgateway 1.5.0 and a recording local HTTPS server. It reviews
 and publishes the saved catalogue, then waits for the configuration worker's
 live acknowledgement. Grant and group commands use the product HTTP routes.

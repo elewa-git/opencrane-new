@@ -232,7 +232,7 @@ or the lifetime of a signed Memory pass. Legacy model calls keep their earlier w
 `test/decision-fence.test.ts` keeps its refusal and money assertions unchanged.
 It checks history plus access exceeding two seconds, and a late decision after the
 gateway has timed out. The latter must record a refusal and leave no reservation or
-uncertain hold. `apps/server/test/integration-access-gateway.test.ts` also advances
+uncertain hold. `apps/server/test/tools/integrations/integration-access-gateway.test.ts` also advances
 the monotonic clock by 2,100 ms after history, or by 1,900 ms after history and
 200 ms during access. Both must return 503 with no remote call. Its ordinary call
 still requires 200, one remote call and the same request bytes. All cases require

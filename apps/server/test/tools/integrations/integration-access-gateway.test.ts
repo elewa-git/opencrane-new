@@ -28,14 +28,14 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
-import { buildServer } from '../src/server.ts';
-import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
+import { buildServer } from '../../../src/server.ts';
+import { gatewayServices } from '../../../../../infra/dev-stack/private-gateway.ts';
 import {
   AccessRole, ActorId, SharedEvent, WorkStatus, GrantResource, AssistantKind,
   SessionFrame, HttpMethod,
-} from './conversations/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
-import { GatewayExample } from './tools/integrations/support/dispatch.ts';
+} from '../../conversations/examples.ts';
+import { IntegrationExample } from './support/examples.ts';
+import { GatewayExample } from './support/dispatch.ts';
 
 const savedChange = z.object({ sequence: z.int(), changeId: z.string() });
 const savedGrant = savedChange.catchall(z.json());
