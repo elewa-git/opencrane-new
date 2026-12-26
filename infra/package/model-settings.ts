@@ -42,10 +42,22 @@ export function modelRuntimeSettings(models: PackageModels | undefined)
  */
 function checkPrivateCommands(data: Record<string, string>)
 {
+  rejectSharedKeyChecks(data);
   const settings = ['GATEWAY_COMMAND_PORT', 'GATEWAY_COMMAND_URL', 'MODEL_DECISION_URL'];
   for (const name of settings) {
     if (Object.hasOwn(data, name))
       throw new Error('Gateway commands must stay out of shared runtime Secrets');
+  }
+}
+
+/** Reject inherited role settings before a new install or an upgrade reuses shared Secrets. */
+export function rejectSharedKeyChecks(data: Record<string, string>)
+{
+  const prefix = 'GATEWAY_KEY_CHECK_';
+  for (const name of Object.keys(data))
+  {
+    if (name.startsWith(prefix))
+      throw new Error('Gateway key check settings must stay out of shared runtime Secrets');
   }
 }
 

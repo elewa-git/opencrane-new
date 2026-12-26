@@ -181,7 +181,29 @@ async function operatorCanUpdateAndRollbackSlotTwo() {
   assert.equal(result.calls.some(isUpgrade), true);
   assert.equal(result.calls.some(isRollback), true);
   assert.equal(result.revision, '2');
+  const upgrade = result.calls.findIndex(isUpgrade);
+  const setup = result.calls.slice(0, upgrade);
+  for (const role of ['gateway-key-check-server', 'gateway-key-check-agent-gateway']) {
+    function readsRole(args: string[])
+    {
+      return args.includes(role) && args.includes('secret') && args.includes('get');
+    }
+    const reads = setup.filter(readsRole);
+    assert.equal(reads.length, 2, 'Verify credentials after creating both roles');
+  }
 }
+
+async function refusesInheritedCredentials()
+{
+  const runtime = { GATEWAY_KEY_CHECK_KEY_FILE: 'wrong-role' };
+  const options = { entry: true, runtime };
+  const result = await updateFixture(false, '', options);
+  assert.match(result.output, /key check settings must stay out of shared/u);
+  assert.equal(result.calls.some(isUpgrade), false);
+}
+
+test('an existing shared runtime Secret cannot inject key check settings on upgrade',
+  refusesInheritedCredentials);
 
 async function rollsBackWithExcludedBackupJob() {
   const result = await updateFixture(true, 'backup-during-update');

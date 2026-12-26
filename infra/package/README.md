@@ -18,7 +18,7 @@ flowchart LR
   package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
-  apps --> models["Agent Gateway<br/>Server commands, model and personal Memory calls"]
+  apps --> models["Agent Gateway<br/>Commands, personal key checks, model and Memory calls"]
   package -->|independent replicas| admin["Admin API<br/>permission settings"]
   package -.-> isolation["libs/isolation<br/>computer and volume checks"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
@@ -56,7 +56,7 @@ The following work remains outside the local trial.
    Workers start computers on demand. Routines stay off but removal reviews can read them.
    Setup waits for tables filled from events to catch up. After backup restarts Server,
    it opens sign-in once and checks that each eligible node has the Computer image.
-   Survey, persona and Memory keys survive restarts on private storage.
+   Member keys survive restarts. Personal tool checks use [mutual TLS](key-check-secrets.ts).
    Installation publishes the built-in Memory tools. Completing onboarding gives only
    the member and their own personal assistant permission to read and change their Memory.
 3. **An owner connects a model provider.** In provider mode, welcome guides the owner

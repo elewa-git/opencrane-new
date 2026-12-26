@@ -310,7 +310,13 @@ function helm(args) {
   return '';
 }
 
+const privateSecrets = new Map();
 function secret(args) {
+  const name = args[args.indexOf('secret') + 1];
+  if (name.startsWith('gateway-key-check-'))
+    return privateSecrets.get(name) ?? '';
+  if (name === secretReferences.runtime)
+    return JSON.stringify({ data: originalRuntimeData });
   if (condition === 'expired-valid-target' && args.includes(targetSecret) &&
       args.includes('--ignore-not-found')) {
     return '';
@@ -604,8 +610,20 @@ function build(args) {
   return '';
 }
 
-async function execute(program, args) {
+const realExec = promisify(childProcess.execFile);
+async function execute(program, args, options) {
+  if (program === 'openssl')
+    return realExec(program, args, options);
   calls.push([program, ...args]);
+  if (program === 'kubectl' && args.includes('create') && args.includes('secret.json')) {
+    const text = readFileSync(`${options.cwd}/secret.json`, 'utf8');
+    const secret = JSON.parse(text);
+    const name = secret.metadata.name;
+    if (name.startsWith('gateway-key-check-')) {
+      privateSecrets.set(name, text);
+      return { stdout: '', stderr: '' };
+    }
+  }
   try {
     let stdout;
     if (program === 'helm') {

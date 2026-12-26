@@ -147,8 +147,11 @@ function checkFixtureArguments(calls, fixture, privateDirectory, renders) {
         `${call.program} arguments must not include the private values directory`);
     }
     if (call.program === 'openssl') {
-      for (const argument of call.args) {
-        assert.ok(!isAbsolute(argument), 'OpenSSL arguments must use relative filenames');
+      for (const [index, argument] of call.args.entries()) {
+        if (call.args[index - 1] === '-subj')
+          assert.match(argument, /^\/CN=opencrane-(server|agent-gateway|key-check)$/u);
+        else
+          assert.ok(!isAbsolute(argument), 'OpenSSL arguments must use relative filenames');
       }
     }
     if (call.program === 'helm') {
@@ -179,6 +182,15 @@ async function checkSuccessfulInstall(directory, fixture, calls, result) {
   assert.deepEqual(helmCommands, expectedHelm);
   if (fixture.expectModelFleetMarker) {
     await checkModelFleetMarker(directory, calls);
+  }
+  const writes = [];
+  for (const [index, call] of calls.entries()) {
+    if (call.args.includes('secret.json') && call.args.includes('create'))
+      writes.push(index);
+    if (call.program === 'helm' && call.args[0] === 'install') {
+      const expected = fixture.values.pilotRestore?.enabled ? 0 : 2;
+      assert.equal(writes.length, expected, 'Provision both private TLS roles before Helm');
+    }
   }
   checkBootstrapOrder(calls, fixture.values.pilotRestore?.enabled === true);
   if (fixture.values.pilotRestore?.enabled) {

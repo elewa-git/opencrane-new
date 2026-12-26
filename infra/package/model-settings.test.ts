@@ -195,3 +195,25 @@ function protectsCommandSettings()
 }
 
 test('only the chart assigns private Gateway command settings', protectsCommandSettings);
+
+function rejectsSharedKeySettings()
+{
+  const models = { mode: ModelMode.Provider } as const;
+  const shared = modelRuntimeSettings(models);
+  for (const setting of ['PORT', 'URL', 'CA_FILE', 'CERT_FILE', 'KEY_FILE'])
+  {
+    const key = 'GATEWAY_KEY_CHECK_' + setting;
+    assert.equal(shared[key], undefined);
+    const stored = { data: { [key]: 'dW50cnVzdGVk' } };
+    for (const name of ['runtime', 'runtimeFiles'])
+    {
+      function check()
+      {
+        checkModelSecrets(name, stored, models);
+      }
+      assert.throws(check, /key check settings must stay out of shared/u);
+    }
+  }
+}
+
+test('private key check settings cannot enter a shared Secret', rejectsSharedKeySettings);

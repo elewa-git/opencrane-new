@@ -95,15 +95,15 @@ nice -n 10 node --test infra/package/chart-render.test.mjs
 
 Claim a secondary slot with `infra/dev-stack/claim.sh`. Set `DEV_STACK_ID` to the
 returned id. `infra/dev-stack/run.sh package-prepare --id "$DEV_STACK_ID"` creates
-only `opencrane-package-$DEV_STACK_ID` and records its Kubernetes UID, cluster,
-release name, worktree and heartbeat in the slot's private directory. An operator
-cannot prepare a package while that slot's Compose processes or containers run. The
-slot lock keeps these checks and the following operation together. An operator
-then runs `prepare.ts` with the private values file. It creates the standard
-Kubernetes Secrets and the separate backup encryption Secret. Public-address
-mode also creates the server’s sign-in Secret. Preparation uses the
-development sign-in app inside the OpenCrane 2 Dev organisation. Secret
-values stay in private files and Kubernetes Secrets.
+only `opencrane-package-$DEV_STACK_ID`. It records the namespace UID, cluster, release,
+worktree and heartbeat in the private slot directory. The slot lock prevents preparation
+while Compose runs. Run `prepare.ts` with the private values file to create runtime
+Secrets, separate backup encryption and public-mode sign-in Secrets. Preparation uses
+the development sign-in app in the OpenCrane 2 Dev organisation. Before Helm install
+or upgrade the [installer](key-check-secrets.ts) verifies or creates immutable Secrets
+`gateway-key-check-server` and `gateway-key-check-agent-gateway`. A retry uses the same
+pair after interruption. It removes the private staging files after verifying both writes.
+Read-only restore skips these identities. Secret values stay in private files and Secrets.
 Owner bootstrap seeds ownership and checks its permission receipts before opening
 the server, so the first owner command does not race an unapplied ownership change.
 The default owner bootstrap links the separate development sign-in account to the
