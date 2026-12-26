@@ -13,7 +13,9 @@ pieces of text share one event.
 
 [Report handling](reports.ts) checks sequence numbers, writes each event
 and confirms the save. [Connection details](reports.types.ts) describe the
-Computer, pending batches and the result of each write.
+Computer, pending batches and the result of each write. They also keep
+the verified author with a file publication and track permission checks
+until [private output](../live/private-output.ts) can be sent.
 
 ## How it connects
 

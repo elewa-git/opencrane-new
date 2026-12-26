@@ -1,5 +1,9 @@
 /** @file Describe the authenticated Computer, its report queue and its Server dependencies. */
+import type { WebSocket } from 'ws';
+
+import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 
 import type { memoryBridge } from '../../memory/turns/bridge.ts';
@@ -106,3 +110,36 @@ export type ReportContext = ArtifactPublication & {
   /** Identify the assistant assigned to this Computer. */
   assistantId: string;
 };
+
+/** Keep the original permission checks together until the private reply can be sent. */
+export interface PrivateReplyCheck
+{
+  /** Track the access streams that approved delivery to this subscriber. */
+  watched: Set<string>;
+  /** Include the history of each Memory scope used in the reply. */
+  scopes: Map<string, StoredEvent[]>;
+  /** Keep the original authority deadline for both checks. */
+  deadline: number;
+}
+
+/** Associate a report's files with the checked chat and member who requested them. */
+export interface ReportPublication
+{
+  /** Keep the original chat facts until publication requires fresh history. */
+  facts: ChatFacts;
+  /** Publish files for the verified author of this turn. */
+  authorId: string;
+  /** Finish checking the current report before this time on the process clock. */
+  deadline: number;
+}
+
+/** Tie a private output report to the Computer and history position at connection time. */
+export interface PrivateReplyConnection
+{
+  /** Check the saved turn against the assistant and Computer on this connection. */
+  computer: Pick<BridgeInput, 'computerId' | 'assistantId'>;
+  /** Refuse to release pending output after the connection closes. */
+  socket: WebSocket;
+  /** Wait for the log position read when this Computer connected. */
+  openedPosition: Promise<number>;
+}

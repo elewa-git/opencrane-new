@@ -256,7 +256,7 @@ async function verifyAppendedBatch(store: EventStore, context: ReportContext,
   batch: Report[], committed: StoredEvent) {
   for (const original of batch) {
     /** Find the original receipt within the saved batch. */
-    function matchesSequence(receipt: { sequence: number }) {
+    function matchesSequence(receipt: Pick<Report, 'sequence'>) {
       return receipt.sequence === original.sequence;
     }
     const receipt = committed.event.report;
@@ -323,7 +323,7 @@ function reportEvent(report: Report, context: ReportContext,
 
 /** Require the saved start or a matching failure for a refused side conversation. */
 async function requireSharedReportTurn(store: EventStore,
-  context: { silo: string; assistantId: string; computerId: string },
+  context: Pick<ReportContext, 'silo' | 'assistantId' | 'computerId'>,
   report: Report, created: ReturnType<typeof agentSessionData>,
   requesterId: string) {
   if (report.type === ComputerReportType.TurnStarted || report.type === ComputerReportType.PrivateExited) return;
@@ -478,7 +478,7 @@ function verifyReportReplay(previous: StoredEvent, report: Report, digest: strin
     return;
   }
   /** Find the original receipt within the saved batch. */
-  function matchesSequence(saved: { sequence: number }) {
+  function matchesSequence(saved: Pick<Report, 'sequence'>) {
     return saved.sequence === report.sequence;
   }
   const saved = receipt?.preceding?.find(matchesSequence);

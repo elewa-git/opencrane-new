@@ -16,6 +16,7 @@ import {
   requireAdmission, savedBinding,
 } from '@opencrane/conversations/private-reply';
 import type { ReplyIdentity } from '@opencrane/conversations/private-reply/types';
+import type { BridgeInput } from '../reports/reports.types.ts';
 import type { ChatOptions } from '../options.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
@@ -135,7 +136,7 @@ export function subscribePrivateOutput(subscriber: Subscriber) {
 }
 
 /** Keep no reply bytes after the single release attempt. A fresh connection cannot recover them. */
-export function privateOutput(options: Options, computer: { computerId: string; assistantId: string },
+export function privateOutput(options: Options, computer: Pick<BridgeInput, 'computerId' | 'assistantId'>,
   socket: WebSocket) {
   /** Refuse delivery if the opening position could not be read. */
   function unavailablePosition() {
