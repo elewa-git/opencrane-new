@@ -44,8 +44,10 @@ import { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
 import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
 import { resumeBridgeReports } from './bridge/bridge-resume.ts';
 import type { ChatOptions } from './options.ts';
-import type {
-  BridgeInput, BridgeOptions, ReportBatch, ReportDelivery, ReportQueue, WakeControl,
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import {
+  ReportResult, type BridgeInput, type BridgeOptions, type ReportBatch,
+  type ReportQueue, type WakeControl, type ReportDelivery,
 } from './reports.types.ts';
 
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
@@ -89,7 +91,7 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
     readArtifact: pullArtifact.bind(undefined, socket), routineStart: options.routineStart };
   const childStage = await checkedReportStage(options, report);
   const result = await recordBridgeReports(options.store, context, batch.values);
-  await options.output.release(report.sequence, result === 'recorded');
+  await options.output.release(report.sequence, result === ReportResult.Recorded);
   // Keep computer suspend protection until the private process is confirmed gone.
   const waitForPrivateExit = await needsPrivateExit(options.store, options.silo, report);
   const acknowledgement: ReportAcknowledgement = {
@@ -103,14 +105,15 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   }
   if (report.type.startsWith('agent.turn_') && !waitForPrivateExit) {
     const status = turnStatus(report.type);
-    const attempt = { context, report, status, replay: result === 'duplicate', stage: childStage };
+    const replay = result === ReportResult.Duplicate;
+    const attempt = { context, report, status, replay, stage: childStage };
     const binding = await admitBridgeTurn(options, input, attempt, tokens, acknowledgement);
-    if (status === 'started' && binding) {
-      if (result !== 'duplicate') {
+    if (status === TurnStatus.Started && binding) {
+      if (!replay) {
         await options.routines.accept(binding);
         await options.memory.accept(report, binding);
       }
-      const delivery = { ...report, replay: result === 'duplicate' };
+      const delivery = { ...report, replay };
       const credentialDelivery = {
         report: delivery, binding,
         acknowledgement, deliverInitial: releaseInitial,
@@ -122,7 +125,7 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   }
   if (waitForPrivateExit) options.routines.ended(report.turnId);
   if (isRoutineStartReport(report)) {
-    await routineDelivery(acknowledgement, result === 'duplicate', batch.sequences);
+    await routineDelivery(acknowledgement, result === ReportResult.Duplicate, batch.sequences);
   } else if (!initialReleased) {
     sendAcknowledgement(socket, batch.sequences, acknowledgement);
   }

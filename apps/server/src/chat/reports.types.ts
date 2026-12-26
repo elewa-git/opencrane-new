@@ -28,6 +28,17 @@ export interface ReportDelivery
   retained: ReturnType<typeof bridgeRetainedCalls>;
 }
 
+/** Distinguish a newly saved Computer report from a replay of an earlier one. */
+export const ReportResult = {
+  /** Release live output and notify waiting work after a successful write. */
+  Recorded: 'recorded',
+  /** Resume acknowledgement without starting a second turn or notifying the worker twice. */
+  Duplicate: 'duplicate',
+} as const;
+
+/** State whether handling the batch wrote at least one new report. */
+export type ReportResult = typeof ReportResult[keyof typeof ReportResult];
+
 /** Give each socket access to its silo and only the services available for this connection. */
 export type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
   Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & {
