@@ -16,6 +16,8 @@ import { firstDate, Review } from './inputs.ts';
 
 /** Pin the wire reply for a dispatch that has no confirmed receipt. */
 const unconfirmed = 'unknown';
+const waitingForChecks = 'qualification_blocked';
+const otherSource = 'opencrane-worker';
 
 async function wiredPreparation()
 {
@@ -49,12 +51,20 @@ async function wiredPreparation()
     if (!address || typeof address === 'string')
       throw new Error('Test server unavailable');
     const handler = memoryPrepareHandler(`http://127.0.0.1:${address.port}`);
+    const data = {
+      scopeId, nightId, batchKey: 'b'.repeat(64), inputRevision: 'c'.repeat(64),
+      date: firstDate, bindingRevision: 1, memberId: 'dreamer', acceptedCapCents: 100,
+      intendedAt: '2026-10-12T02:00:00.000Z', selectedAt: '2026-10-12T02:00:01.000Z',
+      inputRefs: [], action: Review.Due, reason: null,
+    };
     const saved: EventEnvelope = { ...event('prepare-http', `scope-${scopeId}`),
-      type: MemoryRecord.Reviewed, source: 'opencrane-nightly',
-      data: { scopeId, nightId, batchKey: 'b'.repeat(64), inputRevision: 'c'.repeat(64),
-        date: firstDate, bindingRevision: 1, memberId: 'dreamer', acceptedCapCents: 100,
-        intendedAt: '2026-10-12T02:00:00.000Z', selectedAt: '2026-10-12T02:00:01.000Z',
-        inputRefs: [], action: Review.Due, reason: null } };
+      type: MemoryRecord.Reviewed, source: 'opencrane-nightly', data };
+    const unrelated = { ...saved, source: otherSource };
+    const finished = { ...data, action: Review.NoChanges, reviewedPosition: 1 };
+    const completed = { ...saved, data: finished };
+    await handler.handle(unrelated, transaction);
+    await handler.handle(completed, transaction);
+    assert.isEmpty(preparation.mock.calls);
     await handler.handle(saved, transaction);
     assert.deepEqual(preparation.mock.calls, [[scopeId, nightId]]);
 
@@ -78,6 +88,11 @@ async function wiredPreparation()
     assert.equal(uncertain.status, 503);
     assert.equal(await uncertain.text(), '{}');
     assert.lengthOf(preparation.mock.calls, 2);
+
+    const waiting = { ...data, action: Review.Refused, reason: waitingForChecks };
+    const blocked = { ...saved, data: waiting };
+    await handler.handle(blocked, transaction);
+    assert.lengthOf(preparation.mock.calls, 3);
   } finally {
     server.close();
     await once(server, 'close');

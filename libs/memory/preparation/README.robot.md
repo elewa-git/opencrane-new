@@ -1,5 +1,12 @@
 # Private preparation contract
 
+## Eligible nights
+
+Only the scheduler (`opencrane-nightly`) can request preparation. The
+[maintenance contract](../../events/main/src/memory.ts) accepts a saved `due`
+request or one held for `qualification_blocked`. Ignore a completed review
+or a result written by the worker. Neither may trigger a second preparation.
+
 ## Request and response
 
 The [worker reaction](src/handler.ts) in `@opencrane/memory-preparation/handler` sends

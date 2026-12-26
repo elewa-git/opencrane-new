@@ -27,6 +27,8 @@ import { takeoverEvents } from '@opencrane/events-computers-control/control';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
   from '@opencrane/events-conversations/preferences';
 import {
+  MaintenanceAction,
+  MaintenanceEventType,
   memoryWrittenExample,
   memoryWrittenDataSchema,
   memoryCorrectedDataSchema,
@@ -125,7 +127,7 @@ const maintenanceRecordedExample: MaintenanceRecord = {
   selectedAt: '2026-10-12T02:00:00.000Z',
   inputRefs: [],
   reviewedPosition: 0,
-  action: 'no_changes', reason: null,
+  action: MaintenanceAction.NoChanges, reason: null,
 };
 
 /** Keep one definition and one valid example for each event in the published catalogue. */
@@ -133,10 +135,10 @@ export const eventRegistry: readonly EventDefinition[] = [
   memoryContextEvent,
   ...childRequestEvents,
   childPublicationEvent,
-  event('memory.maintenance_recorded', 'scope',
+  event(MaintenanceEventType.Recorded, 'scope',
     'One scope night was claimed or refused without dispatch.', memoryMaintenanceRecordedDataSchema,
     maintenanceRecordedExample),
-  event('memory.maintenance_bound', 'scope',
+  event(MaintenanceEventType.Bound, 'scope',
     'A member accepted the nightly cap and chose a memory maintenance binding.',
     memoryMaintenanceBoundDataSchema,
     { scopeId: memoryWrittenExample.scopeId, scopeKind: 'person', ownerId: 'alice',

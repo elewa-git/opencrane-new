@@ -1,6 +1,11 @@
 /** @file Send only saved nightly references to Agent Gateway, never fact text or budget details. */
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
+import {
+  MaintenanceEventType,
+  memoryMaintenanceRecordedDataSchema,
+  needsNightlyPreparation,
+  nightlySource,
+} from '@opencrane/events/memory';
 import { registerHandler } from '@opencrane/handlers/registration';
 
 import { preparationPath } from './request.ts';
@@ -13,14 +18,11 @@ export function memoryPrepareHandler(maintenanceUrl: string)
   /** Ignore completed work and events from other sources. */
   async function prepare(event: EventEnvelope): Promise<void>
   {
-    if (event.type !== 'memory.maintenance_recorded' ||
-        event.source !== 'opencrane-nightly') {
+    if (event.type !== MaintenanceEventType.Recorded || event.source !== nightlySource)
       return;
-    }
     const run = memoryMaintenanceRecordedDataSchema.parse(event.data);
-    if (run.action !== 'due' && run.reason !== 'qualification_blocked') {
+    if (!needsNightlyPreparation(run))
       return;
-    }
     const request = { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ scopeId: run.scopeId, nightId: run.nightId }),
       signal: AbortSignal.timeout(preparationTimeoutMs) };

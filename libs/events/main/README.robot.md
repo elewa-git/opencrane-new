@@ -898,6 +898,9 @@ It records nightId, batchKey, inputRevision, UTC date, binding revision, member,
 It carries no plaintext or dispatch permission. A prepared result names the root,
 model and provider. The root event binds its scope, date claim, input revision,
 task, model, provider, tariff and binding position to the 100-cent allowance.
+Import `MaintenanceEventType`, `MaintenanceAction`, `MaintenanceReason` and
+`nightlySource` from `@opencrane/events/memory`. The dispatcher checks the source
+before using `needsNightlyPreparation` on the validated record.
 `dream-memory` reacts only to scheduler intents. `due` represents
 unresolved work; this scheduler emits refused, missed or no_changes records.
 Older records without `reviewedPosition` still parse. Only `no_changes` reviews its
