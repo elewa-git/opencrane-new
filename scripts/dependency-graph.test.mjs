@@ -346,6 +346,7 @@ reverseBudgetImport('rejects a budget type from %s into %s', refusesBudgetCycle)
 /** Models and Conversations read saved evidence before Recall can check a particular turn. */
 function memoryPackages() {
   library('memory/recorded-facts', '@opencrane/memory-recorded-facts');
+  library('memory/tools', '@opencrane/memory-tools');
   library('memory/main', '@opencrane/memory');
   library('memory/recall', '@opencrane/memory-recall');
   library('models/main', '@opencrane/models');
@@ -358,6 +359,9 @@ function allowsSharedMemory() {
   write('libs/conversations/main/src/use.ts', "import '@opencrane/memory';");
   const readFacts = "import '@opencrane/memory-recorded-facts';";
   write('libs/models/main/src/references.ts', readFacts);
+  const signedRequest = "import '@opencrane/memory-tools';";
+  write('libs/models/main/src/request.ts', signedRequest);
+  write('libs/memory/main/src/refusal.ts', signedRequest);
   write('libs/conversations/main/src/turn.ts', readFacts);
   write('libs/memory/recall/src/use.ts', "import '@opencrane/conversations';");
   expect(ruleNames(['libs'])).toEqual([]);
@@ -375,6 +379,11 @@ test.each([
   ['memory/recorded-facts', 'conversations', 'library-order-memory-recorded-facts'],
   ['memory/recorded-facts', 'memory-recall', 'library-order-memory-recorded-facts'],
   ['people', 'memory-recorded-facts', 'library-order-people'],
+  ['memory/tools', 'memory', 'library-order-memory-tools'],
+  ['memory/tools', 'models', 'library-order-memory-tools'],
+  ['memory/tools', 'conversations', 'library-order-memory-tools'],
+  ['memory/tools', 'memory-recall', 'library-order-memory-tools'],
+  ['people', 'memory-tools', 'library-order-people'],
   ['memory/main', 'models', 'library-order-memory-main'],
   ['memory/main', 'conversations', 'library-order-memory-main'],
   ['memory/main', 'memory-recall', 'library-order-memory-main'],
