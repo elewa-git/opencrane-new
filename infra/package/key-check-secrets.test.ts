@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { ensureKeyCheckSecrets, upgradeKeyCheckSecrets } from './key-check-secrets.ts';
+import {
+  ensureKeyCheckSecrets, personalApprovalSecrets, upgradeKeyCheckSecrets,
+} from './key-check-secrets.ts';
 import type { immutableSecret } from './immutable-secret.ts';
 
 const server = 'gateway-key-check-server';
@@ -173,3 +175,98 @@ async function refusesUntrustedRevision()
 
 test('never renew a substituted, missing, nearly expired or expired pinned pair',
   refusesUntrustedRevision);
+
+const approvalGateway = 'personal-key-approval-agent-gateway';
+const approvalListener = 'personal-key-approval-approver';
+const namespace = 'opencrane-package-2';
+
+/** Resume a partial write without sharing any of the submission CA, leaf certificates or keys. */
+async function approvalInstallation()
+{
+  const root = await mkdtemp(join(tmpdir(), 'approval-pair-'));
+  try
+  {
+    const fixture = cluster(root);
+    const pair = personalApprovalSecrets(namespace);
+    const { read, create } = fixture;
+    await fixture.install();
+    async function interrupt(secret: ImmutablePackageSecret)
+    {
+      if (secret.metadata.name === approvalListener)
+        throw new Error(interrupted);
+      await create(secret);
+    }
+
+    await assert.rejects(pair.install(root, read, interrupt), /Interrupted/u);
+    assert.deepEqual(fixture.created, [server, gateway, approvalGateway]);
+    const pinned = await pair.install(root, read, create);
+    const resumed = await pair.install(root, read, create);
+    assert.deepEqual(resumed, pinned);
+    assert.match(pinned.personalApprovalFingerprint, /^[a-f0-9]{64}$/u);
+    assert.deepEqual(fixture.created, [server, gateway, approvalGateway, approvalListener]);
+    const initial = fixture.secrets.get(gateway);
+    const client = fixture.secrets.get(approvalGateway);
+    const listener = fixture.secrets.get(approvalListener);
+    assert(initial && client && listener);
+    const fields = ['ca.crt', 'tls.crt', 'tls.key'];
+    for (const role of [client, listener])
+    {
+      assert.equal(role.immutable, true);
+      const actual = Object.keys(role.data);
+      actual.sort();
+      assert.deepEqual(actual, fields);
+      for (const field of fields)
+        assert(initial.data[field] !== role.data[field]);
+    }
+    assert.equal(client.data['ca.crt'], listener.data['ca.crt']);
+    assert(client.data['tls.key'] !== listener.data['tls.key']);
+    assert.equal(await pair.readPinned(read, {}), undefined);
+    const adopted = await pair.upgrade(root, read, create, {});
+    assert.equal(adopted.personalApprovalFingerprint, pinned.personalApprovalFingerprint);
+    assert.deepEqual(await pair.upgrade(root, read, create, pinned), adopted);
+    assert.equal(fixture.created.length, 4);
+  }
+  finally
+  {
+    await rm(root, cleanup);
+  }
+}
+
+test('resumes an independent immutable approval pair without replacing submission', approvalInstallation);
+
+/** No caller can replace a pinned or partly written pair by picking another service or revision. */
+async function refusedApproval()
+{
+  const root = await mkdtemp(join(tmpdir(), 'wrong-approval-'));
+  try
+  {
+    const fixture = cluster(root);
+    const pair = personalApprovalSecrets(namespace);
+    const { read, create } = fixture;
+    const active = await pair.install(root, read, create);
+    const unrelated = personalApprovalSecrets('opencrane-package-3');
+    await assert.rejects(unrelated.readPinned(read, active));
+    const copy = join(root, 'no-receipt');
+    await assert.rejects(pair.install(copy, read, create));
+    assert(await pair.readPinned(read, active));
+    const invalid = { personalApprovalRevision: 'not-a-revision' };
+    await assert.rejects(pair.readPinned(read, invalid));
+    const other = { personalApprovalFingerprint: '0'.repeat(64) };
+    await assert.rejects(pair.upgrade(root, read, create, other));
+    const client = fixture.secrets.get(approvalGateway);
+    const listener = fixture.secrets.get(approvalListener);
+    assert(client && listener);
+    fixture.secrets.set(approvalGateway, { ...client, data: listener.data });
+    await assert.rejects(pair.readPinned(read, active));
+    fixture.secrets.set(approvalGateway, client);
+    fixture.secrets.delete(approvalListener);
+    await assert.rejects(pair.upgrade(root, read, create, active));
+    assert.deepEqual(fixture.created, [approvalGateway, approvalListener]);
+  }
+  finally
+  {
+    await rm(root, cleanup);
+  }
+}
+
+test('refuses foreign, missing, swapped or unrecognised approval credentials', refusedApproval);

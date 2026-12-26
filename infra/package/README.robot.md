@@ -103,6 +103,12 @@ the development sign-in app in the OpenCrane 2 Dev organisation. Before Helm ins
 or upgrade the [installer](key-check-secrets.ts) verifies or creates immutable Secrets
 `gateway-key-check-server` and `gateway-key-check-agent-gateway`. A retry uses the same
 pair after interruption. It removes the private staging files after verifying both writes.
+The independent approval roles use `personal-key-approval-agent-gateway` and
+`personal-key-approval-approver`. The listener admits exactly
+`approver.<owned namespace>.svc` as its certificate name. Each immutable Secret has
+`ca.crt`, `tls.crt` and `tls.key`. The two exchanges cannot share an issuer, key or certificate.
+Only public fingerprints remain in the private slot after provisioning. The approval pair
+also requires a local fingerprint when resuming an unpinned installation.
 Read-only restore skips these identities. Secret values stay in private files and Secrets.
 Owner bootstrap seeds ownership and checks its permission receipts before opening
 the server, so the first owner command does not race an unapplied ownership change.

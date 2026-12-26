@@ -1,4 +1,4 @@
-/** @file Provision private TLS identities before Helm starts Server and Agent Gateway. */
+/** @file Prepare independent TLS identities for key submission and approval before Helm starts. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, rm, writeFile } from 'node:fs/promises';
@@ -8,13 +8,13 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
 import { readBoundedText } from '../dev-stack/bounded-input.ts';
-import { ensureKeyCheckCredentials, verifyKeyCheckCredentials }
-  from '../dev-stack/key-check-certificates.ts';
+import {
+  ensureApprovalCredentials, ensureKeyCheckCredentials,
+  verifyApprovalCredentials, verifyKeyCheckCredentials,
+} from '../dev-stack/key-check-certificates.ts';
 import { immutableSecret } from './immutable-secret.ts';
 import type { KeyCheckRelease } from './key-check-secrets.types.ts';
 
-const clientName = 'gateway-key-check-server';
-const endpointName = 'gateway-key-check-agent-gateway';
 const issuer = 'ca.crt';
 const certificate = 'tls.crt';
 const privateKey = 'tls.key';
@@ -41,6 +41,33 @@ const stored = z.object({
 type Material = Parameters<typeof verifyKeyCheckCredentials>[0];
 type ReadSecret = (name: string) => Promise<string>;
 type CreateSecret = (secret: ReturnType<typeof immutableSecret>) => Promise<void>;
+
+/** Separate the two authorities, staging files and Secret names throughout an upgrade. */
+interface RolePair
+{
+  clientName: string;
+  endpointName: string;
+  directory: string;
+  requireReceipt: boolean;
+  issue: (path: string) => Promise<{ client: Material; endpoint: Material }>;
+  verify: (client: Material, endpoint: Material) => number;
+}
+
+/** Keep the original two candidate submission identities and staging directory. */
+async function issueSubmission(path: string)
+{
+  const pair = await ensureKeyCheckCredentials(path);
+  return { client: pair.server, endpoint: pair.gateway };
+}
+
+const submission: RolePair = {
+  clientName: 'gateway-key-check-server',
+  endpointName: 'gateway-key-check-agent-gateway',
+  directory: 'package-key-check',
+  requireReceipt: false,
+  issue: issueSubmission,
+  verify: verifyKeyCheckCredentials,
+};
 
 /** Require exactly the three mounted files. Refuse a mutable or mislabelled copy. */
 async function readRole(read: ReadSecret, name: string)
@@ -98,13 +125,13 @@ async function pendingPair(path: string)
 }
 
 /** Bind a release to public certificates only. The digest never includes a private key. */
-function identity(server: Material, gateway: Material)
+function identity(roles: RolePair, client: Material, endpoint: Material)
 {
-  const expiresAt = verifyKeyCheckCredentials(server, gateway);
+  const expiresAt = roles.verify(client, endpoint);
   const hash = createHash('sha256');
-  hash.update(server.ca);
-  hash.update(server.cert);
-  hash.update(gateway.cert);
+  hash.update(client.ca);
+  hash.update(client.cert);
+  hash.update(endpoint.cert);
   const fingerprint = hash.digest('hex');
   return { expiresAt, fingerprint };
 }
@@ -141,45 +168,47 @@ async function provision(
   directory: string,
   read: ReadSecret,
   create: CreateSecret,
+  roles: RolePair,
   revision?: string,
 )
 {
   const suffix = suffixFor(revision);
-  const path = join(directory, 'package-key-check' + suffix);
-  const client = clientName + suffix;
-  const endpoint = endpointName + suffix;
-  const server = await readRole(read, client);
-  const gateway = await readRole(read, endpoint);
+  const path = join(directory, roles.directory + suffix);
+  const client = roles.clientName + suffix;
+  const endpoint = roles.endpointName + suffix;
+  const currentClient = await readRole(read, client);
+  const currentEndpoint = await readRole(read, endpoint);
   const pending = await pendingPair(path);
   const receipt = path + '.fingerprint';
-  const recorded = revision ? await stagedFingerprint(receipt) : undefined;
-  if (server && gateway && !pending)
+  const receiptRequired = revision !== undefined || roles.requireReceipt;
+  const recorded = receiptRequired ? await stagedFingerprint(receipt) : undefined;
+  if (currentClient && currentEndpoint && !pending)
   {
-    const existing = identity(server, gateway);
-    if (revision)
+    const existing = identity(roles, currentClient, currentEndpoint);
+    if (receiptRequired)
       assert(existing.fingerprint === recorded, refused);
     return existing;
   }
   if (!pending)
   {
-    assert(!server && !gateway && recorded === undefined, refused);
+    assert(!currentClient && !currentEndpoint && recorded === undefined, refused);
     await mkdir(path, { mode: directoryMode });
   }
-  const pair = await ensureKeyCheckCredentials(path);
-  const expected = identity(pair.server, pair.gateway);
-  if (revision && recorded === undefined)
+  const pair = await roles.issue(path);
+  const expected = identity(roles, pair.client, pair.endpoint);
+  if (receiptRequired && recorded === undefined)
   {
     const options = { mode: 0o600, flag: 'wx' };
     await writeFile(receipt, expected.fingerprint, options);
   }
   if (recorded !== undefined)
     assert(expected.fingerprint === recorded, refused);
-  await saveRole(client, pair.server, server, create);
-  await saveRole(endpoint, pair.gateway, gateway, create);
+  await saveRole(client, pair.client, currentClient, create);
+  await saveRole(endpoint, pair.endpoint, currentEndpoint, create);
   const savedClient = await readRole(read, client);
-  const savedGateway = await readRole(read, endpoint);
-  assert(isDeepStrictEqual(savedClient, pair.server), refused);
-  assert(isDeepStrictEqual(savedGateway, pair.gateway), refused);
+  const savedEndpoint = await readRole(read, endpoint);
+  assert(isDeepStrictEqual(savedClient, pair.client), refused);
+  assert(isDeepStrictEqual(savedEndpoint, pair.endpoint), refused);
   await rm(path, { recursive: true });
   return expected;
 }
@@ -191,24 +220,30 @@ export async function ensureKeyCheckSecrets(
   create: CreateSecret,
 )
 {
-  const current = await provision(directory, read, create);
+  const current = await provision(directory, read, create, submission);
   return { keyCheckFingerprint: current.fingerprint };
 }
 
 /** Load a pinned revision without issuing or replacing credentials, including during rollback. */
 export async function readPinnedKeyChecks(read: ReadSecret, release: KeyCheckRelease)
 {
-  const { keyCheckFingerprint, keyCheckRevision } = release;
-  if (keyCheckFingerprint === undefined && keyCheckRevision === undefined)
+  return readPinned(read, submission, release.keyCheckFingerprint, release.keyCheckRevision);
+}
+
+/** Revalidate the exact public fingerprint and both immutable roles without creating a Secret. */
+async function readPinned(
+  read: ReadSecret, roles: RolePair, fingerprint?: string, revision?: string,
+)
+{
+  if (fingerprint === undefined && revision === undefined)
     return;
-  assert(typeof keyCheckFingerprint === 'string' && fingerprintPattern.test(keyCheckFingerprint),
-    refused);
-  const suffix = suffixFor(keyCheckRevision);
-  const server = await readRole(read, clientName + suffix);
-  const gateway = await readRole(read, endpointName + suffix);
-  assert(server && gateway, refused);
-  const current = identity(server, gateway);
-  assert(current.fingerprint === keyCheckFingerprint, refused);
+  assert(typeof fingerprint === 'string' && fingerprintPattern.test(fingerprint), refused);
+  const suffix = suffixFor(revision);
+  const client = await readRole(read, roles.clientName + suffix);
+  const endpoint = await readRole(read, roles.endpointName + suffix);
+  assert(client && endpoint, refused);
+  const current = identity(roles, client, endpoint);
+  assert(current.fingerprint === fingerprint, refused);
   return current;
 }
 
@@ -230,15 +265,81 @@ export async function upgradeKeyCheckSecrets(
   release: KeyCheckRelease,
 ): Promise<KeyCheckRelease>
 {
-  const installed = await readPinnedKeyChecks(read, release);
-  const current = installed ?? await provision(directory, read, create);
+  const active = await readPinnedKeyChecks(read, release);
+  const current = active ?? await provision(directory, read, create, submission);
+  const renewed = await renew(directory, read, create, submission, current);
+  if (renewed)
+    return { keyCheckFingerprint: renewed.fingerprint, keyCheckRevision: renewed.revision };
+  return { keyCheckFingerprint: current.fingerprint, keyCheckRevision: release.keyCheckRevision };
+}
+
+/** Stage a replacement without removing either role required by previous revisions. */
+async function renew(
+  directory: string, read: ReadSecret, create: CreateSecret, roles: RolePair,
+  current: ReturnType<typeof identity>,
+)
+{
   requireRollbackWindow(current.expiresAt);
   if (current.expiresAt > Date.now() + renewalWindowMs)
-    return { keyCheckFingerprint: current.fingerprint, keyCheckRevision: release.keyCheckRevision };
-
+    return;
   const revision = current.fingerprint.slice(0, revisionLength);
-  const next = await provision(directory, read, create, revision);
+  const next = await provision(directory, read, create, roles, revision);
   assert(next.expiresAt > Date.now() + renewalWindowMs, refused);
   assert(next.fingerprint !== current.fingerprint, refused);
-  return { keyCheckFingerprint: next.fingerprint, keyCheckRevision: revision };
+  return { fingerprint: next.fingerprint, revision };
+}
+
+/** Give one verified namespace its own approval authority, separate from candidate submission. */
+export function personalApprovalSecrets(namespace: string)
+{
+  /** Issue only the names that the two approval peers will use. */
+  async function issue(path: string)
+  {
+    const pair = await ensureApprovalCredentials(path, namespace);
+    return { client: pair.gateway, endpoint: pair.approver };
+  }
+
+  /** Refuse a valid pair from another installation before using either credential. */
+  function verify(client: Material, endpoint: Material)
+  {
+    return verifyApprovalCredentials(namespace, client, endpoint);
+  }
+
+  const roles: RolePair = {
+    clientName: 'personal-key-approval-agent-gateway',
+    endpointName: 'personal-key-approval-approver',
+    directory: 'package-personal-key-approval',
+    requireReceipt: true,
+    issue,
+    verify,
+  };
+
+  /** Bind an initial pair to its local public fingerprint before Helm pins the release. */
+  async function install(directory: string, read: ReadSecret, create: CreateSecret)
+  {
+    const current = await provision(directory, read, create, roles);
+    return { personalApprovalFingerprint: current.fingerprint };
+  }
+
+  /** Verify a release without issuing replacements, including during rollback. */
+  function previous(read: ReadSecret, release: KeyCheckRelease)
+  {
+    const { personalApprovalRevision, personalApprovalFingerprint } = release;
+    return readPinned(read, roles, personalApprovalFingerprint, personalApprovalRevision);
+  }
+
+  /** Renew only on operator upgrade and retain the revision while the pair remains healthy. */
+  async function upgrade(
+    directory: string, read: ReadSecret, create: CreateSecret, release: KeyCheckRelease,
+  )
+  {
+    const active = await previous(read, release);
+    const current = active ?? await provision(directory, read, create, roles);
+    const renewed = await renew(directory, read, create, roles, current);
+    const personalApprovalFingerprint = renewed?.fingerprint ?? current.fingerprint;
+    const personalApprovalRevision = renewed?.revision ?? release.personalApprovalRevision;
+    return { personalApprovalFingerprint, personalApprovalRevision };
+  }
+
+  return { install, upgrade, readPinned: previous };
 }

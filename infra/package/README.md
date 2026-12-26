@@ -56,7 +56,7 @@ The following work remains outside the local trial.
    Workers start computers on demand. Routines stay off but removal reviews can read them.
    Setup waits for tables filled from events to catch up. After backup restarts Server,
    it opens sign-in once and checks that each eligible node has the Computer image.
-   Member keys survive restarts. Personal tool checks use [mutual TLS](key-check-secrets.ts).
+   Member keys persist. [Key checks](key-check-secrets.ts) use separate identities for approval.
    Installation publishes the built-in Memory tools. Completing onboarding gives only
    the member and their own personal assistant permission to read and change their Memory.
 3. **An owner connects a model provider.** In provider mode, welcome guides the owner
