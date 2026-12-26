@@ -11,6 +11,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
 ## Main files
 
 - [Settlement](reconcile.test.ts) checks the last report after a graceful stop, replay and a lost file.
+  If a write fails, the reader retries that line before processing later reports.
 - [Tool follow-ups](gateway-follow-up.test.ts) send a captured Codex request through the gateway.
   Invalid tool results must stop before a second upstream call or budget reservation.
 - [Approval checks](approval-turn.test.ts) distinguish an ended turn from a new

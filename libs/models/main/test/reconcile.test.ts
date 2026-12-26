@@ -55,6 +55,7 @@ const replayExample = {
   Pending: 'resolution_pending',
   Released: 'released',
   MissingUsage: 'missing_usage',
+  TransportFailure: 'transport_failure',
   Dispatch: 'dispatch_record',
   Evidence: 'provider_receipt',
   Settled: 'settled',
@@ -284,6 +285,53 @@ async function settlesFinalReport()
   }
 }
 it('settles a final provider report once and refuses a lost file', settlesFinalReport);
+
+/** Keep the failed line and its successors pending without resending a saved usage report. */
+async function resumesFailedUsage()
+{
+  const directory = await mkdtemp(`${tmpdir()}/failed-usage-`);
+  const path = `${directory}/usage.jsonl`;
+  const writer = actor;
+  const effects = vi.spyOn(actor, 'effect');
+  const uncertain = vi.spyOn(actor, 'uncertain');
+  try
+  {
+    const first = { id: await beginCall(), inputTokens: 5, outputTokens: 2 };
+    const interrupted = { id: await beginCall(), uncertainReason: replayExample.TransportFailure };
+    const last = { id: await beginCall(), inputTokens: 7, outputTokens: 3 };
+    const start = JSON.stringify(first) + '\n';
+    const rest = JSON.stringify(interrupted) + '\n' + JSON.stringify(last) + '\n';
+    const file = start + rest;
+    await writeFile(path, file);
+    const cursor = { offset: 0 };
+    const failure = new Error('Uncertainty could not be recorded');
+    uncertain.mockRejectedValueOnce(failure);
+    await rejects(ingestUsage(writer, path, cursor), failure);
+    assert.strictEqual(cursor.offset, Buffer.byteLength(start));
+    assert.lengthOf(effects.mock.calls, 1);
+    assert.strictEqual(effects.mock.calls[0]?.[0], first.id);
+    assert.lengthOf(uncertain.mock.calls, 1);
+
+    await ingestUsage(writer, path, cursor, true);
+    assert.strictEqual(cursor.offset, Buffer.byteLength(file));
+    assert.lengthOf(effects.mock.calls, 2);
+    assert.strictEqual(effects.mock.calls[1]?.[0], last.id);
+    const expected = [interrupted.id, interrupted.uncertainReason];
+    assert.deepEqual(uncertain.mock.calls, [expected, expected]);
+    const savedReports = effects.mock.invocationCallOrder;
+    const retries = uncertain.mock.invocationCallOrder;
+    assert.isBelow(savedReports[0]!, retries[0]!);
+    assert.isBelow(retries[1]!, savedReports[1]!);
+  }
+  finally
+  {
+    effects.mockRestore();
+    uncertain.mockRestore();
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+it('resumes at the failed line and processes later usage in order', resumesFailedUsage);
 
 async function holdsInvalidEvidence(fields: string, reason: string)
 {
