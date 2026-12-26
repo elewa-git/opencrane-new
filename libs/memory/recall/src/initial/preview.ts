@@ -7,7 +7,7 @@ import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
 import { memoryRights } from '@opencrane/models/memory-context';
-import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { memoryReadPermission } from '@opencrane/models/mcp';
 import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { MemoryRefused, scopeFor } from '@opencrane/memory';
@@ -93,28 +93,11 @@ async function recordedTurn(options: MemoryOptions, requester: string, params: P
   return { claims, assistant };
 }
 
-/** Use the same permission checks as a tool request without calling the tool. */
-function requestFor(claims: Claims, scope?: Scope) {
-  const metadata = { threadId: claims.thread, callId: 'initial-preview',
-    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
-    'io.modelcontextprotocol/clientCapabilities': {} };
-  let request: unknown = { jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: metadata } };
-  const headers: Record<string, string> = { 'mcp-protocol-version': '2026-07-28',
-    'mcp-method': 'tools/list' };
-  if (scope) {
-    request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
-      name: 'recall', arguments: { scopeId: scope.scopeId }, _meta: metadata } };
-    headers['mcp-method'] = 'tools/call';
-    headers['mcp-name'] = 'recall';
-  }
-  const raw = JSON.stringify(request);
-  return parseMemoryRequest(raw, headers);
-}
-
 /** Omit a scope with a refused grant without disclosing its contents. */
 async function allowedScope(options: MemoryOptions, claims: Claims, scope: Scope, permissions?: Permissions) {
   try {
-    return await memoryRights(options.store, options.binding, claims, requestFor(claims, scope),
+    const permission = memoryReadPermission(claims.thread, scope);
+    return await memoryRights(options.store, options.binding, claims, permission,
       performance.now() + 10_000, undefined, undefined, permissions);
   } catch (error) {
     // Omit missing grants without revealing whether that scope contains any facts.
@@ -184,7 +167,8 @@ function recordFor(options: MemoryOptions, candidate: Candidate): PreviewRecord 
 /** Limit the initial block and confirm access before returning any text. */
 export async function turnMemoryPreview(options: MemoryOptions, requester: string, params: Params, permissions?: Permissions) {
   const { claims, assistant } = await recordedTurn(options, requester, params, permissions);
-  const base = await memoryRights(options.store, options.binding, claims, requestFor(claims),
+  const discovery = memoryReadPermission(claims.thread);
+  const base = await memoryRights(options.store, options.binding, claims, discovery,
     performance.now() + 10_000, undefined, undefined, permissions);
   const scopes = [scopeFor(options.silo, 'person', requester)];
   if (assistant.kind === 'team') {

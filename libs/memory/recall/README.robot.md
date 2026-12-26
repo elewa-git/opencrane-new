@@ -47,9 +47,10 @@ Memory catalogue needs a verified renewal. Keep the original deadline.
 
 Import `turnMemoryPreview` from `@opencrane/memory-recall/preview`. Read the
 chat creation event and check the requester, posting rights, running turn and
-computer generation. The local tool request describes the permission to check.
-It makes no network call to a tool. Select permitted preferences and pinned
-facts from one projection generation. Read supporting history before the final
+computer generation. Pass the thread to `memoryReadPermission` for discovery.
+Add the scope for each Recall check. Both use the saved policy locally, without
+sending a tool request. Select permitted preferences and pinned facts from one
+projection generation. Read supporting history before the final
 access checks. Limit the preview to 32 references and 16 KiB. Recheck keys
 after the last asynchronous access check.
 

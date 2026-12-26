@@ -14,7 +14,7 @@ import {
 } from '@opencrane/models/decision-activity';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { memoryRights } from '@opencrane/models/memory-context';
-import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { memoryReadPermission } from '@opencrane/models/mcp';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { foldMemoryContext } from '@opencrane/memory/turn-context';
 import { memoryHistory } from '@opencrane/memory/access-history';
@@ -42,17 +42,6 @@ async function requirePrivateKeys(options: MemoryOptions, directoryId: string) {
     throw new LoadedMemoryRefused();
   }
   return current.confirm;
-}
-/** Describe the Recall permission to check locally before preparing a turn. */
-function requestFor(identity: InitialIdentity, scopeId: string) {
-  const metadata = { threadId: identity.thread, callId: 'initial-memory',
-    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
-    'io.modelcontextprotocol/clientCapabilities': {} };
-  const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
-    name: 'recall', arguments: { scopeId }, _meta: metadata } };
-  const headers = { 'mcp-method': 'tools/call', 'mcp-name': 'recall',
-    'mcp-protocol-version': '2026-07-28' };
-  return parseMemoryRequest(JSON.stringify(request), headers);
 }
 /** Keep the actor and stream consistent for preparation and loading. */
 function recordEvent(silo: string, data: MemoryContextRecord) {
@@ -93,8 +82,8 @@ async function prepareInitialSelection(
     const measured = await personalMemoryReadiness(options.keyDirectory);
     const keyDirectoryId = measured.directoryId;
     const scope = scopeFor(options.silo, 'person', identity.requester);
-    const parsed = requestFor(identity, scope.scopeId);
-    await memoryRights(options.store, options.binding, identity, parsed, deadline,
+    const permission = memoryReadPermission(identity.thread, scope);
+    await memoryRights(options.store, options.binding, identity, permission, deadline,
       undefined, undefined, access);
     const assistant = await creationEvent(options.store, options.silo,
       `assistant-${identity.assistant}`, 'assistant.created');
@@ -227,7 +216,7 @@ async function appendInitialRecord(options: MemoryOptions, selection: InitialSel
   const { binding, scope, snapshot, loaded, keyDirectoryId } = selection;
   await requirePrivateKeys(options, keyDirectoryId);
   // Load conversation and supporting history before starting the short write check.
-  const parsed = requestFor(binding, scope.scopeId);
+  const permission = memoryReadPermission(binding.thread, scope);
   const activity = await approvalActivity(options.store, options.silo, binding.assistant,
     binding.conversation, binding.turn, deadline);
   const chat = await readChatFacts(options.store, options.silo, binding.conversation, binding.turn);
@@ -254,7 +243,7 @@ async function appendInitialRecord(options: MemoryOptions, selection: InitialSel
   const memory = await prepareLoadedMemory(options.store, options.binding, binding,
     conversation, deadline, permissions);
   // Require recall access even when the selected personal block is empty.
-  const rights = await memoryRights(options.store, options.binding, binding, parsed, deadline,
+  const rights = await memoryRights(options.store, options.binding, binding, permission, deadline,
     undefined, undefined, permissions);
   const subjects = [`member-${binding.requester}`, `assistant-${binding.assistant}`, 'mcp-memory',
     grantStream('mcp_server', 'memory'), grantStream('memory_read', scope.scopeId)];
@@ -314,7 +303,7 @@ async function confirmInitialRelease(options: MemoryOptions, selection: InitialS
   }
   const memory = await prepareLoadedMemory(options.store, options.binding, binding,
     activity.conversation, deadline, permissions);
-  const parsed = requestFor(binding, scope.scopeId);
+  const permission = memoryReadPermission(binding.thread, scope);
   const watched = new Set([`ownership-${binding.silo}`, `member-${binding.requester}`]);
   /** Track every stream that can invalidate this release. */
   function include(...subjects: string[]) {
@@ -322,7 +311,7 @@ async function confirmInitialRelease(options: MemoryOptions, selection: InitialS
       watched.add(subject);
     }
   }
-  const rights = await memoryRights(options.store, options.binding, binding, parsed, deadline,
+  const rights = await memoryRights(options.store, options.binding, binding, permission, deadline,
     include, undefined, permissions);
   const rows = await memoryHistory(options.store, `scope-${scope.scopeId}`, options.silo, deadline);
   // Read stored grants before starting the final delivery check.
