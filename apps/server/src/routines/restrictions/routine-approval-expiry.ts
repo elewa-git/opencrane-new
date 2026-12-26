@@ -38,11 +38,11 @@ function evidenceView(store: EventStore, through: number, proposed?: StoredEvent
   /** Prevent the approval check from saving anything through this view. */
   function refuseAppend(): never { throw new Error('Read-only evidence'); }
   /** Route history reads through the snapshot and block appends. */
-  function get(target: EventStore, property: string | symbol) {
+  function get<Field extends keyof EventStore>(target: EventStore, property: Field) {
     if (property === 'readEvent') return readEvent;
     if (property === 'readStream') return readStream;
     if (property === 'append') return refuseAppend;
-    const value: unknown = Reflect.get(target, property);
+    const value: EventStore[Field] = Reflect.get(target, property);
     return value;
   }
   return new Proxy(store, { get });
