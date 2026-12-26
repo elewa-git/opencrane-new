@@ -500,7 +500,8 @@ the allowance write with Budget.
 [Memory access](../../libs/memory/main/README.md) belongs in the shared package.
 [History](../../libs/memory/history/README.md) and
 [Changes](../../libs/memory/changes/README.md) both need the scope check.
-Changes uses the history reader for source messages.
+[Change access](../../libs/memory/change-access/README.md) uses the history
+reader for source messages and confirms permission for corrections and deletions.
 Keep History independent of Changes to avoid a cycle.
 
 ### Shared readers for Memory and Models
@@ -561,7 +562,9 @@ flowchart LR
   server["Server"] -->|writes and retries| changes["Changes"]
   server -->|initial load and later pages| recall["Recall"]
   changes -->|checks a revision or reports a change| recall
-  changes -->|checks a source| history["History"]
+  changes -->|checks sources and permission| checks["Change access"]
+  checks -->|checks a cited message| history["History"]
+  changes -->|checks the current fact| history
   recall -->|checks the page position| history
   changes --> access["Memory access"]
   recall --> access

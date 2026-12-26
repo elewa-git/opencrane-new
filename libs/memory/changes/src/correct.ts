@@ -24,8 +24,8 @@ import { commandJournal, JournalStage } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import { acquireMemoryWrite, MemoryBusy } from './admission.ts';
 import { changeReceipt } from './forget.ts';
-import { confirmChange, changeRefused } from './change-authority.ts';
-import type { AgentChange, WriteAuthority } from './change-authority.types.ts';
+import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';
+import type { AgentChange, WriteAuthority } from '@opencrane/memory-change-access/change-authority.types';
 
 type State = Awaited<ReturnType<typeof commandHistory>>;
 type FactData = ReturnType<typeof memoryValueEventSchema.parse>['data'];

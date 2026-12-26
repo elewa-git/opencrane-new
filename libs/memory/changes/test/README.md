@@ -10,8 +10,6 @@ recovery files before deciding whether it is safe to retry.
 
 ## Main files
 
-- [change-authority.test.ts](change-authority.test.ts) distinguishes an access
-  refusal from a service outage.
 - [command-input.test.ts](command-input.test.ts) checks both request readers and
   direct commands. It verifies that the command receives the validator’s result.
 - [command-history.test.ts](command-history.test.ts) checks event positions,
@@ -24,6 +22,7 @@ recovery files before deciding whether it is safe to retry.
 ## How it connects
 
 The tests supply saved event envelopes and a temporary private directory.
+[Change access tests](../../change-access/test/README.md) cover permission refusals.
 [Server tests](../../../../apps/server/test/memory/README.md) also cover
 recovery with the event store and database running.
 

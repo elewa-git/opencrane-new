@@ -1,3 +1,4 @@
+/** @file Distinguish confirmed loss of access from an interruption during a write. */
 import { expect, it } from 'vitest';
 import { AuthorityRefused } from '@opencrane/authz/checks/authority';
 import { MemoryRefused } from '@opencrane/memory';

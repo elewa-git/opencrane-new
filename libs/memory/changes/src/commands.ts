@@ -26,7 +26,7 @@ import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused }
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { bindingReceipt } from './maintenance/binding.ts';
 import { limits, MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
-import { checkSources } from './sources.ts';
+import { checkSources } from '@opencrane/memory-change-access/sources';
 import { commandJournal, JournalStage } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import type { PrincipalKind } from './command-history.types.ts';

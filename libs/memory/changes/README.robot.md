@@ -112,18 +112,9 @@ use separate jobs and content databases. Offline replay never runs cleanup.
 
 ## Sources and permission checks
 
-Use `/sources` to check a member statement against both requester and command.
-Only a person scope can cite a message. [History](../history/README.robot.md)
-checks current conversation rights and the saved message. Missing access
-refuses the write.
-
-Import `AgentChange` and `WriteAuthority` from
-[`/change-authority/types`](src/change-authority.types.ts).
-Use `/change-authority` to confirm a correction or deletion. A human change
-runs the supplied fresh check. An agent change checks saved membership before
-confirming access. A confirmed denial takes priority. On another error, check
-membership again so a removal saved during the attempt still takes precedence.
-Keep the caller's deadline throughout.
+Use [change access](../change-access/README.robot.md) to check sources on a
+new fact and confirm a correction or deletion. Preserve the caller's deadline.
+The command still owns the conditional append and any recovery after it.
 
 ## Retrying an interrupted command
 

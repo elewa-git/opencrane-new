@@ -22,8 +22,8 @@ import { MemoryConflict } from '@opencrane/memory-history';
 import { commandJournal, JournalStage } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import { acquireMemoryWrite } from './admission.ts';
-import { confirmChange, changeRefused } from './change-authority.ts';
-import type { AgentChange, WriteAuthority } from './change-authority.types.ts';
+import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';
+import type { AgentChange, WriteAuthority } from '@opencrane/memory-change-access/change-authority.types';
 
 /** Read the saved change and refuse revisions without the required identity fields. */
 function changeEvent(row: StoredEvent) {

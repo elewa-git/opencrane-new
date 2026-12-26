@@ -1,3 +1,4 @@
+/** @file Verify that a proposed fact cites the requester or a chat message they can still open. */
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { isChatRefused } from '@opencrane/conversations/access';
 import { MemoryRefused } from '@opencrane/memory';

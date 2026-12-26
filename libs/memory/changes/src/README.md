@@ -21,19 +21,16 @@ when a person or assistant retries.
 - [forget.ts](forget.ts) hides a fact and reads the outcome of a correction or deletion.
 - [Maintenance](maintenance/README.md) checks settings, prepares one night and reads earlier choices.
 - [admission.ts](admission.ts) reserves and releases one place in the write queue.
-- [sources.ts](sources.ts) checks a member's statement or a source message.
-- [change-authority.ts](change-authority.ts) confirms access for corrections and deletions.
 - [command-history.ts](command-history.ts) finds the original command in a scope.
 - [command-history.types.ts](command-history.types.ts) limits the reader to one silo and its store.
-- [change-authority.types.ts](change-authority.types.ts) describes the two final access checks.
 - [tool-receipts.types.ts](tool-receipts.types.ts) describes what an assistant can learn after a write.
 - [journal.ts](journal.ts) tracks attempts that still need checking.
 
 ## How it connects
 
 [Server](../../../../apps/server/src/memory/README.md) supplies the requester,
-scope, event store and private directory. [History](../../history/README.md)
-checks source messages against current conversation access.
+scope, event store and private directory. [Change access](../../change-access/README.md)
+checks who supplied a source and rechecks the authority to correct or hide a fact.
 
 ## How to run or test it
 

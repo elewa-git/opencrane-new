@@ -159,6 +159,9 @@ The [Web reader](apps/web/state/memory/requests/memory-panel-reads.ts) checks th
 with [Protocol](libs/protocol/memory/reads/README.md) and matches the scope
 and fact to the current request. A member can still read a fact after losing
 access to its source. Both the label and the link must then disappear.
+[Change access](libs/memory/change-access/README.md) checks a proposed source
+against the requester’s current rights. It also confirms permission for
+a correction or deletion before the command records it.
 [Memory changes](libs/memory/changes/README.md) saves changes and finds the
 original command after a lost reply. Its local recovery file holds no fact text.
 Web [checks each receipt](libs/protocol/memory/receipts/README.md) against
@@ -190,7 +193,13 @@ flowchart LR
   server -->|write, retry or check revisions| changes["Memory changes"]
   changes -->|nightly settings and saved choices| database
   changes -->|checks a page or reports a change| recall
-  changes -->|source checks| history
+  changes -->|checks sources and permission to change a fact| changeAccess["Memory change access"]
+  changeAccess -->|checks the cited message| history
+  changeAccess -->|current membership| people
+  changeAccess -->|checks permission failures| permission
+  changeAccess -->|scope and refusal types| memory
+  changeAccess -->|recognises lost access to a chat| conversations
+  changes -->|reads the current fact and revision| history
   changes -->|current membership| people
   changes -->|checks fact references| memory
   changes -->|checks provider and budget for maintenance| models

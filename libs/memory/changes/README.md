@@ -30,7 +30,7 @@ checking. The saved events determine whether a change took effect.
 ```mermaid
 flowchart LR
   server["apps/server<br/>requests and nightly preparation"] -.-> changes["libs/memory/changes<br/>writes and recovery"]
-  changes -.-> inputs["Protocol<br/>fact inputs"]
+  changes -.-> checks["libs/memory/change-access<br/>source and membership checks"]
   changes -.-> recall["libs/memory/recall<br/>facts already delivered"]
   changes -.-> models["libs/models<br/>nightly spending limit"]
   ops["apps/ops<br/>cleanup jobs"] -.-> changes
@@ -52,8 +52,8 @@ flowchart LR
   Setting the limit does not start work or charge the member.
 - Share write capacity across members and prevent overlapping writes by one
   member to the same scope.
-- Check who supplied a statement and whether a linked chat message is still
-  available to that person.
+- Ask [change access](../change-access/README.md) to check each source and
+  confirm permission before correcting or hiding a fact.
 - Check the facts the assistant received and confirm membership again after
   saving a change. Withhold the receipt if the turn ended during the write.
 - Find an earlier command from the same person or assistant after a lost reply.
@@ -67,7 +67,7 @@ page from [Recall](../recall/README.md). The package checks that the target
 is still current. The replacement cannot use its own earlier text as a
 supporting fact.
 
-**A member saves a fact from a chat.** The source check asks
+**A member saves a fact from a chat.** [Change access](../change-access/README.md) asks
 [History](../history/README.md) to open that message with the member's current
 rights. A private message cannot serve as a source in a shared scope.
 
