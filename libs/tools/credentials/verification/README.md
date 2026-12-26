@@ -17,7 +17,9 @@ the silo determines which MCP the Gateway can contact.
 flowchart LR
   server["Server"] -->|unsaved key and connection revision| client["Private client"]
   client -->|mutual TLS| gateway["Agent Gateway"]
-  gateway -->|member and saved connection revision only| approver["Approver"]
+  gateway ---|permission for the saved reference| approver["Approver"]
+  verifier["Verification agent"] -->|fixed identity check| gateway
+  gateway -->|one approved HTTPS request| mcp["Registered MCP"]
   gateway -->|account subject| client
   client -->|checked subject| server
 ```
@@ -26,8 +28,8 @@ flowchart LR
 
 - Accept a member and connection reference with one key and no tool instructions.
 - Restrict [Approver](../../../../apps/approver/README.md) to the saved connection reference.
-  The [private exchange](../approval/README.md) also binds both checks to the same TLS
-  connection when the two services run separately in tests.
+  In a packaged installation the [private exchange](../approval/README.md) binds
+  the initial review and the final permission check to the same TLS connection.
 - Restrict the destination to the installation's private verification listener.
 - Reject malformed replies and any account identifier that exposes the key.
 
@@ -38,7 +40,10 @@ The saved review tells Gateway when permission to contact the tool expires.
 ## Processes it handles
 
 **Normal setup.** The client sends a single request on a new encrypted connection.
-A redirect, a timeout or an invalid account ends that attempt.
+The [verification agent](../../../agents/personal/verification/src/check.ts)
+receives only the reviewed tool name. The [Gateway adapter](../../../../apps/agent-gateway/src/credentials/identity.ts)
+holds the candidate until it has checked the destination and permission. A redirect,
+a timeout or an invalid account ends that attempt.
 
 **Read-only recovery.** The client stays unavailable. The recovery process can
 start without a private key for this operation.

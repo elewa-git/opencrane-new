@@ -25,8 +25,11 @@ the [account rules](../../../events/connections/main/src/accounts.ts). Refuse a
 credential echo before returning the identifier. Use a 15-second timeout and
 do not follow redirects or retry.
 
-[Gateway's separate approval exchange](../approval/README.robot.md) checks
-the saved reference without forwarding the candidate or destination.
+In a package, [Gateway's separate approval exchange](../approval/README.robot.md)
+checks the saved reference without forwarding the candidate or destination.
+If the connection fails, discard the pending review. The
+[launcher](../../../../infra/dev-stack/private-approval.ts) selects a local
+check only for development and Compose stacks.
 
 ## Checks
 
