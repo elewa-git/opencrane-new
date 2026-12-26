@@ -1,6 +1,7 @@
 /** @file Describe the authenticated Computer, its report queue and its Server dependencies. */
 import type { WebSocket } from 'ws';
 
+import type { tokenIssuer } from '@opencrane/auth/tokens';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -29,6 +30,9 @@ export type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'st
     gatewayCommandUrl?: string;
   } &
   Pick<Parameters<typeof bridgeControl>[0], 'stopExecution'>;
+
+/** Sign the short-lived passes that let this Computer start an authorised turn. */
+export type BridgeTokens = Awaited<ReturnType<typeof tokenIssuer>>;
 
 /** Identify the Computer and the pass used to reach it. */
 export type BridgeInput = {

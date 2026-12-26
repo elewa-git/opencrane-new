@@ -20,7 +20,6 @@ import { sendFile } from '../files/delivery.ts';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket, type RawData } from 'ws';
-import type { tokenIssuer } from '@opencrane/auth/tokens';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
 import type { WatchOptions } from './turns/bridge-conversation.types.ts';
@@ -48,7 +47,7 @@ import type { ChatOptions } from './options.ts';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import {
   ReportResult, type BridgeInput, type BridgeOptions, type ReportBatch,
-  type ReportQueue, type WakeControl,
+  type ReportQueue, type WakeControl, type BridgeTokens as Tokens,
 } from './reports/reports.types.ts';
 import type { ReportDelivery } from './reports/report-delivery.types.ts';
 
@@ -67,8 +66,6 @@ const reportDetails = z.object({
 
 type Conversation = Awaited<ReturnType<typeof listOpenConversations>>[number];
 type Upload = z.infer<typeof fileUploadedDataSchema>;
-
-type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 
 /** Combine compatible reports only while their batch is waiting to be saved. */
 function combineQueuedReport(batch: ReportBatch | undefined, value: ComputerFrame,
