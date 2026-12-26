@@ -26,7 +26,7 @@ flowchart LR
 
 - Accept a member and connection reference with one key and no tool instructions.
 - Restrict [Approver](../../../../apps/approver/README.md) to the saved connection reference.
-  The [private exchange](src/approval.ts) also binds both checks to the same TLS
+  The [private exchange](../approval/README.md) also binds both checks to the same TLS
   connection when the two services run separately in tests.
 - Restrict the destination to the installation's private verification listener.
 - Reject malformed replies and any account identifier that exposes the key.

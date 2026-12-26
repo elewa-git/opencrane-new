@@ -205,6 +205,7 @@
         ["npm", "@opencrane/tools-addons", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-approvals", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-catalogue", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
+        ["npm", "@opencrane/tools-credentials-approval", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-credentials-personal", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-credentials-startup", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-credentials-verification", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],

@@ -15,6 +15,7 @@ Use [Startup credentials](startup/README.md) to check the declaration and
 record a refusal when a tool asks for a lasting secret.
 Use [Personal keys](personal/README.md) when a member connects or rotates a key.
 [Private verification](verification/README.md) protects the candidate during the account check.
+[Approval](approval/README.md) checks the saved reference without forwarding the key.
 
 ## How it connects
 

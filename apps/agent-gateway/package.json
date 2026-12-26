@@ -32,6 +32,7 @@
     "@opencrane/protocol-tools-requests": "0.1.0",
     "@opencrane/secrets": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
+    "@opencrane/tools-credentials-approval": "0.1.0",
     "@opencrane/tools-credentials-personal": "0.1.0",
     "@opencrane/tools-credentials-startup": "0.1.0",
     "@opencrane/tools-credentials-verification": "0.1.0",

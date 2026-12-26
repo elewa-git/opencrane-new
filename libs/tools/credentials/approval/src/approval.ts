@@ -6,9 +6,8 @@ import type { TLSSocket } from 'node:tls';
 import { z } from 'zod';
 
 import { digestSchema } from '@opencrane/events-fields';
-
-import { checkTimeoutMs, keyCheckReference } from './check.ts';
-import type { ApprovalCredentials } from './check.types.ts';
+import { checkTimeoutMs, keyCheckReference } from '@opencrane/tools-credentials-verification/check';
+import type { ApprovalCredentials } from '@opencrane/tools-credentials-verification/check.types';
 
 /** Keep the approval roles distinct from Server's submission credentials. */
 export const ApprovalIdentity = {

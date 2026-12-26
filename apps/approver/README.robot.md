@@ -42,7 +42,7 @@ and role before invoking any permission check. Close failed requests without
 an error body. Keep the original permission check alive only until that same
 TLS client returns the challenge and `confirm` rechecks its access.
 
-Use the [private protocol](../../libs/tools/credentials/verification/README.robot.md#reference-approval-between-separate-services).
+Use the [private protocol](../../libs/tools/credentials/approval/README.robot.md#reference-approval-between-separate-services).
 Any replica may accept a fresh exchange. A dropped connection loses the review.
 It cannot move to a new process. This operation never authorises ordinary tool
 dispatch and makes no changes to the event log. Close active connections and

@@ -26,6 +26,7 @@ access before showing an account notice or offering a tool.
 | [Hosted instances](instances/README.md), [commands](instances/main/README.md) and [results](instances/results/README.md) | Check a run, stop it or report its outcome. |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and check publication. |
 | [Tool credentials](credentials/README.md) | Check [startup requirements](credentials/startup/README.md) and verify [personal keys](credentials/personal/README.md) before storage. |
+| [Personal key approval](credentials/approval/README.md) | Check the member’s saved grant without receiving the key. |
 | [Personal verification](credentials/verification/README.md) | Protect the key and check the account reply before storage. |
 | [Hosted images](images/README.md) | Connect the dispatcher to an image worker using the [scan contract](images/contracts/README.md). |
 | [Image inputs](images/inputs/README.md) | Open operator settings and assemble scanner evidence for a saved attempt. |

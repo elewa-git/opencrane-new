@@ -9,7 +9,7 @@ import { identityTarget } from '@opencrane/models/bearer-connections';
 import {
   ApprovalChannel, ApprovalIdentity, approvalReceipt, approvalReview, approvalTls,
   approvalUnavailable, confirmationWindowMs,
-} from '@opencrane/tools-credentials-verification/approval';
+} from '@opencrane/tools-credentials-approval/channel';
 import { checkTimeoutMs, keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 import type {
   ApprovalCredentials, ApproveIdentity, IdentityPermit, KeyCheckReference,

@@ -1,0 +1,50 @@
+# Personal key approval
+
+## What this is
+
+Keep a member's permission check open while Agent Gateway looks up the
+registered tool. Approver needs the saved reference and never sees the key.
+
+## Where it fits
+
+[Server](../../../../apps/server/README.md) sends the candidate only to
+[Agent Gateway](../../../../apps/agent-gateway/README.md) using the separate
+[verification client](../verification/README.md). Gateway and
+[Approver](../../../../apps/approver/README.md) can use this protocol to
+check the member's grant on a private connection.
+
+```mermaid
+flowchart LR
+  gateway["Agent Gateway"] -->|Saved reference| channel["Authenticated TLS connection"]
+  channel -->|Review and confirm| approver["Approver"]
+  approver -->|Review digest and challenge| channel
+  channel -->|Permission for this request| gateway
+```
+
+## What it is responsible for
+
+- Verify both service identities with the installation's dedicated certificates.
+- Match a request and confirmation on the same connection using fresh random values.
+- Close the connection if the peer leaves or a message is late or malformed.
+
+## Processes it handles
+
+The [exchange tests](../../../../apps/approver/test/approval-exchange.test.ts)
+run separate listeners. Any replica can handle a new request. A pending
+review belongs to one connection. After a disconnect, the caller needs a
+fresh review. The shared launcher still checks permission in the same process.
+
+## How to run or test it
+
+Run these checks from the repository root. The listener tests use local sockets
+and temporary certificates from OpenSSL.
+
+```sh
+nice -n 10 npm run typecheck -w libs/tools/credentials/approval
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/credentials/approval/test apps/approver/test
+```
+
+## Where to read more
+
+Read the [source guide](src/README.md), [test guide](test/README.md),
+[protocol](README.robot.md) or [other credential packages](../README.md).

@@ -8,7 +8,7 @@ import { createServer, type TLSSocket } from 'node:tls';
 import {
   ApprovalChannel, ApprovalIdentity, approvalConfirmation, approvalRequest,
   approvalTls, approvalUnavailable, confirmationWindowMs,
-} from '@opencrane/tools-credentials-verification/approval';
+} from '@opencrane/tools-credentials-approval/channel';
 import { checkTimeoutMs } from '@opencrane/tools-credentials-verification/check';
 import type {
   ApprovalCredentials, ReviewIdentity,

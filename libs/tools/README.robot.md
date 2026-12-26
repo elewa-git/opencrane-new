@@ -4,6 +4,13 @@ Use each operation through its own package export. Server and Ops supply
 network clients, deadlines and database connections. Agent Gateway owns
 the workers that discover remote tools and apply the approved catalogue.
 
+## Personal key approval
+
+Import `ApprovalChannel` from `@opencrane/tools-credentials-approval/channel`.
+Use [the approval protocol](credentials/approval/README.robot.md) only between
+Gateway and Approver. [Verification](credentials/verification/README.robot.md)
+carries the candidate from Server to Gateway on a different connection.
+
 ## Approvals
 
 Server imports `readOriginalCallStatus` and the `RetainedCall` reply type

@@ -45,7 +45,7 @@ socket after the lookup. Require both matching nonces and the original catalogue
 expiry before releasing the pending send. A stalled or closed connection must
 abort the lookup. Never resume a failed exchange or fall back to a local check.
 
-[The protocol](../../libs/tools/credentials/verification/README.robot.md#reference-approval-between-separate-services)
+[The protocol](../../libs/tools/credentials/approval/README.robot.md#reference-approval-between-separate-services)
 carries no credential or address. The [shared launcher](../../infra/dev-stack/private-services.ts)
 continues to inject the in-process check. The separate client is exercised only
 by the [exchange tests](../approver/test/approval-exchange.test.ts).

@@ -6,7 +6,7 @@ import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:f
 import { join } from 'node:path';
 
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
-import { ApprovalIdentity } from '@opencrane/tools-credentials-verification/approval';
+import { ApprovalIdentity } from '@opencrane/tools-credentials-approval/channel';
 
 import { privateCertificateIssuer } from '../../apps/ops/src/provisioning/openssl.ts';
 

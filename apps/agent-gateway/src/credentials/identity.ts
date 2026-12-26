@@ -13,7 +13,7 @@ import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.ty
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
-import { confirmationWindowMs } from '@opencrane/tools-credentials-verification/approval';
+import { confirmationWindowMs } from '@opencrane/tools-credentials-approval/channel';
 import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 import type {
   ApproveIdentity,

@@ -9,7 +9,7 @@ import { afterEach, it, vi } from 'vitest';
 
 import {
   ApprovalChannel, ApprovalIdentity, approvalReceipt, approvalReview,
-} from '@opencrane/tools-credentials-verification/approval';
+} from '@opencrane/tools-credentials-approval/channel';
 import type { KeyCheckReference } from '@opencrane/tools-credentials-verification/check.types';
 
 import { approvalFixture } from '../../../infra/dev-stack/test/approval-exchange.ts';
