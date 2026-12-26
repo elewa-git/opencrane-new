@@ -149,6 +149,7 @@ The app then supplies an answer or operation.
    Events, [turn endings](../../libs/conversations/turns/README.md), Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
 3. Isolation, People, credential storage (`libs/secrets/main`), shared Memory (`libs/memory/main`),
+   personal account checks and writes (`libs/tools/credentials/profiles`),
    [personal account consent](../../libs/tools/credentials/consent/README.md),
    [OAuth settings and renewal checks](../../libs/tools/credentials/oauth/README.md), then tool checks
    (`libs/tools/dispatch` and `libs/tools/remote`)
@@ -177,6 +178,10 @@ Keep these imports one way, including imports used only for types.
 Protocol needs Events. Projections needs Protocol and Observability. Handlers
 needs Projections. These edges explain the extra positions in the order.
 Keep every library in dependency-cruiser's public entry point rules.
+
+Models and Accounts share the checks that identify a member's saved profile.
+The profile writer can check current membership and confirm an append. It cannot
+import its callers, read a credential or start sign-in.
 
 Models checks the member's saved assistant list before releasing a personal tool key.
 The consent check depends only on event contracts and the event store.

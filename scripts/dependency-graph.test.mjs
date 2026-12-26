@@ -146,6 +146,11 @@ test('rejects a later type import even without a package cycle', refusesLaterImp
 function toolPackages()
 {
   library('tools/credentials/consent', '@opencrane/tools-credentials-consent');
+  const profiles = { './account': './src/account.ts', './append': './src/append.ts' };
+  library('tools/credentials/profiles', '@opencrane/tools-credentials-profiles', profiles);
+  write('libs/tools/credentials/profiles/src/account.ts', 'export type Value = string;');
+  write('libs/tools/credentials/profiles/src/append.ts', "import '@opencrane/people';");
+  library('tools/accounts', '@opencrane/tools-accounts');
   library('tools/credentials/oauth', '@opencrane/tools-credentials-oauth');
   library('tools/dispatch', '@opencrane/tools-dispatch');
   library('tools/remote', '@opencrane/tools-remote');
@@ -159,6 +164,8 @@ function allowsToolChecks()
 {
   toolPackages();
   write('libs/models/main/src/release.ts', "import '@opencrane/tools-credentials-consent';");
+  write('libs/models/main/src/save.ts', "import '@opencrane/tools-credentials-profiles/append';");
+  write('libs/tools/accounts/src/read.ts', "import '@opencrane/tools-credentials-profiles/account';");
   write('libs/models/main/src/oauth.ts', "import '@opencrane/tools-credentials-oauth';");
   write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");
   write('libs/models/main/src/reply.ts', "import '@opencrane/tools-remote';");
@@ -176,6 +183,11 @@ function refusesToolCycle(caller, dependency, rule)
 }
 test.each([
   ['tools/credentials/consent', 'models', 'library-order-tools-credentials-consent'],
+  ['tools/credentials/profiles', 'models', 'library-order-tools-credentials-profiles'],
+  ['tools/credentials/profiles', 'tools-catalogue', 'library-order-tools-credentials-profiles'],
+  ['tools/credentials/profiles', 'tools-credentials-oauth', 'library-order-tools-credentials-profiles'],
+  ['tools/credentials/profiles', 'tools-accounts', 'library-order-tools-credentials-profiles'],
+  ['tools/credentials/profiles', 'tools-approvals', 'library-order-tools-credentials-profiles'],
   ['tools/credentials/consent', 'tools-catalogue', 'library-order-tools-credentials-consent'],
   ['tools/credentials/oauth', 'models', 'library-order-tools-credentials-oauth'],
   ['tools/credentials/oauth', 'tools-catalogue', 'library-order-tools-credentials-oauth'],
