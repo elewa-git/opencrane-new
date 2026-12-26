@@ -1,7 +1,7 @@
 /** @file Choose a short activity label for a command without exposing its arguments. */
 
 import { CommandLabel } from '@opencrane/events-conversations-reports/command-labels';
-import type { CommandActivityLabel } from '@opencrane/events-conversations-reports/command-labels';
+import type { CommandActivityLabel } from '@opencrane/events-conversations-reports/types';
 
 /** Identify a package installation in both the activity label and the masked preview. */
 export const installSubcommand = 'install';

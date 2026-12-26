@@ -4,9 +4,16 @@ Import `ComputerReportType` from `@opencrane/events-conversations-reports`.
 The [values](src/computer-report-type.ts) are persisted in conversation events.
 Changing a value would affect historical replay.
 
+## Journal types
+
+Import `BridgeFailureReason` and `CommandActivityLabel` as types from
+[`@opencrane/events-conversations-reports/types`](src/report.types.ts).
+They follow the runtime choices below. The [journal](../../../../apps/computer/src/reports/report-journal.types.ts)
+uses them after the corresponding field passes its check.
+
 ## Failure reasons
 
-Import `BridgeFailure`, `BridgeFailureReason`, `turnFailureReasons` and
+Import `BridgeFailure`, `turnFailureReasons` and
 `isBridgeFailureReason` from `@opencrane/events-conversations-reports/failure-reasons`.
 Use the guard for the [Computer journal](../../../../apps/computer/src/reports/report-journal.ts).
 Use the shorter list for turn failures. An unsupported consent request has
@@ -17,7 +24,7 @@ provider error text.
 
 ## Command labels
 
-Import `CommandLabel`, `CommandActivityLabel`, `commandActivityLabels` and
+Import `CommandLabel`, `commandActivityLabels` and
 `isCommandActivityLabel` from `@opencrane/events-conversations-reports/command-labels`.
 The Computer and the [command event schema](../activity/src/command-activity.ts)
 share the same phrases. Use `CommandLabel.Generic` for other commands.

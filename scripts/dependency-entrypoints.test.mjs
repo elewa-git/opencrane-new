@@ -49,7 +49,7 @@ function checkFieldOwner(rule, folder, names)
 function checksPublicReportFields()
 {
   const rule = configuration.forbidden.find(checksReportEntrypoints);
-  const names = ['bridge-failure-reason.ts', 'command-activity-label.ts'];
+  const names = ['bridge-failure-reason.ts', 'command-activity-label.ts', 'report.types.ts'];
   checkFieldOwner(rule, 'libs/events/conversations/reports/src/', names);
 }
 

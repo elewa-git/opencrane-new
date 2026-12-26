@@ -1,7 +1,8 @@
 /** @file Describe the checked fields the Computer can save and replay to Server. */
 
-import type { BridgeFailureReason } from '@opencrane/events-conversations-reports/failure-reasons';
-import type { CommandActivityLabel } from '@opencrane/events-conversations-reports/command-labels';
+import type {
+  BridgeFailureReason, CommandActivityLabel,
+} from '@opencrane/events-conversations-reports/types';
 import type {
   NativeRequestKind, NativeRequestOutcome,
 } from '@opencrane/events-conversations-reports/native';

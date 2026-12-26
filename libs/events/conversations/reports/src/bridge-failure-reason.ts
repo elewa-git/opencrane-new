@@ -24,13 +24,11 @@ export const turnFailureReasons = [
   BridgeFailure.Model, BridgeFailure.OutputLimit, BridgeFailure.Access, BridgeFailure.Restarted,
 ] as const;
 
-/** A reason safe to store in the journal and send to Server. */
-export type BridgeFailureReason = (typeof BridgeFailure)[keyof typeof BridgeFailure];
-
 const allowedReasons = new Set<string>(Object.values(BridgeFailure));
 
 /** Accept only the public reasons, including consent refusals during journal replay. */
-export function isBridgeFailureReason<Value>(value: Value): value is Value & BridgeFailureReason
+export function isBridgeFailureReason<Value>(value: Value):
+  value is Value & (typeof BridgeFailure)[keyof typeof BridgeFailure]
 {
   return typeof value === 'string' && allowedReasons.has(value);
 }

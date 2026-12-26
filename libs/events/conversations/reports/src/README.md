@@ -16,6 +16,7 @@ the process made and how the Computer answered it.
 [Failure reasons](bridge-failure-reason.ts) give the Computer and Server the same
 safe descriptions of a failed turn. [Command labels](command-activity-label.ts)
 describe commands without exposing their arguments.
+[Journal types](report.types.ts) derive the two saved field types from these values.
 
 ## How it connects
 

@@ -29,6 +29,7 @@ flowchart LR
 
 - Record the [kind and outcome](src/native.ts) of a refused Codex request without
   storing the arguments or treating refusal as permission.
+- Give the Computer journal [types](src/report.types.ts) derived from the accepted values.
 - Share [failure reasons](src/bridge-failure-reason.ts) that leave out provider error text.
 - Describe [command activity](src/command-activity-label.ts) without storing arguments.
 - Give each reported change one name that survives replay.

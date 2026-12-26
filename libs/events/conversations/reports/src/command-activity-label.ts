@@ -24,13 +24,11 @@ export const commandActivityLabels = [
   CommandLabel.RanPython, CommandLabel.DrewDiagram, CommandLabel.InstalledPackage,
 ] as const;
 
-/** A description safe to store in the journal and show in a conversation. */
-export type CommandActivityLabel = (typeof commandActivityLabels)[number];
-
 const allowedLabels = new Set<string>(commandActivityLabels);
 
 /** Reject unreviewed descriptions when reading a saved command report. */
-export function isCommandActivityLabel<Value>(value: Value): value is Value & CommandActivityLabel
+export function isCommandActivityLabel<Value>(value: Value):
+  value is Value & (typeof commandActivityLabels)[number]
 {
   return typeof value === 'string' && allowedLabels.has(value);
 }

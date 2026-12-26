@@ -9,7 +9,8 @@
     ".": "./src/computer-report-type.ts",
     "./native": "./src/native.ts",
     "./failure-reasons": "./src/bridge-failure-reason.ts",
-    "./command-labels": "./src/command-activity-label.ts"
+    "./command-labels": "./src/command-activity-label.ts",
+    "./types": "./src/report.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
