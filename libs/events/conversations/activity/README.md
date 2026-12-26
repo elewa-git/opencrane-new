@@ -48,7 +48,7 @@ Run the checks from the repository root.
 nice -n 10 npm run typecheck -w @opencrane/events-conversations-activity
 nice -n 10 npx vitest run --maxWorkers=1 libs/events/conversations/activity/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/conversations/reports/test/report-events.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/security-rules.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/events/registry/test/security-rules.test.ts
 ```
 
 Check the label before adding it to a row in chat.

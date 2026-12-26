@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { getEventDefinition } from '../src/event-lookup.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 function plaintextConversation(type: string) {
   const definition = getEventDefinition(type)!;

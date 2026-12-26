@@ -1744,7 +1744,7 @@ continues after a failing resource. Socket input is limited to 16 KiB per messag
 and 64 replies per connection; refused HTTP bodies are limited to 1 KiB.
 Full replies stay in test memory; annotations keep the existing safe fields.
 No event/API field or dependency was added. The unchanged `RISKY_FIELD_NAME`
-expression in `libs/events/main/test/security-rules.test.ts` still applies.
+expression in `tests/events/registry/test/security-rules.test.ts` still applies.
 See the [two-silo run record](../../docs/process/p5-10-pr2/receipt.md).
 
 P5-10 PRs 1 and 2 are process-level source proof only. Packaged replicas, budget failover,

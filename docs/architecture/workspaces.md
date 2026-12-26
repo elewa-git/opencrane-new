@@ -181,5 +181,6 @@ for the rules that apply when adding a dependency.
 | [`tests/events/children`](../../tests/events/children/README.md) | `test-events-children` | `events`, `events-conversations-children` |
 | [`tests/events/computers`](../../tests/events/computers/README.md) | `test-events-computers` | `events`, `events-computers-control`, `events-definitions` |
 | [`tests/events/people`](../../tests/events/people/README.md) | `test-events-people` | `events`, `events-agents`, `events-conversations`, `events-fields`, `events-grants`, `events-models-providers` |
+| [`tests/events/registry`](../../tests/events/registry/README.md) | `test-events-registry` | `events`, `events-fields` |
 | [`tests/events/tools`](../../tests/events/tools/README.md) | `test-events-tools` | `events`, `events-definitions`, `events-tools-calls`, `events-tools-credentials`, `events-tools-requests` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events`, `events-tools-calls` |

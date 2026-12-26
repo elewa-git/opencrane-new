@@ -22,4 +22,4 @@ saves or reads a change. The checks run without a connection to the secret store
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts` at the root.
+Run `nice -n 10 npx vitest run tests/events/registry/test/security-rules.test.ts` at the root.

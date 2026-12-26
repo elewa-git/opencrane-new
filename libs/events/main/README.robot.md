@@ -626,7 +626,7 @@ describes safe invitation refusal events and their daily limit.
 SHA-256 digest. It rejects `originalCommandId` and all undeclared fields. The
 server hashes the caller's id before recording a refusal and before status lookup.
 An id's allowed characters alone cannot exclude a secret or a person's name.
-`test/security-rules.test.ts` and the server's refusal tests cover this boundary.
+[Privacy checks](../../../tests/events/registry/test/security-rules.test.ts) and the server's refusal tests cover this boundary.
 The registry-wide security rule already permits digest fields; no name exception is needed.
 
 `conversation.archive_set` and `conversation.read_advanced` use `chat-state-<memberId>`.

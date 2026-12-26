@@ -36,12 +36,12 @@ fails the check. Repeating the check alone never charges a payer.
 
 ## How to run or test it
 
-Run from the repository root. The [event tests](../../main/test/security-rules.test.ts)
+Run from the repository root. The [event tests](../../../../tests/events/registry/test/security-rules.test.ts)
 cover valid and malformed token counts.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-models-usage
-nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts
+nice -n 10 npx vitest run tests/events/registry/test/security-rules.test.ts
 ```
 
 ```ts

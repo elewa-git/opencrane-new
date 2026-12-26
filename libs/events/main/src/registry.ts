@@ -62,7 +62,7 @@ import { budgetEvents } from '@opencrane/events-budgets-records/definitions';
 //   e.g. `member-<user>`);
 // - a strict zod schema for its `data`;
 // - `example`: one valid `data` value, used by the generated tests in
-//   test/generated-examples.test.ts.
+//   tests/events/registry/test/generated-examples.test.ts.
 import { event } from '@opencrane/events-definitions';
 import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { bridgeEvents, computerEvents } from './bridge-events.ts';

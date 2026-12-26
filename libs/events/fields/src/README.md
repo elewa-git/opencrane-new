@@ -23,4 +23,4 @@ The [package guide](../README.md) explains how to use them.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/events/fields/test libs/events/main/test/money.test.ts` at the root.
+Run `nice -n 10 npx vitest run libs/events/fields/test tests/events/registry/test/money.test.ts` at the root.

@@ -34,7 +34,7 @@ flowchart LR
 
 When a [budget changes](../budgets/records/src/budget-events.ts), the definition explains
 what the event means. TypeScript checks the example's fields. The
-[registry tests](../main/test/generated-examples.test.ts) also run the data check
+[registry tests](../../../tests/events/registry/test/generated-examples.test.ts) also run the data check
 to catch errors that only show up at runtime.
 
 ## How to run or test it
@@ -44,7 +44,7 @@ Run from the repository root.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-definitions
 nice -n 10 npx vitest run libs/events/definitions/test
-nice -n 10 npx vitest run libs/events/main/test/generated-examples.test.ts
+nice -n 10 npx vitest run tests/events/registry/test/generated-examples.test.ts
 ```
 
 This example shows a description of a new record. Defining it does not add

@@ -269,7 +269,7 @@ jobs:
       - name: Keep event security rules checked on docs-only pull requests
         id: security
         if: ${{ !cancelled() && needs.select.outputs.mode == 'docs' }}
-        run: nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts --maxWorkers=2
+        run: nice -n 10 npx vitest run tests/events/registry/test/security-rules.test.ts --maxWorkers=2
 
       - name: Summarise the checks that ran
         if: always()

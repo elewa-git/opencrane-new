@@ -6,7 +6,7 @@ import { record as asRecord } from './record.ts';
 // everywhere" — it runs for every event, not only the risky ones (see
 // security-rules.test.ts for the plaintext/secret-specific checks).
 import { describe, expect, it } from 'vitest';
-import { eventRegistry } from '../src/registry.ts';
+import { eventRegistry } from '@opencrane/events/registry';
 
 describe('every event data schema, generated from the registry', () => {
   for (const entry of eventRegistry) {

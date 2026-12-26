@@ -15,8 +15,8 @@ import { record as asRecord } from './record.ts';
 // reason (a missing field) and keep passing after the rule was removed.
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { eventRegistry } from '../src/registry.ts';
-import { getEventDefinition } from '../src/event-lookup.ts';
+import { eventRegistry } from '@opencrane/events/registry';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 function definitionFor(type: string) {
   const definition = getEventDefinition(type);

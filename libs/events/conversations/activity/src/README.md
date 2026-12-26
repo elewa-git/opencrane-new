@@ -21,5 +21,5 @@ The [report names](../../reports/README.md) also work in the Computer without th
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/security-rules.test.ts`.
+Run `nice -n 10 npx vitest run --maxWorkers=1 tests/events/registry/test/security-rules.test.ts`.
 The [package guide](../README.md) covers the incoming report tests.

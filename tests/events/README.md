@@ -30,6 +30,7 @@ registry. Keep independent examples of the fields that writers save.
 - [Child conversations](children/README.md) covers requests, retries, refusals and invitations.
 - [Computers](computers/README.md) checks delegated turns and refusals to take control.
 - [People](people/README.md) checks identifiers, personal choices and shared membership.
+- [Registry rules](registry/README.md) checks all event examples, spending units and privacy.
 - [Tools](tools/README.md) covers requests for a service, Computer settings,
   saved credentials and the outcome of a dispatch.
 

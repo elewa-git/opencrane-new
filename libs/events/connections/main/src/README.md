@@ -22,4 +22,4 @@ name on its own. The [package guide](../README.md) gives an example.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts` from the root.
+Run `nice -n 10 npx vitest run tests/events/registry/test/security-rules.test.ts` from the root.

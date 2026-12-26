@@ -14,7 +14,7 @@ strings to the [text schema](../src/storage-safe-text.ts).
 
 ## How it connects
 
-The [event tests](../../main/test/conversation-plaintext.test.ts) check the
+The [event tests](../../../../tests/events/registry/test/conversation-plaintext.test.ts) check the
 same restrictions on messages, approvals, command previews and routine instructions.
 
 ## How to run or test it

@@ -53,7 +53,7 @@ these fields when it rebuilds the saved choices.
 ## How to run or test it
 
 From the repository root, run
-`nice -n 10 npx vitest run libs/events/models/providers/test libs/events/main/test/security-rules.test.ts`
+`nice -n 10 npx vitest run libs/events/models/providers/test tests/events/registry/test/security-rules.test.ts`
 and `nice -n 10 npm run check:events`. Check earlier records with
 `nice -n 10 npx vitest run tests/events/budgets/test/provider-turn-validation.test.ts`.
 

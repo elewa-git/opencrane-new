@@ -51,7 +51,7 @@ Run from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-connections
-nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts
+nice -n 10 npx vitest run tests/events/registry/test/security-rules.test.ts
 nice -n 10 npx vitest run libs/models/main/test/connection-selection-fold.test.ts
 ```
 

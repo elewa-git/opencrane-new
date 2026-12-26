@@ -11,8 +11,8 @@ import { record as asRecord } from './record.ts';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { centsSchema } from '@opencrane/events-fields';
-import { eventRegistry } from '../src/registry.ts';
-import { getEventDefinition } from '../src/event-lookup.ts';
+import { eventRegistry } from '@opencrane/events/registry';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 function definitionFor(type: string) {
   const definition = getEventDefinition(type);
