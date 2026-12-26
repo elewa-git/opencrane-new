@@ -28,5 +28,5 @@ references. The tests inspect the effects through the saved events and replies.
 With the [Server test services](../../../../README.md) available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-mcp.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/mcp/
 ```

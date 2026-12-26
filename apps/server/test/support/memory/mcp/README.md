@@ -31,5 +31,5 @@ each test’s keys inside its temporary directory. Semantic Recall stays off.
 Start the [Server test services](../../../README.md) and run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-mcp.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/mcp/
 ```

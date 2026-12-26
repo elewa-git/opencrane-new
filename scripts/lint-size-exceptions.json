@@ -10,11 +10,6 @@
     "max": 1889
   },
   {
-    "file": "apps/server/test/memory-mcp.test.ts",
-    "rule": "max-lines",
-    "max": 3874
-  },
-  {
     "file": "libs/models/main/test/connection-custody.test.ts",
     "rule": "max-lines",
     "max": 6104

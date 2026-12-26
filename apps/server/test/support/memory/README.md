@@ -34,4 +34,4 @@ calculate the revision of each definition. Each test starts the services it need
 ## How to run or test it
 
 With the [Server test services](../../README.md) available, run
-`nice -n 10 npx vitest run apps/server/test/memory-mcp.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/mcp/`.
