@@ -134,7 +134,7 @@ const projectionNames = [members.name, mcpCatalogue.name, computers.name, conver
   files.name, budgets.name, auditTrail.name, personalSettings.name, groups.name, providers.name,
   modelAccess.name, egressPolicy.name, connectionProfiles.name, childRequests.name,
   addonRequests.name, personalToolPermissions.name, routines.name, 'memory'];
-const services = ['server', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
+const services = ['server', 'admin-api', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
   'worker-computers', 'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit',
   'worker-routines', 'openfga'];
 
@@ -297,6 +297,27 @@ async function capturesAndRestarts() {
   }
 }
 it('captures through the real pause, verify, event and restart adapter', capturesAndRestarts);
+
+async function restoresPermissionReplicas()
+{
+  const test = await backupFixture();
+  const settings = 'admin-api';
+  const target = 'deployment/admin-api';
+  const scale = ['scale', target, '--replicas=0', '--current-replicas=3'];
+  async function readDeployment(args: string[])
+  {
+    if (args[2] === settings && args[4] === 'json')
+      return JSON.stringify({ spec: { replicas: 3 } });
+    return test.kube(args);
+  }
+  const probe = vi.spyOn(test.source, 'kube').mockImplementation(readDeployment);
+  await captureScheduledBackup(test.options, test.source);
+  expect(probe).toHaveBeenCalledWith(scale);
+  const calls = await readFile(test.calls, 'utf8');
+  expect(calls).toContain('scale deployment/admin-api --replicas=3');
+  expect(calls).toContain('rollout status deployment/admin-api --timeout=60s');
+}
+it('pauses every setter and restores the Admin API replica count', restoresPermissionReplicas);
 
 for (const reader of ['projection', 'handler'] as const) {
   async function waitsForReader() {

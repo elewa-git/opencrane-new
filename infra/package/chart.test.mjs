@@ -334,7 +334,11 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
   }
   async function readAuthFixture() {
     const credential = readFileSync(join(directory, 'zitadel-client-secret'), 'utf8');
-    return { OIDC_CLIENT_SECRET_ENV_VAR: 'DEV_OIDC_CLIENT_SECRET',
+    return {
+      OIDC_ISSUER_URL: 'https://login.example.test',
+      OIDC_CLIENT_ID: 'public-client',
+      OIDC_COOKIE_SECRET: 'fixture-session-key-for-the-test-organisation',
+      OIDC_CLIENT_SECRET_ENV_VAR: 'DEV_OIDC_CLIENT_SECRET',
       DEV_OIDC_CLIENT_SECRET: credential, OIDC_EXTRA_IDENTITIES: 'development-exception' };
   }
   const commands = [];
@@ -984,6 +988,7 @@ test('restore installation holds bootstrap, writers and models until verified ad
   values.pilotRestore = { enabled: true, backupId: '11111111-1111-4111-8111-111111111111' };
   try {
     const restored = resources();
+    assert.equal(namedResource('Deployment', 'admin-api').spec.replicas, 0);
     assert.equal(restored.some(isBootstrapJob), false);
     for (const resource of restored) {
       if (resource?.kind !== 'Deployment') continue;
@@ -1043,7 +1048,7 @@ function restoreScalingIsRestricted() {
     }
   }
   assert.deepEqual([...scalable].sort(), ['openfga', 'server']);
-  assert.deepEqual([...readable].sort(), ['backup-catalogue', 'openfga', 'server',
+  assert.deepEqual([...readable].sort(), ['admin-api', 'backup-catalogue', 'openfga', 'server',
     'worker-audit', 'worker-budgets', 'worker-computers', 'worker-conversations',
     'worker-dispatcher', 'worker-files', 'worker-mcp-catalogue', 'worker-members',
     'worker-routines']);
@@ -1274,6 +1279,8 @@ function containerEnvironment(container, secrets) {
     const reference = setting.valueFrom?.secretKeyRef;
     if (reference) {
       const data = secrets.get(reference.name);
+      if (reference.optional && data && !Object.hasOwn(data, reference.key))
+        continue;
       const description = `Resolve ${reference.name}.${reference.key}`;
       assert.ok(data && Object.hasOwn(data, reference.key), description);
       environment[setting.name] = data[reference.key];
@@ -1350,6 +1357,7 @@ function previousRuntimeFixture(prepared) {
   // Keep the installed keys fixed so new preparation defaults cannot enter the old Secret.
   const names = [
     'NODE_ENV', 'OIDC_EXPECTED_ORG_ID', 'OIDC_COOKIE_SECURE', 'OIDC_REDIRECT_URI',
+    'OIDC_ISSUER_URL', 'OIDC_CLIENT_ID', 'OIDC_COOKIE_SECRET',
     'BOOTSTRAP_TOKEN_FILE', 'NATS_URL', 'NATS_CA_FILE', 'NATS_CERT_FILE', 'NATS_KEY_FILE',
     'NATS_NKEY_SEED_FILE', 'NATS_INBOX_PREFIX', 'NATS_REPLICAS', 'COMMAND_NATS_URL',
     'COMMAND_NATS_CA_FILE', 'COMMAND_NATS_CERT_FILE', 'COMMAND_NATS_KEY_FILE',

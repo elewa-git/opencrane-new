@@ -11,7 +11,7 @@ const execute = promisify(execFile);
 async function includesPrivateProviderStartup() {
   const directory = await mkdtemp(join(tmpdir(), 'provider-build-context-'));
   const files = ['apps/agent-gateway/src/main.ts', 'apps/agent-gateway/src/relay-listener.ts',
-    'apps/approver/src/main.ts', 'apps/budget/src/main.ts',
+    'apps/admin-api/src/main.ts', 'apps/approver/src/main.ts', 'apps/budget/src/main.ts',
     'infra/dev-stack/private-services.ts', 'infra/dev-stack/private-gateway.ts',
     'infra/package/model-settings.ts', 'infra/package/provider-secrets.mjs',
     'infra/dev-stack/journey-guard.ts', 'infra/dev-stack/model-stub.ts',
@@ -29,7 +29,7 @@ async function includesPrivateProviderStartup() {
     }
     // Use the real root build context and its allow-list, without building the application.
     for (const folder of ['libs', 'apps/agent-gateway/src', 'apps/approver/src', 'apps/budget/src',
-      'apps/server/src', 'infra/dev-stack', 'infra/package',
+      'apps/admin-api/src', 'apps/server/src', 'infra/dev-stack', 'infra/package',
       'scripts/private-memory-qualification']) {
       lines.push(`COPY ${folder} /${folder}`);
     }
@@ -69,7 +69,7 @@ async function checksRecursiveRuntimeImports(output) {
   const result = await runChecker();
   assert.match(result.stdout, /PASS .* packaged runtime modules/u);
   const required = ['apps/agent-gateway/src/main.ts', 'apps/agent-gateway/src/relay-listener.ts',
-    'apps/approver/src/main.ts', 'apps/budget/src/main.ts',
+    'apps/admin-api/src/main.ts', 'apps/approver/src/main.ts', 'apps/budget/src/main.ts',
     'infra/dev-stack/private-services.ts', 'infra/dev-stack/private-gateway.ts',
     'infra/dev-stack/file-sharing-model.ts', 'infra/dev-stack/exec-tool-call.ts',
     'infra/dev-stack/memory-tool-model.ts',

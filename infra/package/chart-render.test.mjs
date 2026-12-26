@@ -885,7 +885,7 @@ function scheduledPilotBackup() {
   function deploymentRead(rule) { return rule.resources.includes('deployments'); }
   const readiness = role.rules.find(deploymentRead);
   assert.deepEqual(readiness.verbs, ['get', 'list', 'watch']);
-  assert.deepEqual(readiness.resourceNames, ['server', 'openfga', 'worker-dispatcher',
+  assert.deepEqual(readiness.resourceNames, ['server', 'admin-api', 'openfga', 'worker-dispatcher',
     'worker-members', 'worker-mcp-catalogue', 'worker-computers', 'worker-conversations',
     'worker-files', 'worker-budgets', 'worker-audit', 'worker-routines']);
   for (const rule of role.rules) assert.ok(!rule.resources.includes('secrets'));
@@ -975,6 +975,8 @@ for (const [name, field, value] of [
 const keyVolumes = ['personal-secrets', 'memory-secrets'];
 const keySettings = ['PERSONAL_KEY_DIRECTORY', 'MEMORY_KEY_DIRECTORY', 'MEMORY_PROJECTION_SCHEMA'];
 const changedResources = [
+  // The separate permission service has its own deployment, network and credential checks.
+  'Deployment/admin-api', 'Service/admin-api', 'NetworkPolicy/admin-api',
   'Deployment/worker-routines',
   'PersistentVolumeClaim/personal-secrets', 'PersistentVolumeClaim/memory-secrets',
   'ServiceAccount/package-worker', 'Role/package-worker', 'RoleBinding/package-worker',
@@ -1102,6 +1104,27 @@ function withoutBackupKeyChanges(pod) {
   for (const container of pod.containers) {
     container.volumeMounts = entriesWithout(container.volumeMounts, keyVolumes);
     container.env = entriesWithout(container.env, keySettings);
+  }
+}
+
+/** Allow backup to pause all setters and restore to verify they remain stopped. */
+function addExpectedSetterPermissions(resources)
+{
+  const backup = resources.get('Role/package-backup');
+  const restore = resources.get('Role/package-restore');
+  for (const role of [backup, restore])
+  {
+    for (const rule of role.rules)
+    {
+      const reads = rule.resources.includes('deployments');
+      const pauses = role === backup && rule.resources.includes('deployments/scale');
+      if (reads || pauses)
+      {
+        const server = rule.resourceNames.indexOf('server');
+        assert.ok(server >= 0);
+        rule.resourceNames.splice(server + 1, 0, 'admin-api');
+      }
+    }
   }
 }
 
@@ -1239,6 +1262,7 @@ async function keepsApprovedStubResources() {
   const baseline = await originalChartRender(values);
   const originalResources = unchangedResources(original.stdout, values.secrets.scanner);
   const baselineResources = unchangedResources(baseline, values.secrets.scanner);
+  addExpectedSetterPermissions(baselineResources);
   addExpectedWebStorage(baselineResources);
   addExpectedDatabaseReplacement(baselineResources);
   addExpectedMemoryGeneration(baselineResources);

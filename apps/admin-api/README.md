@@ -4,7 +4,7 @@
 
 Handle organisation permission settings on an independent HTTP listener.
 Owners and administrators decide which models, tools and websites people and
-assistants may use. They can review these settings while Web Server is offline.
+assistants may use. The listener can check a request while Web Server is offline.
 
 ## Where it fits
 
@@ -24,7 +24,9 @@ flowchart LR
 ```
 
 The [installed Server](../server/src/server.ts) still hosts these routes.
-Admin API can run as a separate local process. The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
+The [chart](../../infra/package/chart/templates/admin-api.yaml) runs Admin API
+in separate Pods behind a private Service. Web does not send traffic there yet.
+The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
 routes requests from ingress directly to Admin API once the gateway can check
 the administrator's permission. The listener has no connection to Approver.
 

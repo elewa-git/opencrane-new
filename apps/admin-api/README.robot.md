@@ -43,8 +43,11 @@ An existing cookie grants no right to bypass a saved demotion.
 
 ## Deployment
 
-The local listener uses the same policy operations as Server. Installed ingress
-still reaches Server. Keep the separate listener off public ingress until the
+The [chart](../../infra/package/chart/templates/admin-api.yaml) runs the listener
+on its Pod IP at port 8080. `adminApi.replicas` is independent of Server.
+Only Web Pods in this namespace can reach the Service. The scheduled backup
+pauses every replica and restores the saved count. Updates and recovery hold all
+setters at zero until the hold ends. Installed requests still reach Server. Keep the separate listener off public ingress until the
 [deployment checks](../../docs/architecture/migration-plan.md#cross-replica-checks)
 cover independent processes and permission checks through Agent Gateway.
 

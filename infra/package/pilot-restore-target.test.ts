@@ -57,6 +57,8 @@ it.each(['event stream', 'database', 'role', 'table', 'object'])(
   'production restore refuses an existing %s and preserves durable state', refusesNonEmpty);
 
 async function refusesActiveWriter(kind: string) {
+  if (kind === 'setter') await fixture.change({ writer: 'admin-api' });
+  if (kind === 'setter pod') await fixture.change({ pod: 'admin-api' });
   if (kind === 'deployment') await fixture.change({ writer: 'worker-dispatcher' });
   if (kind === 'pod') await fixture.change({ pod: 'worker-dispatcher' });
   if (kind === 'read-only') await fixture.change({ readOnly: false });
@@ -68,7 +70,7 @@ async function refusesActiveWriter(kind: string) {
   });
   await unchanged(before);
 }
-it.each(['deployment', 'pod', 'read-only', 'reader identity', 'models'])(
+it.each(['setter', 'setter pod', 'deployment', 'pod', 'read-only', 'reader identity', 'models'])(
   'production restore keeps admission closed with an active %s', refusesActiveWriter);
 
 async function refusesBetweenStages(kind: string) {

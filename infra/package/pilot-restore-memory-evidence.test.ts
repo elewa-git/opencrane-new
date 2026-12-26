@@ -186,9 +186,11 @@ let writerPod: 'running' | 'terminating' | undefined;
 async function stoppedSource(args: string[]) {
   if (args[1] === 'deployments') {
     const replicas = sourceRunning ? 1 : 0;
-    const items = [{ spec: { replicas } }, { spec: { replicas } }];
+    expect(args).toContain('admin-api');
+    const items = [{ spec: { replicas } }, { spec: { replicas } }, { spec: { replicas } }];
     return JSON.stringify({ items });
   }
+  expect(args[3]).toContain('admin-api');
   const items = [];
   if (writerPod) {
     const deletionTimestamp = writerPod === 'terminating' ? '2026-11-30T12:00:00Z' : undefined;

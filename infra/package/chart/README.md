@@ -12,6 +12,7 @@ saved data on a spare test stack. It is part of the work towards a customer inst
 - Can preview recovery from an exact backup and log position; installation refuses.
 - Lists the required program images and names of private settings.
 - Keeps public network access switched off in the default settings.
+- Runs Admin API in its own Pods. Only Web can reach its private Service.
 - Connects Server to Agent Gateway on the Pod's loopback address.
   The Service exposes neither that command port nor Approver.
 - Pulls the approved assistant computer image before a fresh install of the apps.

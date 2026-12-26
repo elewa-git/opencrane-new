@@ -12,6 +12,16 @@ reviewed contents of every pinned image. It refuses unknown application licences
 non-OSI application licences and operating-system packages without a matching
 Debian main or PostgreSQL apt archive review.
 
+The [Admin API deployment](chart/templates/admin-api.yaml) runs the Server image
+with `apps/admin-api/src/main.ts`. Use an image built from these sources.
+`adminApi.replicas` defaults to one. Each replica uses its Pod address and port
+8080. The private Service accepts connections from Web Pods in this namespace.
+It has no public route. Each Pod requests 50 millicores and 128 MiB and has limits
+of 500 millicores and 512 MiB. These are scheduling settings, not measured usage.
+The init container waits for the organisation binding. The listener receives
+only its session settings, silo binding, database and command credentials.
+It cannot mount the Kubernetes service account token or the login client secret.
+
 Set `organisation.name` in the Helm values to the installation's public name.
 It defaults to an empty string. The chart passes it only to the web container as
 `ORGANISATION_NAME`. `web.mjs` uses `web-page.mjs` to HTML-escape it into the
@@ -3084,8 +3094,11 @@ never the live `files` bucket or its volume. This local copy does not protect
 against losing the developer machine. Computer homes are excluded.
 The CNPG and three-peer previews do not emit this pilot schedule.
 
-The Job stops the server (including the model gateway) and dispatcher and waits
-for their Pods to disappear. Computers can reach only that stopped gateway. It
+The Job records the replica count of each [writer](pilot-writers.ts), stops
+Server (including the model gateway), Admin API and the dispatcher, then waits
+for their Pods to disappear. Admin API can have more than one replica. The Job
+restores the saved count for each deployment. Computers can reach only the
+stopped gateway during the backup. The Job
 lets all installed primary and secondary projections reach the recorded event sequence, then
 stops them and OpenFGA. It closes its own checkpoint connections before it checks
 for other database clients. It refuses any remaining client or restarted writer.
@@ -3207,10 +3220,10 @@ evidence. If the current source is lost and no current evidence is available,
 recovery stays closed. This command does not claim to protect against loss of
 both the source and its separate current evidence.
 
-The operator suspends scheduled backups, stops the server and dispatcher, and waits
+The operator suspends scheduled backups, stops Server, Admin API and the dispatcher, and waits
 for their Pods to disappear. The source stays stopped until recovery completes.
 An export Job uses the ordinary backup Job's image, permissions and read-only key
-mount. It verifies those two deployments are stopped. It reads at most 100,000 events
+mount. It verifies all three deployments are stopped. It reads at most 100,000 events
 and 64 MiB of Memory event metadata within 60 seconds. It checks recorded erasures
 against all revisions, historical dependent copies and their reserved next revisions.
 It authenticates surviving values and refuses incomplete deletion.
@@ -3234,8 +3247,8 @@ source_kubectl() {
     --context "${SOURCE_CONTEXT:?Set the source context}" -n "$source_namespace" "$@"
 }
 source_kubectl patch cronjob pilot-backup --type=merge -p '{"spec":{"suspend":true}}'
-source_kubectl scale deployment/server deployment/worker-dispatcher --replicas=0
-source_kubectl wait --for=delete pod -l 'app in (server,worker-dispatcher)' --timeout=60s
+source_kubectl scale deployment/server deployment/admin-api deployment/worker-dispatcher --replicas=0
+source_kubectl wait --for=delete pod -l 'app in (server,admin-api,worker-dispatcher)' --timeout=60s
 source_kubectl create job --from=cronjob/pilot-backup memory-evidence \
   --dry-run=client -o json > "$PRIVATE_DIR/memory-evidence-job.json"
 node --input-type=module - "$PRIVATE_DIR/memory-evidence-job.json" <<'JS'

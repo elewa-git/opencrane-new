@@ -11,7 +11,7 @@ import { pilotBackupFixture } from './pilot-restore-fixture.ts';
 import { lockPackageTestRoles, unlockPackageTestRoles }
   from './pilot-restore-postgres-fixture.ts';
 
-const held = ['server', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
+const held = ['server', 'admin-api', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
   'worker-computers', 'worker-conversations', 'worker-files', 'worker-budgets',
   'worker-audit', 'backup-catalogue'];
 const stateSchema = z.object({ account: z.string(), identityReads: z.int(),
@@ -55,6 +55,8 @@ async function kubernetesFixture(directory: string) {
       const saved = await state();
       const items = [];
       for (const name of held) {
+        if (!args.includes(name))
+          continue;
         const env = [{ name: 'PILOT_RESTORE_READ_ONLY', value: String(saved.readOnly) },
           { name: 'NATS_NKEY_SEED_FILE', value: saved.reader
             ? '/run/opencrane/files/projection.seed' : '/run/opencrane/files/command.seed' }];
@@ -67,7 +69,8 @@ async function kubernetesFixture(directory: string) {
     }
     if (args[1] === 'pods') {
       const saved = await state();
-      const items = saved.pod ? [{ metadata: { name: saved.pod, uid: 'writer-pod' } }] : [];
+      const selector = args[3] ?? '';
+      const items = saved.pod && selector.includes(saved.pod) ? [{ metadata: { name: saved.pod, uid: 'writer-pod' } }] : [];
       return JSON.stringify({ items });
     }
     throw new Error('Unexpected Kubernetes read');

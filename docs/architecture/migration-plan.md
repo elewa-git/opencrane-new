@@ -306,8 +306,10 @@ The [Admin API](../../apps/admin-api/README.md) serves model grants, tool grants
 and website permissions on a local listener. The [replica check](../../apps/admin-api/test/permission-setter.test.ts)
 repeats the same command on another port and checks a demotion before OpenFGA
 catches up. A second test starts a separate Node process, saves a setting and
-reopens it read-only after shutdown. Ingress, gateway permission checks and
-independently deployed replicas still need verification.
+reopens it read-only after shutdown. The [chart](../../infra/package/chart/templates/admin-api.yaml)
+now defines an independent replica count, a private Service and a policy allowing only
+Web to connect. Backup and restore check every writer. Ingress, gateway permission
+checks and independently deployed replicas still need live verification.
 
 The [private launcher](../../infra/dev-stack/private-services.ts) connects
 [Budget](../../apps/budget/README.md), [Agent Gateway](../../apps/agent-gateway/README.md)

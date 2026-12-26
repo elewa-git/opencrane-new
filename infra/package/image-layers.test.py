@@ -247,7 +247,7 @@ class ImageLayerTests(unittest.TestCase):
                     "infra/dev-stack/chat-links-model.ts", "infra/dev-stack/file-sharing-model.ts",
                     "infra/dev-stack/exec-tool-call.ts", "infra/dev-stack/terminal-masking-example.ts",
                     "infra/dev-stack/private-services.ts", "infra/dev-stack/private-gateway.ts",
-                    "apps/approver/src/main.ts",
+                    "apps/admin-api/src/main.ts", "apps/approver/src/main.ts",
                     "apps/agent-gateway/src/main.ts", "apps/agent-gateway/src/relay-listener.ts",
                     "apps/budget/src/main.ts", "apps/server/src/models-main.ts")
         for module in required:

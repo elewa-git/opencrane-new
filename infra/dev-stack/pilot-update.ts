@@ -1,3 +1,4 @@
+/** @file Replace the installed application images while the services that write events are stopped. */
 import { ComputerImagePullRefused } from './package-error.ts';
 import { warmUpPackage } from './package-warm-up.ts';
 import { computerPullArguments, computerPullNodes, computerPullProcessTimeout, type NodeIdentity }
@@ -7,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { createLogger } from '@opencrane/observability';
+import { eventWriters } from '../package/pilot-writers.ts';
 import { publishComputerImage } from '../package/publish-approved-images.mjs';
 import { directory, root } from './config.ts';
 import { readBoundedJson, readBoundedText } from './bounded-input.ts';
@@ -165,7 +167,7 @@ async function applyUpdateImages(owner: PackageOwner, record: UpdateRecord,
   const upgradeArguments = [...args, ...pullArguments];
   await releaseCommand(owner, [...upgradeArguments, '--set', 'pilotUpdatePaused=true'], timeout);
   await ownedKubectl(owner, ['-n', owner.namespace, 'wait', '--for=delete', 'pod',
-    '-l', 'app in (server,worker-dispatcher,worker-computers)', '--timeout=60s'], 70_000);
+    '-l', `app in (${eventWriters.join(',')},worker-computers)`, '--timeout=60s'], 70_000);
   // Wait until writers have stopped before recording the final computer list.
   // Save their original images before replacing templates so rollback can restore them.
   await refreshComputers(owner, record.computers);

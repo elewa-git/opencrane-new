@@ -50,8 +50,10 @@ Follow the [survey store](apps/web/state/onboarding/survey/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
 
-The [Admin API process](apps/admin-api/src/main.ts) can serve permission settings
-on its own local port. The [replica tests](apps/admin-api/test/permission-setter.test.ts)
+The [Admin API process](apps/admin-api/src/main.ts) serves permission settings.
+The [chart](infra/package/chart/templates/admin-api.yaml) gives it a private
+Service and independent replicas. Only Web can reach the listener in the cluster.
+Backup pauses every replica and restores its count. Recovery leaves them stopped. The [replica tests](apps/admin-api/test/permission-setter.test.ts)
 cover separate sockets sharing one event history and an independent process that
 reopens the saved settings after a read-only restart. A saved demotion prevents a
 second read or write even if OpenFGA still reports the old role. The installed

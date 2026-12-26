@@ -31,7 +31,7 @@ function checkRuntimeSources(sources) {
 // Follow emitted imports so type-only dependencies do not become runtime requirements.
 function checkImports(sources) {
   checkRuntimeSources(sources);
-  const pending = ['infra/package/bootstrap.ts', 'infra/dev-stack/owner-bootstrap.ts',
+  const pending = ['apps/admin-api/src/main.ts', 'infra/package/bootstrap.ts', 'infra/dev-stack/owner-bootstrap.ts',
     'infra/dev-stack/secondary-models.ts', 'infra/package/scheduled-backup-run.ts',
     'infra/package/pilot-restore-run.ts'];
   const visited = new Set();
