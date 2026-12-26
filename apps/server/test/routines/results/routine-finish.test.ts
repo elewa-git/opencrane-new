@@ -22,13 +22,13 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
 import { routines } from '@opencrane/projections/routines';
 
-import { database } from '../../../libs/projections/main/test/database.ts';
-import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
-import * as sender from '../src/routines/delivery/routine-sender.ts';
-import * as cleanupCommands from '../src/routines/recovery/routine-stop-budget.ts';
-import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from './routines/examples.ts';
-import { ActorId, Execution } from './conversations/examples.ts';
-import { finishRoutine } from '../src/routines/recovery/routine-finish.ts';
+import { database } from '../../../../../libs/projections/main/test/database.ts';
+import { shortDuplicateWindowFixture, waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
+import * as sender from '../../../src/routines/delivery/routine-sender.ts';
+import * as cleanupCommands from '../../../src/routines/recovery/routine-stop-budget.ts';
+import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from '../examples.ts';
+import { ActorId, Execution } from '../../conversations/examples.ts';
+import { finishRoutine } from '../../../src/routines/recovery/routine-finish.ts';
 
 const completeHistory = '';
 const refusedFinish = { message: /^Routine finish refused$/u };

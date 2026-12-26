@@ -1,17 +1,22 @@
 # Routine results and receipts
 
-Check when the service can record a terminal result and release the current slot.
+Check when a run ends, when the next one can start and who can read the results.
 
 ## What it is responsible for
 
 An interrupted command may have saved a result even though the caller received no reply.
 Retry it against the saved history. Keep the slot occupied if a required receipt is missing
-or the amount settled against the run changes during the check.
+or the amount settled against the run changes during the check. Verify that changes to
+membership or ownership take effect before the service returns a page of results.
 
 ## Main files
 
-[Successful completion](routine-success.test.ts) checks company tool responses, credentials
-and settlement before and after an interrupted write.
+- [Successful completion](routine-success.test.ts) checks company tool responses,
+  credentials and settlement before and after an interrupted write.
+- [Interrupted runs](routine-finish.test.ts) check the Computer and budget records
+  needed to close a run exactly once.
+- [Run history](routine-runs.test.ts) checks access and page order after the service
+  rebuilds the list in PostgreSQL.
 
 ## How it connects
 

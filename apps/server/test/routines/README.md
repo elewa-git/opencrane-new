@@ -12,6 +12,7 @@ installation. Leave automatic scheduling disabled.
 - [Examples](examples.ts) keep expected records independent of production constants and
   read the initial fields from the saved event catalogue.
 - [Routine visibility and status](availability/README.md)
+- [Company access before a run](company/README.md)
 - [Routine delivery and consent](delivery/README.md)
 - [Changes to access and approvals](controls/README.md)
 - [Run results and receipts](results/README.md)

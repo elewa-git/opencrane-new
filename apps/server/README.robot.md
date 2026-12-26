@@ -6403,7 +6403,7 @@ No conversation enters this check. Ordinary chat activity cannot deny this read.
 Definitions, custody, instructions, private links, results and money are excluded.
 GET and replay do not read approvals, decrypt, append, schedule, wake or dispatch.
 
-`test/routine-runs.test.ts` uses disposable PostgreSQL, NATS and OpenFGA for paging,
+`test/routines/results/routine-runs.test.ts` uses disposable PostgreSQL, NATS and OpenFGA for paging,
 compact ranges, first outcomes, replay, access changes, outages and private canaries.
 A late terminal record for an older completed run preserves both first outcomes
 and remains readable before and after a verified rebuild. Changed run bindings
@@ -7499,7 +7499,7 @@ root, uncertain holds and late settlement remain unchanged. Old closure evidence
 finish a newer occurrence. No route, subscription, wake or dispatch is added.
 The models process now invokes this command through the saved Stop reaction described below.
 
-`test/routine-finish.test.ts` uses real NATS and disposable PostgreSQL. It checks recovery,
+`test/routines/results/routine-finish.test.ts` uses real NATS and disposable PostgreSQL. It checks recovery,
 identity refusals, withheld process exit after timeout or disconnect, neighbouring
 activity, publication conflicts, execution races and two projection rebuilds with 210 held cents and
 late settlement. Execution stays disabled. Tree and success completion remain later work.
@@ -7821,7 +7821,7 @@ conflict or uncertain result prevents a send. Neither record proves delivery.
 Production company sending stays disabled.
 Existing records without `serverId` remain readable but cannot pass this check.
 
-`test/routine-company-preflight.test.ts` covers the valid choice, changed or missing
+`test/routines/company/routine-company-preflight.test.ts` covers the valid choice, changed or missing
 tool facts, current Block and Ask modes, unknown current tariff, missing exact-tool
 scopes, a stale preflight,
 owner and assistant grant revocations, and changes to account, scopes, custody,

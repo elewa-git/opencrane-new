@@ -55,7 +55,7 @@ blocks further use even if a renewal reply arrives later.
 
 Run `nice -n 10 npx vitest run apps/server/test/connections/oauth/personal-oauth-routes.test.ts`
 from the repository root with the local NATS and PostgreSQL fixtures.
-Run `nice -n 10 npx vitest run apps/server/test/routine-company-preflight.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/routines/company/routine-company-preflight.test.ts`
 to check incomplete edits.
 Run `nice -n 10 npx vitest run apps/server/test/connections/oauth/refresh/personal-oauth-refresh.test.ts`
 to check renewal and local revocation.

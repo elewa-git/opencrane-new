@@ -22,11 +22,11 @@ import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
   from '@opencrane/tools-accounts/oauth/configuration';
 import * as toolPolicy from '@opencrane/models/tool-policy';
 
-import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
-import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from './routines/examples.ts';
-import { AccessRole } from './conversations/examples.ts';
+import { oauthSelectionFixture } from '../../../../../libs/models/main/test/support/oauth-selection.ts';
+import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from '../examples.ts';
+import { AccessRole } from '../../conversations/examples.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }
-  from '../src/routine-company-preflight.ts';
+  from '../../../src/routine-company-preflight.ts';
 
 type Recover = Parameters<typeof readCurrentCompanyProfile>[0]['recover'];
 

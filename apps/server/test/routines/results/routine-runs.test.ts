@@ -22,11 +22,11 @@ import { openfga } from '@opencrane/authz/testing';
 import { conversationListCursor } from '@opencrane/conversations/list-cursor';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { database } from '../../../libs/projections/main/test/database.ts';
-import { RoutineRecord, RoutineExample, RefusalCase } from './routines/examples.ts';
-import { ActorId, AccessRole } from './conversations/examples.ts';
-import { buildServer } from '../src/server.ts';
+import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { database } from '../../../../../libs/projections/main/test/database.ts';
+import { RoutineRecord, RoutineExample, RefusalCase } from '../examples.ts';
+import { ActorId, AccessRole } from '../../conversations/examples.ts';
+import { buildServer } from '../../../src/server.ts';
 
 const firstPage = '';
 const historyTimeoutMs = 10_000;

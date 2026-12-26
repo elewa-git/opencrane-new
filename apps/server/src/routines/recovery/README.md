@@ -26,5 +26,5 @@ from the model call and its settlement.
 Use the [Server test services](../../../test/README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-finish.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/results/routine-finish.test.ts
 ```
