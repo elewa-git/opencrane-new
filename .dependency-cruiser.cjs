@@ -280,7 +280,7 @@ const historyRows = _restrictedEntry('history-rows-only-in-checked-route',
 // Keep the payment choice in setup. A send can only ask for a fresh permission check.
 const personalModels = _restrictedEntry('personal-models-only-in-setup-and-plan-check',
   'libs/conversations/main/src/sessions/personal-chat.ts', [
-    'apps/server/src/chat/personal-chat-setup.ts',
+    'apps/server/src/chat/commands/personal-chat-setup.ts',
     'libs/conversations/main/src/sessions/plan-access.ts',
   ]);
 const planAccess = _restrictedEntry('plan-access-only-in-chat-route',
@@ -303,7 +303,7 @@ const closureHistory = _restrictedEntry('closure-history-only-in-closed-chat-rec
 // Keep the message, selected files and original Stop decision with the bridge.
 const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
   'libs/conversations/main/src/turns/messages/bridge-input.ts', [
-    'apps/server/src/chat/bridge-conversation.ts',
+    'apps/server/src/chat/turns/bridge-conversation.ts',
     'apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts',
     'apps/server/test/conversations/shared/shared-assistant.test.ts',
     'apps/server/test/conversations/turns/tools/turn-tools.test.ts',

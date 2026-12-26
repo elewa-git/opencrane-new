@@ -12,6 +12,8 @@ unfinished turn and ask its original computer to stop.
 ## Main files
 
 [Public ids](public-ids.ts) checks each conversation and command id.
+[Personal chat setup](personal-chat-setup.ts) checks whether the member has
+an assistant and access to a model before offering payment choices.
 [Publication routes](publications.ts) handle the review and final request.
 [Close cleanup](close-cleanup.ts) checks the saved outcome before recording
 a missing result or sending Stop. [Recovery inputs](close-cleanup.types.ts)
@@ -23,6 +25,8 @@ keep each result tied to the original chat and Computer.
 [Conversations](../../../../../libs/conversations/main/src/sessions/README.md)
 reserves routine session ids. [Request checks](../../../../../libs/conversations/commands/README.md)
 validate the rest of a new conversation, message or Stop request.
+[Personal chat](../../../../../libs/conversations/main/src/sessions/personal-chat.ts)
+supplies the model and available payment options.
 [Closure history](../../../../../libs/conversations/main/src/turns/history/closure-history.ts)
 identifies the turns the server can safely finish.
 
@@ -32,4 +36,5 @@ With the [Server test services](../../../test/README.md) available, run
 
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/messages
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/plans/personal-chat-setup.test.ts
 ```

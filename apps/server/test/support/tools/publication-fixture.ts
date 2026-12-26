@@ -19,7 +19,7 @@ import { buildServer } from '../../../src/server.ts';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation }
-  from '../../../src/chat/bridge-conversation.ts';
+  from '../../../src/chat/turns/bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

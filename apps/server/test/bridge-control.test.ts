@@ -23,7 +23,7 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports/reports.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation }
-  from '../src/chat/bridge-conversation.ts';
+  from '../src/chat/turns/bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { conversations, listOpenConversations } from '@opencrane/projections/conversations';
 import { viewFixture } from './support/viewing/view-fixture.ts';

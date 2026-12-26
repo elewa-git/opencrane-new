@@ -32,7 +32,7 @@ human chats and routine delivery retain their existing rules. The check reads hi
 before the final short write access check and changes no Memory permissions.
 The route uses `@opencrane/conversations/commands` to save the checked message.
 
-For chat context and assignment updates, [Server](personal-chat-setup.ts)
+For chat context and assignment updates, [Server](commands/personal-chat-setup.ts)
 checks restore mode, assignment and welcome. It uses
 [`@opencrane/conversations/personal-chat`](../../../../libs/conversations/main/src/sessions/personal-chat.ts)
 to check the member's and assistant's grants for the current chat model.
@@ -89,7 +89,7 @@ command id and returns its position with `projection.content: applying`.
 [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
 [tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
 [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts),
-`bridge-conversation.ts` and `credentials/turn-credentials.ts` read `sessionConfiguration`
+[Conversation delivery](turns/bridge-conversation.ts) and [turn credentials](credentials/turn-credentials.ts) read `sessionConfiguration`
 from the events library. Server retains the socket, object reads and delivery.
 Conversations selects a pending message and assembles the text and permitted
 files before Server signs the pass.
@@ -105,7 +105,7 @@ Personal Memory replies, command results and checked files use the ordinary save
 checks the report. The [report mapper](../../../../libs/conversations/reports/src/computer-report.ts)
 selects the event fields. Server checks authority
 and handles replay, file publication and the conditional append.
-`bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
+`turns/bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
 from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
 tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
 keep their existing offers. Personal Memory tool preparation reuses saved grant and assistant events and reads
@@ -199,7 +199,7 @@ The [status route](budgets/budget-stops.ts) checks the member again after
 reading the saved chat and spending records.
 
 Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
-for [new work](bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
+for [new work](turns/bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
 [approval replies](approvals/bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
 tracks sends on this connection. Wait at least one second between attempts for a turn.
 A successful send cannot prove the computer stopped.
@@ -425,6 +425,10 @@ matrix. These are complementary checks; this fixture does not repeat every disco
 failure through the backend. See the [own-check receipt](../../../../docs/process/p4-15-pr4m3/backend-delivery.md).
 
 ## Routine hand-off completion
+
+[The pending start handler](routines/routine-start.ts) binds a turn to one Computer connection
+for up to ten seconds. A disconnect or a cancelled attempt ends that wait. Only
+the original sender can finish the hand-off after the lease check.
 
 `routines/routine-wake.ts` reads the saved computer claim before resuming a suspended
 computer. It waits for a ready record with the same computer id and generation,

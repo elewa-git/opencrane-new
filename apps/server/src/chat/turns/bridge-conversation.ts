@@ -9,10 +9,10 @@ import {
 } from '@opencrane/agents-personal-onboarding/persona/approved-persona';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
-import type { createRoutineWake } from './routines/routine-wake.ts';
+import type { createRoutineWake } from '../routines/routine-wake.ts';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
 import { pendingBudgetStops } from '@opencrane/models/pending-budget-stops';
-import { sendBudgetStops } from './budgets/bridge-budget-stops.ts';
+import { sendBudgetStops } from '../budgets/bridge-budget-stops.ts';
 import { chatMembership } from '@opencrane/conversations/participation';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
@@ -30,12 +30,12 @@ import { TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { requiredExecutionMode } from '@opencrane/conversations/admission';
 import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { agentSession } from './reports/reports.ts';
-import type { ChatOptions } from './options.ts';
+import { agentSession } from '../reports/reports.ts';
+import type { ChatOptions } from '../options.ts';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
-import { cleanClosedConversation, recoverTerminalTurns } from './commands/close-cleanup.ts';
-import type { CloseCleanupCursor, TurnRecovery } from './commands/close-cleanup.types.ts';
+import { cleanClosedConversation, recoverTerminalTurns } from '../commands/close-cleanup.ts';
+import type { CloseCleanupCursor, TurnRecovery } from '../commands/close-cleanup.types.ts';
 
 import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';
 

@@ -9,7 +9,7 @@ import type { bridgeControl } from '../bridge/bridge-control.ts';
 import type { ChatOptions } from '../options.ts';
 import type { privateOutput } from '../live/private-output.ts';
 import type { recallBridge } from '../recall-bridge.ts';
-import type { pendingRoutineStarts } from '../routine-start.ts';
+import type { pendingRoutineStarts } from '../routines/routine-start.ts';
 
 /** Keep the handlers for one Computer connection together while acknowledging reports. */
 export interface ReportDelivery

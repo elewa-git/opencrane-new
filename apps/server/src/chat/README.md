@@ -16,7 +16,7 @@ checks its [discovery receipt](../../../../libs/events/main/src/recall-receipt.t
 and deployment settings. Ordinary personal threads do not use that exchange.
 
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
-[Server](personal-chat-setup.ts) checks that the member has finished their welcome.
+[Server](commands/personal-chat-setup.ts) checks that the member has finished their welcome.
 [Conversations](../../../../libs/conversations/main/src/sessions/personal-chat.ts)
 checks which models they may use and who can pay. An unfinished member gets
 a plain refusal before any assistant work starts.
@@ -185,7 +185,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 | [Computer connections](bridge/README.md) | Open the socket, recover missed reports and confirm transfers of control. |
 | [Computer reports](reports/README.md) | Check each report and its saved receipt before acknowledging delivery. |
 | [Budget stops](budgets/README.md) | Explain why a spending limit stopped work and pass the stop to the computer. |
-| [Public commands](commands/README.md) | Check ids, publish a reviewed reply or stop work after a conversation closes. |
+| [Public commands](commands/README.md) | Check ids and personal chat readiness, publish replies or stop work after closure. |
 | [Side conversations](children/README.md) | Check a group member’s request and finish a saved start after interruption. |
 | [History and live updates](live/README.md) | Read visible messages and keep the current chat up to date. |
 | [Tool approvals](approvals/README.md) | Check the saved request and relay the member's decision to the computer. |
@@ -194,7 +194,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 | [options.ts](options.ts), [access.ts](../../../../libs/conversations/main/src/participation/access.ts), [participation.ts](../../../../libs/conversations/main/src/participation/participation.ts), [participants.ts](../../../../libs/conversations/main/src/participation/participants.ts), [private-session.ts](../../../../libs/conversations/main/src/sessions/private-session.ts) | Check current access, latest joins and participant changes. |
 | [History route](live/history.ts), [visible rows](../../../../libs/conversations/main/src/turns/history/rows.ts), [public-history.ts](../../../../libs/conversations/main/src/turns/history/public-history.ts), [display.ts](../../../../libs/conversations/main/src/turns/messages/display.ts), [public-id.ts](../../../../libs/conversations/main/src/sessions/public-id.ts), [realtime.ts](live/realtime.ts), [list-summary.ts](../../../../libs/conversations/main/src/turns/history/list-summary.ts), [list-cursor.ts](../../../../libs/conversations/main/src/turns/history/list-cursor.ts), [state.ts](../../../../libs/conversations/main/src/turns/history/state.ts) | Return visible messages, live updates, lists and personal choices. |
 | [turn-credentials.types.ts](credentials/turn-credentials.types.ts) | Describe the pass and reply to the computer. |
-| [bridge.ts](bridge.ts), [bridge-poll.ts](turns/bridge-poll.ts), [bridge-conversation.ts](bridge-conversation.ts), [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts), [start.ts](bridge/start.ts) | Connect computers and deliver pending work with the message's files. |
+| [bridge.ts](bridge.ts), [bridge-poll.ts](turns/bridge-poll.ts), [bridge-conversation.ts](turns/bridge-conversation.ts), [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts), [start.ts](bridge/start.ts) | Connect computers and deliver pending work with the message's files. |
 | [reports.ts](reports/reports.ts), [connection details](reports/reports.types.ts), [chat-summary.ts](../../../../libs/conversations/main/src/turns/history/chat-summary.ts), [turns.ts](../../../../libs/computers/lifecycle/src/turns.ts), [admission.ts](../../../../libs/conversations/main/src/turns/admission.ts), [turn-threads.ts](../../../../libs/conversations/main/src/turns/turn-threads.ts), [write-priority.ts](../../../../libs/conversations/turns/src/write-priority.ts) | Check and save reports and turns, with priority for stop requests. Keep the payer selected for a private message in offline tests. |
 | [tool offers](../../../../libs/tools/offers/src/README.md), [turn-credentials.ts](credentials/turn-credentials.ts), [private-context.ts](../../../../libs/conversations/context/src/private-context.ts), [shared-context.ts](../../../../libs/conversations/context/src/shared-context.ts), [memory-admission.ts](../../../../libs/conversations/main/src/sessions/memory-admission.ts) | Prepare tools, passes, permitted earlier messages. |
 | [approvals.ts](approvals/approvals.ts), [bridge-approvals.ts](approvals/bridge-approvals.ts), [budget-stops.ts](budgets/budget-stops.ts), [budget-refusal.ts](../../../../libs/conversations/main/src/turns/budget-refusal.ts), [bridge-budget-stops.ts](budgets/bridge-budget-stops.ts) | List [requests](../../../../libs/tools/approvals/src/requests.ts) and check [waiting calls](../../../../libs/tools/approvals/src/waiting.ts) with Tools. Deliver spending notices and stops. |

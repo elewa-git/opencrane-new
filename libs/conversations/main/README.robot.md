@@ -154,7 +154,7 @@ personal computer and member in the same silo. If a computer exists, check
 `actsFor` before returning its assistant ID. A refusal clears the ID. This
 read performs no append and starts no turn.
 
-The [personal setup route](../../../apps/server/src/chat/personal-chat-setup.ts)
+The [personal setup route](../../../apps/server/src/chat/commands/personal-chat-setup.ts)
 uses [`@opencrane/conversations/personal-chat`](src/sessions/personal-chat.ts).
 Server checks restore mode and assignment. It asks for the selected chat
 model before checking the completed welcome. Only then does it check the
@@ -386,7 +386,7 @@ checks access before returning any history to a caller.
 
 ### Selecting the next message for a computer
 
-[Server](../../../apps/server/src/chat/bridge-conversation.ts) calls
+[Server](../../../apps/server/src/chat/turns/bridge-conversation.ts) calls
 [`@opencrane/conversations/bridge-input`](src/turns/messages/bridge-input.ts)
 on the saved chat rows. Skip completed, failed and budget-stopped messages.
 A normal Stop skips a waiting message but still needs to reach a started

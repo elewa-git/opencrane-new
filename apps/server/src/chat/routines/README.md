@@ -12,7 +12,7 @@ schedule work.
 
 [Wake](routine-wake.ts) checks that the recorded generation is ready.
 [Thread preparation](routine-thread.ts) prepares or cancels the routine
-thread. [Pending starts](../routine-start.ts) waits for the matching response.
+thread. [The start handler](routine-start.ts) waits for the matching response.
 
 ## How it connects
 

@@ -19,7 +19,7 @@ import { listConversations } from '@opencrane/projections/conversations';
 import { conversations } from '@opencrane/projections/conversations';
 import { childReviewResponseSchema } from '@opencrane/protocol/child-requests';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { processConversation, assistantSnapshot } from '../../../../src/chat/bridge-conversation.ts';
+import { processConversation, assistantSnapshot } from '../../../../src/chat/turns/bridge-conversation.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { watchChildRequests } from '../../../../src/chat/children/child-recovery.ts';
 import { firstConnection } from '../../../support/sockets/first-connection.ts';

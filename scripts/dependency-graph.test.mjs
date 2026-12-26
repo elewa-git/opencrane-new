@@ -1258,7 +1258,7 @@ const checkedChatRoutes = [
   {
     entry: 'personal-chat',
     target: 'sessions/personal-chat.ts',
-    route: 'apps/server/src/chat/personal-chat-setup.ts',
+    route: 'apps/server/src/chat/commands/personal-chat-setup.ts',
     guard: 'personal-models-only-in-setup-and-plan-check',
   },
   {
@@ -1345,7 +1345,7 @@ function _separatesPersonalModelChecks()
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
   const forbidden = "import '@opencrane/conversations/personal-chat';";
   write('apps/server/src/chat/routes.ts', forbidden);
-  write('apps/server/src/chat/personal-chat-setup.ts', allowed);
+  write('apps/server/src/chat/commands/personal-chat-setup.ts', allowed);
   const expected = ['personal-models-only-in-setup-and-plan-check', 'plan-access-only-in-chat-route'];
   expect(ruleNames(['libs', 'apps']).sort()).toEqual(expected);
 }
@@ -1366,7 +1366,7 @@ function _bridgeMessageFixture()
 function _allowsMessageDelivery()
 {
   _bridgeMessageFixture();
-  write('apps/server/src/chat/bridge-conversation.ts', bridgeMessageImport);
+  write('apps/server/src/chat/turns/bridge-conversation.ts', bridgeMessageImport);
   write('apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/shared/shared-assistant.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/turns/tools/turn-tools.test.ts', bridgeMessageImport);

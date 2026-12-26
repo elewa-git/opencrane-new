@@ -10,7 +10,7 @@ particular assistant.
 ## Where it fits
 
 [Authz](../README.md) implements the [permission checks](../../../docs/architecture/areas.md#permission)
-used by [Server](../../../apps/server/src/chat/personal-chat-setup.ts) and
+used by [Server](../../../apps/server/src/chat/commands/personal-chat-setup.ts) and
 [Models](../../models/main/src/native-call-check.ts). A saved change to
 membership can affect access before background work finishes. The checks
 use the event history and the record of changes already applied to

@@ -57,7 +57,7 @@ import type { ChatWriteOperation } from '@opencrane/conversations-commands/write
 import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations/groups';
 import { personalContext } from '@opencrane/conversations/context';
 import { canChoosePersonalPlan } from '@opencrane/conversations/plan-access';
-import { withPersonalSetup } from './personal-chat-setup.ts';
+import { withPersonalSetup } from './commands/personal-chat-setup.ts';
 import { stateCommand, stateChange, listPreference } from '@opencrane/conversations/state';
 import { closeCommand } from '@opencrane/conversations/close';
 import { welcomeListChoice } from '@opencrane/conversations/list-welcome';

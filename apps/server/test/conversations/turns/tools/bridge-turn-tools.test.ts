@@ -28,7 +28,7 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 import { personalMemoryKeysFixture } from '../../../support/memory/delivery/personal-memory-keys.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { processConversation, assistantSnapshot,
-  type WatchOptions } from '../../../../src/chat/bridge-conversation.ts';
+  type WatchOptions } from '../../../../src/chat/turns/bridge-conversation.ts';
 import { issueTokens } from '../../../support/bridge/connection/issuer.ts';
 import {
   AccessRole, AssistantKind, Execution, GrantResource, MessageField, SessionContext, SessionFrame,

@@ -39,7 +39,7 @@ they keep access to the assistant. [People](../../../../people/README.md)
 checks membership. [Authz](../../../../authz/README.md) checks permissions
 in OpenFGA.
 
-[Server](../../../../../apps/server/src/chat/personal-chat-setup.ts)
+[Server](../../../../../apps/server/src/chat/commands/personal-chat-setup.ts)
 checks whether the member has finished their welcome. An unavailable
 personal model leaves the organisation's choice intact when its grants
 and spending limit allow a message.

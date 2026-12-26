@@ -8,7 +8,7 @@ import type { Logger } from '@opencrane/observability/service-logger.types';
 import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { executorStop } from '../../computers/desktop/stop-executor.ts';
 import { readyBridgePass } from './bridge-control.ts';
-import type { WatchOptions } from '../bridge-conversation.ts';
+import type { WatchOptions } from '../turns/bridge-conversation.ts';
 import type { BridgeInput, WakeControl } from '../reports/reports.types.ts';
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;

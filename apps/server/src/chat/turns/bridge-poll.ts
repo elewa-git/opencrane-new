@@ -19,7 +19,7 @@ import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversation
 import {
   assistantSnapshot, processConversation, type ConversationProgress,
   type WatchOptions,
-} from '../bridge-conversation.ts';
+} from './bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 
 type Tokens = Parameters<typeof processConversation>[1];

@@ -1,6 +1,6 @@
 /** @file Connect Server to assistant computers and resume delivery after a disconnection. */
 
-import { pendingRoutineStarts } from './routine-start.ts';
+import { pendingRoutineStarts } from './routines/routine-start.ts';
 import { createRoutineWake } from './routines/routine-wake.ts';
 import { openBridge, openBridgeSocket, requireWakeLive } from './bridge/bridge-opening.ts';
 import { recallBridge } from './recall-bridge.ts';
@@ -23,7 +23,7 @@ import { WebSocket, type RawData } from 'ws';
 import type { tokenIssuer } from '@opencrane/auth/tokens';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
-import type { WatchOptions } from './bridge-conversation.ts';
+import type { WatchOptions } from './turns/bridge-conversation.ts';
 import type { AgentSession, ChatRows } from '@opencrane/conversations/bridge-input/types';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';

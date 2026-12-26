@@ -39,7 +39,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-conversation.ts": {
+  "apps/server/src/chat/turns/bridge-conversation.ts": {
     "max-params": {
       "count": 2
     }
