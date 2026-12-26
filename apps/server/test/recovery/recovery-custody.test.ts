@@ -1,30 +1,82 @@
-import { z } from 'zod';
-import { recoveryHomes } from '../support/recovery/recovery-homes.ts';
+/** @file Check current Memory custody before an isolated recovery can expose restored data. */
+
+import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
+import { z } from 'zod';
+
+import { until } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import * as projections from '@opencrane/projections/memory-keys';
 import * as postgres from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { HandlerRuntime } from '@opencrane/handlers/queue';
-import { until } from '@opencrane/authz/testing';
-import { collectEventBackup } from '../../../../infra/package/event-backup.ts';
-import { collectObjectBackup } from '../../../../infra/package/object-backup.ts';
-import { provisionRecoveryEventTarget } from '../../../../infra/package/recovery-event-target.ts';
+
 import { provisionDisposableObjectTarget } from '../../../../infra/package/disposable-object-target.ts';
-import { restoreRecoveryBackup } from '../../../../infra/package/recovery-restore.ts';
-import * as custody from '../../../../infra/package/memory-restore-check.ts';
+import { collectEventBackup } from '../../../../infra/package/event-backup.ts';
 import * as native from '../../../../infra/package/event-restore.ts';
+import * as custody from '../../../../infra/package/memory-restore-check.ts';
+import { collectObjectBackup } from '../../../../infra/package/object-backup.ts';
 import * as objects from '../../../../infra/package/object-restore.ts';
-import { seedRecoveryFiles } from '../../../../infra/package/upgrade-recovery-files-fixture.ts';
+import { provisionRecoveryEventTarget } from '../../../../infra/package/recovery-event-target.ts';
+import { restoreRecoveryBackup } from '../../../../infra/package/recovery-restore.ts';
 import { recoveryEffectProbes } from '../../../../infra/package/upgrade-recovery-files-effects.ts';
+import { seedRecoveryFiles } from '../../../../infra/package/upgrade-recovery-files-fixture.ts';
+import { recoveryHomes } from '../support/recovery/recovery-homes.ts';
 import { restoreStorage } from '../support/recovery/restore-storage.ts';
+
+/** Reproduce each storage and source-history failure independently. */
+const Damage = {
+  Stale: 'stale',
+  MissingFolder: 'missing-folder',
+  Empty: 'empty',
+  Missing: 'missing',
+  NextMarker: 'next-marker',
+  OrphanMarker: 'orphan-marker',
+  Inventory: 'inventory',
+  WrongSilo: 'wrong-silo',
+  WrongSource: 'wrong-source',
+  NonPrefix: 'non-prefix',
+  SourceMovement: 'source-movement',
+} as const;
+const faults = Object.values(Damage);
+type Fault = typeof faults[number];
+const historyFaults: Fault[] = [Damage.WrongSilo, Damage.NonPrefix, Damage.SourceMovement];
+
+const person = 'person';
+const storedFact = 'fact';
+const written = 'memory.written';
+const forgotten = 'memory.forgotten';
+const completed = 'events-objects-and-custody-only';
+const streamInfo = '$JS.API.STREAM.INFO.EVENTS';
+const eventRead = '$JS.API.STREAM.MSG.GET.EVENTS';
+const offlineActivity = 'Offline activity probe';
+const restoreLimitMs = 3000;
+const expectedStartMs = 2500;
+const cancellationLimitMs = 4000;
+
+/** Only change the intended field in a copy of a genuine JetStream reply. */
+const jsonValue = z.json();
+const streamReply = z.record(z.string(), jsonValue);
+const encodedMessage = z.object({ data: z.string() });
+const storedMessage = encodedMessage.catchall(jsonValue);
+const eventFields = z.object({ id: z.string(), silo: z.string() });
+const storedEvent = eventFields.catchall(jsonValue);
+
+/** Bound a single restore or let the caller interrupt it. */
+interface RestoreBounds
+{
+  /** Cancel every phase of the same recovery attempt. */
+  signal?: AbortSignal;
+  /** Stop waiting after this many milliseconds. */
+  timeoutMs?: number;
+}
 
 let directory: string;
 let frozen: Awaited<ReturnType<typeof natsFixture>>;
@@ -37,26 +89,33 @@ const references = new Map<string, string>();
 const values = new Map<string, { keyId: string; ciphertext: string }>();
 const refused = new Error('Recovery restore refused; keep both targets isolated');
 
-function fact(memoryId: string, dependsOn: string[] = []): EventEnvelope {
-  const scopeId = projections.memoryScopeId('test', 'person', 'alice');
-  const identity: MemoryIdentity = { silo: 'test', scopeId, scopeKind: 'person',
+/** Save a synthetic encrypted fact with the dependencies the archive must retain. */
+function fact(memoryId: string, dependsOn: string[] = []): EventEnvelope
+{
+  const scopeId = projections.memoryScopeId('test', person, 'alice');
+  const identity: MemoryIdentity = { silo: 'test', scopeId, scopeKind: person,
     ownerId: 'alice', memoryId, revision: 1 };
   identities.set(memoryId, identity);
   const store = keys(join(directory, 'original'));
-  references.set(memoryId, store.provision(identity).slice(4));
+  const reference = store.provision(identity);
+  references.set(memoryId, reference.slice(4));
   const encrypted = store.encrypt(identity, `Synthetic private ${memoryId}`);
   values.set(memoryId, encrypted);
-  function dependency(id: string) {
+  /** Keep the identity of the exact revision that supplied a derived fact. */
+  function dependency(id: string)
+  {
     return { scopeId, memoryId: id, revision: 1 };
   }
   const dependencies = dependsOn.map(dependency);
-  const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
-    memoryId, revision: 1, kind: 'fact', pinned: false, expiresAt: null,
+  const data = { schemaVersion: 1, scopeId, scopeKind: person, ownerId: 'alice',
+    memoryId, revision: 1, kind: storedFact, pinned: false, expiresAt: null,
     sources: [{ memberId: 'alice', commandId: memoryId }], dependsOn: dependencies, ...encrypted };
-  return { ...event(memoryId), subject: `scope-${scopeId}`, type: 'memory.written', data };
+  return { ...event(memoryId), subject: `scope-${scopeId}`, type: written, data };
 }
 
-async function prepare() {
+/** Freeze a backup before erasure and retain the later state for custody checks. */
+async function prepare()
+{
   directory = await mkdtemp(join(tmpdir(), 'recovery-custody-'));
   await mkdir(join(directory, 'original'), { mode: 0o700 });
   frozen = await natsFixture();
@@ -74,17 +133,19 @@ async function prepare() {
   const { silo: _silo, ...fields } = root;
   const data = { schemaVersion: 1, ...fields, expectedRevision: 1, revision: 2 };
   await current.seed([{ ...event('forget'), subject: `scope-${root.scopeId}`,
-    type: 'memory.forgotten', data }]);
+    type: forgotten, data }]);
   const store = keys(join(directory, 'original'));
   for (const name of ['forgotten', 'derived']) {
     const identity = identities.get(name)!;
     store.delete(identity);
     const next = { ...identity, revision: 2 };
-    references.set(`${name}-next`, store.provision(next).slice(4));
+    const reference = store.provision(next);
+    references.set(`${name}-next`, reference.slice(4));
     store.delete(next);
   }
   const orphan = { ...root, memoryId: 'unpublished' };
-  references.set('orphan', store.provision(orphan).slice(4));
+  const orphanReference = store.provision(orphan);
+  references.set('orphan', orphanReference.slice(4));
   store.delete(orphan);
   const collectHomes = await recoveryHomes(frozen, []);
   const volumeDirectory = join(directory, 'homes');
@@ -108,7 +169,9 @@ async function prepare() {
   await collectHomes({ ...options, volumeDirectory });
 }
 beforeAll(prepare, 120_000);
-async function cleanup() {
+/** Close disposable stores before deleting their private directories. */
+async function cleanup()
+{
   await current?.close();
   await frozen?.close();
   await storage?.close();
@@ -118,7 +181,9 @@ async function cleanup() {
 }
 afterAll(cleanup);
 
-async function inventory(path: string) {
+/** Compare key directories by file names and digests without printing private bytes. */
+async function inventory(path: string)
+{
   const result: Record<string, string> = {};
   const names = await readdir(path);
   for (const name of names) {
@@ -127,13 +192,17 @@ async function inventory(path: string) {
   return result;
 }
 
-function digest(bytes: Buffer) {
+/** Identify file changes without exposing the contents of a key. */
+function digest(bytes: Buffer)
+{
   const hash = createHash('sha256');
   hash.update(bytes);
   return hash.digest('hex');
 }
 
-async function fixture(fault?: string) {
+/** Prepare independent restore targets and record every attempt to resume live work. */
+async function fixture(fault?: Fault)
+{
   const target = await provisionRecoveryEventTarget('test');
   onTestFinished(target.close);
   const objectTarget = await provisionDisposableObjectTarget('test');
@@ -150,29 +219,40 @@ async function fixture(fault?: string) {
   const probes = [vi.spyOn(postgres, 'connectProjectionDb'),
     vi.spyOn(ProjectionRunner.prototype, 'run'),
     vi.spyOn(HandlerRuntime.prototype, 'start')];
-  function forbidden(): never {
-    throw new Error('Offline activity probe');
+  /** Fail immediately on an operation forbidden during offline validation. */
+  function forbidden(): never
+  {
+    throw new Error(offlineActivity);
   }
   for (const probe of probes) {
     probe.mockImplementation(forbidden);
-    function exercise() {
+    /** Prove that the installed spy traps its target before testing recovery. */
+    function exercise()
+    {
       Reflect.apply(probe, undefined, []);
     }
-    expect(exercise).toThrow('Offline activity probe');
-    expect(probe).toHaveBeenCalledTimes(1);
+    const attempt = expect(exercise);
+    attempt.toThrow(offlineActivity);
+    assert.equal(probe.mock.calls.length, 1);
     probe.mockClear();
   }
-  const decrypt = vi.fn();
+  const decrypt = vi.fn<(...args: Parameters<ReturnType<typeof keys>['decrypt']>) => void>();
   const mutate = vi.fn(forbidden);
-  function guardedKeys(path: string) {
+  /** Observe allowed reads while refusing all mutations of the key store. */
+  function guardedKeys(path: string)
+  {
     const store = keys(path);
-    function guardedDecrypt(...args: Parameters<typeof store.decrypt>) {
+    /** Count each attempt before using the actual decryption implementation. */
+    function guardedDecrypt(...args: Parameters<typeof store.decrypt>)
+    {
       decrypt(...args);
       return store.decrypt(...args);
     }
-    function status(identity: MemoryIdentity) {
+    /** Insert an unexpected file only for the inventory change test. */
+    function status(identity: MemoryIdentity)
+    {
       const result = store.status(identity);
-      if (fault === 'inventory') {
+      if (fault === Damage.Inventory) {
         writeFileSync(join(candidateDirectory, 'f'.repeat(64)), Buffer.alloc(0), { mode: 0o600 });
       }
       return result;
@@ -180,179 +260,209 @@ async function fixture(fault?: string) {
     return { ...store, status, decrypt: guardedDecrypt, provision: mutate, delete: mutate,
       discardUnpublished: mutate, encrypt: mutate };
   }
-  vi.spyOn(projections, 'memoryKeys').mockImplementation(guardedKeys);
-  function quiet() {
+  const openKeys = vi.spyOn(projections, 'memoryKeys');
+  openKeys.mockImplementation(guardedKeys);
+  /** Require all writers and online services to stay idle during recovery. */
+  function quiet()
+  {
     effects();
     for (const probe of probes) {
-      expect(probe).not.toHaveBeenCalled();
+      assert.equal(probe.mock.calls.length, 0);
     }
-    expect(mutate).not.toHaveBeenCalled();
+    assert.equal(mutate.mock.calls.length, 0);
   }
   onTestFinished(quiet);
   const checked = vi.spyOn(custody, 'checkMemoryRestore');
   const eventRestore = vi.spyOn(native, 'restoreEventBackup');
   const objectRestore = vi.spyOn(objects, 'restoreObjectBackup');
   const request = vi.spyOn(target.connection, 'request');
-  async function restore(overrides = {}) {
+  /** Restore to the disposable targets with the selected cancellation settings. */
+  async function restore(overrides: RestoreBounds = {})
+  {
     return restoreRecoveryBackup(frozen.connection, target.connection, storage.client,
       objectTarget.client, { ...options, memory, ...overrides });
   }
   return { target, objectTarget, memory, decrypt, checked, eventRestore, objectRestore,
     request, restore };
 }
-function restoreMocks() {
+/** Remove all storage and transport probes after each test. */
+function restoreMocks()
+{
   vi.restoreAllMocks();
 }
 
-async function oldArchive() {
+/** Check a past archive against current custody without recovering forgotten facts. */
+async function oldArchive()
+{
   const setup = await fixture();
   const before = await inventory(setup.memory.candidateDirectory);
-  expect(await setup.restore()).toEqual({ kind: 'events-objects-and-custody-only' });
-  expect(setup.checked).toHaveBeenCalledExactlyOnceWith(current.connection,
+  assert.deepEqual(await setup.restore(), { kind: completed });
+  const validation = expect(setup.checked);
+  validation.toHaveBeenCalledExactlyOnceWith(current.connection,
     setup.target.connection, { silo: 'test', sourceDirectory: setup.memory.sourceDirectory,
       candidateDirectory: setup.memory.candidateDirectory, stopped: true,
       signal: setup.eventRestore.mock.calls[0]![2].signal });
-  expect(setup.checked.mock.invocationCallOrder[0])
-    .toBeGreaterThan(setup.objectRestore.mock.invocationCallOrder[0]!);
-  expect(setup.checked.mock.calls[0]![2].signal)
-    .toBe(setup.objectRestore.mock.calls[0]![3].signal);
-  expect(setup.decrypt).toHaveBeenCalledTimes(2);
+  const validationOrder = setup.checked.mock.invocationCallOrder[0];
+  const restoreOrder = setup.objectRestore.mock.invocationCallOrder[0];
+  assert.ok(validationOrder && restoreOrder && validationOrder > restoreOrder);
+  assert.equal(setup.checked.mock.calls[0]![2].signal, setup.objectRestore.mock.calls[0]![3].signal);
+  assert.equal(setup.decrypt.mock.calls.length, 2);
   for (const name of ['forgotten', 'derived']) {
-    expect(keys(setup.memory.candidateDirectory).decrypt(identities.get(name)!, values.get(name)!))
-      .toBeNull();
+    const store = keys(setup.memory.candidateDirectory);
+    assert.equal(store.decrypt(identities.get(name)!, values.get(name)!), null);
   }
-  expect(await inventory(setup.memory.candidateDirectory)).toEqual(before);
-  expect(await inventory(setup.memory.sourceDirectory)).toEqual(before);
+  assert.deepEqual(await inventory(setup.memory.candidateDirectory), before);
+  assert.deepEqual(await inventory(setup.memory.sourceDirectory), before);
 }
 it('checks current custody after restoring an old archive without reviving forgotten facts', oldArchive);
 
-const faults = ['stale', 'missing-folder', 'empty', 'missing', 'next-marker', 'orphan-marker',
-  'inventory', 'wrong-silo', 'wrong-source', 'non-prefix', 'source-movement'] as const;
-type Fault = typeof faults[number];
-async function damageCustody(setup: Awaited<ReturnType<typeof fixture>>, fault: Fault) {
+/** Change one key, marker or source while retaining all unrelated evidence. */
+async function damageCustody(setup: Awaited<ReturnType<typeof fixture>>, fault: Fault)
+{
   const { sourceDirectory, candidateDirectory } = setup.memory;
-  if (fault === 'stale') {
+  if (fault === Damage.Stale) {
     await rm(candidateDirectory, { recursive: true });
     await cp(join(directory, 'stale'), candidateDirectory, { recursive: true });
   }
-  if (fault === 'missing-folder') {
+  if (fault === Damage.MissingFolder) {
     setup.memory.candidateDirectory = join(directory, 'absent');
   }
   for (const path of [sourceDirectory, candidateDirectory]) {
-    if (fault === 'empty') {
+    if (fault === Damage.Empty) {
       await writeFile(join(path, references.get('survivor')!), Buffer.alloc(0));
     }
-    if (fault === 'missing') {
+    if (fault === Damage.Missing) {
       await rm(join(path, references.get('survivor')!));
     }
-    if (fault === 'next-marker') {
+    if (fault === Damage.NextMarker) {
       await rm(join(path, references.get('forgotten-next')!));
     }
   }
-  if (fault === 'orphan-marker') {
+  if (fault === Damage.OrphanMarker) {
     await rm(join(candidateDirectory, references.get('orphan')!));
   }
-  if (fault === 'wrong-source') {
+  if (fault === Damage.WrongSource) {
     setup.memory.source = setup.target.connection;
   }
 }
 
-function changeHistory(fault: Fault) {
+/** Intercept the real NATS response and alter only the selected history field. */
+function changeHistory(fault: Fault)
+{
   const originalRequest = current.connection.request.bind(current.connection);
   let reads = 0;
   let injected = 0;
-  async function changed(...args: Parameters<typeof originalRequest>) {
+  /** Return the original reply with the intended fault visible to its JSON reader. */
+  async function changed(...args: Parameters<typeof originalRequest>)
+  {
     const reply = await originalRequest(...args);
-    if (args[0] === '$JS.API.STREAM.INFO.EVENTS') {
+    if (args[0] === streamInfo) {
       reads++;
     }
-    const saved = z.record(z.string(), z.unknown()).parse(reply.json());
-    if (fault === 'source-movement' && reads === 2) {
+    const saved = streamReply.parse(reply.json());
+    if (fault === Damage.SourceMovement && reads === 2) {
       saved['created'] = '2000-01-01T00:00:00.000Z';
       injected++;
     }
-    if ((fault === 'wrong-silo' || fault === 'non-prefix') &&
-        args[0] === '$JS.API.STREAM.MSG.GET.EVENTS') {
-      const message = z.object({ data: z.string() }).passthrough().parse(saved['message']);
-      const raw: unknown = JSON.parse(Buffer.from(message.data, 'base64').toString());
-      const envelope = z.record(z.string(), z.unknown()).parse(raw);
-      if (fault === 'wrong-silo') {
-        envelope['silo'] = 'foreign';
+    if ((fault === Damage.WrongSilo || fault === Damage.NonPrefix) &&
+        args[0] === eventRead) {
+      const message = storedMessage.parse(saved['message']);
+      const payload = Buffer.from(message.data, 'base64');
+      const envelope = storedEvent.parse(JSON.parse(payload.toString()));
+      if (fault === Damage.WrongSilo) {
+        envelope.silo = 'foreign';
       } else {
-        envelope['id'] = 'different';
+        envelope.id = 'different';
       }
-      message.data = Buffer.from(JSON.stringify(envelope)).toString('base64');
+      const changedEvent = Buffer.from(JSON.stringify(envelope));
+      message.data = changedEvent.toString('base64');
       saved['message'] = message;
       injected++;
     }
-    vi.spyOn(reply, 'json').mockReturnValue(saved);
+    const json = vi.spyOn(reply, 'json');
+    json.mockReturnValue(saved);
     return reply;
   }
-  vi.spyOn(current.connection, 'request').mockImplementation(changed);
-  function assertInjection() {
-    if (['wrong-silo', 'non-prefix', 'source-movement'].includes(fault)) {
-      expect(injected).toBeGreaterThan(0);
+  const request = vi.spyOn(current.connection, 'request');
+  request.mockImplementation(changed);
+  /** Fail if a history test never reached the intended NATS request. */
+  function assertInjection()
+  {
+    if (historyFaults.includes(fault)) {
+      assert.ok(injected > 0);
     }
   }
   return assertInjection;
 }
 
-async function invalid(fault: Fault) {
+/** Refuse inconsistent recovery inputs before opening data or starting live services. */
+async function invalid(fault: Fault)
+{
   const setup = await fixture(fault);
   const { sourceDirectory, candidateDirectory } = setup.memory;
   await damageCustody(setup, fault);
   const assertInjection = changeHistory(fault);
   const before = await inventory(sourceDirectory);
   const candidateBefore = await inventory(candidateDirectory);
-  if (fault === 'inventory') {
+  if (fault === Damage.Inventory) {
     candidateBefore['f'.repeat(64)] = digest(Buffer.alloc(0));
   }
-  await expect(setup.restore()).rejects.toEqual(refused);
-  expect(setup.checked).toHaveBeenCalledOnce();
+  await assert.rejects(setup.restore(), refused);
+  assert.equal(setup.checked.mock.calls.length, 1);
   assertInjection();
-  expect(setup.decrypt).not.toHaveBeenCalled();
-  expect(await inventory(sourceDirectory)).toEqual(before);
-  expect(await inventory(candidateDirectory)).toEqual(candidateBefore);
-  expect(await setup.objectTarget.client.bucketExists('files')).toBe(true);
+  assert.equal(setup.decrypt.mock.calls.length, 0);
+  assert.deepEqual(await inventory(sourceDirectory), before);
+  assert.deepEqual(await inventory(candidateDirectory), candidateBefore);
+  assert.equal(await setup.objectTarget.client.bucketExists('files'), true);
   for (const [subject] of setup.request.mock.calls) {
-    expect(subject).not.toMatch(/DELETE|PURGE/);
+    assert.doesNotMatch(subject, /DELETE|PURGE/u);
   }
-  await expect(setup.restore()).rejects.toEqual(refused);
-  expect(setup.checked).toHaveBeenCalledOnce();
-  expect(setup.eventRestore).toHaveBeenCalledOnce();
-  expect(setup.objectRestore).toHaveBeenCalledOnce();
+  await assert.rejects(setup.restore(), refused);
+  assert.equal(setup.checked.mock.calls.length, 1);
+  assert.equal(setup.eventRestore.mock.calls.length, 1);
+  assert.equal(setup.objectRestore.mock.calls.length, 1);
 }
 it.each(faults)('refuses %s before any decryption, replay or database opening', invalid);
 
-async function wrongKey() {
+/** Keep an authentication failure distinct from a missing key or erasure marker. */
+async function wrongKey()
+{
   const setup = await fixture();
   for (const path of [setup.memory.sourceDirectory, setup.memory.candidateDirectory]) {
     await writeFile(join(path, references.get('survivor')!), Buffer.alloc(32, 7));
   }
-  await expect(setup.restore()).rejects.toEqual(refused);
-  expect(setup.decrypt).toHaveBeenCalledTimes(2);
+  await assert.rejects(setup.restore(), refused);
+  assert.equal(setup.decrypt.mock.calls.length, 2);
 }
 it('keeps wrong-key authentication separate from custody refusals', wrongKey);
 
-async function cancel(deadline: boolean) {
+/** Check cancellation and timeout close the target without modifying either key store. */
+async function cancel(deadline: boolean)
+{
   const setup = await fixture();
   const before = await inventory(setup.memory.candidateDirectory);
   const controller = new AbortController();
   const blocked = Promise.withResolvers<never>();
-  function stalled() {
+  /** Keep a source request pending until the test releases it. */
+  function stalled()
+  {
     return blocked.promise;
   }
-  const request = vi.spyOn(current.connection, 'request').mockImplementation(stalled);
+  const request = vi.spyOn(current.connection, 'request');
+  request.mockImplementation(stalled);
   const started = performance.now();
-  const pending = setup.restore({ signal: controller.signal, timeoutMs: 3_000 });
-  const rejected = expect(pending).rejects.toEqual(refused);
+  const pending = setup.restore({ signal: controller.signal, timeoutMs: restoreLimitMs });
+  const rejection = expect(pending).rejects;
+  const rejected = rejection.toEqual(refused);
   void rejected.catch(ignoreFailure);
   void blocked.promise.catch(ignoreFailure);
-  function entered() {
+  /** Wait for the request to begin before cancelling its parent. */
+  function entered()
+  {
     return request.mock.calls.length > 0;
   }
   try {
-    await until(entered, 2_500);
+    await until(entered, expectedStartMs);
     if (!deadline) {
       controller.abort();
     }
@@ -360,22 +470,25 @@ async function cancel(deadline: boolean) {
   } finally {
     blocked.reject(new Error('Private custody path canary'));
   }
-  expect(performance.now() - started).toBeLessThan(4_000);
-  expect(setup.target.connection.isClosed()).toBe(true);
-  expect(await inventory(setup.memory.candidateDirectory)).toEqual(before);
-  expect(await inventory(setup.memory.sourceDirectory)).toEqual(before);
-  expect(setup.decrypt).not.toHaveBeenCalled();
-  expect(await setup.objectTarget.client.bucketExists('files')).toBe(true);
-  expect(setup.checked.mock.calls[0]![2].signal)
-    .toBe(setup.eventRestore.mock.calls[0]![2].signal);
-  await expect(setup.restore()).rejects.toEqual(refused);
-  expect(setup.checked).toHaveBeenCalledOnce();
-  expect(setup.eventRestore).toHaveBeenCalledOnce();
-  expect(setup.objectRestore).toHaveBeenCalledOnce();
+  assert.ok(performance.now() - started < cancellationLimitMs);
+  assert.equal(setup.target.connection.isClosed(), true);
+  assert.deepEqual(await inventory(setup.memory.candidateDirectory), before);
+  assert.deepEqual(await inventory(setup.memory.sourceDirectory), before);
+  assert.equal(setup.decrypt.mock.calls.length, 0);
+  assert.equal(await setup.objectTarget.client.bucketExists('files'), true);
+  assert.equal(setup.checked.mock.calls[0]![2].signal, setup.eventRestore.mock.calls[0]![2].signal);
+  await assert.rejects(setup.restore(), refused);
+  assert.equal(setup.checked.mock.calls.length, 1);
+  assert.equal(setup.eventRestore.mock.calls.length, 1);
+  assert.equal(setup.objectRestore.mock.calls.length, 1);
   for (const [subject] of setup.request.mock.calls) {
-    expect(subject).not.toMatch(/DELETE|PURGE/);
+    assert.doesNotMatch(subject, /DELETE|PURGE/u);
   }
 }
 it.each([false, true])('cancels custody validation with shared deadline=%s', cancel);
 
-function ignoreFailure() {}
+/** Observe deliberately interrupted work until the test joins it. */
+function ignoreFailure()
+{
+  // The original rejection remains observable through the awaited assertion.
+}
