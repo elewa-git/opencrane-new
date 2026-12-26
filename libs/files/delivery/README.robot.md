@@ -1,7 +1,7 @@
-# Public file operations
+# File delivery contracts
 
-Server imports the [list and path checks](src/delivery/list.ts) from
-`@opencrane/files/delivery`. It supplies the member and conversation after
+Server imports the [list and path checks](src/list.ts) from
+`@opencrane/files-delivery`. It supplies the member and conversation after
 checking access. The result describes saved uploads and contains no file bytes.
 
 ## Package contracts
@@ -19,14 +19,14 @@ loading chat history code.
 
 ## Delivery
 
-Use `fileListApplying` from `@opencrane/files/delivery` after checking the
+Use `fileListApplying` from `@opencrane/files-delivery` after checking the
 member's access. Read the two projection positions and the latest outstanding
 upload together. Return true for missing or invalid positions, or when an
 upload is waiting. Check later events after the greater of the two positions.
 The event read has a ten-second deadline. Reject any event from another silo.
 Server returns the waiting response without sending a partial list.
 
-[`FileListOptions`](src/delivery/list.ts) selects `silo`, `store` and `db` from
+[`FileListOptions`](src/list.ts) selects `silo`, `store` and `db` from
 `ParticipationOptions` in `@opencrane/people/group-options`.
 Pass the caller's current join position and the original creator ID
 from [Server](../../../apps/server/src/files/routes.ts). `visibleFiles` uses

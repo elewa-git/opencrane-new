@@ -155,7 +155,7 @@
                 "@opencrane/events-tools-gateway",
                 "@opencrane/events-tools-permissions",
                 "@opencrane/events-tools-registration",
-                "@opencrane/files",
+                "@opencrane/files-delivery",
                 "@opencrane/files-storage",
                 "@opencrane/files-submission",
                 "@opencrane/handlers",

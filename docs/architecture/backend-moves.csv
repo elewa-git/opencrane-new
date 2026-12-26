@@ -141,7 +141,7 @@ apps/server/src/files/artifacts.ts,Split,apps/server/src/files/ + libs/files/sub
 apps/server/src/files/commands.ts,Move,libs/files/submission/src/,Files / Submission,1,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
 apps/server/src/files/delivery.ts,Keep,apps/server/src/files/,App wiring,0,Keep socket transfer and acknowledgement in the process that owns the connection.
 apps/server/src/files/inspection-refusal.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
-apps/server/src/files/list.ts,Move,libs/files/main/src/delivery/,Files / Delivery,0,Check that the list is ready to serve before delivery.
+apps/server/src/files/list.ts,Move,libs/files/delivery/src/,Files / Delivery,0,Check that the list is ready to serve before delivery.
 apps/server/src/files/refusals.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
 apps/server/src/files/routes.ts,Split,apps/server/src/files/ + libs/files/submission/src/,Files / Submission,0,"Keep Fastify and body handling. Extract findPreviousUpload, uploadIdentity and uploadFile for all three callers."
 apps/server/src/files/scanner.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."

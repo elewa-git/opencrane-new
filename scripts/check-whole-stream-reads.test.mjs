@@ -351,16 +351,18 @@ test('a verbatim list move cannot carry a changed read', refusesChangedReadWithL
 
 /** Check both package layouts even before each new workspace gets its manifest. */
 function scansNestedSources() {
-  const main = 'libs/files/main/src/submission/files.ts';
+  const main = 'libs/conversations/main/src/turns/admission.ts';
   const personal = 'libs/agents/personal/onboarding/src/welcome.ts';
   const shared = 'libs/agents/shared/src/commands.ts';
-  for (const file of [main, personal, shared]) writeFile(file, original);
-  writeFile('libs/files/main/test/src/fixture.ts', original);
+  const delivery = 'libs/files/delivery/src/list.ts';
+  const readers = [main, personal, shared, delivery];
+  for (const file of readers) writeFile(file, original);
+  writeFile('libs/files/delivery/test/src/fixture.ts', original);
   writeFile('libs/agents/shared/src/example.spec.ts', original);
   writeFile('libs/agents/personal/onboarding/src/example.test.ts', original);
   const result = runCheck();
   expect(result.status).toBe(1);
-  for (const file of [main, personal, shared]) expect(result.stderr).toContain(file);
+  for (const file of readers) expect(result.stderr).toContain(file);
   expect(result.stderr).not.toContain('fixture.ts');
   expect(result.stderr).not.toContain('example.');
 }

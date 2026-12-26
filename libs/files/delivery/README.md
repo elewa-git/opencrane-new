@@ -9,9 +9,8 @@ their current membership.
 ## Where it fits
 
 Within [Files](../README.md), the [file route](../../../apps/server/src/files/routes.ts)
-checks membership
-before asking [Delivery](src/delivery/list.ts) for the current list. Delivery
-checks the PostgreSQL projection against the uploads recorded in NATS JetStream.
+checks membership before asking [Delivery](src/list.ts) for the current list.
+Delivery checks the PostgreSQL projection against the uploads recorded in NATS JetStream.
 Server reads the authorised bytes through [Storage](../storage/README.md).
 
 ```mermaid
@@ -33,7 +32,7 @@ flowchart LR
 ## Processes it handles
 
 **A member looks for a new attachment.** Server asks
-[Delivery](src/delivery/README.md) whether any saved uploads are missing
+[Delivery](src/README.md) whether any saved uploads are missing
 from the list. A new message alone does not delay the response. The creator
 can see all the files available since joining. Other authorised participants
 can see screenshots. If there are none, their list request is refused.
@@ -43,18 +42,20 @@ that the member can see it before Server asks for the bytes.
 
 ## How to run or test it
 
-Run from the repository root. These tests use a worker thread and a local HTTP server.
+Run from the repository root with Docker and the test NATS server.
+The [upload tests](../../../apps/server/test/files/delivery/file-upload-failures.test.ts)
+check a delayed upload, a missing checkpoint and a member who lost access.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/files
-nice -n 10 npx vitest run apps/server/test/files/requests/file-reasons.test.ts scripts/storage-lease.test.mjs
+nice -n 10 npm run typecheck -w @opencrane/files-delivery
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/files/delivery/file-upload-failures.test.ts
 ```
 
 Check whether the file list has caught up before showing it. Use the signed-in
 member's conversation and the projection settings supplied by Server.
 
 ```ts
-import { fileListApplying, type FileListOptions } from '@opencrane/files/delivery';
+import { fileListApplying, type FileListOptions } from '@opencrane/files-delivery';
 
 async function canShowFiles(options: FileListOptions, conversationId: string)
 {
@@ -65,7 +66,7 @@ async function canShowFiles(options: FileListOptions, conversationId: string)
 
 ## Where to read more
 
-- [Delivery](src/delivery/README.md) explains file access and how to test it.
+- [Delivery](src/README.md) explains file access and how to test it.
 - [Submission](../submission/README.md) explains inspection and virus scanning.
 - [Storage](../storage/README.md) explains file transfers and credential renewal.
 - [Package contract](README.robot.md) links the public names to their owners.

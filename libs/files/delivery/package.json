@@ -1,12 +1,12 @@
 {
-  "name": "@opencrane/files",
+  "name": "@opencrane/files-delivery",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "List the files a member can see and match each request to its saved upload.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    "./delivery": "./src/delivery/list.ts"
+    ".": "./src/list.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

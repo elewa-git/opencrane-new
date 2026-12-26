@@ -8,7 +8,7 @@ their existing screenshot access. A removed or foreign member cannot list or
 download private files.
 
 After checking chat access, Server passes the join position to
-[Delivery](../../../../libs/files/main/README.robot.md#delivery). A missing
+[Delivery](../../../../libs/files/delivery/README.robot.md#delivery). A missing
 path returns 404 only for the creator. For another participant, refuse both
 a missing path and a file that is not a screenshot. Only fetch the object
 after these checks.

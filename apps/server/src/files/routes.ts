@@ -24,7 +24,7 @@ import {
   parseFileInput,
 } from '@opencrane/files-submission/refusals';
 import type { FileOptions as SubmissionOptions } from '@opencrane/files-submission/options';
-import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files/delivery';
+import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files-delivery';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'>, SubmissionOptions {
   objects: Client;

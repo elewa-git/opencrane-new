@@ -61,7 +61,7 @@ reason the file could not be shared.
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts), [commands.ts](../../../../libs/files/submission/src/commands.ts) | Handle uploads, file access and saved records. |
-| [File lists](../../../../libs/files/main/src/delivery/list.ts) | Checks visible uploads and matches a path to the saved file. |
+| [File lists](../../../../libs/files/delivery/src/list.ts) | Checks visible uploads and matches a path to the saved file. |
 | [Submission](../../../../libs/files/submission/src/upload.ts) | Checks retries, scans the bytes and saves a clean upload. |
 | [Storage](../../../../libs/files/storage/src/README.md) | Connects to file storage with short-lived credentials. |
 | [artifacts.ts](artifacts.ts) | Retrieves assistant files and records the list and each result in the chat. |

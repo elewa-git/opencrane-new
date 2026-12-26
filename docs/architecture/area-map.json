@@ -371,7 +371,7 @@
         {
           "name": "Delivery",
           "paths": [
-            "libs/files/main/src/delivery/"
+            "libs/files/delivery/src/"
           ]
         }
       ],
