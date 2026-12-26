@@ -12,7 +12,7 @@ the record in the event store.
 
 ## Main files
 
-- [Delivery](../../../memory-delivery.test.ts) covers renewal, interruptions,
+- [Delivery](memory-delivery.test.ts) covers renewal, interruptions,
   competing polls, stalled history and replacement Computers.
 - [Completion](completion.test.ts) checks a private answer after a turn has
   finished and requires the correct receipt for its removal.
@@ -33,6 +33,5 @@ and inspect which private messages the Computer can still replay.
 Prepare the [Server test services](../../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-delivery.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/delivery/polling
 ```

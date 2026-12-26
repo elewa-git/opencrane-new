@@ -1,6 +1,6 @@
 /** @file Keep stops for one private turn from interrupting other sessions or replacement Computers. */
 
-import './support/memory/delivery/polling/mocks.ts';
+import '../../../support/memory/delivery/polling/mocks.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { z } from 'zod';
@@ -11,20 +11,20 @@ import { history } from '@opencrane/event-store/event-history';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 
-import { ActorId, SharedEvent, MessageField } from './conversations/examples.ts';
-import { DeliveryExample } from './memory/delivery/examples.ts';
-import { ContextExample } from './memory/context/examples.ts';
-import { NativeTool } from './memory/tools/native-examples.ts';
-import { correction, removal } from './memory/withdrawal/examples.ts';
-import { PollExample, PollTiming } from './support/memory/delivery/polling/examples.ts';
+import { ActorId, SharedEvent, MessageField } from '../../../conversations/examples.ts';
+import { DeliveryExample } from '../examples.ts';
+import { ContextExample } from '../../context/examples.ts';
+import { NativeTool } from '../../tools/native-examples.ts';
+import { correction, removal } from '../../withdrawal/examples.ts';
+import { PollExample, PollTiming } from '../../../support/memory/delivery/polling/examples.ts';
 import {
   nats, computer, link, processor, sessions, readMessage, opening, scopeId, prepared,
   flush, append, writeFact, useDelivery,
   observeFrames,
-} from './support/memory/delivery/polling/installation.ts';
+} from '../../../support/memory/delivery/polling/installation.ts';
 import {
   changed, invalidated, poll, targetInterrupt, otherTurn, holdHistory, startReplacement,
-} from './support/memory/delivery/polling/turns.ts';
+} from '../../../support/memory/delivery/polling/turns.ts';
 
 useDelivery();
 
