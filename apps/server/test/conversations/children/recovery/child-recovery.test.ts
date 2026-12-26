@@ -247,6 +247,10 @@ async function retriesUntilWorkerBuildsTable()
   }
   try {
     await vi.waitFor(expectRetries, { timeout: 5_000, interval: 50 });
+    const warningDetails = z.object({ err: z.instanceof(Error) });
+    const warning = warningDetails.safeParse(warnings.mock.calls[0]?.[0]);
+    const causeRecorded = expect(warning.success);
+    causeRecorded.toBe(true);
     const logPositionCheck = expect(await context.nats.store.head());
     logPositionCheck.toBe(before);
     const childHistoryCheck = expect(await chatHistory(context.nats.store,
