@@ -30,6 +30,7 @@
     "@opencrane/protocol-computers-inventory": "0.1.0",
     "@opencrane/protocol-computers-viewing": "0.1.0",
     "@opencrane/protocol-conversations": "0.1.0",
+    "@opencrane/protocol-conversations-transcript": "0.1.0",
     "@opencrane/protocol-identity-sessions": "0.1.0",
     "@opencrane/protocol-memory-changes": "0.1.0",
     "@opencrane/protocol-memory-reads": "0.1.0",

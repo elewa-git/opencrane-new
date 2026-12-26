@@ -882,6 +882,11 @@ flowchart TB
 | Browser configuration | Use the page origin. Defer a settings package until needed. Keep deployment credentials and server settings out of the browser. |
 | Business library | Decide what the person may do next using the saved facts. Each API enforces this on the requests it serves. |
 
+Web reads [transcript event names](libs/protocol/conversations/transcript/README.md)
+from Protocol. A store checks the original command and the matching saved change
+before confirming a reply. The display code uses these names to distinguish a
+message from a file, a tool result or an interrupted turn.
+
 Use standalone Angular components, `OnPush`, `inject()`, signals and built-in template control
 flow. Keep the `Component` class suffix and `.component.*` filenames. Use `MembersStore` in
 `members.store.ts`. The store is the state handler. Avoid adding another service that only

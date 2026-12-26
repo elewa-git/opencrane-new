@@ -5,7 +5,7 @@ import { conversationStatusSchema } from '@opencrane/protocol-conversations/mode
 
 import { fileRefusalWords } from '../../files/file-refusal-words.ts';
 import { rejectedScreenshot, uploadedFile } from '../../files/records/saved-upload.ts';
-import { ConversationEvent } from '../conversation-event.types.ts';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { SessionWaitReason } from '../progress/chat-session-status.types.ts';
 import { SessionExecutionMode } from '../session-mode.types.ts';
 import { markRunningCallsUnconfirmed, updateTurnTools } from './activity/turn-tools.ts';

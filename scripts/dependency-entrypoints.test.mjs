@@ -77,6 +77,21 @@ function checksDigestOwners()
 }
 it('publishes byte digests and lossless JSON from distinct owners', checksDigestOwners);
 
+/** Find the browser's view of the saved conversation changes. */
+function transcriptEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-protocol-conversations-transcript';
+}
+
+/** Web needs only the conversation receipt names, with no direct dependency on Events. */
+function transcriptRecords()
+{
+  const rule = configuration.forbidden.find(transcriptEntrypoints);
+  const folder = 'libs/protocol/conversations/transcript/src/';
+  checkFieldOwner(rule, folder, ['conversation-event.ts']);
+}
+it('publishes conversation receipts through the browser protocol', transcriptRecords);
+
 /** Find the common conversation checks used for both commands and saved events. */
 function conversationEntrypoints(rule)
 {

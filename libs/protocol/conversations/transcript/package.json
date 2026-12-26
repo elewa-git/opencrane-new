@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/protocol-conversations-transcript",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Identify the saved changes Web can display or use to confirm a conversation command.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/conversation-event.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

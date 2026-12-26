@@ -10,7 +10,7 @@ import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage,
 } from '../requests/chat-api';
 import { ConversationMode } from '../../list/conversation-list.types';
-import { ConversationEvent } from '../../conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { ChangeState, DirectResult, type DirectFailure } from '../requests/chat-api.types';
 
 const checkingMessage = 'Checking the original change status…';

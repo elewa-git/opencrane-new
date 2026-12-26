@@ -8,7 +8,7 @@ import type { SocketLike } from '../../../../state/connection/websocket.types';
 import { ConversationMode } from '../../../../state/conversations/list/conversation-list.types';
 import type { DirectMode } from '../../../../state/conversations/direct/requests/chat-api.types';
 import { ParticipantEvent } from '../../../../state/conversations/direct/updates/direct-update.types';
-import { ConversationEvent } from '../../../../state/conversations/conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { ChatEndpoint } from '../chat-endpoints';
 import { onlyHumanCommand, readRequest, readSubscription, reply } from './direct-chat-http';
 import type { ReplyOverride, RequestRecord } from './direct-chat-http.types';

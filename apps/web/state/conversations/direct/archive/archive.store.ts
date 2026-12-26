@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol/chat';
 import { changeArchive, checkDirectChange } from '../requests/chat-api';
 import { newDirectCommandId } from '../requests/command-id';
-import { ConversationEvent } from '../../conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import {
   ChangeState, DirectAction, DirectResult, type ArchiveCommand as ArchiveBody,
 } from '../requests/chat-api.types';
