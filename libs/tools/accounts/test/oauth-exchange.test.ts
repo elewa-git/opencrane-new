@@ -1,9 +1,10 @@
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { LookupFunction } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { oauthProviderTransport } from '../src/oauth/oauth-exchange.ts';
+import { oauthProviderReplySchema, oauthProviderTransport } from '../src/oauth/oauth-exchange.ts';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 
@@ -18,7 +19,7 @@ hash.update(material.verifier);
 const challenge = hash.digest('base64url');
 const responseText = ' { "access_token": "fixture-access-canary", "token_type": "Bearer",' +
   ' "refresh_token": "fixture-refresh-canary", "expires_in": 300,' +
-  ' "id_token": "unsigned-identity-is-not-trusted" }\n';
+  ' "id_token": "unsigned-identity-is-not-trusted", "extension": { "code": 42 } }\n';
 let fixture: Awaited<ReturnType<typeof remoteFixture>>;
 let requests: URLSearchParams[];
 let accepted: number;
@@ -134,6 +135,9 @@ describe('private OAuth provider transport', function transportTests() {
     configured.clientId = 'changed';
     const reply = await transport(material, new AbortController().signal);
     expect(reply).toEqual(Buffer.from(responseText));
+    const privateText = reply.toString('utf8');
+    const account = oauthProviderReplySchema.parse(JSON.parse(privateText));
+    assert.equal('extension' in account, false);
     expect(accepted).toBe(1);
     expect(requests).toHaveLength(1);
     expect(fixture.pinned).toEqual(['93.184.216.34']);

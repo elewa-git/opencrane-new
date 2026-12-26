@@ -597,13 +597,14 @@ Each consent test uses a separate server record so its history does not include 
 ## Private provider transport
 
 The [transport](src/oauth/oauth-exchange.ts) has no package export or HTTP route.
-The consent and renewal workers supply the private fields for each request.
-Replay cannot invoke it through an event registration.
+The consent, renewal and revocation workers supply each request’s private fields.
+Replay cannot invoke the transport through an event registration.
 
 `oauthProviderTransport(configuration, network?)` copies trusted operator settings for
-one exact HTTPS token endpoint, client id and redirect URI. Its returned function accepts
-only private code/verifier or refresh-token material and a cancellation signal. Request input
-cannot choose an endpoint or add form fields.
+an exact HTTPS endpoint and client id. A token request also needs the redirect URI.
+The worker supplies the private code and verifier, refresh token or revocation token
+and hint, plus a cancellation signal. On consent and renewal it rechecks access
+after DNS resolution. Request input cannot choose an endpoint or add form fields.
 [Isolation](../../isolation/main/README.robot.md#remote-https-requests) checks every resolved address
 and pins one to the socket. TLS verifies the configured hostname. Redirects, URL credentials,
 query strings, fragments, IP literals and non-exact URL spellings are refused.
@@ -618,11 +619,11 @@ response completion. Cancellation destroys the request. Every error is the fixed
 `OAuth exchange unavailable`, with no attached cause or provider body. No logging is added.
 The adapter makes one request per invocation and has no retry loop.
 
-A successful return is a private Buffer containing the exact response bytes, after UTF-8,
-JSON and basic Bearer token-shape checks. This Buffer must never reach an API or event.
-Optional identity fields are preserved privately but are not verified or trusted. This
-adapter records no profile and grants no permission. The worker stores the response
-and prevents repeated sends.
+For a token request the private Buffer contains the exact response bytes after UTF-8,
+JSON and Bearer token checks. Only recognised fields pass to the account checks.
+Provider extensions stay in the private bytes. This Buffer must never reach an API
+or event. A successful revocation returns an empty Buffer. This adapter records no
+profile and grants no permission. The worker prevents repeated sends.
 
 [The exchange test](test/oauth-exchange.test.ts) uses a recording local TLS provider to check the form, PKCE/client/
 redirect refusals, exact private bytes, fixed configuration, TLS, address pinning, mixed

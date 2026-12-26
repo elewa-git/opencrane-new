@@ -31,7 +31,8 @@ type ConfigurationInput = TokenSettings | z.input<typeof revocationConfiguration
 type Revocation = Awaited<ReturnType<typeof resolveRevocationTokens>>[number];
 type PrivateMaterial = z.input<typeof materialSchema> | Revocation;
 
-export const oauthProviderReplySchema = z.looseObject({
+/** Validate the fields used by account checks while leaving other fields in private custody. */
+export const oauthProviderReplySchema = z.object({
   access_token: token,
   token_type: z.string().regex(/^Bearer$/iu),
   refresh_token: token.optional(),
