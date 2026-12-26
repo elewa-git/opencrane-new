@@ -2,8 +2,8 @@
 import { PersonalConnectionReason } from '@opencrane/protocol/personal-connections';
 import type { PersonalConnectionNeed as Hint } from '@opencrane/protocol/personal-connections/types';
 
-import type { Candidate } from './options.types.ts';
-import { personalConnectionMethod, type ConnectionSetup } from './personal-connection-setup.ts';
+import type { Candidate, ConnectionSetup } from './options.types.ts';
+import { personalConnectionMethod } from './personal-connection-setup.ts';
 
 /** Only offer connection or consent when the app has a working sign-in method. */
 export async function personalConnectionHint(setup: ConnectionSetup, server: Candidate,

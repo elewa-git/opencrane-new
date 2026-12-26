@@ -7,18 +7,11 @@ import { readCatalogueState } from '@opencrane/models/catalogue-authority';
 import { PersonalAuthentication } from '@opencrane/protocol/personal-connections';
 
 import { matchesOAuthSetup, personalOAuthConfigured } from './oauth/oauth-attempt.ts';
-import type { GroupOptions, Target } from './options.types.ts';
+import type {
+  ConnectionCatalogue, ConnectionServices, ConnectionSetup, GroupOptions, Target,
+} from './options.types.ts';
 import { personalOAuthCallbackPath } from './oauth/callback-path.ts';
 
-type Services = Pick<GroupOptions, 'personalKeys' | 'personalOAuth' | 'loadOAuthConfiguration'>;
-type CatalogueState = Awaited<ReturnType<typeof readCatalogueState>>;
-/** Resolve the approved sign-in method against one installation's current catalogue. */
-export type ConnectionSetup = Services & {
-  /** Supply the expected redirect address for this installation. */
-  config: AuthConfig;
-  /** Read the registration to check whether its OAuth settings still match. */
-  readCatalogue: (serverId: string) => Promise<CatalogueState>;
-};
 const logger = createLogger('server');
 const catalogueTimeoutMs = 10_000;
 const configurationCheck = 'connection.setup';
@@ -31,7 +24,7 @@ export function logConfigurationUnavailable()
 }
 
 /** Give chat hints and account settings the same silo-specific catalogue lookup. */
-export function connectionSetup(options: Services & Pick<GroupOptions, 'store' | 'silo'>,
+export function connectionSetup(options: ConnectionServices & Pick<GroupOptions, 'store' | 'silo'>,
   config: AuthConfig): ConnectionSetup
 {
   /** Bound the time spent checking the current catalogue entry for one server. */
@@ -47,7 +40,7 @@ export function connectionSetup(options: Services & Pick<GroupOptions, 'store' |
  * Missing OAuth services must never cause a configured server to prompt for a key.
  */
 export async function personalConnectionMethod(options: ConnectionSetup, target: Target,
-  catalogue?: CatalogueState)
+  catalogue?: ConnectionCatalogue)
 {
   let raw: Awaited<ReturnType<OAuthConfigurationLoader>>;
   try {

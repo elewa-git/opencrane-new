@@ -1,4 +1,6 @@
 /** @file Describe the services and account references used to set up tool access. */
+import type { AuthConfig } from '@opencrane/auth/config';
+import type { readCatalogueState } from '@opencrane/models/catalogue-authority';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
@@ -37,4 +39,18 @@ export type Target = {
   serverId: string;
   /** Installed connection that must still belong to the server. */
   connectionId: string;
+};
+
+/** Include only the installed services that can change the sign-in method. */
+export type ConnectionServices = Pick<GroupOptions, 'personalKeys' | 'personalOAuth' | 'loadOAuthConfiguration'>;
+
+/** Describe the saved registration checked against the provider setup. */
+export type ConnectionCatalogue = Awaited<ReturnType<typeof readCatalogueState>>;
+
+/** Resolve the approved sign-in method against one installation's current catalogue. */
+export type ConnectionSetup = ConnectionServices & {
+  /** Supply the expected redirect address for this installation. */
+  config: AuthConfig;
+  /** Read the registration to check whether its OAuth settings still match. */
+  readCatalogue: (serverId: string) => Promise<ConnectionCatalogue>;
 };
