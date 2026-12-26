@@ -49,6 +49,7 @@ change. Installed gateways still use their existing writer.
   changing a limit over the private connection.
 - Test a [separate connection for usage](src/usage/README.md) that accepts
   counts and failures. The writer uses the price saved with the permit.
+  The test checks overdue calls only after the Gateway finishes reporting.
 - Keep the lease until the private services have shut down.
 
 ## Processes it handles

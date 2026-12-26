@@ -28,6 +28,7 @@ import { localService } from '../../../../infra/dev-stack/test/service-name.ts';
 import { usageReporter } from '../../../../infra/dev-stack/test/usage.ts';
 import { runBudget } from '../../src/main.ts';
 import { startPrivateUsage } from '../../src/usage/listener.ts';
+import { budgetPoll } from '../../src/usage/poll.ts';
 
 const silo = 'test';
 const host = '127.0.0.1';
@@ -38,7 +39,7 @@ const globalLimit = 'global';
 const fixture = {
   Usage: '/usage', Settle: '/settle', LimitPath: '/budgets',
   Observed: 'effect.observed', Uncertain: 'effect.uncertain',
-  Error: 'error', Missing: 'missing_usage',
+  Error: 'error', Missing: 'missing_usage', Unsent: 'not_dispatched',
   Alert: 'security.alert_raised', Unmatched: 'effect_without_permit', High: 'high',
   Model: 'gpt-6-luna', Prices: 'openai-2026-10-02-all-eur95',
   Computer: 'computer', Assistant: 'assistant', Requester: 'alice',
@@ -365,4 +366,153 @@ async function reportsUnmatchedPermit()
 }
 
 it('acknowledges one alert and never charges a repeated unknown permit', reportsUnmatchedPermit,
+  testTimeoutMs);
+
+/** Cross both the month boundary and the three-minute reporting deadline without sleeping. */
+function advanceWriter(actor: BudgetActor)
+{
+  const later = new Date(actor.now());
+  later.setUTCMonth(later.getUTCMonth() + 1, 1);
+  later.setUTCHours(0, 4, 0, 0);
+  const clock = vi.spyOn(actor, 'now');
+  clock.mockReturnValue(later);
+}
+
+/** Do not expire an outstanding call while an earlier Gateway report still needs replay. */
+async function pollsAfterDelivery()
+{
+  const { roles, log, database, directory } = await installation();
+
+  /** Keep the cursor in the Gateway and all decisions about time in the original actor. */
+  async function serve(locked: Db, actor: BudgetActor)
+  {
+    const sent = await reserve(actor);
+    const unsent = await reserve(actor);
+    const first = { id: sent, inputTokens: 120, outputTokens: 40 };
+    const line = JSON.stringify(first) + '\n';
+    const file = join(directory, 'usage.jsonl');
+    const cursor = { offset: 0 };
+    const listener = await startPrivateUsage(actor, locked, 0, roles.writer);
+    try
+    {
+      const gateway = usageReporter(log, listener.port, roles.gateway);
+      const read = ingestUsage.bind(null, gateway, file, cursor);
+      const poll = budgetPoll(locked, actor, read);
+      const period = vi.spyOn(actor, 'period');
+      const expiry = vi.spyOn(actor, 'expire');
+      const effects = vi.spyOn(actor, 'effect');
+      const revision = actor.state.sequence;
+      advanceWriter(actor);
+      await writeFile(file, line + '{}\n');
+      await assert.rejects(poll());
+      assert.equal(cursor.offset, Buffer.byteLength(line));
+      assert.equal(period.mock.calls.length, 0);
+      assert.equal(expiry.mock.calls.length, 0);
+      assert.equal(actor.state.sequence, revision);
+
+      // Leave an incomplete line for the next poll, as the installed non-final reader does.
+      await writeFile(file, line + '{');
+      await poll();
+      assert.equal(cursor.offset, Buffer.byteLength(line));
+      assert.equal(effects.mock.calls.length, 1);
+      const records = await history(log.store, 'budget-' + silo, silo);
+      const current = records.slice(revision);
+      assert.equal(current[0]?.event.type, 'budget.period_started');
+      assert.equal(current[1]?.event.type, 'budget.reservation_expired');
+      assert.equal(current[2]?.event.type, 'budget.settled');
+      const released = {
+        reservationId: unsent, permitId: unsent, settledCents: 0, outcome: fixture.Unsent,
+      };
+      assert.deepEqual(current[2]?.event.data, released);
+      const saved = await history(log.store, 'effect-' + sent, silo);
+      assert.equal(saved[0]?.event.type, fixture.Observed);
+      assert.equal(saved[1]?.event.type, fixture.Uncertain);
+      const settled = actor.state.sequence;
+      await poll();
+      assert.equal(actor.state.sequence, settled);
+      await assert.rejects(ingestUsage(gateway, file, cursor, true), /incomplete/u);
+      assert.equal(period.mock.calls.length, 2);
+      assert.equal(expiry.mock.calls.length, 2);
+    }
+    finally
+    {
+      await listener.close();
+    }
+  }
+
+  await runBudget(database, log.store, silo, serve);
+}
+
+it('saves complete reports before a period change and expiry', pollsAfterDelivery, testTimeoutMs);
+
+/** Never skip a lease or event-store failure and never start a second batch while one runs. */
+async function stopsOnUnavailableOwner()
+{
+  const { log, database } = await installation();
+
+  /** Interleave service failures at each boundary while keeping the same database session. */
+  async function serve(locked: Db, actor: BudgetActor)
+  {
+    const lease = vi.spyOn(locked, 'query');
+    const broker = vi.spyOn(actor.store, 'head');
+    const applyPeriod = actor.period.bind(actor);
+    const period = vi.spyOn(actor, 'period');
+    const expiry = vi.spyOn(actor, 'expire');
+    const reading = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    const lost = new Error('Lease unavailable');
+    const offline = new Error('Broker unavailable');
+
+    /** Pause the first batch in the same place the Gateway would wait for a receipt. */
+    async function pause()
+    {
+      reading.resolve();
+      await resume.promise;
+    }
+
+    const ingest = vi.fn<typeof pause>();
+    ingest.mockResolvedValue();
+    ingest.mockImplementationOnce(pause);
+    const poll = budgetPoll(locked, actor, ingest);
+    lease.mockRejectedValueOnce(lost);
+    await assert.rejects(poll(), lost);
+    broker.mockRejectedValueOnce(offline);
+    await assert.rejects(poll(), offline);
+    assert.equal(ingest.mock.calls.length, 0);
+    const pending = poll();
+    try
+    {
+      await Promise.race([reading.promise, pending]);
+      await assert.rejects(poll(), /in progress/u);
+      assert.equal(ingest.mock.calls.length, 1);
+      lease.mockRejectedValueOnce(lost);
+    }
+    finally
+    {
+      resume.resolve();
+    }
+    await assert.rejects(pending, lost);
+    assert.equal(period.mock.calls.length, 0);
+    const blocked = new Error('Period unavailable');
+    period.mockRejectedValueOnce(blocked);
+    await assert.rejects(poll(), blocked);
+
+    /** Simulate losing the writer session after a valid period change. */
+    async function dropSession()
+    {
+      await applyPeriod();
+      lease.mockRejectedValueOnce(lost);
+    }
+
+    period.mockImplementationOnce(dropSession);
+    await assert.rejects(poll(), lost);
+    assert.equal(expiry.mock.calls.length, 0);
+    await poll();
+    assert.equal(expiry.mock.calls.length, 1);
+  }
+
+  await runBudget(database, log.store, silo, serve);
+}
+
+it('stops a poll on lease loss, broker outage or a failed period change', stopsOnUnavailableOwner,
   testTimeoutMs);

@@ -104,6 +104,26 @@ usage, the actor may need to save an effect, a security alert or a budget
 change. The separate command-only process cannot do this. Do not attach
 this listener to that process or give it wider event permissions.
 
+## Poll order under the writer lease
+
+The [usage fixture](test/usage/transport.test.ts) binds [one poll](src/usage/poll.ts)
+to the original `runBudget` connection, full writer and Gateway reader.
+It has no timer. A second call during a poll fails. Check the session and
+broker first. After the reader succeeds, check the same session before
+`period()` and again before `expire()`. Let a failure stop the remaining
+steps. The actor still owns the UTC month and three-minute expiry rule.
+
+The reader advances past each confirmed line even if a later line fails.
+An incomplete last line waits for the next regular read. The shutdown
+read rejects a truncated line and never starts a new poll.
+
+The installed [models process](../server/src/models-main.ts) still owns
+this order, including provider readiness and outage handling. A separate
+service would need to learn which Gateway reports have been delivered
+before expiring holds. It would also need permission to record effects and
+alerts without gaining authority to grant permits. The command-only writer
+has neither permission. It continues to probe its lease without running this poll.
+
 ## Private settlement listener
 
 The [launcher](../../infra/dev-stack/private-services.ts) supplies

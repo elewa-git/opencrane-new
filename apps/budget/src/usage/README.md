@@ -13,6 +13,10 @@ has handled the report.
 [The listener](listener.ts) checks its private connection, accepts one
 report and checks that the writer still holds its database lease.
 
+[The poll](poll.ts) checks the same session and event log before the Gateway
+reader runs. It waits for successful delivery before the writer checks the
+month and any overdue reservations. Only the test starts a poll.
+
 ## How it connects
 
 [The Gateway client](../../../agent-gateway/src/commands/usage.ts) has its
