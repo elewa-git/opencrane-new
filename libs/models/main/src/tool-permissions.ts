@@ -1,4 +1,5 @@
 /** @file Apply a member’s tool choice within the limits set by the administrator. */
+import { approvalRequired, DecisionOutcome } from '@opencrane/events-decisions';
 import { toolDecision, type mcpPolicy } from './mcp.ts';
 import type { BudgetActor } from './budgets/actor.ts';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
@@ -52,7 +53,7 @@ export async function personalToolPolicy(actor: Pick<BudgetActor, 'store' | 'sil
   let decision = toolDecision(tool, choice.mode);
   // Keep a held action bound to its single-use approval after saving personal Allow.
   if (decision.outcome === 'allow' && policy.expectedApproval) {
-    decision = { outcome: 'ask', reason: 'approval_required' };
+    decision = { outcome: DecisionOutcome.Ask, reason: approvalRequired };
   }
   return { ...policy, ...decision };
 }

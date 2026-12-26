@@ -9,7 +9,7 @@ registry accepts a saved change.
 
 ## Main files
 
-- [Decision names](decision-event.ts) lists the saved routes and outcomes.
+- [Decision names](decision-event.ts) lists routes, outcomes and the reason to ask for approval.
 - [Recorded decisions](decision-recorded.ts) checks the outcome, call ID and credential release.
 - [Event definitions](decision-events.ts) links these checks to registry examples.
 

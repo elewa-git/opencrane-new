@@ -19,11 +19,11 @@ export const requestReferenceSchema = text.regex(/^[\w:.-]{1,300}$/u);
 /** Accept only safe non-negative integers representing whole euro cents. */
 export const centsSchema = integer.nonnegative();
 
-const invalidReason =
+const invalidReasonMessage =
   'reason must be a short snake_case code such as "model_error", not free text';
 
 /** Keep the reason short and reject free text that could disclose a private message. */
-export const reasonCodeSchema = text.regex(/^[a-z][a-z0-9_]{1,63}$/, invalidReason);
+export const reasonCodeSchema = text.regex(/^[a-z][a-z0-9_]{1,63}$/, invalidReasonMessage);
 
 /** Reject a NUL in a team or assistant name without changing the recorded text. */
 export function hasNoNul(value: string)

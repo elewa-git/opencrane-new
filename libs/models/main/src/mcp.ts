@@ -1,4 +1,5 @@
 /** @file Match the tool request and current turn to the silo's saved tool policy. */
+import { approvalRequired, DecisionOutcome } from '@opencrane/events-decisions';
 import {
   callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod,
 } from '@opencrane/protocol-tools-requests/call';
@@ -108,7 +109,7 @@ export function toolDecision(
     return { outcome: 'deny', reason: 'unknown_cost' } as const;
   }
   if (mode === 'ask') {
-    return { outcome: 'ask', reason: 'approval_required' } as const;
+    return { outcome: DecisionOutcome.Ask, reason: approvalRequired } as const;
   }
   return { outcome: 'allow', reason: 'policy_allow' } as const;
 }

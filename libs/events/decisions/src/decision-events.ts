@@ -1,13 +1,15 @@
 /** @file Register the records that link a permission decision to a tool request. */
 import { z } from 'zod';
 
-import { DecisionEventType, DecisionOutcome, DecisionRoute } from './decision-event.ts';
-import { digestSchema } from '@opencrane/events-fields';
-
-import { decisionRecordedDataSchema } from './decision-recorded.ts';
 import { event } from '@opencrane/events-definitions';
+import { digestSchema } from '@opencrane/events-fields';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolDispatchStartedDataSchema } from '@opencrane/events-tools-calls/dispatch';
+
+import {
+  approvalRequired, DecisionEventType, DecisionOutcome, DecisionRoute,
+} from './decision-event.ts';
+import { decisionRecordedDataSchema } from './decision-recorded.ts';
 
 const integer = z.int();
 
@@ -43,7 +45,7 @@ export const decisionEvents = [
       assistantId: 'asst_1',
       route: DecisionRoute.Mcp,
       outcome: DecisionOutcome.Ask,
-      reason: 'approval_required',
+      reason: approvalRequired,
       contextDigest: '0'.repeat(64),
     }),
 ];

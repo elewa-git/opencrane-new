@@ -2,8 +2,10 @@
 
 ## Imports
 
-Import `DecisionEventType` directly from `@opencrane/events-decisions`.
+Import `DecisionEventType` and `approvalRequired` directly from `@opencrane/events-decisions`.
 The module has no runtime dependencies, settings or network access.
+Use `approvalRequired` for the reason recorded when the gateway must wait for a
+person to approve the tool call. The corresponding outcome is `DecisionOutcome.Ask`.
 
 ## Records
 

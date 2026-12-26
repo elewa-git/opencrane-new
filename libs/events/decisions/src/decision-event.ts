@@ -28,3 +28,6 @@ export const DecisionOutcome = {
   /** Refuse the request. */
   Deny: 'deny',
 } as const;
+
+/** Record why the gateway must wait for a person to approve a tool call. */
+export const approvalRequired = 'approval_required';
