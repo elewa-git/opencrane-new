@@ -254,7 +254,7 @@ No stack or paid provider call proves this route yet.
   can still be processed. A paid refusal records `budget.exhausted`.
   All decisions use `decision.recorded` with a digest of the
   verified context when available; gateway JWT failures occur before ext_authz.
-  The loopback `/maintenance/prepare` endpoint accepts a saved scope and night
+  The Agent Gateway `/maintenance/prepare` endpoint accepts a saved scope and night
   identifier. It returns only whether metadata preparation is available and
   grants no send permission. An eligible personal scope can allocate one root
   through this process's existing budget actor. The actor checks the 100-cent

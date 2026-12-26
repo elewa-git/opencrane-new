@@ -74,6 +74,14 @@ function isolatesBudgetSettings()
       const flags = upgrade ? ['--is-upgrade'] : [];
       const resources = renderedResources(values, flags);
       checkDispatcher(resources, shared);
+      const maintenancePorts = settlementSettings(resources, 'GATEWAY_MAINTENANCE_PORT');
+      const maintenanceUrls = settlementSettings(resources, 'GATEWAY_MAINTENANCE_URL');
+      assert.deepEqual(maintenancePorts, [['Deployment/server', 'models', '43007']]);
+      assert.deepEqual(maintenanceUrls, [
+        ['Deployment/worker-dispatcher', 'worker', 'http://server:43007'],
+      ]);
+      for (const [resource] of settlementSettings(resources, 'MODEL_DECISION_URL'))
+        assert.equal(resource.startsWith('Deployment/worker-'), false);
       const dispatchPorts = settlementSettings(resources, dispatchSetting);
       assert.deepEqual(dispatchPorts, [['Deployment/server', 'models', '43006']]);
       const ports = settlementSettings(resources, listenerSetting);
@@ -125,7 +133,7 @@ function limitsBudgetIngress()
     ports.push([port.port, port.targetPort]);
     assert.equal(port.nodePort, undefined);
   }
-  assert.deepEqual(ports, [[8080, 8080], [43000, 43000], [43001, 43001], [43005, 43005]]);
+  assert.deepEqual(ports, [[8080, 8080], [43000, 43000], [43001, 43001], [43005, 43005], [43007, 43007]]);
   const containers = pod.spec.containers;
   const listeners = [];
   for (const container of containers) {
@@ -146,7 +154,9 @@ function limitsBudgetIngress()
   }
   const allowed = { podSelector: { matchLabels: { app: 'worker-dispatcher' } } };
   assert.deepEqual(dispatcher.metadata.labels, allowed.podSelector.matchLabels);
-  const reactions = { from: [allowed], ports: [{ protocol: 'TCP', port: settlementPort }] };
+  const reactions = { from: [allowed], ports: [
+    { protocol: 'TCP', port: settlementPort }, { protocol: 'TCP', port: 43007 },
+  ] };
   assert.deepEqual(policy.ingress, [{ ports: existing }, reactions]);
 }
 
@@ -166,6 +176,7 @@ function checkDispatcher(resources, shared)
   const worker = containers.find(dispatches);
   assert.deepEqual(worker.command, ['node', 'infra/package/worker.mjs', 'dispatcher']);
   const environment = { ...shared };
+  delete environment.MODEL_DECISION_URL;
   for (const setting of worker.env) {
     if (setting.value !== undefined)
       environment[setting.name] = setting.value;
@@ -180,9 +191,23 @@ function checkDispatcher(resources, shared)
   const approvals = dispatcherHandlerNames(withoutBudget);
   assert.equal(approvals.includes(settlement), false);
   assert.ok(approvals.includes(dream));
-  const withoutApprover = { ...environment };
-  delete withoutApprover.MODEL_DECISION_URL;
-  const budgets = dispatcherHandlerNames(withoutApprover);
+  const withoutMaintenance = { ...environment };
+  delete withoutMaintenance.GATEWAY_MAINTENANCE_URL;
+  const budgets = dispatcherHandlerNames(withoutMaintenance);
   assert.ok(budgets.includes(settlement));
   assert.equal(budgets.includes(dream), false);
 }
+
+function refusesSharedPreparation()
+{
+  for (const name of ['GATEWAY_MAINTENANCE_PORT', 'GATEWAY_MAINTENANCE_URL'])
+  {
+    const values = chartValues();
+    values.runtimeSettings = { [name]: 'untrusted' };
+    const rendered = renderChart(values);
+    assert.notEqual(rendered.status, 0);
+    assert.match(rendered.stderr, /Memory preparation must stay out of shared runtime settings/u);
+  }
+}
+
+test('the chart rejects shared Memory preparation ports and addresses', refusesSharedPreparation);

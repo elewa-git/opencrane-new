@@ -17,7 +17,7 @@ import { BudgetActor, providerSecretRef, readToolPolicy,
   losslessJson } from '@opencrane/models';
 import { history } from '@opencrane/event-store/event-history';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { maintenanceOrChildRoute } from '../../../libs/models/main/src/admission/decision-maintenance.ts';
+import { preparationReceiver } from '@opencrane/memory-preparation/receiver';
 import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner,
   type Query }
   from '@opencrane/projections';
@@ -451,15 +451,14 @@ it('admits one eligible night with one exact root and allowance', async function
     return prepareNightlyMaintenance(options, receivedScope, receivedNight,
       eligibleTime, admission);
   }
-  const httpIdentity = { jwks: { keys: [] }, issuer: 'test' };
-  const listener = { silo: 'acme', identity: httpIdentity };
-  /** Serve the same installation settings used by the private listener. */
-  function receive(request: Parameters<typeof maintenanceOrChildRoute>[0],
-    response: Parameters<typeof maintenanceOrChildRoute>[1])
+  const receive = preparationReceiver(prepare);
+  /** Node's listener returns immediately while the request completes asynchronously. */
+  function handle(request: Parameters<typeof receive>[0], response: Parameters<typeof receive>[1])
   {
-    void maintenanceOrChildRoute(request, response, listener, undefined, prepare);
+    void receive(request, response);
   }
-  const server = createServer(receive);
+
+  const server = createServer(handle);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   try {

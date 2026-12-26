@@ -68,10 +68,15 @@ const settlementOrigins = new Set([
   'http://server:43005', 'http://127.0.0.1:43005',
   'http://127.0.0.1:25115', 'http://127.0.0.1:25215',
 ]);
+const maintenanceOrigins = new Set([
+  'http://server:43007', 'http://127.0.0.1:43007',
+  'http://127.0.0.1:25117', 'http://127.0.0.1:25217',
+]);
+const maintenancePath = '/maintenance/prepare';
 const settlementPaths = new Set(['/settle', '/computer-lost']);
 const decisionPaths = new Set([
   '/authorize', '/authorize/egress', '/authorize/models/managed', '/budgets', '/child-start',
-  '/egress/capability', '/jwks.json', '/maintenance/prepare', '/personal-plan',
+  '/egress/capability', '/jwks.json', '/personal-plan',
   '/providers/verify', '/v1/responses',
 ]);
 
@@ -80,8 +85,12 @@ function serviceEndpoint(url)
 {
   if (settlementOrigins.has(url.origin) && settlementPaths.has(url.pathname))
     return 'settlement-client';
+  if (maintenanceOrigins.has(url.origin) && url.pathname === maintenancePath)
+    return 'maintenance-client';
   if (!decisionOrigins.has(url.origin))
     return;
+  if (url.pathname === maintenancePath)
+    return 'retired-maintenance-route';
   if (settlementPaths.has(url.pathname))
     return 'retired-settlement-route';
   if (decisionPaths.has(url.pathname) || url.pathname.startsWith('/authorize/providers/') ||
@@ -150,6 +159,7 @@ function addressParts(expression, checker)
 }
 
 const decisionField = /^(?:.*[dD]ecisionUrl|childStartUrl|MODEL_DECISION_URL)$/u;
+const maintenanceFields = new Set(['maintenanceUrl', 'GATEWAY_MAINTENANCE_URL']);
 const settlementFields = new Set([
   'budgetUrl', 'settlementUrl', 'budgetSettlementUrl', 'BUDGET_SETTLEMENT_URL',
 ]);
@@ -178,6 +188,8 @@ function privateAddress(value, checker, seen = new Set())
     return serviceEndpoint(url);
   const name = ts.isIdentifier(expression) ? expression.text : propertyName(expression, checker);
   const field = objectBinding(expression, checker)?.name;
+  if (maintenanceFields.has(name) || maintenanceFields.has(field))
+    return 'maintenance-client';
   if (settlementFields.has(name) || settlementFields.has(field))
     return 'settlement-client';
   if (decisionField.test(name) || decisionField.test(field))
@@ -241,6 +253,7 @@ function catalogueClient(binding, path)
 }
 
 const dispatcherNames = 'libs/handlers/main/src/dispatcher/dispatcher-handlers.ts';
+const nightlyReaction = 'libs/handlers/main/src/memory-prepare.ts';
 const reaction = 'libs/budgets/writer/src/settlement-handler.ts';
 
 /** Other worker modes share the same entry point. Allow only its dispatcher branch. */
@@ -278,10 +291,15 @@ function addressViolation(path, node, gateway)
   const setting = addressSetting(node);
   if (setting === 'MODEL_DECISION_URL' && !gateway)
     return 'approver-address';
-  if (setting !== 'BUDGET_SETTLEMENT_URL' || dispatcherSetup(path, node))
+  if (setting !== 'BUDGET_SETTLEMENT_URL' && setting !== 'GATEWAY_MAINTENANCE_URL')
     return;
-  if (path !== dispatcherNames || caller(node) !== 'dispatcherHandlerNames')
-    return 'settlement-address';
+  if (dispatcherSetup(path, node))
+    return;
+  if (path === dispatcherNames && caller(node) === 'dispatcherHandlerNames')
+    return;
+  if (setting === 'GATEWAY_MAINTENANCE_URL')
+    return 'maintenance-address';
+  return 'settlement-address';
 }
 
 /** Only the registered reaction may send an event reference to the writer. */
@@ -290,6 +308,12 @@ function clientViolation(path, node, checker, gateway)
   const rule = privateAddress(node.arguments[0], checker);
   if (gateway && rule === 'approver-client')
     return;
+  if (rule === 'maintenance-client' && path === nightlyReaction)
+  {
+    const handler = ts.findAncestor(node, ts.isFunctionLike);
+    if (handler?.name?.getText() === 'prepare' && caller(handler.parent) === 'memoryPrepareHandler')
+      return;
+  }
   if (rule === 'settlement-client' && path === reaction)
   {
     const handler = ts.findAncestor(node, ts.isFunctionLike);

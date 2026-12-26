@@ -114,9 +114,8 @@ function decisionServices(
 {
   const { providers, dispatchOptions, egress, logger, permits } = options;
   const childStart = dispatchOptions?.childStart;
-  const maintenancePrepare = dispatchOptions?.maintenancePrepare;
   const routes: InternalRouteOptions = {
-    identity, binding, providers, childStart, maintenancePrepare,
+    identity, binding, providers, childStart,
   };
   const verifier = tokenVerifier(identity.jwks, identity.issuer);
   const credentials = computerCredentials(actor.store, verifier, actor.silo);

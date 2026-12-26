@@ -14,6 +14,8 @@ permitted connection and stays reserved until the permit expires.
 ## Main files
 
 [main.ts](main.ts) starts the process after Models verifies the executable.
+[maintenance-listener.ts](maintenance-listener.ts) accepts saved night references
+from the dispatcher. It waits for active writes before releasing the writer lease.
 [tool-listener.ts](tool-listener.ts) accepts tool permits on a private HTTP port.
 [Discovery](discovery/README.md) checks registered tool descriptions on a separate,
 in-memory route that no browser or Computer can reach.

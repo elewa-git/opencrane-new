@@ -61,6 +61,7 @@
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-changes": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
+    "@opencrane/memory-preparation": "0.1.0",
     "@opencrane/memory-recall": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/models-lifecycle": "0.1.0",

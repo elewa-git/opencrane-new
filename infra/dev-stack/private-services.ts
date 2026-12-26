@@ -3,6 +3,9 @@
  * Leave each application in charge of its own sockets.
  */
 
+import { closeServices } from '@opencrane/models-lifecycle/shutdown';
+
+import { startMaintenance } from '../../apps/agent-gateway/src/maintenance-listener.ts';
 import { createRelayListener } from '../../apps/agent-gateway/src/relay-listener.ts';
 import { startToolListener } from '../../apps/agent-gateway/src/tool-listener.ts';
 import { startDecision } from '../../apps/approver/src/main.ts';
@@ -21,30 +24,32 @@ async function startGatewayListeners(services: ApproverServices): Promise<Privat
   if (!Number.isInteger(port) || port < 1)
     throw new Error('Tool dispatch needs a dedicated port');
 
+  const maintenancePort = Number(process.env['GATEWAY_MAINTENANCE_PORT']);
+  if (!Number.isInteger(maintenancePort) || maintenancePort < 1)
+    throw new Error('Memory preparation needs a dedicated gateway port');
+
+  const { maintenancePrepare, ...approval } = services;
   const tools = await startToolListener(services.actor, port, services.dispatchOptions);
+  const stop = [tools.close];
   try
   {
-    const settings = { ...services, permits: tools.permits };
+    const memory = await startMaintenance(maintenancePrepare, maintenancePort);
+    stop.unshift(memory.close);
+    const settings = { ...approval, permits: tools.permits };
     const decision = await startDecision(settings);
+    stop.unshift(decision.close);
 
     /** Stop issuing new permits and release the tool port even if Approver fails to stop. */
     async function close(): Promise<void>
     {
-      try
-      {
-        await decision.close();
-      }
-      finally
-      {
-        await tools.close();
-      }
+      await closeServices(stop);
     }
 
     return { ...decision, dispatchUrl: tools.url, close };
   }
   catch (error)
   {
-    await tools.close();
+    await closeServices(stop);
     throw error;
   }
 }

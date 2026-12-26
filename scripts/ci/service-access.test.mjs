@@ -241,8 +241,9 @@ function privateEndpoints()
     'fetch(`${base}/authorize/mcp/abc/def`);',
   ].join('\n');
   const client = 'approver-client';
-  assert.deepEqual(violations(requests), [client, client, client, client, client]);
-  assert.deepEqual(violations(requests, 'apps/agent-gateway/src/main.ts'), []);
+  const retired = 'retired-maintenance-route';
+  assert.deepEqual(violations(requests), [client, retired, client, client, client]);
+  assert.deepEqual(violations(requests, 'apps/agent-gateway/src/main.ts'), [retired]);
   const ordinary = [
     "fetch('http://127.0.0.1:43001/health');",
     "fetch('http://127.0.0.1:43001/child-startup');",
@@ -366,3 +367,41 @@ function settlementOwners()
 }
 
 test('register the reaction in Ops and start the receiver in Budget', settlementOwners);
+
+function maintenanceSettings()
+{
+  const read = "const host = process.env['GATEWAY_MAINTENANCE_URL']?.trim();";
+  const select = 'function dispatcherHandlerNames(env) { return env.GATEWAY_MAINTENANCE_URL; }';
+  assert.deepEqual(violations(read, worker), ['maintenance-address']);
+  assert.deepEqual(violations(dispatchOnly(read), worker), []);
+  assert.deepEqual(violations(select, subscriptions), []);
+  assert.deepEqual(violations(select, gateway), ['maintenance-address']);
+  const direct = dispatchOnly(read + 'fetch(host);');
+  assert.deepEqual(violations(direct, worker), ['maintenance-client']);
+}
+
+test('only dispatcher setup and subscription checks read the Memory address', maintenanceSettings);
+
+function maintenanceClients()
+{
+  const client = 'maintenance-client';
+  const handler = [
+    'function memoryPrepareHandler(maintenanceUrl) {',
+    '  function prepare() { return fetch(maintenanceUrl + path); }',
+    '  return prepare;',
+    '}',
+  ].join('\n');
+  const path = 'libs/handlers/main/src/memory-prepare.ts';
+  assert.deepEqual(violations(handler, path), []);
+  assert.deepEqual(violations(handler, gateway), [client]);
+  assert.deepEqual(violations(handler.replace('prepare()', 'send()'), path), [client]);
+  for (const host of ['server:43007', '127.0.0.1:43007', '127.0.0.1:25117', '127.0.0.1:25217'])
+  {
+    const source = "fetch('http://" + host + "/maintenance/prepare');";
+    assert.deepEqual(violations(source, worker), [client]);
+  }
+  const wrong = "fetch('http://server:43001/maintenance/prepare');";
+  assert.deepEqual(violations(wrong, gateway), ['retired-maintenance-route']);
+}
+
+test('only the saved Memory job sends a preparation request to the gateway', maintenanceClients);

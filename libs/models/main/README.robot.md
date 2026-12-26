@@ -88,7 +88,7 @@ inputs and lifetime of that listener. The pricing table comes from
 `@opencrane/models/pricing`. The application opens and closes the socket.
 
 The [Ops preparation test](../../../apps/ops/test/memory/maintenance/memory-prepare.test.ts)
-uses `@opencrane/models/decision-maintenance` to check the handler for
+uses `@opencrane/memory-preparation/receiver` to check the handler for
 `POST /maintenance/prepare`. A malformed request or uncertain result returns
 HTTP 503 so the worker can retry. The test owns the temporary listener.
 

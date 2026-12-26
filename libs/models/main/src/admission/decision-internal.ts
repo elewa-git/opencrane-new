@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { BudgetActor } from '../budgets/actor.ts';
 import { configureBudget } from '../budgets/budget-config.ts';
 import { respondBudgetRefusal } from '@opencrane/budgets-choices/refusal';
-import { maintenanceOrChildRoute } from './decision-maintenance.ts';
+import { childStartRoute } from './decision-child-start.ts';
 import type { InternalRouteOptions } from './decision-listener.types.ts';
 import { readBody } from '@opencrane/models-decision-request';
 import { signedValue } from '@opencrane/models-decision-request/signed-value';
@@ -16,7 +16,7 @@ export async function internalRoutes(
   routes: InternalRouteOptions,
 )
 {
-  const { identity, binding, providers, childStart, maintenancePrepare } = routes;
+  const { identity, binding, providers, childStart } = routes;
   if (req.url === '/jwks.json' && req.method === 'GET') { res.end(JSON.stringify(identity.jwks)); return true; }
   if (req.url === '/budgets' && req.method === 'POST')
   {
@@ -43,7 +43,7 @@ export async function internalRoutes(
     return providerRoutes(req, res, actor, options);
   }
   const context = { silo: actor.silo, identity };
-  return maintenanceOrChildRoute(req, res, context, childStart, maintenancePrepare);
+  return childStartRoute(req, res, context, childStart);
 }
 
 /** Match both provider checks by their path, including a request with a query string. */

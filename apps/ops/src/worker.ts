@@ -214,9 +214,9 @@ try {
     const budgetUrl = process.env['BUDGET_SETTLEMENT_URL']?.trim();
     if (budgetUrl)
       available.push(settlementHandler(budgetUrl));
-    const decisionUrl = process.env['MODEL_DECISION_URL'];
-    if (decisionUrl)
-      available.push(memoryPrepareHandler(decisionUrl));
+    const maintenanceUrl = process.env['GATEWAY_MAINTENANCE_URL']?.trim();
+    if (maintenanceUrl)
+      available.push(memoryPrepareHandler(maintenanceUrl));
     const names = dispatcherHandlerNames(process.env, connectionCleanupAvailable);
     function findHandler(name: HandlerName): Handler {
       function matches(handler: Handler) {

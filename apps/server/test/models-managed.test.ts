@@ -24,6 +24,7 @@ async function startModels(setup: Setup, patch: NodeJS.ProcessEnv = {}) {
     TOKEN_ISSUER: setup.identity.issuer, MODEL_STATE_DIR: directory,
     MODEL_JWKS_FILE: jwksFile, MODEL_DECISION_PORT: String(await freePort()),
     BUDGET_SETTLEMENT_PORT: String(await freePort()),
+    GATEWAY_MAINTENANCE_PORT: String(await freePort()),
     TOOL_DISPATCH_PORT: String(await freePort()),
     MODEL_GATEWAY_PORT: String(gatewayPort), MODEL_READINESS_PORT: String(readinessPort),
     MODEL_GATEWAY_CONTROL_PORT: String(await freePort()),

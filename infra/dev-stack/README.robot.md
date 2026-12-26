@@ -891,6 +891,12 @@ operation lock held after the command finishes.
 | ClamAV | 43310 | 25111 | 25211 |
 | Budget settlement | 43005 | 25115 | 25215 |
 | Tool dispatch (internal only) | 43006 | 25116 | 25216 |
+| Nightly Memory preparation | 43007 | 25117 | 25217 |
+
+Agent Gateway binds `GATEWAY_MAINTENANCE_PORT` on loopback. The secondary
+stack publishes the same port on host loopback. Only the dispatcher receives
+`GATEWAY_MAINTENANCE_URL` at registration, upgrade and startup. It sends
+a saved scope and night to `/maintenance/prepare`. Approver rejects this path.
 
 Budget binds `BUDGET_SETTLEMENT_PORT` on loopback in the private models process.
 Only the dispatcher receives `BUDGET_SETTLEMENT_URL`. Its `dispatcher.env`

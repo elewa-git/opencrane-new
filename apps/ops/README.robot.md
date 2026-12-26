@@ -453,7 +453,7 @@ has already finished an event).
    Failed originals are reported and retained; they do not block the upgrade.
 4. Install the new release. Set `DATABASE_URL`, `SILO_ID` and the NATS projection
    reader settings listed above. Match the dispatcher's `BUDGET_SETTLEMENT_URL`
-   for `settle-budget` and `MODEL_DECISION_URL` for `dream-memory`.
+   for `settle-budget` and `GATEWAY_MAINTENANCE_URL` for `dream-memory`.
    `update-members` is excluded
    because the separate members runner updates those tables.
 5. Apply the checked plan with writers and workers stopped:
@@ -794,8 +794,8 @@ original night. Seeing the event alone does not mean queue cleanup has finished.
 
 ## Nightly preparation
 
-With `MODEL_DECISION_URL`, `dream-memory` sends only a saved scope and night
-identifier to the loopback decision process. It ignores server results and
+With `GATEWAY_MAINTENANCE_URL`, `dream-memory` sends only a saved scope and night
+identifier to Agent Gateway's private preparation listener. It ignores server results and
 retries unavailable preparation. It sends no memory text.
 The worker registers `memoryPrepareHandler` from `libs/handlers` so the same
 HTTP preparation path is used by the server admission test.

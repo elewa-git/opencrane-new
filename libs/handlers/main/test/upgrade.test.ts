@@ -121,7 +121,7 @@ function upgradeTests() {
   async function runCommand(...args: string[]) {
     const env = { ...process.env, ...current.nats.env("projection"),
       DATABASE_URL: current.connectionString, SILO_ID: "test", BUDGET_SETTLEMENT_URL: 'http://127.0.0.1:1',
-    MODEL_DECISION_URL: "http://unused" };
+    GATEWAY_MAINTENANCE_URL: "http://unused" };
     return execute("npm", ["run", "ops", "--", "upgrade-handlers", ...args], { env });
   }
 

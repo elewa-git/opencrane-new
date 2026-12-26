@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 
 const slotPorts = [
-  { id: '1', expected: '25115', dispatch: '25116' },
-  { id: '2', expected: '25215', dispatch: '25216' },
+  { id: '1', expected: '25115', dispatch: '25116', maintenance: '25117' },
+  { id: '2', expected: '25215', dispatch: '25216', maintenance: '25217' },
 ];
 const keyDirectories = [
   { name: 'PERSONAL_KEY_DIRECTORY', suffix: 'personal-keys', projection: false },
@@ -66,13 +66,14 @@ async function separateSettings()
 {
   const home = await mkdtemp(`${tmpdir()}/private-settings-`);
   try {
-    for (const { id, expected, dispatch } of slotPorts) {
+    for (const { id, expected, dispatch, maintenance } of slotPorts) {
       const directory = await fixture(home, id);
       const generated = generate(home, id);
       assert.equal(generated.status, 0, generated.stderr);
       const ports = await settings(directory, 'settings');
       assert.equal(ports['BUDGET_SETTLEMENT_PORT'], expected);
       assert.equal(ports['TOOL_DISPATCH_PORT'], dispatch);
+      assert.equal(ports['GATEWAY_MAINTENANCE_PORT'], maintenance);
       const server = await settings(directory, 'server');
       const dispatcher = await settings(directory, 'dispatcher');
       const projection = await settings(directory, 'projection');

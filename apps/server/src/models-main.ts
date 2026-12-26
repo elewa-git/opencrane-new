@@ -254,7 +254,6 @@ async function runAsLeader(
   const dispatchOptions = { acknowledged, routes: mcpRoutes, requireLeader: requireDispatchLeader,
     requireCatalogue: watch.requireCurrent, childStart };
   Object.assign(dispatchOptions, credentialOptions);
-  const maintenanceDispatchOptions = { ...dispatchOptions, maintenancePrepare };
   /** Report a refused network receipt without disclosing its destination. */
   function egressReceiptRefused()
   {
@@ -306,7 +305,7 @@ async function runAsLeader(
     const decisionPort = Number(required('MODEL_DECISION_PORT'));
     const services = {
       actor, identity, binding, port: decisionPort, providers: verification,
-      dispatchOptions: maintenanceDispatchOptions, egress: egress.registry,
+      dispatchOptions, maintenancePrepare, egress: egress.registry,
     };
     decision = await startListeners(services);
     /** Identify a failed gateway update without logging credentials. */

@@ -55,7 +55,7 @@ It does not retry provisioning. See the event-store package's
 
 `dispatcherHandlerNames(env, connectionCleanupAvailable)` supplies the ordered
 list for worker startup, database pool sizing, upgrades and development startup.
-Personal keys, connection and memory cleanup, model decisions and the private
+Personal keys, connection and memory cleanup, nightly preparation and the private
 tool namespace each enable extra reactions. By default the connection cleanup
 choice uses `CONNECTION_CUSTODY_FILE`. The worker passes the result of opening
 the file so it only starts a reaction it can run.
@@ -100,7 +100,8 @@ name and handle function; subscriptions come from `libs/events`, checked
 against the [catalogue](../../../docs/architecture/events.md) by `check:events`.
 The ops host registers the OpenFGA permission reaction from `libs/authz`.
 `memoryPrepareHandler` sends only a saved scope and night identifier to the
-decision process. The ops worker registers it as `dream-memory`; it does not
+Agent Gateway listener at `GATEWAY_MAINTENANCE_URL`. Ops registers the job as
+`dream-memory` only for a non-blank address. It does not
 send fact text or start a turn.
 
 One `key_strict_fifo` queue per handler keys jobs by stream id. Defaults:

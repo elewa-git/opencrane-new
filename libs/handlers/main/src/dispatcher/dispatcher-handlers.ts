@@ -21,7 +21,7 @@ export function dispatcherHandlerNames(
   }
   if (env['BUDGET_SETTLEMENT_URL']?.trim())
     names.push('settle-budget');
-  if (env['MODEL_DECISION_URL'])
+  if (env['GATEWAY_MAINTENANCE_URL']?.trim())
     names.push('dream-memory');
   if (env["MCP_KUBE_NAMESPACE"]?.trim()) {
     names.push("stop-mcp-instance");

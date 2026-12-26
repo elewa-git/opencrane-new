@@ -9,6 +9,16 @@ The [models process](../server/src/models-main.ts) passes this host to
 `startEgress` once [Budget](../budget/src/main.ts) holds the silo lease. There is no public route or
 separate Kubernetes Service for these sockets.
 
+## Nightly Memory preparation
+
+The [private launcher](../../infra/dev-stack/private-services.ts) gives
+[startMaintenance](src/maintenance-listener.ts) the installation's
+`GATEWAY_MAINTENANCE_PORT`. The [receiver](../../libs/memory/preparation/README.robot.md)
+accepts only `POST /maintenance/prepare`. The worker receives the corresponding
+`GATEWAY_MAINTENANCE_URL`. This listener cannot approve or dispatch tool calls.
+Shutdown stops new requests, interrupts incomplete uploads and waits for checks
+already running before Budget releases the lease.
+
 ## Gateway process
 
 The [app entry point](src/main.ts) receives [gateway settings](../../libs/models/main/src/admission/gateway.types.ts).

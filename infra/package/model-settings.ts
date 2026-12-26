@@ -45,6 +45,9 @@ export function checkModelSecrets(name: string, stored: SecretData,
     return;
   }
   const data = stored.data ?? {};
+  if (Object.hasOwn(data, 'GATEWAY_MAINTENANCE_PORT') || Object.hasOwn(data, 'GATEWAY_MAINTENANCE_URL'))
+    throw new Error('Memory preparation must stay out of shared runtime Secrets');
+
   if (Object.hasOwn(data, 'TOOL_DISPATCH_PORT'))
     throw new Error('Tool dispatch must stay out of shared runtime Secrets');
 

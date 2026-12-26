@@ -17,7 +17,8 @@ Conversations uses the same package to rebuild what that turn received.
 the links back to chat. [Memory changes](changes/README.md) saves, corrects
 and hides facts. It can find the original receipt if a reply goes missing.
 [Recall](recall/README.md) checks the facts behind the page an assistant receives.
-All four packages run inside Server. [Ops](../../apps/ops/README.md)
+These four packages run inside Server. [Agent Gateway](../../apps/agent-gateway/README.md)
+uses [Preparation](preparation/README.md) to check a saved night. [Ops](../../apps/ops/README.md)
 also runs the [cleanup job](changes/src/cleanup/README.md) from Memory changes
 after a correction or deletion. It checks that the old keys and search entries
 are gone before recording completion.
@@ -28,6 +29,7 @@ flowchart LR
   server -.-> access["libs/memory/main<br/>access and revisions"]
   server -.-> history["libs/memory/history<br/>facts and sources"]
   server -.-> changes["libs/memory/changes<br/>writes and cleanup"]
+  gateway["Agent Gateway"] -.-> preparation["libs/memory/preparation<br/>nightly requests"]
   server -.-> recall["libs/memory/recall<br/>private fact delivery"]
   ops["apps/ops<br/>background jobs"] -.-> changes
   ops -.-> access
@@ -75,6 +77,7 @@ nice -n 10 npm test -- apps/server/test/memory.test.ts
 - [Main package](main/README.md) explains permissions and safe operation logs.
 - [History](history/README.md) explains search, paging and links to messages.
 - [Recall](recall/README.md) explains which facts may support a later change.
+- [Preparation](preparation/README.md) checks the night requested by the dispatcher.
 - [Changes](changes/README.md) explains write limits, recovery and maintenance settings.
 - [Memory contracts](../protocol/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.

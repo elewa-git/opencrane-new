@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/memory-preparation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the saved night requested by the dispatcher before Memory preparation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./request": "./src/request.ts",
+    "./receiver": "./src/receiver.ts",
+    "./types": "./src/preparation.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

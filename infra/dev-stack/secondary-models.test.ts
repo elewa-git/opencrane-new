@@ -14,7 +14,7 @@ async function suppressesStandInOnlyInRealMode() {
       const environment: NodeJS.ProcessEnv = {
         PATH: process.env['PATH'],
         HOME: home,
-        BUDGET_SETTLEMENT_PORT: '0', MODEL_DECISION_PORT: '0',
+        GATEWAY_MAINTENANCE_PORT: '0', BUDGET_SETTLEMENT_PORT: '0', MODEL_DECISION_PORT: '0',
         MODEL_READINESS_PORT: '0',
         MODEL_STUB_PORT: '0',
       };
@@ -47,7 +47,7 @@ async function restrictsPackagedQualification() {
     for (const upstream of ['api.openai.com:443', '127.0.0.1:443',
       'model-qualification:43003.evil', 'model-qualification:43003']) {
       const environment = { PATH: process.env['PATH'], HOME: home,
-        BUDGET_SETTLEMENT_PORT: '0', MODEL_DECISION_PORT: '0', MODEL_READINESS_PORT: '0',
+        GATEWAY_MAINTENANCE_PORT: '0', BUDGET_SETTLEMENT_PORT: '0', MODEL_DECISION_PORT: '0', MODEL_READINESS_PORT: '0',
         PACKAGE_PROVIDER_MODE: '1', PACKAGE_PROVIDER_QUALIFICATION: '1',
         OPENCRANE_FLEET_TASK: 'qualification-test', MODEL_UPSTREAM: upstream };
       const args = ['--experimental-strip-types', 'infra/dev-stack/secondary-models.ts'];
@@ -71,7 +71,7 @@ test('packaged provider qualification retains the fleet marker and refuses other
 async function refusesQualificationFallbacks() {
   for (const override of [{ DEV_REAL_PROVIDER: '1' }, { MODEL_KEY_FILE: '/synthetic-fallback' },
     { PACKAGE_PROVIDER_QUALIFICATION: '0' }]) {
-    const environment = { PATH: process.env['PATH'], BUDGET_SETTLEMENT_PORT: '0', MODEL_DECISION_PORT: '0',
+    const environment = { PATH: process.env['PATH'], GATEWAY_MAINTENANCE_PORT: '0', BUDGET_SETTLEMENT_PORT: '0', MODEL_DECISION_PORT: '0',
       MODEL_READINESS_PORT: '0', PACKAGE_PROVIDER_MODE: '1',
       PACKAGE_PROVIDER_QUALIFICATION: '1', OPENCRANE_FLEET_TASK: 'qualification-test',
       MODEL_UPSTREAM: 'model-qualification:43003', ...override };

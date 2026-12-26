@@ -62,6 +62,7 @@ async function composeConfiguration(home: string, secondary: boolean): Promise<C
     MINIO_CONSOLE_PORT: '49001',
     MODEL_GATEWAY_PORT: '43000',
     MODEL_DECISION_PORT: '43001',
+    GATEWAY_MAINTENANCE_PORT: '25117',
     BUDGET_SETTLEMENT_PORT: settlementPortText,
     MODEL_READINESS_PORT: '43002',
     MODEL_STUB_PORT: '43003',

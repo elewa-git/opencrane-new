@@ -221,6 +221,7 @@ async function compose(...args: string[]) {
   const composeEnvironment = { ...base, DEV_STACK_ROOT: root,
     DEV_STACK_UID: String(process.getuid!()), DEV_STACK_GID: String(process.getgid!()),
     // Older settings files lack the Budget port when Compose first stops the previous stack.
+    GATEWAY_MAINTENANCE_PORT: defaultPorts['GATEWAY_MAINTENANCE_PORT']!,
     BUDGET_SETTLEMENT_PORT: defaultPorts['BUDGET_SETTLEMENT_PORT']!,
     SCANNER_PORT: defaultPorts['SCANNER_PORT']! };
   return run('docker', ['compose', '--project-name', project,
@@ -591,6 +592,7 @@ async function prepareModelsSettings(options: ModelsStartupOptions) {
     AGENTGATEWAY_BINARY: gatewayBinary,
     MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!,
     TOOL_DISPATCH_PORT: settings['TOOL_DISPATCH_PORT']!,
+    GATEWAY_MAINTENANCE_PORT: settings['GATEWAY_MAINTENANCE_PORT']!,
     BUDGET_SETTLEMENT_PORT: settings['BUDGET_SETTLEMENT_PORT']!,
     MODEL_GATEWAY_PORT: settings['MODEL_GATEWAY_PORT']!,
     MODEL_READINESS_PORT: settings['MODEL_READINESS_PORT']!,
@@ -641,6 +643,7 @@ async function up(fresh: boolean) {
     port: settings['CUSTODY_PROXY_PORT'] ?? defaultPorts['CUSTODY_PROXY_PORT']!, save });
   // Registration, upgrades and the live worker must agree on which reactions are enabled.
   const configuredDispatcher = { ...await readEnv('dispatcher'),
+    GATEWAY_MAINTENANCE_URL: `http://127.0.0.1:${settings['GATEWAY_MAINTENANCE_PORT']}`,
     BUDGET_SETTLEMENT_URL: `http://127.0.0.1:${settings['BUDGET_SETTLEMENT_PORT']}`,
     CONNECTION_CUSTODY_FILE: custodyFile };
   await writeEnv('dispatcher', configuredDispatcher);
@@ -670,7 +673,6 @@ async function up(fresh: boolean) {
       ...base, ...dispatcherSettings, ...projectionSettings,
       DATABASE_URL: dispatcherSettings['DATABASE_URL']!,
       SILO_ID: settings['SILO_ID']!,
-      MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`,
     };
     async function executeUpgrade(flag: string) {
       return run(process.execPath,
@@ -692,8 +694,7 @@ async function up(fresh: boolean) {
   await run('npm', ['run', 'provision'], { ...base, ...await readEnv('command') });
   if (secondary) {
     const { preparePrivateDispatcher } = await import('./private-dispatcher.ts');
-    const dispatcherSettings = { ...await readEnv('dispatcher'), SILO_ID: settings['SILO_ID']!,
-      MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}` };
+    const dispatcherSettings = { ...await readEnv('dispatcher'), SILO_ID: settings['SILO_ID']! };
     await preparePrivateDispatcher(dispatcherSettings);
   }
   if (secondary && !real) {
@@ -808,7 +809,7 @@ async function up(fresh: boolean) {
     { ...await readEnv('dispatcher'), ...ownerMemorySettings, ...binding, ...custody,
       DEV_DISPATCHER_READY_FILE: `${directory}/dispatcher-ready`,
       DEV_JETSTREAM_RECOVERY_FILE: dispatcherRecoveryFile,
-      MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`, ...prefixed(await readEnv('command'), 'COMMAND_'),
+      ...prefixed(await readEnv('command'), 'COMMAND_'),
       CONTENT_DATABASE_URL: (await readEnv('server'))['DATABASE_URL']!,
       KUBECONFIG: computer.kubeconfig, KUBE_NAMESPACE: computer.namespace,
       TOKEN_SIGNING_KEY_FILE: `${directory}/token-signing-key.pem`, TOKEN_ISSUER: `${settings['ORIGIN']}/`,

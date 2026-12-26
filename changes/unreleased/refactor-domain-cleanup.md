@@ -1,3 +1,5 @@
+- Route nightly Memory preparation through a private Agent Gateway port.
+  Only the dispatcher receives its address. Approver refuses this request.
 - Run the catalogue installation agent inside Agent Gateway. Server records
   registrations and shows their status. The private route for reading tool
   descriptions no longer listens on the web server.

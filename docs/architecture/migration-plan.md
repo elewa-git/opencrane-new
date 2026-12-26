@@ -332,8 +332,10 @@ share a process until a permit can be checked safely across replicas.
 2. **Separate permission from execution.** Require a permission check through
    Agent Gateway before a protected action. The owner performs that action.
    Server currently sends `/budgets`, `/providers/verify`, `/personal-plan` and
-   `/child-start` to the old listener. The worker sends `/maintenance/prepare`.
-   Migrate each to its responsible service and keep those routes off Approver.
+   `/child-start` to the old listener. Migrate each to its responsible
+   service and keep those routes off Approver. The worker sends
+   `/maintenance/prepare` to [Agent Gateway](../../apps/agent-gateway/src/maintenance-listener.ts).
+   Approver rejects this request.
    Routines can ask for permission when reopened. Approver must never depend on
    the scheduler, routine callbacks or Routines code.
 3. **Keep traffic with the gateway.** Preserve the separation between permission

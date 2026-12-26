@@ -153,3 +153,24 @@ function rejectsSharedBudgetDestination()
 
 test('Budget settlement cannot be supplied to every service through a shared Secret',
   rejectsSharedBudgetDestination);
+
+function rejectsSharedPreparationSettings()
+{
+  const values = { mode: ModelMode.Provider } as const;
+  for (const key of ['GATEWAY_MAINTENANCE_PORT', 'GATEWAY_MAINTENANCE_URL'])
+  {
+    const stored = { data: { [key]: 'dW50cnVzdGVk' } };
+    for (const name of ['runtime', 'runtimeFiles'])
+    {
+      function check()
+      {
+        checkModelSecrets(name, stored, values);
+      }
+
+      assert.throws(check, /Memory preparation must stay out of shared runtime Secrets/u);
+    }
+  }
+}
+
+test('shared secrets cannot set the private Memory preparation destination',
+  rejectsSharedPreparationSettings);

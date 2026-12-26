@@ -1,7 +1,7 @@
 /** @file Verify the loopback listener, conflicting ports and shutdown during a request. */
 import { once } from 'node:events';
 import { request, Server } from 'node:http';
-import { expect, it, onTestFinished, vi } from 'vitest';
+import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { BudgetActor } from '@opencrane/models';
 import { startDecision } from '../src/main.ts';
 import type { DecisionConversationReader } from '@opencrane/models';
@@ -75,3 +75,22 @@ async function closePrivateListener()
 }
 
 it('binds a private port and closes an unfinished request on shutdown', closePrivateListener);
+
+/** Keep private Memory requests off the service that approves agent calls. */
+async function refusesNightlyWork()
+{
+  const { store, binding } = privateChatHistory();
+  const actor = new BudgetActor(store, binding.silo);
+  await actor.start();
+  const conversationHistory = vi.fn<DecisionConversationReader>();
+  const identity = { issuer: 'test', jwks: { keys: [] }, conversationHistory };
+  const settings = { actor, identity, binding };
+  const listener = await startDecision(settings);
+  onTestFinished(listener.close);
+  const request = { method: 'POST', body: '{"scopeId":"scope","nightId":"night"}' };
+  const response = await fetch(listener.url + '/maintenance/prepare', request);
+  assert.equal(response.status, 404);
+  assert.isEmpty(conversationHistory.mock.calls);
+}
+
+it('refuses nightly Memory preparation on the Approver port', refusesNightlyWork);

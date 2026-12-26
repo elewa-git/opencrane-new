@@ -118,16 +118,22 @@ let modelMemoryGeneration;
 function spawnFixture(_command, args, options) {
   record(`spawn ${args.join(' ')}`);
   if (args.includes('dispatcher'))
+  {
+    assert.equal(options.env.MODEL_DECISION_URL, undefined);
+    record(`maintenance-url ${options.env.GATEWAY_MAINTENANCE_URL}`);
     record(`budget-url ${options.env.BUDGET_SETTLEMENT_URL}`);
+  }
   else
     assert.equal(options.env.BUDGET_SETTLEMENT_URL, undefined);
 
   if (!args.includes('infra/dev-stack/private-services.ts')) {
     assert.equal(options.env.BUDGET_SETTLEMENT_PORT, undefined);
     assert.equal(options.env.TOOL_DISPATCH_PORT, undefined);
+    assert.equal(options.env.GATEWAY_MAINTENANCE_PORT, undefined);
   }
 
   if (args.includes('infra/dev-stack/private-services.ts')) {
+    record(`maintenance-port ${options.env.GATEWAY_MAINTENANCE_PORT}`);
     record(`budget-port ${options.env.BUDGET_SETTLEMENT_PORT}`);
     record(`dispatch-port ${options.env.TOOL_DISPATCH_PORT}`);
     assert.equal(options.env.MEMORY_MCP_UPSTREAM, '127.0.0.1:48000');

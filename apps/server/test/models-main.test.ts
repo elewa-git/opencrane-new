@@ -59,6 +59,11 @@ async function survivesSlowReply()
     assert.equal(budget.status, 403);
     const approver = await fetch(`http://127.0.0.1:${fixture.decisionPort}/settle`, invalidCharge);
     assert.equal(approver.status, 404);
+    const maintenance = `http://127.0.0.1:${fixture.maintenancePort}`;
+    const invalidNight = await fetch(maintenance + '/maintenance/prepare', invalidCharge);
+    assert.equal(invalidNight.status, 503);
+    const wrongRoute = await fetch(maintenance + '/settle', invalidCharge);
+    assert.equal(wrongRoute.status, 404);
     const toolUrl = `http://127.0.0.1:${fixture.dispatchPort}/dispatch/mcp/fixture/installed`;
     const tool = await fetch(toolUrl, invalidCharge);
     assert.equal(tool.status, 403);
@@ -127,6 +132,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
   const initialUsageId = randomUUID();
   await appendUsage(usageFile, { id: initialUsageId, outcome: ObservationOutcome.Error });
   const decisionPort = await freePort();
+  const maintenancePort = await freePort();
   const settlementPort = await freePort();
   const dispatchPort = await freePort();
   const gatewayPort = await freePort();
@@ -144,6 +150,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
       MODEL_JWKS_FILE: `${directory}/jwks.json`,
       MODEL_DECISION_PORT: String(decisionPort),
       BUDGET_SETTLEMENT_PORT: String(settlementPort),
+      GATEWAY_MAINTENANCE_PORT: String(maintenancePort),
       TOOL_DISPATCH_PORT: String(dispatchPort),
       MODEL_GATEWAY_PORT: String(gatewayPort),
       MODEL_READINESS_PORT: String(readinessPort),
@@ -161,7 +168,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
   await waitForReadiness(child, readinessPort);
   return {
     child, directory, usageFile, readinessPort, gatewayPort, controlPort, initialUsageId,
-    decisionPort, settlementPort, dispatchPort,
+    decisionPort, settlementPort, dispatchPort, maintenancePort,
   };
 }
 
@@ -219,7 +226,9 @@ async function rejectedStartup(env: NodeJS.ProcessEnv): Promise<string>
   try
   {
     const dispatchPort = await freePort();
-    const environment = { ...env, TOOL_DISPATCH_PORT: String(dispatchPort) };
+    const gatewayPort = await freePort();
+    const environment = { ...env, TOOL_DISPATCH_PORT: String(dispatchPort),
+      GATEWAY_MAINTENANCE_PORT: String(gatewayPort) };
     await runProcess(process.execPath, ['--experimental-strip-types', modelsMain], {
       timeout: 20_000, env: environment,
     });

@@ -37,6 +37,7 @@ const listener = createServer(receive);
 listener.listen(0, local);
 await once(listener, 'listening');
 const address = listener.address();
+process.env.GATEWAY_MAINTENANCE_PORT = '0';
 process.env.BUDGET_SETTLEMENT_PORT = String(address.port);
 os.networkInterfaces = interfaces;
 syncBuiltinESMExports();

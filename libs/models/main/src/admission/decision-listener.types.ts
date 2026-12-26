@@ -8,7 +8,7 @@ import type { mcpDispatch } from '../mcp-dispatch.ts';
 import type { McpDispatchOptions } from '../mcp-dispatch.types.ts';
 import type { models } from '@opencrane/models-pricing';
 import type { DecisionConversationReader } from './decision-conversation.ts';
-import type { ChildStartHandler, MaintenancePrepare } from './decision-operations.types.ts';
+import type { ChildStartHandler } from './decision-operations.types.ts';
 import type { EgressServiceIdentity } from './egress-capability.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import type { ProviderRouteOptions } from './providers/provider-routes.types.ts';
@@ -46,8 +46,7 @@ export type DecisionServiceIdentity = EgressServiceIdentity & PersonalPlanOption
 };
 
 /** Keep the installed tool routes and the optional background operations together. */
-export type DispatchOptions = McpDispatchOptions & { childStart?: ChildStartHandler;
-  maintenancePrepare?: MaintenancePrepare };
+export type DispatchOptions = McpDispatchOptions & { childStart?: ChildStartHandler };
 
 /** Supply only the services available to this listener and its private diagnostic log. */
 export interface DecisionHandlerOptions
@@ -64,5 +63,4 @@ export interface DecisionHandlerOptions
 export interface InternalRouteOptions extends ProviderRouteOptions
 {
   childStart: ChildStartHandler | undefined;
-  maintenancePrepare: MaintenancePrepare | undefined;
 }

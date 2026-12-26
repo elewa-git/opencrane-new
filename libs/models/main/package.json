@@ -13,7 +13,6 @@
     "./egress-types": "./src/admission/egress-relay.types.ts",
     "./egress-relay": "./src/admission/egress-relay.ts",
     "./decision": "./src/decision.ts",
-    "./decision-maintenance": "./src/admission/decision-maintenance.ts",
     "./decision-types": "./src/admission/decision-listener.types.ts",
     "./mcp-dispatch.types": "./src/mcp-dispatch.types.ts",
     "./mcp-dispatch": "./src/mcp-dispatch.ts",

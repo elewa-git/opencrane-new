@@ -1147,12 +1147,18 @@ function addExpectedMemoryGeneration(resources) {
   }
 }
 
-/** Compare every field added for the new private listener against the approved chart. */
+function isApproverAddress(setting)
+{
+  return setting.name === 'MODEL_DECISION_URL';
+}
+
+/** Compare the exact changes to private listeners and worker settings against the approved chart. */
 function addExpectedBudgetSettlement(resources)
 {
   const service = resources.get('Service/server');
   const route = { name: 'budget-settle', port: 43005, targetPort: 43005 };
   service.spec.ports.push(route);
+  service.spec.ports.push({ name: 'prepare-night', port: 43007, targetPort: 43007 });
   const models = resources.get('Deployment/server').spec.template.spec.containers;
   for (const container of models) {
     if (container.name !== 'models')
@@ -1160,9 +1166,24 @@ function addExpectedBudgetSettlement(resources)
 
     container.env.unshift({ name: 'BUDGET_SETTLEMENT_PORT', value: '43005' });
     container.env.unshift({ name: 'TOOL_DISPATCH_PORT', value: '43006' });
+    container.env.unshift({ name: 'GATEWAY_MAINTENANCE_PORT', value: '43007' });
     container.ports.push({ containerPort: 43005, name: 'budget-settle' });
+    container.ports.push({ containerPort: 43007, name: 'prepare-night' });
   }
 
+  for (const [key, resource] of resources)
+  {
+    if (!key.startsWith('Deployment/worker-'))
+      continue;
+    for (const container of resource.spec.template.spec.containers)
+    {
+      if (container.name !== 'worker')
+        continue;
+      const oldAddress = container.env.findIndex(isApproverAddress);
+      assert.notEqual(oldAddress, -1);
+      container.env.splice(oldAddress, 1);
+    }
+  }
   const pod = resources.get('Deployment/worker-dispatcher').spec.template.spec;
   function beforeClusterAccess(setting)
   {
@@ -1176,7 +1197,8 @@ function addExpectedBudgetSettlement(resources)
     const index = container.env.findIndex(beforeClusterAccess);
     assert.notEqual(index, -1);
     const setting = { name: 'BUDGET_SETTLEMENT_URL', value: 'http://server:43005' };
-    container.env.splice(index, 0, setting);
+    const memory = { name: 'GATEWAY_MAINTENANCE_URL', value: 'http://server:43007' };
+    container.env.splice(index, 0, memory, setting);
   }
 
   const policy = {
@@ -1192,7 +1214,7 @@ function addExpectedBudgetSettlement(resources)
         ] },
         {
           from: [{ podSelector: { matchLabels: { app: 'worker-dispatcher' } } }],
-          ports: [{ protocol: 'TCP', port: 43005 }],
+          ports: [{ protocol: 'TCP', port: 43005 }, { protocol: 'TCP', port: 43007 }],
         },
       ],
     },

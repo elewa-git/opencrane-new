@@ -108,6 +108,9 @@
 {{- fail "ChatGPT configuration must stay out of shared runtime settings" -}}
 {{- end -}}
 {{- $settings := .Values.runtimeSettings | default dict -}}
+{{- if or (hasKey $settings "GATEWAY_MAINTENANCE_PORT") (hasKey $settings "GATEWAY_MAINTENANCE_URL") -}}
+{{- fail "Memory preparation must stay out of shared runtime settings" -}}
+{{- end -}}
 {{- if hasKey $settings "TOOL_DISPATCH_PORT" -}}
 {{- fail "Tool dispatch must stay out of shared runtime settings" -}}
 {{- end -}}

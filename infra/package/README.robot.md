@@ -260,6 +260,12 @@ The private models container runs Budget on loopback port 43005
 policy admits only dispatcher Pods in the same namespace on this port.
 Both settings are forbidden in shared runtime values and Secrets.
 
+The models container also runs Agent Gateway's private Memory preparation
+listener on `GATEWAY_MAINTENANCE_PORT` (43007). Only the dispatcher receives
+`GATEWAY_MAINTENANCE_URL` (`http://server:43007`). The same namespace and
+dispatcher restrictions apply to both private ports. Shared runtime
+settings and Secrets cannot override either destination.
+
 Only the models container gets `TOOL_DISPATCH_PORT`. Each installation binds
 port 43006 on its own Pod's loopback interface. The relay and Server Service
 do not forward it. Shared runtime values and Secrets cannot set it.
