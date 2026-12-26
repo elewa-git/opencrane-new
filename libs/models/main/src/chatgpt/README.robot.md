@@ -6,6 +6,11 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 ## ChatGPT account linking
 
 The [plan client](../admission/chatgpt/plan-client.ts) runs inside Server.
+It sends `POST /personal-plan` to the private Agent Gateway command listener.
+Check the account, offer or confirmation schema before exposing any reply.
+Discard malformed or stale usage on an otherwise valid offer. A malformed
+account reply still fails. A confirmation requires a valid message reference.
+Keep the cause of a failed confirmation so Server can recognise lost membership.
 Bind the command digest to the member and silo. Refuse redirects on the
 private request and apply the same 15-second timeout to each attempt.
 Cancel unsuccessful replies before reporting lost access or unavailability.
@@ -166,7 +171,8 @@ silo and member. The private consent ID stays inside Models. No live transport i
 
 The [server test](../../../../../apps/server/test/models/plans/personal-plan-turn.test.ts) uses
 [the models process setup](../../../../../apps/server/src/models-route.ts) with a simulated provider.
-It starts one decision service with `chatGptGrants`, replacing only the HTTP socket.
+The Gateway command handler and Approver use the same `chatGptGrants`.
+The fixture replaces the HTTP socket with in-memory requests.
 Signed linking, the first test message, availability and later replies share that store.
 A refused or lost trial leaves the plan hidden. A successful trial makes the plan available
 to its owner, including at the organisation's spending limit.

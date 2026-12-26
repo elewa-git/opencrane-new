@@ -12,6 +12,7 @@ import { signedValue } from '@opencrane/models-decision-request/signed-value';
 import type { BudgetActor } from '../budgets/actor.ts';
 import { configureBudget } from '../budgets/budget-config.ts';
 import { personalPlanRoute } from '../chatgpt/route.ts';
+import { personalPlanPath } from './chatgpt/personal-plan-path.ts';
 import { childStartRoute } from './decision-child-start.ts';
 import type { DecisionServiceIdentity } from './decision-listener.types.ts';
 import type { ChildStartHandler } from './decision-operations.types.ts';
@@ -19,7 +20,6 @@ import { providerRoutes, providerVerificationPath } from './providers/provider-r
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 
 const budgetPath = '/budgets';
-const personalPlanPath = '/personal-plan';
 
 /** Check the original signed fields before the budget writer decides whether to append a change. */
 async function changeBudget(

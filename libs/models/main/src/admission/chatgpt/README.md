@@ -27,6 +27,7 @@ the models process.
 | --- | --- |
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
 | [plan-client.ts](plan-client.ts) | Follow a request from Server for account details, a plan offer or confirmation for one message. |
+| [personal-plan-path.ts](personal-plan-path.ts) | Find the private route shared by the client and Agent Gateway. |
 | [verification-options.types.ts](verification-options.types.ts) | Check which address and signing functions Server supplies. |
 | [plan.ts](plan.ts) | Check how a private message stays tied to the chosen trial or tested offer. |
 | [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |
@@ -40,7 +41,9 @@ the models process.
 
 [Server](../../../../../../apps/server/src/providers/personal-plan.ts) handles
 the browser session and redirects. The client in this folder runs inside Server
-and sends a signed request for one member. It leaves the browser cookie in Server.
+and sends a signed request for one member to [Agent Gateway](../gateway-commands.ts).
+It leaves the browser cookie in Server and checks each reply against the requested
+operation. A bad usage reading is discarded without hiding an otherwise valid offer.
 The [models process](../../../../../../apps/server/src/models-main.ts) loads the private
 [plan settings](../../../../../../apps/server/src/models-route.ts).
 The [account route](../../chatgpt/route.ts) verifies signed commands.

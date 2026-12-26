@@ -22,7 +22,7 @@ and offer apply.
 
 The [server](../../../../../apps/server/src/providers/personal-plan.ts) handles the browser request.
 The [plan client](../admission/chatgpt/plan-client.ts) signs a command for one member.
-The [models decision server](../decision.ts) receives the command on `/personal-plan`.
+The private [Agent Gateway listener](../admission/gateway-commands.ts) receives the command on `/personal-plan`.
 [Auth](../../../../auth/README.md) verifies the command for the `chatgpt-link` audience.
 [People](../../../../people/README.md) checks membership in the same installation.
 With a simulated provider, a linked member can request a trial. One store handles
