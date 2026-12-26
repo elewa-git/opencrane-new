@@ -8,6 +8,8 @@ Check personal plan status, trial limits and the route used when authorising a p
 
 ## Main files
 
+- [Personal chat setup](personal-chat-setup.test.ts) checks the provider, welcome, model grants
+  and spending limits needed to start a conversation.
 - [personal-plan-turn.test.ts](personal-plan-turn.test.ts)
 - [personal-plan.test.ts](personal-plan.test.ts)
 - [personal-plan-memory-gateway.test.ts](personal-plan-memory-gateway.test.ts)

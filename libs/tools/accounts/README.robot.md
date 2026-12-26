@@ -562,7 +562,7 @@ The only test entry for the individual steps is
 `@opencrane/tools-accounts/testing/renewal`. It includes the private revocation
 worker and excludes all raw token readers. Production code cannot import it.
 The package build excludes the test directory. Check both the
-[turn tests](../../../apps/server/test/personal-oauth-refresh.test.ts) and
+[turn tests](../../../apps/server/test/connections/oauth/refresh/personal-oauth-refresh.test.ts) and
 [credential tests](../../models/main/test/connection-custody.test.ts).
 
 ## Signed identity from private custody

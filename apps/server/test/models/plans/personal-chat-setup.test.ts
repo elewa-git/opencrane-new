@@ -9,9 +9,9 @@ import { providerSecretRef } from '@opencrane/models/providers';
 import { priceTableId } from '@opencrane/models-pricing';
 import { BudgetScope } from '@opencrane/events-fields/budget';
 
-import { completeWelcome, appendWelcomeExample } from './support/onboarding/completed-welcome.ts';
-import { personalChatSetup } from '../src/chat/personal-chat-setup.ts';
-import { ActorId } from './conversations/examples.ts';
+import { completeWelcome, appendWelcomeExample } from '../../support/onboarding/completed-welcome.ts';
+import { personalChatSetup } from '../../../src/chat/personal-chat-setup.ts';
+import { ActorId } from '../../conversations/examples.ts';
 
 const permissionChecked = 'ok';
 const keySaved = 'provider.key_saved';

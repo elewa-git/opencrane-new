@@ -57,5 +57,5 @@ Run `nice -n 10 npx vitest run apps/server/test/connections/oauth/personal-oauth
 from the repository root with the local NATS and PostgreSQL fixtures.
 Run `nice -n 10 npx vitest run apps/server/test/routine-company-preflight.test.ts`
 to check incomplete edits.
-Run `nice -n 10 npx vitest run apps/server/test/personal-oauth-refresh.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/connections/oauth/refresh/personal-oauth-refresh.test.ts`
 to check renewal and local revocation.

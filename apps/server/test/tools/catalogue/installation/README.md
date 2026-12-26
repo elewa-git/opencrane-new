@@ -10,6 +10,8 @@ monitoring runs before the next request.
 
 ## Main files
 
+- [Hosted registration](hosted-registration.test.ts) checks administrator access and recovers
+  the original receipt after an interrupted response.
 - [The startup test](startup-mcp.test.ts) checks credential expiry, delivery and the
   refusal saved for a rejected installation.
 - [Browser journey fixture](journey-integration-fixture.test.ts) compares the local test tool

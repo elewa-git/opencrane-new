@@ -167,7 +167,7 @@ the member's own plan. An untested account gives a trial choice only.
 [`@opencrane/conversations/plan-access`](src/sessions/plan-access.ts) to
 check the selected model and grants again before confirming the offer.
 Server retains the verification service, final message check and logging.
-See [setup order](../../../apps/server/test/personal-chat-setup.test.ts) and
+See [setup order](../../../apps/server/test/models/plans/personal-chat-setup.test.ts) and
 [plan selection](../../../apps/server/test/models/plans/personal-plan-turn.test.ts).
 
 The chat response includes the disabled

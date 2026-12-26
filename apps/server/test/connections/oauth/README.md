@@ -9,6 +9,7 @@ renewed account and honours cancelled attempts.
 
 ## Main files
 
+- [Credential refresh](refresh/README.md) covers expiry, revocation and a change of account.
 - [personal-oauth-dispatch.test.ts](personal-oauth-dispatch.test.ts)
 - [personal-oauth-publication.test.ts](personal-oauth-publication.test.ts)
 - [personal-oauth-recovery.test.ts](personal-oauth-recovery.test.ts)

@@ -26,9 +26,9 @@ import { createLogger } from '@opencrane/observability';
 import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
-import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
-import { AccessRole, ActorId } from './conversations/examples.ts';
+import { registerIntegrationRoutes } from '../../../../src/integrations/routes.ts';
+import { installWorker } from '../../../../../../infra/dev-stack/test/installation.ts';
+import { AccessRole, ActorId } from '../../../conversations/examples.ts';
 
 const hostedTool = 'hosted';
 const registeredEvent = 'mcp.server_registered';
