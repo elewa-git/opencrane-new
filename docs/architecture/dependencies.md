@@ -148,7 +148,8 @@ The app then supplies an answer or operation.
 1. [Certificate issuer](../../libs/secrets/certificates/README.md),
    Events, [turn endings](../../libs/conversations/turns/README.md), Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
-3. Isolation, People, credential storage (`libs/secrets/main`), shared Memory (`libs/memory/main`),
+3. Isolation, People, credential storage (`libs/secrets/main`),
+   recorded Memory facts (`libs/memory/recorded-facts`), shared Memory (`libs/memory/main`),
    [personal account checks and writes](../../libs/tools/credentials/profiles/README.md),
    [personal account consent](../../libs/tools/credentials/consent/README.md),
    [OAuth settings and renewal checks](../../libs/tools/credentials/oauth/README.md),
@@ -207,9 +208,10 @@ import Models or the later Tools packages. Catalogue publication and approval
 checks depend on Models. Importing either back into Models would make each
 side depend on the other.
 
-Models and Conversations can use the shared Memory package to check stored
-facts before a call. It cannot import either caller or any other Memory
-package. History and Recall need Conversations to check whether a member
+Models and Conversations can check the facts recorded for a turn before
+a call. The recorded facts package cannot import either caller or another
+Memory package. Shared Memory may read recorded facts, but it cannot import
+Models or Conversations. History and Recall need Conversations to check whether a member
 can read a source message. A dependency from Models to either of those
 packages would bring turn admission back into its own checks.
 
