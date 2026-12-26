@@ -1,4 +1,4 @@
-/** @file Restrict one NATS user to spending changes and remove that right from ordinary commands. */
+/** @file Separate spending changes, ordinary commands and offline restore on one test broker. */
 
 import { nkeys } from '@nats-io/transport-node';
 
@@ -7,6 +7,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { wireSubject } from './contract.ts';
 
 const privateReplies = '_INBOX.budget.>';
+const administratorReplies = '_INBOX.administrator.>';
 const commandReplies = '_INBOX.command.>';
 const snapshotInbox = '_INBOX.*';
 const spendingEvents = 'ev.budget.>';
@@ -18,6 +19,30 @@ const readServices = [
   '$JS.API.STREAM.INFO.EVENTS',
   '$JS.API.STREAM.MSG.GET.EVENTS',
 ];
+const streamAdministration = {
+  publish: [
+    ...readServices,
+    '$JS.API.STREAM.CREATE.EVENTS',
+    '$JS.API.STREAM.RESTORE.EVENTS',
+    '$JS.SNAPSHOT.RESTORE.EVENTS.>',
+  ],
+  subscribe: [administratorReplies],
+};
+const commandPublish = {
+  allow: [
+    'ev.>',
+    ...readServices,
+    '$JS.API.STREAM.SNAPSHOT.EVENTS',
+    '$JS.SNAPSHOT.ACK.EVENTS.>',
+  ],
+  deny: [spendingEvents],
+};
+// NATS can accept a wildcard subscription that includes the one-token snapshot inbox.
+// Deny each private reply even when the subscriber asks for all inboxes.
+const commandSubscribe = {
+  allow: [commandReplies, snapshotInbox],
+  deny: [privateReplies, administratorReplies],
+};
 const commandKey = '        nkey: $NATS_COMMAND_NKEY';
 const commandStart = [
   '    users: [',
@@ -43,7 +68,7 @@ function requirePublicUser(value: string)
   user.clear();
 }
 
-/** Preserve the installed stream management list, including snapshot and offline restore. */
+/** Find the installed role once. Never copy its administrative permissions into the new roles. */
 function commandPermissions(template: string)
 {
   const start = template.indexOf(commandStart);
@@ -57,12 +82,12 @@ function commandPermissions(template: string)
     throw new Error(invalidTemplate);
   const before = template.slice(0, start);
   const after = template.slice(end + commandEnd.length);
-  return { before, fields, after };
+  return { before, after };
 }
 
 /**
  * Return a configuration builder for a single silo. It never changes a live broker.
- * The caller supplies an independent public user key and a clean installation template.
+ * The caller supplies distinct public user keys and a clean installation template.
  */
 export function budgetWriterRole(silo: string)
 {
@@ -70,26 +95,25 @@ export function budgetWriterRole(silo: string)
   const subject = wireSubject('budget-' + id);
   const permissions = { publish: [subject, ...readServices], subscribe: [privateReplies] };
 
-  /** Restrict normal command subscriptions while retaining the one-token snapshot inbox. */
-  function configure(template: string, nkey: string)
+  /** Give the writer and administrator distinct identities with private reply addresses. */
+  function configure(template: string, nkey: string, administratorKey: string)
   {
     requirePublicUser(nkey);
-    const { before, fields, after } = commandPermissions(template);
+    requirePublicUser(administratorKey);
+    if (nkey === administratorKey)
+      throw new Error('Budget and stream administration require separate NATS users');
+    const { before, after } = commandPermissions(template);
     const writer = { nkey, permissions };
-    // NATS can accept a wider wildcard that includes the snapshot inbox.
-    // Deny each private reply even when the subscriber asks for all inboxes.
-    const replies = { allow: [commandReplies, snapshotInbox], deny: [privateReplies] };
+    const administrator = { nkey: administratorKey, permissions: streamAdministration };
     const entries = [
       '    users: [',
       '      ' + JSON.stringify(writer) + ',',
+      '      ' + JSON.stringify(administrator) + ',',
       '      {',
       commandKey,
       '        permissions: {',
-      '          publish: {',
-      '            deny: ["' + spendingEvents + '"]',
-      '            allow: [' + fields + '          ]',
-      '          }',
-      '          subscribe: ' + JSON.stringify(replies),
+      '          publish: ' + JSON.stringify(commandPublish),
+      '          subscribe: ' + JSON.stringify(commandSubscribe),
       '        }',
       '      }',
       '    ]',

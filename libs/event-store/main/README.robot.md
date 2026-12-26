@@ -383,19 +383,20 @@ The issuer gives OpenSSL absolute paths inside the supplied private directory.
 Import [`NatsFixtureOptions`](test/fixture/options.types.ts) directly from
 `@opencrane/event-store/testing.types` when a helper needs the fixture settings.
 The optional `budgetSilo` setting creates a new authority for this fixture,
-even if `freshCertificates` is false. [The Budget user](test/fixture/budget.ts)
-uses a separate client certificate, TLS private key and NKey seed. Obtain
-its settings from `fixture.env('budget')`. Reject invalid silo identifiers
-before creating files. Only the temporary copy of `nats.conf` changes.
-The installation and cluster configurations do not receive this user.
+even if `freshCertificates` is false. [The two extra users](test/fixture/budget.ts)
+each have a client certificate, TLS private key and NKey seed. Obtain their
+settings from `fixture.env('budget')` and `fixture.env('administrator')`.
+Reject invalid silo identifiers before creating files. Only the temporary copy
+of `nats.conf` changes. Installation and cluster configurations stay unchanged.
 
 ### Isolated Budget writer
 
 [`budgetWriterRole`](src/budget-role.ts) from `@opencrane/event-store/budget-role`
 accepts one silo id. Its returned function needs the original
-[NATS configuration](../../../infra/nats/nats.conf) and a fresh public user NKey.
-It returns new configuration text. The caller owns the private seed and TLS files.
-The function refuses a missing, duplicate or previously changed command block.
+[NATS configuration](../../../infra/nats/nats.conf) and two fresh public NKeys
+for the Budget writer and stream administrator. It returns new configuration
+text. The caller owns the private seeds and TLS files. The function refuses
+a shared key or a missing, duplicate or previously changed command block.
 Only the disposable fixture selects this profile.
 
 | Operation | Exact NATS subjects allowed for the test user |
@@ -409,19 +410,23 @@ stream. They support membership checks and replay. The restriction to the
 budget stream applies to writes. [Broker tests](test/security.test.ts) require
 permission violations for unrelated subjects and management operations.
 
-The ordinary command user loses publish access to `ev.budget.>`. Its own
-`_INBOX.command.>` replies and single-token `_INBOX.*` snapshot inbox stay
-available. NATS can accept `_INBOX.>` because that pattern includes the
-snapshot inbox. The explicit `_INBOX.budget.>` denial filters each private
-reply even for that broad subscriber. The test sends both a private reply
-and an ordinary reply, then checks the subscriber received only the latter.
+The ordinary command user can read the same events and publish to `ev.>`
+except `ev.budget.>`. It can use `$JS.API.STREAM.SNAPSHOT.EVENTS` and
+`$JS.SNAPSHOT.ACK.EVENTS.>` for backup. Keep `_INBOX.command.>` replies and
+the single-token `_INBOX.*` snapshot inbox. NATS can accept `_INBOX.>` because
+that pattern includes the snapshot inbox. Explicit denials for `_INBOX.budget.>`
+and `_INBOX.administrator.>` filter both private replies. The test sends three
+replies and checks that the command subscriber receives only its own.
 
-The [native restore test](../../../infra/package/pilot-restore-events.test.ts)
-backs up an event from the dedicated writer using the command identity and
-replays it into an empty server. The command identity retains administrative
-stream management and can replace stored history through restore. Separate
-those privileges from ordinary commands before using this profile on a live
-silo. The installed services still share their original role.
+The administrator can use the same three read services to check the log.
+It can publish to `$JS.API.STREAM.CREATE.EVENTS`, `$JS.API.STREAM.RESTORE.EVENTS`
+and `$JS.SNAPSHOT.RESTORE.EVENTS.>`. Only `_INBOX.administrator.>` carries its
+replies. Neither writer can create or restore the stream. None of these users
+can delete, purge or reconfigure it. Close the administrator connection after
+creating the test stream. The [native restore test](../../../infra/package/pilot-restore-events.test.ts)
+takes a snapshot through the command user, restores it as administrator on
+a fresh server and reads the original budget event back as the command user.
+Installed services still use their original command role.
 
 `natsFixture()` shares one pending certificate generation in its loaded test module.
 It keeps the generated files in memory and copies them into each fixture's private

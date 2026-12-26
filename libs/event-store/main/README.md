@@ -85,8 +85,8 @@ flowchart LR
 ## How to run or test it
 
 Only the [local test server](test/fixture/README.md) uses the [separate Budget role](src/budget-role.ts).
-It blocks ordinary commands from writing budget events or receiving private replies.
-The command user can still restore a backup. Separate that right before deployment.
+The command user takes backups. Only Budget saves spending changes.
+Only the operator creates or restores the log. Each user gets private replies.
 
 The [write tests](test/append-outcomes.test.ts) cover retries and conflicts.
 Timing tests can supply a manual clock to advance deadlines without waiting.

@@ -1,4 +1,4 @@
-/** @file Permit a disposable Budget process to append only to its own silo's event subject. */
+/** @file Issue separate disposable credentials for spending changes and offline restore. */
 
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,14 +10,16 @@ import { issueCertificate } from '../certificates.ts';
 
 /** Use one identity for the certificate, NKey file, event prefix and private reply inbox. */
 const budgetUser = 'budget';
+/** Give stream provisioning and restoration a private credential outside the two writers. */
+export const administratorUser = 'administrator';
 
-/** Give the test writer a unique TLS client key and NATS user key. Keep only the public NKey here. */
-async function budgetCredentials(directory: string)
+/** Give each test role a unique TLS client key and NATS user key. Keep only the public NKey here. */
+async function credentials(directory: string, role: string)
 {
-  await issueCertificate(directory, budgetUser, '/CN=' + budgetUser);
+  await issueCertificate(directory, role, '/CN=' + role);
   const user = nkeys.createUser();
   try {
-    const file = join(directory, budgetUser + '.seed');
+    const file = join(directory, role + '.seed');
     const ownerOnly = { mode: 0o600 };
     await writeFile(file, user.getSeed(), ownerOnly);
     return user.getPublicKey();
@@ -33,11 +35,12 @@ export function budgetRole(silo: string | undefined)
     return;
   const configure = budgetWriterRole(silo);
 
-  /** Add one user to the test copy of EVENT_CORE without changing the installed configuration. */
+  /** Add two users to the test copy of EVENT_CORE without changing the installed configuration. */
   async function install(directory: string, config: string)
   {
-    const nkey = await budgetCredentials(directory);
-    return configure(config, nkey);
+    const writer = await credentials(directory, budgetUser);
+    const administrator = await credentials(directory, administratorUser);
+    return configure(config, writer, administrator);
   }
 
   return install;

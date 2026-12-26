@@ -18,7 +18,7 @@ import { createEventStore, EventStore } from "../src/jetstream.ts";
 import { connectNats } from "../src/nats-connection.ts";
 import { systemClock, type Clock } from "../src/clock.ts";
 import { afterAll, expect, onTestFinished } from "vitest";
-import { budgetRole } from "./fixture/budget.ts";
+import { administratorUser, budgetRole } from "./fixture/budget.ts";
 import type { NatsFixtureOptions } from "./fixture/options.types.ts";
 
 function registerChildCleanup(child: ChildProcess) {
@@ -381,11 +381,24 @@ export async function natsFixture(options: NatsFixtureOptions = {})
     return seedEvents(connection, events);
   }
 
-  try {
-    if (provision) {
-      const settings = { replicas: 1 };
-      await store.ensureStream(settings);
+  /** Close the administrative connection before returning ordinary clients to a test. */
+  async function provisionStream()
+  {
+    const settings = { replicas: 1 };
+    if (!budget)
+      return store.ensureStream(settings);
+    const administrator = await client(administratorUser);
+    try {
+      const provisioner = await createEventStore(administrator, clock);
+      await provisioner.ensureStream(settings);
+    } finally {
+      await administrator.close();
     }
+  }
+
+  try {
+    if (provision)
+      await provisionStream();
   } catch (error) {
     await close();
     throw error;

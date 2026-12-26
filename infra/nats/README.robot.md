@@ -5,9 +5,10 @@ For people, read [README.md](README.md) first.
 ## Budget writer isolation
 
 Installed services keep the existing command role. The [isolated configuration](../../libs/event-store/main/README.robot.md#isolated-budget-writer)
-restricts ordinary budget writes and filters replies on a disposable broker.
-The command role can still manage streams and restore snapshots. Give restoration
-its own credentials before enabling a dedicated writer on a live installation.
+gives the Budget writer and stream administrator separate keys on a disposable
+broker. The command user can take a snapshot but cannot restore one or save
+budget events. Each user receives its own private replies. Do not use these
+test keys or this fixture configuration in an installation.
 
 ## Cluster configuration
 

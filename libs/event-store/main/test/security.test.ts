@@ -290,6 +290,7 @@ async function refusesOtherSystemRequests() {
 it('the command key cannot send other system requests', refusesOtherSystemRequests);
 
 const budgetUser = 'budget';
+const administrator = 'administrator';
 const budgetSilo = 'test-silo';
 const budgetStream = 'budget-test-silo';
 const subscription = 'subscription';
@@ -339,7 +340,8 @@ async function isolatedBudget()
   ])
     await refused(server.connection, subject, subscription);
 
-  await privateWriterReplies(server.connection, client);
+  const operator = await server.client(administrator);
+  await privateReplies(server.connection, client, operator);
   const projection = await server.client('projection');
   const replay = await createEventStore(projection);
   const projected = await replay.readEvent(sequence);
@@ -350,6 +352,65 @@ async function isolatedBudget()
 }
 
 it('allows one silo budget subject and no stream or consumer administration', isolatedBudget);
+
+const streamManagement = [
+  '$JS.API.STREAM.CREATE.EVENTS', '$JS.API.STREAM.RESTORE.EVENTS',
+  '$JS.SNAPSHOT.RESTORE.EVENTS.session',
+];
+
+/** Check the broker itself refuses management requests, even with a valid application identity. */
+async function isolatedAdministration()
+{
+  const settings = { budgetSilo };
+  const server = await natsFixture(settings);
+  onTestFinished(server.close);
+  const writer = await server.client(budgetUser);
+  const admin = await server.client(administrator);
+  const command = server.connection;
+  const member = { ...event('ordinary-command'), silo: budgetSilo };
+  const append = { event: member, expectedSequence: 0 };
+  const receipt = await server.store.append(append);
+  assert.equal(receipt.status, 'appended');
+  const own = server.env(administrator);
+  const certificate = new X509Certificate(await readFile(own.NATS_CERT_FILE));
+  assert.equal(certificate.subject, 'CN=administrator');
+  assert.equal(own.NATS_INBOX_PREFIX, '_INBOX.administrator');
+  const adminSeed = await readFile(own.NATS_NKEY_SEED_FILE);
+  for (const identity of ['budget', 'command'])
+  {
+    const location = server.env(identity);
+    const seed = await readFile(location.NATS_NKEY_SEED_FILE);
+    assert.equal(seed.equals(adminSeed), false);
+  }
+
+  for (const role of [writer, command])
+  {
+    for (const subject of streamManagement)
+      await refused(role, subject);
+    await refused(role, '_INBOX.administrator.reply', subscription);
+  }
+  for (const role of [writer, command, admin])
+  {
+    for (const subject of [
+      '$JS.API.STREAM.DELETE.EVENTS', '$JS.API.STREAM.PURGE.EVENTS',
+      '$JS.API.STREAM.UPDATE.EVENTS', '$JS.API.STREAM.RESTORE.OTHER',
+      '$JS.API.CONSUMER.CREATE.EVENTS',
+    ])
+      await refused(role, subject);
+  }
+  for (const subject of [
+    'ev.budget.test-silo', 'ev.member.alice', '$JS.API.STREAM.SNAPSHOT.EVENTS',
+    '$JS.API.STREAM.CREATE.OTHER', '$JS.SNAPSHOT.RESTORE.OTHER.session',
+  ])
+    await refused(admin, subject);
+  for (const subject of ['_INBOX.command.reply', '_INBOX.budget.reply', '_INBOX.>'])
+    await refused(admin, subject, subscription);
+  const after = await server.store.readEvent(receipt.sequence);
+  assert.equal(after.event.id, member.id);
+  assert.equal(await server.store.head(), receipt.sequence);
+}
+
+it('keeps offline restore and provisioning out of both event writers', isolatedAdministration);
 
 /** Reject wildcard, multi-token and malformed silo identifiers before generating a user. */
 function rejectBudgetScope()
@@ -363,23 +424,29 @@ function rejectBudgetScope()
 
 it('refuses malformed or broad Budget subjects before creating the test role', rejectBudgetScope);
 
-/** Require one known command user and one independent NATS public user key. */
+/** Require one known command user and independent public NATS user keys. */
 async function validateBudgetProfile()
 {
   const config = await readFile('infra/nats/nats.conf', 'utf8');
   const prepare = budgetWriterRole(budgetSilo);
   const user = nkeys.createUser();
   const account = nkeys.createAccount();
+  const operator = nkeys.createUser();
   try
   {
     const valid = user.getPublicKey();
     const unrelated = account.getPublicKey();
-    const combined = prepare(config, valid);
-    const duplicate = prepare.bind(null, combined, valid);
-    const missing = prepare.bind(null, '', valid);
-    const repeated = prepare.bind(null, config + config, valid);
-    const wrongRole = prepare.bind(null, config, unrelated);
-    const invalidKey = prepare.bind(null, config, valid + '.>');
+    const admin = operator.getPublicKey();
+    const combined = prepare(config, valid, admin);
+    const duplicate = prepare.bind(null, combined, valid, admin);
+    const missing = prepare.bind(null, '', valid, admin);
+    const repeated = prepare.bind(null, config + config, valid, admin);
+    const wrongRole = prepare.bind(null, config, unrelated, admin);
+    const invalidKey = prepare.bind(null, config, valid + '.>', admin);
+    const wrongAdmin = prepare.bind(null, config, valid, unrelated);
+    const shared = prepare.bind(null, config, valid, valid);
+    assert.throws(wrongAdmin);
+    assert.throws(shared);
     assert.throws(duplicate);
     assert.throws(missing);
     assert.throws(repeated);
@@ -390,23 +457,29 @@ async function validateBudgetProfile()
   {
     user.clear();
     account.clear();
+    operator.clear();
   }
 }
 
 it('refuses an ambiguous command configuration or a non-user key', validateBudgetProfile);
 
 /** Check delivery, since NATS can accept a broad subscription and filter individual messages. */
-async function privateWriterReplies(command: NatsConnection, writer: NatsConnection)
+async function privateReplies(
+  command: NatsConnection, writer: NatsConnection, operator: NatsConnection,
+)
 {
   const subscriber = command.subscribe('_INBOX.>');
   const timeout = brokerRequestTimeoutMs;
   const privateReply = { timeout, noMux: true, reply: '_INBOX.budget.response' };
+  const adminReply = { timeout, noMux: true, reply: '_INBOX.administrator.response' };
   const controlReply = { timeout, noMux: true, reply: '_INBOX.command.control' };
   try
   {
     await command.flush();
     const own = await writer.request(brokerInfoSubject, '', privateReply);
     assert.equal(own.subject, privateReply.reply);
+    const admin = await operator.request(brokerInfoSubject, '', adminReply);
+    assert.equal(admin.subject, adminReply.reply);
     const ordinary = await command.request(brokerInfoSubject, '', controlReply);
     assert.equal(ordinary.subject, controlReply.reply);
     await command.flush();

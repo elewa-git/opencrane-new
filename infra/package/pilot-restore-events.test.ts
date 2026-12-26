@@ -91,7 +91,7 @@ async function restoreIsolatedBudget()
 {
   const silo = 'test';
   const sourceSettings = { budgetSilo: silo };
-  const targetSettings = { provision: false };
+  const targetSettings = { provision: false, budgetSilo: silo };
   const source = await natsFixture(sourceSettings);
   onTestFinished(source.close);
   const target = await natsFixture(targetSettings);
@@ -123,7 +123,8 @@ async function restoreIsolatedBudget()
   const descriptor = descriptorSchema.parse(JSON.parse(bytes.toString('utf8')));
   const archive = readPrivateFile(archiveFile, 64 * mebibyte);
   const restore = { directory, silo, disposable: true };
-  await restoreOfflineEventBackup(target.connection, descriptor, archive, restore);
+  const administrator = await target.client('administrator');
+  await restoreOfflineEventBackup(administrator, descriptor, archive, restore);
   const saved = await target.store.readEvent(receipt.sequence);
   assert.deepEqual(saved.event, event);
 }
