@@ -130,6 +130,7 @@ async function prepareHandoff(request: FastifyRequest, config: AuthConfig,
   return { session, input, selectionRevision: selection.sequence };
 }
 
+/** Require an organisation session and reject a submitted change from another site. */
 function trustedRequest(request: FastifyRequest, config: AuthConfig,
   session: Parameters<typeof isOrganisationSession>[1]) {
   if (!isOrganisationSession(config, session)) {

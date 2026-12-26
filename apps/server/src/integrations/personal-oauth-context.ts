@@ -32,6 +32,7 @@ export function saveOAuthHandoff(reply: FastifyReply, config: AuthConfig,
     maxAgeSeconds: 600 };
   reply.header('set-cookie', serializeCookie(cookieName(config), value, attributes));
 }
+/** Accept one handoff cookie bound to the same member, silo and sign-in session. */
 export function readOAuthHandoff(request: FastifyRequest, config: AuthConfig,
   identity: Pick<PersonalOAuthHandoff['session'], 'siloId' | 'userId'>) {
   const cookies = cookieValues(request.headers.cookie, cookieName(config));
