@@ -49,16 +49,37 @@ const originalAvailability =
 const namedAvailability =
   "    return ['mcp.server_registered', 'mcp.server_discovered', ToolReviewEventType.Published,";
 
-/** Compare the original availability list after verifying the one permitted event import. */
+const discoveryImport = "import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';";
+const optionsImport = 'import type { GroupOptions as ModelAccessOptions }';
+const reviewImports = operationImports + '\n' + reviewImport;
+const discoveryImports = reviewImports.replace(optionsImport, discoveryImport + '\n' + optionsImport);
+const discoveredAvailability = `    return ['mcp.server_registered', ToolDiscoveryEventType.Discovered,
+      ToolReviewEventType.Published,`;
+
+/** Restore only the exact discovery comparison and reject any other use of the imported name. */
+function publicationCheck(tools)
+{
+  if (hasExactImports(tools, reviewImports))
+    return tools;
+  if (!hasExactImports(tools, discoveryImports) || !tools.includes(discoveredAvailability))
+    return;
+  const withoutImport = tools.replace(discoveryImport + '\n', '');
+  const reviewed = withoutImport.replace(discoveredAvailability, namedAvailability);
+  if (reviewed.includes('ToolDiscoveryEventType') || !hasExactImports(reviewed, reviewImports))
+    return;
+  return reviewed;
+}
+
+/** Restore the original availability list only after checking both event bindings. */
 function originalGrantOperations(tools)
 {
   if (hasExactImports(tools, operationImports))
     return tools;
-  if (!hasExactImports(tools, operationImports + '\n' + reviewImport))
+  const reviewed = publicationCheck(tools);
+  if (!reviewed?.includes(namedAvailability))
     return;
-  if (!tools.includes(namedAvailability))
-    return;
-  const original = tools.replace(reviewImport + '\n', '').replace(namedAvailability, originalAvailability);
+  const withoutImport = reviewed.replace(reviewImport + '\n', '');
+  const original = withoutImport.replace(namedAvailability, originalAvailability);
   if (original.includes('ToolReviewEventType') || !hasExactImports(original, operationImports))
     return;
   return original;

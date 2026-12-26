@@ -1328,11 +1328,51 @@ function namedGrantPublication()
 
 test('recognises the catalogue publication name in the grant check', namedGrantPublication);
 
+const discoveryImport = "import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';";
+const optionsImport = 'import type { GroupOptions as ModelAccessOptions }';
+const namedOptions = discoveryImport + '\n' + optionsImport;
+const grantWithDiscovery = grantWithReview.replace(optionsImport, namedOptions);
+const discoveryGrant = publishedGrant.replace(
+  "'mcp.server_discovered', ToolReviewEventType.Published,",
+  'ToolDiscoveryEventType.Discovered,\n      ToolReviewEventType.Published,',
+);
+
+/** Bind the two event names to their respective modules before accepting the original reads. */
+function namedGrantDiscovery()
+{
+  const change = { original: originalGrantCheck, imports: grantWithDiscovery, body: discoveryGrant };
+  const result = _splitGrant(change);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 4; rebuild: 0');
+}
+
+test('recognises catalogue discovery and publication in the grant check', namedGrantDiscovery);
+
 const movedCheck = 'await history(options.store, serverSubject, options.silo, deadline);';
 const grantType = 'type AccessCommand = z.infer<typeof modelAccessCommandSchema>;';
 const grantWithoutType = grantOperations.replace(grantType, '');
 const renamedReader = "import { history } from 'other';";
 const grantChanges = [
+  ['a grant discovery from the review module', {
+    original: originalGrantCheck, body: discoveryGrant,
+    imports: grantWithDiscovery.replace("catalogue';", "catalogue/review';"),
+  }],
+  ['a grant discovery using a different event', {
+    original: originalGrantCheck, imports: grantWithDiscovery,
+    body: discoveryGrant.replace(
+      'ToolDiscoveryEventType.Discovered', 'ToolDiscoveryEventType.ToolsChanged',
+    ),
+  }],
+  ['a locally shadowed grant discovery name', {
+    original: originalGrantCheck, imports: grantWithDiscovery,
+    body: discoveryGrant.replace(
+      'changesAvailability(row)', 'changesAvailability(row, ToolDiscoveryEventType)',
+    ),
+  }],
+  ['a grant discovery with an altered read', {
+    original: originalGrantCheck, imports: grantWithDiscovery,
+    body: discoveryGrant.replace(movedCheck, movedCheck.replace('deadline', 'later')),
+  }],
   ['a grant publication from the wrong owner', {
     original: originalGrantCheck, body: publishedGrant,
     imports: grantWithReview.replace('catalogue/review', 'catalogue/other'),
