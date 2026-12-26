@@ -11,6 +11,7 @@ if permission has ended or the source cannot confirm a charge.
 
 ## Main files
 
+- [Access checks](access/README.md) keep the session check before service and query errors.
 - [Calls](spending.test.ts) check the original billing month, filters and budget totals.
 - [History](spending-effects.test.ts) checks each observation and later settlement.
 - [Current charges](current-effects.test.ts) check the latest amount and any disagreement
