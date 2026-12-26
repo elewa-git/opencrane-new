@@ -1538,7 +1538,7 @@ Session routes and `/ws` use `isOrganisationSession`. Routes that already report
 `authenticated: false`. Development sign-in still works without the setting.
 The first-owner claim uses the stricter installation-organisation check.
 
-`test/organisation-check.test.ts` scans all server source files. It refuses calls
+`test/identity/sessions/organisation-check.test.ts` scans all server source files. It refuses calls
 to `isIdentityAllowed` outside `auth/routes.ts` and requires an
 `isOrganisationSession` call in each API route file. It reads TypeScript syntax,
 so imports, comments and strings do not count as calls. The first-owner claim is

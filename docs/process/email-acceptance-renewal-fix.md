@@ -44,7 +44,7 @@ They also check that PostgreSQL records the renewed Member role.
 | `npm run lint:changelog` | Branch release note is valid | Passed | PASS |
 
 The focused run covered `main.test.ts`, `shutdown.test.ts`,
-`organisation-check.test.ts`, `apps/server/test/people/invitations/member-joined.test.ts`, `apps/server/test/people/invitations/invitations.test.ts`,
+`apps/server/test/identity/sessions/organisation-check.test.ts`, `apps/server/test/people/invitations/member-joined.test.ts`, `apps/server/test/people/invitations/invitations.test.ts`,
 `email-admission.test.ts` and `apps/server/test/people/groups/groups.test.ts` in `apps/server/test`, plus
 `libs/event-store/test/history-checked.test.ts`. Its log is
 `/tmp/p4-3-round2-tests-pass1.log`.

@@ -79,7 +79,7 @@ read or post permission and the caller’s choice about pending updates. Both us
 update still in progress 425 and an unavailable check 503.
 
 Run `nice -n 10 npx vitest run apps/server/test/people/members/member-guard-http.test.ts`
-for the HTTP checks. The [organisation audit](../../../apps/server/test/organisation-check.test.ts)
+for the HTTP checks. The [organisation audit](../../../apps/server/test/identity/sessions/organisation-check.test.ts)
 also follows the calls through both packages.
 
 `MemberOptions` in `@opencrane/conversations/member-session` adds the member

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { it } from 'vitest';
 
-const source = join(import.meta.dirname, '..', 'src');
+const source = join(import.meta.dirname, '..', '..', '..', 'src');
 const signInRoutes = 'auth/routes.ts';
 const permissionFile = fileURLToPath(import.meta.resolve('@opencrane/admin-requests'));
 const memberFile = fileURLToPath(import.meta.resolve('@opencrane/conversations/member-session'));

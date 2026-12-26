@@ -9,7 +9,7 @@ import { buildLogoutUrl } from '@opencrane/auth/oidc-client';
 import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 
 /** Override only the provider response so the real session still authorises logout. */
 async function logoutProvider()

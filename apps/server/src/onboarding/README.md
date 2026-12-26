@@ -48,5 +48,5 @@ Run from the repository root with NATS and a disposable PostgreSQL database.
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/account-http.test.ts apps/server/test/survey-http.test.ts
-nice -n 10 npx vitest run apps/server/test/approved-persona.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/welcome/approved-persona.test.ts
 ```

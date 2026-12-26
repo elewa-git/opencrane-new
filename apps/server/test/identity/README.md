@@ -15,6 +15,7 @@ socket and write requests.
 - [websocket-auth.test.ts](websocket-auth.test.ts)
 - [write-routes.test.ts](write-routes.test.ts)
 - [First owner claim](bootstrap/README.md)
+- [Session access and sign-out](sessions/README.md)
 - [Welcome and personal access](welcome/README.md)
 
 ## How it connects

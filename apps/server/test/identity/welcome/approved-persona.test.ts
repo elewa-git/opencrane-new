@@ -17,8 +17,8 @@ import { conversationKeys } from '@opencrane/projections/keys';
 
 import {
   AccessRole, ActorId, AssistantKind, MessageField, SharedEvent,
-} from './conversations/examples.ts';
-import { MemberRecord } from './people/wire/membership.ts';
+} from '../../conversations/examples.ts';
+import { MemberRecord } from '../../people/wire/membership.ts';
 
 const silo = 'test';
 const personalStream = 'personal-alice';
