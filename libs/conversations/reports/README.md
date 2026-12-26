@@ -15,13 +15,14 @@ checks the report, verifies the admitted turn and saves the event. This
 part of [Conversations](../README.md) runs in Server and needs no connection
 to the event store. The [event catalogue](../../events/conversations/reports/README.md)
 names the report types shared with the browser.
+[Activity](../../events/conversations/activity/README.md) checks the command label.
 
 ```mermaid
 flowchart LR
   computer["Computer"] -->|report| server["Server bridge"]
   server -.-> reports["Conversations · Reports"]
   reports -.-> types["Events · report types"]
-  reports -.-> fields["Events · turn and field checks"]
+  reports -.-> fields["Events · turns, activity and fields"]
   server -->|save after access checks| store["Event Store"]
 ```
 

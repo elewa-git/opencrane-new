@@ -22,6 +22,7 @@ the [membership choices](../../events/people/membership/README.robot.md).
 
 [Chat replies](src/chat.ts) use `ComputerReportType` from
 `@opencrane/events-conversations-reports` to check command, consent and tool rows.
+[Activity](../../events/conversations/activity/README.robot.md) checks the command label.
 The chat list uses [`chatConversationSchema`](../conversations/main/src/rows.ts) from
 `@opencrane/protocol-conversations/rows` for ordinary conversations.
 Use `@opencrane/events/chat-event-type` for conversation creation and

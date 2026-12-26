@@ -8,7 +8,8 @@ import {
   agentToolCallStartedDataSchema,
 } from '@opencrane/events/data';
 import { agentNativeRequestRefusedDataSchema } from '@opencrane/events/native-request';
-import { commandActivityLabelSchema } from '@opencrane/events/command-activity';
+import { commandActivityLabelSchema }
+  from '@opencrane/events-conversations-activity/command-activity';
 import { artifactListSchema } from '@opencrane/events/file-events';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';

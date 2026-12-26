@@ -11,7 +11,7 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
 - [`/addon-requests`](src/addon-requests.ts) checks a member's request and the admin's decision.
 - [`/child-request`](src/child-request.ts), [`/child-activation`](src/child-activation.ts)
   and [`/child-publication`](src/child-publication.ts) follow delegated work from request to result.
-- [`/command-activity`](src/command-activity.ts) checks commands run by an agent.
+- [Conversation activity](../conversations/activity/README.robot.md) checks commands run by an agent.
   [`/native-request`](src/native-request.ts) describes a refused request.
 - [`/data`](src/data.ts) checks conversation, turn and tool records.
   [`/decision-events`](src/decision-events.ts) includes personal tool requests.
@@ -99,7 +99,7 @@ checks who may change the owner list.
 Use [ComputerReportType](../conversations/reports/src/computer-report-type.ts) to select a saved conversation
 event from a Computer report. The [contract tests](../../conversations/reports/test/report-events.test.ts)
 pin all thirteen names and compare the saved data with the event registry.
-Only Server can write `computer.turn_started`. Import the [private report definitions](../conversations/reports/src/private-reports.ts)
+Only Server can write `computer.turn_started`. Import the [private report definitions](../conversations/activity/src/private-reports.ts)
 for lost output and private process exits.
 
 ## Chat events

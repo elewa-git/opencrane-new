@@ -19,7 +19,7 @@ provider error text.
 
 Import `CommandLabel`, `CommandActivityLabel`, `commandActivityLabels` and
 `isCommandActivityLabel` from `@opencrane/events-conversations-reports/command-labels`.
-The Computer and the [command event schema](../../main/src/command-activity.ts)
+The Computer and the [command event schema](../activity/src/command-activity.ts)
 share the same phrases. Use `CommandLabel.Generic` for other commands.
 Never include the program, arguments or private file names.
 
@@ -40,11 +40,9 @@ reject a Computer trying to send that event.
 
 ## Private replies
 
-Import `privateReportEvents` from `@opencrane/events-conversations-reports/private`.
-The [definitions](src/private-reports.ts) use the [turn checks](../turns/src/lifecycle.ts)
-for `agent.output_lost` and `agent.private_exited`. Both examples include a conversation
-and turn identifier. The registry includes them in that order. Import the report names
-separately when a caller needs only those values.
+Use `ComputerReportType.OutputLost` when part of the reply was lost and
+`ComputerReportType.PrivateExited` when the private process exited.
+[Activity](../activity/README.robot.md#private-replies) defines both saved records.
 
 ## Field checks
 

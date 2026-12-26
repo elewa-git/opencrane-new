@@ -13,8 +13,9 @@ Check the words in a conversation and name the reports from an agent’s Compute
 
 [Conversation checks](main/README.md) cover IDs, groups, child conversations and preferences.
 [Conversation text](prose/README.md) checks the characters and length of saved text.
-[Computer reports](reports/README.md) names the accepted updates and
-describes how to record missing text or a private process exiting.
+[Computer reports](reports/README.md) names the accepted updates, labels and failure reasons.
+[Activity](activity/README.md) checks command records and describes how to
+record missing text or a private process exiting.
 [Assistant turns](turns/README.md) checks the fields in each turn, message and stop request.
 
 ## How it connects

@@ -56,6 +56,25 @@ function checksPublicReportFields()
 it('publishes failure reasons and command labels only with Computer reports',
   checksPublicReportFields);
 
+/** Identify the package used to replay Computer activity in a conversation. */
+function checksActivityEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-activity';
+}
+
+/** Keep the list of report names independent of event builders and validators. */
+function checksActivityOwner()
+{
+  const activity = configuration.forbidden.find(checksActivityEntrypoints);
+  const names = ['private-reports.ts', 'command-activity.ts'];
+  checkFieldOwner(activity, 'libs/events/conversations/activity/src/', names);
+  const reports = configuration.forbidden.find(checksReportEntrypoints);
+  const visible = new RegExp(reports.to.pathNot);
+  expect(visible.test('libs/events/conversations/reports/src/private-reports.ts')).toBe(false);
+}
+
+it('publishes private reply and command records through conversation activity', checksActivityOwner);
+
 /** Find the package shared by turn admission and the budget writer. */
 function checksProviderEntrypoints(rule)
 {

@@ -57,7 +57,8 @@ flowchart LR
 ## What it is responsible for
 
 - Pair each event's own fields with the [shared record checks](../envelope/README.md).
-- Match [Computer reports](../conversations/reports/README.md) to their saved conversation fields.
+- Match [Computer reports](../conversations/reports/README.md) to the
+  [activity](../conversations/activity/README.md) saved in a conversation.
 - Register [outbound connection records](../egress/README.md) checked by Egress.
 - Check [Effects](../effects/README.md) for call results and decisions about uncertain charges.
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.

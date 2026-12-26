@@ -5,7 +5,7 @@ import {
 } from '@opencrane/events-conversations-turns/lifecycle';
 import { event } from '@opencrane/events-definitions';
 
-import { ComputerReportType } from './computer-report-type.ts';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 /** Register the two reports a Computer may send when a private turn ends or loses text. */
 export const privateReportEvents = [

@@ -135,6 +135,7 @@
                 "@opencrane/events-computers-viewing",
                 "@opencrane/events-connections",
                 "@opencrane/events-conversations",
+                "@opencrane/events-conversations-activity",
                 "@opencrane/events-conversations-prose",
                 "@opencrane/events-conversations-reports",
                 "@opencrane/events-conversations-turns",

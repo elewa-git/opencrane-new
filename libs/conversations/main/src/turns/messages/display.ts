@@ -1,4 +1,5 @@
-import { agentCommandRanDataSchema } from '@opencrane/events/command-activity';
+import { agentCommandRanDataSchema }
+  from '@opencrane/events-conversations-activity/command-activity';
 import { z } from 'zod';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { childResultPublishedDataSchema } from '@opencrane/events/child-publication';

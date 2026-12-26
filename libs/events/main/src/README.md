@@ -51,7 +51,8 @@ producers and readers.
 - [Gateway routes](../../tools/gateway/README.md) track which reviewed tools the process loaded.
 - [Tool dispatch](tool-dispatch.ts) names the outcomes and evidence a gateway may record.
 - [Command labels](../../conversations/reports/src/command-activity-label.ts)
-  list the activities a Computer can report.
+  list the activities a Computer can report. [Activity checks](../../conversations/activity/README.md)
+  describe the saved record.
 - [Assistant records](../../agents/README.md) provide the session owner and optional paying group.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.

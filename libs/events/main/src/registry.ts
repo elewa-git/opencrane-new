@@ -5,7 +5,8 @@ import { ConversationEventType } from './chat-event-type.ts';
 import { addonRequestEvents } from './addon-requests.ts';
 import { egressDomainsEvent } from '@opencrane/events-egress/domains';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
-import { agentCommandRanDataSchema } from './command-activity.ts';
+import { agentCommandRanDataSchema }
+  from '@opencrane/events-conversations-activity/command-activity';
 import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
 import { childPublicationEvent } from './child-publication.ts';
 import { childRequestEvents } from './child-request.ts';
@@ -15,7 +16,7 @@ import {
   mcpConfigurationObservationEvent,
 } from '@opencrane/events-tools-gateway';
 import { memoryContextEvent } from './memory-context.ts';
-import { privateReportEvents } from '@opencrane/events-conversations-reports/private';
+import { privateReportEvents } from '@opencrane/events-conversations-activity/private';
 import { surveyEvents } from './survey.ts';
 import { routineEvents, modernRoutineExamples } from './routine-events.ts';
 import * as routines from './routines.ts';

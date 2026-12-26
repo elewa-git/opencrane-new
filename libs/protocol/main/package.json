@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@opencrane/events": "^0.1.0",
+    "@opencrane/events-conversations-activity": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",

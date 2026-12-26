@@ -6,7 +6,8 @@ import type { z } from 'zod';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { agentCommandRanDataSchema } from '@opencrane/events/command-activity';
+import { agentCommandRanDataSchema }
+  from '@opencrane/events-conversations-activity/command-activity';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { wireSubject, type StoredEvent, type AppendCommand } from '@opencrane/event-store/contract';

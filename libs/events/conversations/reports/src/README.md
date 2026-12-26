@@ -4,15 +4,14 @@ The agent and the chat reader need to recognise the same saved changes.
 
 ## What it is responsible for
 
-Define the thirteen report names and describe the two that record a lost reply
-or a private process exiting. The caller checks who can send or read a report.
+Define the thirteen report names and the labels they can carry.
+The caller checks who can send or read a report.
 
 ## Main files
 
 [computer-report-type.ts](computer-report-type.ts) lists the values accepted
 from the Computer. [Native refusals](native.ts) tell readers which kind of request
-the process made and how the Computer answered it. [private-reports.ts](private-reports.ts) pairs the loss
-and exit reports with their checks and examples.
+the process made and how the Computer answered it.
 
 [Failure reasons](bridge-failure-reason.ts) give the Computer and Server the same
 safe descriptions of a failed turn. [Command labels](command-activity-label.ts)
@@ -20,9 +19,9 @@ describe commands without exposing their arguments.
 
 ## How it connects
 
-The list of names has no imports. The private reports use
-[turn checks](../../turns/README.md) and the [event builder](../../../definitions/README.md). The [package guide](../README.md) shows which
-writers, readers and validators use it.
+[Conversation activity](../../activity/README.md) uses these names to describe
+lost replies and a private process exiting. The [package guide](../README.md)
+shows which writers and readers can use the names without loading validators.
 
 ## How to run or test it
 

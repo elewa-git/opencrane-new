@@ -22,9 +22,10 @@ Use [Conversation events](conversations/README.md) to follow an assistant's repl
 The [conversation checks](conversations/main/README.md) cover identifiers, membership and
 each member’s read position and archive setting.
 [Message text](conversations/prose/README.md) checks the words a participant sent.
-The [report package](conversations/reports/README.md) names the updates from a Computer
-and defines the reports about lost replies and private processes exiting.
-It gives the journal and Server the same failure reasons and command labels.
+The [report package](conversations/reports/README.md) gives the Computer journal
+and Server the same report names, failure reasons and command labels.
+[Conversation activity](conversations/activity/README.md) checks command records
+and describes lost replies and private processes exiting.
 The [turn package](conversations/turns/README.md) describes when a reply starts and stops.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
 Use [Egress](egress/README.md) to check an outbound connection and its saved destination.
