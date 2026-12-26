@@ -1,9 +1,8 @@
 /** @file Check that a budget stop reaches the intended turn and survives a reconnect. */
 
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -14,7 +13,6 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { tokenIssuer } from '@opencrane/auth/tokens';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { createLogger } from '@opencrane/observability';
@@ -27,11 +25,12 @@ import { computerListener } from '../../../../../tests/fixtures/computer/src/com
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import { assistantProcessor } from '../../../src/chat/turns/bridge-poll.ts';
+import { issueTokens } from '../../support/bridge/connection/issuer.ts';
 import { observeFrames } from '../../routines/bridge-frames.ts';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
 import {
   AccessCase, ActorId, AssistantKind, BridgeCommand, Execution, MessageField, SessionContext,
-  SessionFrame, SharedEvent, SigningFormat, WorkStatus,
+  SessionFrame, SharedEvent, WorkStatus,
 } from '../../conversations/examples.ts';
 
 const personalAssistant = 'assistant';
@@ -63,7 +62,6 @@ const retryDelayMs = beforeRetryMs + remainingWaitMs;
 const dailyLimitCents = 2000;
 const monthlyLimitCents = 20000;
 const recoveredLimitCents = 100000;
-const userKeyMode = 0o600;
 const personalPayer = 'personal';
 const text = z.string();
 const optionalThread = text.optional();
@@ -98,19 +96,6 @@ async function cleanup()
   fixture = undefined;
 }
 afterEach(cleanup);
-
-/** Give each bridge a temporary signing key for the test connection. */
-async function issueTokens(directory: string)
-{
-  const keyOptions = { namedCurve: 'P-256',
-    privateKeyEncoding: { type: SigningFormat.Private, format: 'pem' },
-    publicKeyEncoding: { type: SigningFormat.Public, format: 'pem' } } as const;
-  const key = generateKeyPairSync('ec', keyOptions);
-  const privateKeyPath = `${directory}/key.pem`;
-  await writeFile(privateKeyPath, key.privateKey, { mode: userKeyMode });
-  const issuerOptions = { privateKeyPath, issuer: 'https://bridge.test/' };
-  return tokenIssuer(issuerOptions);
-}
 
 /** Record the team Computer before using the real channel. */
 async function prepareAssistant(view: View, realChannel: boolean)
