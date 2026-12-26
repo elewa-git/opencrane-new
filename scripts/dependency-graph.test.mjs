@@ -155,7 +155,13 @@ function toolPackages()
   const history = { './personal': './src/personal.ts' };
   library('tools/credentials/history', '@opencrane/tools-credentials-history', history);
   write('libs/tools/credentials/history/src/personal.ts', 'export type Value = string;');
-  library('tools/review', '@opencrane/tools-review');
+  const review = { './choices': './src/choices.ts' };
+  library('tools/review', '@opencrane/tools-review', review);
+  write('libs/tools/review/src/choices.ts', 'export type Value = string;');
+  const registration = { './identity': './src/identity.ts', './server': './src/server.ts' };
+  library('tools/credentials/registration', '@opencrane/tools-credentials-registration', registration);
+  write('libs/tools/credentials/registration/src/identity.ts', 'export type Value = string;');
+  write('libs/tools/credentials/registration/src/server.ts', 'export type Value = string;');
   library('tools/dispatch', '@opencrane/tools-dispatch');
   library('tools/remote', '@opencrane/tools-remote');
   library('tools/catalogue', '@opencrane/tools-catalogue');
@@ -177,6 +183,14 @@ function allowsToolChecks()
   const readHistory = "import '@opencrane/tools-credentials-history/personal';";
   write('libs/models/main/src/fold.ts', readHistory);
   write('libs/tools/accounts/src/fold.ts', readHistory);
+  const reviewChoices = "import '@opencrane/tools-review/choices';";
+  write('libs/tools/credentials/registration/src/server.ts', reviewChoices);
+  write('libs/tools/credentials/registration/src/identity.ts', reviewChoices);
+  const profileServer = "import '@opencrane/tools-credentials-registration/server';";
+  const identity = "import '@opencrane/tools-credentials-registration/identity';";
+  write('libs/models/main/src/server.ts', profileServer);
+  write('libs/models/main/src/verify.ts', identity);
+  write('libs/tools/accounts/src/server.ts', profileServer);
   write('libs/models/main/src/policy.ts', "import '@opencrane/tools-review';");
   write('libs/tools/catalogue/src/review.ts', "import '@opencrane/tools-review';");
   write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");
@@ -209,6 +223,10 @@ test.each([
     'library-order-tools-credentials-oauth'],
   ['tools/credentials/history', 'models', 'library-order-tools-credentials-history'],
   ['tools/credentials/history', 'tools-accounts', 'library-order-tools-credentials-history'],
+  ['tools/review', 'tools-credentials-registration/identity', 'library-order-tools-review'],
+  ['tools/credentials/registration', 'models', 'library-order-tools-credentials-registration'],
+  ['tools/credentials/registration', 'tools-accounts', 'library-order-tools-credentials-registration'],
+  ['tools/credentials/registration', 'tools-dispatch', 'library-order-tools-credentials-registration'],
   ['tools/review', 'models', 'library-order-tools-review'],
   ['tools/review', 'tools-accounts', 'library-order-tools-review'],
   ['tools/review', 'tools-catalogue', 'library-order-tools-review'],
