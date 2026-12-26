@@ -28,16 +28,19 @@ export interface DecisionRouteContext
 /** Match the saved chat turn, excluding native work delegated to a tool. */
 type ChatStart = Extract<z.output<typeof computerTurnStartedDataSchema>, { task: 'chat_turn' }>;
 
+/** Keep the signed Computer identity separate from the saved turn returned to the caller. */
+type ChildComputer = Pick<ChatStart, 'assistantId' | 'computerId'>;
+
 /** Combine the three requested ids with the computer details from its signed pass. */
-export type ChildStartRequest = Pick<ChatStart,
-  'conversationId' | 'turnId' | 'threadId' | 'assistantId' | 'computerId'
+export type ChildStartRequest = ChildComputer & Pick<ChatStart,
+  'conversationId' | 'turnId' | 'threadId'
 > & {
   /** Bind the saved start to the current Computer generation. */
   generation: number;
 };
 
 /** Return the saved binding without the computer identity used to record the start. */
-type ChildStartBinding = Omit<ChatStart, 'assistantId' | 'computerId' | 'executionMode'> & {
+type ChildStartBinding = Omit<ChatStart, keyof ChildComputer> & {
   executionMode: NonNullable<ChatStart['executionMode']>;
 };
 
