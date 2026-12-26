@@ -18,6 +18,7 @@ import { createEventStore, EventStore } from "../src/jetstream.ts";
 import { connectNats } from "../src/nats-connection.ts";
 import { systemClock, type Clock } from "../src/clock.ts";
 import { afterAll, expect, onTestFinished } from "vitest";
+import { budgetRole } from "./fixture/budget.ts";
 import type { NatsFixtureOptions } from "./fixture/options.types.ts";
 
 function registerChildCleanup(child: ChildProcess) {
@@ -165,9 +166,11 @@ const shuttingDown = 'SIGTERM';
 const fixtureStream = 'EVENTS';
 
 /** Prepare one temporary configuration with the original issuer and server settings. */
-async function fixtureFiles(directory: string, fresh: boolean)
+async function fixtureFiles(
+  directory: string, fresh: boolean, budget: ReturnType<typeof budgetRole>,
+)
 {
-  if (fresh)
+  if (fresh || budget)
     await certificates(directory);
   else
     await sharedCertificates(directory);
@@ -181,7 +184,8 @@ async function fixtureFiles(directory: string, fresh: boolean)
 
   const reads = nodeUsers.map(publicKey);
   const keys = await Promise.all(reads);
-  const config = await readFile(resolve('infra/nats/nats.conf'), 'utf8');
+  const installed = await readFile(resolve('infra/nats/nats.conf'), 'utf8');
+  const config = budget ? await budget(directory, installed) : installed;
   await writeFile(`${directory}/${jetStreamFile}`, config);
   const withoutStore = config.replace('jetstream { store_dir: $NATS_STORE_DIR }', '');
   const withoutAccount = withoutStore.replace('jetstream: enabled', '');
@@ -307,8 +311,9 @@ function fixtureConnections(directory: string, url: string)
 export async function natsFixture(options: NatsFixtureOptions = {})
 {
   const { provision = true, freshCertificates = false, clock = systemClock } = options;
+  const budget = budgetRole(options.budgetSilo);
   const directory = await mkdtemp(resolve('.tools/nats-test-'));
-  const publicKeys = await fixtureFiles(directory, freshCertificates);
+  const publicKeys = await fixtureFiles(directory, freshCertificates, budget);
   const { proxy, listening } = await fixtureProxy();
   const url = `${loopback}:${proxy.port}`;
   const { env, client, disconnect } = fixtureConnections(directory, url);

@@ -382,6 +382,24 @@ for each service. Import it directly from `@opencrane/secrets-certificates/issue
 The issuer gives OpenSSL absolute paths inside the supplied private directory.
 Import [`NatsFixtureOptions`](test/fixture/options.types.ts) directly from
 `@opencrane/event-store/testing.types` when a helper needs the fixture settings.
+The optional `budgetSilo` setting creates a new authority for this fixture,
+even if `freshCertificates` is false. [The Budget user](test/fixture/budget.ts)
+uses a separate client certificate, TLS private key and NKey seed. Obtain
+its settings from `fixture.env('budget')`. Reject invalid silo identifiers
+before creating files. Only the temporary copy of `nats.conf` changes.
+The installation and cluster configurations do not receive this user.
+
+| Operation | Exact NATS subjects allowed for the test user |
+| --- | --- |
+| Append | `ev.budget.<silo>` |
+| Read | `$JS.API.INFO`, `$JS.API.STREAM.INFO.EVENTS`, `$JS.API.STREAM.MSG.GET.EVENTS` |
+| Subscribe | `_INBOX.budget.>` |
+
+The read services can return other records in the installation's EVENTS
+stream. They support membership checks and replay. The restriction to the
+budget stream applies to writes. [Broker tests](test/security.test.ts) require
+permission violations for unrelated subjects and management operations.
+
 `natsFixture()` shares one pending certificate generation in its loaded test module.
 It keeps the generated files in memory and copies them into each fixture's private
 directory with mode `0600`. Changing or removing those copies cannot change later

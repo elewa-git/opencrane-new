@@ -9,6 +9,8 @@ export interface NatsFixtureOptions
   provision?: boolean;
   /** Generate an authority and credentials that no other fixture can use. */
   freshCertificates?: boolean;
+  /** Create a fresh issuer and a private writer for this one budget stream. */
+  budgetSilo?: string;
   /** Use this test clock for event reads and writes instead of the system clock. */
   clock?: Clock;
 }

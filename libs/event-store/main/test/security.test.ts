@@ -1,3 +1,7 @@
+/** @file Exercise NATS identities against an isolated broker and real permission checks. */
+
+import assert from 'node:assert/strict';
+import { X509Certificate } from 'node:crypto';
 import { dirname } from "node:path";
 import { readFile } from "node:fs/promises";
 import { issueCertificate } from "./certificates.ts";
@@ -7,6 +11,8 @@ import { connect, nkeyAuthenticator, nkeys, PermissionViolationError, type NatsC
 import { AckPolicy, DeliverPolicy, jetstream, jetstreamManager } from "@nats-io/jetstream";
 import { connectNats } from "../src/nats-connection.ts";
 import { createEventStore } from "../src/jetstream.ts";
+import { envelope } from '../src/model-event.ts';
+import { budgetRole } from './fixture/budget.ts';
 import { event, natsFixture } from "./testing.ts";
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
@@ -281,3 +287,61 @@ async function refusesOtherSystemRequests() {
   await refused(fixture.connection, '$SYS.REQ.SERVER.PING.STATSZ');
 }
 it('the command key cannot send other system requests', refusesOtherSystemRequests);
+
+const budgetUser = 'budget';
+const budgetSilo = 'test-silo';
+const budgetStream = 'budget-test-silo';
+const subscription = 'subscription';
+
+/** Verify actual broker refusals alongside a working conditional append to this silo alone. */
+async function isolatedBudget()
+{
+  const settings = { budgetSilo };
+  const server = await natsFixture(settings);
+  onTestFinished(server.close);
+  const client = await server.client(budgetUser);
+  const writer = await createEventStore(client);
+  const own = server.env(budgetUser);
+  const command = server.env();
+  const certificate = new X509Certificate(await readFile(own.NATS_CERT_FILE));
+  assert.equal(certificate.subject, 'CN=budget');
+  assert.equal(own.NATS_INBOX_PREFIX, '_INBOX.budget');
+  const seed = await readFile(own.NATS_NKEY_SEED_FILE);
+  const existing = await readFile(command.NATS_NKEY_SEED_FILE);
+  assert.equal(seed.equals(existing), false);
+
+  const fields = { periodStart: '2026-12-01T00:00:00.000Z' };
+  const period = envelope(budgetSilo, budgetStream, 'budget.period_started', fields);
+  const append = { event: period, expectedSequence: 0 };
+  const saved = await writer.append(append);
+  assert.equal(saved.status, 'appended');
+  const sequence = await writer.head(budgetStream);
+  assert.equal(sequence, saved.sequence);
+  const stored = await writer.readEvent(sequence);
+  assert.equal(stored.event.id, period.id);
+
+  for (const subject of [
+    'ev.budget.someone-else', 'ev.member.alice', 'ev.conversation.test-silo',
+    '$JS.API.STREAM.CREATE.EVENTS', '$JS.API.STREAM.DELETE.EVENTS',
+    '$JS.API.STREAM.PURGE.EVENTS', '$JS.API.CONSUMER.CREATE.EVENTS',
+    '$JS.API.STREAM.MSG.GET.OTHER', 'bootstrap.meta',
+  ])
+    await refused(client, subject);
+  for (const subject of ['_INBOX.command.stolen', 'ev.>', 'ev.budget.test-silo'])
+    await refused(client, subject, subscription);
+  assert.equal(await writer.head(), sequence);
+}
+
+it('allows one silo budget subject and no stream or consumer administration', isolatedBudget);
+
+/** Reject wildcard, multi-token and malformed silo identifiers before generating a user. */
+function rejectBudgetScope()
+{
+  const invalid = ['', '*', '>', 'one.two', 'one.>', 'silo,other', 'whitespace '];
+  for (const silo of invalid) {
+    const prepare = budgetRole.bind(null, silo);
+    assert.throws(prepare);
+  }
+}
+
+it('refuses malformed or broad Budget subjects before creating the test role', rejectBudgetScope);

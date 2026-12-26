@@ -9,12 +9,15 @@ stream and choosing the event store's clock.
 
 ## Main files
 
-[Fixture settings](options.types.ts) describe those choices.
+[Fixture settings](options.types.ts) describe those choices. An optional
+[Budget user](budget.ts) gets a fresh certificate and private NATS key.
+It can write only the selected silo's budget events.
 
 ## How it connects
 
 The [test helper](../testing.ts) uses these settings to start the local
-NATS binary. Installed services use their own event store configuration.
+NATS binary. Only the temporary copy of the server configuration can
+receive the Budget entry. Installed services use their own configuration.
 
 ## How to run or test it
 
