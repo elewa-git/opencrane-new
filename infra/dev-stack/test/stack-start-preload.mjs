@@ -59,7 +59,7 @@ function failureAt(stage) {
 const realExec = promisify(childProcess.execFile);
 async function execute(command, args, options) {
   if (command === 'openssl')
-    return realExec(command, args, { env: { PATH: process.env.TEST_OPENSSL_PATH } });
+    return realExec(command, args, { ...options, env: { PATH: process.env.TEST_OPENSSL_PATH } });
   record(`exec ${command} ${args.join(' ')}`);
   if (args.includes('infra/dev-stack/journey.ts')) {
     throw new Error('Automated journey reached');

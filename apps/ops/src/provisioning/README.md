@@ -13,7 +13,8 @@ to create them. Workers keep their own credentials.
 
 [provision.ts](provision.ts) opens the operator connection and closes it even
 when NATS rejects a request. [openssl.ts](openssl.ts) runs OpenSSL during
-installation to prepare the private credentials each NATS connection needs.
+installation to prepare NATS credentials and separate identities for Server
+and Agent Gateway. It keeps private package paths out of command arguments.
 
 ## How it connects
 

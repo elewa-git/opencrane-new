@@ -5,7 +5,7 @@ import { constants } from 'node:fs';
 import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
+import { privateCertificateIssuer } from '../../apps/ops/src/provisioning/openssl.ts';
 import { issueCertificate } from '../../libs/event-store/main/src/certificates.ts';
 
 const issuer = 'CN=opencrane-key-check';
@@ -13,6 +13,8 @@ const client = 'CN=opencrane-server';
 const listener = 'CN=opencrane-agent-gateway';
 const clientAuth = '1.3.6.1.5.5.7.3.2';
 const serverAuth = '1.3.6.1.5.5.7.3.1';
+const keyEncoding = 'pkcs8';
+const privateKeyFormat = { format: 'pem', type: keyEncoding } as const;
 const issuerDays = 3650;
 const leafDays = 365;
 const directoryName = 'gateway-key-check';
@@ -35,6 +37,14 @@ function checkIdentity(cert: X509Certificate, subject: string)
   assert(cert.validFromDate.getTime() <= now && now < cert.validToDate.getTime(), refused);
 }
 
+/** Reject a second trust root or key appended to the one certificate expected in a role file. */
+function certificate(pem: Buffer)
+{
+  const parsed = new X509Certificate(pem);
+  assert(parsed.toString() === pem.toString(), refused);
+  return parsed;
+}
+
 /** Require the pinned issuer, a matching private key and exactly one permitted TLS use. */
 function checkLeaf(
   authority: X509Certificate,
@@ -43,11 +53,12 @@ function checkLeaf(
   purpose: string,
 )
 {
-  const leaf = new X509Certificate(role.cert);
+  const leaf = certificate(role.cert);
   checkIdentity(leaf, subject);
   assert(!leaf.ca && leaf.checkIssued(authority) && leaf.verify(authority.publicKey), refused);
   assert(leaf.keyUsage?.length === 1 && leaf.keyUsage[0] === purpose, refused);
   const key = createPrivateKey(role.key);
+  assert(key.export(privateKeyFormat) === role.key.toString(), refused);
   assert(leaf.checkPrivateKey(key), refused);
   return leaf;
 }
@@ -55,7 +66,7 @@ function checkLeaf(
 /** Verify the complete pair before reusing it from a stack directory or two role Secrets. */
 export function verifyKeyCheckCredentials(server: Material, gateway: Material)
 {
-  const authority = new X509Certificate(server.ca);
+  const authority = certificate(server.ca);
   checkIdentity(authority, issuer);
   assert(authority.ca && authority.verify(authority.publicKey), refused);
   assert(server.ca.equals(gateway.ca), refused);
@@ -68,6 +79,7 @@ export function verifyKeyCheckCredentials(server: Material, gateway: Material)
 /** Create a dedicated authority in private scratch space, unrelated to the NATS issuer. */
 async function issuePair(scratch: string)
 {
+  const runOpenSsl = privateCertificateIssuer(scratch);
   await runOpenSsl('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256',
     '-nodes', '-keyout', join(scratch, 'ca.key'), '-out', join(scratch, 'ca.crt'),
     '-days', String(issuerDays), '-subj', '/' + issuer,
