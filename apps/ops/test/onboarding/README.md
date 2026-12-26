@@ -18,7 +18,7 @@ was lost. Check that the member’s answer is saved only once.
 - [Personal keys](personal-keys.test.ts) checks that a member who chose no
   assistant still gets one private key, even after a restart.
 - [Welcome recovery](welcome-recovery.test.ts) restarts the dispatcher
-  after a failed or missing job.
+  after a failed or missing job. It also rejects a changed job with the original answer ID.
 
 ## How it connects
 
