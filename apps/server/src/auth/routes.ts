@@ -9,7 +9,7 @@ import { closeSessionSockets } from './session-sockets.ts';
 // errors, because the identity provider's reply may contain credentials.
 import { requireMemberSession } from '@opencrane/conversations/member-session';
 import { onboardingDestination } from '@opencrane/agents-personal-onboarding-welcome/entry';
-import type { OnboardingOptions } from '../onboarding/options.ts';
+import type { OnboardingOptions } from '../onboarding/options.types.ts';
 import { URL } from 'node:url';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {

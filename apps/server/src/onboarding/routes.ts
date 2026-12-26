@@ -53,7 +53,7 @@ import { welcomeArchiveCommandSchema } from '@opencrane/protocol-agents-welcome'
 import { welcomeCommandSchema } from '@opencrane/protocol-agents-welcome/commands';
 
 import { requireMember } from '../members/guard.ts';
-import type { OnboardingOptions } from './options.ts';
+import type { OnboardingOptions } from './options.types.ts';
 
 /** Bound both the HTTP request and the UTF-8 representation of a submitted answer. */
 const commandLimitBytes = 16_384;

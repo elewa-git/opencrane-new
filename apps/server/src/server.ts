@@ -2,7 +2,7 @@
 
 import { refuseRestoredWrite } from '@opencrane/admin-requests/restore';
 import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
-import type { OnboardingOptions } from './onboarding/options.ts';
+import type { OnboardingOptions } from './onboarding/options.types.ts';
 import { registerOverviewRoutes } from './overview/routes.ts';
 import { registerRoutineReads } from './routines/reads/routine-routes.ts';
 import { registerTakeoverRoutes } from './computers/takeover-routes.ts';

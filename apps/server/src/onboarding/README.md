@@ -16,7 +16,7 @@ progress or the original result of a save.
 
 - [account.ts](account.ts) returns the account summary and setup link.
 - [routes.ts](routes.ts) connects the survey, persona and welcome requests to Agents.
-- [options.ts](options.ts) adds the member lookup to the inputs used by Agents.
+- [options.types.ts](options.types.ts) adds the member lookup to the inputs used by Agents.
 
 ## How it connects
 

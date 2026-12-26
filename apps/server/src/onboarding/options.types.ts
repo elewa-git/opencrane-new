@@ -1,3 +1,4 @@
+/** @file Add Server’s member lookup to the inputs required by the onboarding handlers. */
 import type {
   OnboardingOptions as MemberOnboarding,
 } from '@opencrane/agents-personal-onboarding/options';

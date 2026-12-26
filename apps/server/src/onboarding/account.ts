@@ -26,7 +26,7 @@ import type { ChatOptions } from '../chat/options.ts';
 import { MemberReadFailure, memberReadFailure } from '../members/directory/read-failure.ts';
 import { requireMember } from '../members/guard.ts';
 import { memberUnavailable } from '../members/shared/member-http.ts';
-import type { OnboardingOptions } from './options.ts';
+import type { OnboardingOptions } from './options.types.ts';
 
 const defaultProviderLabel = 'Single sign-on';
 const invalidQuery = 'invalid';

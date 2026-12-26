@@ -1,5 +1,5 @@
 /** @file Start the public server after setting up local protection for private delivery. */
-import type { OnboardingOptions } from './onboarding/options.ts';
+import type { OnboardingOptions } from './onboarding/options.types.ts';
 import {
   approvedPersonaReader,
 } from '@opencrane/agents-personal-onboarding-persona/approved-persona';
