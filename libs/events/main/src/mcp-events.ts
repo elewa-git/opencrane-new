@@ -29,6 +29,7 @@ import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import {
   mcpHostedStartObservedSchema,
+  ToolDiscoveryEventType,
   mcpServerDiscoveredDataSchema,
   mcpCatalogueCheckedDataSchema,
   mcpToolsChangedDataSchema,
@@ -106,7 +107,7 @@ export const mcpEvents = [
       catalogueRef: 'catalogue:odoo' },
   ),
   event(
-    'mcp.server_discovered',
+    ToolDiscoveryEventType.Discovered,
     'mcp',
     "Discovery read the server's tool list and schema digests.",
     mcpServerDiscoveredDataSchema,
@@ -164,7 +165,7 @@ export const mcpEvents = [
     { serverId: 'mcp_1', unpublishedBy: 'mem_1' },
   ),
   event(
-    'mcp.tools_changed',
+    ToolDiscoveryEventType.ToolsChanged,
     'mcp',
     "A drift check found a registered MCP server's tool list or schemas changed.",
     mcpToolsChangedDataSchema,

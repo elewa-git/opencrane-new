@@ -6,6 +6,14 @@ import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/
 
 import { accountModeSchema } from './modes.ts';
 
+/** Identify catalogue revisions that require a later review before a profile may use the server. */
+export const ToolDiscoveryEventType = {
+  /** Record the tools found when the server reported its first catalogue. */
+  Discovered: 'mcp.server_discovered',
+  /** Record a changed catalogue and invalidate the previous review. */
+  ToolsChanged: 'mcp.tools_changed',
+} as const;
+
 // Reviewed, credential-free tools declare every safe argument; unknown fields cannot be hidden.
 const reviewText = z.string().trim().min(1).max(500);
 const toolReviewSchema = z.object({

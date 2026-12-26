@@ -10,6 +10,10 @@ requests a Gateway update. The [Gateway receipt](../gateway/README.md) confirms 
 
 ## Discovery
 
+Use `ToolDiscoveryEventType.Discovered` and `ToolDiscoveryEventType.ToolsChanged`
+from `@opencrane/events-tools-catalogue` to identify new catalogue revisions.
+An inspection that confirms the same catalogue does not replace the review.
+
 Check the platform in `mcpHostedRunSchema` with the same [platform check](../registration/src/platform.ts)
 that registration and scanning use.
 
