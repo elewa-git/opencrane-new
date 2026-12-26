@@ -108,6 +108,14 @@
 {{- fail "ChatGPT configuration must stay out of shared runtime settings" -}}
 {{- end -}}
 {{- $settings := .Values.runtimeSettings | default dict -}}
+{{- if or (hasKey $settings "GATEWAY_COMMAND_PORT") (hasKey $settings "GATEWAY_COMMAND_URL") -}}
+{{- fail "Gateway commands must stay out of shared runtime settings" -}}
+{{- end -}}
+{{- if hasKey $settings "MODEL_DECISION_URL" -}}
+{{- if not (and .Release.IsUpgrade (eq (toString $settings.MODEL_DECISION_URL) "http://server:43001")) -}}
+{{- fail "An Approver address cannot be shared with Server or the workers" -}}
+{{- end -}}
+{{- end -}}
 {{- if or (hasKey $settings "GATEWAY_MAINTENANCE_PORT") (hasKey $settings "GATEWAY_MAINTENANCE_URL") -}}
 {{- fail "Memory preparation must stay out of shared runtime settings" -}}
 {{- end -}}

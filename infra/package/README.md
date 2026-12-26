@@ -19,7 +19,7 @@ flowchart LR
   package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
-  apps --> models["Model gateway<br/>model and personal Memory calls"]
+  apps --> models["Agent Gateway<br/>Server commands, model and personal Memory calls"]
   package -.-> isolation["libs/isolation<br/>computer and volume checks"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
@@ -28,7 +28,7 @@ flowchart LR
 
 - Install approved apps, computers, core services, file storage and upload scanning.
 - Check image licences, host protection, production sign-in and cluster ownership.
-- Keep listeners private and check the pilot route before switching HTTPS.
+- Keep commands and approvals inside the Server Pod. Check the pilot route before switching HTTPS.
 - Prepare databases, events, personal Memory calls and first-owner claims.
 - Wait for events, run a backup and check sign-in before reporting ready.
 - Keep services within the shared database limit during startup and updates.

@@ -137,7 +137,9 @@ spec:
           image: {{ required "server pin" .Values.images.server | quote }}
           command: [node, --experimental-strip-types, apps/server/src/main.ts]
           env:
-            {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
+            {{- include "opencrane.runtimeEnvironment" . | nindent 12 }}
+            - name: GATEWAY_COMMAND_URL
+              value: {{ printf "http://127.0.0.1:%s" (include "opencrane.commandPort" .) | quote }}
             {{- if .Release.IsUpgrade }}
             - name: SCANNER_MANIFEST_DIGEST
               value: {{ printf "sha256:%s" .Values.scanner.approvedSha | quote }}
@@ -231,7 +233,8 @@ spec:
           envFrom:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
           env:
-            {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
+            {{- include "opencrane.runtimeEnvironment" . | nindent 12 }}
+            - { name: GATEWAY_COMMAND_PORT, value: {{ include "opencrane.commandPort" . | quote }} }
             - { name: GATEWAY_MAINTENANCE_PORT, value: {{ $maintenancePort | quote }} }
             - { name: TOOL_DISPATCH_PORT, value: "43006" }
             - { name: BUDGET_SETTLEMENT_PORT, value: {{ $budgetPort | quote }} }
@@ -271,7 +274,6 @@ spec:
             - { name: model-state, mountPath: /var/lib/opencrane/models }
           ports:
             - { containerPort: 43000, name: model-gateway }
-            - { containerPort: 43001, name: model-decision }
             - { containerPort: {{ $budgetPort }}, name: budget-settle }
             - { containerPort: {{ $maintenancePort }}, name: prepare-night }
           readinessProbe:

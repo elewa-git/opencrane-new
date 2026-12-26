@@ -1,7 +1,4 @@
 {{- $root := . -}}
-{{- $runtimeSettings := default dict $root.Values.runtimeSettings -}}
-{{- /* Workers have no direct route to Approver. */ -}}
-{{- $workerRuntimeSettings := omit $runtimeSettings "MODEL_DECISION_URL" -}}
 {{- $modes := list "members" "mcp-catalogue" "computers" "conversations" "files" "budgets" "audit" "dispatcher" "routines" -}}
 {{- range $mode := $modes }}
 {{- $dispatcher := eq $mode "dispatcher" }}
@@ -82,7 +79,7 @@ spec:
           envFrom:
             - secretRef: { name: {{ $root.Values.secrets.runtime | quote }} }
           env:
-            {{- include "opencrane.runtimeEnvironment" $workerRuntimeSettings | nindent 12 }}
+            {{- include "opencrane.runtimeEnvironment" $root | nindent 12 }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
@@ -133,7 +130,7 @@ spec:
           envFrom:
             - secretRef: { name: {{ $root.Values.secrets.runtime | quote }} }
           env:
-            {{- include "opencrane.runtimeEnvironment" $workerRuntimeSettings | nindent 12 }}
+            {{- include "opencrane.runtimeEnvironment" $root | nindent 12 }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:

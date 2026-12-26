@@ -899,6 +899,9 @@ gets the matching `GATEWAY_COMMAND_PORT`. Set the owner port before generating
 settings. Older installations without the field use the listed port for their
 slot. Only secondary Compose passes `--forward-gateway-commands` to the relay,
 so Server can reach the listener from outside the private network namespace.
+The relay listens on the NATS container's private IPv4 interfaces, including
+the k3d network. Compose publishes it on host loopback only. Gateway checks
+the signed commands even on these private networks.
 Approver keeps `MODEL_DECISION_PORT` for Gateway authorisation and key lookup.
 It stays on the private process’s loopback, with no Compose publication.
 
@@ -1811,8 +1814,8 @@ at most 97 people, leaving space for its creator, silo and event receipt.
 
 ## Gateway control and approval journey
 
-`MODEL_GATEWAY_CONTROL_PORT` is last in the port list: owner 43004, secondary slots
-25112 and 25212. It is never published or forwarded. The gateway admits loopback
+`MODEL_GATEWAY_CONTROL_PORT` remains 43004 on the owner stack and 25112 or
+25212 in the secondary slots. It is never published or forwarded. The gateway admits loopback
 sources only on this listener. `MODEL_MCP_ROUTES` is no longer supplied.
 The approval journey prints `SKIP approval journey: waits for #45 rows 4, 5 and 14`.
 It cannot report PASS through the former seeded startup route.

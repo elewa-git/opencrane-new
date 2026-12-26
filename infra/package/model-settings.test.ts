@@ -174,3 +174,24 @@ function rejectsSharedPreparationSettings()
 
 test('shared secrets cannot set the private Memory preparation destination',
   rejectsSharedPreparationSettings);
+
+/** Preserve the signed gateway and keep Server’s private command URL out of shared Secrets. */
+function protectsCommandSettings()
+{
+  const models = { mode: ModelMode.Provider } as const;
+  const shared = modelRuntimeSettings(models);
+  assert.equal(shared['MODEL_DECISION_PORT'], '43001');
+  for (const key of ['GATEWAY_COMMAND_PORT', 'GATEWAY_COMMAND_URL', 'MODEL_DECISION_URL']) {
+    assert.equal(shared[key], undefined);
+    const stored = { data: { [key]: 'dW50cnVzdGVk' } };
+    for (const name of ['runtime', 'runtimeFiles']) {
+      function check()
+      {
+        checkModelSecrets(name, stored, models);
+      }
+      assert.throws(check, /Gateway commands must stay out of shared runtime Secrets/u);
+    }
+  }
+}
+
+test('only the chart assigns private Gateway command settings', protectsCommandSettings);

@@ -253,6 +253,17 @@ The chart runs the member, catalogue, computer, conversation, file, budget,
 audit and routine read-table workers, plus the dispatcher. It starts the model gateway beside the server
 and installs the checked computer template and a zero-size warm pool. One computer
 is claimed per assistant, including shared group assistants, and starts when needed.
+
+Server sends private commands to Agent Gateway at `GATEWAY_COMMAND_URL`
+(`http://127.0.0.1:43008`). Only the models container gets `GATEWAY_COMMAND_PORT`
+(43008). Both containers share one Pod's loopback interface. Agent Gateway
+still uses Approver on loopback port 43001 (`MODEL_DECISION_PORT`) for
+authorisation and signing keys. The relay, Server Service and ingress policy
+expose neither port. The storage credentials container shares Pod loopback
+but receives neither setting.
+Fresh installation rejects both command settings and the previous
+`MODEL_DECISION_URL` in shared runtime values and Secrets.
+
 The private models container runs Budget on loopback port 43005
 (`BUDGET_SETTLEMENT_PORT`). Its TCP relay forwards that port through the
 `server` ClusterIP. Only the dispatcher gets `BUDGET_SETTLEMENT_URL`
@@ -1469,6 +1480,13 @@ Preparation writes them into the runtime Secret. Updates pass the complete resul
 through `runtimeSettings` into every server, model, worker and backup container that
 reads that Secret. These values override old defaults without changing credentials
 or the completed bootstrap Job. A saved Helm revision retains its earlier environment.
+
+Update the chart and the Server and models images together. A previous
+release may have saved `MODEL_DECISION_URL=http://server:43001` in the shared
+runtime Secret and Helm values. On upgrade the chart drops that value and
+sets an empty `MODEL_DECISION_URL` for each running container that reads the
+Secret. This overrides the inherited address without editing the Secret
+needed for rollback. The completed bootstrap Job stays unchanged.
 The regression tests compare each container's full environment with actual public
 preparation output in all three model modes. They also render a future setting and
 check that bootstrap is unchanged.

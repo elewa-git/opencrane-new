@@ -1156,17 +1156,26 @@ function isApproverAddress(setting)
 function addExpectedBudgetSettlement(resources)
 {
   const service = resources.get('Service/server');
+  const decision = service.spec.ports.pop();
+  assert.deepEqual(decision, { name: 'decision', port: 43001, targetPort: 43001 });
   const route = { name: 'budget-settle', port: 43005, targetPort: 43005 };
   service.spec.ports.push(route);
   service.spec.ports.push({ name: 'prepare-night', port: 43007, targetPort: 43007 });
   const models = resources.get('Deployment/server').spec.template.spec.containers;
   for (const container of models) {
+    if (container.name === 'server') {
+      const command = { name: 'GATEWAY_COMMAND_URL', value: 'http://127.0.0.1:43008' };
+      container.env.unshift(command);
+    }
     if (container.name !== 'models')
       continue;
 
+    const oldPort = container.ports.pop();
+    assert.deepEqual(oldPort, { containerPort: 43001, name: 'model-decision' });
     container.env.unshift({ name: 'BUDGET_SETTLEMENT_PORT', value: '43005' });
     container.env.unshift({ name: 'TOOL_DISPATCH_PORT', value: '43006' });
     container.env.unshift({ name: 'GATEWAY_MAINTENANCE_PORT', value: '43007' });
+    container.env.unshift({ name: 'GATEWAY_COMMAND_PORT', value: '43008' });
     container.ports.push({ containerPort: 43005, name: 'budget-settle' });
     container.ports.push({ containerPort: 43007, name: 'prepare-night' });
   }
@@ -1209,7 +1218,7 @@ function addExpectedBudgetSettlement(resources)
       ingress: [
         { ports: [
           { protocol: 'TCP', port: 8080 }, { protocol: 'TCP', port: 43000 },
-          { protocol: 'TCP', port: 43001 }, { protocol: 'TCP', port: 43002 },
+          { protocol: 'TCP', port: 43002 },
           { protocol: 'TCP', port: 43003 },
         ] },
         {

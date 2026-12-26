@@ -80,8 +80,15 @@ function isolatesBudgetSettings()
       assert.deepEqual(maintenanceUrls, [
         ['Deployment/worker-dispatcher', 'worker', 'http://server:43007'],
       ]);
-      for (const [resource] of settlementSettings(resources, 'MODEL_DECISION_URL'))
-        assert.equal(resource.startsWith('Deployment/worker-'), false);
+      const commandPorts = settlementSettings(resources, 'GATEWAY_COMMAND_PORT');
+      const commandUrls = settlementSettings(resources, 'GATEWAY_COMMAND_URL');
+      assert.deepEqual(commandPorts, [['Deployment/server', 'models', '43008']]);
+      assert.deepEqual(commandUrls, [['Deployment/server', 'server', 'http://127.0.0.1:43008']]);
+      const approver = settlementSettings(resources, 'MODEL_DECISION_URL');
+      if (!upgrade)
+        assert.deepEqual(approver, []);
+      for (const [, , address] of approver)
+        assert.equal(address, '');
       const dispatchPorts = settlementSettings(resources, dispatchSetting);
       assert.deepEqual(dispatchPorts, [['Deployment/server', 'models', '43006']]);
       const ports = settlementSettings(resources, listenerSetting);
@@ -133,11 +140,13 @@ function limitsBudgetIngress()
     ports.push([port.port, port.targetPort]);
     assert.equal(port.nodePort, undefined);
   }
-  assert.deepEqual(ports, [[8080, 8080], [43000, 43000], [43001, 43001], [43005, 43005], [43007, 43007]]);
+  assert.deepEqual(ports, [[8080, 8080], [43000, 43000], [43005, 43005], [43007, 43007]]);
   const containers = pod.spec.containers;
   const listeners = [];
   for (const container of containers) {
     for (const port of container.ports ?? []) {
+      assert.notEqual(port.containerPort, 43001);
+      assert.notEqual(port.containerPort, 43008);
       if (port.containerPort === settlementPort)
         listeners.push([container.name, port.hostPort]);
     }
@@ -149,7 +158,7 @@ function limitsBudgetIngress()
   assert.deepEqual(policy.podSelector, { matchLabels: service.selector });
   assert.deepEqual(policy.policyTypes, ['Ingress']);
   const existing = [];
-  for (const port of [8080, 43000, 43001, 43002, 43003]) {
+  for (const port of [8080, 43000, 43002, 43003]) {
     existing.push({ protocol: 'TCP', port });
   }
   const allowed = { podSelector: { matchLabels: { app: 'worker-dispatcher' } } };
@@ -176,7 +185,7 @@ function checkDispatcher(resources, shared)
   const worker = containers.find(dispatches);
   assert.deepEqual(worker.command, ['node', 'infra/package/worker.mjs', 'dispatcher']);
   const environment = { ...shared };
-  delete environment.MODEL_DECISION_URL;
+  assert.equal(environment.MODEL_DECISION_URL, undefined);
   for (const setting of worker.env) {
     if (setting.value !== undefined)
       environment[setting.name] = setting.value;
@@ -211,3 +220,60 @@ function refusesSharedPreparation()
 }
 
 test('the chart rejects shared Memory preparation ports and addresses', refusesSharedPreparation);
+
+/** Check both first installation and Helm updates with reused configuration. */
+function protectsCommandRoutes()
+{
+  for (const key of ['GATEWAY_COMMAND_PORT', 'GATEWAY_COMMAND_URL']) {
+    const values = chartValues();
+    values.runtimeSettings = { [key]: 'untrusted' };
+    for (const flags of [[], ['--is-upgrade']]) {
+      const rendered = renderChart(values, 'infra/package/chart', flags);
+      assert.notEqual(rendered.status, 0);
+      assert.match(rendered.stderr, /Gateway commands must stay out of shared runtime settings/u);
+    }
+  }
+}
+
+test('a chart override cannot redirect private Gateway commands', protectsCommandRoutes);
+
+/** Confirm that an upgrade cannot inherit the obsolete address from an installed Secret. */
+function masksLegacyApproverAddress()
+{
+  const values = chartValues();
+  values.runtimeSettings = { MODEL_DECISION_URL: 'http://outside.invalid:43001' };
+  const redirected = renderChart(values, 'infra/package/chart', ['--is-upgrade']);
+  assert.notEqual(redirected.status, 0);
+  const legacy = 'http://server:43001';
+  values.runtimeSettings = { MODEL_DECISION_URL: legacy };
+  const original = renderChart(values);
+  assert.notEqual(original.status, 0);
+  const resources = renderedResources(values, ['--is-upgrade']);
+  let checked = 0;
+  for (const [resourceName, resource] of resources) {
+    if (resourceName === 'Job/bootstrap')
+      continue;
+    const pod = resource.spec?.jobTemplate?.spec?.template ?? resource.spec?.template;
+    if (!pod)
+      continue;
+    for (const container of [...pod.spec.initContainers ?? [], ...pod.spec.containers]) {
+      let shared = false;
+      for (const source of container.envFrom ?? []) {
+        if (source.secretRef?.name === values.secrets.runtime)
+          shared = true;
+      }
+      if (!shared)
+        continue;
+      const addresses = [];
+      for (const item of container.env ?? []) {
+        if (item.name === 'MODEL_DECISION_URL')
+          addresses.push(item.value);
+      }
+      assert.deepEqual(addresses, [''], resourceName + '/' + container.name);
+      checked++;
+    }
+  }
+  assert.ok(checked > 2);
+}
+
+test('upgrades mask the old Approver address in every current service', masksLegacyApproverAddress);

@@ -1208,7 +1208,10 @@ async function preparesOnlyProviderSettings() {
   }
   assert.equal(files.includes('model-stub-key'), false);
   assert.equal(secrets.get('runtime-files')['model-stub-key'], undefined);
-  assert.equal(runtime.MODEL_DECISION_URL, 'http://server:43001');
+  assert.equal(runtime.MODEL_DECISION_URL, undefined);
+  assert.equal(runtime.GATEWAY_COMMAND_URL, undefined);
+  assert.equal(runtime.GATEWAY_COMMAND_PORT, undefined);
+  assert.equal(runtime.MODEL_DECISION_PORT, '43001');
 }
 test('provider preparation writes no stand-in key or stand-in settings', preparesOnlyProviderSettings);
 
@@ -1327,6 +1330,11 @@ function comparePreparedContainers(prepared, result) {
     for (let index = 0; index < containers.length; index++) {
       const expected = containerEnvironment(containers[index], freshSecrets);
       const actual = containerEnvironment(replacements[index], installedSecrets);
+      // Helm masks the old URL wherever envFrom reads the original runtime Secret.
+      for (const source of containers[index].envFrom ?? []) {
+        if (source.secretRef?.name === freshValues.secrets.runtime)
+          expected.MODEL_DECISION_URL = '';
+      }
       if (name === 'Deployment/server' && containers[index].name === 'server') {
         // Select the new scanner approval when updating the server.
         expected.SCANNER_MANIFEST_DIGEST = `sha256:${freshValues.scanner.approvedSha}`;
@@ -1352,7 +1360,7 @@ function previousRuntimeFixture(prepared) {
     'MINIO_CREDENTIALS_FILE', 'SCANNER_URL', 'SCANNER_CA_FILE',
   ];
   const generated = prepared.settings.get('package-runtime');
-  const runtime = {};
+  const runtime = { MODEL_DECISION_URL: 'http://server:43001' };
   for (const name of names) {
     if (Object.hasOwn(generated, name)) {
       runtime[name] = generated[name];

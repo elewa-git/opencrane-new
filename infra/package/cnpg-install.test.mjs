@@ -36,7 +36,7 @@ function validFixture() {
     NATS_URL: 'tls://nats:4222', DATABASE_URL: database('server', 'projections'),
     PROJECTION_DATABASE_URL: database('projection', 'projections'),
     HANDLER_DATABASE_URL: database('dispatcher', 'handlers'),
-    OPENFGA_API_URL: 'http://openfga:8080', MODEL_DECISION_URL: 'http://server:43000',
+    OPENFGA_API_URL: 'http://openfga:8080',
     MODEL_UPSTREAM: '127.0.0.1:43003', OIDC_CLIENT_SECRET_ENV_VAR: 'CLIENT_SECRET',
     MINIO_URL: 'http://objects:9000', MINIO_CREDENTIALS_FILE: '/run/storage/lease.json',
     SCANNER_URL: 'https://scanner:8443/scan/upload',
