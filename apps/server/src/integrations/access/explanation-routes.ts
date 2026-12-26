@@ -1,19 +1,27 @@
 /** @file Explain a tool permission without revealing tools the caller cannot see. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth/config';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { toolAccessExplanationSchema } from '@opencrane/protocol-people-inventory';
 import { z } from 'zod';
-import { integrationFailureSchema } from '../integration-failure.ts';
+
+import type { AuthConfig } from '@opencrane/auth/config';
+import { wrongSilo } from '@opencrane/event-store/event-history';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { requireMember, sameOrigin } from '../../members/guard.ts';
+import { toolAccessExplanationSchema } from '@opencrane/protocol-people-inventory';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { explanationViewerIsAdmin, loadExplanation } from '@opencrane/tools-catalogue/explanation';
 
-const parameters = z.object({ serverId: idSchema }).strict();
-const query = z.object({ requesterId: idSchema, assistantId: idSchema,
-  toolName: z.string().regex(/^[A-Za-z0-9_.-]{1,100}$/u) }).strict();
+import { requireMember, sameOrigin } from '../../members/guard.ts';
+import { integrationFailureSchema } from '../integration-failure.ts';
+import { IntegrationStatus } from '../integration-status.ts';
+
+const explanationTimeoutMs = 10_000;
+const text = z.string();
+const toolName = text.regex(/^[A-Za-z0-9_.-]{1,100}$/u);
+const parameters = z.strictObject({ serverId: idSchema });
+const query = z.strictObject({ requesterId: idSchema, assistantId: idSchema, toolName });
+const refused = { status: IntegrationStatus.Refused };
+const unavailable = { status: IntegrationStatus.Unavailable };
 
 /** Let a member or admin check why an assistant can use a tool. */
 export function registerToolExplanation(app: FastifyInstance, config: AuthConfig,
@@ -28,11 +36,12 @@ export function registerToolExplanation(app: FastifyInstance, config: AuthConfig
     {
       if (!reply.sent)
       {
-        void reply.code(503).send({ status: 'unavailable' });
+        reply.code(503);
+        void reply.send(unavailable);
       }
     }
     reply.header('cache-control', 'no-store');
-    const watchdog = setTimeout(expire, 10_000);
+    const watchdog = setTimeout(expire, explanationTimeoutMs);
     try
     {
       const checks = { write: false };
@@ -73,16 +82,21 @@ function sendFailure(reply: FastifyReply,
 {
   if (error instanceof MemberRefusal)
   {
-    return reply.code(error.statusCode).send({ status: error.status });
+    reply.code(error.statusCode);
+    const refusal = { status: error.status };
+    return reply.send(refusal);
   }
   if (error instanceof z.ZodError)
   {
-    return reply.code(400).send({ status: 'refused' });
+    reply.code(400);
+    return reply.send(refused);
   }
   if (error instanceof MemberAccessRefused ||
-      error instanceof Error && error.message === 'Wrong silo')
+      error instanceof Error && error.message === wrongSilo)
   {
-    return reply.code(403).send({ status: 'refused' });
+    reply.code(403);
+    return reply.send(refused);
   }
-  return reply.code(503).send({ status: 'unavailable' });
+  reply.code(503);
+  return reply.send(unavailable);
 }

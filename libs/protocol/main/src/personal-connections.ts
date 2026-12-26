@@ -5,22 +5,44 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { integrationRowSchema } from '@opencrane/protocol-tools-register';
 
 const identifier = recordIdSchema;
-const myToolSchema = integrationRowSchema.pick({ name: true }).extend({
-  serverId: identifier,
-  status: z.enum(['ready', 'needs_account', 'unavailable']),
-  canManageConnection: z.boolean(),
-  connected: z.boolean().optional(),
-  reconnect: z.boolean().optional(),
-  setupRequired: z.literal(true).optional(),
-}).refine(validSetup);
 
-/**
- * Require an unavailable status while setup is missing so the browser cannot offer a connection
- * that cannot work.
- */
-function validSetup(row: { status: string; setupRequired?: true | undefined }) {
-  return !row.setupRequired || row.status === 'unavailable';
+/** Explain which action the member can take on the personal tools page. */
+export const MyToolStatus = {
+  /** The member can use this tool with the current account settings. */
+  Ready: integrationRowSchema.shape.status.shape.kind.enum.ready,
+  /** The member can supply the missing account. */
+  NeedsAccount: 'needs_account',
+  /** Setup or access prevents use, even if a saved account can still be removed. */
+  Unavailable: 'unavailable',
+} as const;
+
+/** Select the approved way to connect this member to the tool. */
+export const PersonalAuthentication = {
+  /** The member supplies a key for a reviewed identity check. */
+  Key: 'key',
+  /** The member grants access through the provider's sign-in page. */
+  OAuth: 'oauth',
+} as const;
+
+const trueOnly = z.literal(true);
+const optionalFlag = z.boolean();
+const toolName = integrationRowSchema.pick({ name: true });
+const personalTool = toolName.extend({
+  serverId: identifier,
+  status: z.enum(MyToolStatus),
+  canManageConnection: z.boolean(),
+  connected: optionalFlag.optional(),
+  reconnect: optionalFlag.optional(),
+  setupRequired: trueOnly.optional(),
+});
+
+/** Only describe missing setup for a tool the member cannot yet use. */
+function validSetup(row: z.output<typeof personalTool>)
+{
+  return !row.setupRequired || row.status === MyToolStatus.Unavailable;
 }
+
+const myToolSchema = personalTool.refine(validSetup);
 
 /** Check the tools a member can manage or use. */
 export const myToolsSchema = z.strictObject({ rows: z.array(myToolSchema) });
@@ -40,14 +62,21 @@ export const personalProfileMetadataSchema = z.object({
 /** Expose the saved account fields a member can see. */
 export type PersonalProfileMetadata = z.infer<typeof personalProfileMetadataSchema>;
 
+const authentication = z.enum(PersonalAuthentication);
+const maximumAssistantCount = 100;
+const assistants = z.array(identifier);
+const allowedAssistants = assistants.max(maximumAssistantCount);
+const toolText = z.string();
+const selectionNumber = z.int();
+
 /** Require the reviewed identity tool and the revision of the current choice. */
-export const personalConnectionSettingsSchema = z.object({
-  serverId: identifier, connectionId: identifier, identityTool: z.string().min(1),
-  selectionRevision: z.int().nonnegative(),
+export const personalConnectionSettingsSchema = z.strictObject({
+  serverId: identifier, connectionId: identifier, identityTool: toolText.min(1),
+  selectionRevision: selectionNumber.nonnegative(),
   selectedProfileId: identifier.optional(),
-  authentication: z.enum(['key', 'oauth']).optional(),
-  allowedAssistantIds: z.array(identifier).max(100).optional(),
-}).strict();
+  authentication: authentication.optional(),
+  allowedAssistantIds: allowedAssistants.optional(),
+});
 
 /** Describe the settings a member can inspect before changing a connection. */
 export type PersonalConnectionSettings = z.infer<typeof personalConnectionSettingsSchema>;

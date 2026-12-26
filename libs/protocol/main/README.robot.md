@@ -92,6 +92,10 @@ settings optionally say `authentication: oauth`; My tools can report `connected`
 `reconnect` for a previous OAuth choice that needs fresh consent. Neither flag grants
 access or returns private material. An unavailable app can carry `setupRequired: true`.
 The corresponding chat notice uses `setup_required`.
+Use `MyToolStatus` for the member's list and `PersonalAuthentication` for the
+way to connect an account. A ready registration can still require a personal
+account. A saved account can remain removable after a grant ends.
+
 Use `PersonalOAuthOutcome` for sign-in replies. Only `connected` carries the
 selected server and profile. A cancelled or unconfirmed request cannot select
 an account in Web. The handoff lasts ten minutes. The cookie uses seconds and
