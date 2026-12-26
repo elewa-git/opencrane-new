@@ -21,9 +21,12 @@ export interface PersonalOAuthDependencies {
 }
 
 /** Use the current membership and provider settings when renewing a selected account. */
-export interface PersonalOAuthRefreshOptions
-  extends PersonalOAuthDependencies, Pick<MembershipOptions, 'store' | 'binding'>
+export interface PersonalOAuthRefreshOptions extends PersonalOAuthDependencies
 {
+  /** Read the selected account and current membership before renewing. */
+  store: MembershipOptions['store'];
+  /** Recheck permission for the selected tool server in the member’s installation. */
+  binding: MembershipOptions['binding'];
   /** Load the provider settings that applied to the saved permission. */
   loadConfiguration: OAuthConfigurationLoader;
 }
