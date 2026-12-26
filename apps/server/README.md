@@ -22,16 +22,16 @@ The server uses [People](../../libs/people/README.md) to match accounts to membe
 [apps/ops](../ops/README.md) updates the read tables from saved events.
 [Isolation](../../libs/isolation/README.md) checks Pod ownership and prevents memory dumps.
 [Server checks the installation](src/qualification/README.md) before releasing private Memory.
-[Agent Gateway](../agent-gateway/README.md) supplies the local listener for each
-permitted connection from an assistant to an outside site. Server sends budget
-changes, connection checks, personal plan requests and child starts through
-the gateway’s [private command port](../agent-gateway/src/commands/README.md).
+[Agent Gateway](../agent-gateway/README.md) handles outside connections. Server
+uses its [command port](../agent-gateway/src/commands/README.md) for signed commands
+and a separate [encrypted connection](../agent-gateway/src/credentials/README.md) for personal keys.
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>member interface"] -->|sends requests and opens chats| server["apps/server<br/>public API"]
   server -->|delivers work and receives replies| computer["apps/computer<br/>isolated agent runtime"]
   server -->|signed service commands| gateway["Agent Gateway"]
+  server -->|private key check over mutual TLS| gateway
   server -->|saves events| log["NATS JetStream<br/>silo event log"]
   server -->|reads current views| db["PostgreSQL<br/>read tables"]
   server -->|checks identity and access| auth["Zitadel and OpenFGA<br/>identity and permissions"]

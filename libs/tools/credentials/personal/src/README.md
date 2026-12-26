@@ -9,6 +9,8 @@ the reference, in case an admin withdrew the grant during verification or storag
 
 ## Main files
 
+- [Diagnostic labels](diagnostic.ts) let Server and Gateway describe failures
+  without logging key material or messages received from the tool.
 - [Save contract](personal-key-save.types.ts) keeps key material out of the command.
 - [personal-key-save.ts](personal-key-save.ts) supplies the checks for the save.
 
@@ -16,7 +18,8 @@ the reference, in case an admin withdrew the grant during verification or storag
 
 The [Server route](../../../../../apps/server/src/integrations/personal-key-routes.ts)
 identifies the signed-in member. [Models](../../../../models/main/src/bearer-identity.ts)
-checks identity using the read-only tool that the admin chose.
+reads the saved review. [Gateway](../../../../../apps/agent-gateway/src/credentials/README.md)
+verifies the account using the read-only tool that the admin chose.
 [Secrets](../../../../secrets/README.md) stores the key. The
 [save command](../../../../models/main/src/bearer-connections.ts) records the
 verified account and the reference to its key. The member still has to select it.

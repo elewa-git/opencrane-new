@@ -22,6 +22,7 @@ import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { pgDb } from '@opencrane/projections/postgres';
 import { credentialDemo } from './demo/credential-demo.ts';
+import { personalKeyClient } from '../../../../../infra/dev-stack/test/verify-personal.ts';
 import { installWorker } from '../../../../../infra/dev-stack/test/installation.ts';
 import { registerRemote } from '@opencrane/tools-catalogue/registration';
 import { writeToolAccess } from '@opencrane/admin-permissions/tool-changes';
@@ -160,7 +161,8 @@ export async function personalKeyFixture(runtime?: Runtime, accountSubject?: (ke
     const rows = await history(nats.store, subject, 'test');
     for (const row of rows) await auth.handler.handle(row.event, db);
   }
+  const connection = await personalKeyClient(nats.store, binding, remote.network);
   const databaseUrl = runtime?.databaseUrl ?? storage?.queue.options.connectionString;
   return { nats, db, databaseUrl, remote, accounts, binding, auth, serverId, before,
-    review, publish, project, grant };
+    review, publish, project, grant, ...connection };
 }

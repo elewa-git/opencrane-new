@@ -11,6 +11,9 @@ Reject requests that try to choose a destination or supply tool arguments.
 
 [Listener](listener.ts) checks the client certificate, method and payload
 before handing the request to the verifier. It returns a checked subject only.
+[Identity verification](identity.ts) passes the reference to Approver and the
+reviewed tool name to the verification agent. It checks permission again after
+resolving the address, then attaches the key to one outgoing HTTPS request.
 
 ## How it connects
 

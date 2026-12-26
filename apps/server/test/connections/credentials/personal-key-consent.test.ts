@@ -53,7 +53,7 @@ async function consentControlsTools()
     return Promise.resolve(stagedKey);
   }
   const saved = await savePersonalKey(setup.nats.store, setup.binding, ActorId.Alice,
-    { custody: { stage }, db: setup.db, network: setup.remote.network }, {
+    { custody: { stage }, db: setup.db, verify: setup.verify }, {
       command: { action: AccountCommand.Create, serverId: setup.serverId, connectionId: policy.connectionId,
         profileId: AccountCommand.Profile, changeRef: randomUUID(), expectedSequence: 0,
         expectedGeneration: 0, appendUntil: Date.now() + keySaveWindowMs },
@@ -89,7 +89,7 @@ async function consentControlsTools()
   const hint = { serverId: setup.serverId, name: 'OpenCrane demo' };
   const missing = await personalConnectionNeeds(options, ActorId.Alice, 'assistant', config);
   assert.deepEqual(missing, [{ ...hint, reason: AccountHint.Setup }]);
-  const installed = { ...options, personalKeys: { custody: { stage }, db: setup.db } };
+  const installed = { ...options, personalKeys: { custody: { stage }, db: setup.db, verify: setup.verify } };
   const needs = await personalConnectionNeeds(installed, ActorId.Alice, 'assistant', config);
   assert.deepEqual(needs, [{ ...hint, reason: AccountHint.Withheld }]);
   const restored = await changeConnectionSelection(setup.nats.store, setup.binding, ActorId.Alice, {

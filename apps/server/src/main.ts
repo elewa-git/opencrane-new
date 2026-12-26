@@ -4,6 +4,7 @@ import {
   approvedPersonaReader,
 } from '@opencrane/agents-personal-onboarding/persona/approved-persona';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
+import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import { seedOwnership } from '@opencrane/people/ownership/state';
@@ -117,6 +118,7 @@ const gatewayCommandUrl = process.env['GATEWAY_COMMAND_URL'];
 const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
 const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
+const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;
 let preparePersonalOAuth: PreparePersonalOAuth | undefined;
 if (chat && modelDb && connectionCustody && oauthFile) {
   const refreshOptions = { store: chat.store, binding: chat.binding, db: modelDb.db,
@@ -171,8 +173,12 @@ const app = buildProductionServer(authConfig, {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
     feed: realtime.feed, binding: realtime.binding,
     ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-    ...(connectionCustody ? { personalKeys: { custody: connectionCustody, db: modelDb.db },
-      personalOAuth: { custody: connectionCustody, db: modelDb.db } } : {}),
+    ...(connectionCustody && verifyPersonalKey ? {
+      personalKeys: { custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey },
+    } : {}),
+    ...(connectionCustody ? {
+      personalOAuth: { custody: connectionCustody, db: modelDb.db },
+    } : {}),
   } } : {}),
   ...(realtime && events && modelDb ? { invitationEmail: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,

@@ -365,14 +365,12 @@ orchestrator after the draft pull request is opened.
 
 The [personal-key API](../../../../docs/api/personal-keys.md) describes the product flow.
 [Tools](../../../tools/accounts/README.robot.md#saving-a-personal-key) supplies the checks for
-`saveBearerConnection`. Models keeps `verifyBearerIdentity` with the identity policy,
-and `oauthConfigurationDigest` with the OAuth settings that it checks.
-The [identity reader](bearer-identity.ts) makes one read-only lookup with empty arguments.
-It rejects more than 16,384 bytes, invalid UTF-8, ambiguous JSON and any reply with a
-different request id or a failed result. The subject must pass the
-[account schema](../../../events/connections/main/src/accounts.ts) and must not contain
-any credential copy recognised by [Secrets](../../../secrets/main/src/custody/credential-patterns.ts).
-Keep failed identity checks ahead of staging the key.
+`saveBearerConnection`. [The identity review](bearer-identity.ts) binds the
+registered address to a free, read-only tool and a published catalogue digest.
+[Agent Gateway](../../../../apps/agent-gateway/README.robot.md#personal-key-verification)
+owns the network call. `identityEvidence` binds the verified subject to the original
+review. Keep failed identity checks ahead of staging the key.
+Models keeps `oauthConfigurationDigest` with the OAuth settings it checks.
 Tools uses that same digest to [record settings edits](../../../tools/accounts/README.robot.md#recording-oauth-settings-edits).
 `connection.created` or `connection.refreshed` holds safe verification metadata beside
 its existing activation references. The stored key stays in the existing custody adapter.

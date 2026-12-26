@@ -5,10 +5,15 @@
 
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 
+import { keyCheckTls } from '@opencrane/tools-credentials-verification/tls';
+
+import { gatewayIdentity } from '../../apps/agent-gateway/src/credentials/identity.ts';
+import { startKeyChecks } from '../../apps/agent-gateway/src/credentials/listener.ts';
 import { startCommands } from '../../apps/agent-gateway/src/commands/listener.ts';
 import { startMaintenance } from '../../apps/agent-gateway/src/maintenance-listener.ts';
 import { createRelayListener } from '../../apps/agent-gateway/src/relay-listener.ts';
 import { startToolListener } from '../../apps/agent-gateway/src/tool-listener.ts';
+import { personalKeyApproval } from '../../apps/approver/src/personal-key.ts';
 import { startDecision } from '../../apps/approver/src/main.ts';
 import { runBudget } from '../../apps/budget/src/main.ts';
 import { startSettlement } from '../../apps/budget/src/settlement.ts';
@@ -17,6 +22,22 @@ import { runPrivateServices } from '../../apps/server/src/models-main.ts';
 import type { ApproverServices, PrivateListeners } from '../../apps/server/src/models-main.types.ts';
 
 import { gatewayServices } from './private-gateway.ts';
+
+/** Accept private key checks only when the installation has assigned its Gateway port. */
+async function keyListener(services: ApproverServices)
+{
+  const setting = process.env['GATEWAY_KEY_CHECK_PORT'];
+  if (setting === undefined)
+    return undefined;
+  const port = Number(setting);
+  if (!Number.isInteger(port) || port < 1)
+    throw new Error('Personal key checks need a dedicated Gateway port');
+
+  const tls = await keyCheckTls(process.env);
+  const approve = personalKeyApproval(services.actor.store, services.binding);
+  const verify = gatewayIdentity(approve, services.dispatchOptions.remoteNetwork);
+  return startKeyChecks(port, tls, verify);
+}
 
 /** Keep tool delivery in Agent Gateway and pass only its permit operations to Approver. */
 async function startGatewayListeners(services: ApproverServices): Promise<PrivateListeners>
@@ -39,6 +60,9 @@ async function startGatewayListeners(services: ApproverServices): Promise<Privat
   const stop = [tools.close];
   try
   {
+    const keys = await keyListener(services);
+    if (keys)
+      stop.unshift(keys.close);
     const memory = await startMaintenance(maintenancePrepare, maintenancePort);
     stop.unshift(memory.close);
     const { actor, identity, binding, providers } = approval;

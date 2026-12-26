@@ -31,7 +31,7 @@ async function routeFixture() {
   const stage = vi.fn(staged);
   const options = { silo: 'test', binding: setup.binding, store: setup.nats.store, db: setup.db,
     feed: { memberId }, personalKeys: { custody: { stage }, db: setup.db,
-      network: setup.remote.network } };
+      verify: setup.verify } };
   registerPersonalKeyRoutes(app, config, options);
   registerPersonalConnectionNeeds(app, config, options);
   const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],
@@ -130,8 +130,18 @@ async function classifiesFailureWithoutCredentials(failure: 'tls' | 'identity' |
     headers: test.headers(), payload: test.payload });
   expect(reply.statusCode, reply.body).toBe(expectedStatus);
   expect(reply.json()).toMatchObject({ reason });
-  const output = test.logs.join('\n');
-  expect(output).toContain(diagnostic);
+  const serverOutput = test.logs.join('\n');
+  const gatewayOutput = test.setup.gatewayLogs.join('\n');
+  const output = serverOutput + gatewayOutput;
+  if (failure === 'custody')
+    expect(serverOutput).toContain(diagnostic);
+  else
+  {
+    expect(gatewayOutput).toContain(diagnostic);
+    expect(serverOutput).toContain('identity_unverified');
+    expect(serverOutput).not.toContain(diagnostic);
+  }
+  expect(reply.body).not.toContain(diagnostic);
   expect(output + reply.body).not.toContain(test.payload.material);
   expect(output + reply.body).not.toContain(Buffer.from(test.payload.material).toString('base64'));
   expect(output).not.toContain('Private adapter');

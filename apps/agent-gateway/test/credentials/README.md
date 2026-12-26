@@ -10,6 +10,8 @@ reach the verifier. A rejected check must never cause a second send.
 ## Main files
 
 [Verification tests](verification.test.ts) start the TLS listener on a private test port.
+[Identity tests](bearer-identity.test.ts) refuse a revoked grant before sending
+a key. They check the exact MCP request, the reply size and the returned subject.
 
 ## How it connects
 

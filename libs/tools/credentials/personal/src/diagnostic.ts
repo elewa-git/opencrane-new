@@ -67,7 +67,7 @@ const messages = new Map<string, FailureCause>(messageLabels);
 const transportCodes = new Map<string, FailureCause>(transportLabels);
 
 /** Translate only recognised network codes, validation errors and service messages. */
-export function classifyCause(error: Error): FailureCause
+function classifyCause(error: Error): FailureCause
 {
   if ('code' in error && typeof error.code === 'string')
   {
@@ -78,4 +78,21 @@ export function classifyCause(error: Error): FailureCause
   if (error instanceof z.ZodError)
     return invalidReply;
   return messages.get(error.message) ?? unclassified;
+}
+
+const maximumCauses = 8;
+
+/** Keep the order of known causes while bounding long or circular chains. */
+export function connectionFailureCauses(error: Error | undefined): FailureCause[]
+{
+  const causes: FailureCause[] = [];
+  const seen = new Set<Error>();
+  let current = error;
+  while (current && !seen.has(current) && causes.length < maximumCauses)
+  {
+    seen.add(current);
+    causes.push(classifyCause(current));
+    current = current.cause instanceof Error ? current.cause : undefined;
+  }
+  return causes;
 }

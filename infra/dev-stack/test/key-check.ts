@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onTestFinished } from 'vitest';
 
+import { createLogger } from '@opencrane/observability';
 import { gatewayKeyCheck } from '@opencrane/tools-credentials-verification/client';
 import type {
   CheckPersonalKey,
@@ -41,8 +42,17 @@ export async function identities()
 export async function handoff(verify: CheckPersonalKey)
 {
   const roles = await identities();
-  const service = await startKeyChecks(0, roles.gateway, verify);
+  const gatewayLogs: string[] = [];
+
+  /** Capture the structured output without exposing any credentials to the test runner. */
+  function write(line: string)
+  {
+    gatewayLogs.push(line);
+  }
+  const settings = { level: 'warn', destination: { write } };
+  const logger = createLogger('gateway-key-test', settings);
+  const service = await startKeyChecks(0, roles.gateway, verify, logger);
   onTestFinished(service.close);
   const send = gatewayKeyCheck(service.url, roles.client);
-  return { send, service, roles };
+  return { send, service, roles, gatewayLogs };
 }

@@ -12,6 +12,9 @@ budget leader stops the current process.
 [main.types.ts](main.types.ts) describes which silo credentials and services the caller supplies.
 [main.ts](main.ts) binds the port and returns a private address and a close function.
 
+[Personal key approval](personal-key.ts) checks the member and the saved catalogue.
+Gateway must confirm access again just before sending the credential.
+
 ## How it connects
 
 The [launcher](../../../infra/dev-stack/private-services.ts) supplies the entry

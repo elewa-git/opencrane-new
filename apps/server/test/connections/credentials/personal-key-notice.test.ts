@@ -23,7 +23,7 @@ async function missingKeyExplainsConnection() {
   function stage(): never {
     throw new Error('A connection notice cannot save credentials');
   }
-  const installed = { ...options, personalKeys: { db: setup.db, custody: { stage } } };
+  const installed = { ...options, personalKeys: { db: setup.db, custody: { stage }, verify: setup.verify } };
   const needs = await personalConnectionNeeds(installed, 'alice', 'assistant', config);
   expect(needs).toEqual([{ serverId: setup.serverId, name: 'OpenCrane demo' }]);
   const readers = turnToolReaders(options);

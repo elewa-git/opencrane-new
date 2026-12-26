@@ -51,8 +51,12 @@ async function refusesSecondAttempt()
     return Promise.reject<string>(error);
   }
 
-  const { send } = await handoff(fail);
+  const { send, gatewayLogs } = await handoff(fail);
   await assert.rejects(send(check), /^Error: Identity not verified$/u);
+  assert.equal(gatewayLogs.length, 1);
+  const output = gatewayLogs.join('\n');
+  assert.match(output, /unclassified/);
+  assert.ok(!output.includes(check.material));
   assert.equal(attempts, 1);
 }
 it('returns a safe refusal without forwarding private diagnostics or retrying', refusesSecondAttempt);

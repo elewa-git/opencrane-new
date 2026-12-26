@@ -2,7 +2,7 @@
 
 import type { FastifyRequest } from 'fastify';
 
-import { classifyCause } from '@opencrane/tools-credentials-personal/diagnostic';
+import { connectionFailureCauses } from '@opencrane/tools-credentials-personal/diagnostic';
 
 /** Explain why Server cannot change or display a personal tool connection. */
 export const PersonalConnectionReason = {
@@ -64,10 +64,6 @@ export function personalConnectionRefusal(reason: PersonalConnectionReason,
   return { status, reason };
 }
 
-type FailureCause = ReturnType<typeof classifyCause>;
-
-const maximumCauses = 8;
-
 interface FailureRequest
 {
   /** Keep access to the request limited to its structured warning logger. */
@@ -80,15 +76,7 @@ export function logPersonalConnectionFailure(
   error: Error | undefined,
   operation: typeof ConnectionOperation[keyof typeof ConnectionOperation])
 {
-  const causes: FailureCause[] = [];
-  const seen = new Set<Error>();
-  let current = error;
-  while (current && !seen.has(current) && causes.length < maximumCauses)
-  {
-    seen.add(current);
-    causes.push(classifyCause(current));
-    current = current.cause instanceof Error ? current.cause : undefined;
-  }
+  const causes = connectionFailureCauses(error);
   const diagnostic = { operation, causes };
   request.log.warn(diagnostic, 'Personal connection unavailable');
 }

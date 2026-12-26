@@ -51,8 +51,9 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [Failed decisions](decision-error.test.ts) check private reasons against safe gateway replies.
 - [Internal routes](decision-internal.test.ts) check saved event references and safe refusals.
   They also check rejected commands and draining pending replies before shutdown.
-- [Personal key verification](bearer-identity.test.ts) checks the exact read-only call,
-  the returned account and refusals before any key can be staged.
+- [Personal key verification](bearer-identity.test.ts) checks the tool review
+  and the account metadata. [Gateway tests](../../../../apps/agent-gateway/test/credentials/README.md)
+  check the request and reply.
 - [Private requests](../../decision-request/test/README.md) check the byte limit, encoding and ambiguous keys.
 - [Dispatch evidence](../../../tools/dispatch/test/observation.test.ts) distinguishes an unsent request from an uncertain reply.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.

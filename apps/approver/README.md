@@ -15,7 +15,7 @@ supplies the writer and starts the gateway after the listener is ready.
 
 ```mermaid
 flowchart LR
-  gateway["Agent Gateway"] -->|Check a request| listener["Approver"]
+  gateway["Agent Gateway"] -->|Check a request or account reference| listener["Approver"]
   listener -->|Issue a tool permit| gateway
   listener -->|Check the turn and policy| handler["Models"]
   handler -->|Check available funds| writer["Budget writer"]
@@ -28,6 +28,10 @@ keeps policy changes with Admin API. The gateway and Approver
 still need to handle single-use permissions across replicas before that split.
 
 ## What it is responsible for
+
+For a [personal key check](src/personal-key.ts), read the saved registration
+and the member's grant. Return only the approved destination, tool, catalogue
+digest and a way to confirm access. The key stays with Gateway.
 
 Open the loopback port, install the [request handler](../../libs/models/main/src/decision.ts)
 and close connections during shutdown. The caller supplies the existing

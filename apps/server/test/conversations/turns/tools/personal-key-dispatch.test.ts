@@ -51,7 +51,7 @@ async function releaseOwnVerifiedKey()
     profileId: AccountCommand.Profile, changeRef: randomUUID(), expectedSequence: 0,
     expectedGeneration: 0, appendUntil: Date.now() + keySaveWindowMs };
   const saved = await savePersonalKey(setup.nats.store, setup.binding, ActorId.Alice,
-    { custody, db: setup.db, network: setup.remote.network },
+    { custody, db: setup.db, verify: setup.verify },
     { command: input, material: setup.accounts[0].key });
   const choice = await changeConnectionSelection(setup.nats.store, setup.binding, ActorId.Alice, {
     action: AccountCommand.Select, serverId: setup.serverId, connectionId: policy.connectionId,

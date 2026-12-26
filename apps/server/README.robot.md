@@ -42,6 +42,16 @@ uses the same message route for an explicit trial and a later plan selection.
 The signed availability read can identify a refused or unconfirmed reply on a
 trial or a tested plan. It returns no provider message or suggested retry time.
 
+## Personal key settings
+
+[The route](src/integrations/personal-key-routes.ts) authenticates the member.
+[Startup](src/main.ts) enables saves only with connection custody and the
+[private Gateway client](../../libs/tools/credentials/verification/README.robot.md).
+Keep OAuth configuration independent. An absent verifier or a read-only restore
+disables key saves. No direct MCP call is available as a fallback.
+[Personal keys](../../libs/tools/credentials/personal/README.robot.md) checks
+the profile and stages the candidate only after Gateway returns a verified subject.
+
 ## Personal tool choices
 
 The [personal tool API](../../docs/api/tool-permissions.md) reads and changes

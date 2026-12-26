@@ -74,7 +74,7 @@ async function verifiedKeyIsAvailable()
   await setup.grant(ActorId.Alice);
   await setup.grant(ActorId.Bob);
   const custody = { stage: stageKey };
-  const dependencies = { custody, db: setup.db, network: setup.remote.network };
+  const dependencies = { custody, db: setup.db, verify: setup.verify };
   const first = { command: input, material: setup.accounts[0].key };
   const store = setup.nats.store;
   const saved = await savePersonalKey(store, setup.binding, ActorId.Alice, dependencies, first);
@@ -114,6 +114,36 @@ async function verifiedKeyIsAvailable()
 it('verifies a saved bearer through the reviewed identity tool for its own member only',
   verifiedKeyIsAvailable, fixtureTimeoutMs);
 
+/** Recheck the grant and registration at Gateway even when Server submits a valid key. */
+async function refusesStaleReference()
+{
+  const setup = await personalKeyFixture();
+  const policy = await setup.publish();
+  assert.ok(policy.connectionId);
+  const candidate = {
+    memberId: ActorId.Alice,
+    serverId: setup.serverId,
+    connectionId: policy.connectionId,
+    sequence: policy.sequence,
+    silo: setup.binding.silo,
+    material: setup.accounts[0].key,
+  };
+  const connections = setup.remote.connections();
+  await assert.rejects(setup.verify(candidate), identityRefused);
+  await setup.grant(ActorId.Alice);
+  const anotherSilo = { ...candidate, silo: 'another-silo' };
+  const anotherConnection = { ...candidate, connectionId: 'another-connection' };
+  const outdated = { ...candidate, sequence: policy.sequence - 1 };
+  for (const mismatch of [anotherSilo, anotherConnection, outdated])
+    await assert.rejects(setup.verify(mismatch), identityRefused);
+  assert.equal(setup.remote.connections(), connections);
+  assert.equal(await setup.verify(candidate), setup.accounts[0].account);
+  assert.equal(setup.remote.connections(), connections + 1);
+  await expectNoProfile(setup);
+}
+it('checks access and the saved reference independently at Gateway',
+  refusesStaleReference, fixtureTimeoutMs);
+
 /** Keep a denied key off the network and an invalid one out of storage. */
 async function refuseInvalidOrUngrantableKey()
 {
@@ -121,7 +151,7 @@ async function refuseInvalidOrUngrantableKey()
   const command = await newKeyCommand(setup);
   const stage = vi.fn(stageKey);
   const custody = { stage };
-  const dependencies = { custody, db: setup.db, network: setup.remote.network };
+  const dependencies = { custody, db: setup.db, verify: setup.verify };
   const connectionsBeforeCheck = setup.remote.connections();
   const denied = { command, material: setup.accounts[0].key };
   const forbidden = savePersonalKey(setup.nats.store, setup.binding, ActorId.Alice,
@@ -171,7 +201,7 @@ async function refuseGrantRevokedSave(when: typeof RevocationPoint[keyof typeof 
 
   const spy = vi.spyOn(setup.nats.store, 'append');
   spy.mockImplementation(append);
-  const dependencies = { custody: { stage }, db: setup.db, network: setup.remote.network };
+  const dependencies = { custody: { stage }, db: setup.db, verify: setup.verify };
   const input = { command, material: setup.accounts[0].key };
   try
   {
@@ -246,7 +276,7 @@ async function refuseCredentialSubject(subject: (key: string) => string)
   await setup.grant(ActorId.Alice);
   const stage = vi.fn(stageKey);
   const append = vi.spyOn(setup.nats.store, 'append');
-  const dependencies = { custody: { stage }, db: setup.db, network: setup.remote.network };
+  const dependencies = { custody: { stage }, db: setup.db, verify: setup.verify };
   const input = { command, material: setup.accounts[0].key };
   try
   {

@@ -46,8 +46,12 @@ require the exact Origin. Replies use `Cache-Control: no-store`.
   It uses the same readers and builder as turn admission. Its failure does not close
   or refuse the conversation.
 
-The identity call checks current membership and the server grant before forwarding a
-key. It sends only the reviewed identity tool, an empty argument object, the reviewed
+Server checks the member and the grant. It sends the candidate, member, silo,
+MCP, connection and saved revision to Gateway over mutually authenticated TLS.
+Approver receives only the identifiers and revision. It checks the grant and
+the published tool. The verification agent receives the tool name and requests
+it once. Gateway confirms permission after resolving the address, then adds the
+key to the outgoing HTTPS header. The call carries empty arguments, the reviewed
 catalogue digest and the protocol version. It uses the same HTTPS address, certificate,
 address-pinning and bounded-response checks as other remote calls. There is no retry.
 The credential-checked demo accepts this call through its `who_am_i` tool. After
@@ -68,8 +72,9 @@ verification 422 with `identity_unverified`; other unavailable or uncertain writ
 Refusal replies also carry a `reason` from the named `PersonalConnectionReason` union:
 `no_session`, `wrong_organisation`, `wrong_origin`, `wrong_silo`, `access_required`,
 `invalid_input`, `identity_unverified` or `unavailable`. These labels contain no
-provider details. Structured logs classify identity, TLS and custody failure causes
-with fixed labels; raw transport messages and credential-bearing adapter fields are omitted.
+provider details. Gateway logs fixed labels for remote identity and TLS failures. Server logs
+a failed verification or a local custody failure. Neither service logs raw
+transport messages or credential-bearing adapter fields.
 A 422 happens before staging or append and permits a corrected key. After an uncertain
 write, the form keeps only the original profile id and change reference. A missing
 receipt remains unknown and never permits a resend. No response returns key material.

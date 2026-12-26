@@ -89,7 +89,7 @@ function keyDependencies(setup: Awaited<ReturnType<typeof personalKeyFixture>>) 
       reference: 'fixture', uid: 'fixture', resourceVersion: '1',
     } });
   }
-  return { custody: { stage }, db: setup.db, network: setup.remote.network };
+  return { custody: { stage }, db: setup.db, verify: setup.verify };
 }
 
 async function selectVerifiedKey(setup: Awaited<ReturnType<typeof personalKeyFixture>>,

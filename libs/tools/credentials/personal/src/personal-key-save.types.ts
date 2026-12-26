@@ -2,10 +2,10 @@
 
 import type { z } from 'zod';
 
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import type { Db } from '@opencrane/projections/db';
 import type { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { CheckPersonalKey } from '@opencrane/tools-credentials-verification/check.types';
 
 /** Give the save operation only the services it needs to check and store a personal key. */
 export interface PersonalKeyDependencies
@@ -14,8 +14,8 @@ export interface PersonalKeyDependencies
   custody: Pick<ReturnType<typeof connectionCustody>, 'stage'>;
   /** Lock the profile while checking and replacing its key. */
   db: Pick<Db, 'lock'>;
-  /** Supply a pinned HTTPS endpoint in tests. */
-  network?: RemoteNetwork;
+  /** Ask Gateway to verify the candidate before allowing it into storage. */
+  verify: CheckPersonalKey;
 }
 
 type SubmittedKey = z.infer<typeof personalKeyCommandSchema>;

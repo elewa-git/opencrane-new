@@ -17,10 +17,18 @@ key to 1–4,096 printable ASCII characters without spaces. Pass the key as
 The [connection writer](../../../models/main/src/bearer-connections.ts) holds the profile
 lock and checks the expected revision and membership. Before the
 [identity check](../../../models/main/src/bearer-identity.ts), require a current
-grant to the registered server. Tests may supply a private network fixture.
+grant to the registered server. Supply the [private client](../verification/README.robot.md)
+as `verify`. Send the saved registration sequence and candidate to Gateway together.
+Only Gateway knows how to reach the reviewed identity tool.
 Refuse an invalid subject or a credential echo before calling `custody.stage`.
 When the reference is ready, recheck authority before appending the event.
 A concurrent revocation prevents the new key from becoming active.
+
+## Failure reporting
+
+[Diagnostic labels](src/diagnostic.ts) translate at most eight causes to fixed
+values. Stop at a cycle. Gateway records remote verification failures locally.
+Server sees a failed check and handles errors from its own TLS and custody calls.
 
 ## Verification tests
 

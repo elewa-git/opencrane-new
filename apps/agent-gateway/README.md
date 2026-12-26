@@ -34,7 +34,10 @@ flowchart LR
 
 Keep [personal key checks](src/credentials/README.md) on a dedicated encrypted socket.
 The listener accepts only this installation’s Server certificate and refuses
-a caller-supplied tool name or destination. It can return only the account identifier.
+a caller-supplied tool name or destination. Approver checks the saved grant.
+The [verification agent](../../libs/agents/personal/verification/README.md)
+requests the approved tool once. Only Gateway adds the key to the outgoing request.
+Server receives just the account identifier.
 
 Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
 checks its executable and writes the approved routes. Send usage reports back to

@@ -18,6 +18,17 @@ Use the [private contract](../../libs/tools/credentials/verification/README.robo
 Close after one request. Do not send diagnostics or the key in a reply. The
 [role tests](test/credentials/verification.test.ts) use two independent issuers.
 
+[Gateway](src/credentials/identity.ts) removes the candidate before asking
+[Approver](../approver/src/personal-key.ts) for the saved destination and tool.
+The [agent](../../libs/agents/personal/verification/README.robot.md) receives
+only the tool name. It requests that tool with empty arguments. Resolve the pinned
+address and confirm permission before building the bearer header. Send once.
+Reject more than 16,384 bytes, invalid UTF-8, ambiguous JSON, a different request
+id, a failed result, a malformed subject or an echo of the key. Record only
+[known failure labels](../../libs/tools/credentials/personal/src/diagnostic.ts)
+here. Return an empty failure response so Server cannot log the underlying reply.
+[Protocol tests](test/credentials/bearer-identity.test.ts) use a local HTTPS MCP.
+
 ## Signed service commands
 
 [The command listener](src/commands/listener.ts) binds to `127.0.0.1` using

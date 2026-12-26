@@ -4,7 +4,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
   requireConnectionEnabled, type ConnectionAccessCheck } from './connection-append.ts';
 import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
-import type { verifyBearerIdentity } from './bearer-identity.ts';
+import type { identityEvidence } from './bearer-identity.ts';
 import { sameSavedAccount } from './connection-account.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { refreshedOAuth, connectionOperationId } from './oauth-refresh-fold.ts';
@@ -42,7 +42,7 @@ const controlSchema = z.strictObject({
 });
 type Saved = z.infer<typeof savedSchema>;
 type Command = z.infer<typeof commandSchema>;
-type Verification = Awaited<ReturnType<typeof verifyBearerIdentity>>;
+type Verification = ReturnType<typeof identityEvidence> | undefined;
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'stage'> & {
   verifyIdentity?: (rows: StoredEvent[], material: string) => Promise<Verification>;
   confirmAccess?: ConnectionAccessCheck;

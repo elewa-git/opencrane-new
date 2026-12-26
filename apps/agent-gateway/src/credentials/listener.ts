@@ -4,7 +4,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { TLSSocket } from 'node:tls';
 
 import { readBody, requireConnectedClient } from '@opencrane/models-decision-request';
+import { createLogger } from '@opencrane/observability';
 import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
+import { connectionFailureCauses } from '@opencrane/tools-credentials-personal/diagnostic';
 import {
   checkReply,
   checkRequest,
@@ -40,7 +42,12 @@ function validUpload(request: IncomingMessage): boolean
 }
 
 /** Start the dedicated socket and leave all ordinary signed commands on their own listener. */
-export async function startKeyChecks(port: number, tls: KeyCheckTls, verify: CheckPersonalKey)
+export async function startKeyChecks(
+  port: number,
+  tls: KeyCheckTls,
+  verify: CheckPersonalKey,
+  logger = createLogger('gateway-personal-key'),
+)
 {
   /** Refuse unexpected operations and return only a validated, credential-free subject. */
   async function receive(request: IncomingMessage, response: ServerResponse): Promise<void>
@@ -71,5 +78,25 @@ export async function startKeyChecks(port: number, tls: KeyCheckTls, verify: Che
     response.setHeader('content-type', json);
     response.end(body);
   }
-  return startPrivateHttps(port, receive, tls);
+  /** Keep the detailed cause on Gateway and send no error metadata to Server. */
+  async function check(request: IncomingMessage, response: ServerResponse): Promise<void>
+  {
+    try
+    {
+      await receive(request, response);
+    }
+    catch (cause)
+    {
+      const error = cause instanceof Error ? cause : undefined;
+      const causes = connectionFailureCauses(error);
+      const details = { causes };
+      logger.warn(details, 'Personal key check failed');
+      if (!response.headersSent && !response.destroyed)
+      {
+        response.writeHead(503);
+        response.end();
+      }
+    }
+  }
+  return startPrivateHttps(port, check, tls);
 }

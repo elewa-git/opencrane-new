@@ -335,12 +335,12 @@ flowchart TB
   end
   custody -->|ordinary use · release for this member and destination| adapter
   events -.->|current grants and connection revision| approver
-  server -.->|request verification without a key or URL| verifier
-  server -->|setup only · protected handoff for one approved check| adapter
-  adapter -.->|checked account identity| server
+  server -->|setup only · candidate and revision over mutual TLS| gateway
+  gateway -.->|reviewed tool name only| verifier
+  gateway -.->|checked account identity| server
 ```
 
-This is the target. Server owns the session, organisation, profile lock, key
+Server owns the session, organisation, profile lock, key
 rotation and conditional append. The verification agent can request only the
 reviewed, read-only identity tool, which costs nothing to run. The adapter can
 use the unsaved key once, for that check. Authenticate both services and encrypt
@@ -355,9 +355,16 @@ HTTPS request and checks the reply for leaked credentials. Keep the key out of
 agent inputs, decisions, events and logs. This responsibility can sit beside an
 MCP as a sidecar. It does not require another independently deployed service.
 
-Today [personal key setup](libs/tools/credentials/personal/src/personal-key-save.ts)
-still calls the [identity tool](libs/models/main/src/bearer-identity.ts) before
-staging a candidate. For ordinary agent requests the
+Today [Server](libs/tools/credentials/personal/src/personal-key-save.ts)
+passes the unsaved candidate to a [private Gateway listener](apps/agent-gateway/src/credentials/listener.ts).
+[Approver](apps/approver/src/personal-key.ts) receives identifiers and a revision.
+The [verification agent](libs/agents/personal/verification/src/check.ts) runs as
+a function inside Gateway. It can only ask for the approved tool with empty
+arguments. [Gateway](apps/agent-gateway/src/credentials/identity.ts) confirms
+the grant again after resolving the destination. The adapter runs in the same
+process. Approver and Gateway still share the budget leader's process.
+
+For ordinary agent requests the
 [credential broker](libs/models/main/src/credential-broker.ts) already checks
 release and the [MCP adapter](libs/tools/remote/src/exchange.ts) sends the request.
 

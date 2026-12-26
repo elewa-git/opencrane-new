@@ -57,13 +57,13 @@ function noWrite(): never
 }
 const keyring = { currentKeyId: 'test', keys: { test: Buffer.alloc(32, 7) } };
 const custody = connectionCustody('http://127.0.0.1:1', 'custody', keyring, '/unused');
-const dependencies = { custody, db: { lock: noWrite } };
+const dependencies = { custody, db: { lock: noWrite }, verify: noWrite };
 
 /** Require a working credential store and profile lock before accepting keys. */
 async function keySupport()
 {
   assert.equal(await personalConnectionMethod(setup, target), undefined);
-  const noLock = { ...setup, personalKeys: { custody, db: {} } };
+  const noLock = { ...setup, personalKeys: { custody, db: {}, verify: noWrite } };
   assert.equal(await personalConnectionMethod(noLock, target), undefined);
   const keys = { ...setup, personalKeys: dependencies };
   assert.equal(await personalConnectionMethod(keys, target), 'key');

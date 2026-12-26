@@ -17,7 +17,9 @@ credential to an approved request.
 ```mermaid
 flowchart LR
   server["Server"] -->|member and profile| save["Personal key save"]
-  save -->|check grant and account| model["Connection checks"]
+  save -->|check grant and review| model["Connection checks"]
+  save -->|verify candidate over mutual TLS| gateway["Agent Gateway"]
+  gateway -->|checked subject| save
   save -->|verified key| custody["Secret store"]
   save -->|verified account and reference| command["Connection command"]
   command -->|one conditional append| log["Silo event log"]
@@ -25,7 +27,8 @@ flowchart LR
 
 ## What it is responsible for
 
-- Confirm access before asking the reviewed identity tool which account owns the key.
+- Confirm access before asking [Agent Gateway](../../../../apps/agent-gateway/README.md)
+  which account owns the key. Its verification agent requests the reviewed tool.
 - Keep an invalid key out of the secret store.
 - Recheck the grant before recording a reference to the verified key.
 

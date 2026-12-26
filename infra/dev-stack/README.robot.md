@@ -307,11 +307,12 @@ for the rehearsal; customer runtime images are unchanged.
 The PID and start time must still match before the server is stopped.
 
 `stage-b-entry.ts` checks both production entrypoint sources before loading services.
-A test-only Node load hook changes exactly three arguments: server discovery,
-models catalogue watch and models dispatch. Missing or repeated matching code refuses
-launch. Every other statement stays unchanged. Product entrypoint files are not
-edited and do not import fixtures. No production setting enables this transport.
-Dispatch receives the adapter through `McpDispatchOptions.remoteNetwork`. The launch
+A test-only Node load hook supplies the local network to OAuth consent, refresh,
+catalogue watching and Gateway dispatch. It checks that Server still uses the
+private verification client. Missing or repeated matching code refuses launch.
+Product entrypoints never import fixtures. No production setting enables this transport.
+Dispatch, discovery and the verification agent share the fixture supplied through
+`McpDispatchOptions.remoteNetwork`. The launch
 test evaluates the generated options and checks this property, so a misspelt setting
 cannot silently select ordinary DNS.
 
