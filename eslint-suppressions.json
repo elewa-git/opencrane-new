@@ -236,11 +236,6 @@
       "count": 2
     }
   },
-  "apps/server/src/realtime/realtime.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/server/src/routines/preparation/routine-activation.ts": {
     "max-lines-per-function": {
       "count": 1
