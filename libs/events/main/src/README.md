@@ -13,8 +13,7 @@ producers and readers.
 - [Routines](routines.ts) names the changes a routine can record and checks their fields.
 - [Ownership](../../people/ownership/src/ownership.ts) checks the initial owners, transfers and confirmations.
 - [Membership](../../conversations/membership/README.md) identifies who joined and left.
-- [Conversation subjects](conversation.ts) match a saved record to its conversation or member.
-  [Conversation checks](../../conversations/main/README.md) validate the fields.
+- [Conversation checks](../../conversations/main/README.md) match a record to its chat or member.
 - [Child work](../../conversations/children/README.md) checks requests, activation and publication.
 - [Recall receipts](recall-receipt.ts) identify the private thread waiting for its tools.
 - [File delivery](../../files/src/file-delivery.ts) names each message used to transfer a scanned upload.
@@ -46,8 +45,7 @@ producers and readers.
 - [`registry.ts`](registry.ts) associates each event type with its definition.
 - [Event lookup](event-lookup.ts) finds a definition by name and lists events in catalogue order.
 - [Computer report names](../../conversations/reports/README.md) are shared by the registry and the bridge.
-- [Chat event names](chat-event-type.ts) identify conversation creation, decisions
-  and tool results in the registry and in the messages sent to a browser.
+- [Chat event names](../../conversations/main/src/chat-event-type.ts) identify saved changes.
 - [Memory text](memory-text.ts) applies the same text limits to personas and saved facts.
 - [Memory server id](memory-server-id.ts) lets Computer recognise its built-in tool server.
 - [Memory](memory.ts) checks saved revisions, removals and maintenance runs.

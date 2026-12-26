@@ -11,7 +11,7 @@ import type { DecisionGrants } from '@opencrane/authz/checks/decision-grants';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
-import { conversationEventId } from '@opencrane/events/conversation';
+import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFirstEvent } from '@opencrane/event-store/first-event';

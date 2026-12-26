@@ -1,7 +1,7 @@
 /** @file Check each conversation before the browser adds it to the chat list. */
 import { z } from 'zod';
 
-import { hasDirectParticipants } from '@opencrane/events-conversations/groups';
+import { hasDirectParticipants } from '@opencrane/events-conversations-membership/groups';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 
 import {

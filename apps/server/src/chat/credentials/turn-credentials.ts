@@ -2,7 +2,7 @@
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
 import { maximumPersonalSelections, type PersonalTurnSelection } from '@opencrane/auth/tokens';
-import { sharedChildContext } from '@opencrane/events-conversations/children';
+import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { SessionMemory } from '@opencrane/events/session-configuration/types';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';

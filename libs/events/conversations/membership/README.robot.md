@@ -8,6 +8,23 @@ An assistant session starts with its creator. An earlier record can omit the mod
 A direct chat requires two distinct participants, including the creator.
 Groups supply their participant list. Shared children supply initial joins.
 
+## Group and child checks
+
+`@opencrane/events-conversations-membership/groups` provides [participant checks](src/groups.ts).
+`hasDirectParticipants` requires two different participants including the creator.
+The caller must first check that the list has exactly two entries.
+`groupConversationSchema` accepts 2 to 100 distinct participants including the
+creator. Supply `groupId` and `groupSnapshotPosition` together or leave both out.
+`groupConversationCommandSchema` limits new groups to 97 participants.
+The [chat request](../../../conversations/commands/src/request.ts)
+uses `minimumGroupSize` and `maximumInitialParticipants` for these bounds.
+
+`@opencrane/events-conversations-membership/children` checks [child records](src/children.ts).
+A child has 1 to 97 distinct initial joins. Each join precedes the parent message,
+which precedes the request. The creator must appear in the initial joins. The
+parent and child must be different conversations. New joins and removals carry
+the position of the review.
+
 ## Later changes
 
 Use `participantAddedDataSchema` and `participantRemovedDataSchema` to read ordinary

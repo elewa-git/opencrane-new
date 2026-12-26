@@ -44,7 +44,7 @@ It replaces a statement with a label. For a chat message, import `messageAccess`
 from `@opencrane/memory-history/message-source`. It requires access through
 [Conversations](../../conversations/README.md), a current feed checkpoint and
 a message at or after the requester’s join position. It checks the event at
-that position against the silo and message ID. A [human message](../../events/main/src/chat-event-type.ts)
+that position against the silo and message ID. A [human message](../../events/conversations/main/src/chat-event-type.ts)
 uses its event id. An [assistant report](../../events/conversations/reports/README.md)
 uses the message id in its data. Neither a refusal nor an
 unavailable source includes the hidden reference.

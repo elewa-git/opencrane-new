@@ -5,8 +5,6 @@
   "type": "module",
   "description": "The list of every kind of event OpenCrane records, and the exact data each one carries.",
   "exports": {
-    "./chat-event-type": "./src/chat-event-type.ts",
-    "./conversation": "./src/conversation.ts",
     "./event-lookup": "./src/event-lookup.ts",
     "./parse": "./src/parse.ts",
     "./registry": "./src/registry.ts",

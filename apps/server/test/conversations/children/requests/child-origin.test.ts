@@ -7,7 +7,7 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { envelope } from '@opencrane/event-store/model-event';
-import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
+import { sharedChildConversationSchema } from '@opencrane/events-conversations-membership/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { conversations } from '@opencrane/projections/conversations';
 import { members } from '@opencrane/projections/members';

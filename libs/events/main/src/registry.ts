@@ -1,7 +1,7 @@
 /** @file Collect the event definitions used for validation, replay and catalogue checks. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { DecisionEventType } from '@opencrane/events-decisions';
-import { ConversationEventType } from './chat-event-type.ts';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { addonRequestEvents } from '@opencrane/events-tools-requests';
 import { egressDomainsEvent } from '@opencrane/events-egress/domains';
 import { agentNativeRequestRefusedDataSchema }

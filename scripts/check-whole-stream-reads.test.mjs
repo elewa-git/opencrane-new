@@ -1646,7 +1646,8 @@ const changedCommands = [
     ids: "import { chatIdSchema as idSchema } from '@opencrane/events';",
   }],
   ['an unrelated conversation module', {
-    ids: "import { chatIdSchema as idSchema } from '@opencrane/events-conversations/groups';",
+    ids:
+      "import { chatIdSchema as idSchema } from '@opencrane/events-conversations-membership/groups';",
   }],
   ['a type-only export', { publish: welcomeTransfer.publish.replace('export', 'export type') }],
   ['a missing export', { publish: '' }],

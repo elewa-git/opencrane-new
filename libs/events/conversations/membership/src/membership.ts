@@ -5,12 +5,12 @@ import { ConversationMode } from '@opencrane/events-conversations/modes';
 import {
   groupConversationSchema,
   hasDirectParticipants,
-} from '@opencrane/events-conversations/groups';
+} from './groups.ts';
 import {
   sharedChildConversationSchema,
   childParticipantAddedSchema,
   childParticipantRemovedSchema,
-} from '@opencrane/events-conversations/children';
+} from './children.ts';
 
 const logPosition = z.int();
 const routinePreparationSchema = z.strictObject({

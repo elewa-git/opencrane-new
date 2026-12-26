@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';

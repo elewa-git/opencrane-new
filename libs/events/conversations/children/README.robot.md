@@ -9,7 +9,7 @@ Import [ChildRequest](src/child-request.types.ts) as a type from
 The [event reader](../../main/src/parse.ts) uses `validChildRequest` from the same
 request module. It checks the writer of a request, failure, retry or activation
 after the registry has checked the payload. It leaves other records unchanged.
-The initial participants come from [shared child conversations](../main/src/children.ts).
+The initial participants come from [shared child conversations](../membership/src/children.ts).
 They must be distinct, include the creator and have joined the parent before the
 source message. The parent and child must differ. The allowance uses the
 [budget root check](../../budgets/main/src/budget-root.ts) and is measured in euro cents.

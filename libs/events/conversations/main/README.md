@@ -2,22 +2,22 @@
 
 ## What this is
 
-Check who belongs to a conversation and what each member has read or archived.
-A child conversation starts from a message in a parent chat. Its first participants
-must already have joined that parent when someone posted the message.
+Identify a conversation and check that its saved history belongs to the right chat.
+Each member can keep a separate read position and archive setting.
 
 ## Where it fits
 
 This [Conversation events](../README.md) package checks data in memory.
 [Protocol](../../../protocol/main/src/chat.ts) uses its identifiers on incoming requests.
-[Conversations](../../../conversations/main/src/participation/groups.ts) checks the group.
+[Membership](../membership/README.md) uses these IDs and modes when checking the audience.
 The [event registry](../../main/src/registry.ts) uses the same rules during replay.
 These checks make no calls to the event log or to OpenFGA, the access service.
 
 ```mermaid
 flowchart LR
-  protocol["Protocol<br/>request fields"] -.-> checks["Conversation records<br/>IDs and participants"]
-  chats["Conversations<br/>group commands"] -.-> checks
+  protocol["Protocol<br/>request fields"] -.-> checks["Conversation records<br/>IDs and preferences"]
+  members["Membership<br/>group and child checks"] -.-> checks
+  checks -.-> envelope["Envelope<br/>principal and subject"]
   events["Events<br/>saved records"] -.-> checks
   store["Event Store<br/>checked writes"] -.-> events
   store -->|saves changes| log["NATS JetStream<br/>event log"]
@@ -27,17 +27,15 @@ flowchart LR
 
 - Name the three conversation modes for direct chats, groups and assistant sessions.
 - Reject identifiers that could change how the event log interprets a subject.
-- Check that the creator is one of the two different people in a direct chat.
-- Require distinct people, including the creator, when a group starts.
-- Check the order of the joins, message and request that created a child conversation.
+- Name the changes that start, update and close a conversation.
+- Match a conversation ID to the stream that saved the event.
 - Keep each read position and archive setting tied to the member's original join.
 
 ## Processes it handles
 
-When a member starts a group, the command allows at most 97 people. This leaves
-room for the other three entries in one OpenFGA write. The event reader still
-accepts older groups with up to 100 people so that a replay can rebuild their history.
-The caller must separately check that the member can perform the requested action.
+Before replay, the reader checks that the recorded member, conversation
+and event subject agree. This prevents a preference from being applied to
+a different member. The caller checks current access separately.
 
 ## How to run or test it
 
@@ -59,6 +57,6 @@ const refused = chatIdSchema.safeParse('team 1');
 
 ## Where to read more
 
-- [Field checks and limits](README.robot.md) describes the four public modules.
+- [Field checks and limits](README.robot.md) describes the five public modules.
 - [Source guide](src/README.md) links each responsibility to its check.
 - [Event catalogue](../../../../docs/architecture/events.md) lists the changes saved in the log.

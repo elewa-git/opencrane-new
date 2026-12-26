@@ -58,6 +58,7 @@ checks when moving a responsibility between packages.
   import against that function and reject copies at either earlier path.
   The [event writer check](event-writers.mjs) recognises direct named imports
   of `AddonEventType` from `@opencrane/events-tools-requests`,
+  `ConversationEventType` from `@opencrane/events-conversations/names`,
   `ComputerReportType` from `@opencrane/events-conversations-reports`,
   `DecisionEventType` from `@opencrane/events-decisions`,
   `EffectEventType` from `@opencrane/events-effects`,

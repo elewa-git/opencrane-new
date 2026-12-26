@@ -1,8 +1,8 @@
 /** @file Check who belongs to a conversation when creating or replaying it. */
 import { z } from 'zod';
 
-import { chatIdSchema, conversationId } from './ids.ts';
-import { ConversationMode } from './modes.ts';
+import { chatIdSchema, conversationId } from '@opencrane/events-conversations/ids';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
 
 /** Require the creator and at least one other member in a group chat. */
 export const minimumGroupSize = 2;

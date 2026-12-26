@@ -1,5 +1,5 @@
 /** @file Read one silo’s recorded history, including conversation closures from participation. */
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 import type { EventStore } from './jetstream.ts';
 import type { StoredEvent } from './contract.ts';

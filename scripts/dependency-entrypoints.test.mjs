@@ -77,6 +77,21 @@ function checksDigestOwners()
 }
 it('publishes byte digests and lossless JSON from distinct owners', checksDigestOwners);
 
+/** Find the common conversation checks used for both commands and saved events. */
+function conversationEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-main';
+}
+
+/** Keep event names and subject checks available without loading the event registry. */
+function conversationRecords()
+{
+  const rule = configuration.forbidden.find(conversationEntrypoints);
+  const modules = ['conversation.ts', 'chat-event-type.ts', 'ids.ts', 'modes.ts', 'preferences.ts'];
+  checkFieldOwner(rule, 'libs/events/conversations/main/src/', modules);
+}
+it('publishes the conversation record checks from their owner', conversationRecords);
+
 /** Find the package that checks the audience at the start of a conversation. */
 function membershipEntrypoints(rule)
 {
@@ -87,7 +102,8 @@ function membershipEntrypoints(rule)
 function membershipRecords()
 {
   const rule = configuration.forbidden.find(membershipEntrypoints);
-  checkFieldOwner(rule, 'libs/events/conversations/membership/src/', ['membership.ts']);
+  const modules = ['membership.ts', 'children.ts', 'groups.ts'];
+  checkFieldOwner(rule, 'libs/events/conversations/membership/src/', modules);
 }
 it('publishes conversation membership at its own boundary', membershipRecords);
 

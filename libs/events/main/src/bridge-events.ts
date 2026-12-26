@@ -27,7 +27,7 @@ import {
 } from '@opencrane/events-computers-viewing/views';
 import { agentMessageCompletedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
-import { ConversationEventType } from './chat-event-type.ts';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { computerTurnClosedDataSchema, computerTurnStartedDataSchema }
   from '@opencrane/events-computers-turns';
 import {

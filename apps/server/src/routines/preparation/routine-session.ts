@@ -21,7 +21,7 @@ import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 
 import { assistantSchema, claimId, settingsSchema } from '../command-inputs.ts';

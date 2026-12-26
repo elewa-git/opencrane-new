@@ -2,8 +2,8 @@
 import { z } from 'zod';
 
 import { maximumInitialParticipants } from './groups.ts';
-import { chatIdSchema, conversationId } from './ids.ts';
-import { ConversationMode } from './modes.ts';
+import { chatIdSchema, conversationId } from '@opencrane/events-conversations/ids';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
 
 /** Mark a conversation created from a message in a shared parent chat. */
 export const sharedChildContext = 'shared_child';

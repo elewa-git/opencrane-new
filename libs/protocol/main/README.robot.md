@@ -25,7 +25,7 @@ the [membership choices](../../events/people/membership/README.robot.md).
 [Activity](../../events/conversations/activity/README.robot.md) checks the command label.
 The chat list uses [`chatConversationSchema`](../conversations/main/src/rows.ts) from
 `@opencrane/protocol-conversations/rows` for ordinary conversations.
-Use `@opencrane/events/chat-event-type` for conversation creation and
+Use `@opencrane/events-conversations/names` for conversation creation and
 `@opencrane/events-decisions` for permission and dispatch records.
 `chatStateCommandSchema` strictly checks archive/read command ids and join ids.
 `chatListWithWelcomeSchema` accepts a strict welcome row beside ordinary

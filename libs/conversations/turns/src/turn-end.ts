@@ -1,7 +1,7 @@
 /** @file Decide whether a saved change ended the turn for which permission was requested. */
 import { z } from 'zod';
 
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 

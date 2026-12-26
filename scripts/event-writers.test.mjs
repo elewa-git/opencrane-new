@@ -383,9 +383,9 @@ test('recognises remote and hosted registrations from their contract', namedRegi
 test('leaves unrelated and shadowed registration names unresolved', otherRegistrationNames);
 
 const conversationImport =
-  "import { ConversationEventType } from '@opencrane/events/chat-event-type';";
+  "import { ConversationEventType } from '@opencrane/events-conversations/names';";
 const conversationAlias =
-  "import { ConversationEventType as Chat } from '@opencrane/events/chat-event-type';";
+  "import { ConversationEventType as Chat } from '@opencrane/events-conversations/names';";
 
 /** Follow a local helper that chooses the change before Server creates its envelope. */
 function checkChatChoices()

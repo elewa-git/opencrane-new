@@ -4,21 +4,20 @@ New conversations and replayed events must agree on the people and the history t
 
 ## What it is responsible for
 
-Check identifiers, membership and personal preferences without querying another service.
+Check identifiers, event subjects and personal preferences without querying another service.
 
 ## Main files
 
 - [Modes](modes.ts) names the three kinds of conversation.
 - [IDs](ids.ts) checks the strings that appear in chat subjects.
-- [Groups](groups.ts) checks direct chat participants and distinguishes the
-  current group command limit from the historical limit.
-- [Children](children.ts) relates initial joins to the parent message and request.
+- [Subjects](conversation.ts) match an event subject to the chat and member.
+- [Event names](chat-event-type.ts) list recorded changes for writers and readers.
 - [Preferences](preferences.ts) checks read positions and archive settings.
 
 ## How it connects
 
 The [package guide](../README.md) explains how Protocol and the event registry
-use these Zod checks.
+use these Zod checks. The [event envelope](../../../envelope/README.md) identifies the writer.
 
 ## How to run or test it
 

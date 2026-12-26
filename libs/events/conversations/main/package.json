@@ -3,19 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check who belongs to a conversation and what each member has read or archived.",
+  "description": "Check conversation identifiers, saved event subjects and member preferences.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    "./children": "./src/children.ts",
-    "./groups": "./src/groups.ts",
     "./ids": "./src/ids.ts",
     "./modes": "./src/modes.ts",
-    "./preferences": "./src/preferences.ts"
+    "./preferences": "./src/preferences.ts",
+    "./identity": "./src/conversation.ts",
+    "./names": "./src/chat-event-type.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/events-envelope": "0.1.0",
     "zod": "4.6.6"
   }
 }

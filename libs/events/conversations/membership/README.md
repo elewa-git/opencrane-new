@@ -17,17 +17,22 @@ uses the saved audience to work out participation. The
 flowchart LR
   participation["Participation checks"] -.-> membership["Membership records"]
   registry["Event registry"] -.-> membership
-  membership -.-> groups["Group and child fields"]
+  membership -.-> chats["Conversation IDs and modes"]
   membership -.-> fields["Shared identifiers"]
 ```
 
 ## What it is responsible for
 
+- Require two distinct participants in a direct chat and include the creator in every group.
 - Check the original members and keep earlier assistant sessions readable.
 - Read a shared child's initial audience from the recorded joins.
 - Identify the people involved in a join, removal or closure.
 
 ## Processes it handles
+
+For a new group, the command allows at most 97 people to leave room for three
+other entries in one OpenFGA write. The event reader accepts older groups of
+up to 100 people. Initial joins in a child chat must precede the parent message.
 
 A caller validates the creation record and reads the original participant IDs.
 A later record can describe who joined or left. The caller checks current access
@@ -60,4 +65,4 @@ nice -n 10 npx vitest run --maxWorkers=1 tests/events/children/test/shared-child
 
 - [Membership contracts](README.robot.md) lists the named checks.
 - [Source guide](src/README.md) links the implementation and its callers.
-- [Conversation fields](../main/README.md) explains group and child records.
+- [Conversation fields](../main/README.md) explains conversation IDs and modes.

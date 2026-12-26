@@ -2,7 +2,7 @@
 import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { ApprovalCancelReason } from '@opencrane/events-tools-approvals';

@@ -7,7 +7,7 @@ import { validChildRequest } from '@opencrane/events-conversations-children/requ
 import { memoryContextRecordedEventSchema } from './memory-context.ts';
 import { validSurveyEvent } from './survey.ts';
 import { validEgressRuleEvent } from '@opencrane/events-egress';
-import { validPreferenceIdentity } from './conversation.ts';
+import { validPreferenceIdentity } from '@opencrane/events-conversations/identity';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema,
   memoryCleanupRecordedEventSchema } from './memory.ts';
 import { checkDelegationEvent } from '@opencrane/events-computers/delegation';

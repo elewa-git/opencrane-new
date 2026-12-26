@@ -3,7 +3,7 @@ import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
 import { computerLost } from '@opencrane/events-computers/lifecycle';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { BudgetStopExecution, BudgetStopRemedy, BudgetStopState }
   from '@opencrane/protocol-models-spending/values';

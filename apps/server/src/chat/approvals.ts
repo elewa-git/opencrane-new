@@ -15,7 +15,7 @@ import {
   writeChatAccess,
 } from '@opencrane/conversations/access';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { sharedChildContext } from '@opencrane/events-conversations/children';
+import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';

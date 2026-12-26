@@ -13,7 +13,7 @@ Pass the signed-in member id to exclude a direct chat with oneself.
 Creation takes the conversation id from the body. Posting a message and
 stopping a turn take it from the route and refuse a second id in the body.
 Omitting the session mode when supplying an assistant selects an assistant chat.
-A new group takes 2 to 97 initial [participant ids](../../events/conversations/main/src/groups.ts).
+A new group takes 2 to 97 initial [participant ids](../../events/conversations/membership/src/groups.ts).
 
 ## Message and plan
 

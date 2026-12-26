@@ -108,13 +108,15 @@ for lost output and private process exits.
 
 ## Chat events
 
-Use [conversation contracts](../conversations/main/README.robot.md) to check identifiers,
-groups, child conversations and saved read or archive settings. Import
-[`conversationEventId`](src/conversation.ts) from `@opencrane/events/conversation` to
+Use [conversation contracts](../conversations/main/README.robot.md) to check identifiers
+and saved read or archive settings. [Membership](../conversations/membership/README.robot.md)
+checks group and child audiences. Import
+[`conversationEventId`](../conversations/main/src/conversation.ts)
+from `@opencrane/events-conversations/identity` to
 check the subject against its recorded conversation. Only joins, removals and close
 events can also use the participation stream.
 
-Use [ConversationEventType](src/chat-event-type.ts) for a conversation start.
+Use [ConversationEventType](../conversations/main/src/chat-event-type.ts) for a conversation start.
 Import [DecisionEventType](../decisions/README.robot.md) from `@opencrane/events-decisions`
 for permission decisions and tool dispatch results.
 The event registry owns the complete saved fields.

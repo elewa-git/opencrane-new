@@ -1,6 +1,6 @@
 import { readFirstEvent, FirstEventRefused } from '@opencrane/event-store/first-event';
 import { conversationParticipation } from '@opencrane/people/initial-joins';
-import { conversationEventId } from '@opencrane/events/conversation';
+import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import {
   readStreamSummary,

@@ -13,7 +13,7 @@ import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { loadRootPreparation, requireRootComputer, rootPreparationModel }
   from '@opencrane/conversations/children/root';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
 
 import type { RoutineSelection } from '../execution.types.ts';

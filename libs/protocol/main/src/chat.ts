@@ -14,7 +14,7 @@ import { chatConversationSchema } from '@opencrane/protocol-conversations/rows';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 

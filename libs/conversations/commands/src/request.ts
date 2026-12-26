@@ -5,7 +5,7 @@ import {
   groupConversationCommandSchema,
   maximumInitialParticipants,
   minimumGroupSize,
-} from '@opencrane/events-conversations/groups';
+} from '@opencrane/events-conversations-membership/groups';
 import { chatIdSchema, conversationId } from '@opencrane/events-conversations/ids';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import {

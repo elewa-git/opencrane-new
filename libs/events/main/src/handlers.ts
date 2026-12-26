@@ -4,7 +4,7 @@ import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 
 import { HostedImageEventType } from '@opencrane/events-tools-images';
-import { ConversationEventType } from './chat-event-type.ts';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 /** List the triggers for each handler. A worker must register the handler before it can run. */
 export const handlerSubscriptions = {

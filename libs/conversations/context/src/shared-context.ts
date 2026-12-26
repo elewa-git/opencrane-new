@@ -1,6 +1,6 @@
 /** @file Rebuild the shared discussion as it stood before the current turn first started. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import type { EventPayload } from '@opencrane/events-definitions/types';

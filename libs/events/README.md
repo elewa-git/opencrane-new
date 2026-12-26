@@ -22,7 +22,7 @@ Use [Connection events](connections/README.md) for saved tool accounts, profile 
 Use [Conversation membership](conversations/membership/README.md) for the initial audience and
 later changes. [Computer turns](computers/turns/README.md) checks the work admitted on a Computer.
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.
-The [conversation checks](conversations/main/README.md) cover identifiers, membership and
+The [conversation checks](conversations/main/README.md) cover identifiers, subjects and
 each member’s read position and archive setting.
 [Child work](conversations/children/README.md) connects a request to its child and any reviewed update.
 [Message text](conversations/prose/README.md) checks the words a participant sent.

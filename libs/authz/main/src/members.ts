@@ -14,7 +14,7 @@ import {
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
 } from "@opencrane/events-people-ownership";
-import { conversationEventId } from "@opencrane/events/conversation";
+import { conversationEventId } from "@opencrane/events-conversations/identity";
 import { grantRevokedDataSchema } from "@opencrane/events-grants";
 import { handlerSubscriptions } from "@opencrane/events/handlers";
 import { parseEventByType } from "@opencrane/events/parse";

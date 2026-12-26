@@ -4,7 +4,7 @@ import {
 } from '@opencrane/events-conversations-membership';
 import { FileEventType } from '@opencrane/events-files/names';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
-import { conversationEventId } from '@opencrane/events/conversation';
+import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { getEventDefinition } from '@opencrane/events/event-lookup';

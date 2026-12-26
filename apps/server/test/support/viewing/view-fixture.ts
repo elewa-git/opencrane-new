@@ -9,7 +9,7 @@ import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { computerClaimed, computerReady } from '@opencrane/events-computers/lifecycle';

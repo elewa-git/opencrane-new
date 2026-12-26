@@ -6,7 +6,7 @@ import type { AuthConfig } from '@opencrane/auth/config';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { childRequested, childRequestedDataSchema }

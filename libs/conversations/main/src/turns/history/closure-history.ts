@@ -1,6 +1,6 @@
 /** @file Read turn history to decide which requests still need an ending after a chat closes. */
 import { z } from 'zod';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { ChatRows } from '../messages/bridge-input.types.ts';

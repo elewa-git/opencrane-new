@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { principalSchema } from '@opencrane/events-envelope';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { ConversationMode } from '@opencrane/events-conversations/modes';

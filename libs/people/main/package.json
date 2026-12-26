@@ -38,6 +38,7 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-digest": "0.1.0",

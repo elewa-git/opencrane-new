@@ -26,7 +26,7 @@ source link against the conversations each reader can still see.
 [side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md).
 The tests compare the HTTP response with the original request saved in NATS
 and the conversation list read from PostgreSQL.
-[Saved side chat checks](../../../../../../libs/events/conversations/main/src/children.ts)
+[Saved side chat checks](../../../../../../libs/events/conversations/membership/src/children.ts)
 identify the exact source message. The [socket message check](../../../../../../libs/protocol/json/src/message-json.ts)
 keeps every field so an unexpected token would fail the test.
 

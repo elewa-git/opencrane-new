@@ -26,7 +26,7 @@ Use [Lossless JSON](../json/README.md) to compare a tool request with its approv
 Use [Assistant records](../agents/README.md) to check creation, grants and settings.
 Use [Membership](../conversations/membership/README.md) for a conversation’s audience.
 Use [Computer turns](../computers/turns/README.md) for the saved start and outcome of a task.
-Use [Conversation checks](../conversations/main/README.md) for participants and preferences.
+Use [Conversation checks](../conversations/main/README.md) for subjects and preferences.
 Use [Assistant turns](../conversations/turns/README.md) for messages, outcomes and stops.
 Use [Conversation text](../conversations/prose/README.md) for saved messages and summaries.
 Use [Approval requests](../tools/approval-requests/README.md) to read the call a member reviewed.

@@ -10,10 +10,12 @@ Identify the first participants and check how a writer names someone joining or 
 
 [Membership](membership.ts) defines creation, participant changes and closure.
 Its reader returns participant IDs from a checked creation record.
+[Groups](groups.ts) check direct and group audiences and the limits for new and saved groups.
+[Children](children.ts) check the order of the joins, parent message and request.
 
 ## How it connects
 
-[Conversation fields](../../main/README.md) supplies group and child checks.
+[Conversation fields](../../main/README.md) supplies identifiers and conversation modes.
 [Participation](../../../../conversations/main/src/participation/README.md) reads the audience.
 
 ## How to run or test it

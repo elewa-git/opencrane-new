@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
-import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
+import { sharedChildConversationSchema } from '@opencrane/events-conversations-membership/children';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { event } from '@opencrane/events-definitions';
 import { EventSource, PrincipalKind, eventEnvelopeSchema } from '@opencrane/events-envelope';

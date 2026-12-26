@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { bindingSchema } from '@opencrane/conversations/child-publication-checks';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
+import { sharedChildConversationSchema } from '@opencrane/events-conversations-membership/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { conversations } from '@opencrane/projections/conversations';
 import { chatMessageSchema, chatRowSchema, type ChatRow } from '@opencrane/protocol/chat';
