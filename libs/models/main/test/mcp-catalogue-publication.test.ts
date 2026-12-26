@@ -1,4 +1,4 @@
-import { strictEqual } from 'node:assert/strict';
+import { ok, strictEqual } from 'node:assert/strict';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -49,7 +49,7 @@ async function publicationFixture() {
   async function publish() {
     const current = await readToolPolicy(nats.store, 'test', 'fixture');
     const entry = publicationEntry(current);
-    expect(entry).not.toBeNull();
+    ok(entry);
     const intent = { serverId: 'fixture', publishedBy: 'admin', commandId: 'publish-fixture',
       expectedSequence: current.sequence, reviewRevision: current.reviewRevision,
       fragmentDigest: publicationDigest(entry) };

@@ -1,3 +1,4 @@
+import { ok } from 'node:assert/strict';
 import { expect, it } from 'vitest';
 import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -94,7 +95,7 @@ async function saveIntent(store: ConfigurationStore, serverId: string, changeRef
   const reviewedRows = await history(store, subject, 'test');
   const policy = toolPolicyFromRows(reviewedRows);
   const entry = publicationEntry(policy);
-  expect(entry).not.toBeNull();
+  ok(entry);
   const intent = { serverId, publishedBy: 'admin', commandId: changeRef,
     expectedSequence: policy.sequence, reviewRevision: policy.reviewRevision,
     fragmentDigest: publicationDigest(entry) };
