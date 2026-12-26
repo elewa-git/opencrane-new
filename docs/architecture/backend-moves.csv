@@ -16,7 +16,7 @@ apps/ops/src/mcp-stop.ts,Move,libs/tools/catalogue/src/instances/,Tools and acco
 apps/ops/src/memory-cleanup.ts,Move,libs/memory/cleanup/src/,Memory / Changes,1,Recover cleanup in the original order. Keep failed jobs distinct from missing jobs.
 apps/ops/src/migrate-budget-default.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
 apps/ops/src/migrate-model-grants.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
-apps/ops/src/nightly-memory.ts,Split,apps/dispatcher/src/ + libs/memory/changes/src/maintenance/,Memory / Changes,2,Keep the schedule trigger and installation settings in Dispatcher. Memory selects work for the intended date.
+apps/ops/src/nightly-memory.ts,Split,apps/dispatcher/src/ + libs/memory/maintenance/src/,Memory / Changes,2,Keep the schedule trigger and installation settings in Dispatcher. Memory selects work for the intended date.
 apps/ops/src/ops.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
 apps/ops/src/personal-keys.ts,Move,libs/secrets/main/src/custody/personal/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 apps/ops/src/projection-reader.ts,Move,apps/projector/src/,App wiring,0,Wire the projection runner to the existing recovery policy in Handlers. Keep table writes in Projections.
@@ -226,9 +226,9 @@ apps/server/src/memory/initial-delivery.ts,Move,libs/memory/recall/src/,Memory /
 apps/server/src/memory/initial-refusal.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
 apps/server/src/memory/invalidation.ts,Move,libs/memory/recall/src/,Memory / Recall,1,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
 apps/server/src/memory/journal.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
-apps/server/src/memory/maintenance-preparation.ts,Move,libs/memory/changes/src/maintenance/,Memory / Changes,2,Share preparation for a nightly memory run across process entry points.
-apps/server/src/memory/maintenance-root.ts,Split,libs/memory/changes/src/maintenance/ + libs/models/main/src/budgets/,Memory / Changes + Models and spending / Budget and settlement,1,Separate preparation of a maintenance run from its budget allocation.
-apps/server/src/memory/maintenance.ts,Move,libs/memory/changes/src/maintenance/,Memory / Changes,1,"Own maintenance scheduling facts, preparation and maintenance runs."
+apps/server/src/memory/maintenance-preparation.ts,Move,libs/memory/maintenance/src/,Memory / Changes,2,Share preparation for a nightly memory run across process entry points.
+apps/server/src/memory/maintenance-root.ts,Split,libs/memory/maintenance/src/ + libs/models/main/src/budgets/,Memory / Changes + Models and spending / Budget and settlement,1,Separate preparation of a maintenance run from its budget allocation.
+apps/server/src/memory/maintenance.ts,Move,libs/memory/maintenance/src/,Memory / Changes,1,"Own maintenance scheduling facts, preparation and maintenance runs."
 apps/server/src/memory/mcp.ts,Keep,apps/server/src/memory/,App wiring,0,"Keep HTTP and tool request handling, installation checks and computer transport in Server."
 apps/server/src/memory/message-source.ts,Move,libs/memory/history/src/,Memory / History,0,Read saved facts and resolve their source status.
 apps/server/src/memory/package-readiness.ts,Move,libs/isolation/main/src/workloads/,Isolation / Workload boundary,0,Extract deployment readiness. Leave HTTP handling in the app.

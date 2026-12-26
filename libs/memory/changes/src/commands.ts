@@ -24,7 +24,7 @@ import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract'
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused }
   from '@opencrane/memory';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
-import { bindingReceipt } from './maintenance/binding.ts';
+import { bindingReceipt } from '@opencrane/memory-maintenance/binding';
 import { limits, MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
 import { checkSources } from '@opencrane/memory-change-access/sources';
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';

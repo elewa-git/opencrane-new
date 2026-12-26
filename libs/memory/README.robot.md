@@ -18,7 +18,8 @@ and all supporting facts before a change from an assistant.
 [Write admission](write-admission/README.robot.md) manages the queue and input checks.
 [`@opencrane/memory-changes`](changes/README.robot.md) asks [`@opencrane/memory-change-access`](change-access/README.robot.md) to
 verify sources and confirm permission to change a fact. It saves changes
-to facts and nightly settings. [Command recovery](command-recovery/README.robot.md)
+to facts. [Maintenance](maintenance/README.robot.md) saves nightly settings
+and checks a night’s eligibility. [Command recovery](command-recovery/README.robot.md)
 tracks interrupted writes and finds the original receipt. Server authenticates
 the request. [`@opencrane/memory-recall`](recall/README.robot.md) checks
 the references on a page and signs the returned revisions for this turn.

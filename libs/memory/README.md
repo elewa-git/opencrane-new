@@ -14,7 +14,8 @@ the session and asks [Memory access](main/README.md) who can use each scope.
 Models uses [recorded facts](recorded-facts/README.md) to check whether
 the facts supplied to a turn are still current.
 Conversations uses the same package to rebuild what that turn received.
-[Memory history](history/README.md) reads the permitted page and checks
+[Maintenance](maintenance/README.md) checks nightly settings and the spending
+limit for a saved night. [Memory history](history/README.md) reads the permitted page and checks
 the links back to chat. [Memory changes](changes/README.md) saves, corrects
 and hides facts. [Write admission](write-admission/README.md) shares
 capacity among members. [Command recovery](command-recovery/README.md) finds
@@ -82,6 +83,7 @@ nice -n 10 npm run typecheck -w @opencrane/memory-command-recovery
 nice -n 10 npm run typecheck -w @opencrane/memory-write-admission
 nice -n 10 npm run typecheck -w @opencrane/memory-agent-evidence
 nice -n 10 npm run typecheck -w @opencrane/memory-cleanup
+nice -n 10 npm run typecheck -w @opencrane/memory-maintenance
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
 nice -n 10 npm run typecheck -w @opencrane/memory-tool-writes
 nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
@@ -99,7 +101,7 @@ nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 - [Agent evidence](agent-evidence/README.md) checks the assistant’s turn and the facts it received.
 - [Tool writes](tool-writes/README.md) confirms permission again before returning a receipt.
 - [Cleanup](cleanup/README.md) checks key removal and the search tables.
-- [Changes](changes/README.md) explains writes and maintenance settings.
+- [Changes](changes/README.md) explains fact changes and receipts.
 - [Memory contracts](../protocol/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.
 - [Implementation guide](README.robot.md) records the current packages and callers.

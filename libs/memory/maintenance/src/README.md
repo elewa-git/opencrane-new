@@ -22,18 +22,18 @@ computer and provider before asking Models to set the spending limit.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/memory/README.md) supplies the session,
+[Server](../../../../apps/server/src/memory/README.md) supplies the session,
 the requester and connections to the Event Store and PostgreSQL.
-[Memory access](../../../main/README.md) checks the scope and its assistant.
-[History](../../../history/README.md) checks the read position and issues
-page references. The [models process](../../../../../apps/server/src/models-main.ts)
-runs preparation. The [budget writer](../../../../models/main/README.md)
+[Memory access](../../main/README.md) checks the scope and its assistant.
+[History](../../history/README.md) checks the read position and issues
+page references. The [models process](../../../../apps/server/src/models-main.ts)
+runs preparation. The [budget writer](../../../models/main/README.md)
 checks spending limits and saves the allowance. Preparation starts no
 computer, model or tool call.
 
 ## How to run or test it
 
-Use the [Server test services](../../../../../apps/server/README.md#how-to-run-or-test-it)
+Use the [Server test services](../../../../apps/server/README.md#how-to-run-or-test-it)
 and run from the repository root.
 
 ```sh

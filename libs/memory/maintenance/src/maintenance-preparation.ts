@@ -1,3 +1,4 @@
+/** @file Prepare one night or recover the result without starting any work. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { z } from 'zod';

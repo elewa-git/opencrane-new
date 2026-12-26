@@ -9,7 +9,7 @@ import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { remember, readCommand, changeParams, reconcileCommands } from '@opencrane/memory-changes/commands';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget, readAgentChange } from '@opencrane/memory-changes/forget';
-import { bindMaintenance } from '@opencrane/memory-changes/maintenance';
+import { bindMaintenance } from '@opencrane/memory-maintenance/binding';
 import { MemoryBusy } from '@opencrane/memory-write-admission/admission';
 import { limits, readParams } from '@opencrane/memory-history';
 

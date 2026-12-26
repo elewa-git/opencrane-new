@@ -1,3 +1,4 @@
+/** @file Check and save nightly settings and read a permitted scope’s earlier choices. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';

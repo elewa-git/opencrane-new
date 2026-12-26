@@ -170,7 +170,10 @@ The app then supplies an answer or operation.
    uses Recall to verify the turn. [Tool writes](../../libs/memory/tool-writes/README.md)
    uses those checks and the save command from Changes.
    [Cleanup](../../libs/memory/cleanup/README.md) uses Projections and the
-   handler queue independently of Changes. Routines follow when reopened
+   handler queue independently of Changes.
+   [Maintenance](../../libs/memory/maintenance/README.md) uses Models
+   and History to check a nightly allowance. Changes reads saved settings
+   receipts from Maintenance. Routines follow when reopened.
 
 The certificate issuer uses only Node file and path operations. The caller supplies
 the OpenSSL launcher. NATS setup can sign its peers without loading stored

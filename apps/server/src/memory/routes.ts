@@ -15,7 +15,7 @@ import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { detailFact, listFacts, memorySnapshot, readInput, readParams,
   scopeInput, limits } from '@opencrane/memory-history';
 
-import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-changes/maintenance';
+import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-maintenance/binding';
 import { previewParams, turnMemoryPreview } from '@opencrane/memory-recall/preview';
 
 /** Register private scope, fact, turn and maintenance reads with one session check. */

@@ -81,43 +81,9 @@ receipt and record any interrupted attempt. Check the original deadline,
 the event store and the pending attempt before deciding whether to try
 again or clear the recovery file.
 
-## Maintenance settings and history
-
-Import the settings handlers from `@opencrane/memory-changes/maintenance`.
-Server checks the session and read access for
-`GET /api/memory/:scopeId/maintenance` and
-`GET /api/memory/:scopeId/maintenance/:runId`.
-
-For `POST /api/memory/:scopeId/maintenance/binding`, the writer reads the
-scope history before starting the short access check. It checks membership
-and scope rights on every change. It checks the assistant and payer only
-when enabling maintenance. A successful change appends one
-`memory.maintenance_bound` event. A retry with identical settings returns the
-original receipt. An occupied command id or stale revision conflicts.
-No call to a model starts here.
-
-The history reader checks the scope position and projection generation
-before and after reading. Its page reference is bound to the silo, scope
-and requester. Show a prepared allowance in cents and leave the actual
-charge unavailable until spending evidence exists. The
-[preparation tests](../../../apps/server/test/memory/maintenance/memory-maintenance-preparation.test.ts)
-cover a changed binding, a missing route and recovery of a saved night.
-
-## Nightly preparation
-
-Import `prepareNightlyMaintenance` from `@opencrane/memory-changes/nightly`.
-Read the original night and its scope before checking access. Look for the
-saved result first. Recover a missing receipt from the exact budget event
-before requesting another allowance. If the outcome cannot be checked,
-leave it unconfirmed and keep dispatch disabled.
-
-Require the original settings, unchanged revisions and an unoccupied scope
-within 15 minutes of the intended time. A personal run has a 100-cent limit.
-[The models process](../../../apps/server/src/models-main.ts) supplies the
-budget actor, provider secrets and deployment check. Confirm membership,
-grants, computer, tool policy and provider before the actor writes the
-allowance. Keep the final two-second deadline in the queue. The actor owns
-the budget event. Memory saves the result on the scope stream.
+When a saved command names a nightly settings change, read its receipt with
+`bindingReceipt` from [Maintenance](../maintenance/README.robot.md). Use
+the original settings even if the member since changed their choice.
 
 ## Verification
 

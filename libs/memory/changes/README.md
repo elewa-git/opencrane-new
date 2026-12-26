@@ -29,12 +29,13 @@ checking. The saved events determine whether a change took effect.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>requests and nightly preparation"] -.-> changes["libs/memory/changes<br/>writes and recovery"]
+  server["apps/server<br/>save, correct and forget"] -.-> changes["libs/memory/changes<br/>writes and recovery"]
   changes -.-> checks["libs/memory/change-access<br/>source and membership checks"]
   changes -.-> queue["libs/memory/write-admission<br/>queue and request checks"]
   changes -.-> recovery["libs/memory/command-recovery<br/>find the original attempt"]
+  changes -.-> nightly["libs/memory/maintenance<br/>nightly settings receipt"]
   changes -.-> store["libs/event-store<br/>commands and receipts"]
-  changes -->|checks nightly choices| pg["PostgreSQL<br/>Memory read tables"]
+  changes -->|checks saved facts| pg["PostgreSQL<br/>Memory read tables"]
 ```
 
 ## What it is responsible for
@@ -44,11 +45,6 @@ flowchart LR
 - Correct or hide a fact after checking who can change it and which revision
   they saw. A deletion hides the fact straight away. Its receipt shows when
   cleanup has finished.
-- Save a scope’s nightly maintenance settings and show the choices already
-  recorded for it. Server supplies the clock and handles the request.
-- [Prepare one night](src/maintenance/README.md) against the original settings
-  and selected facts. Ask Models to set a 100-cent spending limit once.
-  Setting the limit does not start work or charge the member.
 - Reserve a place with [write admission](../write-admission/README.md) and
   release it when the command finishes.
 - Ask [change access](../change-access/README.md) to check each source and
@@ -75,10 +71,6 @@ rights. A private message cannot serve as a source in a shared scope.
 look up the saved event. Another person cannot claim that receipt by choosing
 the same identifier. A request from an assistant has a separate identity too.
 
-**A member checks nightly work.** The [settings reader](src/maintenance/README.md)
-shows the assistant and payer they chose. A saved allowance tells the reader
-how much could be spent. It does not show what was charged.
-
 ## How to run or test it
 
 Run from the repository root. The [write limit tests](../write-admission/test/memory-write-admission.test.ts)
@@ -89,7 +81,7 @@ need local services.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
 nice -n 10 npx vitest run libs/memory/write-admission/test/memory-write-admission.test.ts
-nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
+nice -n 10 npm test -- apps/server/test/memory/{facts,changes}
 ```
 
 [Write admission](../write-admission/README.md#how-to-run-or-test-it) shows
@@ -109,6 +101,7 @@ export async function recoverInterruptedWrites(options: MemoryOptions)
 ## Where to read more
 
 - [Memory](../README.md) connects scope access, history and changes.
+- [Maintenance](../maintenance/README.md) owns nightly settings and preparation.
 - [Source guide](src/README.md) identifies the check for each stage of a write.
 - [Implementation guide](README.robot.md) gives the limits and recovery rules.
 - [Server routes](../../../apps/server/src/memory/commands-routes.ts) check the session.

@@ -17,7 +17,7 @@ nightly allowance, check that the consent, facts and time window are still curre
 ## How it connects
 
 The [HTTP fixture](../../support/memory/http/README.md) records the setup in the event store.
-The [maintenance service](../../../../../libs/memory/changes/src/maintenance/README.md)
+The [maintenance service](../../../../../libs/memory/maintenance/README.md)
 checks the stored intent and asks the budget writer for an allowance. The tests rebuild
 the PostgreSQL projection and compare it with the original reply.
 

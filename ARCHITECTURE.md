@@ -169,7 +169,9 @@ and applies the command’s input checks after authorisation.
 signed turn to the loaded facts and checks later changes.
 [Tool writes](libs/memory/tool-writes/README.md) handles assistant saves
 and checks access again before releasing a receipt.
-[Memory changes](libs/memory/changes/README.md) saves each change.
+[Memory changes](libs/memory/changes/README.md) saves each fact change.
+[Maintenance](libs/memory/maintenance/README.md) checks nightly settings
+and the spending limit for a saved night.
 [Cleanup](libs/memory/cleanup/README.md) checks that old keys and search
 entries are gone before Ops records completion.
 [Command recovery](libs/memory/command-recovery/README.md) finds the original
@@ -208,7 +210,12 @@ flowchart LR
   recall -->|checks the supporting facts| facts
   recall -->|checks whether this turn can use the facts| models
   server -->|write, retry or check revisions| changes["Memory changes"]
-  changes -->|nightly settings and saved choices| database
+  server -->|nightly settings and saved choices| maintenance["Memory maintenance"]
+  maintenance -->|checks scope access| memory
+  maintenance -->|checks read positions| history
+  maintenance -->|reads saved choices| database
+  maintenance -->|asks for one allowance| models
+  maintenance -->|saves settings and results| store
   server -->|checks assistant corrections and deletions| agentEvidence["Memory agent evidence"]
   server -->|assistant saves a fact| toolWrites["Memory tool writes"]
   toolWrites -->|checks evidence for an assistant save| agentEvidence

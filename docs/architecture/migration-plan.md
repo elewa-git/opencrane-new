@@ -489,7 +489,7 @@ so it does not have to import Tools.
 
 ## 8. Memory and Routines
 
-[Memory changes](../../libs/memory/changes/src/maintenance/README.md) checks
+[Memory maintenance](../../libs/memory/maintenance/README.md) checks
 the original nightly request and the member’s permission to use its assistant.
 The inventory calls for separating the allowance from these checks.
 Today the [model process](../../apps/server/src/models-main.ts) supplies a budget

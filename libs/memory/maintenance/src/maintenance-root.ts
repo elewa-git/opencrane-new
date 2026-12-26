@@ -1,3 +1,4 @@
+/** @file Confirm eligibility for one spending limit before asking Models for the allowance. */
 import { sha256HexOfJson as digestIdentity } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';

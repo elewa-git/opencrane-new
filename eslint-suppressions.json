@@ -186,12 +186,12 @@
       "count": 4
     }
   },
-  "libs/memory/changes/src/maintenance/maintenance-root.ts": {
+  "libs/memory/maintenance/src/maintenance-root.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/memory/changes/src/maintenance/binding.ts": {
+  "libs/memory/maintenance/src/binding.ts": {
     "max-params": {
       "count": 2
     }
