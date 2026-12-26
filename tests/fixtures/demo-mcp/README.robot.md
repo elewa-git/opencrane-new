@@ -63,6 +63,11 @@ The default catalogue digest stays
 | `TLS_CERT_PATH` | Unset | Path to the trusted hostname certificate chain in PEM format. |
 | `TLS_KEY_PATH` | Unset | Path to its private key; never pass or print its value. |
 
+A loopback child with a Node interprocess communication channel may request
+`PORT=0`. After Fastify starts listening it sends one `{ port: number }` message
+with the assigned TCP port. The parent validates the port before forwarding a
+request. Standalone and TLS launches still reject port zero.
+
 Both TLS paths must be supplied together. With TLS, the listener binds 0.0.0.0; otherwise
 it binds 127.0.0.1 for local checks only. SIGTERM/SIGINT close the listener.
 The [runbook](../../../docs/process/demo-tool-server/runbook.md) records deployment blockers and

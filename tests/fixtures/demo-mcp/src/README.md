@@ -10,7 +10,8 @@ credential for a test that needs to distinguish callers.
 
 ## Main files
 
-- [main.ts](main.ts) starts the service.
+- [main.ts](main.ts) starts the service. A local test child can let the operating
+  system choose a port and report it back to the parent once it is listening.
 - [server.ts](server.ts) checks the headers and request before dispatch.
 - [demo.types.ts](demo.types.ts) defines what the operator supplies and why a call can fail.
 - [tools.ts](tools.ts) defines the demo tools and their replies.
