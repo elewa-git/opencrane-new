@@ -913,6 +913,14 @@ server certificates. It destroys the signing key. Each gets only its leaf, key a
 The CA lasts ten years, each leaf one year. Restarts reuse the files in `gateway-key-check`.
 Missing or inconsistent files in an existing pair block startup.
 
+For separate permission checks, `ensureApprovalCredentials` creates an independent
+authority under `personal-key-approval`. Its public certificate identifies
+`CN=opencrane-personal-approval`. Only Gateway receives a client certificate,
+with `CN=opencrane-agent-gateway`. Approver receives the listener certificate for
+`127.0.0.1` and `approver`, with `CN=opencrane-approver`. The [role tests](key-check-certificates.test.ts)
+exercise TLS 1.3 and reject the other direction, a foreign installation and both
+candidate submission identities. The shared launcher does not issue or mount this pair.
+
 Agent Gateway binds `GATEWAY_MAINTENANCE_PORT` on loopback. The secondary
 stack publishes the same port on host loopback. Only the dispatcher receives
 `GATEWAY_MAINTENANCE_URL` at registration, upgrade and startup. It sends
