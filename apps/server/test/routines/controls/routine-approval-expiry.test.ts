@@ -8,11 +8,11 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { readApproval } from '@opencrane/models/approvals';
 
-import { expireRoutineApproval } from '../src/routines/restrictions/routine-approval-expiry.ts';
-import { expiryFixture } from './support/routine-expiry.ts';
-import { waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
-import { RoutineRecord, RoutineExample, RefusalCase } from './routines/examples.ts';
-import { MessageField } from './conversations/examples.ts';
+import { expireRoutineApproval } from '../../../src/routines/restrictions/routine-approval-expiry.ts';
+import { expiryFixture } from '../../support/routine-expiry.ts';
+import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
+import { RoutineRecord, RoutineExample, RefusalCase } from '../examples.ts';
+import { MessageField } from '../../conversations/examples.ts';
 
 const refusedExpiry = { message: /^Routine approval expiry refused$/u };
 

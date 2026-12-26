@@ -15,10 +15,10 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
-import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
-import { finishRoutine } from '../src/routines/recovery/routine-finish.ts';
-import { RoutineRecord, RoutineExample, routineFields } from './routines/examples.ts';
-import { ActorId, Execution, MessageField } from './conversations/examples.ts';
+import { shortDuplicateWindowFixture, waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
+import { finishRoutine } from '../../../src/routines/recovery/routine-finish.ts';
+import { RoutineRecord, RoutineExample, routineFields } from '../examples.ts';
+import { ActorId, Execution, MessageField } from '../../conversations/examples.ts';
 
 const refusedFinish = { message: /^Routine finish refused$/u };
 

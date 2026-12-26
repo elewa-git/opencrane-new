@@ -13,12 +13,12 @@ import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
-import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
+import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/process/events/duplicate-window.ts';
-import { pauseRoutineAfterDeactivation } from '../src/routines/restrictions/routine-assistant-pause.ts';
-import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from './routines/examples.ts';
-import { ActorId, MessageField } from './conversations/examples.ts';
+  from '../../support/process/events/duplicate-window.ts';
+import { pauseRoutineAfterDeactivation } from '../../../src/routines/restrictions/routine-assistant-pause.ts';
+import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from '../examples.ts';
+import { ActorId, MessageField } from '../../conversations/examples.ts';
 
 const refusedPause = { message: /^Routine assistant pause refused$/u };
 

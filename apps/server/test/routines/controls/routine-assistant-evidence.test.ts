@@ -14,10 +14,10 @@ import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 
-import { rootTotals } from '../../../libs/models/main/src/budgets/root-budget.ts';
-import { applyRoutineStop } from '../src/routines/recovery/routine-stop-budget.ts';
-import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from './routines/examples.ts';
-import { ActorId, MessageField } from './conversations/examples.ts';
+import { rootTotals } from '../../../../../libs/models/main/src/budgets/root-budget.ts';
+import { applyRoutineStop } from '../../../src/routines/recovery/routine-stop-budget.ts';
+import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from '../examples.ts';
+import { ActorId, MessageField } from '../../conversations/examples.ts';
 
 const refusedEvidence = { message: /^Root stop evidence refused$/u };
 const unavailableStop = { message: /^Routine budget Stop unavailable$/u };
