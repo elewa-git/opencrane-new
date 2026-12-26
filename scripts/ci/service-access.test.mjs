@@ -491,3 +491,33 @@ function deniesRoutineDependencies()
 }
 
 test('Approver uses the saved turn policy without importing Routines', deniesRoutineDependencies);
+
+/** Keep a personal key in Server settings and an agent request at the authorised Gateway. */
+function personalKeyRoles()
+{
+  const settings = [
+    "import { installedKeyCheck as setup } from '@opencrane/tools-credentials-verification/client';",
+    "import * as api from '@opencrane/tools-credentials-verification/client';",
+    'await setup(env);',
+    'api.gatewayKeyCheck(address, role);',
+  ].join('\n');
+  const agent = [
+    "import { requestIdentity as verify } from '@opencrane/agents-personal-verification/check';",
+    'await verify(name, gateway);',
+  ].join('\n');
+  const direct = [
+    "import { requestIdentity } from '../../../libs/agents/personal/verification/src/check.ts';",
+    'const send = requestIdentity.bind(null, tool);',
+    'await send(gateway);',
+  ].join('\n');
+  assert.deepEqual(violations(settings, 'apps/server/src/main.ts'), []);
+  const denied = ['personal-key-client', 'personal-key-client'];
+  assert.deepEqual(violations(settings, 'apps/admin-api/src/main.ts'), denied);
+  assert.deepEqual(violations(settings, 'apps/approver/src/main.ts'), denied);
+  assert.deepEqual(violations(agent, 'apps/agent-gateway/src/credentials/identity.ts'), []);
+  assert.deepEqual(violations(agent), ['personal-verification-agent']);
+  assert.deepEqual(violations(direct), ['personal-verification-agent']);
+  assert.deepEqual(violations(agent, 'apps/server/test/identity.test.ts'), []);
+  assert.deepEqual(violations('const requestIdentity = test; requestIdentity();'), []);
+}
+test('restrict the private key client and the verification agent to their owners', personalKeyRoles);

@@ -26,6 +26,24 @@ function modelOperation(binding, path)
     return operations.get(binding.name);
 }
 
+/** Restrict setup and verification to their two owners, including renamed imports. */
+function personalKeyViolation(binding, path, app)
+{
+  if (!binding)
+    return;
+  const source = binding.path.startsWith('.') ? join(dirname(path), binding.path) : binding.path;
+  if (app !== 'server' &&
+      (source === '@opencrane/tools-credentials-verification/client' ||
+        source === 'libs/tools/credentials/verification/src/client.ts') &&
+      (binding.name === 'gatewayKeyCheck' || binding.name === 'installedKeyCheck'))
+    return 'personal-key-client';
+
+  if (app !== 'agent-gateway' && binding.name === 'requestIdentity' &&
+      (source === '@opencrane/agents-personal-verification/check' ||
+        source === 'libs/agents/personal/verification/src/check.ts'))
+    return 'personal-verification-agent';
+}
+
 /** A saved bound function invokes its original operation only when the caller uses it. */
 function callTarget(expression, checker)
 {
@@ -434,6 +452,9 @@ export function serviceAccess(file, checker, add)
       add(settlement, node, caller(node) + ' uses ' + binding.name);
     if (!gateway && catalogueClient(binding, file.fileName))
       add('mcp-discovery-client', node, caller(node) + ' uses ' + binding.name);
+    const credentials = personalKeyViolation(binding, file.fileName, app);
+    if (credentials)
+      add(credentials, node, caller(node) + ' uses ' + binding.name);
     const operation = modelOperation(binding, file.fileName);
     if (operation && (!operation.owner || operation.owner !== app))
       add(operation.rule, node, caller(node) + ' uses ' + binding.name);
