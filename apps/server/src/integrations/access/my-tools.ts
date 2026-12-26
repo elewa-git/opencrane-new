@@ -10,7 +10,7 @@ import {
   readConnectionSelection,
   requirePersonalConnectionAccess,
 } from '@opencrane/models/connection-selection';
-import { SelectionConfigurationUnavailable } from '@opencrane/models/oauth-selection';
+import { SelectionConfigurationUnavailable } from '@opencrane/tools-credentials-selection/oauth';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';

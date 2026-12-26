@@ -31,6 +31,7 @@ access before showing an account notice or offering a tool.
 | [Personal key approval](credentials/approval/README.md) | Check the member’s saved grant without receiving the key. |
 | [Personal tool history](credentials/history/README.md) | Rebuild a saved profile before replacing a key or renewing sign-in. |
 | [Connection registration](credentials/registration/README.md) | Match the reviewed server and identity tool. |
+| [Personal account selection](credentials/selection/README.md) | Check whether the chosen profile still represents the same account. |
 | [Personal profiles](credentials/profiles/README.md) | Match the selected account and confirm a saved change. |
 | [Assistant consent](credentials/consent/README.md) | Check which assistants may use a selected personal account. |
 | [Personal verification](credentials/verification/README.md) | Protect the key and check the account reply before storage. |

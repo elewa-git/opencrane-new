@@ -14,7 +14,7 @@ import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
-import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
 

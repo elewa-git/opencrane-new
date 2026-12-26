@@ -29,9 +29,9 @@ import type {
   PersonalKeyReview, PersonalSelectionRead, SelectionDependencies,
 } from './connection-selection.types.ts';
 import { data } from '@opencrane/events-envelope/fields';
-import { selectedPersonalAccount } from './personal-account.ts';
+import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
 import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
-import type { OAuthConfigurationLoader } from './oauth-selection.ts';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
 
 export class SelectionInputInvalid extends Error {}
 export class SelectionConflict extends Error {}

@@ -63,7 +63,7 @@ Use the [Models test services](../../../models/main/README.robot.md#run-and-test
 nice -n 10 npm run typecheck -w libs/tools/credentials/profiles
 nice -n 10 npx vitest run --maxWorkers=1 libs/tools/credentials/profiles/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/bearer-connections.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/personal-account.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/credentials/selection/test/personal-account.test.ts
 ```
 
 ## Where to read more

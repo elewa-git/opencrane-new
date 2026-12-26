@@ -17,6 +17,7 @@ Use [Personal keys](personal/README.md) when a member connects or rotates a key.
 [Registration checks](registration/README.md) identify the approved address and identity tool.
 [Personal tool history](history/README.md) rebuilds the saved profile from its events.
 [Personal profiles](profiles/README.md) check the account identity and save profile changes.
+[Account selection](selection/README.md) checks the chosen profile against its saved review.
 [Assistant consent](consent/README.md) checks which assistants can use the selected account.
 [OAuth checks](oauth/README.md) validate settings and replay a recorded renewal.
 [Private verification](verification/README.md) protects the candidate during the account check.

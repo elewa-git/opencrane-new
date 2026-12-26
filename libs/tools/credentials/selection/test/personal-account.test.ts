@@ -1,3 +1,4 @@
+/** @file Check which saved personal account details can be reused after selection. */
 import { afterEach, expect, it, vi } from 'vitest';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
@@ -6,7 +7,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import * as connections from '@opencrane/tools-credentials-history/personal';
 import * as policyReader from '@opencrane/tools-review/choices';
-import { selectedPersonalAccount } from '../src/personal-account.ts';
+import { selectedPersonalAccount } from '../src/personal.ts';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
 function restore() { vi.restoreAllMocks(); }

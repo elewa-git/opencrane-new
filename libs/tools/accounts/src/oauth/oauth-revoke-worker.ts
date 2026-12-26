@@ -1,4 +1,4 @@
-import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Db } from '@opencrane/projections/db';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';

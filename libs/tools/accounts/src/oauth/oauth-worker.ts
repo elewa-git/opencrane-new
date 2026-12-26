@@ -1,4 +1,4 @@
-import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
 import { oauthFailureSchema } from './oauth-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';

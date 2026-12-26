@@ -1188,7 +1188,7 @@ Only the private [models process](src/chatgpt/route.ts) handles stored grants.
 
 ### Personal tool renewal
 
-[PreparePersonalOAuth](src/personal-mcp-dispatch.types.ts) takes the member id and the tool
+[PreparePersonalOAuth](../../tools/credentials/selection/src/selection.types.ts) takes the member id and the tool
 server id. It returns a promise with no credential or access decision. The caller
 must still check the selected profile and permission to use the tool.
 

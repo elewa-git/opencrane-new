@@ -9,10 +9,10 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { readConnectionSelection } from './connection-selection.ts';
-import { selectedPersonalAccount, type PersonalToolContext } from './personal-account.ts';
+import { selectedPersonalAccount, type PersonalToolContext } from '@opencrane/tools-credentials-selection/personal';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/tools-credentials-consent';
 import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
-import type { OAuthConfigurationLoader } from './oauth-selection.ts';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 /** Bind one verified choice to the authenticated requester before the short access check. */

@@ -156,7 +156,7 @@ The app then supplies an answer or operation.
    [personal profile history](../../libs/tools/credentials/history/README.md),
    [tool review](../../libs/tools/review/README.md),
    [connection registration](../../libs/tools/credentials/registration/README.md),
-   personal account selection, then tool checks
+   [personal account selection](../../libs/tools/credentials/selection/README.md), then tool checks
    (`libs/tools/dispatch` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
    [private request checks](../../libs/models/decision-request/README.md),

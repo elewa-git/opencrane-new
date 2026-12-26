@@ -15,7 +15,7 @@ import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,
   type PreparedCredentialRelease } from './credential-release.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import type { OAuthConfigurationLoader } from './oauth-selection.ts';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
 import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
 const contextSchema = toolCredentialReleaseSchema.pick({ requestId: true, permitId: true,

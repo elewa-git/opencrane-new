@@ -273,6 +273,7 @@
                 "@opencrane/tools-credentials-personal",
                 "@opencrane/tools-credentials-profiles",
                 "@opencrane/tools-credentials-registration",
+                "@opencrane/tools-credentials-selection",
                 "@opencrane/tools-credentials-startup",
                 "@opencrane/tools-credentials-verification",
                 "@opencrane/tools-discovery",

@@ -1,3 +1,4 @@
+/** @file Match the member's selected profile to the personal account and tool they may use. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
@@ -6,7 +7,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   connectionAccount, sameAccountIdentity, selectedProfileMatches,
 } from '@opencrane/tools-credentials-profiles/account';
-import { selectedOAuth, type OAuthConfigurationLoader } from './oauth-selection.ts';
+import { selectedOAuth, type OAuthConfigurationLoader } from './oauth.ts';
 import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/tools-review/choices';
 
 type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;

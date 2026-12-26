@@ -6,7 +6,7 @@ import type {
 import type { Candidate, GroupOptions } from './options.types.ts';
 import { connectionSetup, logConfigurationUnavailable } from './personal-connection-setup.ts';
 import { personalConnectionHint } from './personal-connection-hint.ts';
-import { SelectionConfigurationUnavailable } from '@opencrane/models/oauth-selection';
+import { SelectionConfigurationUnavailable } from '@opencrane/tools-credentials-selection/oauth';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { z } from 'zod';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';

@@ -1,3 +1,4 @@
+/** @file Compare the selected OAuth profile with the operator's current configuration and scopes. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';

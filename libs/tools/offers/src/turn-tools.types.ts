@@ -4,8 +4,8 @@ import type { z } from 'zod';
 import type { ResourceSubject } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
-import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
+import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import type { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 

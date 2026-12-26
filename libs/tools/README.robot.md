@@ -9,6 +9,9 @@ the workers that discover remote tools and apply the approved catalogue.
 Read [registered addresses](credentials/registration/README.robot.md#server-status)
 from `@opencrane/tools-credentials-registration/server`. Find the reviewed
 identity tool through `@opencrane/tools-credentials-registration/identity`.
+Check the [selected profile](credentials/selection/README.robot.md) with
+`selectedPersonalAccount` from `@opencrane/tools-credentials-selection/personal`.
+The caller supplies both histories before checking permission for the current request.
 Neither check grants permission to send a key.
 
 Rebuild the [recorded generations](credentials/history/README.robot.md) with

@@ -28,7 +28,7 @@ Only Tools reads that stored token for revocation.
 
 `changeConnectionSelection` optionally takes a trusted configuration loader. OAuth
 selection stays unavailable without it. New choices require the current profile revision.
-The [configuration reader](oauth-selection.ts) can receive incomplete operator
+The [configuration reader](../../../tools/credentials/selection/src/oauth.ts) can receive incomplete operator
 settings. A reader must validate the full configuration before trusting it.
 A missing entry has no settings and cannot authorise an OAuth call.
 `readConnectionSelection` takes the same loader and an optional tool name for internal

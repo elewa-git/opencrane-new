@@ -6,7 +6,7 @@ import {
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
-import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
+import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
 import { seedOwnership } from '@opencrane/people/ownership/state';
 import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';

@@ -18,10 +18,10 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { foldConnectionSelection } from './connection-selection.ts';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { selectedPersonalAccount } from './personal-account.ts';
+import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
 import { assistantMayUsePersonalKey } from '@opencrane/tools-credentials-consent';
 import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
-import type { OAuthConfigurationLoader } from './oauth-selection.ts';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/oauth';
 import { routineCompanyAskFacts, routineCompanyReleaseFacts }
   from './routine-company-release.ts';
 import type { CompanyProfileReader } from './connection-selection.types.ts';
