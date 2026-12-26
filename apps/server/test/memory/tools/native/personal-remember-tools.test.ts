@@ -13,9 +13,6 @@ import * as commands from '@opencrane/memory-changes/commands';
 import * as reads from '@opencrane/memory-history';
 import * as delivery from '@opencrane/memory-recall/delivery';
 import { EventStore } from '@opencrane/event-store/jetstream';
-import type { TurnSummary } from '@opencrane/auth/computer-summary';
-import { privateCallers } from '@opencrane/models/private-callers';
-import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import {
@@ -26,10 +23,11 @@ import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 import type { savedEventFields } from '@opencrane/events-envelope/testing';
 
-import { ActorId, SharedEvent, Execution } from '../../../conversations/examples.ts';
+import { ActorId, Execution } from '../../../conversations/examples.ts';
 import {
   NativeTool, SchemaExample, QualificationChange, TurnChange,
 } from '../native-examples.ts';
+import { callerRegistry, privateTurn, qualificationFixture } from './private-turn.ts';
 
 const identifier = { type: SchemaExample.String, pattern: '^[A-Za-z0-9_-]{1,200}$' };
 const scope = { type: SchemaExample.String, pattern: '^[a-f0-9]{64}$' };
@@ -43,7 +41,7 @@ const expectedTool = {
     properties: {
       scopeId: scope, commandId: identifier, text: { type: SchemaExample.String, minLength: 1 },
       kind: { type: SchemaExample.String, enum: ['fact', NativeTool.Preference] },
-        pinned: { type: SchemaExample.Boolean },
+      pinned: { type: SchemaExample.Boolean },
       expiresAt: { anyOf: [{ type: SchemaExample.String, format: 'date-time' },
         { type: SchemaExample.Null }] },
       sources: { type: SchemaExample.Array, maxItems: 8, items: { anyOf: [
@@ -67,109 +65,15 @@ const expectedTool = {
 const definition = JSON.stringify(expectedTool);
 const reviewed = losslessJson(definition);
 
-/** Record a passing check of the test image, its source and its host. */
-function qualificationFixture()
-{
-  const runtime = {
-    sourceSha: 'a'.repeat(40), imageDigest: `sha256:${'b'.repeat(64)}`,
-    environmentId: 'disposable-test-host',
-  };
-  const checks: Record<string, string> = {
-    privateTurns: 'PASS', nativeRecall: 'PASS', requesterIsolation: 'PASS',
-    sessionIsolation: 'PASS', invalidation: 'PASS', unrelatedActivity: 'PASS',
-    stopReconnect: 'PASS', replacementReload: 'PASS', persistence: 'PASS',
-  };
-  const qualification = { ...runtime, result: 'PASS', checks };
-  return { runtime, qualification };
-}
-
-/** Release the registered private callers at the end of each case. */
-function callerRegistry()
-{
-  /** A dropped caller has no external proxy to close in this test. */
-  function dropped()
-  {
-    // The registry is local to this test.
-  }
-  const callers = privateCallers(dropped);
-  onTestFinished(callers.close);
-  return callers;
-}
-
-/** Match the exact turn, grant and caller fields accepted by the private offer builder. */
-type PrivateOffer = Parameters<typeof buildPrivateTurnRecallTools>[0];
-/** Let each case change the selected identity without hiding a missing grant behind a cast. */
-type TurnIdentity = Pick<PrivateOffer, 'requesterId' | 'assistantId' | 'turn' | 'grant' | 'caller'>;
-
-/** Bind the registered caller to a specific requester, Computer, thread and recorded turn. */
-function privateBinding()
-{
-  const callers = callerRegistry();
-  const grant: NonNullable<PrivateOffer['grant']> = {
-    silo: 'test', requesterId: ActorId.Alice, assistantId: NativeTool.Assistant, computerId: 'computer',
-    conversation: 'conversation', turnId: 'turn', thread: 'thread',
-    generation: 1, inputGeneration: 1, expires: Date.now() + 60_000,
-  };
-  const registration = callers.register(grant);
-  registration.bind(grant.thread);
-  const data = {
-    conversationId: 'conversation', turnId: 'turn', threadId: 'thread',
-    requesterId: ActorId.Alice, assistantId: NativeTool.Assistant, computerId: 'computer',
-    task: 'chat_turn', executionMode: Execution.Restricted,
-  };
-  const event = envelope('test', 'computer-assistant', SharedEvent.ComputerStarted, data);
-  event.source = 'opencrane-server';
-  const turn: TurnSummary = {
-    hasStart: true, firstStart: { sequence: 1, event }, firstClose: undefined,
-  };
-  return { callers, registration, grant, data, turn };
-}
-
-/** Offer only the tool whose exact definition and review this test has saved. */
+/** Offer Remember to one private turn using this suite’s reviewed definition. */
 function fixture()
 {
-  const binding = privateBinding();
-  const state: TurnToolServerState = {
-    serverId: 'memory', connectionId: 'server', published: true, accountMode: NativeTool.NoAccount,
-    serverInfo: { name: 'OpenCrane memory', version: '1' },
-    discoveryTools: [{ name: NativeTool.Remember, revision: reviewed.digest, definition }],
-    policyTools: [{ name: NativeTool.Remember, revision: reviewed.digest, reviewed: true,
-      costCents: 0, mode: NativeTool.Allow }],
-  };
-
-  /** Return the saved catalogue without contacting a tool server. */
-  function read(_serverId: string)
-  {
-    return Promise.resolve(state);
-  }
-
-  /** Grant the requester and assistant access unless a test changes the answer. */
-  function allow(_serverId: string, _kind: typeof NativeTool.Person | typeof NativeTool.Assistant,
-    _subject: string)
-  {
-    return Promise.resolve(true);
-  }
-  const identity: TurnIdentity = {
-    requesterId: ActorId.Alice,
-    assistantId: NativeTool.Assistant,
-    turn: binding.turn,
-    grant: binding.grant,
-    caller: binding.registration.caller,
-  };
-  const input = {
-    ...qualificationFixture(),
-    ...identity,
-    silo: 'test', scopeId: memoryScopeId('test', NativeTool.Person, ActorId.Alice),
-    baseMessageBytes: 100,
-    readServer: vi.fn(read), canUse: vi.fn(allow),
-    callers: binding.callers,
-  };
-  return { state, input, binding };
+  return privateTurn(NativeTool.Remember, definition, reviewed.digest);
 }
 
 const invalidQualifications = [
   QualificationChange.Missing, QualificationChange.Failed, QualificationChange.Image,
-    QualificationChange.Source, QualificationChange.Host,
+  QualificationChange.Source, QualificationChange.Host,
 ] as const;
 
 /** Withhold the offer if the installation evidence no longer matches. */

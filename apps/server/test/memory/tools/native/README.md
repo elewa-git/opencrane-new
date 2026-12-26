@@ -15,6 +15,8 @@ input against the parser without executing a tool.
 - [Remember](personal-remember-tools.test.ts) checks which facts a member can save.
 - [Correct](personal-correct-tools.test.ts) binds an edit to the expected revision.
 - [Forget](personal-forget-tools.test.ts) identifies the exact fact to withdraw.
+- [Private turn](private-turn.ts) registers a caller and binds a reviewed tool
+  to a fresh turn. It releases the caller when the test ends.
 - [Examples](../native-examples.ts) name the expected catalogue fields, evidence and changes
   to the registered caller.
 
