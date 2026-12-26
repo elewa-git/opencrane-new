@@ -38,9 +38,11 @@ async function releaseOwnVerifiedKey()
   {
     return Promise.resolve(stagedKey);
   }
+  let credentialReads = 0;
   /** Supply the verified account key for this approved dispatch. */
   function readAccessMaterial()
   {
+    credentialReads += 1;
     return Promise.resolve(setup.accounts[0].key);
   }
   const custody = { stage, readAccessMaterial, network: setup.remote.network };
@@ -86,18 +88,24 @@ async function releaseOwnVerifiedKey()
   assert.equal(permitted.status, 200, await permitted.text());
   const permit = permitted.headers.get('x-opencrane-mcp-permit');
   assert.ok(permit);
+  assert.equal(credentialReads, 0);
+  assert.equal(permit.includes(setup.accounts[0].key), false);
   const dispatchUrl = runtime.options.dispatchUrl + '/dispatch' + path;
   const dispatchHeaders = { 'content-type': 'application/json', 'x-opencrane-mcp-permit': permit };
   const request = { method: HttpMethod.Write, body, headers: dispatchHeaders };
   const sent = await fetch(dispatchUrl, request);
   assert.equal(sent.status, 200);
-  const response = toolReply.parse(await sent.json());
+  assert.equal(credentialReads, 1);
+  const text = await sent.text();
+  assert.equal(text.includes(setup.accounts[0].key), false);
+  const response = toolReply.parse(JSON.parse(text));
   assert.equal(response.result.isError, false);
   assert.equal(response.result.structuredContent.actedAs, 'account-a');
   assert.equal(response.result.structuredContent.quoteId, 'DEMO-001');
   await checkRelease(setup, permit);
   const replay = await fetch(dispatchUrl, request);
   assert.equal(replay.status, 403);
+  assert.equal(credentialReads, 1);
   const historyRows = await history(setup.nats.store, `mcp-${setup.serverId}`, 'test');
   assert.ok(historyRows.length > 4);
 }
