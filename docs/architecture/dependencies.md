@@ -149,7 +149,8 @@ The app then supplies an answer or operation.
    Events, [turn endings](../../libs/conversations/turns/README.md), Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
 3. Isolation, People, credential storage (`libs/secrets/main`), shared Memory (`libs/memory/main`),
-   [personal account consent](../../libs/tools/credentials/consent/README.md) and tool checks
+   [personal account consent](../../libs/tools/credentials/consent/README.md),
+   OAuth settings and renewal checks (`libs/tools/credentials/oauth`), then tool checks
    (`libs/tools/dispatch` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
    [private request checks](../../libs/models/decision-request/README.md),
@@ -179,6 +180,9 @@ Keep every library in dependency-cruiser's public entry point rules.
 
 Models checks the member's saved assistant list before releasing a personal tool key.
 The consent check depends only on event contracts and the event store.
+Models and Tools share checks on the operator's OAuth settings, publication
+revision and saved renewal history. The shared package cannot start sign-in,
+refresh a token or import the account commands.
 Models uses [tool destinations and observations](../../libs/tools/dispatch/README.md)
 and [remote reply checks](../../libs/tools/remote/README.md) during dispatch.
 Both packages run without a gateway process or permission store. They cannot

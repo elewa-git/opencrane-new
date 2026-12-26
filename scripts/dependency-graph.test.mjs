@@ -146,6 +146,7 @@ test('rejects a later type import even without a package cycle', refusesLaterImp
 function toolPackages()
 {
   library('tools/credentials/consent', '@opencrane/tools-credentials-consent');
+  library('tools/credentials/oauth', '@opencrane/tools-credentials-oauth');
   library('tools/dispatch', '@opencrane/tools-dispatch');
   library('tools/remote', '@opencrane/tools-remote');
   library('tools/catalogue', '@opencrane/tools-catalogue');
@@ -158,6 +159,7 @@ function allowsToolChecks()
 {
   toolPackages();
   write('libs/models/main/src/release.ts', "import '@opencrane/tools-credentials-consent';");
+  write('libs/models/main/src/oauth.ts', "import '@opencrane/tools-credentials-oauth';");
   write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");
   write('libs/models/main/src/reply.ts', "import '@opencrane/tools-remote';");
   write('libs/tools/catalogue/src/load.ts', "import '@opencrane/models';");
@@ -175,6 +177,8 @@ function refusesToolCycle(caller, dependency, rule)
 test.each([
   ['tools/credentials/consent', 'models', 'library-order-tools-credentials-consent'],
   ['tools/credentials/consent', 'tools-catalogue', 'library-order-tools-credentials-consent'],
+  ['tools/credentials/oauth', 'models', 'library-order-tools-credentials-oauth'],
+  ['tools/credentials/oauth', 'tools-catalogue', 'library-order-tools-credentials-oauth'],
   ['tools/dispatch', 'models', 'library-order-tools-dispatch'],
   ['tools/remote', 'models', 'library-order-tools-remote'],
   ['tools/remote', 'tools-approvals', 'library-order-tools-remote'],
