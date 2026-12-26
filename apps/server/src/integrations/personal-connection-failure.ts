@@ -1,39 +1,69 @@
+/** @file Return safe personal connection errors and log only recognised causes. */
+
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-export type PersonalConnectionReason = 'no_session' | 'wrong_organisation' | 'wrong_origin' |
-  'wrong_silo' | 'access_required' | 'invalid_input' | 'identity_unverified' | 'unavailable';
+/** Explain why Server cannot change or display a personal tool connection. */
+export const PersonalConnectionReason = {
+  /** Ask the member to sign in again. */
+  NoSession: 'no_session',
+  /** Refuse a session from another organisation. */
+  WrongOrganisation: 'wrong_organisation',
+  /** Refuse a write submitted from another site. */
+  WrongOrigin: 'wrong_origin',
+  /** Stop if the authorisation service belongs to another silo. */
+  WrongSilo: 'wrong_silo',
+  /** Require an active member with access to this tool server. */
+  AccessRequired: 'access_required',
+  /** Reject a malformed command without describing its contents. */
+  InvalidInput: 'invalid_input',
+  /** Keep the current key when the account check fails. */
+  IdentityUnverified: 'identity_unverified',
+  /** Tell the caller that the operation could not finish. */
+  Unavailable: 'unavailable',
+} as const;
 
-export interface PersonalConnectionRefusal {
-  status: 'refused' | 'unavailable' | 'identity_unverified';
+/** Identify the operation that failed without including the member's private details. */
+export const ConnectionOperation = {
+  /** Store a new connection or change permissions. */
+  Save: 'connection.save',
+  /** Find tools that still need sign-in. */
+  Needs: 'connection.needs',
+  /** List available connections. */
+  List: 'connection.list',
+  /** Request or complete a provider sign-in. */
+  OAuth: 'connection.oauth',
+  /** Disconnect the member's account. */
+  Revoke: 'connection.revoke',
+} as const;
+
+/** Derive the accepted refusal reasons from the values sent to the browser. */
+export type PersonalConnectionReason =
+  typeof PersonalConnectionReason[keyof typeof PersonalConnectionReason];
+
+const refused = 'refused';
+
+/** Give the caller a public reason without exposing the private failure. */
+interface PersonalConnectionRefusal
+{
+  /** Distinguish an invalid key and an unavailable service from a refused request. */
+  status: typeof refused | typeof PersonalConnectionReason.Unavailable |
+    typeof PersonalConnectionReason.IdentityUnverified;
+  /** Indicate which check stopped the request. */
   reason: PersonalConnectionReason;
 }
 
+/** Return only the reason and status that the browser can act on. */
 export function personalConnectionRefusal(reason: PersonalConnectionReason,
-  status: PersonalConnectionRefusal['status'] = 'refused'): PersonalConnectionRefusal {
+  status: PersonalConnectionRefusal['status'] = refused): PersonalConnectionRefusal
+{
+  if (reason === PersonalConnectionReason.Unavailable ||
+      reason === PersonalConnectionReason.IdentityUnverified)
+    return { status: reason, reason };
   return { status, reason };
 }
 
-type FailureCause = 'identity_unverified' | 'identity_invalid' | 'invalid_reply' |
-  'custody_unavailable' | 'network_refused' | 'connection_required' | 'redirect_refused' |
-  'protocol_refused' | 'response_limit' | 'discovery_timeout' | 'unsafe_address' |
-  'tls_untrusted' | 'tls_hostname' | 'connection_reset' | 'connection_refused' |
-  'dns_unavailable' | 'unclassified' | 'oauth_consent_unavailable' | 'oauth_callback_refused' |
-  'oauth_state_mismatch' | 'oauth_completion_unknown' | 'oauth_exchange_unconfirmed' |
-  'oauth_handoff_unavailable' | 'oauth_handoff_refused' | 'oauth_cancellation_refused' |
-  'oauth_membership_changed' | 'oauth_claim_changed' | 'oauth_start_refused' |
-  'oauth_profile_exists' | 'oauth_custody_unavailable' | 'oauth_configuration_changed' |
-  'oauth_access_changed' | 'oauth_attempt_expired' | 'oauth_attempt_changed' |
-  'oauth_append_unconfirmed' | 'oauth_callback_expired' | 'oauth_claim_unconfirmed' |
-  'oauth_exchange_refused' | 'oauth_send_attempted' | 'oauth_result_unavailable' |
-  'oauth_attempt_unavailable' | 'oauth_identity_expired' | 'oauth_material_unavailable' |
-  'oauth_confirmation_refused' | 'oauth_evidence_unavailable' | 'oauth_identity_unavailable' |
-  'oauth_evidence_expired' | 'oauth_generation_unavailable' | 'oauth_confirmation_expired' |
-  'oauth_activation_unconfirmed' | 'coordination_unavailable' |
-  'selection_conflict' | 'selection_unavailable' | 'selection_access_unavailable' |
-  'selection_append_unconfirmed' | 'selection_authority_changed';
-
-const messages = new Map<string, FailureCause>([
+const messageLabels = [
   ['Selection conflict', 'selection_conflict'],
   ['Selection unavailable', 'selection_unavailable'],
   ['Selection access unavailable', 'selection_access_unavailable'],
@@ -79,35 +109,60 @@ const messages = new Map<string, FailureCause>([
   ['connection_required', 'connection_required'], ['redirect_refused', 'redirect_refused'],
   ['protocol_refused', 'protocol_refused'], ['response_limit', 'response_limit'],
   ['discovery_timeout', 'discovery_timeout'], ['unsafe_address', 'unsafe_address'],
-]);
-const transportCodes = new Map<string, FailureCause>([
+] as const;
+const transportLabels = [
   ['DEPTH_ZERO_SELF_SIGNED_CERT', 'tls_untrusted'], ['SELF_SIGNED_CERT_IN_CHAIN', 'tls_untrusted'],
   ['UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'tls_untrusted'], ['CERT_HAS_EXPIRED', 'tls_untrusted'],
   ['ERR_TLS_CERT_ALTNAME_INVALID', 'tls_hostname'], ['ECONNRESET', 'connection_reset'],
   ['ECONNREFUSED', 'connection_refused'], ['ENOTFOUND', 'dns_unavailable'],
   ['EAI_AGAIN', 'dns_unavailable'],
-]);
+] as const;
 
-function classifyCause(error: Error): FailureCause {
-  const code: unknown = Reflect.get(error, 'code');
-  if (typeof code === 'string') {
-    const transport = transportCodes.get(code);
-    if (transport) return transport;
+const invalidReply = 'invalid_reply';
+const unclassified = 'unclassified';
+
+type FailureCause = typeof messageLabels[number][1] | typeof transportLabels[number][1] |
+  typeof invalidReply | typeof unclassified;
+
+const messages = new Map<string, FailureCause>(messageLabels);
+const transportCodes = new Map<string, FailureCause>(transportLabels);
+
+/** Translate only recognised network codes, validation errors and service messages. */
+function classifyCause(error: Error): FailureCause
+{
+  if ('code' in error && typeof error.code === 'string')
+  {
+    const transport = transportCodes.get(error.code);
+    if (transport)
+      return transport;
   }
-  if (error instanceof z.ZodError) return 'invalid_reply';
-  return messages.get(error.message) ?? 'unclassified';
+  if (error instanceof z.ZodError)
+    return invalidReply;
+  return messages.get(error.message) ?? unclassified;
 }
 
-export function logPersonalConnectionFailure(request: FastifyRequest, error: unknown,
-  operation: 'connection.save' | 'connection.needs' | 'connection.list' | 'connection.oauth' | 'connection.revoke') {
+const maximumCauses = 8;
+
+interface FailureRequest
+{
+  /** Keep access to the request limited to its structured warning logger. */
+  log: Pick<FastifyRequest['log'], 'warn'>;
+}
+
+/** Keep the order of known causes without recording error messages that may contain a key. */
+export function logPersonalConnectionFailure(
+  request: FailureRequest,
+  error: Error | undefined,
+  operation: typeof ConnectionOperation[keyof typeof ConnectionOperation])
+{
   const causes: FailureCause[] = [];
   const seen = new Set<Error>();
   let current = error;
-  // Keep causal order using fixed labels only. Messages and adapter fields can contain keys.
-  while (current instanceof Error && !seen.has(current) && causes.length < 8) {
+  while (current && !seen.has(current) && causes.length < maximumCauses)
+  {
     seen.add(current);
     causes.push(classifyCause(current));
-    current = current.cause;
+    current = current.cause instanceof Error ? current.cause : undefined;
   }
   const diagnostic = { operation, causes };
   request.log.warn(diagnostic, 'Personal connection unavailable');

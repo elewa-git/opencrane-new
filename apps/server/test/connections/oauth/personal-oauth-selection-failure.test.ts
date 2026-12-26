@@ -1,5 +1,9 @@
+/** @file Verify that reconnect diagnostics keep the cause without disclosing private error text. */
+
+import assert from 'node:assert/strict';
 import type { FastifyRequest } from 'fastify';
-import { expect, it, vi } from 'vitest';
+import { it, vi } from 'vitest';
+
 import { logPersonalConnectionFailure } from '../../../src/integrations/personal-connection-failure.ts';
 
 const refusals = [
@@ -8,19 +12,24 @@ const refusals = [
   ['Selection access unavailable', 'selection_access_unavailable'],
   ['Selection append unconfirmed', 'selection_append_unconfirmed'],
   ['Authority changed', 'selection_authority_changed'],
-];
+] as const;
 
-function describesSelectionRefusal(message: string, reason: string) {
-  const warn = vi.fn();
-  // Supply only the structured logger used by this failure handler.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- No request data is read.
-  const request = { log: { warn } } as unknown as FastifyRequest;
+const reconnect = 'connection.oauth';
+
+/** Give the connection logger only the method it needs. */
+function describesSelectionRefusal(message: string, reason: string)
+{
+  const warn = vi.fn<FastifyRequest['log']['warn']>();
+  const request = { log: { warn } };
   const privateCause = new Error('private-provider-failure-canary');
-  const error = new Error(message, { cause: privateCause });
-  logPersonalConnectionFailure(request, error, 'connection.oauth');
-  expect(warn).toHaveBeenCalledWith({ operation: 'connection.oauth',
-    causes: [reason, 'unclassified'] }, 'Personal connection unavailable');
-  expect(JSON.stringify(warn.mock.calls)).not.toContain(privateCause.message);
+  const options = { cause: privateCause };
+  const error = new Error(message, options);
+  logPersonalConnectionFailure(request, error, reconnect);
+  const diagnostic = { operation: reconnect, causes: [reason, 'unclassified'] };
+  const expected = [[diagnostic, 'Personal connection unavailable']];
+  assert.deepEqual(warn.mock.calls, expected);
+  const logged = JSON.stringify(warn.mock.calls);
+  assert.equal(logged.includes(privateCause.message), false);
 }
 
 it.each(refusals)('describes reconnect refusal %s without private error text',

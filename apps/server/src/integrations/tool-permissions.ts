@@ -14,14 +14,19 @@ import { requireMember } from '../members/guard.ts';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import type { IntegrationOptions } from './routes.ts';
 import { invalidBody } from './instance-routes.ts';
-import { personalConnectionRefusal, logPersonalConnectionFailure }
-  from './personal-connection-failure.ts';
+import {
+  ConnectionOperation,
+  logPersonalConnectionFailure,
+  PersonalConnectionReason,
+  personalConnectionRefusal,
+} from './personal-connection-failure.ts';
+import { integrationFailureSchema } from './integration-failure.ts';
 
 const parameters = z.strictObject({ serverId: recordIdSchema });
 const emptyQuery = z.strictObject({});
-const unavailable = personalConnectionRefusal('unavailable', 'unavailable');
-const accessRequired = personalConnectionRefusal('access_required');
-const invalidInput = personalConnectionRefusal('invalid_input');
+const unavailable = personalConnectionRefusal(PersonalConnectionReason.Unavailable);
+const accessRequired = personalConnectionRefusal(PersonalConnectionReason.AccessRequired);
+const invalidInput = personalConnectionRefusal(PersonalConnectionReason.InvalidInput);
 
 /** Let members review or change their own permissions for a tool server. */
 export function registerToolPermissions(app: FastifyInstance, config: AuthConfig,
@@ -50,7 +55,8 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
           return reply.send(result);
         }
         if (result.status === 'unavailable') {
-          logPersonalConnectionFailure(request, result.cause, 'connection.save');
+          const failure = integrationFailureSchema.parse(result.cause);
+          logPersonalConnectionFailure(request, failure, ConnectionOperation.Save);
         }
         if (result.status !== 'appended') {
           reply.code(503);
@@ -91,7 +97,8 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
         reply.code(400);
         return reply.send(invalidInput);
       }
-      logPersonalConnectionFailure(request, error, 'connection.list');
+      const failure = integrationFailureSchema.parse(error);
+      logPersonalConnectionFailure(request, failure, ConnectionOperation.List);
       reply.code(503);
       return reply.send(unavailable);
     }

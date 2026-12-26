@@ -1,4 +1,8 @@
-import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
+import {
+  ConnectionOperation,
+  logPersonalConnectionFailure,
+} from './personal-connection-failure.ts';
+import { integrationFailureSchema } from './integration-failure.ts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
@@ -52,7 +56,8 @@ export function registerConnectionProfileRevoke(app: FastifyInstance, config: Au
         if (error instanceof MemberAccessRefused) {
           throw error;
         }
-        logPersonalConnectionFailure(request, error, 'connection.revoke');
+        const failure = integrationFailureSchema.parse(error);
+        logPersonalConnectionFailure(request, failure, ConnectionOperation.Revoke);
         // Keep command failures private without repeating its permission decision.
         return reply.code(503).send({ status: 'unavailable' });
       }
