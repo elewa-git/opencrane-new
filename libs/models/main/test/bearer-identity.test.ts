@@ -10,7 +10,7 @@ import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 
-import { BearerIdentityRefused, verifyBearerIdentity } from '../src/bearer-identity.ts';
+import { BearerIdentityRefused, reviewedIdentity, verifyBearerIdentity } from '../src/bearer-identity.ts';
 import * as policyReader from '../src/tool-policy.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
 
@@ -60,6 +60,25 @@ function supplyPolicy(policy: ToolPolicy)
   const reader = vi.spyOn(policyReader, 'toolPolicyFromRows');
   reader.mockReturnValue(policy);
 }
+
+/** Return the reviewed route and revision without taking a key or making a request. */
+function readsReview()
+{
+  const policy = policyFixture();
+  policy.sequence = 7;
+  supplyPolicy(policy);
+  const expected = {
+    serverId: registration.serverId,
+    sequence: policy.sequence,
+    locator,
+    toolName: identity,
+    toolRevision: revision,
+    catalogueRevision: revision,
+  };
+  assert.deepEqual(reviewedIdentity(rows), expected);
+}
+
+it('returns only the published identity tool and its registered destination', readsReview);
 
 const PolicyFault = {
   Writable: 'read-only',

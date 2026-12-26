@@ -73,10 +73,10 @@ function isRegistration(row: StoredEvent)
   return row.event.type === ToolRegistrationEventType.Registered;
 }
 
-/** Make one read-only call after checking the review, price and publication status. */
-async function checkIdentity(input: BearerIdentityInput)
+/** Resolve one free, read-only identity tool from the administrator's published review. */
+export function reviewedIdentity(rows: StoredEvent[])
 {
-  const policy = toolPolicyFromRows(input.rows);
+  const policy = toolPolicyFromRows(rows);
   if (!policy.identityTool)
     return undefined;
 
@@ -87,27 +87,52 @@ async function checkIdentity(input: BearerIdentityInput)
   }
 
   const tool = policy.tools.find(namedIdentity);
-  if (!tool?.readOnly || !tool.reviewed || tool.costCents !== 0 ||
+  if (!policy.serverId || !policy.catalogue || !tool?.readOnly || !tool.reviewed || tool.costCents !== 0 ||
       policy.accountMode !== ToolAccountMode.Personal || !policy.published)
     throw new Error(unavailable);
 
-  const registration = input.rows.findLast(isRegistration);
+  const registration = rows.findLast(isRegistration);
   const source = registrationSchema.parse(registration?.event.data);
-  const network = input.network ?? {};
-  const signal = AbortSignal.timeout(network.deadlineMs ?? identityTimeoutMs);
-  const request = identityRequest(policy.identityTool, policy.catalogue?.schemaDigest, input.material);
-  const target = await prepareRemote(source.locator, network, signal);
-  const reply = await exchangeRemote(
-    target, request.raw, request.headers, network, signal, maximumReplyBytes,
-  );
-  const subject = checkedSubject(reply.data, request.id, input.material);
+  return {
+    serverId: policy.serverId,
+    sequence: policy.sequence,
+    locator: source.locator,
+    toolName: tool.name,
+    toolRevision: tool.revision,
+    catalogueRevision: policy.catalogue.schemaDigest,
+  };
+}
+
+type IdentityReview = NonNullable<ReturnType<typeof reviewedIdentity>>;
+
+/** Bind a verified subject to the saved registration and the reviewed tool revision. */
+export function identityEvidence(review: IdentityReview, subject: string)
+{
   const account = {
-    issuer: source.locator,
+    issuer: review.locator,
     subject,
     scopes: [],
     expiresAt: Number.MAX_SAFE_INTEGER,
   };
-  return { toolName: tool.name, toolRevision: tool.revision, account };
+  const { toolName, toolRevision } = review;
+  return { toolName, toolRevision, account };
+}
+
+/** Make one read-only call after checking the review, price and publication status. */
+async function checkIdentity(input: BearerIdentityInput)
+{
+  const review = reviewedIdentity(input.rows);
+  if (!review)
+    return undefined;
+  const network = input.network ?? {};
+  const signal = AbortSignal.timeout(network.deadlineMs ?? identityTimeoutMs);
+  const request = identityRequest(review.toolName, review.catalogueRevision, input.material);
+  const target = await prepareRemote(review.locator, network, signal);
+  const reply = await exchangeRemote(
+    target, request.raw, request.headers, network, signal, maximumReplyBytes,
+  );
+  const subject = checkedSubject(reply.data, request.id, input.material);
+  return identityEvidence(review, subject);
 }
 
 /** Reject ambiguous JSON, replies to another request and subjects containing the credential. */

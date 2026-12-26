@@ -1201,8 +1201,11 @@ checks and removes expired copies.
 ### Account commands
 
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access
-during a personal key save. Models supplies `verifyBearerIdentity` and
-`saveBearerConnection`, plus `oauthConfigurationDigest` for settings editors.
+during a personal key save. [Connection checks](src/bearer-connections.ts)
+read the published registration for the requested connection. The
+[identity review](src/bearer-identity.ts) identifies its free, read-only tool
+and catalogue revision without accepting a key. Bind a checked subject to that
+review before saving a connection. Settings editors use `oauthConfigurationDigest`.
 
 ### Admin personal profile metadata
 

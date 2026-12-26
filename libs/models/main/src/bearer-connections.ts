@@ -1,3 +1,4 @@
+/** @file Validate personal connection changes and save references to staged credentials. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
@@ -264,7 +265,13 @@ function sameBindings(first: Saved, second: Saved) {
     first.activation.connectionId === second.activation.connectionId &&
     first.activation.endpointDigest === second.activation.endpointDigest;
 }
-async function eligibleServer(store: EventStore, silo: string, input: Command) {
+/** Read the published registration for a personal connection and keep its exact revision. */
+export async function eligibleConnectionServer(
+  store: EventStore,
+  silo: string,
+  input: Pick<Command, 'serverId' | 'connectionId'>,
+)
+{
   const rows = await history(store, `mcp-${input.serverId}`, silo, performance.now() + 10_000);
   const server = connectionServer(rows, input.connectionId);
   if (!server.available || server.endpointDigest === undefined) {
@@ -324,7 +331,7 @@ async function saveLocked(store: EventStore, binding: Binding, memberId: string,
     expectedState = foldConnection(precedingRows);
   }
   requireCurrent(expectedState, input);
-  const server = await eligibleServer(store, binding.silo, input);
+  const server = await eligibleConnectionServer(store, binding.silo, input);
   await readActiveMember(store, binding, memberId);
   await requireConnectionEnabled(store, memberId, input.serverId, performance.now() + 10_000);
   const stage: ConnectionStage = { siloId: binding.silo, userId: memberId,
