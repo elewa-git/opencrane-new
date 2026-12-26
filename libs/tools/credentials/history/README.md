@@ -2,10 +2,10 @@
 
 ## What this is
 
-Rebuild a member’s tool profile from recorded account changes.
-A member can replace a key or renew a sign-in. Readers need to know
-which generation the member can still select and which operations ended
-without saving a credential.
+Rebuild a member’s tool profile and account choice from saved events.
+A member can replace a key, renew a sign-in or clear the choice of account.
+Callers need to know which profile the member last chose before they check
+whether the account is still available.
 
 ## Where it fits
 
@@ -13,11 +13,14 @@ without saving a credential.
 against earlier changes before saving a new reference.
 [Accounts](../../accounts/README.md) uses the same history when showing a
 member their profile, renewing a token or removing an old credential.
+[Server](../../../../apps/server/src/integrations/personal/personal-key-routes.ts)
+uses the saved choice when the member opens their key settings.
 
 ```mermaid
 flowchart LR
   models["Models"] -->|checks the earlier generation| history["Personal tool history"]
   accounts["Accounts"] -->|rebuilds one profile| history
+  server["Server"] -->|reads a member's choice| history
   history -->|checks recorded fields| events["Connection events"]
   history -->|compares verified accounts| profiles["Personal profiles"]
   history -->|checks renewal order| oauth["OAuth checks"]
@@ -26,6 +29,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Verify who made a choice and reject records for a different member or tool server.
 - Check the owner, profile and recorded position of each saved generation.
 - Require a sign-in to match the original request and exchange.
 - Keep a closed operation from later replacing an active credential.
@@ -35,6 +39,9 @@ access and decide whether a particular tool may use the profile. Rebuilding
 history leaves credentials in storage and makes no provider requests.
 
 ## Processes it handles
+
+**A member clears a choice.** Ignore older choices that arrive again. Only
+a new selection made at the current position can take effect.
 
 **A member replaces a key.** Check the same account and registered address.
 A different verified account cannot inherit the original choice.

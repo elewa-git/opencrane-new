@@ -8,7 +8,8 @@ import type { Binding } from '@opencrane/authz/client';
 import type { Db } from '@opencrane/projections/db';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { foldConnectionSelection, requirePersonalConnectionAccess }
+import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
+import { requirePersonalConnectionAccess }
   from '@opencrane/models/connection-selection';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { currentMembership } from '@opencrane/people/ownership/state';

@@ -15,7 +15,7 @@ import { CredentialOwner, maximumReleaseLifetimeMs }
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { foldConnectionSelection } from './connection-selection.ts';
+import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';

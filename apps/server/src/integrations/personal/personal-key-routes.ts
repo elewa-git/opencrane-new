@@ -8,10 +8,8 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { BearerIdentityRefused } from '@opencrane/tools-credentials-registration/refusal';
-import {
-  foldConnectionSelection,
-  requirePersonalConnectionAccess,
-} from '@opencrane/models/connection-selection';
+import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
+import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';

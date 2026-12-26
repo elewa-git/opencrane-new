@@ -1,6 +1,6 @@
 # Read recorded profile changes
 
-Rebuild the state of one personal tool profile without opening any credentials.
+Rebuild a profile and a member’s choice of account without opening any credentials.
 
 ## What it is responsible for
 
@@ -10,6 +10,8 @@ operations so delayed replies cannot reuse them.
 ## Main files
 
 [Personal history](personal.ts) checks bearer keys, sign-in attempts and renewals.
+[Selection history](selection.ts) checks who made each choice and whether
+a later change cleared it.
 [History types](personal.types.ts) describe the saved state and the records
 needed to check consent and recognise a saved account choice.
 
@@ -17,6 +19,7 @@ needed to check consent and recognise a saved account choice.
 
 Use the [profile states](../../../../protocol/main/src/personal-connections.ts),
 [connection records](../../../../events/connections/main/README.md),
+[event digests](../../../../events/digest/README.md),
 [account comparisons](../../profiles/README.md) and
 [renewal rules](../../oauth/README.md). The caller reads the event log and
 checks membership.

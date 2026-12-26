@@ -15,7 +15,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { foldCompanyConnection } from './company-bearer.ts';
 import { companySelectionFacts } from './company-selection.ts';
 import type { CompanyProfileReader } from './connection-selection.types.ts';
-import { foldConnectionSelection } from './connection-selection.ts';
+import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';

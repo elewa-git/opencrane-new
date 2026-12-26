@@ -5,7 +5,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import { expect, it } from 'vitest';
 import { envelope } from '@opencrane/event-store/model-event';
-import { foldConnectionSelection } from '../src/connection-selection.ts';
+import { foldConnectionSelection } from '../src/selection.ts';
 
 function selectionRow(sequence: number, expectedSequence: number, action = 'select'): StoredEvent {
   const subject = 'connection-selection-person-server';

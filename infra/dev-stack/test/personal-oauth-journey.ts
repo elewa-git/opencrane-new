@@ -16,7 +16,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { foldConnectionSelection } from '@opencrane/models/connection-selection';
+import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { history } from '@opencrane/event-store/event-history';
 import { requireStageBStack } from '../stage-b-guard.ts';
 import { completeProviderSignIn, testUsers } from '../browser-signin.ts';

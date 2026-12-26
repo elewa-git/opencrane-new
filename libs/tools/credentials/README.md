@@ -17,7 +17,7 @@ Use [Startup credentials](startup/README.md) to check the declaration and
 record a refusal when a tool asks for a lasting secret.
 Use [Personal keys](personal/README.md) when a member connects or rotates a key.
 [Registration checks](registration/README.md) identify the approved address and identity tool.
-[Personal tool history](history/README.md) rebuilds the saved profile from its events.
+[Personal tool history](history/README.md) rebuilds the saved profile and the member’s choice.
 [Personal profiles](profiles/README.md) check the account identity and save profile changes.
 [Account selection](selection/README.md) checks the chosen profile against its saved review.
 [Assistant consent](consent/README.md) checks which assistants can use the selected account.

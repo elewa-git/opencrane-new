@@ -12,7 +12,8 @@ import { data } from '@opencrane/events-envelope/fields';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
-import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
+import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
+import { changeConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';

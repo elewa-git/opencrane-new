@@ -42,7 +42,8 @@ PostgreSQL supplies the references. A new profile missing from the index stops t
 The profile list and key settings use `readSelectionHistory` for a single member
 and server. The caller supplies the existing deadline. Reading this stream grants
 no access. Each caller checks current access before revealing a choice or revision.
-Models interprets the saved selection. Tools reads profile metadata. People checks current
+[Selection history](../credentials/history/src/selection.ts) identifies the saved choice.
+Tools reads profile metadata. People checks current
 membership once after preparation, including for failed or empty pages.
 The [Server route](../../../apps/server/src/integrations/profiles/profile-list-route.ts)
 returns 403 on refusal, 409 when the member needs to restart paging, and 503 on

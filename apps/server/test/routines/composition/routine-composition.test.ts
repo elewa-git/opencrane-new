@@ -14,7 +14,7 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldCompanyConnection } from '@opencrane/models/company-bearer';
-import { foldConnectionSelection } from '@opencrane/models/connection-selection';
+import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { companySelectionFacts } from '@opencrane/models/company-selection';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 

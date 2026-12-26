@@ -1,21 +1,23 @@
 # Personal profile replay examples
 
-Keep earlier sign-in and renewal records readable after the operation ID
-calculation changes location.
+Keep earlier sign-in, renewal and account choices readable during replay.
 
 ## What it is responsible for
 
 Check the saved operation ID and generation. Reject a renewal confirmation
-on the original consent and a consent confirmation on a renewal.
+on the original consent and a consent confirmation on a renewal. Confirm
+that a repeated or invalid record cannot restore a cleared account.
 
 ## Main files
 
 [Consent and renewal examples](confirmation.test.ts) supply fixed event IDs
-and a synthetic credential reference.
+and a synthetic credential reference. [Choice examples](selection.test.ts)
+change one field at a time to check the member, stream and event order.
 
 ## How it connects
 
-Run [personal profile replay](../src/personal.ts) without a service, token
+Run [profile replay](../src/personal.ts) and [selection replay](../src/selection.ts)
+without a service, token
 or event store. Never derive these examples from the calculation under test.
 
 ## How to run or test it

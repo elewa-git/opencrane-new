@@ -1,4 +1,4 @@
-# Rebuild one personal tool profile
+# Rebuild a personal tool profile and the recorded account choice
 
 ## Input and output
 
@@ -12,9 +12,20 @@ caller still needs to check. OAuth data can be present with status
 `unavailable` because it requires separate selection and renewal checks.
 Do not use a saved reference alone as permission to release a credential.
 
+## Saved choices
+
 Use `Selection` from `@opencrane/tools-credentials-history/types` for the
 [recorded choice](../../../events/connections/main/src/profiles.ts) of
 a personal or company account. A clear request has no profile revision.
+Use `selectionSubject`, `validSelectionIdentity` and `foldConnectionSelection`
+from `@opencrane/tools-credentials-history/selection`. Pass the saved rows from
+one `connection-selection-<user>-<server>` stream in their original order.
+
+Require a human principal matching the user, an event from Server and the
+command ID digest for that silo and stream. A company choice also names the
+silo. Keep the highest position seen. Clear the choice after an invalid,
+repeated or out-of-order row. A later selection must name the last position.
+Callers still check current membership, grants and account availability.
 
 ## Verified accounts
 
@@ -43,6 +54,8 @@ operation ID and generation so a delayed replacement cannot use them again.
 
 ## Checks
 
+[Choice examples](test/selection.test.ts) cover duplicate records after a clear,
+the member, source, stream identity and sequence check.
 [Recorded confirmations](test/confirmation.test.ts) keep the consent and
 renewal IDs independent of the current calculation. Check that each claim
 accepts only its own confirmation. [Bearer saves](../../../models/main/test/bearer-connections.test.ts) exercise

@@ -25,7 +25,7 @@ import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 import { companySelectionFacts } from '@opencrane/models/company-selection';
 import { foldCompanyConnection } from '@opencrane/models/company-bearer';
-import { foldConnectionSelection } from '@opencrane/models/connection-selection';
+import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { groupMembership } from '@opencrane/people/paying-group';

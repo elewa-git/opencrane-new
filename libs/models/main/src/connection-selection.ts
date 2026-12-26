@@ -20,6 +20,11 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
+import {
+  foldConnectionSelection,
+  selectionSubject,
+  validSelectionIdentity,
+} from '@opencrane/tools-credentials-history/selection';
 import type { Selection } from '@opencrane/tools-credentials-history/types';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { connectionPositions } from './connection-positions.ts';
@@ -51,40 +56,6 @@ export const ConnectionSelectionStatus = {
   Verified: profileStatus.verified,
 } as const;
 
-function selectionSubject(userId: string, serverId: string)
-{
-  return `connection-selection-${userId}-${serverId}`;
-}
-export function validSelectionIdentity(row: StoredEvent, selected: Selection)
-{
-  const event = row.event;
-  const subject = selectionSubject(selected.userId, selected.serverId);
-  return event.type === 'connection.selected' && event.subject === subject &&
-    event.source === 'opencrane-server' &&
-    event.principal?.kind === 'human' && event.principal.id === selected.userId &&
-    event.id === digest([event.silo, subject, event.commandId]) &&
-    (selected.action !== 'select' || selected.ownerKind !== 'company' ||
-      selected.siloId === event.silo);
-}
-
-/** Rebuild only the explicit choice. Current profile and access checks happen separately. */
-export function foldConnectionSelection(rows: StoredEvent[])
-{
-  let sequence = 0;
-  let selected: Selection | null = null;
-  for (const row of rows) {
-    const parsed = connectionSelectedDataSchema.safeParse(row.event.data);
-    selected = null;
-    if (parsed.success && validSelectionIdentity(row, parsed.data) &&
-        row.event.silo === rows[0]?.event.silo && row.event.subject === rows[0]?.event.subject &&
-        parsed.data.expectedSequence === sequence && row.sequence > sequence &&
-        parsed.data.action === 'select') {
-      selected = parsed.data;
-    }
-    sequence = Math.max(sequence, row.sequence);
-  }
-  return { sequence, selected };
-}
 async function facts(store: EventStore, silo: string, selection: Selection,
   loadConfiguration?: OAuthConfigurationLoader, toolName?: string) {
   const deadline = performance.now() + 10_000;

@@ -436,7 +436,8 @@ repeats the checks inside one conditional append and binds them to the global lo
 An unrelated concurrent append can therefore refuse a save; callers may retry unchanged.
 No conversation history enters the two-second access check.
 
-`foldConnectionSelection` rebuilds the explicit choice from
+`foldConnectionSelection` from `@opencrane/tools-credentials-history/selection`
+rebuilds the explicit choice from
 `connection-selection-<user>-<server>`. `readConnectionSelection` checks current facts
 and access once. Replay keeps the highest observed position; older rows cannot restore
 a cleared choice. Missing, cleared, rotated, revoked, disabled, incomplete and replaced
@@ -465,7 +466,7 @@ The following readers are shared with account lookups.
   [Bearer saves](bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/src/oauth/oauth-refresh.ts) use it too.
 - [connectionOperationId](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts) derives the original operation id
   used by saved changes and renewal.
-- [validSelectionIdentity](connection-selection.ts) checks who made a choice and
+- [validSelectionIdentity](../../../tools/credentials/history/src/selection.ts) checks who made a choice and
   which stream recorded it. Rebuilding a selection needs that same check.
 
 These helpers work on the values supplied by the caller. They perform no storage reads.
