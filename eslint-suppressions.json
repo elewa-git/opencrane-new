@@ -226,11 +226,6 @@
       "count": 2
     }
   },
-  "libs/agents/personal/onboarding/welcome/src/welcome.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/overview/routes.ts": {
     "max-params": {
       "count": 2

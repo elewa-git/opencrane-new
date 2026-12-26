@@ -23,7 +23,7 @@ individual calls and spending. Creating an assistant does not call a model.
 
 | Package | When to use it |
 | --- | --- |
-| [Onboarding history](personal/onboarding/main/README.md) | Resume from a member’s saved progress. |
+| [Onboarding](personal/onboarding/main/README.md) | Save a change once and confirm its receipt. |
 | [Survey](personal/onboarding/survey/README.md) | Save an answer, revision or approval. |
 | [Persona](personal/onboarding/persona/README.md) | Build drafts or read approved instructions. |
 | [Welcome](personal/onboarding/welcome/README.md) | Choose a question and check personal chat access. |

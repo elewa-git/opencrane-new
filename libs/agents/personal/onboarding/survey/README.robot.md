@@ -1,5 +1,8 @@
 # Survey changes and approvals
 
+Use the [onboarding write](../main/README.robot.md#conditional-write) after checking
+the original command. Compare the saved fields before returning a receipt.
+
 ## Command contract
 
 `surveyCommand` accepts survey changes on the survey route and revisions and approvals

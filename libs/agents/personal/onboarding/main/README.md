@@ -1,8 +1,8 @@
-# Saved onboarding progress
+# Onboarding progress and writes
 
 ## What this is
 
-Read saved onboarding progress, private answers and receipts for a member.
+Read saved progress and confirm personal onboarding changes for a member.
 
 ## Where it fits
 
@@ -16,12 +16,17 @@ flowchart LR
   routes["Server"] -.->|resume after sign-in| history["Onboarding history"]
   welcome["Welcome"] -.->|check saved answer| history
   history -.->|read personal stream| events["Event store"]
+  survey["Survey"] -.->|save a change| append["Onboarding write"]
+  welcome -.->|save a change| append
+  append -.->|confirm the saved command| history
+  append -.->|append once| events
 ```
 
 ## What it is responsible for
 
-Read the latest survey generation and its command references. Keep private text encrypted
-until an authorised reader asks to open a specific answer or revision.
+Save one change against the checked stream position. Read the latest survey
+generation and its command references. Keep private text encrypted until an authorised
+reader asks to open a specific answer or revision.
 
 ## Processes it handles
 

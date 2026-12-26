@@ -7,6 +7,16 @@ It copies the saved steps, command references and revisions for each caller.
 The result records positions. Use `personaEvent` to load a referenced revision and
 check the member before decrypting it. Use the keys for the stream's silo.
 
+## Conditional write
+
+Pass the original deadline and checked history position to `appendOnboarding`.
+A rejected or conflicting append cannot be confirmed. After a successful append,
+the handler reads back the command and verifies that its position matches the reply.
+The caller supplies the operation-specific check. It must recheck membership before
+comparing any saved text, even when the event store reports a duplicate.
+The caller receives the same receipt for a matching retry. A failure to confirm
+the result preserves the cause for diagnostics.
+
 ## Command failures
 
 Import `SurveyConflict` and `SurveyUnknown` from

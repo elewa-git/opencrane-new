@@ -1,16 +1,18 @@
-# Saved onboarding progress
+# Onboarding progress and writes
 
 Find the last step a member finished, including the revision they approved and any welcome
 answer still waiting for confirmation.
 
 ## What it is responsible for
 
-Read the latest survey generation and its command references. Keep private text encrypted
-until an authorised reader asks to open a specific answer or revision.
+Save each change against the checked stream position. Read the latest survey
+generation and its command references. Keep private text encrypted until an authorised
+reader asks to open a specific answer or revision.
 
 ## Main files
 
 - [refusals.ts](refusals.ts) separates a conflict from a save that needs confirmation.
+- [append.ts](append.ts) saves one event and reads back the exact command before confirmation.
 - [history.ts](history.ts) rebuilds progress, reads receipts and opens protected text.
 - [history.types.ts](history.types.ts) explains how a saved approval identifies a revision.
 - [options.types.ts](options.types.ts) describes the inputs for an authorised read and the persona reader.

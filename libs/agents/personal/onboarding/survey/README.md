@@ -16,7 +16,9 @@ flowchart LR
   server["Server"] -.->|submit change| survey["Survey commands"]
   survey -.->|check generation| history["Onboarding history"]
   survey -.->|prepare draft| persona["Persona"]
-  survey -.->|append one change| events["Event store"]
+  survey -.->|save one change| append["Onboarding write"]
+  append -.->|append once| events["Event store"]
+  append -.->|confirm the receipt| history
 ```
 
 ## What it is responsible for
@@ -40,11 +42,16 @@ nice -n 10 npx vitest run apps/server/test/survey/survey-http.test.ts
 ```
 
 ```ts
-import { SurveyConflict } from '@opencrane/agents-personal-onboarding-survey/commands';
+import { surveyCommand } from '@opencrane/agents-personal-onboarding-survey/commands';
+import type { OnboardingOptions } from '@opencrane/agents-personal-onboarding/options';
+import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
 
-function needsFreshProgress(error: Error)
+function restart(options: OnboardingOptions, memberId: string, commandId: string,
+  generation: number, expectedPosition: number)
 {
-  return error instanceof SurveyConflict;
+  const request = { operation: 'restart', commandId, generation, expectedPosition };
+  const input = surveyCommandSchema.parse(request);
+  return surveyCommand(options, memberId, input);
 }
 ```
 

@@ -1,4 +1,5 @@
 /** @file Share the member access and encryption inputs needed to resume onboarding. */
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import type { conversationKeys } from '@opencrane/projections/keys';
 
@@ -13,3 +14,15 @@ export type ReadApprovedPersona = (
   memberId: string,
   assistantId: string,
 ) => Promise<string | undefined>;
+
+/** Keep one personal change with the history position and short access deadline it was checked against. */
+export interface OnboardingWrite {
+  /** Save this validated command result on the member’s personal stream. */
+  event: EventEnvelope;
+  /** Refuse the write if the personal stream moved after the history read. */
+  expectedSequence: number;
+  /** Stop the attempt when the caller’s access check expires. */
+  deadline: number;
+  /** Confirm that the caller has already looked for the command in the member’s history. */
+  historyChecked: true;
+}

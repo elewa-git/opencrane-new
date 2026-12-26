@@ -19,7 +19,7 @@ The member needs neither a running computer nor a model call to finish.
 
 ## Main files
 
-- [History](main/README.md) supplies saved steps and receipts for every reader.
+- [Progress and writes](main/README.md) saves one change and checks the original receipt.
 - [Survey](survey/README.md) records answers, revisions and approvals.
 - [Persona](persona/README.md) prepares drafts and checks approved instructions.
 - [Welcome](welcome/README.md) checks answers, archive choices and access to personal chat.
@@ -47,6 +47,10 @@ flowchart LR
   persona -.->|read a revision| history
   ops["Ops"] -.->|confirm answers and recover jobs| worker["Completion"]
   worker -.->|verify the saved answer| events["Event store"]
+  survey -.->|save a change| append["Onboarding write"]
+  welcome -.->|save a change| append
+  append -.->|confirm the saved command| history
+  append -.->|append once| events
   history -.->|read the personal stream| events
 ```
 

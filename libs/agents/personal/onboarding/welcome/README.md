@@ -14,7 +14,9 @@ The [completion worker](../completion/README.md) confirms the saved answer separ
 flowchart LR
   server["Server"] -.->|check a welcome| welcome["Welcome"]
   welcome -.->|resume last step| history["Onboarding history"]
-  welcome -.->|save an answer| events["Event store"]
+  welcome -.->|save an answer| append["Onboarding write"]
+  append -.->|append once| events["Event store"]
+  append -.->|confirm the receipt| history
   worker["Completion worker"] -.->|confirm the answer| events
 ```
 

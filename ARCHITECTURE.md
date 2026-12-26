@@ -737,11 +737,13 @@ flowchart TB
   survey["Agents · survey"] -.->|check generation| progress
   survey -.->|render a draft| persona["Agents · persona"]
   server -->|save survey or approval| survey
-  survey -->|append one change| log
+  survey -->|save change| append["Agents · onboarding write"]
+  agents -->|save answer| append
+  append -->|confirm the saved command| progress
   progress -->|read saved progress| log
   agents -.-> records["Events · onboarding"]
   records -.-> personalText["Events · Memory text"]
-  agents -->|append one event per command| log["Record · event store"]
+  append -->|append one event per command| log["Record · event store"]
   projector["Ops · projector"] -->|read saved events| log
   projector -->|update read tables| tables["Record · projections"]
   completion -->|restore missing jobs| jobs["Record · handlers"]
@@ -749,7 +751,7 @@ flowchart TB
 
 ```text
 libs/agents/personal/onboarding/
-  main/src/                   Personal history, receipts and read options
+  main/src/                   Personal history, conditional writes and receipts
   survey/src/                 Answers, revision commands and approvals
   persona/src/                Drafts and approved assistant instructions
   welcome/src/                Next page, questions, answers and personal chat access

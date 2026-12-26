@@ -19,15 +19,15 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentAdmission } from '@opencrane/people/ownership/state';
-import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { onboardingKeyIdentity } from '@opencrane/projections/keys';
-import { chatAccess, isChatRefused, writeChatAccess }
+import { chatAccess, writeChatAccess }
   from '@opencrane/conversations/access';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
   type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';
 import { sameAccount, type MemberAccount } from '@opencrane/people/admission';
 import { surveyHistory, savedCommand, surveyReceipt } from '@opencrane/agents-personal-onboarding/history';
+import { appendOnboarding } from '@opencrane/agents-personal-onboarding/append';
 import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';
 import { welcomeScripts } from './script.ts';
 
@@ -271,36 +271,20 @@ async function checkedReceipt(options: OnboardingOptions, memberId: string, inpu
   return receipt(saved.row);
 }
 
-/**
- * Use the caller's checked write deadline and the loaded personal sequence
- * for one conditional append. Read back the saved event before confirming the result.
- */
-async function appendWelcome(options: OnboardingOptions, memberId: string, input: Input,
-  history: History, event: EventEnvelope, deadline: number) {
-  try {
-    const result = await options.store.append({ event, expectedSequence: history.sequence,
-      deadline, historyChecked: true });
-    if (result.status === 'conflict' || result.status === 'rejected') throw new SurveyConflict();
-    if (result.status !== 'appended') throw new SurveyUnknown();
-    const updated = await surveyHistory(options, memberId);
-    const saved = await savedCommand(options, memberId, input.commandId, updated);
-    if (!saved || saved.row.sequence !== result.sequence) throw new SurveyUnknown();
-    return await checkedReceipt(options, memberId, input, saved);
-  } catch (error) {
-    if (error instanceof SurveyConflict || isAuthorityChanged(error) || isChatRefused(error)) {
-      throw error;
-    }
-    throw new SurveyUnknown();
-  }
-}
-
 /** Validate, then append at most one scripted welcome change. */
 export async function welcomeCommand(options: OnboardingOptions, memberId: string, body: unknown) {
   const input = inputSchema.parse(body);
   if (Buffer.byteLength(JSON.stringify(body)) > 16384) throw new z.ZodError([]);
   const history = await surveyHistory(options, memberId);
   const prior = await savedCommand(options, memberId, input.commandId, history);
-  if (prior) return checkedReceipt(options, memberId, input, prior);
+  /** Apply the same membership and content checks to a retry and a newly saved command. */
+  function confirm(saved: Saved)
+  {
+    return checkedReceipt(options, memberId, input, saved);
+  }
+
+  if (prior)
+    return confirm(prior);
   checkInput(input, history);
   const assignment = input.operation === 'start' ?
     await assistantAssignment(options, memberId) : null;
@@ -317,5 +301,11 @@ export async function welcomeCommand(options: OnboardingOptions, memberId: strin
     if (position !== assignment.position) throw new SurveyConflict();
   }
   await fresh();
-  return appendWelcome(options, memberId, input, history, event, fresh.deadline);
+  const command = {
+    event,
+    expectedSequence: history.sequence,
+    deadline: fresh.deadline,
+    historyChecked: true as const,
+  };
+  return appendOnboarding(options, memberId, input.commandId, command, confirm);
 }

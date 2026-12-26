@@ -5,12 +5,12 @@ import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
 import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events-agents-onboarding';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
-import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversations/access';
+import { chatAccess, writeChatAccess } from '@opencrane/conversations/access';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { welcomeArchiveCommandSchema as archiveInput }
   from '@opencrane/protocol-agents-welcome';
-import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';
+import { appendOnboarding } from '@opencrane/agents-personal-onboarding/append';
+import { SurveyConflict } from '@opencrane/agents-personal-onboarding/refusals';
 import { savedCommand, surveyHistory, surveyReceipt } from '@opencrane/agents-personal-onboarding/history';
 
 type Input = z.infer<typeof archiveInput>;
@@ -77,26 +77,24 @@ export async function welcomeArchiveCommand(options: ParticipationOptions, membe
   const input = archiveInput.parse(body);
   const history = await surveyHistory(options, memberId);
   const previous = await savedCommand(options, memberId, input.commandId, history);
-  if (previous) return checkedReceipt(options, memberId, input, previous);
+  /** Apply the same membership and content checks to a retry and a newly saved command. */
+  function confirm(saved: Saved)
+  {
+    return checkedReceipt(options, memberId, input, saved);
+  }
+
+  if (previous)
+    return confirm(previous);
   checkWelcome(history, input);
   const event = archiveEvent(options, memberId, input, history);
   // Load personal history before the short check of access-granting streams.
   const fresh = await writeChatAccess(options, { memberId });
   await fresh();
-  try {
-    const result = await options.store.append({ event, expectedSequence: history.sequence,
-      deadline: fresh.deadline, historyChecked: true });
-    if (result.status === 'conflict' || result.status === 'rejected') {
-      throw new SurveyConflict();
-    }
-    if (result.status !== 'appended') throw new SurveyUnknown();
-    const updated = await surveyHistory(options, memberId);
-    const saved = await savedCommand(options, memberId, input.commandId, updated);
-    if (!saved || saved.row.sequence !== result.sequence) throw new SurveyUnknown();
-    return await checkedReceipt(options, memberId, input, saved);
-  } catch (error) {
-    if (error instanceof SurveyConflict || isAuthorityChanged(error) ||
-        isChatRefused(error)) throw error;
-    throw new SurveyUnknown();
-  }
+  const command = {
+    event,
+    expectedSequence: history.sequence,
+    deadline: fresh.deadline,
+    historyChecked: true as const,
+  };
+  return appendOnboarding(options, memberId, input.commandId, command, confirm);
 }

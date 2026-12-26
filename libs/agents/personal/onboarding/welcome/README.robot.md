@@ -1,5 +1,8 @@
 # Welcome questions and personal chat
 
+Use the [onboarding write](../main/README.robot.md#conditional-write) after checking
+the original command. Compare the saved fields before returning a receipt.
+
 ## Questions and receipts
 
 Choose the question by saved script version and variant. For `welcome-v1` an assigned

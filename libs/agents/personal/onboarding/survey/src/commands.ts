@@ -7,16 +7,15 @@ import {
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import type { OnboardingOptions } from '@opencrane/agents-personal-onboarding/options';
-import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';
+import { appendOnboarding } from '@opencrane/agents-personal-onboarding/append';
+import { SurveyConflict } from '@opencrane/agents-personal-onboarding/refusals';
 import { z } from 'zod';
-import type { AppendCommand } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
 import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/events-agents-onboarding';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { groupMembership } from '@opencrane/people/paying-group';
-import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { onboardingKeyIdentity } from '@opencrane/projections/keys';
-import { chatAccess, isChatRefused, writeChatAccess }
+import { chatAccess, writeChatAccess }
   from '@opencrane/conversations/access';
 import { surveyCommandSchema as commandSchema, type personaReviseCommandSchema as revise }
   from '@opencrane/protocol-agents-survey/commands';
@@ -125,7 +124,14 @@ export async function surveyCommand(options: OnboardingOptions, memberId: string
   if (Buffer.byteLength(JSON.stringify(body)) > 16384) throw new z.ZodError([]);
   const history = await surveyHistory(options, memberId);
   const previous = await savedCommand(options, memberId, input.commandId, history);
-  if (previous) return await checkedReceipt(options, memberId, input, previous);
+  /** Apply the same membership and content checks to a retry and a newly saved command. */
+  function confirm(saved: NonNullable<Awaited<ReturnType<typeof savedCommand>>>)
+  {
+    return checkedReceipt(options, memberId, input, saved);
+  }
+
+  if (previous)
+    return confirm(previous);
   checkProgress(input, history);
   const groups = await selectedGroupPositions(options, memberId, input);
   if (input.operation === 'revise' && input.mode === 'generate') {
@@ -148,29 +154,13 @@ export async function surveyCommand(options: OnboardingOptions, memberId: string
     }
   }
   await fresh();
-  const append = { event, expectedSequence: history.sequence,
-    deadline: fresh.deadline, historyChecked: true as const };
-  return appendSurvey(options, memberId, input, append);
-}
-
-/** Read back the saved event in case another device used the same command ID. */
-async function appendSurvey(options: OnboardingOptions, memberId: string,
-  input: z.infer<typeof commandSchema>, command: AppendCommand) {
-  try {
-    const result = await options.store.append(command);
-    if (result.status === 'conflict' || result.status === 'rejected') throw new SurveyConflict();
-    if (result.status !== 'appended') throw new SurveyUnknown();
-    // Read the saved event because another device may have used this command id first.
-    const updated = await surveyHistory(options, memberId);
-    const saved = await savedCommand(options, memberId, input.commandId, updated);
-    if (!saved || saved.row.sequence !== result.sequence) throw new SurveyUnknown();
-    return await checkedReceipt(options, memberId, input, saved);
-  } catch (error) {
-    if (error instanceof SurveyConflict || isAuthorityChanged(error) || isChatRefused(error)) {
-      throw error;
-    }
-    throw new SurveyUnknown(undefined, { cause: error });
-  }
+  const command = {
+    event,
+    expectedSequence: history.sequence,
+    deadline: fresh.deadline,
+    historyChecked: true as const,
+  };
+  return appendOnboarding(options, memberId, input.commandId, command, confirm);
 }
 
 /** Detect a changed retry by comparing the request with the saved operation. */
