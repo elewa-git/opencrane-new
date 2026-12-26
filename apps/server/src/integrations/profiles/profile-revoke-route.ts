@@ -14,12 +14,12 @@ import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 
 import { sameOrigin } from '../../members/guard.ts';
-import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
+import { integrationFailureSchema, invalidBody, profileFailure } from '../integration-failure.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
 } from '../personal/personal-connection-failure.ts';
-import { emptyQuery, profileChange, profileBodyLimitBytes, profileFailure } from './profile-request.ts';
+import { emptyQuery, profileChange, profileBodyLimitBytes } from './profile-request.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id, profileId: id });

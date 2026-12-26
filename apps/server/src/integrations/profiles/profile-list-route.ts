@@ -10,7 +10,8 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { profileListQuery, readOwnConnectionList } from '@opencrane/tools-accounts/profile-list';
 
-import { hasGetBody, profileFailure } from './profile-request.ts';
+import { profileFailure } from '../integration-failure.ts';
+import { hasGetBody } from './profile-request.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });

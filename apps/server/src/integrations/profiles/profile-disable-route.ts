@@ -12,8 +12,8 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 
 import { sameOrigin } from '../../members/guard.ts';
-import { invalidBody } from '../integration-failure.ts';
-import { emptyQuery, profileChange, profileBodyLimitBytes, profileFailure } from './profile-request.ts';
+import { invalidBody, profileFailure } from '../integration-failure.ts';
+import { emptyQuery, profileChange, profileBodyLimitBytes } from './profile-request.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id, userId: id, profileId: id });

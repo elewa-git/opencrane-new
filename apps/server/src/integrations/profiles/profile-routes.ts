@@ -22,7 +22,8 @@ import type { IntegrationOptions } from '../routes.ts';
 import { registerConnectionSelection } from '../access/selection-route.ts';
 import { registerToolPermissions } from '../access/tool-permissions.ts';
 import { registerConnectionProfileList } from './profile-list-route.ts';
-import { emptyQuery, hasGetBody, profileFailure } from './profile-request.ts';
+import { profileFailure } from '../integration-failure.ts';
+import { emptyQuery, hasGetBody } from './profile-request.ts';
 import { registerConnectionProfileRevoke } from './profile-revoke-route.ts';
 
 const id = recordIdSchema;

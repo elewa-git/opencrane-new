@@ -22,3 +22,21 @@ export function invalidBody(error: Error & { statusCode?: number }, _request: Fa
   reply.code(statusCode);
   return reply.send(response);
 }
+
+const failureStatuses = {
+  400: IntegrationStatus.Refused,
+  401: IntegrationStatus.Refused,
+  403: IntegrationStatus.Refused,
+  404: IntegrationStatus.Unknown,
+  409: IntegrationStatus.Restart,
+  503: IntegrationStatus.Unavailable,
+} as const;
+
+/** Send the public outcome without passing session, parser or credential details to the browser. */
+export function profileFailure(reply: FastifyReply, code: keyof typeof failureStatuses)
+{
+  const status = failureStatuses[code];
+  const response = { status };
+  reply.code(code);
+  return reply.send(response);
+}
