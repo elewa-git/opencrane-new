@@ -13,6 +13,9 @@ It does not confirm that the Computer has stopped or the budget has closed.
 - [Reads](reads/README.md) return permitted metadata and run history.
 - [Management](management/README.md) checks an owner or administrator’s request.
 - [Restrictions](restrictions/README.md) respond to lost access and expired approvals.
+- [Preparation](preparation/README.md) checks a claim and prepares a private session.
+- [Delivery](delivery/README.md) covers a single attempt to start a prepared turn.
+- [Recovery](recovery/README.md) applies saved stops and confirms how a run ended.
 
 ## How it connects
 

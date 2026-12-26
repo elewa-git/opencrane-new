@@ -22,8 +22,8 @@ import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import * as routineSession from '../../../src/routine-session.ts';
-import { prepareRoutineComputer } from '../../../src/routine-computer.ts';
+import * as routineSession from '../../../src/routines/preparation/routine-session.ts';
+import { prepareRoutineComputer } from '../../../src/routines/preparation/routine-computer.ts';
 
 /** Simulate a fresh private Computer session for each preparation. */
 const NativeCall = {

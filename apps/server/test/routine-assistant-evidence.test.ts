@@ -12,7 +12,7 @@ import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { rootTotals } from '../../../libs/models/main/src/budgets/root-budget.ts';
-import { applyRoutineStop } from '../src/routine-stop-budget.ts';
+import { applyRoutineStop } from '../src/routines/recovery/routine-stop-budget.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;

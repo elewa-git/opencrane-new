@@ -41,8 +41,8 @@ import type {
 import { memoryModelRoute } from './models-memory.ts';
 import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
 import { readDeploymentQualification } from './qualification/reader.ts';
-import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
-import { routineLifecycle } from './routine-lifecycle.ts';
+import { bindRoutineBudgetOwner } from './routines/delivery/routine-delivery-owner.ts';
+import { routineLifecycle } from './routines/recovery/routine-lifecycle.ts';
 
 const catalogueCheck = 'models.catalogue_watch';
 const budgetCheck = 'models.budget_tick';

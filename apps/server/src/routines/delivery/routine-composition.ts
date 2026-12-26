@@ -1,7 +1,8 @@
-import { loadRoutinePreparation } from './routine-session.ts';
-import { prepareRoutineComputer } from './routine-computer.ts';
+/** @file Connect a claimed routine to Computer preparation and one delivery attempt. */
+import { loadRoutinePreparation } from '../preparation/routine-session.ts';
+import { prepareRoutineComputer } from '../preparation/routine-computer.ts';
 import { createRoutineSender } from './routine-sender.ts';
-import { routineCompanyPreflightFromCustody } from './routine-company-preflight.ts';
+import { routineCompanyPreflightFromCustody } from '../../routine-company-preflight.ts';
 import { bindRoutineBudgetOwner, routineBudgetOwnerMatches }
   from './routine-delivery-owner.ts';
 
@@ -34,14 +35,17 @@ export function createRoutineCompanyDelivery(options: CompanyDeliveryOptions,
   const enabled = options.enabled === true && options.replay !== true;
   const preflightFromCustody = routineCompanyPreflightFromCustody(store, identity.binding,
     identity.silo, options.loadConfiguration, options.custody);
+  /** Validate the company account for this run and the selected Computer generation. */
   async function preflight(run: Run, generation: number): Promise<CompanyBinding> {
     const checked = await preflightFromCustody(run, generation);
+    /** Repeat the company check immediately before using the saved selection. */
     async function confirmCurrent() {
       await checked.confirmCurrent();
     }
     return { ...checked, confirmCurrent };
   }
   const deliver = createRoutineDelivery(store, identity, actor, wake, owner, preflight);
+  /** Deliver a checked occurrence with the current company account and leadership. */
   async function receive(due: CheckedDue, leadership: Leadership) {
     if (!enabled) return { status: 'unknown' as const };
     return deliver(due, leadership);
@@ -52,12 +56,14 @@ export function createRoutineCompanyDelivery(options: CompanyDeliveryOptions,
 /** Carry the claimed occurrence into the saved preparation and one sender attempt. */
 export function createRoutineDelivery(store: Preparation[0], identity: DeliveryWorker, actor: Preparation[3], wake: Wake,
   owner: ReturnType<typeof bindRoutineBudgetOwner>, companyPreflight: CompanyPreflight) {
+  /** Require the original budget owner and dispatch leadership for this one occurrence. */
   async function receive(due: CheckedDue, leadership: Leadership) {
     if (due.status !== 'confirmed' || due.executionAvailable !== false ||
         leadership.signal.aborted || identity.silo !== identity.binding.silo ||
         !routineBudgetOwnerMatches(owner, actor, store, identity.silo)) {
       return { status: 'unknown' as const };
     }
+    /** Check that both leaders still hold authority within the same deadline. */
     async function checkCurrent(deadline: number) {
       if (leadership.signal.aborted) return false;
       const budgetCurrent = await owner.checkCurrent(deadline);
@@ -79,6 +85,7 @@ export function createRoutineDelivery(store: Preparation[0], identity: DeliveryW
 }
 
 // Keep this internal entry disabled until company calls and Ask are connected.
+/** Assemble a single sender for a prepared run only when delivery is explicitly enabled. */
 export function createRoutineComposition(options: Options,
   store: Preparation[0], suppliedWorker: Preparation[1] & { signal?: AbortSignal }, raw: unknown,
   actor: Preparation[3], senderAttemptId: string) {
@@ -87,6 +94,7 @@ export function createRoutineComposition(options: Options,
   const worker = { ...suppliedWorker };
   let used = false;
 
+  /** Wake the Computer, reload access and prepare the selected thread before sending. */
   async function send(wake: Wake) {
     const unknown = { status: 'unknown' as const };
     if (!enabled || used || !companyPreflight) {
@@ -113,6 +121,7 @@ export function createRoutineComposition(options: Options,
         confirmCredentialUse: company.confirmCredentialUse };
       const sender = createRoutineSender(senderOptions, store, worker, input,
         selection, senderAttemptId);
+      /** Reuse the connection that was checked when preparing the thread. */
       function connected() {
         return Promise.resolve(ready.link);
       }

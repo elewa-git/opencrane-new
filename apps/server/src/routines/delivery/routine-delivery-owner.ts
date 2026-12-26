@@ -1,3 +1,4 @@
+/** @file Keep routine delivery tied to the current budget leader for a silo. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 
@@ -28,6 +29,7 @@ export function bindRoutineBudgetOwner(actor: BudgetActor, store: EventStore, si
   if (previous && !previous.signal.aborted) {
     throw new Error('Routine budget owner unavailable');
   }
+  /** Require live leadership before the deadline and reject cancellation during the check. */
   async function requireCurrent(deadline: number) {
     if (signal.aborted || performance.now() >= deadline) {
       throw new Error('Routine budget owner unavailable');
@@ -37,6 +39,7 @@ export function bindRoutineBudgetOwner(actor: BudgetActor, store: EventStore, si
       throw new Error('Routine budget owner unavailable');
     }
   }
+  /** Report a failed leadership check without exposing the private cause to a sender. */
   async function checkCurrent(deadline: number) {
     try {
       await requireCurrent(deadline);
@@ -51,6 +54,7 @@ export function bindRoutineBudgetOwner(actor: BudgetActor, store: EventStore, si
   return owner;
 }
 
+/** Accept only the current binding for this budget actor, event store and silo. */
 export function routineBudgetOwnerMatches(owner: RoutineBudgetOwner,
   actor: BudgetActor, store: EventStore, silo: string) {
   const currentOwner = owners.get(store)?.get(silo);

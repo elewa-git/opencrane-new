@@ -1,5 +1,6 @@
-import type { connectBridge } from './chat/bridge.ts';
-import { cancelRoutineThread } from './chat/routines/routine-thread.ts';
+/** @file Prepare a private Computer thread for a claimed routine run. */
+import type { connectBridge } from '../../chat/bridge.ts';
+import { cancelRoutineThread } from '../../chat/routines/routine-thread.ts';
 import { loadRoutinePreparation, prepareRoutineSession } from './routine-session.ts';
 import { prepareRoutineInput } from './routine-input.ts';
 import { allocateRoutineRoot } from './routine-root.ts';
@@ -8,6 +9,7 @@ type Arguments = Parameters<typeof allocateRoutineRoot>;
 type Link = Awaited<ReturnType<typeof connectBridge>>;
 
 // Keep this preparation internal. No worker dispatches automatic routines yet.
+/** Save the session, input and allowance, cancelling the thread if a step fails. */
 export async function prepareRoutineComputer(store: Arguments[0], worker: Arguments[1],
   raw: unknown, actor: Arguments[3], link: Link, generation: number,
   confirmCompany?: () => Promise<void>) {

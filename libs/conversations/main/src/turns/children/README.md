@@ -57,7 +57,7 @@ in PostgreSQL. It checks the original event and current access before finishing
 the same conversation. It leaves the request queued if a check is unavailable.
 
 [Computers](../../../../../computers/lifecycle/src/child-start.ts) checks the
-computer and thread for a new turn. [Routine preparation](../../../../../../apps/server/src/routine-root.ts)
+computer and thread for a new turn. [Routine preparation](../../../../../../apps/server/src/routines/preparation/routine-root.ts)
 uses the same model and computer checks.
 
 [Server](../../../../../../apps/server/src/chat/bridge-conversation.ts) checks whether

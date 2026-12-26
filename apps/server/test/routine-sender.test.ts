@@ -15,12 +15,12 @@ import { exhaustRoutineBudget, setRoutineBudgetToZero } from './support/routines
 import { checkSlowPayerPublication, sendWithFixtureTime } from './support/routines/delivery/routine-sender-clock.ts';
 import { pauseRoutine } from '../src/routines/management/routine-pause.ts';
 import { retireRoutine } from '../src/routines/management/routine-retire.ts';
-import { finishRoutine } from '../src/routine-finish.ts';
-import { routineLifecycle } from '../src/routine-lifecycle.ts';
-import { routineBridge } from '../src/routine-bridge.ts';
-import { applyRoutineStop } from '../src/routine-stop-budget.ts';
+import { finishRoutine } from '../src/routines/recovery/routine-finish.ts';
+import { routineLifecycle } from '../src/routines/recovery/routine-lifecycle.ts';
+import { routineBridge } from '../src/routines/delivery/routine-bridge.ts';
+import { applyRoutineStop } from '../src/routines/recovery/routine-stop-budget.ts';
 import { requestRoutineStop } from '../src/routines/management/routine-stop.ts';
-import { createRoutineSender } from '../src/routine-sender.ts';
+import { createRoutineSender } from '../src/routines/delivery/routine-sender.ts';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { ManualClock } from '@opencrane/event-store/testing';

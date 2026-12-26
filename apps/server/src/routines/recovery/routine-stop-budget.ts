@@ -1,3 +1,4 @@
+/** @file Apply a saved routine restriction to its existing budget allocation. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { computerSummary } from '@opencrane/auth/computer-summary';
@@ -34,6 +35,7 @@ export async function applyRoutineStop(store: EventStore, silo: string, raw: unk
       throw new Error('Source mismatch');
     }
     const { conversationId, turnId, definition } = run;
+    /** Match this run’s conversation, turn and other recorded identities to an allocation. */
     function matches(root: BudgetActor['state']['roots'][number]) {
       return root.conversationId === conversationId && root.turnId === turnId &&
         root.requesterId === definition.ownerId &&
@@ -54,8 +56,10 @@ export async function applyRoutineStop(store: EventStore, silo: string, raw: unk
   }
 }
 
+/** Request completion only when the Computer has already recorded closure. */
 async function finishClosedRun(store: EventStore, silo: string, run: Run, options: Options) {
   const computerSubject = `computer-${run.definition.assistantId}`;
+  /** Locate the first recorded closure for this turn in the Computer summary. */
   function closedPosition(summary: Parameters<typeof computerSummary.add>[0]) {
     return summary.turns.get(run.turnId)?.firstClose?.sequence;
   }

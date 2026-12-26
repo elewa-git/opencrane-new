@@ -1,5 +1,5 @@
 /** @file Find the chats that need work and keep slow checks from blocking others. */
-import type { routineBridge } from '../../routine-bridge.ts';
+import type { routineBridge } from '../../routines/delivery/routine-bridge.ts';
 import type { memoryBridge } from '../../memory/turns/bridge.ts';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';

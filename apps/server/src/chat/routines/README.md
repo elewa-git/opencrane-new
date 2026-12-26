@@ -16,7 +16,7 @@ thread. [Pending starts](../routine-start.ts) waits for the matching response.
 
 ## How it connects
 
-The [Server sender](../../routine-sender.ts) and [chat bridge](../bridge.ts)
+The [Server sender](../../routines/delivery/routine-sender.ts) and [chat bridge](../bridge.ts)
 use these steps for an existing request. [Computers](../../../../../libs/computers/README.md)
 owns the resume operation. See the [hand-off contract](../README.robot.md#routine-hand-off-completion)
 for recovery and Stop behaviour.

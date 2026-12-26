@@ -6,7 +6,7 @@ import { openBridge, openBridgeSocket, requireWakeLive } from './bridge/bridge-o
 import { recallBridge } from './recall-bridge.ts';
 import { privateOutput } from './private-output.ts';
 import { pullArtifact } from '../files/artifacts.ts';
-import { routineBridge } from '../routine-bridge.ts';
+import { routineBridge } from '../routines/delivery/routine-bridge.ts';
 import { memoryBridge } from '../memory/turns/bridge.ts';
 import type { ReportAcknowledgement } from './credentials/turn-credentials.types.ts';
 import { releaseTurnCredentials, sendAcknowledgement } from './credentials/turn-credentials.ts';

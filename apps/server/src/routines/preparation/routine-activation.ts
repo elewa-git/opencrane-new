@@ -1,3 +1,4 @@
+/** @file Check a routine’s preparation and budget before admitting one sender attempt. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -17,6 +18,7 @@ import { loadRoutineRootPreparation } from './routine-root.ts';
 type Arguments = Parameters<typeof loadRoutineRootPreparation>;
 
 // Record only the admission. A saved receipt never grants a caller permission to send.
+/** Save admission and return only the receipt, which grants no permission to send. */
 export async function admitRoutineActivation(store: Arguments[0], worker: Arguments[1],
   raw: unknown, selection: Arguments[3], senderAttemptId: string) {
   try {
@@ -27,12 +29,14 @@ export async function admitRoutineActivation(store: Arguments[0], worker: Argume
   }
 }
 
+/** Inspect an existing activation without creating a missing admission. */
 export async function readRoutineActivation(store: Arguments[0], worker: Arguments[1],
   raw: unknown, selection: Arguments[3], senderAttemptId: string) {
   return admit(store, worker, raw, selection, senderAttemptId, false);
 }
 
 // Retain publication proof only in the live caller. Reading a receipt cannot recreate it.
+/** Claim admission and keep proof of publication with the live sender. */
 export async function claimRoutineActivation(...args: Parameters<typeof readRoutineActivation>) {
   return admit(...args, true);
 }
@@ -105,6 +109,7 @@ async function admit(store: Arguments[0], worker: Arguments[1],
     });
   let saved: StoredEvent | undefined;
   let position = 0;
+  /** Reject conflicting or duplicate admissions for this occurrence. */
   function checkRoutine(row: StoredEvent) {
     position = row.sequence;
     if (row.event.id !== id) {
@@ -127,10 +132,12 @@ async function admit(store: Arguments[0], worker: Arguments[1],
       budgetPosition = row.sequence;
     }
   }
+  /** Update the checked budget and routine from events saved since the previous read. */
   async function readChanges() {
     await readBudgetChanges();
     for await (const row of store.readStream(subject, position + 1, deadline)) checkRoutine(row);
   }
+  /** Check spending again after the access and provider reads finish. */
   async function receiptState(started?: StoredEvent) {
     const state = await checked.receiptState(started);
     // Check this root's Stop after the awaited access and provider reads.
@@ -138,6 +145,7 @@ async function admit(store: Arguments[0], worker: Arguments[1],
     await readBudgetChanges();
     return state;
   }
+  /** Confirm a stable preparation and sufficient budget within the original deadline. */
   async function confirm(started?: StoredEvent) {
     let before: Awaited<ReturnType<typeof receiptState>>;
     let after: typeof before;

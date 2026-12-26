@@ -54,7 +54,7 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { claimScheduledRoutine } from '../../ops/test/support/routine-claim.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { applyRoutineStop } from '../src/routine-stop-budget.ts';
+import { applyRoutineStop } from '../src/routines/recovery/routine-stop-budget.ts';
 import { routineAsk, routineUsedAsk } from './support/routine-ask.ts';
 import { stopRoutineAfterApproval } from '../src/routines/restrictions/routine-approval-stop.ts';
 import { pauseRoutineAfterRemoval } from '../src/routines/restrictions/routine-access-pause.ts';
@@ -62,12 +62,12 @@ import { pauseRoutineAsAdmin } from '../src/routines/management/routine-admin-pa
 import { pauseRoutine } from '../src/routines/management/routine-pause.ts';
 import { retireRoutine } from '../src/routines/management/routine-retire.ts';
 import { requestRoutineStop } from '../src/routines/management/routine-stop.ts';
-import { prepareRoutineSession } from '../src/routine-session.ts';
+import { prepareRoutineSession } from '../src/routines/preparation/routine-session.ts';
 import { assistantSnapshot, processConversation } from '../src/chat/bridge-conversation.ts';
 import { agentSession } from '../src/chat/reports.ts';
-import { prepareRoutineInput } from '../src/routine-input.ts';
-import { admitRoutineActivation } from '../src/routine-activation.ts';
-import { allocateRoutineRoot } from '../src/routine-root.ts';
+import { prepareRoutineInput } from '../src/routines/preparation/routine-input.ts';
+import { admitRoutineActivation } from '../src/routines/preparation/routine-activation.ts';
+import { allocateRoutineRoot } from '../src/routines/preparation/routine-root.ts';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { budgets } from '@opencrane/models/accounting';
 import { rootTotals } from '@opencrane/models/root-budget';

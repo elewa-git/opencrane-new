@@ -34,10 +34,10 @@ import { companySelectionFacts } from '../../../libs/models/main/src/company-sel
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
   from '@opencrane/tools-accounts/oauth/configuration';
-import * as routineSession from '../src/routine-session.ts';
+import * as routineSession from '../src/routines/preparation/routine-session.ts';
 import { createRoutineComposition, createRoutineCompanyDelivery }
-  from '../src/routine-composition.ts';
-import { bindRoutineBudgetOwner } from '../src/routine-delivery-owner.ts';
+  from '../src/routines/delivery/routine-composition.ts';
+import { bindRoutineBudgetOwner } from '../src/routines/delivery/routine-delivery-owner.ts';
 import { routineCompanyPreflightFromCustody } from '../src/routine-company-preflight.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

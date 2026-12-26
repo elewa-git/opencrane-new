@@ -277,7 +277,7 @@
       "count": 1
     }
   },
-  "apps/server/src/routine-activation.ts": {
+  "apps/server/src/routines/preparation/routine-activation.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -285,7 +285,7 @@
       "count": 1
     }
   },
-  "apps/server/src/routine-bridge.ts": {
+  "apps/server/src/routines/delivery/routine-bridge.ts": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -295,22 +295,22 @@
       "count": 2
     }
   },
-  "apps/server/src/routine-composition.ts": {
+  "apps/server/src/routines/delivery/routine-composition.ts": {
     "max-params": {
       "count": 3
     }
   },
-  "apps/server/src/routine-computer.ts": {
+  "apps/server/src/routines/preparation/routine-computer.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "apps/server/src/routine-finish.ts": {
+  "apps/server/src/routines/recovery/routine-finish.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "apps/server/src/routine-root.ts": {
+  "apps/server/src/routines/preparation/routine-root.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -318,12 +318,12 @@
       "count": 3
     }
   },
-  "apps/server/src/routine-sender.ts": {
+  "apps/server/src/routines/delivery/routine-sender.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "apps/server/src/routine-session.ts": {
+  "apps/server/src/routines/preparation/routine-session.ts": {
     "max-lines-per-function": {
       "count": 1
     }

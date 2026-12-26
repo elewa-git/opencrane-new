@@ -1,3 +1,4 @@
+/** @file Prepare a private session only for a current, authorised routine occurrence. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -29,12 +30,14 @@ const inputSchema = z.strictObject({ routineId: recordIdSchema,
 const assistantSchema = z.object({ kind: z.literal('team'), payingGroupId: z.string() });
 const settingsSchema = z.object({ active: z.boolean().optional() });
 
+/** Reject an earlier activation unless this caller is checking an existing attempt. */
 function requireUnsent(state: RoutineState | undefined, allowActivation: boolean) {
   if (state?.activation && !allowActivation) {
     throw new Error('Routine session refused');
   }
 }
 
+/** Check the occurrence, active definition, session identity and allowed start interval. */
 function requireRun(state: RoutineState | undefined, occurrenceId: string, allowActivation = false) {
   requireUnsent(state, allowActivation);
   const run = state?.activeRun;
@@ -52,6 +55,7 @@ function requireRun(state: RoutineState | undefined, occurrenceId: string, allow
   return run;
 }
 
+/** Rebuild the active run and pair it with the event that claimed its slot. */
 function foldPreparation(rows: StoredEvent[], occurrenceId: string, allowActivation = false) {
   let state: RoutineState | undefined;
   let claim: StoredEvent | undefined;
@@ -69,6 +73,7 @@ function foldPreparation(rows: StoredEvent[], occurrenceId: string, allowActivat
   return { state, completed, claim, run };
 }
 
+/** Load the claim and access history before the short write checks begin. */
 async function loadPreparation(store: EventStore, worker: Worker,
   input: z.infer<typeof inputSchema>, allowActivation: boolean) {
   if (worker.binding.silo !== worker.silo) {
@@ -99,6 +104,7 @@ async function loadPreparation(store: EventStore, worker: Worker,
   return { rows, run, claim, state, completed, access, positions, position: rows.at(-1)!.sequence };
 }
 
+/** Require the same active membership that was recorded in the routine definition. */
 async function loadOwnerMembership(store: EventStore, worker: Worker, run: Run) {
   const member = await currentMembership(store, worker.silo, run.definition.ownerId, undefined,
     performance.now() + 10_000);
@@ -114,6 +120,7 @@ async function loadOwnerMembership(store: EventStore, worker: Worker, run: Run) 
   return member;
 }
 
+/** Check the shared assistant and retain its position for later access checks. */
 async function loadAssistantPosition(store: EventStore, worker: Worker, run: Run) {
   const assistantSubject = `assistant-${run.definition.assistantId}`;
   const assistantRows = await history(store, assistantSubject, worker.silo,
@@ -141,6 +148,7 @@ export async function prepareRoutineSession(store: EventStore,
   try {
     const saved = await loadRoutinePreparation(store, worker, raw);
     let attemptedAppend = false;
+    /** Attach the checked routine claim when saving private session creation. */
     async function append(change: AppendCommand) {
       attemptedAppend = true;
       const parsed = parseEventByType(change.event);
@@ -166,6 +174,7 @@ export async function prepareRoutineSession(store: EventStore,
   }
 }
 
+/** Prepare the session command and the access checks required at each later step. */
 export async function loadRoutinePreparation(store: EventStore,
   worker: Worker, raw: unknown, allowActivation = false) {
   try {
@@ -177,6 +186,7 @@ export async function loadRoutinePreparation(store: EventStore,
     const options = { silo: worker.silo, binding: worker.binding, store };
     const now = worker.now ?? Date.now;
     let fresh: Awaited<ReturnType<typeof ownershipWriteAccess>> | undefined;
+    /** Recheck the worker, the routine and any access changes since preparation. */
     async function checkCurrent() {
       if (!fresh) {
         throw new Error('Routine session refused');
@@ -195,11 +205,13 @@ export async function loadRoutinePreparation(store: EventStore,
       await fresh();
       checkTime();
     }
+    /** Refuse preparation outside the interval between the run firing and its start deadline. */
     function checkTime() {
       if (now() < Date.parse(run.firedAt) || now() >= Date.parse(run.startBy)) {
         throw new Error('Routine session refused');
       }
     }
+    /** Verify the owner still has access to the shared assistant and paying group. */
     async function checkOwner() {
       if (!fresh || !(await saved.access.check('manage')).allowed) {
         throw new Error('Routine session refused');
@@ -208,23 +220,27 @@ export async function loadRoutinePreparation(store: EventStore,
         run.definition.payingGroupId, fresh);
       await checkCurrent();
     }
+    /** Start the short write check once history is loaded and return its deadline. */
     async function checkAccess() {
       // Finish history before starting the two-second write check.
       fresh = await ownershipWriteAccess(store, saved.positions);
       await checkOwner();
       return fresh.deadline;
     }
+    /** Check the selected model against the owner’s current permissions. */
     async function checkModel(model: string, rows: StoredEvent[]) {
       if (!fresh) throw new Error('Routine session refused');
       await currentAuthority(store, worker.binding, ownerId, run.definition.assistantId,
         run.conversationId, 'model', model, fresh, rows);
     }
+    /** Expose the streams that decide access only after the write check starts. */
     function accessSubjects() {
       if (!fresh) {
         throw new Error('Routine session refused');
       }
       return fresh.subjects();
     }
+    /** Renew the owner and worker checks before using a saved preparation. */
     async function checkFresh() {
       return checkAccess();
     }
@@ -236,6 +252,7 @@ export async function loadRoutinePreparation(store: EventStore,
     const routinePreparation = { routineId: input.routineId, occurrenceId: run.occurrenceId,
       claimId: saved.claim.event.id, claimPosition: saved.claim.sequence, workerId };
     const expectedCreation = { ...creation, createdBy: ownerId, routinePreparation };
+    /** Reject a private session created for a different owner, claim or assistant. */
     async function* readStream(subject: string, from?: number, deadline?: number) {
       for await (const row of store.readStream(subject, from, deadline)) {
         if (row.event.type === 'conversation.created' &&

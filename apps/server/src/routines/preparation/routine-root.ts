@@ -1,3 +1,4 @@
+/** @file Tie a routine’s budget allowance to its private session and Computer thread. */
 import { sha256Hex } from '@opencrane/events/digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { isDeepStrictEqual } from 'node:util';
@@ -17,6 +18,7 @@ type Arguments = Parameters<typeof loadRoutineInput>;
 type Selection = Parameters<typeof requireRootComputer>[2];
 const inputChangeTypes = ['conversation.created', 'conversation.closed', 'message.posted'];
 
+/** Detect a changed Computer or thread while permitting this caller’s recorded start. */
 function changesComputerPreparation(row: StoredEvent, selected: Selection,
   started?: StoredEvent) {
   // Exempt only the exact start just saved by this caller, never other work on its thread.
@@ -35,6 +37,7 @@ function changesComputerPreparation(row: StoredEvent, selected: Selection,
   return turn.threadId === selected.threadId;
 }
 
+/** Read later Computer events and reject any change that invalidates preparation. */
 async function checkComputerChanges(store: Arguments[0], assistantId: string,
   position: number, selected: Selection, deadline: number, started?: StoredEvent) {
   for await (const row of store.readStream(`computer-${assistantId}`, position + 1, deadline)) {
@@ -47,6 +50,7 @@ async function checkComputerChanges(store: Arguments[0], assistantId: string,
 }
 
 // Accept computer and thread choices only from trusted preparation, never a public request.
+/** Ask the budget owner to reserve the allowance and recheck the run before replying. */
 export async function allocateRoutineRoot(store: Arguments[0], worker: Arguments[1],
   raw: unknown, actor: BudgetActor, selection: Selection, confirmCompany?: () => Promise<void>) {
   try {
@@ -116,6 +120,7 @@ export async function loadRoutineRootPreparation(store: Arguments[0], worker: Ar
   await preparation.checkModel(model, rows);
   let position = rows.at(-1)!.sequence;
   let computerPosition = prepared.computer.sequence;
+  /** Recheck access, private input, Computer and model choice for the selected run. */
   async function confirmPreparation(started?: StoredEvent) {
     await preparation.checkOwner();
     const current = await providerTurnAdmission(store, worker.silo, assistantId, deadline);
@@ -143,6 +148,7 @@ export async function loadRoutineRootPreparation(store: Arguments[0], worker: Ar
     [`computer-${assistantId}`, computerPosition],
   ]);
   let preparationChangePosition = 0;
+  /** Determine whether a new event could invalidate the prepared session or thread. */
   function changesPreparation(subject: string, row: StoredEvent, started?: StoredEvent) {
     if (subject === `computer-${assistantId}`) {
       return changesComputerPreparation(row, selected, started);
@@ -152,9 +158,11 @@ export async function loadRoutineRootPreparation(store: Arguments[0], worker: Ar
     }
     return true;
   }
+  /** Capture the latest position of one stream used to confirm the allocation. */
   async function readReceiptSubject(subject: string) {
     return store.head(subject, deadline);
   }
+  /** Read current access, preparation and provider details for the selected assistant. */
   async function receiptState(started?: StoredEvent) {
     // Read only new preparation events. Keep growing histories out of the access watch.
     for (const [subject, position] of preparationPositions) {
@@ -172,6 +180,7 @@ export async function loadRoutineRootPreparation(store: Arguments[0], worker: Ar
     return { positions, preparationChangePosition,
       enabled: current.enabled, draining: current.draining, choice: current.choice };
   }
+  /** Confirm an unchanged allocation before the original access deadline expires. */
   async function confirmReceipt() {
     // Repeat only for changes to this allocation's access, preparation or provider settings.
     // Keep every pass within the original access deadline.

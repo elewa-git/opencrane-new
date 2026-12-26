@@ -5,11 +5,11 @@ import { expect } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { input, selection, SenderIdentity, SenderTurn } from './sender-identity.ts';
 import { advanceRoutineFixtureClock, sendWithFixtureTime } from './delivery/routine-sender-clock.ts';
-import { createRoutineSender, inspectRoutineSender } from '../../../src/routine-sender.ts';
+import { createRoutineSender, inspectRoutineSender } from '../../../src/routines/delivery/routine-sender.ts';
 import { grantStream } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import { admitRoutineActivation, readRoutineActivation } from '../../../src/routine-activation.ts';
+import { admitRoutineActivation, readRoutineActivation } from '../../../src/routines/preparation/routine-activation.ts';
 import { nats, preparedComputer, advanceWorkerTime, loseWorker, worker } from './sender-fixture.ts';
 
 /** Keep the same attempt across admission, inspection and retries. */

@@ -1,3 +1,4 @@
+/** @file Complete a routine occurrence only after its budget and Computer turn have ended. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -19,7 +20,7 @@ import {
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { history } from '@opencrane/event-store/event-history';
-import { proveRoutineSuccess, successEvidenceSchema } from './routine-success.ts';
+import { proveRoutineSuccess, successEvidenceSchema } from '../../routine-success.ts';
 
 const id = recordIdSchema;
 const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
@@ -31,9 +32,11 @@ type Root = z.infer<typeof budgetRootAllowanceSetDataSchema>;
 const turnFields = ['rootId', 'conversationId', 'turnId', 'threadId', 'requesterId',
   'assistantId', 'computerId', 'payingGroupId'] as const;
 
+/** Identify the saved finish so a retry can recover the same result. */
 function receipt(row: StoredEvent) {
   return { status: 'confirmed' as const, eventId: row.event.id, position: row.sequence };
 }
+/** Find the claimed run, any earlier finish and the routine’s state at that point. */
 function savedRun(rows: StoredEvent[], input: Input) {
   let state: RoutineState | undefined;
   let run: Run | undefined;
@@ -56,6 +59,7 @@ function savedRun(rows: StoredEvent[], input: Input) {
   }
   return { run, previous, claimPosition, state };
 }
+/** Require one matching allocation with a recorded stop for the selected run. */
 function stoppedAllocation(rows: StoredEvent[], run: Run) {
   let root: Root | undefined;
   let position = 0;
@@ -85,6 +89,7 @@ function stoppedAllocation(rows: StoredEvent[], run: Run) {
   }
   return { root, position };
 }
+/** Collect stop events for the allocated root from the budget history. */
 function rootStops(rows: StoredEvent[], root: Root) {
   const matching: StoredEvent[] = [];
   for (const row of rows) {
@@ -94,9 +99,11 @@ function rootStops(rows: StoredEvent[], root: Root) {
   }
   return matching;
 }
+/** Check whether the routine requested a stop before the run ended. */
 function hasRoutineStop(state: RoutineState | undefined) {
   return state?.stopRequested === true;
 }
+/** Verify the recorded turn belongs to this run and its budget allocation. */
 function requireTurn(row: StoredEvent, root: Root, run: Run) {
   const event = row.event;
   const schema = event.type === 'computer.turn_started'
@@ -114,6 +121,7 @@ function requireTurn(row: StoredEvent, root: Root, run: Run) {
     }
   }
 }
+/** Require the closure to refer to the same task and binding as the recorded start. */
 function requireMatchingClosure(start: StoredEvent, row: StoredEvent) {
   const started = computerTurnStartedDataSchema.parse(start.event.data);
   const closed = computerTurnClosedDataSchema.parse(row.event.data);
@@ -127,6 +135,7 @@ function requireMatchingClosure(start: StoredEvent, row: StoredEvent) {
     throw new Error('Changed closure binding');
   }
 }
+/** Require the recorded Computer generation to match the turn. */
 function requireGeneration(summary: ComputerSummary, row: StoredEvent,
   allocation: ReturnType<typeof stoppedAllocation>) {
   const readySchema = z.object({ computerId: z.string(), generation: z.int().positive() });
@@ -138,6 +147,7 @@ function requireGeneration(summary: ComputerSummary, row: StoredEvent,
     throw new Error('Changed generation');
   }
 }
+/** Require evidence of native termination for the requested closure. */
 function requireNativeClosure(closed: StoredEvent | undefined, input: Input,
   summary: ComputerSummary, root: Root) {
   const thread = summary.threads.get(root.threadId);
@@ -150,6 +160,7 @@ function requireNativeClosure(closed: StoredEvent | undefined, input: Input,
     throw new Error('Missing native termination');
   }
 }
+/** Verify the start and closure and reject descendants that still need completion. */
 function closure(rows: StoredEvent[], allocation: ReturnType<typeof stoppedAllocation>,
   run: Run, input: Input) {
   const root = allocation.root;
@@ -186,6 +197,7 @@ function closure(rows: StoredEvent[], allocation: ReturnType<typeof stoppedAlloc
   // Keep the stopped run interrupted even if its native turn completed before Stop arrived.
   requireNativeClosure(closed, input, summary, root);
 }
+/** Load one history within the caller’s deadline. */
 async function load(store: EventStore, subject: string, silo: string, deadline: number) {
   const rows = await history(store, subject, silo, deadline);
   if (performance.now() >= deadline) {
@@ -194,6 +206,7 @@ async function load(store: EventStore, subject: string, silo: string, deadline: 
   return rows;
 }
 
+/** Reject later events that change the allocation or settlement used to prove completion. */
 function requireUnchangedAllocation(row: StoredEvent, root: Root,
   successReservationId: string | undefined) {
   if (successReservationId && row.event.type === 'budget.root_stopped') {
@@ -219,6 +232,7 @@ function requireUnchangedAllocation(row: StoredEvent, root: Root,
     throw new Error('Allocation changed');
   }
 }
+/** Reject a changed Computer lifecycle or later activity on this turn or private thread. */
 function requireUnchangedTurn(row: StoredEvent, root: Root) {
   if (isComputerLifecycle(row.event.type)) {
     throw new Error('Computer lifecycle changed');
@@ -235,6 +249,7 @@ function requireUnchangedTurn(row: StoredEvent, root: Root) {
     throw new Error('Root or private thread changed');
   }
 }
+/** Read only new execution events and reject a different silo or an expired check. */
 async function changesSince(store: EventStore, subject: string, silo: string,
   position: number, deadline: number) {
   const rows: StoredEvent[] = [];
@@ -249,11 +264,13 @@ async function changesSince(store: EventStore, subject: string, silo: string,
   }
   return rows;
 }
+/** Prepare a final check for relevant budget and Computer changes before saving. */
 function executionCheck(store: EventStore, silo: string, root: Root,
   budgetRows: StoredEvent[], computerRows: StoredEvent[], deadline: number,
   successReservationId: string | undefined) {
   let budgetPosition = budgetRows.at(-1)!.sequence;
   let computerPosition = computerRows.at(-1)!.sequence;
+  /** Compare new events with the allocation and turn that proved the outcome. */
   async function check() {
     // Read only new records. Unrelated spending and chats cannot invalidate this ended turn.
     const budgetChanges = await changesSince(store, `budget-${silo}`, silo,
@@ -271,6 +288,7 @@ function executionCheck(store: EventStore, silo: string, root: Root,
   }
   return check;
 }
+/** Permit another append only when the failed attempt could not have been published. */
 function provenUnsaved(result: AppendResult) {
   if (result.status !== 'conflict') {
     return false;
@@ -282,6 +300,7 @@ function provenUnsaved(result: AppendResult) {
   }
   return !outcome.possiblyPublished;
 }
+/** Require an ordinary budget stop and no routine prohibition for a normal finish. */
 function requireNormalStop(rows: StoredEvent[], root: Root, state: RoutineState | undefined,
   computerSubject: string, input: Input) {
   const stops = rootStops(rows, root);
@@ -298,7 +317,9 @@ function requireNormalStop(rows: StoredEvent[], root: Root, state: RoutineState 
     throw new Error('Root did not end normally');
   }
 }
+/** Check that the terminal event confirms completion of this turn. */
 function requireCompletedTurn(rows: StoredEvent[], input: Input) {
+  /** Match the event named by the terminal evidence. */
   function isTerminal(row: StoredEvent) {
     return row.event.id === input.terminalEvidence.eventId;
   }
@@ -306,6 +327,7 @@ function requireCompletedTurn(rows: StoredEvent[], input: Input) {
   const terminal = computerTurnClosedDataSchema.parse(closed?.event.data);
   if (terminal.status !== 'completed') throw new Error('Turn did not complete');
 }
+/** Require model call and settlement evidence before reporting a successful outcome. */
 async function verifiedOutcome(store: EventStore, silo: string, input: Input, run: Run,
   state: RoutineState | undefined, root: Root, budgetRows: StoredEvent[],
   computerRows: StoredEvent[], deadline: number) {
@@ -323,6 +345,7 @@ async function verifiedOutcome(store: EventStore, silo: string, input: Input, ru
   return proveRoutineSuccess(store, silo, input.successEvidence, root, run.definition,
     input.routineId, input.occurrenceId, budgetRows, deadline);
 }
+/** Record the outcome and references that identify the completed occurrence. */
 function finishEvent(silo: string, subject: string, input: Input, run: Run,
   success: Awaited<ReturnType<typeof proveRoutineSuccess>> | undefined): EventEnvelope {
   const commandId = `routine-finish:${sha256HexOfJson([silo, input.routineId, input.occurrenceId])}`;
@@ -345,6 +368,7 @@ type FinishContext = {
   success: Awaited<ReturnType<typeof proveRoutineSuccess>> | undefined;
   requireCurrent: (() => Promise<void>) | undefined;
 };
+/** Append a conditional finish or recover its receipt without duplicating the event. */
 async function publishFinish(context: FinishContext) {
   const { store, silo, subject, rows, run, input, root, budgetRows,
     computerRows, historyDeadline, success, requireCurrent } = context;
@@ -353,6 +377,7 @@ async function publishFinish(context: FinishContext) {
   const successReservationId = success ? input.successEvidence?.reservationId : undefined;
   const checkExecution = executionCheck(store, silo, root,
     budgetRows, computerRows, writeDeadline, successReservationId);
+  /** Recheck execution and any required leadership immediately before publishing. */
   async function checkCurrentExecution() {
     await checkExecution();
     await requireCurrent?.();

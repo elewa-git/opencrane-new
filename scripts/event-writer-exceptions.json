@@ -17,7 +17,7 @@
   "libs/memory/recall/src/recall-delivery.ts#appendRecord agent.memory_context_recorded": 1,
   "libs/admin/permissions/src/models/access-changes.ts#writeAccess grant.given": 1,
   "libs/admin/permissions/src/models/access-changes.ts#writeAccess grant.revoked": 1,
-  "apps/server/src/routine-input.ts#saveRoutineInput message.posted": 1,
+  "apps/server/src/routines/preparation/routine-input.ts#saveRoutineInput message.posted": 1,
   "libs/computers/lifecycle/src/lifecycle.ts#append unresolved type": 1,
   "libs/computers/viewing/src/control/writer-lease.ts#append unresolved type": 1,
   "libs/event-store/main/src/model-event.ts#envelope unresolved type": 1,

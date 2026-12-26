@@ -1628,7 +1628,7 @@ receipt. That adapter carries the saved occurrence and turn id into the existing
 composition, checks that the leader is still current, and waits for sender acknowledgement.
 The deployed routines worker has no budget actor, computer wake, key custody or company
 sender callback. Its explicit enabled setting therefore still refuses at startup.
-`routine-delivery-owner.ts` registers the already started actor for one event-store
+`src/routines/delivery/routine-delivery-owner.ts` registers the already started actor for one event-store
 connection and silo while the budget leader is alive. A second actor for that pair
 cannot register. The models process creates this registration under its budget lock
 and uses its current-leader check for routine Stop cleanup. The delivery adapter
@@ -6036,7 +6036,7 @@ Full root suite and fresh-install qualification: NOT RUN. The PR remains draft.
 
 ## Private routine session preparation
 
-`src/routine-session.ts` exports `prepareRoutineSession(store, worker, input)`.
+`src/routines/preparation/routine-session.ts` exports `prepareRoutineSession(store, worker, input)`.
 Input accepts only `routineId` and `occurrenceId`. The trusted worker supplies the silo,
 OpenFGA binding, workerId, current ownership check and optional clock. Saved due and current routine
 history supply every binding. Removal and rejoining cannot reuse the original admission.
@@ -6064,7 +6064,7 @@ Fresh-install qualification is NOT RUN. Own checks: [receipt](../../docs/process
 
 ### Routine input preparation
 
-`src/routine-input.ts` exports `prepareRoutineInput` with the same arguments as session
+`src/routines/preparation/routine-input.ts` exports `prepareRoutineInput` with the same arguments as session
 preparation. It requires the exact existing worker-prepared session. It never creates one.
 The frozen due definition supplies the saved plaintext instructions.
 One conditional append saves `message.posted` with the due message id, system origin,
@@ -6099,7 +6099,7 @@ Part of #106, P4-24 row 9. Fresh-install execution qualification: NOT RUN.
 
 ### Checked routine root allocation
 
-`routine-root.ts` supplies internal `allocateRoutineRoot(store, worker, input, actor,
+`src/routines/preparation/routine-root.ts` supplies internal `allocateRoutineRoot(store, worker, input, actor,
 selection)`. It has no production caller. Input still accepts only routineId and occurrenceId.
 The trusted caller supplies the prepared thread, computer and generation separately.
 Shared input validation requires the exact saved message and worker-bound creation.
@@ -6138,7 +6138,7 @@ concurrency, lost replies, broker/actor restart, capped immutable allowances and
 
 ### Checked routine activation admission
 
-`routine-activation.ts` exports internal `admitRoutineActivation(store, worker,
+`src/routines/preparation/routine-activation.ts` exports internal `admitRoutineActivation(store, worker,
 input, selection, senderAttemptId)`. Input accepts only routineId and occurrenceId.
 The trusted worker supplies the prepared computer/thread/generation and stable sender
 attempt separately. There is no production caller. One conditional append records the
@@ -6166,7 +6166,7 @@ Part of #106, P4-24 row 10, admission recording only. Tests are in
 
 ### Read-only routine sender preparation
 
-`routine-sender.ts` provides internal `inspectRoutineSender` with the same arguments
+`src/routines/delivery/routine-sender.ts` provides internal `inspectRoutineSender` with the same arguments
 as `admitRoutineActivation`. It requires the saved admission and exact sender attempt.
 The shared admission checks verify the original input, owner admission, payer, root
 allocation, provider choice, computer generation, current access, Stop and expiry.
@@ -7184,7 +7184,7 @@ Pause and Retire each save one lifecycle event, without manufacturing an owner S
 Their `affectedRun` must match the run occupied before that event; current owner and
 control revisions are checked against the preceding history. Sender admission reads the
 prohibition before budget cleanup. Neither receipt proves termination.
-`routine-bridge.ts` tracks routine starts accepted on each socket. The ordinary bridge poll
+`src/routines/delivery/routine-bridge.ts` tracks routine starts accepted on each socket. The ordinary bridge poll
 matches the allocated budget root and frozen people to the accepted turn, thread and
 computer generation before looking for saved owner Stop/Pause/Retire records.
 It then checks the record with `readRootStopEvidence`, shared with budget cleanup,
@@ -7911,7 +7911,7 @@ hardening and fresh-install qualification are NOT RUN.
 `routine-company-preflight.ts` requires the latest `mcp.oauth_configuration_recorded`
 record on the tool server stream to be `ready`. Its digest must match the current
 loaded OAuth settings. The preflight keeps that stream's position in its company
-check. `routine-sender.ts` calls that check inside the conditional send-authorisation
+check. `src/routines/delivery/routine-sender.ts` calls that check inside the conditional send-authorisation
 append, which samples the global event position before the callback. A settings
 change saved after the callback's last OAuth read therefore conflicts with the
 append. An unfinished change refuses preflight. No production settings editor or
@@ -7967,7 +7967,7 @@ production deadlines remain unchanged.
 
 ## Saved routine delivery and ceiling changes
 
-`routine-activation.ts` reads spending history before its short access check.
+`src/routines/preparation/routine-activation.ts` reads spending history before its short access check.
 It applies new events before admitting or releasing a run. An open reservation
 or a change to a ceiling alone does not block delivery. The check uses reported
 spending against the current organisation, paying group, assistant and run limits.

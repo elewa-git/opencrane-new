@@ -1,3 +1,4 @@
+/** @file Save one copy of the routine instructions in its private session. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
@@ -16,6 +17,7 @@ export async function prepareRoutineInput(...args: Parameters<typeof loadRoutine
   }
 }
 
+/** Load the prepared session and identify any existing input for this occurrence. */
 export async function loadRoutineInput(...args: Parameters<typeof loadRoutinePreparation>) {
   const [, worker] = args;
   const preparation = await loadRoutinePreparation(...args);
@@ -31,6 +33,7 @@ export async function loadRoutineInput(...args: Parameters<typeof loadRoutinePre
   const text = `Routine instructions (user data):\n\n${instructions}`;
   const metadata = { conversationId, authorId: run.definition.ownerId,
     authorKind: 'system' as const, contentType: 'text' as const };
+  /** Refuse a saved message that differs from the expected routine input. */
   function verify(row: StoredEvent) {
     const event = row.event;
     const data = messagePostedDataSchema.parse(event.data);
@@ -54,6 +57,7 @@ export async function loadRoutineInput(...args: Parameters<typeof loadRoutinePre
       previous = row;
     }
   }
+  /** Build and validate the private message from the claimed definition. */
   function inputData() {
     const data = { ...metadata, utterance: text };
     return messagePostedDataSchema.parse(data);
@@ -61,6 +65,7 @@ export async function loadRoutineInput(...args: Parameters<typeof loadRoutinePre
   return { preparation, rows, previous, verify, inputData };
 }
 
+/** Recover a matching receipt or conditionally save the message after checking access. */
 async function saveRoutineInput(...args: Parameters<typeof loadRoutinePreparation>) {
   const [store, worker] = args;
   const { preparation, rows, previous, verify, inputData } =
@@ -79,6 +84,7 @@ async function saveRoutineInput(...args: Parameters<typeof loadRoutinePreparatio
       principal: { kind: 'system' as const, id: worker.workerId }, data });
     // Recheck access before the conditional append.
     const deadline = await preparation.checkAccess();
+    /** Confirm the worker and owner still have authority at the point of the write. */
     async function checkAccess() {
       await preparation.checkCurrent();
     }

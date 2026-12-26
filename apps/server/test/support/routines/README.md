@@ -23,7 +23,7 @@ request another thread to check which turn may still use the original one.
 ## How it connects
 
 The [sender tests](../../routine-sender.test.ts) pass these values to the
-[Server sender](../../../src/routine-sender.ts) and the Computer bridge.
+[Server sender](../../../src/routines/delivery/routine-sender.ts) and the Computer bridge.
 
 ## How to run or test it
 

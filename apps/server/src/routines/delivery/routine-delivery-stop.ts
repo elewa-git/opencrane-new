@@ -1,3 +1,4 @@
+/** @file Record a stop when a routine delivery may have reached the Computer. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
@@ -11,6 +12,7 @@ import { history } from '@opencrane/event-store/event-history';
 type Admission = { routineId: string; eventId: string; position: number };
 
 // Stop further delivery without releasing the occupied run or claiming native termination.
+/** Save or verify a stop for this attempt without claiming that execution has ended. */
 export async function stopUnconfirmedRoutine(store: EventStore, silo: string,
   admission: Admission, reason: 'start_unconfirmed' | 'credential_changed' = 'start_unconfirmed') {
   const subject = `routine-${admission.routineId}`;

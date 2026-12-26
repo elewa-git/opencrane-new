@@ -1,3 +1,4 @@
+/** @file Interrupt accepted routine turns when the event log records a reason to stop. */
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -28,6 +29,7 @@ const clearedData = z.object({ type: z.literal('private_output_cleared'),
   conversationId: z.string(), turnId: z.string(), threadId: z.string() });
 const readyData = z.object({ computerId: z.string(), generation: z.int().positive() });
 
+/** Compare the saved allocation with the identity fields of the connected turn. */
 function sameTurn(root: Root, turn: Pick<Turn, typeof identityFields[number]>) {
   for (const field of identityFields) {
     if (root[field] !== turn[field]) {
@@ -37,6 +39,7 @@ function sameTurn(root: Root, turn: Pick<Turn, typeof identityFields[number]>) {
   return true;
 }
 
+/** Find the matching budget allocation for this Computer and turn. */
 async function allocatedRoot(options: Options, computer: Computer, turn: Turn) {
   const rows = await history(options.store, `budget-${options.silo}`, options.silo,
     performance.now() + 10_000);
@@ -60,6 +63,7 @@ async function allocatedRoot(options: Options, computer: Computer, turn: Turn) {
 }
 
 // Keep the accepted start identity after completion until its private output is cleared.
+/** Check that this start still belongs to the same Computer generation and thread. */
 function currentTurn(summary: ComputerSummary, root: Root, tracked: TrackedTurn) {
   if (summary.lifecycle?.event.type !== 'computer.ready') {
     return false;
@@ -79,6 +83,7 @@ function currentTurn(summary: ComputerSummary, root: Root, tracked: TrackedTurn)
   return matchesStartedTurn(root, started);
 }
 
+/** Match the recorded start to the Computer, assistant and allocated turn. */
 function matchesStartedTurn(root: Root, started: TrackedTurn['started']) {
   if (started.task !== 'chat_turn' || started.executionMode !== 'restricted') {
     return false;
@@ -89,6 +94,7 @@ function matchesStartedTurn(root: Root, started: TrackedTurn['started']) {
   return started.computerId === root.computerId && started.assistantId === root.assistantId;
 }
 
+/** Read the affected occurrence from a stop or other routine control event. */
 export function affectedRoutineOccurrence(type: string, value: unknown) {
   if (type === 'routine.run_stop_requested') {
     return routineStopSchema.parse(value).occurrenceId;
@@ -99,6 +105,7 @@ export function affectedRoutineOccurrence(type: string, value: unknown) {
   return undefined;
 }
 
+/** Verify the event that stopped the run belongs to this budget allocation and silo. */
 function matchesSource(source: Awaited<ReturnType<typeof readRootStopEvidence>>,
   root: Root, silo: string, eventId: string) {
   const run = source.routine?.activeRun;
@@ -111,6 +118,7 @@ function matchesSource(source: Awaited<ReturnType<typeof readRootStopEvidence>>,
     run.definition.payingGroupId === root.payingGroupId;
 }
 
+/** Refuse a pending routine start if its permission was withdrawn during admission. */
 export function routineStartRefusal(report: { type: string; senderAttemptId?: string | undefined },
   error: unknown) {
   if (report.type === 'agent.turn_started' && report.senderAttemptId !== undefined) {
@@ -121,14 +129,17 @@ export function routineStartRefusal(report: { type: string; senderAttemptId?: st
 }
 
 // Recover accepted starts only for cancellation. Reading saved history never starts work.
+/** Track accepted starts on this socket so stopped runs can be interrupted safely. */
 export function routineBridge(options: Options, computer: Computer, socket: WebSocket) {
   const turns = new Map<string, TrackedTurn>();
   const checking = new Map<string, Promise<void>>();
   let recovery: Promise<void> | undefined;
+  /** Forget starts when the Computer disconnects. */
   function clear() {
     turns.clear();
   }
   socket.once('close', clear);
+  /** Recover the first accepted start only for this ready Computer. */
   function acceptedStart(summary: ComputerSummary, turnId: string) {
     if (summary.lifecycle?.event.type !== 'computer.ready') {
       return undefined;
@@ -144,10 +155,12 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
     const started = computerTurnStartedDataSchema.parse(firstStart.event.data);
     return { generation: ready.generation, started };
   }
+  /** Track a restricted routine turn after checking its saved start and open socket. */
   async function accept(turn: Turn) {
     if (!turn.rootId || turn.executionMode !== 'restricted' || turn.sharingClass) {
       return;
     }
+    /** Look up the accepted start for the requested turn in the Computer summary. */
     function take(summary: ComputerSummary) {
       return acceptedStart(summary, turn.turnId);
     }
@@ -159,12 +172,14 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
       turns.set(turn.turnId, tracked);
     }
   }
+  /** Release tracking once termination and private output clearance are both confirmed. */
   function forgetFinished(tracked: TrackedTurn) {
     // Keep retrying interruption after output clearance until termination is also confirmed.
     if (tracked.ended && tracked.outputCleared) {
       turns.delete(tracked.turn.turnId);
     }
   }
+  /** Record termination while retaining any outstanding request to clear private output. */
   function ended(turnId: string) {
     const tracked = turns.get(turnId);
     if (tracked) {
@@ -172,6 +187,7 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
       forgetFinished(tracked);
     }
   }
+  /** Recognise output clearance and apply it only to the matching conversation and thread. */
   function receive(value: unknown) {
     const receipt = clearedData.safeParse(value);
     if (!receipt.success) {
@@ -185,6 +201,7 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
     }
     return true;
   }
+  /** Cancel the pending start and send a stop on the original open socket. */
   function stopTrackedTurn(tracked: TrackedTurn) {
     const turn = tracked.turn;
     if (turns.get(turn.turnId) !== tracked || socket.readyState !== WebSocket.OPEN) {
@@ -195,6 +212,7 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
       turnId: turn.turnId, threadId: turn.threadId };
     socket.send(JSON.stringify(frame));
   }
+  /** Interrupt a prohibited turn even if the final evidence check is unavailable. */
   async function stopAfterProhibition(tracked: TrackedTurn, root: Root,
     subject: string, row: StoredEvent) {
     // Reserve one second for Stop delivery within the two-second interruption limit.
@@ -205,6 +223,7 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
       if (!matchesSource(source, root, options.silo, row.event.id)) {
         return;
       }
+      /** Confirm the tracked turn still belongs to this allocation. */
       function take(summary: ComputerSummary) {
         return currentTurn(summary, root, tracked);
       }
@@ -221,6 +240,7 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
     }
     stopTrackedTurn(tracked);
   }
+  /** Find an event that requires interrupting this particular run. */
   async function deliver(tracked: TrackedTurn) {
     const turn = tracked.turn;
     const chat = await readChatFacts(options.store, options.silo, turn.conversationId, turn.turnId);
@@ -244,7 +264,9 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
       return;
     }
   }
+  /** Restore accepted turns for cancellation after reconnecting to the Computer. */
   async function restoreStarts() {
+    /** Select recoverable starts from the summary of this Computer’s generation. */
     function take(summary: ComputerSummary) {
       const recovered: TrackedTurn[] = [];
       for (const saved of summary.turns.values()) {
@@ -275,8 +297,10 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
       }
     }
   }
+  /** Share one recovery attempt among conversations using the same socket. */
   function recover() {
     if (!recovery) {
+      /** Allow another recovery attempt after propagating the original failure. */
       function retry(error: unknown): never {
         recovery = undefined;
         throw error;
@@ -286,6 +310,7 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
     }
     return recovery;
   }
+  /** Retry outstanding interruptions for one conversation until the Computer confirms. */
   async function check(conversationId: string) {
     try {
       await recover();
@@ -298,11 +323,13 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
       // Retry until the computer confirms reply clearance, even after the turn has ended.
     }
   }
+  /** Share a single in-flight check for each conversation. */
   function poll(conversationId: string) {
     const pending = checking.get(conversationId);
     if (pending) {
       return pending;
     }
+    /** Release this conversation’s pending check so the next poll can run. */
     function finished() {
       checking.delete(conversationId);
     }
