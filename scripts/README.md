@@ -47,6 +47,13 @@ checks when moving a responsibility between packages.
   a direct move. Check the move against its immediate parent as well. Before and
   after the move, every revision must preserve the read expressions and the recorded
   count. When history is unavailable, the original comparison still applies.
+  Six Server chat readers previously moved into subfolders and returned to
+  their original paths. [Chat history tests](whole-stream-chat.test.mjs) cover
+  both earlier transfers and the final move. Reports has only the final move.
+  For these seven readers, compare the final transfer to the reviewed source
+  and its immediate parent. Require the old file to disappear and the same
+  ledger entry to change hands in each transfer. Reject temporary extra reads,
+  a reduced count that later rises, and any other reuse of either path.
   For the installation worker, check both calls against the exact registration
   stream expression in every revision. Accept the earlier handler changes only
   when a separate commit transfers the worker from Server to Agent Gateway.

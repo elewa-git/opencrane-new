@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import ts from 'typescript';
 
-import { baseCommit } from './ci/baseline.mjs';
+import { baseCommit, readAtRevision } from './ci/baseline.mjs';
 import { sameImplementation } from './ci/module-moves.mjs';
 import { sameMovedModule } from './whole-stream-moves.mjs';
 
@@ -271,10 +271,105 @@ function preparedImageInputs(first, old)
   return sameImplementation(binding + '\n' + prepared, first.content);
 }
 
+// Pin the preparation that was inspected before the final chat moves. Do not
+// accept a replacement revision from the environment or from the read ledger.
+const reviewedChat = '8cdd853948922548b2eef4b45e48cfc911ef2f39';
+const chat = 'apps/server/src/chat/';
+const reports = chat + 'reports/reports.ts';
+const reviewedDestinations = new Set([
+  chat + 'approvals/approvals.ts',
+  chat + 'approvals/bridge-approvals.ts',
+  chat + 'budgets/budget-stops.ts',
+  chat + 'children/child-routes.ts',
+  chat + 'commands/close-cleanup.ts',
+  chat + 'live/private-output.ts',
+  reports,
+]);
+
+/** Find every addition and deletion on both paths, including temporarily reused paths. */
+function chatMoves(base, previous, file)
+{
+  const args = [
+    'log', '--full-history', '--reverse', '--no-renames', '--diff-filter=AD', '--format=%H',
+    base + '..HEAD', '--', previous, file,
+  ];
+  const changes = git(args).trim();
+  if (!changes)
+    return [];
+  return changes.split('\n');
+}
+
+/** Six readers returned to their original locations. Reports has always stayed in chat. */
+function chatTransfers(request, previous, moves)
+{
+  const { file } = request;
+  const destinations = file === reports ? [file] : [file, previous, file];
+  if (moves.length !== destinations.length)
+    return;
+
+  const transfers = [];
+  let owner = previous;
+  for (const [index, move] of moves.entries()) {
+    const destination = destinations[index];
+    const content = readAtRevision(destination, move);
+    if (content === undefined)
+      return;
+    const end = moves[index + 1] ? moves[index + 1] + '^' : 'HEAD';
+    const versions = [move, ...revisions(move, destination, end)];
+    const transfer = { move, file: destination, previous: owner, content, versions };
+    // Require the same implementation in the deleted file and the new one.
+    if (originalPath(request, transfer) !== owner)
+      return;
+    transfers.push(transfer);
+    owner = destination;
+  }
+  return transfers;
+}
+
+/** Accept only the reviewed source and a single final move after the inspected revision. */
+function followsReviewedSource(transfer, reviewed)
+{
+  const { previous, move, content } = transfer;
+  const approved = readAtRevision(previous, reviewed);
+  if (approved === undefined || !sameImplementation(approved, content))
+    return false;
+  const common = git(['merge-base', reviewed, move + '^']).trim();
+  if (common !== reviewed)
+    return false;
+  const changes = revisions(reviewed, previous);
+  return changes.length === 1 && changes[0] === move;
+}
+
+/**
+ * Verify the exceptional history of a reviewed chat reader. The caller supplies
+ * the fixed review revision. Tests use a separate repository and review commit.
+ * Consume the allowance only after proving each transfer, ledger and read.
+ */
+export function consumesReviewedChatMove(request, base, reviewed)
+{
+  const { file, count, removed } = request;
+  if (!reviewedDestinations.has(file))
+    return false;
+  const previous = chat + file.slice(file.lastIndexOf('/') + 1);
+  const old = removed.get(previous);
+  if (!old || old.count !== count || existsSync(previous))
+    return false;
+  const moves = chatMoves(base, previous, file);
+  const transfers = chatTransfers(request, previous, moves);
+  if (!transfers || !followsReviewedSource(transfers.at(-1), reviewed))
+    return false;
+  if (!sameCount(request, base, transfers) || !sameReads(request, base, transfers))
+    return false;
+  removed.delete(previous);
+  return true;
+}
+
 /** Keep strict comparisons for all moves, then consume only the original allowance. */
 export function consumesCommittedMove(request)
 {
   const base = baseCommit();
+  if (reviewedDestinations.has(request.file))
+    return consumesReviewedChatMove(request, base, reviewedChat);
   const transfers = traceTransfers(request, base);
   if (!transfers?.length)
     return false;

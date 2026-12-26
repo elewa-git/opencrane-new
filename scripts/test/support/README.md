@@ -13,6 +13,8 @@ Keep the Server and Admin permission checks tied to the same examples of the ori
 - [`git-repository.mjs`](git-repository.mjs) uses a test author and disables signing for the temporary commit.
 - [`stream-repository.mjs`](stream-repository.mjs) creates a clean read ledger, runs the
   real guard against a fixture revision and removes the temporary checkout.
+- [`chat-history.mjs`](chat-history.mjs) runs the [chat transfer checks](../../whole-stream-chat.test.mjs)
+  in the temporary repository. Each case supplies its own base and review commit.
 - [`command-handlers.mjs`](command-handlers.mjs) pairs the original Welcome and member removal
   commands with their Protocol checks.
 - [`gateway-acknowledgement.mjs`](gateway-acknowledgement.mjs) identifies the original
@@ -41,4 +43,5 @@ nice -n 10 npm test -- scripts/check-folder-readmes.test.mjs
 nice -n 10 npm test -- scripts/check-permission-moves.test.mjs
 nice -n 10 npm test -- --maxWorkers=1 scripts/check-whole-stream-reads.test.mjs -t assistant
 nice -n 10 npm test -- --maxWorkers=1 scripts/whole-stream-commands.test.mjs
+nice -n 10 npm test -- --maxWorkers=1 scripts/whole-stream-chat.test.mjs
 ```
