@@ -23,16 +23,16 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import { sha256Hex } from '@opencrane/events-digest';
 import { messageJsonSchema, messageObjectSchema } from '@opencrane/protocol-json';
 
-import { computerListener } from '../../../tests/fixtures/computer/src/computer-bridge.ts';
-import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
-import { connectBridge } from '../src/chat/bridge.ts';
-import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
-import { observeFrames } from './routines/bridge-frames.ts';
-import { viewFixture } from './support/viewing/view-fixture.ts';
+import { computerListener } from '../../../../../tests/fixtures/computer/src/computer-bridge.ts';
+import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
+import { connectBridge } from '../../../src/chat/bridge.ts';
+import { assistantProcessor } from '../../../src/chat/turns/bridge-poll.ts';
+import { observeFrames } from '../../routines/bridge-frames.ts';
+import { viewFixture } from '../../support/viewing/view-fixture.ts';
 import {
   AccessCase, ActorId, AssistantKind, BridgeCommand, Execution, MessageField, SessionContext,
   SessionFrame, SharedEvent, SigningFormat, WorkStatus,
-} from './conversations/examples.ts';
+} from '../../conversations/examples.ts';
 
 const personalAssistant = 'assistant';
 const teamAssistant = 'team-assistant';

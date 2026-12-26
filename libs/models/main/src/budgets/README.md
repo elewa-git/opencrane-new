@@ -52,5 +52,5 @@ After [setting up the test services](../../README.robot.md#run-and-test), run
 `nice -n 10 npx vitest run libs/models/main/test/budget-recovery.test.ts` from the repository root.
 Run `nice -n 10 npx vitest run apps/server/test/budgets/admission/budget-choices.test.ts` for
 page boundaries, unavailable limits and loss of access during a read.
-Run `nice -n 10 npx vitest run apps/server/test/bridge-budget-stop.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/budgets/stops/bridge-budget-stop.test.ts`
 to check that the computer gets the stop before any more work.

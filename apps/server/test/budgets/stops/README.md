@@ -9,6 +9,8 @@ chat open.
 
 ## Main files
 
+- [Delivering the stop](bridge-budget-stop.test.ts) checks that a stop arrives before a
+  queued upload, survives a reconnect and affects only the payer who reached the limit.
 - [Restart after refusal](budget-refusal-restart.test.ts) checks that a failed decision
   write leads to one notice and no charge when the Computer reconnects.
 - [budget-stop-socket.test.ts](budget-stop-socket.test.ts)

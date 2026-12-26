@@ -260,7 +260,7 @@ and any additional command for Alice after the saved Stop is prepared. It observ
 two later watcher polls before checking the result. An extra case holds approval history until Stop arrives,
 then advances the monotonic clock by one second while real service timers continue.
 This reproduces the original extra Stop without waiting for a retry timer.
-`test/bridge-budget-stop.test.ts` repeats the exact Stop over the real computer
+`test/budgets/stops/bridge-budget-stop.test.ts` repeats the exact Stop over the real computer
 channel and checks that only its turn is interrupted, no access is granted again,
 the other turn can renew and finish, and there is still one saved stop request.
 

@@ -403,7 +403,7 @@ only permitted uploads from before the message, narrowed to its selected
 file IDs when present. Send at most the last 100 and report how many were
 omitted. Server handles sockets, object reads, current control checks
 and signing. See [the upload restrictions](../../../apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts)
-and [budget stops](../../../apps/server/test/bridge-budget-stop.test.ts).
+and [budget stops](../../../apps/server/test/budgets/stops/bridge-budget-stop.test.ts).
 
 ## Showing messages
 
