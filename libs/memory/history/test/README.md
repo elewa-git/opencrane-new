@@ -15,7 +15,7 @@ reader to open them.
 ## How it connects
 
 The tests call the [history reader](../src/reads.ts) directly. The
-[Server tests](../../../../apps/server/test/memory.test.ts) also check
+[Server tests](../../../../apps/server/test/memory/README.md) also check
 access and the saved position in PostgreSQL.
 
 ## How to run or test it

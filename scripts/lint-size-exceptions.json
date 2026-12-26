@@ -25,11 +25,6 @@
     "max": 3874
   },
   {
-    "file": "apps/server/test/memory.test.ts",
-    "rule": "max-lines",
-    "max": 4126
-  },
-  {
     "file": "libs/models/main/test/connection-custody.test.ts",
     "rule": "max-lines",
     "max": 6104

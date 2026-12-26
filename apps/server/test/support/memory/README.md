@@ -12,6 +12,8 @@ or forgetting a fact. Each test still chooses who has access.
 
 [The catalogue](catalogue.ts) lists the four definitions and review instructions.
 
+- [HTTP fixtures](http/README.md) start Server with real access checks and temporary data.
+
 - [Memory timing checks](timing/README.md) measure separate steps without saving fact text or tokens.
 
 - [Memory fact fixtures](facts/README.md) prepare temporary keys, saved history and exact search examples.

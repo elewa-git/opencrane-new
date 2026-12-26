@@ -1,0 +1,124 @@
+import { rename } from 'node:fs/promises';
+
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
+import { memoryWrittenEventSchema } from '@opencrane/events/memory';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
+
+import {
+  append, cleanup, directory, forget, get, keys, nats, path, projection, remember, runner,
+  setup, write,
+} from '../../support/memory/http/server.ts';
+
+vi.mock('node:fs', { spy: true });
+
+beforeAll(setup, 120_000);
+afterAll(cleanup);
+
+it.each(['destroyed', 'missing'] as const)(
+  'checks a %s ancestor before accepting a derived fact', ancestor);
+
+it('keeps an earlier dependency after a later write omits it', history);
+
+it('returns safe status for an erased consumed command without decrypting it', erased);
+
+it('keeps the first revision expiry when a repeated write removes it', repeatedExpiry);
+
+it('refuses a superseded input and keeps its consumed command', superseded);
+
+async function lineageFact(memoryId: string, dependsOn: { scopeId: string;
+  memoryId: string; revision: number }[]) {
+  const record = await write('bob', 'person', memoryId);
+  const saved = memoryWrittenEventSchema.parse(record);
+  const data = { ...saved.data, dependsOn };
+  await append(saved.subject, 'memory.written', data);
+  return { scopeId: data.scopeId, memoryId, revision: 1 };
+}
+
+async function ancestor(kind: 'destroyed' | 'missing') {
+  const root = await lineageFact(`root-${kind}`, []);
+  const child = await lineageFact(`child-${kind}`, [root]);
+  const leaf = await lineageFact(`leaf-${kind}`, [child]);
+  const identity = { silo: 'acme', scopeKind: 'person' as const, ownerId: 'bob', ...root };
+  let missingPath: string | undefined;
+  if (kind === 'destroyed') {
+    keys.delete(identity);
+  } else {
+    const keyId = keys.provision(identity);
+    missingPath = `${directory}/${keyId.slice(4)}`;
+    await rename(missingPath, `${directory}/ancestor-backup`);
+  }
+  const before = await nats.store.head(`scope-${root.scopeId}`);
+  const response = await remember('bob', 'person', `derived-${kind}`, 'bob',
+    { dependsOn: [leaf] });
+  if (missingPath !== undefined) {
+    await rename(`${directory}/ancestor-backup`, missingPath);
+  }
+  const expectedStatus = kind === 'destroyed' ? 409 : 503;
+  expect(response.statusCode).toBe(expectedStatus);
+  expect(await nats.store.head(`scope-${root.scopeId}`)).toBe(before);
+}
+
+async function history() {
+  const root = await lineageFact('historical-root', []);
+  const child = await lineageFact('historical-child', [root]);
+  await lineageFact('historical-child', []);
+  keys.delete({ silo: 'acme', scopeKind: 'person', ownerId: 'bob', ...root });
+  const response = await remember('bob', 'person', 'historical-copy', 'bob', { dependsOn: [child] });
+  expect(response.statusCode).toBe(409);
+}
+
+async function erased() {
+  const saved = await remember('bob', 'person', 'erased-command');
+  const receipt = z.object({ memoryId: z.string() }).parse(saved.json());
+  const scopeId = memoryScopeId('acme', 'person', 'bob');
+  keys.delete({ silo: 'acme', scopeId, scopeKind: 'person', ownerId: 'bob',
+    memoryId: receipt.memoryId, revision: 1 });
+  await runner.run(projection);
+  const status = await get(`${path('bob')}/changes/erased-command`);
+  expect(status.json()).toMatchObject({ outcome: 'saved', contentStatus: 'erased' });
+  const changed = await remember('bob', 'person', 'erased-command', 'bob', { text: 'New text' });
+  expect(changed.json()).toEqual(status.json());
+}
+
+async function superseded() {
+  const saved = await remember('bob', 'person', 'superseded-command');
+  await runner.run(projection);
+  const receipt = z.object({ memoryId: z.string() }).parse(saved.json());
+  const scopeId = memoryScopeId('acme', 'person', 'bob');
+  const identity = { silo: 'acme', scopeId, scopeKind: 'person' as const, ownerId: 'bob',
+    memoryId: receipt.memoryId, revision: 1 };
+  const encrypted = keys.encrypt(identity, 'Superseded text stays private');
+  await append(`scope-${scopeId}`, 'memory.corrected', { scopeId,
+    memoryId: receipt.memoryId, ...encrypted });
+  const dependency = { scopeId, memoryId: receipt.memoryId, revision: 1 };
+  const copy = await remember('bob', 'person', 'superseded-copy', 'bob', { dependsOn: [dependency] });
+  expect(copy.statusCode).toBe(409);
+  const repeat = await remember('bob', 'person', 'superseded-command');
+  expect(repeat.json()).toMatchObject({ outcome: 'saved', contentStatus: 'superseded' });
+  expect((await forget(receipt.memoryId, 'legacy-correction-forget')).statusCode).toBe(409);
+}
+
+async function repeatedExpiry() {
+  const record = await write('bob', 'person', 'expired-repeat', undefined,
+    false, 'acme', [], '2029-01-01T00:00:00Z');
+  const saved = memoryWrittenEventSchema.parse(record);
+  const data = { ...saved.data, expiresAt: null };
+  await append(saved.subject, 'memory.written', data);
+  await runner.run(projection);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(new Date('2030-01-01T00:00:00Z'));
+    const dependency = { scopeId: data.scopeId, memoryId: data.memoryId, revision: 1 };
+    const copy = await remember('bob', 'person', 'expired-repeat-copy', 'bob',
+      { dependsOn: [dependency] });
+    expect(copy.statusCode).toBe(409);
+    const status = await get(`${path('bob')}/changes/${record.commandId}`);
+    expect(status.json()).toMatchObject({ outcome: 'saved', contentStatus: 'invalid' });
+    const retry = await remember('bob', 'person', record.commandId, 'bob', { text: 'Changed text' });
+    expect(retry.json()).toEqual(status.json());
+  } finally {
+    vi.useRealTimers();
+  }
+}

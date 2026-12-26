@@ -24,7 +24,7 @@ recovery files before deciding whether it is safe to retry.
 ## How it connects
 
 The tests supply saved event envelopes and a temporary private directory.
-[Server tests](../../../../apps/server/test/memory.test.ts) also cover
+[Server tests](../../../../apps/server/test/memory/README.md) also cover
 recovery with the event store and database running.
 
 ## How to run or test it

@@ -194,7 +194,7 @@ Run `nice -n 10 npm test -- libs/memory/changes/test` for the
 an in-process stream reader.
 
 [Write admission tests](../../../apps/server/test/memory/requests/memory-write-admission.test.ts)
-exercise concurrency, expiry and release. [Server tests](../../../apps/server/test/memory.test.ts)
+exercise concurrency, expiry and release. [Server tests](../../../apps/server/test/memory/README.md)
 cover commands, source checks and recovery. [Tool tests](../../../apps/server/test/memory-mcp.test.ts)
 cover agent changes and replay. Use the [Server setup](../../../apps/server/README.md#how-to-run-or-test-it)
 for PostgreSQL, NATS and OpenFGA.

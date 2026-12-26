@@ -53,7 +53,7 @@ available.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-history
 nice -n 10 npx vitest run libs/memory/history/test
-nice -n 10 npm test -- apps/server/test/memory.test.ts apps/server/test/memory-mcp.test.ts
+nice -n 10 npm test -- apps/server/test/memory/facts apps/server/test/memory-mcp.test.ts
 ```
 
 Search the signed-in member’s own facts for an invoice. Server supplies the

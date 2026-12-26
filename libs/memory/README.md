@@ -69,7 +69,7 @@ The [test guide](main/README.robot.md) lists the services they use.
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm run typecheck -w @opencrane/memory-history
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
-nice -n 10 npm test -- apps/server/test/memory.test.ts
+nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 ```
 
 ## Where to read more

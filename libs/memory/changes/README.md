@@ -89,7 +89,7 @@ need local services.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
 nice -n 10 npx vitest run apps/server/test/memory/requests/memory-write-admission.test.ts
-nice -n 10 npm test -- apps/server/test/memory.test.ts
+nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 ```
 
 The same member cannot reserve two writes to one scope at once.

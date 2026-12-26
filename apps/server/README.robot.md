@@ -325,7 +325,7 @@ The [startup check](../../docs/process/demo-provider-start.md) records local res
 
 ## Memory race scheduling
 
-`test/memory.test.ts` pauses the first correction at append, then reads the second
+`test/memory/facts/correction.test.ts` pauses the first correction at append, then reads the second
 request's history at the old revision. It lets the first request finish before
 returning that history. The second request must return 409 with no second append.
 Without this ordering, Forget can reach the occupied member/scope slot and receive
@@ -1186,7 +1186,7 @@ Without it, the server returns `{status: "unavailable", reason: "memory_unavaila
 with HTTP 503. The worker needs the existing directory; it never creates missing custody.
 The [worker instructions](../ops/README.robot.md#run-the-live-memory-worker) cover setup.
 
-`test/memory.test.ts` runs HTTP reads with real NATS, PostgreSQL and OpenFGA.
+`test/memory/facts/` runs HTTP reads with real NATS, PostgreSQL and OpenFGA.
 Set `PG_TEST_URL` to a PostgreSQL service that permits disposable databases.
 `GET /api/memory/:scopeId/facts/:memoryId` returns one authorised, unexpired fact
 and separately checked source statuses within 16 KiB. Unknown, foreign and forbidden
@@ -3687,7 +3687,7 @@ retry or scheduler endpoint. The nightly worker records blocked, missed and empt
 and the GET includes their bounded history as described below. A checked
 personal night may allocate one 100-cent root; no call is reserved or sent.
 
-`test/memory.test.ts` covers HTTP consent, scope/assistant/payer refusal, retries,
+`test/memory/maintenance/binding.test.ts` covers HTTP consent, scope/assistant/payer refusal, retries,
 conflicts, status privacy and equal binding tables after offline replay without
 external ports. Fresh-install qualification and independent review: NOT RUN.
 
@@ -4904,7 +4904,7 @@ and proven failures release the reservation; uncertain appends keep it. An accep
 recovered forget removes its fact reservation under the same fact lock.
 The interrupted-provisioning tests use a filesystem stub for every key of the tested fact.
 They cover recovery and a later command, and require the corrected fact to remain readable.
-`test/memory.test.ts` covers HTTP, competing changes, restart and candidate custody with real
+`test/memory/facts/correction.test.ts` covers HTTP, competing changes, restart and candidate custody with real
 NATS, PostgreSQL and OpenFGA. Existing ops tests cover cleanup and replay.
 Fresh-install qualification: NOT RUN.
 

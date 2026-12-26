@@ -65,7 +65,7 @@ available.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts libs/models/main/test/memory-context.test.ts
-nice -n 10 npm test -- apps/server/test/identity/welcome/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
+nice -n 10 npm test -- apps/server/test/identity/welcome/onboarding-memory-access.test.ts apps/server/test/memory/{facts,changes,maintenance}
 ```
 
 Use the signed-in member’s ID to find their personal scope. Deriving an ID

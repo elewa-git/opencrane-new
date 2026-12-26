@@ -9,6 +9,9 @@ Check that the server sets a deadline on every lookup during a maintenance read.
 
 ## Main files
 
+- [Reading and correcting facts](facts/README.md)
+- [Saving and forgetting facts](changes/README.md)
+- [Maintenance permissions](maintenance/README.md)
 - [Memory during a turn](context/README.md)
 - [Changes made through Memory tools](delivery/README.md)
 - [Exact recall](recall/README.md)
@@ -32,8 +35,8 @@ access checks, event reads and the fact lookup intact.
 
 ## How to run or test it
 
-Run the [request tests](../memory.test.ts) with the Server test services.
+Run the [request tests](facts/README.md) with the Server test services.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/memory.test.ts -t 'source outages|checks group and notes readers'
+nice -n 10 npx vitest run apps/server/test/memory/facts -t 'source outages|checks group and notes readers'
 ```
