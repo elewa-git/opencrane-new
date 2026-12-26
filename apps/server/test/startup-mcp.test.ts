@@ -1,5 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import Fastify from 'fastify';
+import type { z } from 'zod';
+import type { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
@@ -8,9 +10,12 @@ import { history } from '@opencrane/event-store/event-history';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
 
+/** Accept a saved credential declaration even when the installer must reject it. */
+type HostedDeclaration = z.input<typeof hostedCredentialContractSchema>;
+
 const imageDigest = 'a'.repeat(64);
 const locator = `registry.example.test/startup@sha256:${imageDigest}`;
-const contract = {
+const contract: HostedDeclaration = {
   credentialMode: 'startup_short_lived', materialKind: 'startup_capability',
   maxLifetimeSeconds: 30, delivery: 'memory_ipc', renewal: 'memory_provider',
   upstreamEnforcesExpiry: true, upstreamEnforcesBinding: true,
@@ -18,14 +23,14 @@ const contract = {
   configurationDigest: 'd'.repeat(64), upstreamBindingDigest: 'e'.repeat(64),
   evidenceRef: 'evidence:synthetic-startup',
 };
-const cleanups: (() => Promise<unknown>)[] = [];
+const cleanups: (() => Promise<void>)[] = [];
 async function closeFixtures() {
   for (const close of cleanups.reverse()) await close();
   cleanups.length = 0;
 }
 afterEach(closeFixtures);
 
-async function setup(credentialContract?: unknown) {
+async function setup(credentialContract?: HostedDeclaration) {
   const nats = await natsFixture();
   async function closeNats() {
     await nats.close();
@@ -82,7 +87,7 @@ const refusedContracts = [
     maxLifetimeSeconds: 601 }, reason: 'startup_contract_unverified' },
   { name: 'unbounded lifetime', value: { ...contract, maxLifetimeSeconds: 31 },
     reason: 'startup_contract_unverified' },
-];
+] as const;
 async function refusesContract(testCase: (typeof refusedContracts)[number]) {
   const fixture = await setup(testCase.value);
   await fixture.worker.discover('startup');
@@ -113,7 +118,7 @@ async function acceptsReviewOnly() {
 it('accepts the compatible synthetic contract for review without starting a callable process',
   acceptsReviewOnly);
 
-async function keepsHostedClosed(credentialContract?: unknown) {
+async function keepsHostedClosed(credentialContract?: HostedDeclaration) {
   const fixture = await setup(credentialContract);
   await fixture.worker.discover('startup');
   const registrationPosition = await fixture.store.head('mcp-startup');
@@ -162,7 +167,7 @@ function rejectsMaterial(field: string) {
 it.each(rawFields)('refuses raw %s material in the saved contract', rejectsMaterial);
 
 async function acceptsBoundedOAuth() {
-  const oauth = { ...contract, materialKind: 'oauth_access', maxLifetimeSeconds: 600 };
+  const oauth: HostedDeclaration = { ...contract, materialKind: 'oauth_access', maxLifetimeSeconds: 600 };
   const fixture = await setup(oauth);
   await fixture.worker.discover('startup');
   expect(await discoveryStatus(fixture.store, 'test', 'startup')).toMatchObject({
