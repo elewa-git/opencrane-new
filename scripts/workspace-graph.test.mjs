@@ -34,7 +34,9 @@ function checksSavedGraph() {
 function registryImports()
 {
   const graph = workspaceGraph();
-  expect(graph).toContain('| `test-events-children` | `events`, `events-conversations-children` |');
+  const imports = '`events`, `events-conversations-children`, `events-conversations-membership`';
+  const table = expect(graph);
+  table.toContain('| `test-events-children` | ' + imports + ' |');
   const rows = graph.split('\n');
   for (const row of rows)
   {
