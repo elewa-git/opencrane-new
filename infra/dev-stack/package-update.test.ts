@@ -6,7 +6,18 @@ import { installedSettings } from './package-settings.validator.ts';
 import { updateFixture } from './test/package-update-fixture.ts';
 import type { PodVolumes } from './test/package-update-fixture.types.ts';
 
+// Keep the expected tool arguments independent of the installer implementation.
+const helmProgram = 'helm';
+const kubectlProgram = 'kubectl';
+const upgradeVerb = 'upgrade';
+const rollbackVerb = 'rollback';
+const releaseLock = 'release';
+const scannerMargin = 'scanner-margin';
+const unapprovedApplication = 'unapproved-application';
+const expiryDuringBuild = 'expired-target-after-build';
+const noMessage = '';
 const stub = 'stub';
+const provider = 'provider';
 
 function retainsHelmSettingsForScannerChecks()
 {
@@ -42,7 +53,8 @@ async function rejectsMalformedInstallationRecords()
 
 test('malformed package records stop an update before backup', rejectsMalformedInstallationRecords);
 
-async function restoresGatewayAfterUpgrade() {
+async function restoresGatewayAfterUpgrade()
+{
   const result = await updateFixture(false);
   assert.equal(result.revision, '3');
   assert.equal(result.gateway, 'http://10.0.0.8:43000');
@@ -52,15 +64,18 @@ async function restoresGatewayAfterUpgrade() {
   assert.ok(patch > 0 && patch < ready, 'Reapply the gateway before readiness checks');
 }
 
-function isGatewayPatch(args: string[]) {
+function isGatewayPatch(args: string[])
+{
   return args.includes('patch') && args.includes('computer-runtime');
 }
 
-function isReadinessCheck(args: string[]) {
+function isReadinessCheck(args: string[])
+{
   return args.includes('rollout');
 }
 
-async function restoresGatewayAfterRollback() {
+async function restoresGatewayAfterRollback()
+{
   const result = await updateFixture(true);
   assert.match(result.output, /revision 2 was restored/u);
   assert.equal(result.revision, '2');
@@ -71,34 +86,40 @@ async function restoresGatewayAfterRollback() {
   const rollback = result.calls.find(isRollback);
   assert.equal(rollback?.includes('--wait=false'), true);
   assert.equal(rollback?.includes('--wait'), false, 'Leave the unused recovery claim unbound');
-  function waitsForServer(args: string[]) {
+  function waitsForServer(args: string[])
+  {
     return args.includes('rollout') && args.includes('deployment/server');
   }
   assert.equal(result.calls.some(waitsForServer), true);
 }
 
-async function backsUpBeforeChangingRelease() {
+async function backsUpBeforeChangingRelease()
+{
   const result = await updateFixture(false);
   const backup = result.calls.findIndex(isBackupVerification);
   const upgrade = result.calls.findIndex(isUpgrade);
   assert.ok(backup >= 0 && backup < upgrade, 'Verify an exported backup before Helm changes');
 }
 
-function isBackupVerification(args: string[]) {
+function isBackupVerification(args: string[])
+{
   return args.includes('show') && args.includes('infra/package/scheduled-backup-run.ts');
 }
 
-function isUpgrade(args: string[]) {
-  return args[0] === 'helm' && args[1] === 'upgrade';
+function isUpgrade(args: string[])
+{
+  return args[0] === helmProgram && args[1] === upgradeVerb;
 }
 
-async function refusesManualBackup() {
+async function refusesManualBackup()
+{
   const result = await updateFixture(false, 'manual-backup');
   assert.match(result.output, /backup/u);
   assert.equal(result.calls.some(isUpgrade), false);
 }
 
-async function refusesExpiredInstalledScanner() {
+async function refusesExpiredInstalledScanner()
+{
   const result = await updateFixture(false, 'expired-valid-target');
   assert.match(result.output, /Cannot start the update.*rollback.*scanner approval/iu);
   assert.equal(result.revision, '2');
@@ -106,19 +127,22 @@ async function refusesExpiredInstalledScanner() {
   assert.equal(result.calls.some(isBackupVerification), false);
 }
 
-async function refusesUntrackedChart() {
+async function refusesUntrackedChart()
+{
   const result = await updateFixture(false, 'untracked-chart');
   assert.match(result.output, /untracked/u);
   assert.equal(result.calls.some(isUpgrade), false);
 }
 
-async function refusesChangedSource() {
+async function refusesChangedSource()
+{
   const result = await updateFixture(false, 'changed-source');
   assert.match(result.output, /source revision changed/u);
   assert.equal(result.calls.some(isUpgrade), false);
 }
 
-async function refusesWrongRollbackTarget() {
+async function refusesWrongRollbackTarget()
+{
   for (const condition of ['wrong-record', 'wrong-release', 'wrong-volume']) {
     const result = await updateFixture(false, condition);
     assert.match(result.output, /another installation|volumes differ/u);
@@ -126,37 +150,44 @@ async function refusesWrongRollbackTarget() {
   }
 }
 
-function isRollback(args: string[]) {
-  return args[0] === 'helm' && args[1] === 'rollback';
+function isRollback(args: string[])
+{
+  return args[0] === helmProgram && args[1] === rollbackVerb;
 }
 
-async function refusesRecoveryInstall() {
+async function refusesRecoveryInstall()
+{
   const result = await updateFixture(false, 'recovery');
   assert.match(result.output, /recovery installation/u);
   assert.equal(result.calls.some(isUpgrade), false);
 }
 
-async function retainsLockWhenRollbackCannotRestart() {
+async function retainsLockWhenRollbackCannotRestart()
+{
   const result = await updateFixture(true, 'expired-after-upgrade');
   assert.match(result.output, /rollback could not be confirmed/u);
   assert.equal(result.calls.some(isRollback), false);
-  function releasesLock(args: string[]) {
-    return args.at(-1) === 'release';
+  function releasesLock(args: string[])
+  {
+    return args.at(-1) === releaseLock;
   }
   assert.equal(result.calls.some(releasesLock), false);
 }
 
-async function releasesLockWhenSourceChangesBeforeHelm() {
+async function releasesLockWhenSourceChangesBeforeHelm()
+{
   const result = await updateFixture(false, 'source-changed-before-helm');
   assert.match(result.output, /source revision changed/u);
   assert.equal(result.calls.some(isUpgrade), false);
-  function releasesLock(args: string[]) {
-    return args.at(-1) === 'release';
+  function releasesLock(args: string[])
+  {
+    return args.at(-1) === releaseLock;
   }
   assert.equal(result.calls.some(releasesLock), true);
 }
 
-async function leavesIdleComputerStateWithTheWorker() {
+async function leavesIdleComputerStateWithTheWorker()
+{
   const result = await updateFixture(false, 'computer-idles-during-build');
   assert.equal(result.output, '');
   assert.equal(result.revision, '3');
@@ -165,7 +196,8 @@ async function leavesIdleComputerStateWithTheWorker() {
   assert.equal(result.calls.some(isRollback), false);
 }
 
-async function returnsToTheSavedRevision() {
+async function returnsToTheSavedRevision()
+{
   const result = await updateFixture(false, 'manual-rollback');
   assert.equal(result.output, '');
   assert.equal(result.revision, '2');
@@ -193,7 +225,8 @@ test('a computer that becomes idle during the build keeps its saved lifecycle st
 test('manual rollback returns the recorded installation to its earlier images',
   returnsToTheSavedRevision);
 
-async function refusesFleetUpdate() {
+async function refusesFleetUpdate()
+{
   for (const fleet of ['', 'fixture-task']) {
     const options = { slot: '2', entry: true, fleet };
     const result = await updateFixture(false, '', options);
@@ -202,7 +235,8 @@ async function refusesFleetUpdate() {
   }
 }
 
-async function refusesFleetRollback() {
+async function refusesFleetRollback()
+{
   for (const fleet of ['', 'fixture-task']) {
     const options = { slot: '2', fleet };
     const result = await updateFixture(false, 'fleet-rollback', options);
@@ -212,7 +246,8 @@ async function refusesFleetRollback() {
   }
 }
 
-async function operatorCanUpdateAndRollbackSlotTwo() {
+async function operatorCanUpdateAndRollbackSlotTwo()
+{
   const options = { slot: '2', entry: true };
   const result = await updateFixture(false, 'manual-rollback', options);
   assert.match(result.output, /^PASS applied application approval from GitHub run fixture\n$/u);
@@ -247,7 +282,8 @@ async function refusesInheritedCredentials()
 test('an existing shared runtime Secret cannot inject key check settings on upgrade',
   refusesInheritedCredentials);
 
-async function rollsBackWithExcludedBackupJob() {
+async function rollsBackWithExcludedBackupJob()
+{
   const result = await updateFixture(true, 'backup-during-update');
   assert.match(result.output, /revision 2 was restored/u);
   assert.equal(result.revision, '2');
@@ -255,7 +291,8 @@ async function rollsBackWithExcludedBackupJob() {
   assert.equal(result.locked, false);
 }
 
-async function resumesTheSavedRollback() {
+async function resumesTheSavedRollback()
+{
   const result = await updateFixture(true, 'rollback-error');
   assert.match(result.output, /rollback could not be confirmed/u);
   assert.match(result.output, /Rollback cause retained/u);
@@ -267,20 +304,23 @@ async function resumesTheSavedRollback() {
   assert.equal(result.locked, false);
 }
 
-async function refusesAnotherUpdatesLock() {
+async function refusesAnotherUpdatesLock()
+{
   const result = await updateFixture(false, 'foreign-lock');
   assert.match(result.output, /unfinished maintenance/u);
   assert.equal(result.calls.some(isRollback), false);
   assert.equal(result.locked, true);
 }
 
-function assertAddedHome(result: Awaited<ReturnType<typeof updateFixture>>) {
+function assertAddedHome(result: Awaited<ReturnType<typeof updateFixture>>)
+{
   const expected = { metadata: { name: 'home-computer-two', uid: 'new-home-id' } };
   assert.deepEqual(result.volumes[1], expected);
   assert.equal(result.locked, false);
 }
 
-async function keepsNewHomeAfterRestart() {
+async function keepsNewHomeAfterRestart()
+{
   const result = await updateFixture(false, 'added-home');
   assert.equal(result.output, '');
   assert.equal(result.revision, '3');
@@ -288,14 +328,16 @@ async function keepsNewHomeAfterRestart() {
   assertAddedHome(result);
 }
 
-async function rollsBackWithNewHome() {
+async function rollsBackWithNewHome()
+{
   const result = await updateFixture(true, 'added-home-failed-update');
   assert.match(result.output, /revision 2 was restored/u);
   assert.equal(result.revision, '2');
   assertAddedHome(result);
 }
 
-async function manuallyRollsBackWithNewHome() {
+async function manuallyRollsBackWithNewHome()
+{
   const result = await updateFixture(false, 'added-home-manual');
   assert.equal(result.output, '');
   assert.equal(result.revision, '2');
@@ -318,7 +360,7 @@ test('automatic rollback preserves a home created after restart', rollsBackWithN
 test('manual rollback preserves a home created after the update', manuallyRollsBackWithNewHome);
 
 const guardCases = [
-  { condition: 'scanner-margin', message: /Cannot start the update.*rollback.*scanner approval/iu },
+  { condition: scannerMargin, message: /Cannot start the update.*rollback.*scanner approval/iu },
   { condition: 'computer-source', message: /computer source revision differs/u },
   { condition: 'tracked-chart', message: /Package command failed/u },
   { condition: 'backup-image', message: /backup used different package images/u },
@@ -329,11 +371,12 @@ const guardCases = [
   { condition: 'running-image', message: /running computer image differs/u },
 ];
 for (const guard of guardCases) {
-  async function refusesUnsafeUpdate() {
+  async function refusesUnsafeUpdate()
+  {
     const result = await updateFixture(false, guard.condition);
     assert.match(result.output, guard.message);
     assert.equal(result.revision, '2');
-    if (guard.condition === 'scanner-margin') {
+    if (guard.condition === scannerMargin) {
       assert.equal(result.calls.some(isBackupVerification), false);
     }
   }
@@ -341,7 +384,8 @@ for (const guard of guardCases) {
 }
 
 for (const condition of ['wrong-context', 'wrong-namespace', 'wrong-revision', 'rollback-recovery']) {
-  async function refusesUnsafeRollback() {
+  async function refusesUnsafeRollback()
+  {
     const result = await updateFixture(false, condition);
     assert.match(result.output, /another installation|Select the revision|recovery installation/u);
     assert.equal(result.calls.some(isRollback), false);
@@ -360,7 +404,8 @@ const expiredScannerRefusals = [
   { condition: 'expired-unsplit-layout', message: /scanner refresh settings/u },
 ];
 for (const guard of expiredScannerRefusals) {
-  async function refusesMoreThanExpiry() {
+  async function refusesMoreThanExpiry()
+  {
     const result = await updateFixture(false, guard.condition);
     assert.match(result.output, guard.message);
     assert.equal(result.calls.some(isUpgrade), false);
@@ -369,12 +414,13 @@ for (const guard of expiredScannerRefusals) {
   test(`an expired scanner does not bypass ${guard.condition}`, refusesMoreThanExpiry);
 }
 
-for (const condition of ['expired-wrong-context', 'expired-wrong-slot', 'unapproved-application']) {
-  async function refusesUnapprovedPilotTarget() {
+for (const condition of ['expired-wrong-context', 'expired-wrong-slot', unapprovedApplication]) {
+  async function refusesUnapprovedPilotTarget()
+  {
     const options = { entry: true };
     const result = await updateFixture(false, condition, options);
     let expected = 'Package ownership differs from the recorded namespace\n';
-    if (condition === 'unapproved-application') {
+    if (condition === unapprovedApplication) {
       expected = 'CI approval refused\n';
     }
     assert.equal(result.output, expected);
@@ -384,7 +430,8 @@ for (const condition of ['expired-wrong-context', 'expired-wrong-slot', 'unappro
   test(`the public update independently refuses ${condition}`, refusesUnapprovedPilotTarget);
 }
 
-async function expiredScannerCannotBypassFleetGuard() {
+async function expiredScannerCannotBypassFleetGuard()
+{
   const options = { entry: true, fleet: 'fixture-task' };
   const result = await updateFixture(false, 'expired-valid-target', options);
   assert.match(result.output, /Fleet/u);
@@ -392,11 +439,13 @@ async function expiredScannerCannotBypassFleetGuard() {
 }
 test('an expired installed scanner cannot bypass the fleet guard', expiredScannerCannotBypassFleetGuard);
 
-function runsWarmUp(args: string[]) {
+function runsWarmUp(args: string[])
+{
   return args.includes('infra/package/scheduled-backup-checkpoints.ts');
 }
 
-async function warmsUpdatedPackage() {
+async function warmsUpdatedPackage()
+{
   const result = await updateFixture(false);
   const warmUp = result.calls.findIndex(runsWarmUp);
   assert.ok(warmUp > 0, 'Wait for projections and dispatcher after applying the update');
@@ -404,7 +453,8 @@ async function warmsUpdatedPackage() {
   for (const args of upgrades) {
     assert.ok(args.includes('--set-json'), 'Pull onto the current nodes during each update');
   }
-  function createsBackup(args: string[]) {
+  function createsBackup(args: string[])
+  {
     return args.includes('create') && args.includes('--from=cronjob/pilot-backup');
   }
   const backups = result.calls.filter(createsBackup);
@@ -414,7 +464,8 @@ async function warmsUpdatedPackage() {
 
 test('an updated package completes warm-up before returning ready', warmsUpdatedPackage);
 
-async function refusesFailedUpdateWarmUp() {
+async function refusesFailedUpdateWarmUp()
+{
   const result = await updateFixture(false, 'warm-up-catch-up');
   assert.match(result.output, /Package warm-up failed during catch-up/u);
   assert.equal(result.revision, '3', 'Keep the new release for inspection');
@@ -422,27 +473,32 @@ async function refusesFailedUpdateWarmUp() {
 }
 test('an update reports a failed warm-up instead of readiness', refusesFailedUpdateWarmUp);
 
-async function namesFailedUpdatePull() {
+async function namesFailedUpdatePull()
+{
   const result = await updateFixture(false, 'pull-failed');
-  const lines = result.output.trim().split('\n');
-  assert.match(lines.at(-1) ?? '', /computer-image-prepull-0123456789ab \(JobFailed\)/u);
+  const output = result.output.trim();
+  const lines = output.split('\n');
+  assert.match(lines.at(-1) ?? noMessage, /computer-image-prepull-0123456789ab \(JobFailed\)/u);
   assert.equal(result.revision, '2', 'Restore the previous release after a failed pull');
 }
 test('an update keeps the image-pull reason after restoring the release', namesFailedUpdatePull);
 
-async function checksOwnershipWithoutWarmUp() {
+async function checksOwnershipWithoutWarmUp()
+{
   const result = await updateFixture(false, 'ownership-without-warm-up');
   assert.equal(result.output, '');
   assert.equal(result.calls.some(isUpgrade), false);
 }
 test('package ownership checks do not load warm-up dependencies', checksOwnershipWithoutWarmUp);
 
-function assertComputerVolumes(actual: PodVolumes, expected: PodVolumes) {
+function assertComputerVolumes(actual: PodVolumes, expected: PodVolumes)
+{
   assert.deepEqual(actual.volumes, expected.volumes);
   assert.deepEqual(actual.containers[0]?.volumeMounts, expected.containers[0]?.volumeMounts);
 }
 
-async function replacesStaleComputerVolumes() {
+async function replacesStaleComputerVolumes()
+{
   const result = await updateFixture(false);
   assert.equal(result.output, '');
   assertComputerVolumes(result.computerPod, result.expectedPod);
@@ -451,14 +507,16 @@ async function replacesStaleComputerVolumes() {
   assert.equal(result.computerMode, 'Running');
 }
 
-async function updatesSuspendedComputerVolumes() {
+async function updatesSuspendedComputerVolumes()
+{
   const result = await updateFixture(false, 'suspended-computer');
   assert.equal(result.output, '');
   assertComputerVolumes(result.computerPod, result.expectedPod);
   assert.equal(result.computerMode, 'Suspended');
 }
 
-async function restoresVolumesWhenComputerIsNotReady() {
+async function restoresVolumesWhenComputerIsNotReady()
+{
   const result = await updateFixture(false, 'computer-not-ready');
   assert.match(result.output, /revision 2 was restored/u);
   assert.equal(result.revision, '2');
@@ -484,7 +542,8 @@ test('the update also replaces volumes on a suspended computer without starting 
 test('a computer readiness failure rolls back its image, volumes and mounts',
   restoresVolumesWhenComputerIsNotReady);
 
-async function failsWhenRunningComputerDoesNotResume() {
+async function failsWhenRunningComputerDoesNotResume()
+{
   const result = await updateFixture(false, 'worker-does-not-resume');
   assert.match(result.output, /revision 2 was restored/u);
   assert.equal(result.revision, '2');
@@ -495,7 +554,8 @@ async function failsWhenRunningComputerDoesNotResume() {
 test('an update cannot skip readiness while a previously running computer is still suspended',
   failsWhenRunningComputerDoesNotResume);
 
-async function updatesComputerCreatedDuringBuild() {
+async function updatesComputerCreatedDuringBuild()
+{
   const result = await updateFixture(false, 'computer-created-during-build');
   assert.equal(result.output, '');
   assert.equal(result.computerPods.length, 2);
@@ -512,11 +572,12 @@ test('a computer created during the image build receives the new volumes too',
 
 const modelModes: PackageModels[] = [
   { mode: stub },
-  { mode: 'provider' },
-  { mode: 'provider', qualification: true },
+  { mode: provider },
+  { mode: provider, qualification: true },
 ];
 for (const models of modelModes) {
-  async function carriesEveryModelSetting() {
+  async function carriesEveryModelSetting()
+  {
     let condition: string = models.mode;
     if (models.qualification) {
       condition = 'qualification';
@@ -534,7 +595,8 @@ for (const models of modelModes) {
     assert.equal(result.originalRuntimeData['MEMORY_MCP_UPSTREAM'], undefined);
     const upgrades = result.calls.filter(isUpgrade);
     for (const args of upgrades) {
-      function selectsRuntime(argument: string) {
+      function selectsRuntime(argument: string)
+      {
         return argument.startsWith('runtimeSettings=');
       }
       assert.ok(args.some(selectsRuntime), 'Both Helm steps must supply the shared runtime settings');
@@ -545,37 +607,42 @@ for (const models of modelModes) {
   test(name, carriesEveryModelSetting);
 }
 
-async function keepsOriginalSettingsForRollback() {
+async function keepsOriginalSettingsForRollback()
+{
   const result = await updateFixture(true);
   assert.match(result.output, /revision 2 was restored/u);
   assert.deepEqual(result.runtimeData, result.originalRuntimeData);
 }
 test('rollback keeps the previous runtime Secret unchanged', keepsOriginalSettingsForRollback);
 
-for (const condition of ['expired-target-stale', 'expired-target-after-build']) {
-  async function refusesOnlyExpiredTarget() {
+for (const condition of ['expired-target-stale', expiryDuringBuild]) {
+  async function refusesOnlyExpiredTarget()
+  {
     const result = await updateFixture(false, condition);
     assert.equal(result.refusal?.message, 'Scanner release refused');
     assert.equal(result.output, 'Scanner release refused\n');
     assert.equal(result.calls.some(isUpgrade), false);
     assert.equal(result.revision, '2');
     const backedUp = result.calls.some(isBackupVerification);
-    assert.equal(backedUp, condition === 'expired-target-after-build');
+    assert.equal(backedUp, condition === expiryDuringBuild);
   }
   test(`a valid installed approval cannot hide ${condition}`, refusesOnlyExpiredTarget);
 }
 
-async function refusesBeforeAnyPublicationOrMutation() {
+async function refusesBeforeAnyPublicationOrMutation()
+{
   const options = { entry: true };
   const result = await updateFixture(false, 'expired-valid-target', options);
-  assert.match(result.refusal?.publicMessage ?? '', /Cannot start the update/u);
+  assert.match(result.refusal?.publicMessage ?? noMessage, /Cannot start the update/u);
   assert.deepEqual(result.effects, [], 'Refuse before image publication or host preflight');
-  function changesCluster(args: string[]) {
+  function changesCluster(args: string[])
+  {
     const mutations = ['create', 'patch', 'apply', 'scale', 'run', 'delete'];
-    function changesResource(argument: string) {
+    function changesResource(argument: string)
+    {
       return mutations.includes(argument);
     }
-    return args[0] === 'kubectl' && args.some(changesResource);
+    return args[0] === kubectlProgram && args.some(changesResource);
   }
   assert.equal(result.calls.some(changesCluster), false);
   assert.equal(result.calls.some(isBackupVerification), false);
@@ -584,10 +651,11 @@ async function refusesBeforeAnyPublicationOrMutation() {
 test('the public update refuses impossible rollback before publication or any cluster change',
   refusesBeforeAnyPublicationOrMutation);
 
-async function explainsSavedApprovalAndRecovery() {
+async function explainsSavedApprovalAndRecovery()
+{
   const result = await updateFixture(false, 'expired-refreshed-scanner');
   assert.notEqual(result.servingScanner.approvedSha, result.savedScanner.approvedSha);
-  const message = result.refusal?.publicMessage ?? '';
+  const message = result.refusal?.publicMessage ?? noMessage;
   assert.match(message, /saved.*approval.*expired/iu);
   assert.match(message, /scanner-only refresh does not renew/iu);
   assert.match(message, /operator.*verified backup.*fresh installation/iu);
