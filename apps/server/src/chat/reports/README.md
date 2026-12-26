@@ -12,7 +12,9 @@ pieces of text share one event.
 ## Main files
 
 [Report handling](reports.ts) checks sequence numbers, writes each event
-and confirms the save. [Connection details](reports.types.ts) describe the
+and confirms the save. [Replay checks](report-replay.ts) compare the original
+report with the saved receipt, even if a retry uses a different batch.
+[Connection details](reports.types.ts) describe the
 Computer, pending batches and the result of each write. They also keep
 the verified author with a file publication and track permission checks
 until [private output](../live/private-output.ts) can be sent.

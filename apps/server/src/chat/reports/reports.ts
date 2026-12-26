@@ -21,12 +21,15 @@ import { computerTurnClosedDataSchema } from '@opencrane/events-computers-turns'
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { fileIdReused, FileRefusal } from '@opencrane/files-submission/refusals';
 import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
 import { readEvents } from '@opencrane/projections/runner';
 
 import { publishArtifacts } from '../../files/artifacts.ts';
+import {
+  isAssistantText, reportDigest, verifyDigest, verifyReportReplay,
+} from './report-replay.ts';
 import { ReportResult, type ReportContext } from './reports.types.ts';
 
 class MemoryReportRejected extends ReportRejected {}
@@ -37,16 +40,6 @@ function requireCommandPreviewShape(report: Report): void {
     && report.type !== ComputerReportType.CommandRan) {
     throw new ReportRejected('Command preview report mismatch');
   }
-}
-/** Identify a replay even after a restart has removed the temporary command preview. */
-function reportDigest(report: Report) {
-  let stableReport: Report = report;
-  if ('preview' in report) {
-    // The bridge does not keep a preview after restart; its sequence still identifies this report.
-    const { preview: _preview, ...journalFields } = report;
-    stableReport = journalFields;
-  }
-  return sha256HexOfJson(stableReport);
 }
 
 /** Keep adjacent text together only when the turn and all other details match. */
@@ -92,14 +85,6 @@ export async function recordReports<Frame extends ComputerFrame>(store: EventSto
   if (reports.length === 1) return recordReport(store, context, last);
   const combined = { ...last, text };
   return recordReport(store, context, combined, reports);
-}
-
-/** Identify the three forms of assistant text that can be discarded after a Memory change. */
-function isAssistantText(type: string): boolean
-{
-  return type === ComputerReportType.MessageDelta ||
-    type === ComputerReportType.MessageCompleted ||
-    type === ComputerReportType.ReasoningSummarised;
 }
 
 /** Acknowledge withdrawn Memory output without keeping its text or digest. */
@@ -444,22 +429,7 @@ function validateReportContextClass(report: Report,
     throw new ReportRejected('Turn context class mismatch');
   }
 }
-/** Recognise a repeat of output discarded after a Memory change. */
-function isLostOutputReplay(previous: StoredEvent, report: Report) {
-  if (report.type !== ComputerReportType.OutputLost) return false;
-  const data = z.object({ turnId: z.string().optional() }).parse(previous.event.data);
-  const previousType = previous.event.type;
-  const discarded = isAssistantText(previousType) || previousType === ComputerReportType.OutputLost;
-  return data.turnId === report.turnId && discarded;
-}
 
-/** Reject a receipt that belongs to a different report. */
-function verifyDigest(row: StoredEvent | undefined, digest: string, expectedId?: string) {
-  if (expectedId !== undefined && row?.event.id !== expectedId) {
-    throw new ReportRejected('Report sequence reused');
-  }
-  if (row?.event.report?.digest !== digest) throw new ReportRejected('Report sequence reused');
-}
 /** Require a chat with an assistant before accepting Computer reports. */
 export function agentSession(rows: StoredEvent[]) {
   /** Find the event that fixes the conversation type. */
@@ -467,22 +437,6 @@ export function agentSession(rows: StoredEvent[]) {
     return row.event.type === 'conversation.created';
   }
   return agentSessionData(rows.find(isCreated)?.event.data);
-}
-
-/** Verify the original digest at the reported sequence. */
-function verifyReportReplay(previous: StoredEvent, report: Report, digest: string) {
-  if (isLostOutputReplay(previous, report)) return;
-  const receipt = previous.event.report;
-  if (receipt?.sequence === report.sequence) {
-    verifyDigest(previous, digest);
-    return;
-  }
-  /** Find the original receipt within the saved batch. */
-  function matchesSequence(saved: Pick<Report, 'sequence'>) {
-    return saved.sequence === report.sequence;
-  }
-  const saved = receipt?.preceding?.find(matchesSequence);
-  if (saved?.digest !== digest) throw new ReportRejected('Report sequence reused');
 }
 
 /** Preserve the identity of an earlier piece when saving a combined message. */
