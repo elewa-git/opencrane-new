@@ -92,6 +92,10 @@ settings optionally say `authentication: oauth`; My tools can report `connected`
 `reconnect` for a previous OAuth choice that needs fresh consent. Neither flag grants
 access or returns private material. An unavailable app can carry `setupRequired: true`.
 The corresponding chat notice uses `setup_required`.
+Use `PersonalOAuthOutcome` for sign-in replies. Only `connected` carries the
+selected server and profile. A cancelled or unconfirmed request cannot select
+an account in Web. The handoff lasts ten minutes. The cookie uses seconds and
+the browser uses the same interval in milliseconds.
 The [personal OAuth API](../../../docs/api/personal-oauth.md) owns their meaning.
 
 [Personal connections](src/personal-connections.ts) also checks what the browser can

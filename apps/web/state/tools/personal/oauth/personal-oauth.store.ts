@@ -3,13 +3,12 @@
 import { signal, type Signal } from '@angular/core';
 import { z } from 'zod';
 import {
+  personalOAuthHandoffMs, PersonalOAuthOutcome,
   personalOAuthConsentSchema, personalOAuthCompletionSchema, savedPersonalOAuthAttemptSchema,
   type PersonalOAuthChat, type personalOAuthConsentCommandSchema,
 } from '@opencrane/protocol/personal-connections';
 import { toolsConversation, workspaceLink } from '../../../navigation/personal-pages';
 import { consentReview } from './oauth-scopes';
-
-const handoffLifetimeMs = 10 * 60 * 1000;
 
 class OAuthRequestRefused extends Error {
   readonly status: number;
@@ -120,7 +119,7 @@ export class PersonalOAuthStore {
     const command = { profileId: crypto.randomUUID(), changeRef: crypto.randomUUID() };
     this.profileId = command.profileId;
     sessionStorage.setItem(this.storageKey(), JSON.stringify({ profileId: this.profileId }));
-    const expiresAt = Date.now() + handoffLifetimeMs;
+    const expiresAt = Date.now() + personalOAuthHandoffMs;
     try {
       const serverId = encodeURIComponent(this.serverId());
       const url = `/api/my/tools/${serverId}/oauth/consent`;
@@ -153,12 +152,13 @@ export class PersonalOAuthStore {
         'x-opencrane-oauth-profile': this.profileId };
       const url = '/api/my/tools/oauth/completion';
       const completion = await this.send(url, personalOAuthCompletionSchema, body, headers);
-      if (completion.status === 'cancelled') {
+      if (completion.status === PersonalOAuthOutcome.Cancelled) {
         this.clearPending();
         this.messageValue.set('Consent cancelled. Nothing was connected.');
         return;
       }
-      if (completion.status !== 'connected') throw new Error('Completion unknown');
+      if (completion.status !== PersonalOAuthOutcome.Connected)
+        throw new Error('Completion unknown');
       if (completion.serverId !== this.serverId() || completion.profileId !== this.profileId) {
         throw new OAuthRequestRefused(412);
       }
@@ -214,7 +214,10 @@ export class PersonalOAuthStore {
       throw new Error('Invalid consent destination');
     }
     const remaining = expiresAt - Date.now();
-    if (remaining <= 0 || remaining > handoffLifetimeMs) throw new Error('Consent expired');
+    if (remaining <= 0 || remaining > personalOAuthHandoffMs)
+    {
+      throw new Error('Consent expired');
+    }
     this.expiryTimer = setTimeout(this.expire.bind(this), remaining);
     this.reviewValue.set(consentReview(url, consent.scopes));
     this.messageValue.set('The app requests these permissions. You can cancel during sign-in.');

@@ -1,77 +1,99 @@
 /** @file Handle consent, provider redirects and completion for a member linking a tool. */
-import {
-  personalOAuthConsentCommandSchema as startSchema,
-} from '@opencrane/protocol/personal-connections';
+import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { z } from 'zod';
+
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readConnectionSelection, requirePersonalConnectionAccess }
   from '@opencrane/models/connection-selection';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
-import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { z } from 'zod';
+import {
+  personalOAuthConsentCommandSchema as startSchema, PersonalOAuthOutcome,
+} from '@opencrane/protocol/personal-connections';
+import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
+  from '@opencrane/tools-accounts/oauth/actions';
+import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
+import type { PersonalOAuthContext, PersonalOAuthCallback }
+  from '@opencrane/tools-accounts/oauth/context';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { sessionFor } from '@opencrane/auth/request-session';
+
 import { sameOrigin } from '../../members/guard.ts';
+import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
+import { IntegrationStatus } from '../integration-status.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
 } from './personal-connection-failure.ts';
-import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
-import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
-  from '@opencrane/tools-accounts/oauth/actions';
-import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
 import { sameAttempt, oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff }
   from './personal-oauth-context.ts';
-import type { PersonalOAuthContext, PersonalOAuthCallback }
-  from '@opencrane/tools-accounts/oauth/context';
 
+const consentBodyLimitBytes = 2048;
+const memberReadTimeoutMs = 10_000;
+const consentPath = '/api/my/tools/:serverId/oauth/consent';
+const completionPath = '/api/my/tools/oauth/completion';
+const consentSuffix = '/consent';
+const callbackErrorParameter = 'error';
+const browserNavigationHeader = 'navigate';
+const recoveryPage = '/account/tools?signIn=unconfirmed';
+const connectionSchema = z.object({ connectionId: recordIdSchema });
 const parametersSchema = z.strictObject({ serverId: recordIdSchema });
 const emptySchema = z.strictObject({});
-const refusedReply = { status: 'refused' } as const;
-const unavailableReply = { status: 'unavailable' } as const;
-const unknownReply = { status: 'unknown' } as const;
-const cancelledReply = { status: 'cancelled' } as const;
+const refusedReply = { status: IntegrationStatus.Refused } as const;
+const unavailableReply = { status: IntegrationStatus.Unavailable } as const;
+const unknownReply = { status: PersonalOAuthOutcome.Unconfirmed } as const;
+const cancelledReply = { status: PersonalOAuthOutcome.Cancelled } as const;
 
 /** Separate consent, callback and completion so a status read cannot finish a sign-in. */
 export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions) {
-  const postOptions = { bodyLimit: 2048, errorHandler: invalidBody };
-  app.post('/api/my/tools/:serverId/oauth/consent', postOptions, handler);
+  options?: GroupOptions)
+{
+  const postOptions = { bodyLimit: consentBodyLimitBytes, errorHandler: invalidBody };
+  app.post(consentPath, postOptions, handler);
   const callbackOptions = { exposeHeadRoute: false };
   app.get(personalOAuthCallbackPath, callbackOptions, handler);
-  app.get('/api/my/tools/oauth/completion', handler);
-  app.post('/api/my/tools/oauth/completion', postOptions, handler);
+  app.get(completionPath, handler);
+  app.post(completionPath, postOptions, handler);
 
   /** Validate the organisation session and request origin before using an OAuth handoff. */
-  async function handler(request: FastifyRequest, reply: FastifyReply) {
+  async function handler(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     reply.header('referrer-policy', 'no-referrer');
     const session = sessionFor(request, config, new Date());
-    if (!session) {
+    if (!session)
+    {
       return failedSignIn(request, reply, 401, refusedReply);
     }
-    if (!trustedRequest(request, config, session)) {
+    if (!trustedRequest(request, config, session))
+    {
       return failedSignIn(request, reply, 403, refusedReply);
     }
-    if (!options) {
+    if (!options)
+    {
       return failedSignIn(request, reply, 503, unavailableReply);
     }
-    if (options.silo !== options.binding.silo) {
+    if (options.silo !== options.binding.silo)
+    {
       return failedSignIn(request, reply, 403, refusedReply);
     }
-    try {
+    try
+    {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
-      if (!memberId) {
+      if (!memberId)
+      {
         throw new MemberAccessRefused('Active membership required');
       }
-      if (!options.personalOAuth || !options.loadOAuthConfiguration) {
+      if (!options.personalOAuth || !options.loadOAuthConfiguration)
+      {
         return failedSignIn(request, reply, 503, unavailableReply);
       }
       const dependencies = options.personalOAuth;
       const loadConfiguration = options.loadOAuthConfiguration;
       const identity = { siloId: options.silo, userId: memberId };
       const redirectUri = new URL(personalOAuthCallbackPath, config.redirectUri).href;
-      if (request.routeOptions.url?.endsWith('/consent')) {
+      if (request.routeOptions.url?.endsWith(consentSuffix))
+      {
         const handoff = await prepareHandoff(request, config, options, memberId);
         const context = { options, dependencies, loadConfiguration, handoff };
         const started = await beginPersonalOAuth(context, redirectUri);
@@ -81,41 +103,55 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
       }
       const handoff = readOAuthHandoff(request, config, identity);
       const context: PersonalOAuthContext = { options, dependencies, loadConfiguration, handoff };
-      if (request.routeOptions.url === personalOAuthCallbackPath) {
+      if (request.routeOptions.url === personalOAuthCallbackPath)
+      {
         const url = new URL(request.raw.url!, config.redirectUri);
         const callback = { redirectUri, parameters: url.searchParams };
         return await completeCallback(context, callback, reply, config);
       }
       return await completeSignIn(request, reply, context);
-    } catch (error) {
-      return oauthFailure(request, reply, error);
+    }
+    catch (error)
+    {
+      const cause = integrationFailureSchema.parse(error);
+      return oauthFailure(request, reply, cause);
     }
   }
 }
 
 /** Check the selected attempt before reporting its status or saving its result. */
-async function completeSignIn(request: FastifyRequest, reply: FastifyReply, context: PersonalOAuthContext) {
+async function completeSignIn(request: FastifyRequest, reply: FastifyReply,
+  context: PersonalOAuthContext)
+{
   const { handoff, options } = context;
   emptySchema.parse(request.query);
-  if (request.method === 'POST') {
+  if (request.method === 'POST')
+  {
     emptySchema.parse(request.body);
   }
-  if (!sameAttempt(request, handoff.input)) {
-    return reply.code(412).send(unknownReply);
+  if (!sameAttempt(request, handoff.input))
+  {
+    reply.code(412);
+    return reply.send(unknownReply);
   }
-  if (handoff.cancelled) {
+  if (handoff.cancelled)
+  {
     await readActiveMember(options.store, options.binding, handoff.input.userId);
     return reply.send(cancelledReply);
   }
-  if (request.method === 'POST') {
-    return reply.send(await finishPersonalOAuth(context));
+  if (request.method === 'POST')
+  {
+    const result = await finishPersonalOAuth(context);
+    return reply.send(result);
   }
-  return reply.send(await personalOAuthStatus(context));
+  const current = await personalOAuthStatus(context);
+  return reply.send(current);
 }
 
 /** Bind the consent request to this member, tool profile and account selection. */
 async function prepareHandoff(request: FastifyRequest, config: AuthConfig,
-  options: GroupOptions, memberId: string) {
+  options: GroupOptions, memberId: string)
+{
   const { serverId } = parametersSchema.parse(request.params);
   const body = startSchema.parse(request.body);
   emptySchema.parse(request.query);
@@ -124,8 +160,9 @@ async function prepareHandoff(request: FastifyRequest, config: AuthConfig,
   const selection = await readConnectionSelection(options.store, options.binding,
     memberId, serverId, readOptions);
   const configuration = await options.loadOAuthConfiguration!(serverId);
-  const connection = z.object({ connectionId: recordIdSchema }).parse(configuration);
-  const memberRevision = await options.store.head(`member-${memberId}`, performance.now() + 10_000);
+  const connection = connectionSchema.parse(configuration);
+  const deadline = performance.now() + memberReadTimeoutMs;
+  const memberRevision = await options.store.head(`member-${memberId}`, deadline);
   const sessionDigest = oauthSessionDigest(request, config);
   const session = { siloId: options.silo, userId: memberId, sessionDigest, memberRevision };
   const input = { ...body, ...connection, serverId, userId: memberId, expectedSequence: 0 as const };
@@ -134,8 +171,10 @@ async function prepareHandoff(request: FastifyRequest, config: AuthConfig,
 
 /** Require an organisation session and reject a submitted change from another site. */
 function trustedRequest(request: FastifyRequest, config: AuthConfig,
-  session: Parameters<typeof isOrganisationSession>[1]) {
-  if (!isOrganisationSession(config, session)) {
+  session: Parameters<typeof isOrganisationSession>[1])
+{
+  if (!isOrganisationSession(config, session))
+  {
     return false;
   }
   return request.method !== 'POST' || sameOrigin(request, config);
@@ -144,12 +183,16 @@ function trustedRequest(request: FastifyRequest, config: AuthConfig,
 /** Record a cancellation or pass the provider reply to the pending attempt. */
 async function completeCallback(context: PersonalOAuthContext,
   callback: PersonalOAuthCallback,
-  reply: FastifyReply, config: AuthConfig) {
-  if (callback.parameters.has('error')) {
+  reply: FastifyReply, config: AuthConfig)
+{
+  if (callback.parameters.has(callbackErrorParameter))
+  {
     await cancelPersonalOAuth(context, callback);
     const cancelledHandoff = { ...context.handoff, cancelled: true };
     saveOAuthHandoff(reply, config, cancelledHandoff);
-  } else {
+  }
+  else
+  {
     await finishPersonalOAuth(context, callback);
   }
   return reply.redirect(`/account/tools?serverId=${context.handoff.input.serverId}`);
@@ -157,25 +200,31 @@ async function completeCallback(context: PersonalOAuthContext,
 
 /** Send browsers to a fixed recovery page and give API clients the refusal status. */
 function failedSignIn(request: FastifyRequest, reply: FastifyReply, status: number,
-  result: typeof unknownReply | typeof unavailableReply | typeof refusedReply) {
+  result: typeof unknownReply | typeof unavailableReply | typeof refusedReply)
+{
   // A browser returning from the provider needs a way back. Never copy query
   // parameters, a provider-supplied URL or callback details into the destination.
   if (request.routeOptions.url === personalOAuthCallbackPath &&
-      request.headers['sec-fetch-mode'] === 'navigate') {
-    return reply.redirect('/account/tools?signIn=unconfirmed');
+      request.headers['sec-fetch-mode'] === browserNavigationHeader)
+  {
+    return reply.redirect(recoveryPage);
   }
-  return reply.code(status).send(result);
+  reply.code(status);
+  return reply.send(result);
 }
 
 /** Keep provider errors private while distinguishing lost access from invalid input. */
-function oauthFailure(request: FastifyRequest, reply: FastifyReply, error: unknown) {
-  if (error instanceof MemberAccessRefused) {
+function oauthFailure(request: FastifyRequest, reply: FastifyReply,
+  error: z.output<typeof integrationFailureSchema>)
+{
+  if (error instanceof MemberAccessRefused)
+  {
     return failedSignIn(request, reply, 403, refusedReply);
   }
-  if (error instanceof z.ZodError) {
+  if (error instanceof z.ZodError)
+  {
     return failedSignIn(request, reply, 400, refusedReply);
   }
-  const failure = integrationFailureSchema.parse(error);
-  logPersonalConnectionFailure(request, failure, ConnectionOperation.OAuth);
+  logPersonalConnectionFailure(request, error, ConnectionOperation.OAuth);
   return failedSignIn(request, reply, 409, unknownReply);
 }
