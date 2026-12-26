@@ -22,7 +22,8 @@ import { readToolAccess, readToolCandidates } from '../integrations/access-reads
 import { writeToolAccess, readToolAccessChange } from '../integrations/access-changes.ts';
 import { writeAccess, readChange } from './access-changes.ts';
 
-const parameters = z.object({ modelId: providerModelIdSchema }).strict();
+const modelParameter = z.object({ modelId: providerModelIdSchema });
+const parameters = modelParameter.strict();
 
 /** Connect the settings routes to the operations that check permission and save changes. */
 export function registerModelAccessRoutes(
@@ -48,7 +49,8 @@ export function registerModelAccessRoutes(
 
 /** Show current grants only after checking the member can manage model access. */
 async function readAccess(request: FastifyRequest, reply: FastifyReply,
-  options: ModelAccessOptions, memberId: string) {
+  options: ModelAccessOptions, memberId: string)
+{
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   const { modelId } = parseInput(parameters.safeParse(request.params));
   const subject = grantStream('model', modelId);
@@ -62,7 +64,8 @@ async function readAccess(request: FastifyRequest, reply: FastifyReply,
     grantRows.push(publicGrantRow(row, checkpoint));
   }
   /** Exclude retired models even if their grants are still visible. */
-  function supportsModel(model: (typeof models)[number]) {
+  function supportsModel(model: (typeof models)[number])
+  {
     return model.id === modelId && !model.retired;
   }
   const supported = models.some(supportsModel);
@@ -90,7 +93,8 @@ async function readAccess(request: FastifyRequest, reply: FastifyReply,
 
 /** Check admin access before listing people, groups or assistants for a grant. */
 async function readCandidates(request: FastifyRequest, reply: FastifyReply,
-  options: ModelAccessOptions, memberId: string) {
+  options: ModelAccessOptions, memberId: string)
+{
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   parseInput(parameters.safeParse(request.params));
   const query = parseInput(modelAccessCandidatesQuerySchema.safeParse(request.query));

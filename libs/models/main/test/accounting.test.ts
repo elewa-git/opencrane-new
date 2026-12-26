@@ -299,7 +299,9 @@ async function removesLegacyHolds() {
   expect((await currentPage()).rows).toMatchObject([{
     permitId, heldCents: 0, settledCents: null, state: 'outcome_unknown',
   }]);
-  expect(await readEffect(nats.reader, 'test', permitId)).toMatchObject({
+  const legacyEffect = await readEffect(nats.reader, 'test', permitId);
+  const result = expect(legacyEffect);
+  result.toMatchObject({
     reservedCents: 0, settledCents: null, state: 'outcome_unknown',
   });
 }
