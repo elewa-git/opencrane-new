@@ -1,15 +1,9 @@
+/** @file Match the file list and requested paths to uploads in the member’s current chat. */
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { listFiles } from '@opencrane/projections/files';
 import { FileRefusal } from '@opencrane/files-submission/refusals';
 import { WrongSiloError } from '@opencrane/event-store/stream-summary';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
-
-export type FileListOptions = Pick<ChatOptions, 'store' | 'db' | 'silo'>;
-type UploadProgress = {
-  applied: string;
-  projected: string;
-  upload: string | null;
-};
+import type { FileListOptions, UploadProgress, UploadRow } from './list.types.ts';
 
 /** Wait for saved uploads without delaying the list for an unrelated chat message. */
 export async function fileListApplying(options: FileListOptions, conversationId: string) {
@@ -46,7 +40,7 @@ export async function fileListApplying(options: FileListOptions, conversationId:
 /** Match the requested path to an upload saved in this chat since the caller joined. */
 async function findFileAtPath(options: FileListOptions, conversationId: string, path: string,
   joinPosition: number) {
-  const result = await options.db.query<{ position: string; data: unknown }>(
+  const result = await options.db.query<UploadRow>(
     `SELECT position, data FROM conversation_files WHERE silo = $1 AND conversation_id = $2
       AND position >= $3 ORDER BY position`, [options.silo, conversationId, joinPosition]);
   for (const row of result.rows) {

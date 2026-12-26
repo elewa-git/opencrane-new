@@ -12,6 +12,7 @@ path to the original upload.
 
 ## Main files
 
+[list.types.ts](list.types.ts) defines the caller options, worker positions and upload rows.
 [list.ts](list.ts) checks both workers' positions and later events in the chat.
 It lists uploads since the current join and checks the saved event for a
 requested file. Participants other than the creator can list only screenshots.

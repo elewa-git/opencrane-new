@@ -6,7 +6,8 @@
   "description": "List the files a member can see and match each request to its saved upload.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/list.ts"
+    ".": "./src/list.ts",
+    "./list/types": "./src/list.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -26,7 +26,8 @@ upload is waiting. Check later events after the greater of the two positions.
 The event read has a ten-second deadline. Reject any event from another silo.
 Server returns the waiting response without sending a partial list.
 
-[`FileListOptions`](src/list.ts) selects `silo`, `store` and `db` from
+Import [`FileListOptions`](src/list.types.ts) from `@opencrane/files-delivery/list/types`.
+It selects `silo`, `store` and `db` from
 `ParticipationOptions` in `@opencrane/people/group-options`.
 Pass the caller's current join position and the original creator ID
 from [Server](../../../apps/server/src/files/routes.ts). `visibleFiles` uses

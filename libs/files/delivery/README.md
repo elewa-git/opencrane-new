@@ -55,7 +55,8 @@ Check whether the file list has caught up before showing it. Use the signed-in
 member's conversation and the projection settings supplied by Server.
 
 ```ts
-import { fileListApplying, type FileListOptions } from '@opencrane/files-delivery';
+import { fileListApplying } from '@opencrane/files-delivery';
+import type { FileListOptions } from '@opencrane/files-delivery/list/types';
 
 async function canShowFiles(options: FileListOptions, conversationId: string)
 {
