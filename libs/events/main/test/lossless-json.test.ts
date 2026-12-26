@@ -1,7 +1,21 @@
 /** @file Pin the saved JSON format that links tool approvals to exact argument bytes. */
+import { execFileSync } from 'node:child_process';
+
 import { assert, it } from 'vitest';
 
 import { losslessJson } from '../src/lossless-json.ts';
+
+/** Load both public entry points without a bundler or a test runner in the child process. */
+function loadsEntrypoints()
+{
+  const source = "import '@opencrane/events/lossless-json'; " +
+    "import { sha256Hex } from '@opencrane/events/digest'; " +
+    "process.stdout.write(sha256Hex('abc'));";
+  const args = ['--experimental-strip-types', '--input-type=module', '--eval', source];
+  const options = { encoding: 'utf8' } as const;
+  const output = execFileSync(process.execPath, args, options);
+  assert.strictEqual(output, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+}
 
 /** Keep object keys in UTF-16 order, independent of arrival order. */
 function sortsObjectKeys()
@@ -69,6 +83,7 @@ const refused = [
   '{"a":true,}', '{"a":}', '["\\q"]', '  ', 'true false',
 ];
 
+it('loads both Node entrypoints without a bundler', loadsEntrypoints);
 it('sorts keys by UTF-16 code units before producing a digest', sortsObjectKeys);
 it('preserves the exact spelling of a number', preservesNumberText);
 it('keeps escaped controls stable', encodesControlCharacters);
