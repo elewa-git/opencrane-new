@@ -32,3 +32,30 @@ export interface ProviderCaller
   /** Name the organisation claimed by the session. */
   orgId?: string;
 }
+
+/** Describe the submitted choices, including the invalid values sent to test refusals. */
+export interface BindingSubmission
+{
+  /** Identify a saved command when checking replay or conflicting changes. */
+  commandId: string;
+  /** Compare all providers with the state the administrator reviewed. */
+  expectedProviderSequence: number;
+  /** Require the target connection to keep its verified revision. */
+  expectedRevision: number;
+  /** Include the previous connection's revision when moving a choice. */
+  expectedSourceRevision?: number;
+  /** Reject a change after another administrator has edited this choice. */
+  expectedBindingSequence: number;
+  /** Test the organisation default, a single assistant or an unsupported target. */
+  kind: string;
+  /** Name the assistant or organisation whose choice should change. */
+  dependantId: string;
+  /** Send an alternative task to check that only chat turns are accepted. */
+  task: string;
+  /** Select or pause the model. */
+  action: string;
+  /** Omit the model when pausing. */
+  model: string | undefined;
+  /** Try to override the session's silo to check that the request is rejected. */
+  silo?: string;
+}

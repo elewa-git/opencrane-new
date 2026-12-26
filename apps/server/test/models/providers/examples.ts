@@ -43,3 +43,37 @@ export const ProviderExample = {
   /** Read the positions of all provider connections before a change. */
   All: 'provider-*',
 } as const;
+
+/** Pin the model choices that administrators can change or review. */
+export const BindingExample = {
+  /** Read and change model choices. */
+  Bindings: 'bindings',
+  /** Pick a model for one assistant. */
+  Assistant: 'assistant',
+  /** Use this choice for assistants without an explicit selection. */
+  Default: 'silo_default',
+  /** Choose the model that answers a message. */
+  Chat: 'chat_turn',
+  /** Save a model selection. */
+  Select: 'select',
+  /** Stop sending work to the selected model. */
+  Pause: 'pause',
+  /** Send work to another provider during retirement. */
+  Replace: 'replace',
+  /** Allow new calls to use the selected model. */
+  Active: 'active',
+  /** Preserve a pause through replay. */
+  Paused: 'paused',
+  /** Try a second model outside the saved selection. */
+  Alternative: 'gpt-6-luna',
+  /** Identify the first assistant in a competing change. */
+  First: 'one',
+  /** Identify the second assistant in a competing change. */
+  Second: 'two',
+  /** Count assistants across the installation. */
+  Assistants: 'assistant-*',
+  /** Keep the distinction between no routines and a missing reader. */
+  Absent: 'absent',
+  /** Explain that the reader could not finish a check. */
+  Unavailable: 'unavailable',
+} as const;
