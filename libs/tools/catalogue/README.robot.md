@@ -41,7 +41,7 @@ a refusal against the original event position. The status reader only
 explains that decision.
 
 Run `nice -n 10 npx vitest run apps/server/test/tools/catalogue/mcp-discovery.test.ts` and the
-[startup checks](../../../apps/server/test/startup-mcp.test.ts) with the test services.
+[startup checks](../../../apps/server/test/tools/catalogue/installation/startup-mcp.test.ts) with the test services.
 
 ## Remote catalogue
 

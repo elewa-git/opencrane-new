@@ -26,6 +26,6 @@ event store connection and the worker lifetime.
 
 ## Verify the callers
 
-The [installation suite](../../../../apps/server/test/startup-mcp.test.ts)
+The [installation suite](../../../../apps/server/test/tools/catalogue/installation/startup-mcp.test.ts)
 checks saved refusals and repeat discovery. The [dependency tests](../../../../scripts/dependency-graph.test.mjs)
 reject any second writer, including a caller in this package.

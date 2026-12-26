@@ -37,7 +37,7 @@ function partitionsTests() {
     'apps/server/test/audit/audit-browser.test.ts',
     'apps/server/test/identity/bootstrap/bootstrap-browser.test.ts',
     'apps/server/test/integrations.test.ts',
-    'apps/server/test/journey-integration-fixture.test.ts',
+    'apps/server/test/tools/catalogue/installation/journey-integration-fixture.test.ts',
     'apps/server/test/computers/viewing/pods/live-view-k3d.test.ts',
     'apps/server/test/connections/provider/provider-login.test.ts',
     'apps/web/test/conversations/chat-browser.test.ts',

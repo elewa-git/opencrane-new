@@ -19,11 +19,11 @@ import { startupContractRejection } from '@opencrane/tools-credentials-startup/r
 
 import {
   journeyIntegrationRegistration,
-} from '../../../infra/dev-stack/journey-integration-fixture.ts';
-import { journeyTool } from '../../../infra/dev-stack/journey-tool-policy.ts';
-import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
-import { AccountReview } from './connections/account-examples.ts';
-import { ActorId, MessageField, WorkStatus } from './conversations/examples.ts';
+} from '../../../../../../infra/dev-stack/journey-integration-fixture.ts';
+import { journeyTool } from '../../../../../../infra/dev-stack/journey-tool-policy.ts';
+import { gatewayServices } from '../../../../../../infra/dev-stack/private-gateway.ts';
+import { AccountReview } from '../../../connections/account-examples.ts';
+import { ActorId, MessageField, WorkStatus } from '../../../conversations/examples.ts';
 
 const catalogueLifetimeMs = 300_000;
 const readTool = 'read';

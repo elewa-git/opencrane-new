@@ -59,5 +59,5 @@ even if the permit still has time left.
 [Independent declarations](test/startup.test.ts) pin both lifetime limits and renewal methods.
 The [registry tests](../../main/test/credential-release.test.ts) omit each required
 field, reject raw credentials and distinguish legacy records from current releases.
-The [worker tests](../../../../apps/server/test/startup-mcp.test.ts) exercise startup
+The [worker tests](../../../../apps/server/test/tools/catalogue/installation/startup-mcp.test.ts) exercise startup
 refusals and subsequent discovery. Run the commands in the [package guide](README.md).

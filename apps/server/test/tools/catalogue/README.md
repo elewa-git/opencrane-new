@@ -8,6 +8,7 @@ Check discovery replies, publication and safe errors before members can use a to
 
 ## Main files
 
+- [Installer checks](installation/README.md) cover startup credentials and monitoring after publication.
 - [inventory.test.ts](inventory.test.ts)
 - [mcp-discovery.test.ts](mcp-discovery.test.ts)
 - [registry-search.test.ts](registry-search.test.ts)

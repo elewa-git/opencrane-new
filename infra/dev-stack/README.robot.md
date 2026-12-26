@@ -1269,7 +1269,7 @@ It seeds discovery, saves the exact tool review through the
 Owner API, and records legacy publication. No container starts and no tool is called.
 The existing remote watcher selects only remote registrations, so it cannot invalidate
 this display fixture. This check does not qualify remote discovery or hosted installation.
-`apps/server/test/journey-integration-fixture.test.ts` records the old remote fixture's
+`apps/server/test/tools/catalogue/installation/journey-integration-fixture.test.ts` records the old remote fixture's
 publication followed by failed checks, then requires the current fixture to remain Ready
 after the real watcher runs. It uses disposable NATS and PostgreSQL services.
 Failure exits non-zero. Private logs identify a failed stage without printing

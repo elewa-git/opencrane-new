@@ -16,8 +16,8 @@ import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registrat
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
 
-import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
-import { AccessRole, WorkStatus } from './conversations/examples.ts';
+import { installWorker } from '../../../../../../infra/dev-stack/test/installation.ts';
+import { AccessRole, WorkStatus } from '../../../conversations/examples.ts';
 
 /** Accept a saved credential declaration even when the installer must reject it. */
 type HostedDeclaration = z.input<typeof hostedCredentialContractSchema>;

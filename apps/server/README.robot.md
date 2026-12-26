@@ -3531,7 +3531,7 @@ New credential-free installation requests follow the checking rule documented be
 The [accepted design](../../docs/specs/phase-3/p3-10-startup-mcps.md) defines the later
 qualification, delivery and lifecycle work. Contract fields are review inputs, not
 proof that expiry, renewal or persistence checks passed. No qualification is claimed.
-`test/startup-mcp.test.ts` uses real NATS for saved refusals and forged publication
+`test/tools/catalogue/installation/startup-mcp.test.ts` uses real NATS for saved refusals and forged publication
 claims. The projection test checks startup and per-call policies through PostgreSQL updates
 and catalogue replay. `test/memory/startup/memory-startup.test.ts` checks completed memory review
 and a real gateway/backend recall with both older and declared per-call contracts,

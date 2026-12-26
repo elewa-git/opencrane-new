@@ -49,7 +49,7 @@ Run the installation tests from the repository root with NATS available.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/credentials/startup
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/startup-mcp.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/catalogue/installation/startup-mcp.test.ts
 ```
 
 ## Where to read more
