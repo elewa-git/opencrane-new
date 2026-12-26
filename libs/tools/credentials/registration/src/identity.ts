@@ -4,10 +4,10 @@ import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
-import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
+
+import { latestRegistration } from './server.ts';
 
 type ReviewedTool = ReturnType<typeof toolPolicyFromRows>['tools'][number];
 
@@ -20,12 +20,6 @@ const unavailable = 'Identity check unavailable';
 
 const registrationFields = { kind: z.literal(ToolServerSource.Remote), locator: z.url() };
 const registrationSchema = z.object(registrationFields);
-
-/** Find the registered address independently of any URL supplied by the member. */
-function isRegistration(row: StoredEvent)
-{
-  return row.event.type === ToolRegistrationEventType.Registered;
-}
 
 /** Resolve one free, read-only identity tool from the administrator's published review. */
 export function reviewedIdentity(rows: StoredEvent[])
@@ -41,11 +35,11 @@ export function reviewedIdentity(rows: StoredEvent[])
   }
 
   const tool = policy.tools.find(namedIdentity);
-  if (!policy.serverId || !policy.catalogue || !tool?.readOnly || !tool.reviewed || tool.costCents !== 0 ||
-      policy.accountMode !== ToolAccountMode.Personal || !policy.published)
+  if (!policy.serverId || !policy.catalogue || !tool?.readOnly || !tool.reviewed ||
+      tool.costCents !== 0 || policy.accountMode !== ToolAccountMode.Personal || !policy.published)
     throw new Error(unavailable);
 
-  const registration = rows.findLast(isRegistration);
+  const registration = latestRegistration(rows);
   const source = registrationSchema.parse(registration?.event.data);
   return {
     serverId: policy.serverId,

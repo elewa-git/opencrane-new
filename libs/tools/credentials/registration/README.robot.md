@@ -16,6 +16,7 @@ review later than the most recent registration, discovery or tool change,
 and a digest of the registered remote address. Keep the review expiry,
 registration revision, stream position and policy revision separate.
 
+Use `latestRegistration` to find the last registration in the supplied records.
 Use `connectionEndpointDigest` for a single registration. Hash its exact
 remote address string with the [shared digest](../../../events/digest/README.md).
 A missing address or a different source has no digest. The digest identifies
