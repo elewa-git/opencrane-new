@@ -77,6 +77,8 @@ Manage participants, messages and turn order. Own the capabilities of a session.
 ### Agents
 
 Own the identity, settings and onboarding of personal and shared agents. Make those facts available to other domains.
+[Personal verification](../../libs/agents/personal/verification/README.md) runs inside Agent Gateway.
+It asks the reviewed identity tool for the connected account after Gateway authorises the check.
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |

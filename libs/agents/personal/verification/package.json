@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/agents-personal-verification",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ask Agent Gateway to check a personal account with the reviewed identity tool.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./check": "./src/check.ts",
+    "./check.types": "./src/check.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0"
+  }
+}
