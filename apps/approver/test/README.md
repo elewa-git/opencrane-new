@@ -9,8 +9,9 @@ Keep candidate keys and caller instructions out of permission checks.
 
 ## Main files
 
-[decision-listener.test.ts](decision-listener.test.ts) leaves a budget request
-unfinished, closes the listener and checks that closing it again succeeds.
+[decision-listener.test.ts](decision-listener.test.ts) starts a request for a web pass.
+It stops the listener before the destination arrives, checks that no pass was
+signed and closes the listener a second time.
 [Personal key checks](personal-key.test.ts) pin the reference type and reject
 unrecognised fields before reading the event log. A missing member must receive
 a membership refusal even when the grant read also failed.

@@ -3,9 +3,13 @@ import { once } from 'node:events';
 import { request, Server } from 'node:http';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { startDecision } from '../src/main.ts';
+import type { DecisionServiceIdentity } from '@opencrane/models/decision-types';
 import type { DecisionConversationReader } from '@opencrane/models/decision-conversation';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
+
+import { startDecision } from '../src/main.ts';
+
+type SignEgress = NonNullable<DecisionServiceIdentity['egress']>['egress'];
 
 /** Keep the first listener serving the silo when a second process tries to bind the same port. */
 async function refusesOccupiedPort()
@@ -44,7 +48,9 @@ async function closePrivateListener()
   const actor = new BudgetActor(store, binding.silo);
   await actor.start();
   const conversationHistory = vi.fn<DecisionConversationReader>();
-  const identity = { issuer: 'test', jwks: { keys: [] }, conversationHistory };
+  const sign = vi.fn<SignEgress>();
+  const egress = { egress: sign };
+  const identity = { issuer: 'test', jwks: { keys: [] }, conversationHistory, egress };
   const listen = vi.spyOn(Server.prototype, 'listen');
   const settings = { actor, identity, binding };
   const listener = await startDecision(settings);
@@ -54,9 +60,10 @@ async function closePrivateListener()
   expect(address.hostname).toBe('127.0.0.1');
   expect(Number(address.port)).toBeGreaterThan(0);
 
-  // Wait until the server has accepted the request, then leave the body unfinished.
+  // This route waits for the destination in the body before signing a pass.
   const headers = { expect: '100-continue', 'content-length': '1' };
-  const pending = request(listener.url + '/budgets', { method: 'POST', headers });
+  const options = { method: 'POST', headers };
+  const pending = request(listener.url + '/egress/capability', options);
   const interruption = Promise.withResolvers<Error>();
   pending.once('error', interruption.resolve);
   /** Release the client if an assertion fails before the listener is closed. */
@@ -71,6 +78,7 @@ async function closePrivateListener()
   await listener.close();
   expect(await interruption.promise).toMatchObject({ code: 'ECONNRESET' });
   await listener.close();
+  assert.isEmpty(sign.mock.calls);
   expect(conversationHistory).not.toHaveBeenCalled();
 }
 
