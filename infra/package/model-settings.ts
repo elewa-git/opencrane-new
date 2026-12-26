@@ -1,6 +1,6 @@
 /** @file Prepare shared model settings and reject private service credentials or destinations. */
 
-export type PackageModels = { mode: 'stub' | 'provider'; qualification?: boolean; chatGptLinkSecret?: string };
+import type { PackageModels } from './model-settings.types.ts';
 
 export function backupProviderMode(environment: NodeJS.ProcessEnv) {
   return environment['BACKUP_PROVIDER_MODE'] === 'true';

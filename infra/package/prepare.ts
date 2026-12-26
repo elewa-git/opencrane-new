@@ -19,7 +19,8 @@ import { readPublicSettings, type PublicPackageValues } from './public-settings.
 import { readApprovedRelease } from '../clamav/release.mjs';
 import { readBackupKey } from './event-restore.ts';
 
-import { modelRuntimeSettings, type PackageModels } from './model-settings.ts';
+import { modelRuntimeSettings } from './model-settings.ts';
+import type { PackageModels } from './model-settings.types.ts';
 
 const execute = promisify(execFile);
 type PackageOwner = Awaited<ReturnType<typeof verifyPackageOwner>>;

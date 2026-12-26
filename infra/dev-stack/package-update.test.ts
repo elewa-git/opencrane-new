@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { modelRuntimeSettings, type PackageModels } from '../package/model-settings.ts';
+import { modelRuntimeSettings } from '../package/model-settings.ts';
+import type { PackageModels } from '../package/model-settings.types.ts';
 import { packageRecord } from './package-record.validator.ts';
 import { installedSettings } from './package-settings.validator.ts';
 import { updateFixture } from './test/package-update-fixture.ts';
