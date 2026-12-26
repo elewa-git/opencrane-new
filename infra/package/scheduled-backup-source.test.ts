@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -302,20 +303,23 @@ async function restoresPermissionReplicas()
 {
   const test = await backupFixture();
   const settings = 'admin-api';
+  const responseFormat = 'json';
   const target = 'deployment/admin-api';
   const scale = ['scale', target, '--replicas=0', '--current-replicas=3'];
   async function readDeployment(args: string[])
   {
-    if (args[2] === settings && args[4] === 'json')
+    if (args[2] === settings && args[4] === responseFormat)
       return JSON.stringify({ spec: { replicas: 3 } });
     return test.kube(args);
   }
-  const probe = vi.spyOn(test.source, 'kube').mockImplementation(readDeployment);
+  const probe = vi.spyOn(test.source, 'kube');
+  probe.mockImplementation(readDeployment);
   await captureScheduledBackup(test.options, test.source);
-  expect(probe).toHaveBeenCalledWith(scale);
+  const queries = expect(probe);
+  queries.toHaveBeenCalledWith(scale);
   const calls = await readFile(test.calls, 'utf8');
-  expect(calls).toContain('scale deployment/admin-api --replicas=3');
-  expect(calls).toContain('rollout status deployment/admin-api --timeout=60s');
+  assert.ok(calls.includes('scale deployment/admin-api --replicas=3'));
+  assert.ok(calls.includes('rollout status deployment/admin-api --timeout=60s'));
 }
 it('pauses every setter and restores the Admin API replica count', restoresPermissionReplicas);
 

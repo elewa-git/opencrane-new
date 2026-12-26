@@ -23,8 +23,10 @@ import {
 import type { BackupPoint, BackupSource, ScheduledBackupOptions } from './scheduled-backup.ts';
 
 const execute = promisify(execFile);
-const deploymentSchema = z.object({ spec: z.object({ replicas: z.int().positive() }) });
-const podsSchema = z.object({ items: z.array(z.unknown()) });
+const replicaCount = z.int();
+const activeDeployment = z.object({ replicas: replicaCount.positive() });
+const deploymentSchema = z.object({ spec: activeDeployment });
+const podsSchema = z.object({ items: z.array(z.json()) });
 const readers = ['worker-members', 'worker-mcp-catalogue', 'worker-computers',
   'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit', 'worker-routines',
   'openfga'];

@@ -56,21 +56,31 @@ async function refusesNonEmpty(kind: string) {
 it.each(['event stream', 'database', 'role', 'table', 'object'])(
   'production restore refuses an existing %s and preserves durable state', refusesNonEmpty);
 
-async function refusesActiveWriter(kind: string) {
-  if (kind === 'setter') await fixture.change({ writer: 'admin-api' });
-  if (kind === 'setter pod') await fixture.change({ pod: 'admin-api' });
-  if (kind === 'deployment') await fixture.change({ writer: 'worker-dispatcher' });
-  if (kind === 'pod') await fixture.change({ pod: 'worker-dispatcher' });
-  if (kind === 'read-only') await fixture.change({ readOnly: false });
-  if (kind === 'reader identity') await fixture.change({ reader: false });
-  if (kind === 'models') await fixture.change({ models: true });
+const failedStage = 'stage_failed';
+const activeWriters = [
+  ['setter', { writer: 'admin-api' }],
+  ['setter pod', { pod: 'admin-api' }],
+  ['deployment', { writer: 'worker-dispatcher' }],
+  ['pod', { pod: 'worker-dispatcher' }],
+  ['read-only', { readOnly: false }],
+  ['reader identity', { reader: false }],
+  ['models', { models: true }],
+] as const;
+
+type WriterChange = typeof activeWriters[number][1];
+
+/** Refuse the restore before modifying any data if a writer can still act. */
+async function refusesActiveWriter(_description: string, change: WriterChange)
+{
+  await fixture.change(change);
   const before = await fixture.snapshot();
-  await expect(restorePilotBackup(fixture.options, runtime.target)).rejects.toMatchObject({
-    reason: 'stage_failed', stage: 'journal',
-  });
+  const restore = restorePilotBackup(fixture.options, runtime.target);
+  const refusal = expect(restore);
+  const expected = { reason: failedStage, stage: 'journal' };
+  await refusal.rejects.toMatchObject(expected);
   await unchanged(before);
 }
-it.each(['setter', 'setter pod', 'deployment', 'pod', 'read-only', 'reader identity', 'models'])(
+it.each(activeWriters)(
   'production restore keeps admission closed with an active %s', refusesActiveWriter);
 
 async function refusesBetweenStages(kind: string) {

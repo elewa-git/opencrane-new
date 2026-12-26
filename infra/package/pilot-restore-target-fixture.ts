@@ -11,6 +11,7 @@ import { pilotBackupFixture } from './pilot-restore-fixture.ts';
 import { lockPackageTestRoles, unlockPackageTestRoles }
   from './pilot-restore-postgres-fixture.ts';
 
+const podResource = 'pods';
 const held = ['server', 'admin-api', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
   'worker-computers', 'worker-conversations', 'worker-files', 'worker-budgets',
   'worker-audit', 'backup-catalogue'];
@@ -69,10 +70,14 @@ async function kubernetesFixture(directory: string) {
       }
       return JSON.stringify({ items });
     }
-    if (args[1] === 'pods') {
+    if (args[1] === podResource)
+    {
       const saved = await state();
-      const selector = args[3] ?? '';
-      const items = saved.pod && selector.includes(saved.pod) ? [{ metadata: { name: saved.pod, uid: 'writer-pod' } }] : [];
+      const selector = args[3];
+      if (!saved.pod || !selector?.includes(saved.pod))
+        return JSON.stringify({ items: [] });
+      const metadata = { name: saved.pod, uid: 'writer-pod' };
+      const items = [{ metadata }];
       return JSON.stringify({ items });
     }
     throw new Error('Unexpected Kubernetes read');
