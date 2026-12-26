@@ -66,6 +66,7 @@
         {
           "name": "Turns",
           "paths": [
+            "apps/server/src/chat/commands/close-cleanup.ts",
             "libs/conversations/main/src/turns/",
             "libs/conversations/turns/"
           ]
