@@ -99,7 +99,7 @@ retry request from Server before checking the dispatch evidence.
 The following tests use local PostgreSQL, NATS and OpenFGA fixtures.
 [Listing tests](../../../apps/server/test/tools/approvals/approval-listing-reads.test.ts) cover
 a large history and a stopped audit projection.
-[Route tests](../../../apps/server/test/approvals.test.ts) check lost access,
+[Route tests](../../../apps/server/test/tools/approvals/decisions/approval-retry.test.ts) check lost access,
 a different recorded call, a missing decision and a retry across two tabs.
 [Bridge tests](../../../apps/server/test/conversations/turns/tools/bridge-approvals.test.ts) cover
 replacement computers and unproved dispatch outcomes.

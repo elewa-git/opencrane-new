@@ -825,10 +825,9 @@ before returning them to the browser. `approval.cancelled` has its own strict sc
 with an optional `cancelReason`; old events still parse without one. Expiry uses
 `approval.expired` and has no cancellation reason. Reads preserve unknown outcomes.
 
-`apps/server/test/approvals.test.ts` checks restart, audit rebuild, delayed reads,
-offset dates, recorded causes, old cancellations, retry history and identical hidden-id
-refusals. `test/approval-cancellation.test.ts` checks unrelated grant changes and
-matching requester and assistant revocations.
+`apps/server/test/approvals.test.ts` checks access, restart and audit replay.
+The suites in `apps/server/test/tools/approvals/decisions` check retry evidence,
+UTC dates and recorded cancellation reasons, including older cancellations.
 The reader recognises direct requester/assistant tool-grant revocations only.
 Other access refusals do not invent cancellation evidence. A missing turn and
 clock-only catalogue expiry still cancel without a reason. UI, native consent,

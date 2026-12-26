@@ -2134,10 +2134,12 @@ A required step-up uses `/auth/login?approval=<id>&returnTo=<local-path>`, OIDC
 binds the original cookie, requester and approval; missing, future or stale evidence
 refuses. The resulting session authorises only that approval's step-up check.
 
-Run the gateway/API tests with:
+Run the approval tests against a local PostgreSQL instance.
 
 ```sh
-PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run apps/server/test/approvals.test.ts
+PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres \
+  nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/approvals.test.ts \
+  apps/server/test/tools/approvals/decisions
 ```
 
 After building the web app, set `APPROVAL_BROWSER=1` for the same command to include
@@ -4821,8 +4823,9 @@ not read tables or the read clock. `approval.cancelled` has its own strict schem
 with an optional `cancelReason`; old events still parse without one. Expiry uses
 `approval.expired` and has no cancellation reason. Reads preserve unknown outcomes.
 
-`apps/server/test/approvals.test.ts` checks restart, audit rebuild, delayed reads,
-recorded causes, old cancellations, retry history and identical hidden-id refusals.
+`apps/server/test/approvals.test.ts` checks access, restart and audit replay.
+The suites in `apps/server/test/tools/approvals/decisions` check retry evidence,
+UTC dates and recorded cancellation reasons, including older cancellations.
 The reader recognises direct requester/assistant tool-grant revocations only.
 Other access refusals do not invent cancellation evidence. A missing turn and
 clock-only catalogue expiry still cancel without a reason. UI, native consent,
@@ -6451,8 +6454,8 @@ refusal for saved and missing calls. Authorised readers receive 503 for read fai
 The approval GET includes `toolReplied` from the models reader. It is true only when
 the latest consumed permit has matching `adapter_response_received` evidence.
 The saved state remains `outcome_unknown`, and retry permission is unchanged.
-`test/approvals.test.ts` covers adapter replies, both uncertain transports, a transport-only
- reply, missing evidence and mismatched approval or permit ids after reader restart.
+`test/tools/approvals/decisions/approval-retry.test.ts` covers adapter replies, uncertain
+transports, missing evidence and mismatched approval or permit ids after restart.
 
 ## Current accounting beside saved resolution history
 

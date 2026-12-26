@@ -43,5 +43,5 @@ Only a separate command can authorise a replacement permit.
 ## Verification
 
 The [examples](test/original-call.test.ts) check dispatch evidence, incomplete
-attempts and strict refusal of private fields. [Server tests](../../../../apps/server/test/approvals.test.ts)
+attempts and strict refusal of private fields. [Server tests](../../../../apps/server/test/tools/approvals/decisions/approval-retry.test.ts)
 check the reply over HTTP using the full approval fixtures.

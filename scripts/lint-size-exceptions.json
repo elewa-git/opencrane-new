@@ -1,10 +1,5 @@
 [
   {
-    "file": "apps/server/test/approvals.test.ts",
-    "rule": "max-lines",
-    "max": 1686
-  },
-  {
     "file": "apps/server/test/bridge-replay.test.ts",
     "rule": "max-lines",
     "max": 2073

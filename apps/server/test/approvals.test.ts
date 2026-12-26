@@ -1,68 +1,96 @@
-/** @file Verify who can issue, use and cancel approvals and what the audit history retains. */
+/** @file Check whether the member can approve one exact tool call before Server forwards it. */
+
+import assert from 'node:assert/strict';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { once } from 'node:events';
+import { buffer } from 'node:stream/consumers';
+import { z } from 'zod';
+import { expect, it, vi } from 'vitest';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events-digest';
-import { approvalFixture } from './support/approvals/approval-fixture.ts';
 import { substituteStoredContent } from '@opencrane/event-store/testing';
-/* eslint max-lines: ["error", { max: 1686, skipBlankLines: true, skipComments: true }] */
-import { createServer } from 'node:http';
-import { once } from 'node:events';
-import { checkBrowserApprovals } from './support/approvals/approval-browser.ts';
-import { z } from 'zod';
-import { parseEventByType } from '@opencrane/events/parse';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
-
-
-import { chatFeedSchema } from '@opencrane/protocol/chat';
-import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
 import { auditTrail, readAudit } from '@opencrane/projections/audit';
-import { conversations, readConversation } from '@opencrane/projections/conversations';
 import { readApproval, decideApproval } from '@opencrane/models/approvals';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
-import { ingestUsage } from '@opencrane/models/gateway';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-
-import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
-async function exactReviewFixture() {
+import { messageObjectSchema } from '@opencrane/protocol-json';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+
+import { approvalFixture } from './support/approvals/approval-fixture.ts';
+import { checkBrowserApprovals } from './support/approvals/approval-browser.ts';
+import type { ApprovalFixture } from './support/approvals/approval-fixture.types.ts';
+import {
+  AccessRole, ActorId, AssistantKind, SharedEvent, MessageField,
+  HttpMethod,
+} from './conversations/examples.ts';
+import {
+  computerSubject, controlRequested, TakeoverRecord,
+} from './computers/control/examples.ts';
+import {
+  ApprovalEvent, ApprovalState, RefusalCase, Cancellation, ReviewCheck, participant,
+  permissionRead, browserEnabled, approvalTimeoutMs, browserTimeoutMs, expiredAccessMs,
+  approvalRequired, allowCall, approvalUsed, useDescription, turnError, toolRegistry,
+  changedReview, conversationStream, otherConversationStream, turnId, budgetStream,
+  operatorControl, stopRequested, conversationClosed, settingsChanged,
+} from './tools/approvals/decisions/examples.ts';
+
+/** Confirm that the published tool matches its saved review. */
+async function exactReviewFixture()
+{
   const setup = await approvalFixture();
   try {
     const rows = await history(setup.nats.store, 'mcp-fixture', 'test');
-    function isExactReview(row: (typeof rows)[number]) {
-      return row.event.type === 'mcp.server_reviewed';
+
+    /** Find the recorded version used to admit the tool. */
+    function isExactReview(row: (typeof rows)[number])
+    {
+      return row.event.type === ApprovalEvent.Reviewed;
     }
     const reviews = rows.filter(isExactReview);
-    expect(reviews).toHaveLength(1);
+    assert.equal(reviews.length, 1);
     const policy = await readToolPolicy(setup.nats.store, 'test', 'fixture');
-    expect(policy).toMatchObject({ published: true,
-      tools: [{ name: 'write', reviewed: true, mode: 'ask', costCents: 0 }] });
+    const policyCheck = expect(policy);
+    policyCheck.toMatchObject({ published: true,
+      tools: [{ name: 'write', reviewed: true, mode: approvalRequired, costCents: 0 }] });
     const response = await setup.call();
-    expect(response.text).toContain('approvalId');
-    expect((await setup.read()).cards).toHaveLength(1);
+    const textCheck = expect(response.text);
+    textCheck.toContain('approvalId');
+    assert.equal((await setup.read()).cards.length, 1);
   } finally {
     await setup.close();
   }
 }
+
 it('starts approval tests with an exact saved review and a published Ask tool', exactReviewFixture);
 
-const checkOutcomes = ['unchanged', 'failed', 'drift'] as const;
-async function checksApprovalAfterRenewal(outcome: typeof checkOutcomes[number]) {
+const catalogueValidityMs = 300_000;
+const afterApprovalExpiryMs = 86_400_001;
+const checkOutcomes = [ReviewCheck.Unchanged, ReviewCheck.Failed, ReviewCheck.Changed] as const;
+
+/** Recheck the approval when the saved catalogue changes during renewal. */
+async function checksApprovalAfterRenewal(outcome: typeof checkOutcomes[number])
+{
   const setup = await approvalFixture();
   try {
-    expect((await setup.call()).text).toContain('approvalId');
+    const responseCheck = expect((await setup.call()).text);
+    responseCheck.toContain('approvalId');
     const session = setup.headers();
     const { cards, csrf } = await setup.read(session);
     const approvalId = cards[0]!.approvalId;
     const before = await readToolPolicy(setup.nats.store, 'test', 'fixture');
     let snapshot = before.catalogue!;
     const checkedAt = new Date().toISOString();
-    const expiresAt = new Date(Date.parse(checkedAt) + 300_000).toISOString();
-    if (outcome === 'failed') {
-      const failure = { serverId: 'fixture', outcome, checkedAt, reason: 'discovery_timeout' };
+    const expiry = new Date(Date.parse(checkedAt) + catalogueValidityMs);
+    const expiresAt = expiry.toISOString();
+    if (outcome === ReviewCheck.Failed) {
+      const failure = { serverId: 'fixture', outcome, checkedAt, reason: ReviewCheck.TimedOut };
       await setup.append('mcp-fixture', 'mcp.catalogue_checked', failure);
     }
-    if (outcome === 'drift') {
+    if (outcome === ReviewCheck.Changed) {
       const added = toolEvidence({ name: 'another', reviewed: false, costCents: 0 });
       const evidence = catalogueEvidence([...snapshot.tools!, added]);
       snapshot = { ...snapshot, ...evidence };
@@ -72,116 +100,177 @@ async function checksApprovalAfterRenewal(outcome: typeof checkOutcomes[number])
       const publication = { serverId: 'fixture', publishedBy: 'alice' };
       await setup.append('mcp-fixture', 'mcp.server_published', publication);
     }
-    const renewal = { serverId: 'fixture', outcome: 'unchanged', checkedAt, expiresAt,
+    const renewal = { serverId: 'fixture', outcome: ReviewCheck.Unchanged, checkedAt, expiresAt,
       schemaDigest: snapshot.schemaDigest };
     await setup.append('mcp-fixture', 'mcp.catalogue_checked', renewal);
     // Leave the approval unread during failure and recovery, as when its worker is stopped.
     await setup.restart();
-    const decision = { method: 'POST' as const, url: '/api/conversations/conversation/approvals',
+    const decision = { method: HttpMethod.Write, url: '/api/conversations/conversation/approvals',
       headers: { ...session, 'x-csrf-token': csrf },
-      payload: { approvalId, decision: 'approved' } };
+      payload: { approvalId, decision: ApprovalState.Approved } };
     const response = await setup.app.inject(decision);
-    if (outcome === 'unchanged') {
-      expect(response.statusCode, response.body).toBe(200);
-      expect((await setup.call()).status).toBe(200);
-      expect(setup.received()).toBe(1);
+    if (outcome === ReviewCheck.Unchanged) {
+      assert.equal(response.statusCode, 200, response.body);
+      assert.equal((await setup.call()).status, 200);
+      assert.equal(setup.received(), 1);
     } else {
-      expect(response.statusCode, response.body).toBe(409);
+      assert.equal(response.statusCode, 409, response.body);
       const current = await readApproval(setup.nats.store, 'test', approvalId);
-      expect(current.state).toBe('cancelled');
-      const cancelReason = outcome === 'drift' ? 'schema_changed' : 'policy_changed';
-      expect(current).toHaveProperty('cancelReason', cancelReason);
+      assert.equal(current.state, ApprovalState.Cancelled);
+      const cancelReason = outcome === ReviewCheck.Changed ? Cancellation.Schema : Cancellation.Policy;
+      const currentCheck = expect(current);
+      currentCheck.toHaveProperty('cancelReason', cancelReason);
       const rows = await history(setup.nats.store, `approval-${approvalId}`, 'test');
-      expect(rows.at(-1)?.event.type).toBe('approval.cancelled');
+      assert.equal(rows.at(-1)?.event.type, ApprovalEvent.Cancelled);
       const headers = { 'x-opencrane-approval-id': approvalId };
-      expect((await setup.call(undefined, headers)).status).toBe(403);
-      expect(setup.received()).toBe(0);
+      assert.equal((await setup.call(undefined, headers)).status, 403);
+      assert.equal(setup.received(), 0);
     }
   } finally {
     await setup.close();
   }
 }
+
 it.each(checkOutcomes)('checks waiting approval after %s and renewal',
   checksApprovalAfterRenewal);
 
-it('opens one readable Ask card and forwards approved lossless bytes once across tabs, retries and restart', async () => {
-  const f = await approvalFixture();
+/** Check one recorded use, its audit link and the absence of private arguments. */
+async function checkSingleUseAudit(setup: ApprovalFixture, approvalId: string)
+{
+  const events: EventEnvelope[] = [];
+  for await (const row of setup.nats.store.subscribe()) {
+    events.push(row.event);
+    if (row.sequence === await setup.nats.store.head())
+      break;
+  }
+
+  /** Find the tool review shown to the member. */
+  function isRequest(event: EventEnvelope)
+  {
+    return event.type === ApprovalEvent.Requested;
+  }
+  const request = events.find(isRequest);
+  const reviewText = z.object({ review: z.string() });
+  const review = reviewText.parse(request?.data);
+  const reviewCheck = expect(review.review);
+  reviewCheck.toContain('hello');
+
+  /** Count every recorded use of the approved call. */
+  function isUse(event: EventEnvelope)
+  {
+    return event.type === ApprovalEvent.Used;
+  }
+  const uses = events.filter(isUse);
+  assert.equal(uses.length, 1);
+  const savedUse = z.object({ permitId: z.string() });
+  const used = savedUse.parse(uses[0]?.data);
+  const decision = (await history(setup.nats.store, `decision-${used.permitId}`, 'test'))[0]!;
+  const eventCheck = expect(decision.event);
+  eventCheck.toMatchObject({ correlation: { approval: approvalId },
+    data: { requestId: used.permitId, permitId: used.permitId, callId: 'approval-call',
+      outcome: allowCall, reason: approvalUsed } });
+  await setup.runner.initialise(auditTrail);
+  await setup.runner.run(auditTrail);
+  const audit = await readAudit(setup.db, 'test', { requestId: used.permitId });
+  assert.equal(audit.rows.length, 1);
+  const auditRow = expect(audit.rows[0]);
+  auditRow.toMatchObject({ decision: allowCall, outcome: ApprovalState.Unknown });
+  const recordsCheck = expect(audit.rows[0]!.records);
+  recordsCheck.toEqual(expect.arrayContaining([
+    expect.objectContaining({ type: ApprovalEvent.Requested }),
+      expect.objectContaining({ type: ApprovalEvent.Decided }),
+    expect.objectContaining({ type: ApprovalEvent.Used }),
+      expect.objectContaining({ type: ApprovalEvent.Recorded, reason: useDescription }),
+  ]));
+  const stringifyCheck = expect(JSON.stringify(audit));
+  stringifyCheck.not.toContain('hello');
+  await setup.runner.rebuild(auditTrail);
+  const readAuditCheck = expect(await readAudit(setup.db, 'test', { requestId: used.permitId }));
+  readAuditCheck.toEqual(audit);
+  assert.equal(setup.received(), 1);
+}
+
+/** Keep one approval and one upstream call across retries and a restart. */
+async function oneUseAcrossTabs()
+{
+  const setup = await approvalFixture();
   try {
-    expect((await f.call()).text).toContain('approvalId');
-    expect((await f.call()).status).toBe(403);
-    const { cards } = await f.read();
-    expect(cards[0]?.turnId).toBe('turn');
-    expect(cards).toHaveLength(1);
-    expect(cards[0]).toMatchObject({ state: 'requested', canDecide: true, review: { target: '9007199254740993',
-      data: '{"amount":1.00e2,"note":"hello","order":9007199254740993}', destination: 'https://fixture.example.test' } });
-    const race = await Promise.all([f.decide(), f.decide()]);
-    expect(race.map(r => r.statusCode).sort()).toEqual([200, 409]);
-    expect((await f.read()).cards[0]?.state).toBe('approved');
-    expect((await f.call(undefined, { 'x-turn-token': await f.sign(f.t, 'decision-service', -1) })).status).toBe(403);
-    expect((await f.read()).cards[0]?.state).toBe('approved');
-    const renewed = await f.issue();
-    const retry = await Promise.all([f.call(undefined, renewed), f.call(undefined, renewed)]);
-    const statuses = [];
+    const responseCheck = expect((await setup.call()).text);
+    responseCheck.toContain('approvalId');
+    assert.equal((await setup.call()).status, 403);
+    const { cards } = await setup.read();
+    assert.equal(cards[0]?.turnId, turnId);
+    assert.equal(cards.length, 1);
+    const responseCheckAgain = expect(cards[0]);
+    responseCheckAgain.toMatchObject({ state: ApprovalState.Requested, canDecide: true,
+      review: { target: '9007199254740993',
+      data: '{"amount":1.00e2,"note":"hello","order":9007199254740993}',
+        destination: 'https://fixture.example.test' } });
+    const race = await Promise.all([setup.decide(), setup.decide()]);
+
+    /** Compare the HTTP results without relying on which request won the race. */
+    function statusCode(response: typeof race[number])
+    {
+      return response.statusCode;
+    }
+    const decisionCodes = race.map(statusCode);
+    decisionCodes.sort();
+    assert.deepEqual(decisionCodes, [200, 409]);
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Approved);
+    const expired = await setup.sign(setup.t, 'decision-service', -1);
+    assert.equal((await setup.call(undefined, { 'x-turn-token': expired })).status, 403);
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Approved);
+    const renewed = await setup.issue();
+    const retry = await Promise.all([setup.call(undefined, renewed), setup.call(undefined, renewed)]);
+    const statuses: number[] = [];
     for (const response of retry) {
       statuses.push(response.status);
     }
     statuses.sort();
     // The loser may fail closed on unavailable authority; single use is the invariant.
-    expect(statuses[0]).toBe(200);
-    expect([403, 503]).toContain(statuses[1]);
-    expect(f.received()).toBe(1); expect(f.upstreamBody()).toBe(f.body());
-    await f.restart();
-    expect((await f.call()).status).toBe(403); expect(f.received()).toBe(1);
-    expect((await f.read()).cards[0]?.state).toBe('outcome_unknown');
-    const events = [];
-    for await (const row of f.nats.store.subscribe()) {
-      events.push(row.event);
-      if (row.sequence === await f.nats.store.head()) break;
-    }
-    const request = events.find(event => event.type === 'tool.approval_requested');
-    const review = z.object({ review: z.string() }).parse(request?.data);
-    expect(review.review).toContain('hello');
-    expect(events.filter(e => e.type === 'approval.used')).toHaveLength(1);
-    const used = z.object({ permitId: z.string() }).parse(events.find(e => e.type === 'approval.used')!.data);
-    const decision = (await history(f.nats.store, `decision-${used.permitId}`, 'test'))[0]!;
-    expect(decision.event).toMatchObject({ correlation: { approval: cards[0]!.approvalId },
-      data: { requestId: used.permitId, permitId: used.permitId, callId: 'approval-call',
-        outcome: 'allow', reason: 'approval_used' } });
-    await f.runner.initialise(auditTrail); await f.runner.run(auditTrail);
-    const audit = await readAudit(f.db, 'test', { requestId: used.permitId });
-    expect(audit.rows).toHaveLength(1);
-    expect(audit.rows[0]).toMatchObject({ decision: 'allow', outcome: 'unknown' });
-    expect(audit.rows[0]!.records).toEqual(expect.arrayContaining([
-      expect.objectContaining({ type: 'tool.approval_requested' }), expect.objectContaining({ type: 'approval.decided' }),
-      expect.objectContaining({ type: 'approval.used' }), expect.objectContaining({ type: 'decision.recorded', reason: 'Single-use approval consumed' }),
-    ]));
-    expect(JSON.stringify(audit)).not.toContain('hello');
-    await f.runner.rebuild(auditTrail);
-    expect(await readAudit(f.db, 'test', { requestId: used.permitId })).toEqual(audit);
-    expect(f.received()).toBe(1);
-  } finally { await f.close(); }
-}, 40_000);
+    assert.equal(statuses[0], 200);
+    const refusalCodes = expect([403, 503]);
+    refusalCodes.toContain(statuses[1]);
+    assert.equal(setup.received(), 1);
+    assert.equal(setup.upstreamBody(), setup.body());
+    await setup.restart();
+    assert.equal((await setup.call()).status, 403);
+    assert.equal(setup.received(), 1);
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Uncertain);
+    await checkSingleUseAudit(setup, cards[0].approvalId);
+  } finally {
+    await setup.close();
+  }
+}
 
-async function refusesMessageDuringAllowAudit() {
+it('opens one readable Ask card and forwards approved lossless bytes once across tabs, retries and restart',
+  oneUseAcrossTabs, approvalTimeoutMs);
+
+/** Refuse to forward if a message arrives while recording the decision. */
+async function refusesMessageDuringAllowAudit()
+{
   const fixture = await approvalFixture();
   try {
     await fixture.call();
-    expect((await fixture.decide()).statusCode).toBe(200);
+    assert.equal((await fixture.decide()).statusCode, 200);
     const append = fixture.nats.store.append.bind(fixture.nats.store);
-    const encrypted = ({ utterance: 'Withdraw this request' });
+    const encrypted = { utterance: 'Withdraw this request' };
     const message = {
-      conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
-      contentType: 'text', ...encrypted,
+      conversationId: 'conversation', authorId: 'alice', authorKind: MessageField.Human,
+      contentType: MessageField.Text, ...encrypted,
     };
     const allowAudit = z.object({
-      type: z.literal('decision.recorded'), data: z.object({ outcome: z.literal('allow') }),
+      type: z.literal(ApprovalEvent.Recorded), data: z.object({ outcome: z.literal(allowCall) }),
     });
     let changed = false;
-    async function appendAfterMessage(command: Parameters<typeof append>[0]) {
+
+    /** Save a newer message before the approval audit can finish. */
+    async function appendAfterMessage(command: Parameters<typeof append>[0])
+    {
       const parsedAudit = allowAudit.safeParse(command.event);
       if (parsedAudit.success && !changed) {
         changed = true;
-        await fixture.append('conversation-conversation', 'message.posted', message);
+        await fixture.append(conversationStream, SharedEvent.MessagePosted, message);
       }
       return append(command);
     }
@@ -189,9 +278,9 @@ async function refusesMessageDuringAllowAudit() {
     auditing.mockImplementation(appendAfterMessage);
     try {
       const response = await fixture.call();
-      expect(changed).toBe(true);
-      expect(response.status).toBeGreaterThanOrEqual(400);
-      expect(fixture.received()).toBe(0);
+      assert.equal(changed, true);
+      assert.ok(response.status >= 400);
+      assert.equal(fixture.received(), 0);
     } finally {
       auditing.mockRestore();
     }
@@ -201,267 +290,440 @@ async function refusesMessageDuringAllowAudit() {
 }
 
 it('refuses approved work when a message arrives during its allow audit',
-  refusesMessageDuringAllowAudit, 40_000);
+  refusesMessageDuringAllowAudit, approvalTimeoutMs);
 
-it.each([
-  ['agent.turn_stop_requested', { requestedBy: 'alice' }],
-  ['agent.turn_completed', {}],
-  ['agent.turn_failed', { reason: 'model_error' }],
-])('keeps the current approval after an older turn emits %s, but refuses forwarding when the bound turn closes', async (type, details) => {
-  const f = await approvalFixture();
-  try {
-    expect((await f.call()).status).toBe(403);
-    const approvalId = (await f.read()).cards[0]!.approvalId;
-    const closeTurn = (turnId: string) => f.append('conversation-conversation', type, { conversationId: 'conversation', turnId, ...details });
-    await closeTurn('old-turn');
-    expect((await f.read()).cards).toMatchObject([{ approvalId, state: 'requested', canDecide: true }]);
-    expect((await f.decide()).statusCode).toBe(200);
-    await closeTurn('old-turn');
-    expect((await f.read()).cards).toMatchObject([{ approvalId, state: 'approved' }]);
-    await closeTurn('turn');
-    const cause = type === 'agent.turn_stop_requested' ? 'turn_stopped' : 'turn_ended';
-    expect((await f.read()).cards[0]).toHaveProperty('cancelReason', cause);
-    expect((await f.read()).cards).toMatchObject([{ approvalId, state: 'cancelled', canDecide: false }]);
-    expect((await f.call()).status).toBe(403);
-    expect(f.received()).toBe(0);
-  } finally { await f.close(); }
-}, 40_000);
+const turnEnds = [
+  [stopRequested, { requestedBy: 'alice' }],
+  [SharedEvent.TurnCompleted, {}],
+  [SharedEvent.TurnFailed, { reason: turnError }],
+] as const;
 
-it.each(['rejected', 'expired', 'cancelled', 'changed', 'profile', 'turn_changed', 'revoked', 'lost_ack', 'fence', 'audit', 'audit_fence'])('refuses %s approval with zero upstream effects', async reason => {
-  const f = await approvalFixture();
+/** Ignore older turns but close the request when its own turn ends. */
+async function closesOnlyBoundTurn(type: string, details: EventPayload)
+{
+  const setup = await approvalFixture();
   try {
-    await f.call(); expect((await f.decide(reason === 'rejected' ? 'rejected' : 'approved')).statusCode).toBe(200);
-    if (reason === 'expired') f.advance(86400_001);
-    if (reason === 'cancelled') await f.append('conversation-conversation', 'agent.turn_stop_requested', { conversationId: 'conversation', turnId: 'turn', requestedBy: 'alice' });
-    if (reason === 'changed') await f.discover(false);
-    if (reason === 'turn_changed') await f.append('conversation-conversation', 'agent.turn_started', { conversationId: 'conversation', turnId: 'another-turn', assistantId: 'assistant' });
-    if (reason === 'profile') {
-      const tool = toolEvidence({ name: 'write', reviewed: true });
-      const catalogue = catalogueEvidence([tool]);
-      const data = { serverId: 'fixture', connectionId: 'installed', accountMode: 'personal',
-        ...catalogue };
-      await f.append('mcp-fixture', 'mcp.server_discovered', data);
+    assert.equal((await setup.call()).status, 403);
+    const approvalId = (await setup.read()).cards[0]!.approvalId;
+
+    /** Record the same ending for an older turn and the active one. */
+    function closeTurn(boundTurnId: string)
+    {
+      const data = { conversationId: 'conversation', turnId: boundTurnId, ...details };
+      return setup.append(conversationStream, type, data);
     }
-    if (reason === 'revoked') await f.append(grantStream('mcp_server', 'fixture'), 'grant.revoked', { resourceType: 'mcp_server', resourceId: 'fixture', granteeId: 'alice', revokedBy: 'alice' });
-    const append = f.nats.store.append.bind(f.nats.store);
-    const fault = vi.spyOn(f.nats.store, 'append').mockImplementation(async command => {
-      const auditing = z.object({ type: z.literal('decision.recorded') }).safeParse(command.event).success;
-      if (reason === 'audit' && auditing) return { status: 'unavailable', cause: new Error('Audit unavailable') };
+    await closeTurn('old-turn');
+    const responseCheck = expect((await setup.read()).cards);
+    responseCheck.toMatchObject([{ approvalId, state: ApprovalState.Requested, canDecide: true }]);
+    assert.equal((await setup.decide()).statusCode, 200);
+    await closeTurn('old-turn');
+    const responseCheckAgain = expect((await setup.read()).cards);
+    responseCheckAgain.toMatchObject([{ approvalId, state: ApprovalState.Approved }]);
+    await closeTurn(turnId);
+    const cause = type === stopRequested ? Cancellation.Turn : Cancellation.Ended;
+    const cancelled = expect((await setup.read()).cards[0]);
+    cancelled.toHaveProperty('cancelReason', cause);
+    const cancelledCards = expect((await setup.read()).cards);
+    cancelledCards.toMatchObject([{ approvalId, state: ApprovalState.Cancelled, canDecide: false }]);
+    assert.equal((await setup.call()).status, 403);
+    assert.equal(setup.received(), 0);
+  } finally {
+    await setup.close();
+  }
+}
+
+it.each(turnEnds)('keeps the current approval after an older turn emits %s, but refuses forwarding when the bound turn closes',
+  closesOnlyBoundTurn, approvalTimeoutMs);
+
+const refusalCases = [ApprovalState.Rejected, ApprovalState.Expired, ApprovalState.Cancelled,
+  RefusalCase.Review, RefusalCase.Profile, RefusalCase.OtherTurn, RefusalCase.Revoked,
+  RefusalCase.NoReceipt, RefusalCase.Access, RefusalCase.Audit, RefusalCase.AuditAccess] as const;
+
+/** Change only the condition under test before the call is forwarded. */
+async function changeRequest(setup: ApprovalFixture, reason: typeof refusalCases[number])
+{
+  if (reason === ApprovalState.Expired)
+    setup.advance(afterApprovalExpiryMs);
+  if (reason === ApprovalState.Cancelled)
+    await setup.append(conversationStream, stopRequested, { conversationId: 'conversation', turnId,
+      requestedBy: 'alice' });
+  if (reason === RefusalCase.Review)
+    await setup.discover(false);
+  if (reason === RefusalCase.OtherTurn)
+    await setup.append(conversationStream, SharedEvent.TurnStarted, { conversationId: 'conversation',
+      turnId: 'another-turn', assistantId: 'assistant' });
+  if (reason === RefusalCase.Profile) {
+    const tool = toolEvidence({ name: 'write', reviewed: true });
+    const catalogue = catalogueEvidence([tool]);
+    const data = { serverId: 'fixture', connectionId: 'installed', accountMode: AssistantKind.Personal,
+      ...catalogue };
+    await setup.append('mcp-fixture', 'mcp.server_discovered', data);
+  }
+  if (reason === RefusalCase.Revoked)
+    await setup.append(grantStream(toolRegistry, 'fixture'), 'grant.revoked',
+      { resourceType: toolRegistry, resourceId: 'fixture', granteeId: 'alice', revokedBy: 'alice' });
+}
+
+/** Refuse the call without contacting the upstream tool. */
+async function refusesBeforeDispatch(reason: typeof refusalCases[number])
+{
+  const setup = await approvalFixture();
+  try {
+    await setup.call();
+    const decision = reason === ApprovalState.Rejected ? ApprovalState.Rejected : ApprovalState.Approved;
+    assert.equal((await setup.decide(decision)).statusCode, 200);
+    await changeRequest(setup, reason);
+    const append = setup.nats.store.append.bind(setup.nats.store);
+
+    const eventName = z.object({ type: z.string() });
+
+    /** Simulate an unavailable audit, changed access or lost append reply. */
+    async function interruptDispatch(command: Parameters<typeof append>[0]): ReturnType<typeof append>
+    {
+      const eventType = eventName.safeParse(command.event);
+      const auditing = eventType.data?.type === ApprovalEvent.Recorded;
+      if (reason === RefusalCase.Audit && auditing)
+        return { status: ApprovalState.Unavailable, cause: new Error('Audit unavailable') };
       const result = await append(command);
-      if (reason === 'audit_fence' && auditing) {
-        await f.append('assistant-assistant', 'assistant.settings_changed', { assistantId: 'assistant', changedBy: 'alice', changedFields: ['active'], active: false });
+      if (reason === RefusalCase.AuditAccess && auditing) {
+        await setup.append('assistant-assistant', settingsChanged, { assistantId: 'assistant',
+          changedBy: 'alice', changedFields: ['active'], active: false });
       }
-      if (z.object({ type: z.literal('approval.used') }).safeParse(command.event).success) {
-        if (reason === 'lost_ack') throw new Error('Acknowledgement lost after durable append');
-        if (reason === 'fence') await f.append('assistant-assistant', 'assistant.settings_changed', { assistantId: 'assistant', changedBy: 'alice', changedFields: ['active'], active: false });
+      if (eventType.data?.type === ApprovalEvent.Used) {
+        if (reason === RefusalCase.NoReceipt)
+          throw new Error('Acknowledgement lost after durable append');
+        if (reason === RefusalCase.Access)
+          await setup.append('assistant-assistant', settingsChanged, { assistantId: 'assistant',
+            changedBy: 'alice', changedFields: ['active'], active: false });
       }
       return result;
-    });
+    }
+    const fault = vi.spyOn(setup.nats.store, 'append');
+    fault.mockImplementation(interruptDispatch);
     try {
-      expect((await f.call()).status).toBeGreaterThanOrEqual(400);
-      expect((await f.call()).status).toBeGreaterThanOrEqual(400);
-      expect(f.received()).toBe(0);
-    } finally { fault.mockRestore(); }
-    const state = (await f.read()).cards[0]?.state;
-    const recordedReasons: Record<string, string> = {
-      cancelled: 'turn_stopped', changed: 'policy_changed', profile: 'profile_changed',
-      turn_changed: 'new_turn', revoked: 'grant_revoked',
+      assert.ok((await setup.call()).status >= 400);
+      assert.ok((await setup.call()).status >= 400);
+      assert.equal(setup.received(), 0);
+    } finally {
+      fault.mockRestore();
+    }
+    const state = (await setup.read()).cards[0]?.state;
+    const recordedReasons: Partial<Record<typeof refusalCases[number], string>> = {
+      [ApprovalState.Cancelled]: Cancellation.Turn,
+      [RefusalCase.Review]: Cancellation.Policy,
+      [RefusalCase.Profile]: Cancellation.Profile,
+      [RefusalCase.OtherTurn]: Cancellation.NextTurn,
+      [RefusalCase.Revoked]: Cancellation.Access,
     };
     if (recordedReasons[reason]) {
-      const card = (await f.read()).cards[0];
-      expect(card).toHaveProperty('cancelReason', recordedReasons[reason]);
-      expect(card).toHaveProperty('endedAt');
+      const card = (await setup.read()).cards[0];
+      const cardCheck = expect(card);
+      cardCheck.toHaveProperty('cancelReason', recordedReasons[reason]);
+      const cardCheckAgain = expect(card);
+      cardCheckAgain.toHaveProperty('endedAt');
     }
-    if (reason === 'rejected') expect(state).toBe('denied');
-    if (reason === 'expired') expect(state).toBe('expired');
-    if (['cancelled', 'changed', 'profile', 'turn_changed'].includes(reason)) expect(state).toBe('cancelled');
-    if (['lost_ack', 'fence', 'audit', 'audit_fence'].includes(reason)) expect(state).toBe('outcome_unknown');
-  } finally { await f.close(); }
-}, 40_000);
+    if (reason === ApprovalState.Rejected)
+      assert.equal(state, ApprovalState.Denied);
+    if (reason === ApprovalState.Expired)
+      assert.equal(state, ApprovalState.Expired);
+    const cancelledCases: readonly string[] = [ApprovalState.Cancelled, RefusalCase.Review,
+      RefusalCase.Profile, RefusalCase.OtherTurn];
+    if (cancelledCases.includes(reason))
+      assert.equal(state, ApprovalState.Cancelled);
+    const uncertainCases: readonly string[] = [RefusalCase.NoReceipt, RefusalCase.Access,
+      RefusalCase.Audit, RefusalCase.AuditAccess];
+    if (uncertainCases.includes(reason))
+      assert.equal(state, ApprovalState.Uncertain);
+  } finally {
+    await setup.close();
+  }
+}
 
-it('requires the requester session, CSRF and approval-bound recent OIDC evidence only when policy asks', async () => {
-  const f = await approvalFixture(true);
+it.each(refusalCases)('refuses %s approval with zero upstream effects',
+  refusesBeforeDispatch, approvalTimeoutMs);
+
+/** Require a recent sign-in tied to this approval when policy calls for it. */
+async function requiresRecentSession()
+{
+  const setup = await approvalFixture(true);
   try {
-    await f.call();
-    const session = f.headers();
-    const { cards, csrf } = await f.read(session);
+    await setup.call();
+    const session = setup.headers();
+    const { cards, csrf } = await setup.read(session);
     const approvalId = cards[0]!.approvalId;
-    expect((await f.app.inject({ url: '/api/conversations/conversation/approvals' })).statusCode).toBe(401);
+    assert.equal((await setup.app.inject({ url: '/api/conversations/conversation/approvals' })).statusCode, 401);
     const wrongOrigin = { ...session, 'x-csrf-token': csrf, origin: 'https://evil.test' };
     const missingOrigin = { cookie: session.cookie, 'x-csrf-token': csrf };
     for (const headers of [session, wrongOrigin, missingOrigin]) {
-      expect((await f.app.inject({ method: 'POST', url: '/api/conversations/conversation/approvals', headers, payload: { approvalId, decision: 'approved' } })).statusCode).toBe(403);
+      assert.equal((await setup.app.inject({ method: HttpMethod.Write,
+        url: '/api/conversations/conversation/approvals', headers, payload: { approvalId,
+        decision: ApprovalState.Approved } })).statusCode, 403);
     }
-    expect((await f.read(session)).cards[0]).toMatchObject({ state: 'requested' });
-    expect((await f.decide('approved', f.headers(), { requesterId: 'bob' })).statusCode).toBe(400);
-    expect((await f.decide()).statusCode).toBe(428);
+    const responseCheck = expect((await setup.read(session)).cards[0]);
+    responseCheck.toMatchObject({ state: ApprovalState.Requested });
+    assert.equal((await setup.decide(ApprovalState.Approved, setup.headers(),
+      { requesterId: 'bob' })).statusCode, 400);
+    assert.equal((await setup.decide()).statusCode, 428);
     const now = Math.floor(Date.now() / 1000);
     for (const [age, binding] of [[0, 'b'.repeat(64)], [301, approvalId], [-30, approvalId]] as const) {
-      expect((await f.decide('approved', f.headers('alice', now - age, binding))).statusCode).toBe(428);
+      assert.equal((await setup.decide(ApprovalState.Approved, setup.headers('alice', now - age,
+        binding))).statusCode, 428);
     }
-    const joined = await f.append('member-bob', 'member.joined', { memberId: 'bob', email: 'bob@example.test', displayName: 'Bob', role: 'admin' });
-    await f.auth.handler.handle(joined, f.db);
-    const added = await f.append('participation-conversation', 'participant.added', { conversationId: 'conversation', participantId: 'bob', addedBy: 'alice' });
-    await f.auth.handler.handle(added, f.db);
-    const bob = await f.read(f.headers('bob'));
-    expect(bob.cards).toEqual([]);
-    const refused = await f.app.inject({ method: 'POST', url: '/api/conversations/conversation/approvals',
-      headers: { ...f.headers('bob', now, approvalId), 'x-csrf-token': bob.csrf },
-      payload: { approvalId, decision: 'approved' } });
-    expect(refused.statusCode).toBe(403);
-    expect((await f.decide('approved', f.headers('alice', now, approvalId))).statusCode).toBe(200);
-    expect((await f.call()).status).toBe(200); expect(f.received()).toBe(1);
-  } finally { await f.close(); }
-}, 40_000);
+    const joined = await setup.append('member-bob', SharedEvent.MemberJoined, { memberId: 'bob',
+      email: 'bob@example.test', displayName: 'Bob', role: AccessRole.Admin });
+    await setup.auth.handler.handle(joined, setup.db);
+    const added = await setup.append('participation-conversation', 'participant.added',
+      { conversationId: 'conversation', participantId: 'bob', addedBy: 'alice' });
+    await setup.auth.handler.handle(added, setup.db);
+    const bob = await setup.read(setup.headers('bob'));
+    const cardsCheck = expect(bob.cards);
+    cardsCheck.toEqual([]);
+    const refused = await setup.app.inject({ method: HttpMethod.Write,
+      url: '/api/conversations/conversation/approvals',
+      headers: { ...setup.headers('bob', now, approvalId), 'x-csrf-token': bob.csrf },
+      payload: { approvalId, decision: ApprovalState.Approved } });
+    assert.equal(refused.statusCode, 403);
+    assert.equal((await setup.decide(ApprovalState.Approved, setup.headers('alice', now,
+      approvalId))).statusCode, 200);
+    assert.equal((await setup.call()).status, 200);
+    assert.equal(setup.received(), 1);
+  } finally {
+    await setup.close();
+  }
+}
 
-it('refuses hidden or ambiguous arguments and does not use an approval for changed number text', async () => {
-  const f = await approvalFixture();
+it('requires the requester session, CSRF and approval-bound recent OIDC evidence only when policy asks',
+  requiresRecentSession, approvalTimeoutMs);
+
+/** Reject hidden arguments, duplicate keys and changed number text. */
+async function rejectsAmbiguousRequest()
+{
+  const setup = await approvalFixture();
   try {
-    for (const args of ['{"order":1,"note":"ok","amount":0,"hidden":"secret"}', '{"order":1,"note":"ok","amount":0,"\\u006eote":"evil"}',
-      '{"order":1,"note":{"constructor":1},"amount":0}', '{"order":1,"note":"\\ud800","amount":0}']) expect((await f.call(args)).status).toBe(403);
-    for (const raw of [f.body().replace('"jsonrpc":"2.0"', '"jsonrpc":2.0'), f.body().replace('"name":"write"', '"name":123')]) expect((await f.call(undefined, {}, raw)).status).toBe(403);
-    expect((await f.read()).cards).toHaveLength(0);
-    await f.call(); await f.decide();
-    expect((await f.call('{"order":9007199254740993,"note":"hello","amount":100}')).status).toBe(403);
-    expect(f.received()).toBe(0);
-    expect((await f.call('{"amount":1.00e2,"note":"hello","order":9007199254740993}')).status).toBe(200);
-    expect(f.received()).toBe(1);
-  } finally { await f.close(); }
-}, 40_000);
+    const invalidArguments = ['{"order":1,"note":"ok","amount":0,"hidden":"secret"}',
+      '{"order":1,"note":"ok","amount":0,"\\u006eote":"evil"}',
+      '{"order":1,"note":{"constructor":1},"amount":0}', '{"order":1,"note":"\\ud800","amount":0}'];
+    for (const args of invalidArguments)
+      assert.equal((await setup.call(args)).status, 403);
+    const originalRequest = setup.body();
+    const invalidProtocol = originalRequest.replace('"jsonrpc":"2.0"', '"jsonrpc":2.0');
+    const invalidName = originalRequest.replace('"name":"write"', '"name":123');
+    for (const raw of [invalidProtocol, invalidName])
+      assert.equal((await setup.call(undefined, {}, raw)).status, 403);
+    assert.equal((await setup.read()).cards.length, 0);
+    await setup.call();
+    await setup.decide();
+    assert.equal((await setup.call('{"order":9007199254740993,"note":"hello","amount":100}')).status, 403);
+    assert.equal(setup.received(), 0);
+    assert.equal((await setup.call('{"amount":1.00e2,"note":"hello","order":9007199254740993}')).status, 200);
+    assert.equal(setup.received(), 1);
+  } finally {
+    await setup.close();
+  }
+}
 
-it.runIf(process.env['APPROVAL_BROWSER'] === '1')(
+it('refuses hidden or ambiguous arguments and does not use an approval for changed number text',
+  rejectsAmbiguousRequest, approvalTimeoutMs);
+
+it.runIf(process.env['APPROVAL_BROWSER'] === browserEnabled)(
   'sizes every control including step-up at 390px, decides the real gateway card and restores terminal states',
-  checkBrowserApprovals, 120_000,
+  checkBrowserApprovals, browserTimeoutMs,
 );
 
-it('fences changed authority before consumption, leaving no upstream effect or consumed approval', async () => {
-  const f = await approvalFixture();
+/** Check access again if it changed while reading the approval. */
+async function rejectsChangedAuthority()
+{
+  const setup = await approvalFixture();
   try {
-    await f.call(); await f.decide();
-    const read = f.nats.store.readStream.bind(f.nats.store);
+    await setup.call();
+    await setup.decide();
+    const read = setup.nats.store.readStream.bind(setup.nats.store);
     let changed = false;
-    async function* changeAfterApprovalRead(...args: Parameters<typeof read>) {
+
+    /** Disable the assistant between the approval read and consumption. */
+    async function* changeAfterApprovalRead(...args: Parameters<typeof read>)
+    {
       yield* read(...args);
       const subject = args[0];
       if (subject.startsWith('approval-') && !changed) {
         changed = true;
         const settings = { assistantId: 'assistant', changedBy: 'alice',
           changedFields: ['active'], active: false };
-        await f.append('assistant-assistant', 'assistant.settings_changed', settings);
+        await setup.append('assistant-assistant', settingsChanged, settings);
       }
     }
-    const race = vi.spyOn(f.nats.store, 'readStream');
+    const race = vi.spyOn(setup.nats.store, 'readStream');
     race.mockImplementation(changeAfterApprovalRead);
-    try { expect((await f.call()).status).toBe(403); }
-    finally { race.mockRestore(); }
-    expect(changed).toBe(true);
-    expect(f.received()).toBe(0);
-    expect((await f.read()).cards[0]?.state).toBe('approved');
-  } finally { await f.close(); }
-}, 40_000);
-
-it.each(['{', '{}'])('refuses decisions and consumption for malformed review %s', async review => {
-  const f = await approvalFixture();
-  try {
-    await f.call();
-    const headers = f.headers(), { cards, csrf } = await f.read(headers);
-    const unavailable = substituteStoredContent(f.nats.store, 'tool.approval_requested', { review, reviewDigest: sha256Hex(review) });
     try {
-      expect((await f.app.inject({ method: 'POST', url: '/api/conversations/conversation/approvals', headers: { ...headers, 'x-csrf-token': csrf }, payload: { approvalId: cards[0]!.approvalId, decision: 'approved' } })).statusCode).toBe(503);
-      expect((await f.call()).status).toBe(403); expect(f.received()).toBe(0);
-    } finally { unavailable.mockRestore(); }
-    expect((await f.read()).cards[0]?.state).toBe('requested');
-  } finally { await f.close(); }
-}, 40_000);
+      assert.equal((await setup.call()).status, 403);
+    } finally {
+      race.mockRestore();
+    }
+    assert.equal(changed, true);
+    assert.equal(setup.received(), 0);
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Approved);
+  } finally {
+    await setup.close();
+  }
+}
 
-it('refuses approval reads and decisions when the stored review digest does not match', async () => {
-  const f = await approvalFixture();
+it('fences changed authority before consumption, leaving no upstream effect or consumed approval',
+  rejectsChangedAuthority, approvalTimeoutMs);
+
+/** Refuse a decision and a call if the stored review cannot be read. */
+async function rejectsMalformedReview(review: string)
+{
+  const setup = await approvalFixture();
   try {
-    await f.call();
-    const headers = f.headers();
-    const { cards, csrf } = await f.read(headers);
+    await setup.call();
+    const headers = setup.headers(), { cards, csrf } = await setup.read(headers);
+    const unavailable = substituteStoredContent(setup.nats.store, ApprovalEvent.Requested, { review,
+      reviewDigest: sha256Hex(review) });
+    try {
+      assert.equal((await setup.app.inject({ method: HttpMethod.Write,
+        url: '/api/conversations/conversation/approvals', headers: { ...headers,
+        'x-csrf-token': csrf }, payload: { approvalId: cards[0]!.approvalId,
+        decision: ApprovalState.Approved } })).statusCode, 503);
+      assert.equal((await setup.call()).status, 403);
+      assert.equal(setup.received(), 0);
+    } finally {
+      unavailable.mockRestore();
+    }
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Requested);
+  } finally {
+    await setup.close();
+  }
+}
+
+it.each(['{', '{}'])('refuses decisions and consumption for malformed review %s',
+  rejectsMalformedReview, approvalTimeoutMs);
+
+/** Refuse to show or use a review whose content no longer matches its digest. */
+async function rejectsChangedReviewDigest()
+{
+  const setup = await approvalFixture();
+  try {
+    await setup.call();
+    const headers = setup.headers();
+    const { cards, csrf } = await setup.read(headers);
     const changedReviewText = JSON.stringify({
       ...cards[0]!.review,
-      action: 'Changed after storage',
+      action: changedReview,
     });
-    const changedReview = substituteStoredContent(f.nats.store, 'tool.approval_requested', { review: changedReviewText });
+    const tamperedReview = substituteStoredContent(setup.nats.store, ApprovalEvent.Requested,
+      { review: changedReviewText });
     try {
-      const read = await f.app.inject({ url: '/api/conversations/conversation/approvals',
+      const read = await setup.app.inject({ url: '/api/conversations/conversation/approvals',
         headers });
-      expect(read.statusCode).toBe(503);
+      assert.equal(read.statusCode, 503);
 
-      const decision = await f.app.inject({
-        method: 'POST',
+      const decision = await setup.app.inject({
+        method: HttpMethod.Write,
         url: '/api/conversations/conversation/approvals',
         headers: { ...headers, 'x-csrf-token': csrf },
-        payload: { approvalId: cards[0]!.approvalId, decision: 'approved' },
+        payload: { approvalId: cards[0]!.approvalId, decision: ApprovalState.Approved },
       });
-      expect(decision.statusCode).toBe(503);
+      assert.equal(decision.statusCode, 503);
     } finally {
-      changedReview.mockRestore();
+      tamperedReview.mockRestore();
     }
-    expect((await f.read()).cards[0]?.state).toBe('requested');
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Requested);
   } finally {
-    await f.close();
+    await setup.close();
   }
-}, 40_000);
+}
 
-it('refuses review reads after conversation access is removed even while OpenFGA lags', async () => {
-  const f = await approvalFixture();
-  try {
-    await f.call();
-    await f.append('participation-conversation', 'participant.removed', { conversationId: 'conversation', participantId: 'alice', removedBy: 'owner' });
-    expect((await f.app.inject({ url: '/api/conversations/conversation/approvals', headers: f.headers() })).statusCode).toBe(403);
-    expect(f.received()).toBe(0);
-  } finally { await f.close(); }
-}, 40_000);
+it('refuses approval reads and decisions when the stored review digest does not match',
+  rejectsChangedReviewDigest, approvalTimeoutMs);
 
-it('decides an approval using only its bound authority streams', async () => {
-  const f = await approvalFixture();
+/** Honour a recorded removal while the permission service still lags. */
+async function rejectsOutdatedPermission()
+{
+  const setup = await approvalFixture();
   try {
-    await f.call();
-    const session = f.headers(), { cards, csrf } = await f.read(session);
+    await setup.call();
+    await setup.append('participation-conversation', 'participant.removed',
+      { conversationId: 'conversation', participantId: 'alice', removedBy: ActorId.Owner });
+    assert.equal((await setup.app.inject({ url: '/api/conversations/conversation/approvals',
+      headers: setup.headers() })).statusCode, 403);
+    assert.equal(setup.received(), 0);
+  } finally {
+    await setup.close();
+  }
+}
+
+it('refuses review reads after conversation access is removed even while OpenFGA lags',
+  rejectsOutdatedPermission, approvalTimeoutMs);
+
+/** Keep unrelated streams outside the decision deadline. */
+async function checksOnlyApprovalAuthority()
+{
+  const setup = await approvalFixture();
+  try {
+    await setup.call();
+    const session = setup.headers(), { cards, csrf } = await setup.read(session);
     const approvalId = cards[0]!.approvalId;
-    const read = vi.spyOn(f.nats.store, 'readStream');
-    const head = vi.spyOn(f.nats.store, 'head');
-    const subscribe = vi.spyOn(f.nats.store, 'subscribe');
+    const read = vi.spyOn(setup.nats.store, 'readStream');
+    const head = vi.spyOn(setup.nats.store, 'head');
+    const subscribe = vi.spyOn(setup.nats.store, 'subscribe');
     try {
-      const response = await f.app.inject({ method: 'POST', url: '/api/conversations/conversation/approvals',
-        headers: { ...session, 'x-csrf-token': csrf }, payload: { approvalId, decision: 'approved' } });
-      expect(response.statusCode, response.body).toBe(200);
-      const relevant = new Set(['ownership-test', 'member-alice', 'assistant-assistant', 'computer-assistant', 'conversation-conversation', 'participation-conversation',
-        'mcp-fixture', grantStream('mcp_server', 'fixture'), `approval-${approvalId}`]);
-      expect(read.mock.calls.map(([subject]) => subject).filter(subject => !relevant.has(subject))).toEqual([]);
-      expect(head.mock.calls.flatMap(([subject]) => subject === undefined || relevant.has(subject) ? [] : [subject])).toEqual([]);
-      expect(subscribe).not.toHaveBeenCalled();
-    } finally { read.mockRestore(); head.mockRestore(); subscribe.mockRestore(); }
-    expect((await f.call()).status).toBe(200);
-    expect(f.received()).toBe(1);
-  } finally { await f.close(); }
-}, 40_000);
+      const response = await setup.app.inject({ method: HttpMethod.Write,
+        url: '/api/conversations/conversation/approvals',
+        headers: { ...session, 'x-csrf-token': csrf }, payload: { approvalId,
+          decision: ApprovalState.Approved } });
+      assert.equal(response.statusCode, 200, response.body);
+      const relevant = new Set<string>(['ownership-test', 'member-alice', 'assistant-assistant',
+        computerSubject, conversationStream, 'participation-conversation',
+        'mcp-fixture', grantStream(toolRegistry, 'fixture'), `approval-${approvalId}`]);
+      for (const [subject] of read.mock.calls)
+        assert.ok(relevant.has(subject), subject);
+      for (const [subject] of head.mock.calls) {
+        if (subject !== undefined)
+          assert.ok(relevant.has(subject), subject);
+      }
+      const subscribeCheck = expect(subscribe);
+      subscribeCheck.not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+      head.mockRestore();
+      subscribe.mockRestore();
+    }
+    assert.equal((await setup.call()).status, 200);
+    assert.equal(setup.received(), 1);
+  } finally {
+    await setup.close();
+  }
+}
 
+it('decides an approval using only its bound authority streams',
+  checksOnlyApprovalAuthority, approvalTimeoutMs);
+
+/** Intercept a real permission response after OpenFGA checks the member. */
 async function permissionResponseProxy(
-  setup: Awaited<ReturnType<typeof approvalFixture>>,
+  setup: ApprovalFixture,
   afterAnswer: () => Promise<void>,
-  relation = 'read',
-) {
+  relation: string = permissionRead,
+)
+{
   const originalUrl = setup.binding.apiUrl;
   let answered = false;
-  async function forward(request: import('node:http').IncomingMessage,
-    reply: import('node:http').ServerResponse) {
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) {
-      if (!Buffer.isBuffer(chunk)) throw new Error('Unexpected proxy body');
-      chunks.push(chunk);
-    }
-    const body = Buffer.concat(chunks).toString();
+
+  /** Pass through the permission request and hold its first matching reply. */
+  async function forward(request: IncomingMessage,
+    reply: ServerResponse)
+  {
+    if (request.readableEncoding !== null)
+      throw new Error('Unexpected proxy body');
+    const bytes = await buffer(request);
+    const body = bytes.toString();
     const response = await fetch(originalUrl + request.url, {
-      method: request.method ?? 'POST', headers: { 'content-type': 'application/json' }, body,
+      method: request.method ?? HttpMethod.Write, headers: { 'content-type': 'application/json' }, body,
     });
     const text = await response.text();
     if (request.url?.endsWith('/check') && !answered) {
-      const check = z.object({ tuple_key: z.object({ relation: z.string() }) }).parse(
-        JSON.parse(body));
+      const tuple = z.object({ relation: z.string() });
+      const accessCheck = z.object({ tuple_key: tuple });
+      const check = accessCheck.parse(JSON.parse(body));
       if (check.tuple_key.relation === relation) {
         answered = true;
         await afterAnswer();
@@ -470,10 +732,17 @@ async function permissionResponseProxy(
     reply.writeHead(response.status, { 'content-type': 'application/json' });
     reply.end(text);
   }
-  function handle(request: import('node:http').IncomingMessage,
-    reply: import('node:http').ServerResponse) {
-    void forward(request, reply).catch(fail);
-    function fail(error: unknown) {
+
+  /** Return a local server error if forwarding the permission check fails. */
+  function handle(request: IncomingMessage,
+    reply: ServerResponse)
+  {
+    const response = forward(request, reply);
+    void response.catch(fail);
+
+    /** Include the reason from the test service in the failed response. */
+    function fail(error: Error)
+    {
       reply.writeHead(500);
       reply.end(String(error));
     }
@@ -482,9 +751,13 @@ async function permissionResponseProxy(
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Missing proxy address');
+  if (!address || typeof address === 'string')
+    throw new Error('Missing proxy address');
   setup.binding.apiUrl = `http://127.0.0.1:${address.port}`;
-  async function close() {
+
+  /** Restore the original permission service before releasing the local listener. */
+  async function close()
+  {
     setup.binding.apiUrl = originalUrl;
     server.close();
     await once(server, 'close');
@@ -493,34 +766,44 @@ async function permissionResponseProxy(
 }
 
 // A removal receipt must not turn a stale permission answer into a new baseline.
-const refusesRemovalAfterPermission = async (kind: 'member' | 'participant', applied: boolean) => {
+
+/** Never use a stale permission reply as the basis for reading an approval. */
+async function refusesRemovalAfterPermission(kind: typeof AccessRole.Member | typeof participant,
+  applied: boolean)
+{
     const setup = await approvalFixture();
     try {
       await setup.call();
       let removed = false;
-      async function removeAfterPermission() {
+
+      /** Revoke access after the permission service has already decided. */
+      async function removeAfterPermission()
+      {
         removed = true;
-        let removal;
-        if (kind === 'member') {
+        let removal: Awaited<ReturnType<typeof setup.append>>;
+        if (kind === AccessRole.Member) {
           removal = await setup.append('member-alice', 'member.removed', {
-            memberId: 'alice', removedBy: 'owner',
+            memberId: 'alice', removedBy: ActorId.Owner,
           });
         } else {
           removal = await setup.append('participation-conversation', 'participant.removed', {
-            conversationId: 'conversation', participantId: 'alice', removedBy: 'owner',
+            conversationId: 'conversation', participantId: 'alice', removedBy: ActorId.Owner,
           });
         }
-        if (applied) await setup.auth.handler.handle(removal, setup.db);
+        if (applied)
+          await setup.auth.handler.handle(removal, setup.db);
       }
       const proxy = await permissionResponseProxy(setup, removeAfterPermission);
       try {
         const response = await setup.app.inject({
           url: '/api/conversations/conversation/approvals', headers: setup.headers(),
         });
-        expect(removed).toBe(true);
-        expect(response.statusCode).toBeGreaterThanOrEqual(400);
-        expect(response.body).not.toContain('9007199254740993');
-        expect(response.body).not.toContain('hello');
+        assert.equal(removed, true);
+        assert.ok(response.statusCode >= 400);
+        const bodyCheck = expect(response.body);
+        bodyCheck.not.toContain('9007199254740993');
+        const bodyCheckAgain = expect(response.body);
+        bodyCheckAgain.not.toContain('hello');
       } finally {
         await proxy.close();
       }
@@ -529,21 +812,27 @@ const refusesRemovalAfterPermission = async (kind: 'member' | 'participant', app
     }
   };
 it.each([
-  ['member', false],
-  ['member', true],
-  ['participant', false],
-  ['participant', true],
+  [AccessRole.Member, false],
+  [AccessRole.Member, true],
+  [participant, false],
+  [participant, true],
 ] as const)('hides approval cards when %s removal follows IAM (receipt applied: %s)',
-  refusesRemovalAfterPermission, 40_000);
+  refusesRemovalAfterPermission, approvalTimeoutMs);
 
-const preservesApprovalDeadline = async () => {
+/** Include time spent in OpenFGA in the original request deadline. */
+async function preservesApprovalDeadline()
+{
   const setup = await approvalFixture();
   try {
     await setup.call();
     const started = performance.now();
-    const clock = vi.spyOn(performance, 'now').mockReturnValue(started);
-    function expireAfterPermission() {
-      clock.mockReturnValue(started + 2001);
+    const clock = vi.spyOn(performance, 'now');
+    clock.mockReturnValue(started);
+
+    /** Advance the test clock only after the permission response arrives. */
+    function expireAfterPermission()
+    {
+      clock.mockReturnValue(started + expiredAccessMs);
       return Promise.resolve();
     }
     const proxy = await permissionResponseProxy(setup, expireAfterPermission);
@@ -551,8 +840,9 @@ const preservesApprovalDeadline = async () => {
       const response = await setup.app.inject({
         url: '/api/conversations/conversation/approvals', headers: setup.headers(),
       });
-      expect(response.statusCode).toBe(503);
-      expect(response.body).not.toContain('hello');
+      assert.equal(response.statusCode, 503);
+      const bodyCheck = expect(response.body);
+      bodyCheck.not.toContain('hello');
     } finally {
       clock.mockRestore();
       await proxy.close();
@@ -560,10 +850,14 @@ const preservesApprovalDeadline = async () => {
   } finally {
     await setup.close();
   }
-};
-it('keeps the approval request deadline when IAM consumes the two-second budget', preservesApprovalDeadline, 40_000);
+}
 
-async function keepsApprovalHistoryOutsideShortCheck() {
+it('keeps the approval request deadline when IAM consumes the two-second budget',
+  preservesApprovalDeadline, approvalTimeoutMs);
+
+/** Read history before checking the small set of current permissions. */
+async function keepsApprovalHistoryOutsideShortCheck()
+{
   const setup = await approvalFixture();
   try {
     await setup.call();
@@ -571,13 +865,16 @@ async function keepsApprovalHistoryOutsideShortCheck() {
     const { cards, csrf } = await setup.read(session);
     const approvalId = cards[0]!.approvalId;
     const originalRead = setup.nats.store.readStream.bind(setup.nats.store);
+
+    /** Detect any full history read inside the short access check. */
     async function* refuseFullHistoryDuringShortCheck(
       ...parameters: Parameters<typeof originalRead>
-    ) {
+    )
+    {
       const [subject, fromSequence = 1, deadline = Infinity] = parameters;
       for await (const row of originalRead(...parameters)) {
-        if (subject === 'conversation-conversation' && fromSequence === 1 &&
-            row.event.type !== 'conversation.created' &&
+        if (subject === conversationStream && fromSequence === 1 &&
+            row.event.type !== SharedEvent.ConversationCreated &&
             deadline - performance.now() < 2100) {
           throw new Error('Whole conversation read during short access check');
         }
@@ -587,11 +884,11 @@ async function keepsApprovalHistoryOutsideShortCheck() {
     const read = vi.spyOn(setup.nats.store, 'readStream');
     read.mockImplementation(refuseFullHistoryDuringShortCheck);
     try {
-      const response = await setup.app.inject({ method: 'POST',
+      const response = await setup.app.inject({ method: HttpMethod.Write,
         url: '/api/conversations/conversation/approvals',
         headers: { ...session, 'x-csrf-token': csrf },
-        payload: { approvalId, decision: 'approved' } });
-      expect(response.statusCode, response.body).toBe(200);
+        payload: { approvalId, decision: ApprovalState.Approved } });
+      assert.equal(response.statusCode, 200, response.body);
     } finally {
       read.mockRestore();
     }
@@ -599,22 +896,28 @@ async function keepsApprovalHistoryOutsideShortCheck() {
     await setup.close();
   }
 }
-it('carries checked approval facts into the short access check without rereading history',
-  keepsApprovalHistoryOutsideShortCheck, 40_000);
 
-async function refusesApprovalChangeDuringFinalCheck(type: string) {
+it('carries checked approval facts into the short access check without rereading history',
+  keepsApprovalHistoryOutsideShortCheck, approvalTimeoutMs);
+
+/** Refuse a decision when the approved context changes during the final check. */
+async function refusesApprovalChangeDuringFinalCheck(type: string)
+{
   const setup = await approvalFixture();
   try {
     await setup.call();
     const { cards } = await setup.read();
     const approvalId = cards[0]!.approvalId;
     const current = await readApproval(setup.nats.store, 'test', approvalId);
-    async function changeDuringFinalCheck() {
-      if (type === 'message.posted') {
+
+    /** Save a message or close the conversation at the final access check. */
+    async function changeDuringFinalCheck()
+    {
+      if (type === SharedEvent.MessagePosted) {
         const encrypted = ({ utterance: 'Withdraw the request' });
-        await setup.append('conversation-conversation', type, {
-          conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
-          contentType: 'text', ...encrypted,
+        await setup.append(conversationStream, type, {
+          conversationId: 'conversation', authorId: 'alice', authorKind: MessageField.Human,
+          contentType: MessageField.Text, ...encrypted,
         });
       } else {
         await setup.append('participation-conversation', type, {
@@ -623,579 +926,117 @@ async function refusesApprovalChangeDuringFinalCheck(type: string) {
       }
     }
     const result = await decideApproval(setup.nats.store, 'test', approvalId,
-      'alice', 'approved', true, changeDuringFinalCheck, current);
-    expect(result.status).toBe('conflict');
+      'alice', ApprovalState.Approved, true, changeDuringFinalCheck, current);
+    assert.equal(result.status, 'conflict');
     const rows = await history(setup.nats.store, `approval-${approvalId}`, 'test');
-    expect(rows).toHaveLength(1);
-    expect(setup.received()).toBe(0);
+    assert.equal(rows.length, 1);
+    assert.equal(setup.received(), 0);
   } finally {
     await setup.close();
   }
 }
-it.each(['message.posted', 'conversation.closed'])(
-  'refuses an approval when %s arrives during its final access check',
-  refusesApprovalChangeDuringFinalCheck, 40_000);
 
-async function deniesIncompleteReview() {
+it.each([SharedEvent.MessagePosted, conversationClosed])(
+  'refuses an approval when %s arrives during its final access check',
+  refusesApprovalChangeDuringFinalCheck, approvalTimeoutMs);
+
+/** Allow denial when the request lacks enough information to approve it. */
+async function deniesIncompleteReview()
+{
   const setup = await approvalFixture();
   try {
     const argumentsText = '{"note":"hello","amount":100}';
-    expect((await setup.call(argumentsText)).status).toBe(403);
+    assert.equal((await setup.call(argumentsText)).status, 403);
     const { cards } = await setup.read();
-    expect(cards).toHaveLength(1);
-    expect(cards[0]).toMatchObject({ state: 'requested', missingFields: ['order'],
+    assert.equal(cards.length, 1);
+    const responseCheck = expect(cards[0]);
+    responseCheck.toMatchObject({ state: ApprovalState.Requested, missingFields: ['order'],
       canApprove: false, canDeny: true, canDecide: false });
-    expect((await setup.decide()).statusCode).toBe(409);
-    expect((await setup.call(argumentsText)).status).toBe(403);
-    expect((await setup.decide('rejected')).statusCode).toBe(200);
-    expect((await setup.read()).cards[0]?.state).toBe('denied');
-    expect(setup.received()).toBe(0);
+    assert.equal((await setup.decide()).statusCode, 409);
+    assert.equal((await setup.call(argumentsText)).status, 403);
+    assert.equal((await setup.decide(ApprovalState.Rejected)).statusCode, 200);
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Denied);
+    assert.equal(setup.received(), 0);
   } finally {
     await setup.close();
   }
 }
+
 it('records missing review fields, blocks approval and still permits requester denial',
-  deniesIncompleteReview, 40_000);
+  deniesIncompleteReview, approvalTimeoutMs);
 
-async function retriesOnlyVerifiedNonDispatch() {
-  let signal: { approvalId: string; turnId: string; callId: string;
-    conversationId: string; computerId: string; generation: number;
-    serverId: string; connectionId: string; toolName: string;
-    expiresAt: string } | undefined;
-  function retainedCall() { return Promise.resolve(signal); }
-  const setup = await approvalFixture(false, retainedCall);
-  try {
-    await setup.call();
-    await setup.decide();
-    await setup.refuseMcpConnection();
-    expect((await setup.call()).status).toBe(503);
-    await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
-    const { cards } = await setup.read();
-    expect(cards[0]).toMatchObject({ state: 'outcome_unknown', canRetry: true });
-    expect(cards[0]).toHaveProperty('usedAt');
-    const firstUse = cards[0]!;
-    signal = { approvalId: firstUse.approvalId, turnId: 'turn', callId: 'approval-call',
-      conversationId: 'conversation', computerId: 'computer', generation: 1,
-      serverId: 'fixture', connectionId: 'installed', toolName: 'write',
-      expiresAt: new Date(Date.now() + 5_000).toISOString() };
-    const liveSignal = signal;
-    signal = undefined;
-    expect((await setup.decide('retry')).statusCode).toBe(409);
-    signal = { ...liveSignal, expiresAt: new Date(Date.now() + 5_000).toISOString() };
-    const retries = await Promise.all([setup.decide('retry'), setup.decide('retry')]);
-    function statusCode(response: typeof retries[number]) {
-      return response.statusCode;
-    }
-    const statuses = retries.map(statusCode);
-    statuses.sort();
-    expect(statuses).toEqual([200, 409]);
-    const authorised = (await setup.read()).cards[0]!;
-    expect(authorised).toHaveProperty('usedAt', firstUse.usedAt);
-    expect(authorised).toHaveProperty('decidedAt', firstUse.decidedAt);
-    expect((await setup.call()).status).toBe(403);
-    expect(setup.received()).toBe(0);
-    const replacementHeaders = { 'x-opencrane-approval-id': firstUse.approvalId };
-    const changedArguments = '{"order":9007199254740993,"note":"changed","amount":1.00e2}';
-    expect((await setup.call(changedArguments, replacementHeaders)).status).toBe(403);
-    expect(setup.received()).toBe(0);
-    expect((await setup.call(undefined, replacementHeaders)).status).toBe(200);
-    expect(setup.received()).toBe(1);
-    await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
-    await ingestUsage(setup.actor, setup.options.usageFile);
-    const retried = (await setup.read()).cards[0]!;
-    expect(retried).toMatchObject({ state: 'outcome_unknown', usedAt: firstUse.usedAt,
-      decidedAt: firstUse.decidedAt });
-    expect(retried.uses).toHaveLength(2);
-    expect(retried.uses?.[0]).toEqual(firstUse.uses?.[0]);
-    await setup.runner.run(conversations);
-    const feed = await readConversation(setup.db, 'test', 'conversation');
-    function isAttempt(row: typeof feed.rows[number]) {
-      return row.type === 'tool.dispatch_recorded';
-    }
-    const attempts = feed.rows.filter(isAttempt);
-    expect(attempts).toHaveLength(2);
-    expect(attempts[0]?.data).toMatchObject({ outcome: 'not_dispatched',
-      evidence: 'connection_refused', callId: 'approval-call' });
-    const firstAttempt = z.object({ logicalRequestId: z.string() }).parse(attempts[0]?.data);
-    expect(attempts[1]?.data).toMatchObject({ outcome: 'responded', evidence: 'response_received',
-      callId: 'approval-call',
-      logicalRequestId: firstAttempt.logicalRequestId });
-    for (const attempt of attempts) {
-      expect(Date.parse(attempt.time)).not.toBeNaN();
-      expect(attempt.data).not.toHaveProperty('arguments');
-    }
-    chatFeedSchema.parse({ ...feed, computerState: 'ready' });
-  } finally {
-    await setup.close();
-  }
-}
-it('permits one unchanged retry only after the gateway proves no dispatch',
-  retriesOnlyVerifiedNonDispatch, 40_000);
-
-async function readsOriginalCallWithoutChangingIt() {
-  let readerFails = false;
-  let liveReads = 0;
-  let signal: { approvalId: string; turnId: string; callId: string;
-    conversationId: string; computerId: string; generation: number;
-    serverId: string; connectionId: string; toolName: string;
-    expiresAt: string } | undefined;
-  function retainedCall() {
-    liveReads++;
-    if (readerFails) return Promise.reject(new Error('Bridge receipt unavailable'));
-    return Promise.resolve(signal);
-  }
-  const setup = await approvalFixture(false, retainedCall);
-  try {
-    await setup.call();
-    expect((await setup.decide()).statusCode).toBe(200);
-    await setup.refuseMcpConnection();
-    expect((await setup.call()).status).toBe(503);
-    await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
-    const card = (await setup.read()).cards[0]!;
-    const permitId = card.uses?.[0]?.permitId;
-    expect(permitId).toBeDefined();
-    const url = `/api/conversations/conversation/tool-requests/${card.approvalId}`;
-    const anonymous = await setup.app.inject({ url });
-    expect(anonymous.statusCode).toBe(401);
-    const append = vi.spyOn(setup.nats.store, 'append');
-    const first = await setup.app.inject({ url, headers: setup.headers() });
-    expect(first.statusCode).toBe(200);
-    const unknown = originalCallStatusSchema.parse(first.json());
-    expect(unknown).toMatchObject({ logicalRequestId: card.approvalId,
-      approvalId: card.approvalId, turnId: 'turn', retry: 'unknown' });
-    expect(unknown.attempts).toHaveLength(1);
-    expect(unknown.attempts[0]).toMatchObject({ requestId: permitId,
-      outcome: 'not_dispatched', evidence: 'connection_refused' });
-    expect(Date.parse(unknown.attempts[0]!.startedAt!)).not.toBeNaN();
-    signal = { approvalId: card.approvalId, turnId: 'turn', callId: 'approval-call',
-      conversationId: 'conversation', computerId: 'computer', generation: 1,
-      serverId: 'fixture', connectionId: 'installed', toolName: 'write',
-      expiresAt: new Date(Date.now() + 5_000).toISOString() };
-    const tabs = await Promise.all([
-      setup.app.inject({ url, headers: setup.headers() }),
-      setup.app.inject({ url, headers: setup.headers() }),
-    ]);
-    for (const tab of tabs) {
-      expect(originalCallStatusSchema.parse(tab.json()).retry).toBe('eligible');
-      expect(tab.body).not.toContain('hello');
-      expect(tab.body).not.toContain('9007199254740993');
-    }
-    expect(append).not.toHaveBeenCalled();
-    const beforeForeignRead = liveReads;
-    const foreignRead = await setup.app.inject({ url, headers: setup.headers('bob') });
-    expect(foreignRead.statusCode).toBe(403);
-    expect(liveReads).toBe(beforeForeignRead);
-    signal = { ...signal, generation: 2 };
-    const wrongGeneration = await setup.app.inject({ url, headers: setup.headers() });
-    expect(originalCallStatusSchema.parse(wrongGeneration.json()).retry).toBe('unknown');
-    signal = { ...signal, generation: 1, toolName: 'other' };
-    const wrongTool = await setup.app.inject({ url, headers: setup.headers() });
-    expect(originalCallStatusSchema.parse(wrongTool.json()).retry).toBe('unknown');
-    signal = { ...signal, toolName: 'write' };
-    readerFails = true;
-    const missingReceipt = await setup.app.inject({ url, headers: setup.headers() });
-    expect(originalCallStatusSchema.parse(missingReceipt.json()).retry).toBe('unknown');
-    readerFails = false;
-    signal = { ...signal, callId: 'different-call' };
-    const wrongCall = await setup.app.inject({ url, headers: setup.headers() });
-    expect(originalCallStatusSchema.parse(wrongCall.json()).retry).toBe('unknown');
-    signal = { ...signal, callId: 'approval-call', expiresAt: new Date(0).toISOString() };
-    const expired = await setup.app.inject({ url, headers: setup.headers() });
-    expect(originalCallStatusSchema.parse(expired.json()).retry).toBe('unknown');
-    signal = { ...signal, expiresAt: new Date(Date.now() + 5_000).toISOString() };
-    await setup.append('computer-assistant', 'computer.lost', {
-      assistantId: 'assistant', computerId: 'computer',
-    });
-    const ended = await setup.app.inject({ url, headers: setup.headers() });
-    expect(originalCallStatusSchema.parse(ended.json()).retry).toBe('ended');
-    await setup.append('computer-assistant', 'computer.ready', {
-      assistantId: 'assistant', computerId: 'computer', generation: 2, podUid: 'new-pod',
-    });
-    const restarted = await setup.app.inject({ url, headers: setup.headers() });
-    expect(originalCallStatusSchema.parse(restarted.json()).retry).toBe('ended');
-    const outsider = await setup.app.inject({ url, headers: setup.headers('bob') });
-    expect(outsider.statusCode).toBe(403);
-  } finally {
-    await setup.close();
-  }
-}
-it('reads a saved call in two tabs only while its original bridge hold is live',
-  readsOriginalCallWithoutChangingIt, 40_000);
-
-async function hidesCallPresenceAfterAccessLoss() {
+/** Keep cancellation final when the operator takes control. */
+async function refusesCallsAndApprovalsDuringControl()
+{
   const setup = await approvalFixture();
   try {
-    await setup.call();
-    const approvalId = (await setup.read()).cards[0]!.approvalId;
-    const existingUrl = `/api/conversations/conversation/tool-requests/${approvalId}`;
-    const missingUrl = `/api/conversations/conversation/tool-requests/${'c'.repeat(64)}`;
-    const missingForMember = await setup.app.inject({
-      url: missingUrl, headers: setup.headers(),
-    });
-    expect(missingForMember.statusCode).toBe(403);
-    expect(missingForMember.json()).toEqual({ status: 'refused' });
-    const removed = await setup.append('participation-conversation', 'participant.removed', {
-      conversationId: 'conversation', participantId: 'alice', removedBy: 'owner',
-    });
-    await setup.auth.handler.handle(removed, setup.db);
-    for (const headers of [setup.headers(), setup.headers('bob')]) {
-      const existing = await setup.app.inject({ url: existingUrl, headers });
-      const missing = await setup.app.inject({ url: missingUrl, headers });
-      expect(existing.statusCode).toBe(403);
-      expect(existing.json()).toEqual({ status: 'refused' });
-      expect(missing.statusCode).toBe(existing.statusCode);
-      expect(missing.json()).toEqual(existing.json());
-    }
-  } finally {
-    await setup.close();
-  }
-}
-it('gives removed and foreign callers the same refusal for saved and missing calls',
-  hidesCallPresenceAfterAccessLoss, 40_000);
-
-async function hidesCallPresenceFromAnotherParticipant() {
-  const setup = await approvalFixture();
-  try {
-    const joined = await setup.append('member-bob', 'member.joined', {
-      memberId: 'bob', email: 'bob@example.test', displayName: 'Bob', role: 'admin',
-    });
-    await setup.auth.handler.handle(joined, setup.db);
-    const added = await setup.append('participation-conversation', 'participant.added', {
-      conversationId: 'conversation', participantId: 'bob', addedBy: 'alice',
-    });
-    await setup.auth.handler.handle(added, setup.db);
-    await setup.call();
-    const approvalId = (await setup.read()).cards[0]!.approvalId;
-    const urls = [
-      `/api/conversations/conversation/tool-requests/${approvalId}`,
-      `/api/conversations/conversation/tool-requests/${'c'.repeat(64)}`,
-    ];
-    for (const url of urls) {
-      const response = await setup.app.inject({ url, headers: setup.headers('bob') });
-      expect(response.statusCode).toBe(403);
-      expect(response.json()).toEqual({ status: 'refused' });
-    }
-  } finally {
-    await setup.close();
-  }
-}
-it('hides saved and missing call status from another current participant',
-  hidesCallPresenceFromAnotherParticipant, 40_000);
-
-async function refusesAnotherCallsObservation() {
-  let signal: { approvalId: string; turnId: string; callId: string;
-    conversationId: string; computerId: string; generation: number;
-    serverId: string; connectionId: string; toolName: string;
-    expiresAt: string } | undefined;
-  function retainedCall() { return Promise.resolve(signal); }
-  const setup = await approvalFixture(false, retainedCall);
-  try {
-    await setup.call();
-    expect((await setup.decide()).statusCode).toBe(200);
-    const card = (await setup.read()).cards[0]!;
-    const permitId = '11111111-1111-4111-8111-111111111111';
-    await setup.append(`approval-${card.approvalId}`, 'approval.used', {
-      approvalId: card.approvalId, permitId,
-    });
-    const decision = envelope('test', `decision-${permitId}`, 'decision.recorded', {
-      requestId: permitId, permitId, route: 'mcp', outcome: 'allow',
-      reason: 'approval_used', contextDigest: 'a'.repeat(64),
-      callId: 'approval-call', logicalRequestId: card.approvalId,
-      serverId: 'fixture', toolName: 'write', requesterId: 'alice',
-      assistantId: 'assistant', conversationId: 'conversation', turnId: 'turn',
-    });
-    decision.correlation.approval = card.approvalId;
-    await setup.nats.seed([decision]);
-    const observation = toolDispatchRecordedDataSchema.parse({
-      conversationId: 'conversation', turnId: 'turn', callId: 'approval-call',
-      serverId: 'fixture', toolName: 'write', requestId: permitId,
-      logicalRequestId: card.approvalId, approvalId: card.approvalId,
-      startedAt: new Date().toISOString(), durationMs: 1,
-      outcome: 'not_dispatched', evidence: 'connection_refused',
-    });
-    const observed = envelope('test', `decision-${permitId}`,
-      'tool.dispatch_recorded', observation);
-    await setup.nats.seed([observed]);
-    signal = { approvalId: card.approvalId, turnId: 'turn', callId: 'approval-call',
-      conversationId: 'conversation', computerId: 'computer', generation: 1,
-      serverId: 'fixture', connectionId: 'installed', toolName: 'write',
-      expiresAt: new Date(Date.now() + 5_000).toISOString() };
-    const url = `/api/conversations/conversation/tool-requests/${card.approvalId}`;
-    const eligible = await setup.app.inject({ url, headers: setup.headers() });
-    expect(eligible.statusCode).toBe(200);
-    expect(originalCallStatusSchema.parse(eligible.json())).toMatchObject({
-      retry: 'eligible', attempts: [{ requestId: permitId,
-        outcome: 'not_dispatched', evidence: 'connection_refused' }],
-    });
-    const originalRead = setup.nats.store.readStream.bind(setup.nats.store);
-    async function* readWithOtherCall(...args: Parameters<typeof originalRead>) {
-      for await (const row of originalRead(...args)) {
-        if (row.event.id === observed.id) {
-          const otherCall = { ...observation, logicalRequestId: 'b'.repeat(64) };
-          yield { ...row, event: { ...row.event, data: otherCall } };
-        } else {
-          yield row;
-        }
-      }
-    }
-    const otherCallReader = vi.spyOn(setup.nats.store, 'readStream');
-    otherCallReader.mockImplementation(readWithOtherCall);
-    try {
-      const response = await setup.app.inject({ url, headers: setup.headers() });
-      expect(response.statusCode).toBe(200);
-      const status = originalCallStatusSchema.parse(response.json());
-      expect(status.retry).toBe('unknown');
-      expect(status.attempts).toHaveLength(1);
-      expect(status.attempts[0]).toMatchObject({ requestId: permitId });
-      expect(status.attempts[0]).not.toHaveProperty('outcome');
-    } finally {
-      otherCallReader.mockRestore();
-    }
-    await setup.append('conversation-conversation', 'agent.turn_failed', {
-      conversationId: 'conversation', turnId: 'turn', reason: 'computer_lost',
-    });
-    const ended = await setup.app.inject({ url, headers: setup.headers() });
-    expect(originalCallStatusSchema.parse(ended.json()).retry).toBe('ended');
-    const foreignObservation = { ...observation };
-    const foreign = envelope('foreign', `decision-${permitId}`,
-      'tool.dispatch_recorded', foreignObservation);
-    async function* readWithForeignObservation(...parameters: Parameters<typeof originalRead>) {
-      const [subject] = parameters;
-      yield* originalRead(...parameters);
-      if (subject === `decision-${permitId}`) {
-        yield { sequence: Number.MAX_SAFE_INTEGER, event: foreign };
-      }
-    }
-    const reader = vi.spyOn(setup.nats.store, 'readStream')
-      .mockImplementation(readWithForeignObservation);
-    try {
-      const unavailable = await setup.app.inject({ url, headers: setup.headers() });
-      expect(unavailable.statusCode).toBe(503);
-      expect(unavailable.json()).toEqual({ status: 'unavailable' });
-    } finally {
-      reader.mockRestore();
-    }
-  } finally {
-    await setup.close();
-  }
-}
-it('keeps a different call observation out of original call status',
-  refusesAnotherCallsObservation, 40_000);
-
-async function leavesUnprovedAttemptWithoutDecision() {
-  const setup = await approvalFixture();
-  try {
-    await setup.call();
-    expect((await setup.decide()).statusCode).toBe(200);
-    const approvalId = (await setup.read()).cards[0]!.approvalId;
-    const permitId = '11111111-1111-4111-8111-111111111111';
-    await setup.append(`approval-${approvalId}`, 'approval.used', {
-      approvalId, permitId,
-    });
-    const observation = toolDispatchRecordedDataSchema.parse({
-      conversationId: 'conversation', turnId: 'turn', callId: 'approval-call',
-      serverId: 'fixture', toolName: 'write', requestId: permitId,
-      logicalRequestId: approvalId, approvalId,
-      startedAt: new Date().toISOString(), durationMs: 1,
-      outcome: 'not_dispatched', evidence: 'connection_refused',
-    });
-    const observed = envelope('test', `decision-${permitId}`,
-      'tool.dispatch_recorded', observation);
-    await setup.nats.seed([observed]);
-    const url = `/api/conversations/conversation/tool-requests/${approvalId}`;
-    const response = await setup.app.inject({ url, headers: setup.headers() });
-    expect(response.statusCode).toBe(200);
-    const status = originalCallStatusSchema.parse(response.json());
-    expect(status.attempts).toHaveLength(1);
-    expect(status.attempts[0]).toMatchObject({ requestId: permitId });
-    expect(status.attempts[0]).not.toHaveProperty('outcome');
-  } finally {
-    await setup.close();
-  }
-}
-it('does not trust an observation without its saved decision',
-  leavesUnprovedAttemptWithoutDecision, 40_000);
-
-const replyEvidence = [
-  'adapter_response_received', 'response_received', 'adapter_transport_uncertain',
-  'transport_uncertain', 'missing', 'wrong_approval', 'wrong_permit',
-] as const;
-
-async function reportsToolReply(evidence: typeof replyEvidence[number]) {
-  const setup = await approvalFixture();
-  try {
-    await setup.call();
-    expect((await setup.decide()).statusCode).toBe(200);
-    const approved = (await setup.read()).cards[0]!;
-    const permitId = '11111111-1111-4111-8111-111111111111';
-    await setup.append(`approval-${approved.approvalId}`, 'approval.used', {
-      approvalId: approved.approvalId, permitId,
-    });
-    if (evidence !== 'missing') {
-      let savedEvidence = evidence;
-      if (evidence === 'wrong_approval' || evidence === 'wrong_permit') {
-        savedEvidence = 'adapter_response_received';
-      }
-      const requestId = evidence === 'wrong_permit'
-        ? '22222222-2222-4222-8222-222222222222' : permitId;
-      const adapter = {
-        decisionId: permitId, startId: `${requestId}:tool-dispatch-started`,
-        connectionId: 'installed', generation: 1, recordDigest: 'a'.repeat(64),
-        reviewRevision: 1,
-      };
-      const uncertain = savedEvidence.endsWith('uncertain');
-      const data = toolDispatchRecordedDataSchema.parse({
-        conversationId: 'conversation', turnId: 'turn', callId: 'approval-call',
-        serverId: 'fixture', toolName: 'write', requestId, logicalRequestId: 'b'.repeat(64),
-        approvalId: evidence === 'wrong_approval' ? 'another-approval' : approved.approvalId,
-        startedAt: new Date().toISOString(), durationMs: 1,
-        outcome: uncertain ? 'outcome_unknown' : 'responded', evidence: savedEvidence,
-        ...(savedEvidence.startsWith('adapter_') ? { adapter } : {}),
-      });
-      await setup.append(`decision-${permitId}`, 'tool.dispatch_recorded', data);
-    }
-    await setup.restartReader();
-    const saved = (await setup.read()).cards[0]!;
-    expect(saved).toMatchObject({
-      state: 'outcome_unknown', canRetry: false, canDecide: false,
-      toolReplied: evidence === 'adapter_response_received',
-    });
-    expect(saved.uses).toHaveLength(1);
-    expect((await setup.decide('retry')).statusCode).toBe(409);
-    expect(setup.received()).toBe(0);
-  } finally {
-    await setup.close();
-  }
-}
-it.each(replyEvidence)('reports tool reply evidence without allowing reuse: %s',
-  reportsToolReply, 40_000);
-
-async function refusesRetryWithoutProof(status: number) {
-  const setup = await approvalFixture();
-  try {
-    await setup.call();
-    await setup.decide();
-    setup.mcpReply(status, false, '{"error":"Connection refused (os error 111)"}');
-    await setup.call();
-    await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
-    expect((await setup.read()).cards[0]).toMatchObject({
-      state: 'outcome_unknown', canRetry: false,
-    });
-    expect((await setup.decide('retry')).statusCode).toBe(409);
-    expect(setup.received()).toBe(1);
-  } finally {
-    await setup.close();
-  }
-}
-it.each([503, 504])('does not grant a retry for upstream %s or error text',
-  refusesRetryWithoutProof, 40_000);
-
-async function refusesRetryAfterBindingEnds(change: string) {
-  let signal: { approvalId: string; turnId: string; callId: string;
-    conversationId: string; computerId: string; generation: number;
-    serverId: string; connectionId: string; toolName: string;
-    expiresAt: string } | undefined;
-  function retainedCall() { return Promise.resolve(signal); }
-  const setup = await approvalFixture(false, retainedCall);
-  try {
-    await setup.call();
-    await setup.decide();
-    await setup.refuseMcpConnection();
-    await setup.call();
-    await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
-    const { cards } = await setup.read();
-    expect(cards[0]?.canRetry).toBe(true);
-    signal = { approvalId: cards[0]!.approvalId, turnId: 'turn', callId: 'approval-call',
-      conversationId: 'conversation', computerId: 'computer', generation: 1,
-      serverId: 'fixture', connectionId: 'installed', toolName: 'write',
-      expiresAt: new Date(Date.now() + 5_000).toISOString() };
-    if (change === 'expiry') {
-      const now = new Date(cards[0]!.expiresAt);
-      await readApproval(setup.nats.store, 'test', cards[0]!.approvalId, { now });
-    } else if (change === 'turn') {
-      await setup.append('conversation-conversation', 'agent.turn_stop_requested', {
-        conversationId: 'conversation', turnId: 'turn', requestedBy: 'alice',
-      });
-    } else {
-      await setup.append(grantStream('mcp_server', 'fixture'), 'grant.revoked', {
-        resourceType: 'mcp_server', resourceId: 'fixture', granteeKind: 'member',
-        granteeId: 'alice', revokedBy: 'owner',
-      });
-    }
-    const refused = await setup.decide('retry');
-    expect(refused.statusCode).toBe(409);
-    expect(setup.received()).toBe(0);
-  } finally {
-    await setup.close();
-  }
-}
-it.each(['expiry', 'turn', 'grant'])('refuses a verified retry after %s changes',
-  refusesRetryAfterBindingEnds, 40_000);
-
-async function refusesCallsAndApprovalsDuringControl() {
-  const f = await approvalFixture();
-  try {
-    expect((await f.call()).status).toBe(403);
+    assert.equal((await setup.call()).status, 403);
     const data = { assistantId: 'assistant', computerId: 'computer', generation: 1,
       podUid: 'fixture', conversationId: 'conversation', requesterId: 'alice',
-      requesterEventId: 'turn', takeoverId: 'control', leaseId: 'control',
-      reason: 'requester_requested', affectedTurnIds: ['turn'] };
-    await f.append('computer-assistant', 'takeover.requested', data);
-    expect((await f.decide()).statusCode).toBe(409);
-    expect((await f.call()).status).toBe(403);
-    expect((await f.decide('rejected')).statusCode).toBe(409);
-    expect((await f.read()).cards[0]?.state).toBe('cancelled');
+      requesterEventId: turnId, takeoverId: 'control', leaseId: 'control',
+      reason: controlRequested, affectedTurnIds: [turnId] };
+    await setup.append(computerSubject, TakeoverRecord.Requested, data);
+    assert.equal((await setup.decide()).statusCode, 409);
+    assert.equal((await setup.call()).status, 403);
+    assert.equal((await setup.decide(ApprovalState.Rejected)).statusCode, 409);
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Cancelled);
   } finally {
-    await f.close();
+    await setup.close();
   }
 }
+
 it('keeps the saved cancellation final after a late approval or denial',
   refusesCallsAndApprovalsDuringControl);
 
-async function refusesApprovedOldTokenDuringControl() {
+/** Reject even a previously approved call after control is requested. */
+async function refusesApprovedOldTokenDuringControl()
+{
   const setup = await approvalFixture();
   try {
-    expect((await setup.call()).status).toBe(403);
-    expect((await setup.decide()).statusCode).toBe(200);
-    expect((await setup.read()).cards[0]?.state).toBe('approved');
+    assert.equal((await setup.call()).status, 403);
+    assert.equal((await setup.decide()).statusCode, 200);
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Approved);
     const oldHeaders = await setup.issue();
-    await expect(setup.credentials.check(oldHeaders)).resolves.toMatchObject({
-      turn: { turn: 'turn', requester: 'alice' },
+    const accepted = expect(await setup.credentials.check(oldHeaders));
+    accepted.toMatchObject({
+      turn: { turn: turnId, requester: 'alice' },
     });
     const control = {
       assistantId: 'assistant', computerId: 'computer', generation: 1,
       podUid: 'fixture', conversationId: 'conversation', requesterId: 'alice',
-      requesterEventId: 'turn', takeoverId: 'control', leaseId: 'control',
-      reason: 'requester_requested', affectedTurnIds: ['turn'],
+      requesterEventId: turnId, takeoverId: 'control', leaseId: 'control',
+      reason: controlRequested, affectedTurnIds: [turnId],
     };
-    await setup.append('computer-assistant', 'takeover.requested', control);
+    await setup.append(computerSubject, TakeoverRecord.Requested, control);
 
-    await expect(setup.credentials.check(oldHeaders))
-      .rejects.toThrow('Computer control is pending');
-    await expect(setup.issue()).rejects.toThrow('Computer control is pending');
-    expect((await setup.call(undefined, oldHeaders)).status).toBe(403);
-    expect(setup.received()).toBe(0);
-    expect((await setup.read()).cards[0]?.state).toBe('cancelled');
+    const held = expect(setup.credentials.check(oldHeaders));
+    await held.rejects.toThrow('Computer control is pending');
+    const renewal = expect(setup.issue());
+    await renewal.rejects.toThrow('Computer control is pending');
+    assert.equal((await setup.call(undefined, oldHeaders)).status, 403);
+    assert.equal(setup.received(), 0);
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Cancelled);
   } finally {
     await setup.close();
   }
 }
-it('refuses an approved call with an old token because computer control is pending',
-  refusesApprovedOldTokenDuringControl, 40_000);
 
-async function decidesWithoutBudgetHistory() {
+it('refuses an approved call with an old token because computer control is pending',
+  refusesApprovedOldTokenDuringControl, approvalTimeoutMs);
+
+/** Avoid reading unrelated budget history while deciding an approval. */
+async function decidesWithoutBudgetHistory()
+{
   const setup = await approvalFixture();
   try {
-    expect((await setup.call()).status).toBe(403);
+    assert.equal((await setup.call()).status, 403);
     const readStream = setup.nats.store.readStream.bind(setup.nats.store);
     let budgetReads = 0;
-    async function* readApprovalStreams(...args: Parameters<typeof readStream>) {
-      if (args[0] === 'budget-test') {
+
+    /** Detect unrelated budget reads during the approval request. */
+    async function* readApprovalStreams(...args: Parameters<typeof readStream>)
+    {
+      if (args[0] === budgetStream) {
         budgetReads++;
         throw new Error('Unrelated budget history is unavailable');
       }
@@ -1204,47 +1045,56 @@ async function decidesWithoutBudgetHistory() {
     const reading = vi.spyOn(setup.nats.store, 'readStream');
     reading.mockImplementation(readApprovalStreams);
     try {
-      expect((await setup.decide()).statusCode).toBe(200);
-      expect(budgetReads).toBe(0);
+      assert.equal((await setup.decide()).statusCode, 200);
+      assert.equal(budgetReads, 0);
     } finally {
       reading.mockRestore();
     }
-    expect((await setup.read()).cards[0]?.state).toBe('approved');
-    expect((await setup.call()).status).toBe(200);
-    expect(setup.received()).toBe(1);
+    assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Approved);
+    assert.equal((await setup.call()).status, 200);
+    assert.equal(setup.received(), 1);
   } finally {
     await setup.close();
   }
 }
-it('decides an approval without reading unrelated budget history',
-  decidesWithoutBudgetHistory, 40_000);
 
-async function refusesIntentDuringApprovalChecks() {
+it('decides an approval without reading unrelated budget history',
+  decidesWithoutBudgetHistory, approvalTimeoutMs);
+
+/** Reject a decision if someone asked to take control during the check. */
+async function refusesIntentDuringApprovalChecks()
+{
   const setup = await approvalFixture();
   try {
-    expect((await setup.call()).status).toBe(403);
+    assert.equal((await setup.call()).status, 403);
     let intended = false;
-    async function intendAfterPermission() {
-      await setup.append('computer-assistant', 'takeover.requested', {
+
+    /** Request control after the permission service allows the call. */
+    async function intendAfterPermission()
+    {
+      await setup.append(computerSubject, TakeoverRecord.Requested, {
         assistantId: 'assistant', computerId: 'computer', generation: 1,
         podUid: 'fixture', conversationId: 'conversation', requesterId: 'alice',
-        requesterEventId: 'turn', takeoverId: 'control', leaseId: 'control',
-        reason: 'requester_requested', affectedTurnIds: ['turn'],
+        requesterEventId: turnId, takeoverId: 'control', leaseId: 'control',
+        reason: controlRequested, affectedTurnIds: [turnId],
       });
       intended = true;
     }
     const proxy = await permissionResponseProxy(setup, intendAfterPermission, 'use');
     try {
-      expect((await setup.decide()).statusCode).toBe(503);
-      expect(intended).toBe(true);
-      expect((await setup.read()).cards[0]?.state).toBe('cancelled');
-      expect(setup.received()).toBe(0);
+      assert.equal((await setup.decide()).statusCode, 503);
+      assert.equal(intended, true);
+      assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Cancelled);
+      assert.equal(setup.received(), 0);
       const rows = await history(setup.nats.store, 'approval-' +
         (await setup.read()).cards[0]!.approvalId, 'test');
-      function isDecision(row: typeof rows[number]) {
-        return row.event.type === 'approval.decided';
+
+      /** Identify a recorded approval decision in this conversation. */
+      function isDecision(row: typeof rows[number])
+      {
+        return row.event.type === ApprovalEvent.Decided;
       }
-      expect(rows.some(isDecision)).toBe(false);
+      assert.equal(rows.some(isDecision), false);
     } finally {
       await proxy.close();
     }
@@ -1252,17 +1102,21 @@ async function refusesIntentDuringApprovalChecks() {
     await setup.close();
   }
 }
+
 it('refuses intent saved during approval permission checks before saving a decision',
-  refusesIntentDuringApprovalChecks, 40_000);
+  refusesIntentDuringApprovalChecks, approvalTimeoutMs);
 
 it('returns the same refusal for missing and inaccessible approvals to one authorised caller',
-  async function hidesApprovalExistence() {
+
+  /** Give the same refusal for an inaccessible or absent approval. */
+  async function hidesApprovalExistence()
+  {
     const setup = await approvalFixture();
     try {
       await setup.call();
       const session = setup.headers();
       const { cards, csrf } = await setup.read(session);
-      expect(cards).toHaveLength(1);
+      assert.equal(cards.length, 1);
       const current = await readApproval(setup.nats.store, 'test', cards[0]!.approvalId);
       const requesterApprovalId = 'b'.repeat(64);
       const conversationApprovalId = 'c'.repeat(64);
@@ -1270,41 +1124,46 @@ it('returns the same refusal for missing and inaccessible approvals to one autho
         requesterId: 'bob' };
       const foreignConversation = { ...current.request, approvalId: conversationApprovalId,
         conversationId: 'other-conversation' };
-      await setup.append('approval-' + requesterApprovalId, 'tool.approval_requested',
+      await setup.append('approval-' + requesterApprovalId, ApprovalEvent.Requested,
         foreignRequester);
-      await setup.append('approval-' + conversationApprovalId, 'tool.approval_requested',
+      await setup.append('approval-' + conversationApprovalId, ApprovalEvent.Requested,
         foreignConversation);
       const siloApprovalId = 'd'.repeat(64);
       const foreignSilo = envelope('foreign', `approval-${siloApprovalId}`,
-        'tool.approval_requested', { ...current.request, approvalId: siloApprovalId });
+        ApprovalEvent.Requested, { ...current.request, approvalId: siloApprovalId });
       await setup.stopDispatch();
       await setup.runtime.stop();
       await setup.nats.seed([foreignSilo]);
       const approvalIds = [requesterApprovalId, conversationApprovalId,
         siloApprovalId, 'a'.repeat(64)];
       for (const approvalId of approvalIds) {
-        const request = { method: 'POST' as const,
+        const request = { method: HttpMethod.Write,
           url: '/api/conversations/conversation/approvals',
           headers: { ...session, 'x-csrf-token': csrf },
-          payload: { approvalId, decision: 'rejected' } };
+          payload: { approvalId, decision: ApprovalState.Rejected } };
         const response = await setup.app.inject(request);
-        expect(response.statusCode, approvalId).toBe(403);
-        expect(response.json(), approvalId).toEqual({ status: 'refused' });
+        assert.equal(response.statusCode, 403, approvalId);
+        assert.deepEqual(messageObjectSchema.parse(response.json()), { status: ApprovalState.Refused },
+          approvalId);
       }
     } finally {
       await setup.close();
     }
   });
 
-async function saveTakeover(setup: Awaited<ReturnType<typeof approvalFixture>>) {
+/** Record a request to stop the Computer before an approval is decided. */
+async function saveTakeover(setup: ApprovalFixture)
+{
   const control = { assistantId: 'assistant', computerId: 'computer', generation: 1,
     podUid: 'fixture', conversationId: 'conversation', requesterId: 'alice',
-    requesterEventId: 'turn', takeoverId: 'control', leaseId: 'control',
-    reason: 'requester_requested', affectedTurnIds: ['turn'] };
-  await setup.append('computer-assistant', 'takeover.requested', control);
+    requesterEventId: turnId, takeoverId: 'control', leaseId: 'control',
+    reason: controlRequested, affectedTurnIds: [turnId] };
+  await setup.append(computerSubject, TakeoverRecord.Requested, control);
 }
 
-async function savesAuthorisedHttpCancellation() {
+/** Save one cancellation when an authorised member decides during takeover. */
+async function savesAuthorisedHttpCancellation()
+{
   const setup = await approvalFixture();
   try {
     await setup.call();
@@ -1313,28 +1172,34 @@ async function savesAuthorisedHttpCancellation() {
     const approvalId = cards[0]!.approvalId;
     const subject = `approval-${approvalId}`;
     await saveTakeover(setup);
-    const response = await setup.app.inject({ method: 'POST',
+    const response = await setup.app.inject({ method: HttpMethod.Write,
       url: '/api/conversations/conversation/approvals',
       headers: { ...session, 'x-csrf-token': csrf },
-      payload: { approvalId, decision: 'rejected' } });
-    expect(response.statusCode, response.body).toBe(409);
+      payload: { approvalId, decision: ApprovalState.Rejected } });
+    assert.equal(response.statusCode, 409, response.body);
     const rows = await history(setup.nats.store, subject, 'test');
-    expect(rows).toHaveLength(2);
-    expect(rows[1]!.event.type).toBe('approval.cancelled');
-    expect(rows[1]!.event.data).toEqual({ approvalId, cancelReason: 'takeover' });
+    assert.equal(rows.length, 2);
+    assert.equal(rows[1]!.event.type, ApprovalEvent.Cancelled);
+    const dataCheck = expect(rows[1]!.event.data);
+    dataCheck.toEqual({ approvalId, cancelReason: operatorControl });
     await setup.restartReader();
     const restored = await setup.read(session);
-    expect(restored.cards[0]).toMatchObject({ state: 'cancelled', cancelReason: 'takeover',
+    const responseCheck = expect(restored.cards[0]);
+    responseCheck.toMatchObject({ state: ApprovalState.Cancelled, cancelReason: operatorControl,
       endedAt: rows[1]!.event.time });
-    expect(await history(setup.nats.store, subject, 'test')).toEqual(rows);
+    const historyCheck = expect(await history(setup.nats.store, subject, 'test'));
+    historyCheck.toEqual(rows);
   } finally {
     await setup.close();
   }
 }
+
 it('saves one takeover cancellation through an authorised HTTP decision',
   savesAuthorisedHttpCancellation);
 
-async function refusesForeignTakeoverCancellation() {
+/** Keep a different conversation’s approval and control records untouched. */
+async function refusesForeignTakeoverCancellation()
+{
   const setup = await approvalFixture();
   try {
     await setup.call();
@@ -1344,35 +1209,45 @@ async function refusesForeignTakeoverCancellation() {
     const approvalId = 'c'.repeat(64);
     const subject = `approval-${approvalId}`;
     const request = { ...current.request, approvalId, conversationId: 'other-conversation' };
-    await setup.append(subject, 'tool.approval_requested', request);
+    await setup.append(subject, ApprovalEvent.Requested, request);
     await saveTakeover(setup);
     const before = await history(setup.nats.store, subject, 'test');
     const readStream = setup.nats.store.readStream.bind(setup.nats.store);
     const foreignConversationReads: string[] = [];
-    async function* recordForeignConversation(...args: Parameters<typeof readStream>) {
-      if (args[0] === 'conversation-other-conversation') {
+
+    /** Observe whether approval lookup opens an unrelated conversation. */
+    async function* recordForeignConversation(...args: Parameters<typeof readStream>)
+    {
+      if (args[0] === otherConversationStream) {
         foreignConversationReads.push(args[0]);
       }
       yield* readStream(...args);
     }
-    vi.spyOn(setup.nats.store, 'readStream').mockImplementation(recordForeignConversation);
-    const response = await setup.app.inject({ method: 'POST',
+    const reader = vi.spyOn(setup.nats.store, 'readStream');
+    reader.mockImplementation(recordForeignConversation);
+    const response = await setup.app.inject({ method: HttpMethod.Write,
       url: '/api/conversations/conversation/approvals',
       headers: { ...session, 'x-csrf-token': csrf },
-      payload: { approvalId, decision: 'rejected' } });
-    expect(foreignConversationReads).toEqual([]);
-    expect(response.statusCode, response.body).toBe(403);
-    expect(response.json()).toEqual({ status: 'refused' });
-    expect(await history(setup.nats.store, subject, 'test')).toEqual(before);
+      payload: { approvalId, decision: ApprovalState.Rejected } });
+    const foreignConversationReadsCheck = expect(foreignConversationReads);
+    foreignConversationReadsCheck.toEqual([]);
+    assert.equal(response.statusCode, 403, response.body);
+    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
+    jsonCheck.toEqual({ status: ApprovalState.Refused });
+    const historyCheck = expect(await history(setup.nats.store, subject, 'test'));
+    historyCheck.toEqual(before);
   } finally {
     vi.restoreAllMocks();
     await setup.close();
   }
 }
+
 it('refuses a foreign chat approval without saving its takeover cancellation',
   refusesForeignTakeoverCancellation);
 
-async function refusesTakeoverCancellationAfterRemoval(removal: 'member' | 'participant') {
+/** Refuse to cancel on behalf of a requester who just lost access. */
+async function refusesTakeoverCancellationAfterRemoval(removal: typeof AccessRole.Member | typeof participant)
+{
   const setup = await approvalFixture();
   try {
     await setup.call();
@@ -1384,17 +1259,20 @@ async function refusesTakeoverCancellationAfterRemoval(removal: 'member' | 'part
     const before = await history(setup.nats.store, subject, 'test');
     const readStream = setup.nats.store.readStream.bind(setup.nats.store);
     let removed = false;
-    async function* removeDuringRead(...args: Parameters<typeof readStream>) {
+
+    /** Remove access while the route is still reading the original approval. */
+    async function* removeDuringRead(...args: Parameters<typeof readStream>)
+    {
       for await (const row of readStream(...args)) {
         if (args[0] === subject && !removed) {
           removed = true;
-          if (removal === 'member') {
+          if (removal === AccessRole.Member) {
             await setup.append('member-alice', 'member.removed', {
-              memberId: 'alice', removedBy: 'owner',
+              memberId: 'alice', removedBy: ActorId.Owner,
             });
           } else {
             await setup.append('participation-conversation', 'participant.removed', {
-              conversationId: 'conversation', participantId: 'alice', removedBy: 'owner',
+              conversationId: 'conversation', participantId: 'alice', removedBy: ActorId.Owner,
             });
           }
         }
@@ -1404,220 +1282,22 @@ async function refusesTakeoverCancellationAfterRemoval(removal: 'member' | 'part
     const reader = vi.spyOn(setup.nats.store, 'readStream');
     reader.mockImplementation(removeDuringRead);
     try {
-      const response = await setup.app.inject({ method: 'POST',
+      const response = await setup.app.inject({ method: HttpMethod.Write,
         url: '/api/conversations/conversation/approvals',
         headers: { ...session, 'x-csrf-token': csrf },
-        payload: { approvalId, decision: 'rejected' } });
-      expect(removed).toBe(true);
-      expect(response.statusCode, response.body).toBe(403);
+        payload: { approvalId, decision: ApprovalState.Rejected } });
+      assert.equal(removed, true);
+      assert.equal(response.statusCode, 403, response.body);
     } finally {
       reader.mockRestore();
     }
-    expect(await history(setup.nats.store, subject, 'test')).toEqual(before);
+    const historyCheck = expect(await history(setup.nats.store, subject, 'test'));
+    historyCheck.toEqual(before);
   } finally {
     await setup.close();
   }
 }
-it.each(['member', 'participant'] as const)(
+
+it.each([AccessRole.Member, participant] as const)(
   'saves no takeover cancellation after %s removal during approval history loading',
   refusesTakeoverCancellationAfterRemoval);
-
-const datedApprovalEnds = [
-  ['approval.decided', { decision: 'approved', decidedBy: 'alice' }, 'approved',
-    { decidedAt: '2026-10-12T10:01:00.000Z' }],
-  ['approval.decided', { decision: 'rejected', decidedBy: 'alice' }, 'denied',
-    { decidedAt: '2026-10-12T10:01:00.000Z', endedAt: '2026-10-12T10:01:00.000Z' }],
-  ['approval.expired', {}, 'expired', { endedAt: '2026-10-12T10:01:00.000Z' }],
-  ['approval.cancelled', {}, 'cancelled', { endedAt: '2026-10-12T10:01:00.000Z' }],
-  ['approval.used', { permitId: 'dated-permit' }, 'outcome_unknown',
-    { usedAt: '2026-10-12T10:01:00.000Z',
-      uses: [{ permitId: 'dated-permit', usedAt: '2026-10-12T10:01:00.000Z' }] }],
-] as const;
-
-async function preservesApprovalDates(type: string, details: object, state: string,
-  dates: object) {
-  const setup = await approvalFixture();
-  try {
-    await setup.call();
-    const initial = (await setup.read()).cards[0]!;
-    expect(initial).not.toHaveProperty('decidedAt');
-    expect(initial).not.toHaveProperty('usedAt');
-    expect(initial).not.toHaveProperty('endedAt');
-    const approvalId = initial.approvalId;
-    const rows = await history(setup.nats.store, `approval-${approvalId}`, 'test');
-    const saved = { ...rows[0]!.event, id: 'dated-approval-end', commandId: 'dated-end',
-      time: '2026-10-12T10:01:00.000Z', type, data: { approvalId, ...details } };
-    await setup.nats.seed([saved]);
-    const before = (await setup.read()).cards[0]!;
-    expect(before).toMatchObject({ state, requestedAt: rows[0]!.event.time, ...dates });
-    expect(before).not.toHaveProperty('cancelReason');
-    await setup.restart();
-    await setup.runner.rebuild(auditTrail);
-    await setup.restartReader();
-    expect((await setup.read()).cards[0]).toEqual(before);
-    const later = new Date(Date.now() + 60_000);
-    const delayed = await readApproval(setup.nats.store, 'test', approvalId, { now: later });
-    expect(delayed).toMatchObject({ state, requestedAt: rows[0]!.event.time, ...dates });
-  } finally {
-    await setup.close();
-  }
-}
-it.each(datedApprovalEnds)('keeps saved UTC dates for %s / %s after restart and replay',
-  preservesApprovalDates, 40_000);
-
-async function replaysOffsetApprovalDates(type: string, details: object, state: string,
-  dates: object) {
-  const setup = await approvalFixture();
-  try {
-    await setup.call();
-    const original = (await setup.read()).cards[0]!;
-    const current = await readApproval(setup.nats.store, 'test', original.approvalId);
-    const approvalId = 'f'.repeat(64);
-    const subject = `approval-${approvalId}`;
-    const request = { ...current.request, approvalId };
-    const requested = { ...envelope('test', subject, 'tool.approval_requested', request),
-      time: '2026-10-12T12:00:00+02:00' };
-    const ended = { ...envelope('test', subject, type, { approvalId, ...details }),
-      time: '2026-10-12T12:01:00+02:00' };
-    expect(parseEventByType(requested).success).toBe(true);
-    expect(parseEventByType(ended).success).toBe(true);
-    await setup.nats.seed([requested, ended]);
-    await setup.restart();
-    await setup.runner.rebuild(auditTrail);
-    await setup.restartReader();
-    const replayed = await readApproval(setup.nats.store, 'test', approvalId);
-    const expected = { state, requestedAt: '2026-10-12T10:00:00.000Z', ...dates };
-    expect(replayed).toMatchObject(expected);
-    const response = await setup.read();
-    function isOffsetApproval(card: (typeof response.cards)[number]) {
-      return card.approvalId === approvalId;
-    }
-    expect(response.cards.find(isOffsetApproval)).toMatchObject(expected);
-  } finally {
-    await setup.close();
-  }
-}
-it.each(datedApprovalEnds)('replays offset dates as UTC for %s / %s in cards replies',
-  replaysOffsetApprovalDates, 40_000);
-
-async function keepsMicrosecondsInOffsetApprovalDates() {
-  const setup = await approvalFixture();
-  try {
-    await setup.call();
-    const original = (await setup.read()).cards[0]!;
-    const current = await readApproval(setup.nats.store, 'test', original.approvalId);
-    const approvalId = 'e'.repeat(64);
-    const subject = `approval-${approvalId}`;
-    const request = { ...current.request, approvalId };
-    const requested = { ...envelope('test', subject, 'tool.approval_requested', request),
-      time: '2026-10-12T12:00:00.123456+02:00' };
-    const decided = { ...envelope('test', subject, 'approval.decided',
-      { approvalId, decision: 'approved', decidedBy: 'alice' }),
-      time: '2026-10-12T12:01:00.123456+02:00' };
-    const used = { ...envelope('test', subject, 'approval.used',
-      { approvalId, permitId: 'microsecond-permit' }),
-      time: '2026-10-12T12:02:00.123456+02:00' };
-    const ended = { ...envelope('test', subject, 'approval.expired', { approvalId }),
-      time: '2026-10-12T12:03:00.123456+02:00' };
-    await setup.nats.seed([requested, decided, used, ended]);
-    await setup.restart();
-    await setup.runner.rebuild(auditTrail);
-    await setup.restartReader();
-
-    const response = await setup.read();
-    function isOffsetApproval(card: (typeof response.cards)[number]) {
-      return card.approvalId === approvalId;
-    }
-    expect(response.cards.find(isOffsetApproval)).toMatchObject({
-      requestedAt: '2026-10-12T10:00:00.123456Z',
-      decidedAt: '2026-10-12T10:01:00.123456Z',
-      usedAt: '2026-10-12T10:02:00.123456Z',
-      endedAt: '2026-10-12T10:03:00.123456Z',
-      uses: [{ permitId: 'microsecond-permit', usedAt: '2026-10-12T10:02:00.123456Z' }],
-    });
-  } finally {
-    await setup.close();
-  }
-}
-it('keeps six fractional digits when offset approval dates reach parsed cards replies',
-  keepsMicrosecondsInOffsetApprovalDates, 40_000);
-
-const recordedCancellations = [
-  ['conversation.closed', { conversationId: 'conversation', closedBy: 'alice' },
-    'conversation-conversation', 'conversation_closed'],
-  ['message.posted', { conversationId: 'conversation', authorId: 'alice',
-    authorKind: 'human', contentType: 'text' },
-    'conversation-conversation', 'new_message'],
-  ['mcp.server_unpublished', { serverId: 'fixture', unpublishedBy: 'alice' },
-    'mcp-fixture', 'unpublished'],
-] as const;
-
-async function recordsCancellationCause(type: string, data: EventPayload, subject: string,
-  cancelReason: string) {
-  const setup = await approvalFixture();
-  try {
-    await setup.call();
-    const approvalId = (await setup.read()).cards[0]!.approvalId;
-    let payload = data;
-    if (type === 'message.posted') {
-      const encrypted = ({ utterance: 'New request' });
-      payload = { ...data, ...encrypted };
-    }
-    await setup.append(subject, type, payload);
-    const current = await readApproval(setup.nats.store, 'test', approvalId);
-    expect(current).toMatchObject({ state: 'cancelled', cancelReason });
-    const rows = await history(setup.nats.store, `approval-${approvalId}`, 'test');
-    const end = rows.at(-1)!.event;
-    expect(end.data).toEqual({ approvalId, cancelReason });
-    expect(current).toHaveProperty('endedAt', end.time);
-    await setup.restart();
-    await setup.runner.rebuild(auditTrail);
-    expect(await readApproval(setup.nats.store, 'test', approvalId)).toEqual(current);
-    for (const raw of ['secret-token', 'hello', 'order=42', '{"result":"done"}']) {
-      const unsafe = { ...end, data: { approvalId, cancelReason: raw } };
-      expect(parseEventByType(unsafe).success).toBe(false);
-    }
-  } finally {
-    await setup.close();
-  }
-}
-it.each(recordedCancellations)('records only the saved cancellation cause for %s',
-  recordsCancellationCause, 40_000);
-
-async function changedConnection() {
-  const setup = await approvalFixture();
-  try {
-    await setup.call();
-    const before = await readToolPolicy(setup.nats.store, 'test', 'fixture');
-    const data = { ...before.catalogue!, connectionId: 'replacement-connection' };
-    await setup.append('mcp-fixture', 'mcp.server_discovered', data);
-    const card = (await setup.read()).cards[0]!;
-    expect(card).toMatchObject({ state: 'cancelled', cancelReason: 'connection_changed' });
-    const rows = await history(setup.nats.store, `approval-${card.approvalId}`, 'test');
-    expect(rows.at(-1)!.event.data).toEqual({ approvalId: card.approvalId,
-      cancelReason: 'connection_changed' });
-  } finally {
-    await setup.close();
-  }
-}
-it('records a changed connection without exposing its value', changedConnection);
-
-async function omitsUnprovedCause() {
-  const setup = await approvalFixture();
-  try {
-    await setup.call();
-    const first = (await setup.read()).cards[0]!;
-    const current = await readApproval(setup.nats.store, 'test', first.approvalId);
-    const approvalId = 'e'.repeat(64);
-    const request = { ...current.request, approvalId, turnId: 'missing-turn' };
-    await setup.append(`approval-${approvalId}`, 'tool.approval_requested', request);
-    const cancelled = await readApproval(setup.nats.store, 'test', approvalId);
-    expect(cancelled.state).toBe('cancelled');
-    expect(cancelled).not.toHaveProperty('cancelReason');
-    const rows = await history(setup.nats.store, `approval-${approvalId}`, 'test');
-    expect(rows.at(-1)!.event.data).toEqual({ approvalId });
-  } finally {
-    await setup.close();
-  }
-}
-it('omits a cancellation cause when no saved event proves it', omitsUnprovedCause);

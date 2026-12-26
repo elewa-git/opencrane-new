@@ -9,6 +9,7 @@ history the list may read.
 
 ## Main files
 
+- [Decision tests](decisions/README.md) check permission, retry and cancellation after a restart.
 - [approval-history-fixture.test.ts](approval-history-fixture.test.ts)
 - [approval-history.test.ts](approval-history.test.ts)
 - [approval-listing-reads.test.ts](approval-listing-reads.test.ts)
