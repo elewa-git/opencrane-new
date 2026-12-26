@@ -14,6 +14,7 @@ Check that the server sets a deadline on every lookup during a maintenance read.
 - [Memory requests](requests/README.md)
 - [Memory startup](startup/README.md)
 - [Private Memory tools](tools/README.md)
+- [Withdrawing a fact](withdrawal/README.md)
 
 [Examples](examples.ts) supply the expected chat mode, member role and maintenance
 spending limit independently of the production schemas.

@@ -1,13 +1,21 @@
+/** @file Check replay of a replacement turn and clearance of the previous private reply. */
+
 import { dirname } from 'node:path';
-import { memoryKeys } from '@opencrane/projections/memory-keys';
-import type { MemoryIdentity } from '@opencrane/events/memory';
 import { AssertionError } from 'node:assert';
 import * as childProcess from 'node:child_process';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import { memoryKeys } from '@opencrane/projections/memory-keys';
+import type { MemoryIdentity } from '@opencrane/events/memory';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
+
+import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
 import { privateOutput, subscribePrivateOutput } from '../src/chat/private-output.ts';
+import { ActorId } from './conversations/examples.ts';
+import {
+  changes, conversationId, correction, Field, removal, Target, withdrawnTurn,
+} from './memory/withdrawal/examples.ts';
 
 vi.mock('node:child_process', { spy: true });
 vi.mock('@opencrane/conversations/chat-summary', { spy: true });
@@ -16,9 +24,14 @@ const actualChat = await vi.importActual<typeof import('@opencrane/conversations
   '@opencrane/conversations/chat-summary');
 const actualOutput = await vi.importActual<typeof import('../src/chat/private-output.ts')>(
   '../src/chat/private-output.ts');
+const simulatedStage = 'ended';
+
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 let journey: ReturnType<typeof memoryJourney>;
-async function prepare() {
+
+/** Seed a turn with a saved fact and reset the read and delivery probes. */
+async function prepare()
+{
   const readChatFactsSpy = vi.mocked(readChatFacts);
   readChatFactsSpy.mockReset();
   const privateOutputSpy = vi.mocked(privateOutput);
@@ -29,55 +42,72 @@ async function prepare() {
   const fixtureSettings = fixture.env();
   const fixtureDirectory = dirname(fixtureSettings.NATS_CA_FILE);
   const keys = memoryKeys(fixtureDirectory);
-  function encode(identity: MemoryIdentity) {
+
+  /** Encrypt the example fact using only this test’s keys. */
+  function encode(identity: MemoryIdentity)
+  {
     keys.provision(identity);
     return keys.encrypt(identity, 'Fixture memory');
   }
-  journey = memoryJourney(fixture.store, 'test', 'chat', 'alice', 'cause', encode);
+  journey = memoryJourney(fixture.store, 'test', conversationId, ActorId.Alice, 'cause', encode);
   await journey.start();
 }
-async function close() {
+
+/** Restore real event readers and close the disposable event store. */
+async function close()
+{
   vi.restoreAllMocks();
   await fixture?.close();
 }
 beforeEach(prepare);
 afterEach(close);
 
-async function replacesAndReloads(kind: 'corrected' | 'forgotten') {
+/** Verify the replacement without starting a process or making a network request. */
+async function replacesAndReloads(kind: typeof changes[number])
+{
   const spawnSpy = vi.mocked(childProcess.spawn);
   const executeSpy = vi.mocked(childProcess.execFile);
   spawnSpy.mockClear();
   executeSpy.mockClear();
   const fetch = vi.spyOn(globalThis, 'fetch');
   await journey.replacementReload(kind);
-  expect(spawnSpy).not.toHaveBeenCalled();
-  expect(executeSpy).not.toHaveBeenCalled();
-  expect(fetch).not.toHaveBeenCalled();
+  const spawnSpyCheck = expect(spawnSpy);
+  spawnSpyCheck.not.toHaveBeenCalled();
+  const executeSpyCheck = expect(executeSpy);
+  executeSpyCheck.not.toHaveBeenCalled();
+  const fetchCheck = expect(fetch);
+  fetchCheck.not.toHaveBeenCalled();
 }
-it.each(['corrected', 'forgotten'] as const)(
+it.each(changes)(
   'checks recorded replacement and cold reads after %s without starting work', replacesAndReloads);
 
-async function refusesColdChange(field: string, target: string) {
-  async function changed(...args: Parameters<typeof readChatFacts>) {
+/** Change one field during replay and ensure the saved result no longer agrees. */
+async function refusesColdChange(field: typeof Field[keyof typeof Field],
+  target: typeof Target[keyof typeof Target])
+{
+
+  /** Change the selected saved turn only when the journey reads it from a fresh store. */
+  async function changed(...args: Parameters<typeof readChatFacts>)
+  {
     const facts = await actualChat.readChatFacts(...args);
-    let selected = args[2] === 'chat' && args[3] === 'turn';
-    if (target === 'other') {
-      selected = args[2] !== 'chat';
-    } else if (target === 'replacement') {
-      selected = args[2] === 'chat' && args[3] !== 'turn';
+    let selected = args[2] === conversationId && args[3] === withdrawnTurn;
+    if (target === Target.Other) {
+      selected = args[2] !== conversationId;
+    } else if (target === Target.Replacement) {
+      selected = args[2] === conversationId && args[3] !== withdrawnTurn;
     }
     if (!('head' in args[0]) && selected && facts.memoryContext) {
       const context = { ...facts.memoryContext };
-      if (field === 'status') {
-        context.status = 'ended';
+      if (field === Field.Stage) {
+        context.status = simulatedStage;
       }
-      if (field === 'execution') {
+      if (field === Field.Execution) {
         Reflect.set(context, 'executionAvailable', true);
       }
-      if (field === 'references') {
+      if (field === Field.References) {
         context.references = [];
       }
-      if (field === 'input') {
+      if (field === Field.Input) {
         Reflect.set(context, 'privateInput', 'fixture');
       }
       return { ...facts, memoryContext: context };
@@ -86,50 +116,74 @@ async function refusesColdChange(field: string, target: string) {
   }
   const readChatFactsSpy = vi.mocked(readChatFacts);
   readChatFactsSpy.mockImplementation(changed);
-  await expect(journey.replacementReload('forgotten')).rejects.toThrow(AssertionError);
+  const replay = expect(journey.replacementReload(removal));
+  await replay.rejects.toThrow(AssertionError);
 }
-const coldChanges = [['status', 'old'], ['execution', 'old'], ['references', 'old'],
-  ['input', 'old'], ['references', 'other'], ['status', 'replacement']];
+const coldChanges = [
+  [Field.Stage, Target.Original], [Field.Execution, Target.Original],
+  [Field.References, Target.Original], [Field.Input, Target.Original],
+  [Field.References, Target.Other], [Field.Stage, Target.Replacement],
+] as const;
 it.each(coldChanges)('refuses wrong cold %s state for %s', refusesColdChange);
 
-async function refusesRetainedBytes() {
-  const original: unknown = Reflect.get(Buffer.prototype, 'fill');
-  if (typeof original !== 'function') {
-    throw new Error('Missing buffer fill');
-  }
-  const fill = original;
-  function retain(this: Buffer, ...args: unknown[]) {
-    if (args[0] === 0) {
+/** Verify the check catches a private reply left in memory after disconnect. */
+async function refusesRetainedBytes()
+{
+  const reference: Buffer = Buffer.alloc(0);
+  const fill = Reflect.get(reference, 'fill');
+
+  /** Leave bytes untouched only when the server asks to erase a private reply. */
+  function retain(this: Buffer, ...args: Parameters<typeof fill>)
+  {
+    if (args[0] === 0)
       return this;
-    }
-    const result: unknown = Reflect.apply(fill, this, args);
-    if (!Buffer.isBuffer(result)) {
-      throw new Error('Invalid buffer fill');
-    }
-    return result;
+    return Reflect.apply(fill, this, args);
   }
-  const fillSpy = vi.spyOn(Buffer.prototype, 'fill');
+  /** Check the prototype owns the real Buffer method before changing it for this test. */
+  function hasOriginalFill(value: object | null): value is Pick<Buffer, 'fill'>
+  {
+    return value !== null && 'fill' in value && value.fill === fill;
+  }
+  const prototype = Reflect.getPrototypeOf(reference);
+  if (!hasOriginalFill(prototype))
+    throw new Error('Missing buffer fill');
+  const fillSpy = vi.spyOn(prototype, 'fill');
   fillSpy.mockImplementation(retain);
-  await expect(journey.replacementReload('forgotten')).rejects.toThrow(AssertionError);
+  const replay = expect(journey.replacementReload(removal));
+  await replay.rejects.toThrow(AssertionError);
 }
 it('refuses a pending private reply whose bytes survive connection loss', refusesRetainedBytes);
 
-async function refusesUnexpectedSend() {
-  function changed(...args: Parameters<typeof subscribePrivateOutput>) {
+/** Detect an unexpected frame even when the operation appears to succeed. */
+async function refusesUnexpectedSend()
+{
+
+  /** Send an unexpected frame as soon as a new private subscriber appears. */
+  function changed(...args: Parameters<typeof subscribePrivateOutput>)
+  {
     actualOutput.subscribePrivateOutput(...args);
     args[0].socket.send('{}');
   }
   const subscribePrivateOutputSpy = vi.mocked(subscribePrivateOutput);
   subscribePrivateOutputSpy.mockImplementation(changed);
-  await expect(journey.replacementReload('corrected')).rejects.toThrow(AssertionError);
+  const replay = expect(journey.replacementReload(correction));
+  await replay.rejects.toThrow(AssertionError);
 }
 it('refuses a frame sent to a fresh subscriber', refusesUnexpectedSend);
 
-async function refusesLateSend(call: number) {
+/** Inject a frame after the selected release and verify the check catches it. */
+async function refusesLateSend(call: number)
+{
   let releases = 0;
-  function changed(...args: Parameters<typeof privateOutput>) {
+
+  /** Wrap the private output so the chosen release also writes to the socket. */
+  function changed(...args: Parameters<typeof privateOutput>)
+  {
     const output = actualOutput.privateOutput(...args);
-    async function release(...parameters: Parameters<typeof output.release>) {
+
+    /** Send a late frame only at the requested release point. */
+    async function release(...parameters: Parameters<typeof output.release>)
+    {
       await output.release(...parameters);
       releases += 1;
       if (releases === call) {
@@ -140,7 +194,9 @@ async function refusesLateSend(call: number) {
   }
   const privateOutputSpy = vi.mocked(privateOutput);
   privateOutputSpy.mockImplementation(changed);
-  await expect(journey.replacementReload('corrected')).rejects.toThrow(AssertionError);
-  expect(releases).toBe(call);
+  const replay = expect(journey.replacementReload(correction));
+  await replay.rejects.toThrow(AssertionError);
+  const releasesCheck = expect(releases);
+  releasesCheck.toBe(call);
 }
 it.each([1, 2, 3, 4])('refuses an unexpected send at release %s', refusesLateSend);
