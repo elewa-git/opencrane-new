@@ -135,6 +135,7 @@
     "@opencrane/events-tools-credentials": "0.1.0",
     "@opencrane/events-tools-gateway": "0.1.0",
     "@opencrane/events-tools-permissions": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/projections": "0.1.0",

@@ -7,6 +7,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { connectionSubjectSchema } from '@opencrane/events-connections/accounts';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
@@ -38,7 +40,8 @@ const identityTimeoutMs = 10_000;
 const maximumReplyBytes = 16_384;
 const unavailable = 'Identity check unavailable';
 
-const registrationSchema = z.object({ kind: z.literal('remote'), locator: z.url() });
+const registrationFields = { kind: z.literal(ToolServerSource.Remote), locator: z.url() };
+const registrationSchema = z.object(registrationFields);
 const identityFields = { subject: connectionSubjectSchema };
 const identityResultFields = {
   isError: z.literal(false),
@@ -67,7 +70,7 @@ export async function verifyBearerIdentity(input: BearerIdentityInput)
 /** Find the registered address independently of any URL supplied by the member. */
 function isRegistration(row: StoredEvent)
 {
-  return row.event.type === 'mcp.server_registered';
+  return row.event.type === ToolRegistrationEventType.Registered;
 }
 
 /** Make one read-only call after checking the review, price and publication status. */
