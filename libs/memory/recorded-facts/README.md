@@ -50,6 +50,7 @@ Run from the repository root. The integration tests need the
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-recorded-facts
+nice -n 10 npx vitest run --maxWorkers=1 libs/memory/recorded-facts/test
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/recall/recall-references.test.ts
 ```
 

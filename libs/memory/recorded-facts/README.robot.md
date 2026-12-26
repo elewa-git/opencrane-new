@@ -31,6 +31,8 @@ variables or credentials.
 
 ## Tests
 
+The [key status test](test/key-status.test.ts) follows one revision across key
+creation and deletion. It also verifies that a missing key interrupts delivery.
 Follow the [package checks](README.md#how-to-run-or-test-it). The
 [reference cases](../../../apps/server/test/memory/recall/recall-references.test.ts)
 compare projected and stored history after corrections, expiry and key loss.
