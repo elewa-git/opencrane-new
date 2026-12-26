@@ -8,8 +8,10 @@ the client directly. It shares `FileUnavailable` with upload routes through
 ## Configuration
 
 Use an HTTP or HTTPS endpoint with no credentials and a root path.
-The client reads the current storage lease through [Auth](../../auth/main/README.md)
-on every request. Keep credential renewal with the
+The client uses `@opencrane/auth/storage-lease` to read the current credentials
+on every request. Other Files modules use this client so they never receive
+the [storage keys](../../auth/main/README.robot.md#storage-credentials).
+Keep credential renewal with the
 [issuer](../../../infra/package/object-credentials.mjs).
 
 ## Transfers

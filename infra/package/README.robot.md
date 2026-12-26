@@ -598,8 +598,11 @@ only in that bucket. The server reads an atomic, memory-backed lease file and
 expires it locally after at most 14 minutes from issuance start, or one minute
 before the upstream expiry if earlier. STS issuance has a ten-second deadline;
 shutdown cancels its socket and response body. A failed renewal leaves the previous
-file intact. Readiness reads and validates that lease with the same rule as the
-server, and refuses after expiry. Restarting the sidecar can issue a new lease.
+file intact. The [readiness probe](object-lease-ready.mjs) and Files client
+both reject expired leases through `@opencrane/auth/storage-lease`.
+[Pilot backup and restore](pilot-storage.ts) use the same check on a separate
+lease. [Auth](../../libs/auth/main/README.robot.md#storage-credentials) limits
+access to those three readers. Restarting the sidecar can issue a new lease.
 Failures keep only a fixed message and structured cause classification; upstream
 messages, response bodies and cancellation reasons are discarded.
 The server receives no provisioning credential.

@@ -1,3 +1,5 @@
+/** @file Check which app tests may use restricted operations and other apps' fixtures. */
+
 import production from './.dependency-cruiser.cjs';
 
 const { options } = production;
@@ -5,7 +7,8 @@ const { options } = production;
 /** Apply the same restrictions on sensitive operations to separate app test folders. */
 function _checksRestrictedOperations(rule)
 {
-  return rule.name === 'account-hint-only-in-needs-and-proof' ||
+  return rule.name === 'storage-lease-only-in-client-readiness-and-pilot-storage' ||
+    rule.name === 'account-hint-only-in-needs-and-proof' ||
     rule.name === 'company-oauth-only-in-custody-tests' ||
     rule.name === 'account-maintenance-only-in-cleanup-and-proof' ||
     rule.name === 'approval-requests-only-in-chat-route' ||

@@ -453,50 +453,6 @@
   },
   {
     "type": "dependency",
-    "from": "infra/dev-stack/workspace-journey.ts",
-    "to": "libs/auth/main/src/config.ts",
-    "unresolvedTo": "../../libs/auth/main/src/config.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-auth"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "infra/dev-stack/workspace-journey.ts",
-    "to": "libs/auth/main/src/session.ts",
-    "unresolvedTo": "../../libs/auth/main/src/session.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-auth"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "infra/package/object-lease-ready.mjs",
-    "to": "libs/auth/main/src/storage-lease.ts",
-    "unresolvedTo": "@opencrane/auth/storage-lease",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-workspace",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-auth"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "infra/dev-stack/cnpg-backup-tls-fixture.ts",
     "to": "libs/event-store/main/test/certificates.ts",
     "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
@@ -633,20 +589,6 @@
     "rule": {
       "severity": "error",
       "name": "public-entry-only-libs-event-store"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "infra/package/provider-secrets.mjs",
-    "to": "libs/projections/main/src/member-key-custody.ts",
-    "unresolvedTo": "../../libs/projections/main/src/member-key-custody.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-projections"
     }
   }
 ]

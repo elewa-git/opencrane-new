@@ -71,7 +71,6 @@ function libraryOrderRule(name, index) {
 
 // Keep existing restrictions on these named exports even when a package moves to main.
 const restrictedExports = new Set([
-  'libs/auth/src/storage-lease.ts',
   'libs/models/src/image-admission-writer.ts',
   'libs/models/test/support/private-chat.ts',
   'libs/models/test/gateway-delivery-fixture.ts',
@@ -131,6 +130,14 @@ function _restrictedEntry(name, target, importers)
     to: { path: '^' + literal(target) + '$' },
   };
 }
+
+// Keep the short-lived MinIO keys inside the storage client, readiness probe and pilot tools.
+const storageLease = _restrictedEntry('storage-lease-only-in-client-readiness-and-pilot-storage',
+  'libs/auth/main/src/storage-lease.ts', [
+    'libs/files/storage/src/storage.ts',
+    'infra/package/object-lease-ready.mjs',
+    'infra/package/pilot-storage.ts',
+  ]);
 
 // Keep private test operations with their existing callers when using direct package paths.
 const accountHint = _restrictedEntry('account-hint-only-in-needs-and-proof',
@@ -366,6 +373,7 @@ const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
 
 module.exports = {
   forbidden: [
+    storageLease,
     accountHint,
     companyPreparation,
     accountMaintenance,
