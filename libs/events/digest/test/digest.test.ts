@@ -4,14 +4,14 @@ import { createHash } from 'node:crypto';
 
 import { assert, describe, it } from 'vitest';
 
-import { sha256Hex, sha256HexOfJson } from '../src/digest.ts';
+import { hash, sha256Hex, sha256HexOfJson } from '../src/digest.ts';
 
 /** Keep the old Node implementation as a reference for text and bytes. */
 function oldHex(value: string | Uint8Array)
 {
-  const hash = createHash('sha256');
-  hash.update(value);
-  return hash.digest('hex');
+  const hasher = createHash('sha256');
+  hasher.update(value);
+  return hasher.digest('hex');
 }
 
 /** Run the JavaScript consumer against the same public modules used in deployment. */
@@ -36,6 +36,7 @@ function matchesVector()
 {
   const expected = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
   assert.strictEqual(sha256Hex('abc'), expected);
+  assert.strictEqual(hash('abc'), 'sha256:' + expected);
 }
 
 /** Include only the requested bytes when a view shares the underlying buffer. */
