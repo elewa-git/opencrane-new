@@ -64,13 +64,13 @@ from the repository root with the local NATS test server installed.
 nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.test.ts
 ```
 
-With the Server test services, run the [access tests](../../../../../../apps/server/test/chat-access-regression.test.ts)
+With the Server test services, run the [access tests](../../../../../../apps/server/test/conversations/access/permissions/chat-access-regression.test.ts)
 to check removal while loading history. The
 [initial delivery tests](../../../../../../apps/server/test/memory-initial-delivery.test.ts)
 check that a reply too large to send releases no pass.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/chat-access-regression.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/access/permissions/chat-access-regression.test.ts
 nice -n 10 npx vitest run apps/server/test/memory-initial-delivery.test.ts
 ```
 

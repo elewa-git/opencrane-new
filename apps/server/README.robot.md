@@ -719,7 +719,7 @@ access streams for the write check, rather than private-session ownership.
 `test/conversations/access/permissions/children.test.ts` covers both members, current and legacy closes,
 more than 100 hidden reports, human posts, read acknowledgements, saved first-close
 position, list status, socket delivery, restart/rebuild and independent parent/child close.
-`test/chat-access-regression.test.ts` checks removal during HTTP loading and unrelated turn or file activity.
+`test/conversations/access/permissions/chat-access-regression.test.ts` checks removal during HTTP loading and unrelated turn or file activity.
 `test/people/members/member-guard-http.test.ts` keeps missing organisation setup at HTTP 503 and
 checks that unexpected read failure details stay out of replies and logs.
 Raw late rows remain in the event log and read table. There is no unread-count API
@@ -2753,7 +2753,7 @@ no access and carry no arguments, results or error text.
 Tests: `test/conversations/bridge/reports/tool-reports.test.ts` checks valid provider punctuation, repeated
 reports, invalid fields and forged assistant/conversation/turn references. A
 refused report leaves the event log unchanged. The approvals GET regression in
-`test/chat-access-regression.test.ts` adds each tool event during its access
+`test/conversations/access/permissions/chat-access-regression.test.ts` adds each tool event during its access
 check. It expects 200 and returns 503 if that type leaves `outputReportTypes`.
 `test/conversations/bridge/pressure/bridge-channel.test.ts` checks that the computer skips invalid tool fields
 and keeps sending later reports through its open socket.

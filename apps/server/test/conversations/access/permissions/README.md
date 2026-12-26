@@ -11,7 +11,7 @@ both cases and check what a person can still read after a conversation closes.
 
 ## Main files
 
-- [History requests](../../../chat-access-regression.test.ts) check permission
+- [History requests](chat-access-regression.test.ts) check permission
   during an assistant turn, a tool request, a slow read or a membership change.
 - [Subscriptions](socket-changes.test.ts) check when Server closes a socket and
   how often it reads the event store while a connection is idle.
@@ -36,6 +36,5 @@ Use the [Server test services](../../../README.md) and run from the repository r
 Run one worker at a time for the checks that measure response time.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/chat-access-regression.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/access/permissions
 ```

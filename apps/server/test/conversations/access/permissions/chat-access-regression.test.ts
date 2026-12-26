@@ -15,26 +15,26 @@ import { chatMessageSchema } from '@opencrane/protocol/chat';
 import { conversationParticipationReader } from '@opencrane/conversations/access';
 import { chatChangeSchema } from '@opencrane/protocol/chat';
 
-import { attachWebSocketServer } from '../src/realtime/websocket.ts';
-import { completeChatWelcome } from './support/onboarding/completed-welcome.ts';
-import { socketInbox } from './support/sockets/socket-inbox.ts';
+import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';
+import { completeChatWelcome } from '../../../support/onboarding/completed-welcome.ts';
+import { socketInbox } from '../../../support/sockets/socket-inbox.ts';
 import {
   ActorId, AccessRole, HttpMethod, SessionFrame, SharedEvent, WorkStatus, MessageField,
-} from './conversations/examples.ts';
+} from '../../examples.ts';
 import {
   conversationTopic, memberRemoved, serviceTimeoutMs, removalWindowMs,
-} from './conversations/direct/examples.ts';
-import { ChatEvent, Reply } from './conversations/children/wire-examples.ts';
+} from '../../direct/examples.ts';
+import { ChatEvent, Reply } from '../../children/wire-examples.ts';
 import {
   aliceMembership, nativeConsentRefused, unsupportedConsent, nativeRequestRefused,
   shellRequest, declinedRequest, toolCallFinished, toolCallStarted, fileUploaded,
   fileDelivered, ownershipSeeded, agentConversation, bobMembership,
-} from './support/conversations/access/examples.ts';
-import { reviews } from './support/conversations/access/replies.ts';
-import { fixture } from './support/conversations/access/installation.ts';
+} from '../../../support/conversations/access/examples.ts';
+import { reviews } from '../../../support/conversations/access/replies.ts';
+import { fixture } from '../../../support/conversations/access/installation.ts';
 import {
   openChatSocket, pauseFirstHistoryRead, isReady, isRefused, isReadyOrRefused,
-} from './support/conversations/access/socket.ts';
+} from '../../../support/conversations/access/socket.ts';
 
 const removalsAfterPermission = [
   { subject: aliceMembership, type: memberRemoved,
