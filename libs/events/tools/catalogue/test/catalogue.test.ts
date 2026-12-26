@@ -1,12 +1,26 @@
-/** @file Check the saved review, mode change and publication formats seen by replay. */
+/** @file Check the discovery, review, mode change and publication records read during replay. */
 import { assert, it } from 'vitest';
 
+import { ToolDiscoveryEventType } from '../src/discovery.ts';
 import { mcpPublicationIntentDataSchema, mcpServerPublishedDataSchema } from '../src/publication.ts';
 import {
   mcpServerReviewedDataSchema,
   mcpToolModeSetDataSchema,
   ToolReviewEventType,
 } from '../src/review.ts';
+
+/** Keep inspections distinct from the two events that change a catalogue. */
+function savedDiscoveryEvents()
+{
+  const savedNames = {
+    Discovered: 'mcp.server_discovered',
+    ToolsChanged: 'mcp.tools_changed',
+    Checked: 'mcp.catalogue_checked',
+  };
+  assert.deepEqual(ToolDiscoveryEventType, savedNames);
+}
+
+it('retains each saved discovery and inspection event name', savedDiscoveryEvents);
 
 /** Keep the names already saved on the tool server stream readable on replay. */
 function savedReviewEvents()

@@ -1,6 +1,6 @@
 # Tool catalogue examples
 
-Check the records that replay reads after a tool server has been reviewed or published.
+Check the records that replay reads when a server reports its tools and an administrator reviews them.
 
 ## What it is responsible for
 
@@ -14,7 +14,8 @@ silently accept them.
 
 ## How it connects
 
-The examples pass through the [review](../src/review.ts) and
+The examples check [discovery](../src/discovery.ts) and inspection names,
+then exercise the [review](../src/review.ts) and
 [publication](../src/publication.ts) checks. They use literal records so that
 a change to a production constant cannot change the expected result.
 

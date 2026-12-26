@@ -115,7 +115,7 @@ export const mcpEvents = [
       serverInfo: { name: 'Odoo', version: '1.4.2' } },
   ),
   event(
-    'mcp.catalogue_checked', 'mcp',
+    ToolDiscoveryEventType.Checked, 'mcp',
     'A tool catalogue check recorded fresh unchanged evidence or a failure.',
     mcpCatalogueCheckedDataSchema,
     { serverId: 'mcp_1', outcome: 'unchanged', schemaDigest: DIGEST_EXAMPLE,

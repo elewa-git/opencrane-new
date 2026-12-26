@@ -12,7 +12,9 @@ requests a Gateway update. The [Gateway receipt](../gateway/README.md) confirms 
 
 Use `ToolDiscoveryEventType.Discovered` and `ToolDiscoveryEventType.ToolsChanged`
 from `@opencrane/events-tools-catalogue` to identify new catalogue revisions.
-An inspection that confirms the same catalogue does not replace the review.
+`ToolDiscoveryEventType.Checked` records an inspection. An inspection that
+confirms the same catalogue does not replace the review. A failed inspection
+cannot supply a new expiry.
 
 Check the platform in `mcpHostedRunSchema` with the same [platform check](../registration/src/platform.ts)
 that registration and scanning use.
