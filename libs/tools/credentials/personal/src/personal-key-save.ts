@@ -5,10 +5,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { saveBearerConnection } from '@opencrane/models/bearer-connections';
 import {
-  BearerIdentityRefused,
-  identityEvidence,
-  reviewedIdentity,
+  identityEvidence, reviewedIdentity,
 } from '@opencrane/tools-credentials-registration/identity';
+import { BearerIdentityRefused } from '@opencrane/tools-credentials-registration/refusal';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 

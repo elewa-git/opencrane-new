@@ -24,7 +24,7 @@ the address and does not make a network request safe.
 
 ## Identity review
 
-Import `reviewedIdentity`, `identityEvidence` and `BearerIdentityRefused` from
+Import `reviewedIdentity` and `identityEvidence` from
 `@opencrane/tools-credentials-registration/identity`. Without a named tool,
 `reviewedIdentity` returns no evidence. With one, require a published personal
 server and the reviewed, read-only tool with an explicit zero cost. Require
@@ -33,8 +33,15 @@ tool revision and catalogue digest with the approved destination.
 
 Call `identityEvidence` only after [Gateway](../../../../apps/agent-gateway/src/credentials/README.md)
 has verified the account subject. Bind it to the registered issuer and
-reviewed tool. A bearer account receives no OAuth scopes. Use
-`BearerIdentityRefused` to return a safe error for a failed verification.
+reviewed tool. A bearer account receives no OAuth scopes.
+
+## Safe refusal
+
+Use `BearerIdentityRefused` and `unavailableIdentity` from
+`@opencrane/tools-credentials-registration/refusal` for a failed verification.
+The class lets Server distinguish a refused identity check. The safe message
+does not identify the credential or the underlying cause. This entry imports
+no policy, profile or credential readers.
 
 ## Checks
 

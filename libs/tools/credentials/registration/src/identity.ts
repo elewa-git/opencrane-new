@@ -11,11 +11,6 @@ import { latestRegistration } from './server.ts';
 
 type ReviewedTool = ReturnType<typeof toolPolicyFromRows>['tools'][number];
 
-/** Report an unverified identity to the account route without returning the underlying failure. */
-export class BearerIdentityRefused extends Error
-{
-}
-
 const unavailable = 'Identity check unavailable';
 
 const registrationFields = { kind: z.literal(ToolServerSource.Remote), locator: z.url() };

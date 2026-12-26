@@ -9,6 +9,7 @@ Check the supplied records without starting a request or retrieving a credential
 ## Main files
 
 - [Server checks](server.ts) compare the connection, account mode and latest catalogue.
+- [Refusals](refusal.ts) identify an unavailable check without returning private details.
 - [Identity checks](identity.ts) find the reviewed tool and bind the verified account to it.
 
 ## How it connects

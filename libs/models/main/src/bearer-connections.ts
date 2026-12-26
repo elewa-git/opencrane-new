@@ -6,7 +6,10 @@ import { appendConnection, requireSameConnectionEvent as requireSameEvent,
   requireConnectionEnabled } from '@opencrane/tools-credentials-profiles/append';
 import type { ConnectionAccessCheck } from '@opencrane/tools-credentials-profiles/types';
 import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
-import { reviewedIdentity, type identityEvidence } from '@opencrane/tools-credentials-registration/identity';
+import {
+  reviewedIdentity, type identityEvidence,
+} from '@opencrane/tools-credentials-registration/identity';
+import { unavailableIdentity } from '@opencrane/tools-credentials-registration/refusal';
 import { foldConnection, sameBindings } from '@opencrane/tools-credentials-history/personal';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { z } from 'zod';
@@ -68,8 +71,6 @@ type IdentityLookup = Pick<Command, 'serverId' | 'connectionId'> & {
   memberId: string;
   sequence: number;
 };
-
-const unavailableIdentity = 'Identity check unavailable';
 
 /** Let both peers recognise the same saved review without sending a destination. */
 export async function identityTarget(store: EventStore, reference: IdentityLookup)
