@@ -27,5 +27,5 @@ for the conditions that end a subscription.
 With the [Server test services](../../../test/README.md) available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/private-output.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/realtime/private-output.test.ts
 ```

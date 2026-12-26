@@ -26,7 +26,7 @@ first saved Memory record.
 
 Server calls `requireAdmission` again before release. It still owns the live
 reader check, scope history, deadline for checking access, reply bytes and
-WebSocket. Run the [private output tests](../../../apps/server/test/private-output.test.ts)
+WebSocket. Run the [private output tests](../../../apps/server/test/conversations/realtime/private-output.test.ts)
 with the [Server test services](../../../apps/server/README.md#how-to-run-or-test-it).
 
 ## Turn admission

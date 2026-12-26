@@ -24,17 +24,17 @@ import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { privateReplySchema } from '@opencrane/protocol/chat';
 import { serverMessageSchema, type ServerMessage } from '@opencrane/protocol/messages';
 
-import { buildServer } from '../src/server.ts';
-import { attachWebSocketServer } from '../src/websocket.ts';
-import { connectBridge } from '../src/chat/bridge.ts';
-import { socketClose } from './support/sockets/socket-close.ts';
-import { socketInbox, readSocketMessage } from './support/sockets/socket-inbox.ts';
-import { firstConnection } from './support/sockets/first-connection.ts';
-import { scopeId } from './support/memory/delivery/initial-delivery-example.ts';
+import { buildServer } from '../../../src/server.ts';
+import { attachWebSocketServer } from '../../../src/websocket.ts';
+import { connectBridge } from '../../../src/chat/bridge.ts';
+import { socketClose } from '../../support/sockets/socket-close.ts';
+import { socketInbox, readSocketMessage } from '../../support/sockets/socket-inbox.ts';
+import { firstConnection } from '../../support/sockets/first-connection.ts';
+import { scopeId } from '../../support/memory/delivery/initial-delivery-example.ts';
 import {
   AccessRole, ActorId, SharedEvent, Execution, MessageField, SessionFrame, GrantResource,
   AccessCase, SessionContext, HttpMethod,
-} from './conversations/examples.ts';
+} from '../examples.ts';
 
 const memberScopeExample = 'person';
 const returnedBuffer = 'return';
