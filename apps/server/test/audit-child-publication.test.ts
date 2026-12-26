@@ -1,9 +1,11 @@
-/** @file Verify what an administrator can see in the audit history. */
+/** @file Check who may see delegated work, child results and scheduled tasks in audit history. */
+
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { Client } from 'minio/dist/esm/minio.mjs';
-import type { FastifyRequest } from 'fastify';
+import type { FastifyRequest, LightMyRequestResponse } from 'fastify';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore } from '@opencrane/authz/client';
@@ -24,14 +26,178 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildAuditProjection } from '@opencrane/projections/audit-rebuild';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
+import { sha256Hex } from '@opencrane/events-digest';
+import { messageObjectSchema } from '@opencrane/protocol-json';
+import { overviewReplySchema } from '@opencrane/protocol-organisation-overview';
+import type { OverviewReply } from '@opencrane/protocol-organisation-overview/types';
+import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history/types';
+
 import { buildServer } from '../src/server.ts';
+import { Reader, Principal, AuditEvent, Decision, AuditOutcome } from './audit/choices.ts';
+import { AccessRole, WorkStatus, MessageField } from './conversations/examples.ts';
+
+const serverSource = 'opencrane-server';
+const memoryRecorded = 'memory.maintenance_recorded';
+const nightlySource = 'opencrane-nightly';
+const childPublished = 'conversation.child_result_published';
+const conversationCreated = 'conversation.created';
+const guestId = 'guest';
+const knownMembers = [AccessRole.Owner, Reader.Admin, 'reviewer', guestId, 'child_reader'];
+const accessDenied = 'access_denied';
+const windowMissed = 'window_missed';
+const sharedConversation = 'group';
+const finalResult = 'final';
+const interimResult = 'interim';
+const conversationQuery = '?type=conversation';
+const publicationId = 'publication';
+const policyAllow = 'policy_allow';
+const parentDecisionId = 'parent-decision';
+const accessRemoved = 'access_removed';
+const rootStopped = 'root_stopped';
+const unavailable = 'unavailable';
+const current = 'current';
+const firstNight = '2026-10-15';
+const person = 'person';
+const memorySource = 'memory';
+
+const Terminal = {
+  Completed: 'completed',
+  Cancelled: 'cancelled',
+  Failed: 'failed',
+} as const;
+type TerminalOutcome = typeof Terminal[keyof typeof Terminal];
+
+const Night = {
+  Due: 'due',
+  Missed: 'missed',
+  Prepared: 'prepared',
+  Refused: 'refused',
+} as const;
+type NightAction = typeof Night[keyof typeof Night];
+type AuditPage = z.infer<typeof auditResponseSchema>;
+type OverviewTask = OverviewReply['rows'][number];
+
+const accessEvents = new Set<string>([AuditEvent.Joined, conversationCreated, AuditEvent.Removed]);
+const actorName = z.string();
+const eventActor = z.object({ actorId: actorName.optional() });
+const eventAction = z.object({ action: z.string() });
+
+/** Do not let a private reference appear in the raw error arguments either. */
+function checkPrivateLogs()
+{
+  const errors = logLines.join('\n');
+  assert.ok(!errors.includes(privateText));
+}
+
+/** Grant guest access to just the parent conversation. */
+function memberRole(memberId: string)
+{
+  if (memberId === AccessRole.Owner)
+    return AccessRole.Owner;
+  if (memberId === guestId)
+    return Reader.Member;
+  return Reader.Admin;
+}
+
+/** Record why the nightly task could not start. */
+function maintenanceReason(action: NightAction)
+{
+  if (action === Night.Refused)
+    return accessDenied;
+  if (action === Night.Missed)
+    return windowMissed;
+  return null;
+}
+
+/** Read a complete checked history page as the requested member. */
+async function readPage(memberId: string, query: string = conversationQuery)
+{
+  const response = await list(memberId, query);
+  return auditResponseSchema.parse(response.json());
+}
+
+/** Require projection replay to reproduce the entire page and its cursor. */
+function checkReplay(before: LightMyRequestResponse, after: LightMyRequestResponse)
+{
+  const expected = auditResponseSchema.parse(before.json());
+  const actual = auditResponseSchema.parse(after.json());
+  assert.deepEqual(actual, expected);
+}
+
+/** Require at least one public row before checking its details. */
+function firstRow(page: AuditPage)
+{
+  const row = page.rows[0];
+  assert.ok(row);
+  return row;
+}
+
+/** Require evidence for the saved record before looking at its private fields. */
+function firstRecord(row: Pick<AuditRow, 'records'>)
+{
+  const record = row.records[0];
+  assert.ok(record);
+  return record;
+}
+
+/** Check the detail contract before reading the first item of evidence. */
+function detailRecord(response: LightMyRequestResponse)
+{
+  const result = auditDetailSchema.parse(response.json());
+  return firstRecord(result);
+}
+
+/** Select the decision even when a publication refers to the same turn. */
+function isParentDecision(row: AuditRow)
+{
+  return row.id === parentDecisionId;
+}
+
+/** Match the publication whose visibility depends on both conversations. */
+function isPublication(row: AuditRow)
+{
+  return row.id === publicationId;
+}
+
+/** Compare history entries and overview tasks by their public reference. */
+function rowId(row: AuditRow | OverviewTask)
+{
+  return row.id;
+}
+
+/** Require two distinct entries across pages with the same event time. */
+function checkDistinctPages(first: AuditPage, second: AuditPage)
+{
+  const rows = [...first.rows, ...second.rows];
+  const ids = rows.map(rowId);
+  const distinct = new Set(ids);
+  assert.equal(distinct.size, 2);
+}
+
+/** Identify a routine action by its human owner. */
+function byOwner(record: AuditRecord)
+{
+  return record.actor?.kind === person && record.actor.id === AccessRole.Owner;
+}
+
+/** Require the routine history to include the owner's action. */
+function hasOwnerAction(row: AuditRow)
+{
+  return row.records.some(byOwner);
+}
+
+/** Compare evidence by its event even when two entries share a turn. */
+function eventId(record: AuditRecord)
+{
+  return record.eventId;
+}
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-test' };
 const privateText = 'private-report-child-title-and-storage-key-canary';
 const modernDelegationExample = {
   version: 1, delegationId: 'child', rootId: 'root', rootTurnId: 'root-turn',
   rootThreadId: 'root-thread', assistantId: 'assistant', computerId: 'computer', generation: 1,
-  conversationId: 'child', requesterId: 'owner', payingGroupId: 'sales',
+  conversationId: 'child', requesterId: AccessRole.Owner, payingGroupId: 'sales',
   parentTurnId: 'parent-turn', parentThreadId: 'parent-thread', turnId: 'child-turn',
   threadId: 'child-thread', spawnItemId: 'spawn', dataClass: 'private',
   scopes: { models: [], tools: [], resources: [], operations: [], destinations: [],
@@ -47,63 +213,73 @@ let runner: ProjectionRunner;
 const memory = memoryProjection({ decrypt: refuseDecrypt });
 let db: ReturnType<typeof pgDb>;
 let auth: ReturnType<typeof memberAuthorisation>;
-let logArguments: unknown[];
+const logLines: string[] = [];
 
-function refuseDecrypt(): never {
+/** Catch any attempt to decrypt private memory during an audit read. */
+function refuseDecrypt(): never
+{
   throw new Error('Audit reads must not decrypt memory');
 }
 
-function headers(memberId: string) {
+/** Issue a short session for the requested audit reader. */
+function headers(memberId: string)
+{
   const now = Math.floor(Date.now() / 1000);
   const session = { sub: memberId, orgId: 'org-test', roles: [], authTime: now, exp: now + 600 };
   return { cookie: sessionCookie(config, session).cookie };
 }
 
-async function append(subject: string, type: string, data: EventPayload, id: string) {
+/** Attach the expected principal and update permissions for each access change. */
+async function append(subject: string, type: string, data: EventPayload, id: string)
+{
   let event: EventEnvelope;
-  if (type.startsWith('delegation.') || type.startsWith('routine.')) {
-    const actorId = z.object({ actorId: z.string().optional() }).parse(data).actorId ??
-      'opencrane-server';
+  const task = type.startsWith('delegation.') || type.startsWith('routine.');
+  if (task) {
+    const actorId = eventActor.parse(data).actorId ?? serverSource;
     const parsed = parseEventByType({ id, commandId: id, type, subject, silo: 'test', data,
-      source: 'opencrane-server', time: '2026-10-15T12:00:00Z',
-      principal: { kind: actorId === 'opencrane-server' ? 'system' : 'human', id: actorId },
+      source: serverSource, time: '2026-10-15T12:00:00Z',
+      principal: { kind: actorId === serverSource ? Principal.System : Principal.Human, id: actorId },
       correlation: { conversation: privateText, turn: privateText } });
-    if (!parsed.success) throw new Error('Invalid delegation fixture');
+    if (!parsed.success)
+      throw new Error('Invalid delegation fixture');
     event = parsed.event;
   } else {
     event = envelope('test', subject, type, data, `${privateText}-${id}`);
   }
   event.id = id;
   event.time = '2026-10-15T12:00:00Z';
-  if (!type.startsWith('delegation.') && !type.startsWith('routine.')) {
-    event.principal = { kind: 'human', id: 'owner' };
+  if (!task) {
+    event.principal = { kind: Principal.Human, id: AccessRole.Owner };
   }
-  if (type === 'memory.maintenance_recorded') {
-    const action = z.object({ action: z.string() }).parse(data).action;
-    const scheduler = action === 'due' || action === 'missed';
-    event.source = scheduler ? 'opencrane-nightly' : 'opencrane-server';
-    event.principal = scheduler ? { kind: 'system', id: 'nightly-memory' } :
-      { kind: 'system', id: 'opencrane-server' };
+  if (type === memoryRecorded) {
+    const action = eventAction.parse(data).action;
+    const scheduler = action === Night.Due || action === Night.Missed;
+    event.source = scheduler ? nightlySource : serverSource;
+    event.principal = scheduler ? { kind: Principal.System, id: 'nightly-memory' } :
+      { kind: Principal.System, id: serverSource };
     event.correlation = { request: privateText, permit: privateText,
       approval: privateText, conversation: privateText, turn: privateText };
   }
-  if (type === 'member.joined') event.principal = { kind: 'human', id: subject.slice(7) };
-  if (type === 'conversation.child_result_published') {
-    event.source = 'opencrane-server';
+  if (type === AuditEvent.Joined)
+    event.principal = { kind: Principal.Human, id: subject.slice(7) };
+  if (type === childPublished) {
+    event.source = serverSource;
     event.correlation = { request: privateText, conversation: privateText,
       turn: privateText, permit: privateText, approval: privateText };
   }
   const expectedSequence = await nats.store.head(subject);
   const saved = await nats.store.append({ event, expectedSequence });
-  expect(saved.status, JSON.stringify(saved)).toBe('appended');
-  if (['member.joined', 'conversation.created', 'member.removed'].includes(type)) {
+  assert.equal(saved.status, WorkStatus.Appended, JSON.stringify(saved));
+  if (accessEvents.has(type)) {
     await auth.handler.handle(event, db);
   }
   return event;
 }
 
-async function setup() {
-  logArguments = [];
+/** Create separate grants for parent and child conversations and start the audit routes. */
+async function setup()
+{
+  logLines.length = 0;
   nats = await natsFixture();
   dbs = await databases();
   fga = await openfga();
@@ -115,58 +291,72 @@ async function setup() {
   await runner.initialise(conversations);
   await runner.initialise(auditTrail);
   await runner.initialise(memory);
-  for (const memberId of ['owner', 'admin', 'reviewer', 'guest', 'child_reader']) {
-    const role = memberId === 'owner' ? 'owner' : memberId === 'guest' ? 'member' : 'admin';
-    await append(`member-${memberId}`, 'member.invited', {
-      memberId, role, invitationId: `invite-${memberId}`, invitedBy: 'owner',
+  for (const memberId of knownMembers) {
+    const role = memberRole(memberId);
+    await append(`member-${memberId}`, AuditEvent.Invited, {
+      memberId, role, invitationId: `invite-${memberId}`, invitedBy: AccessRole.Owner,
       email: `${memberId}@example.test`,
       invitedIdentity: { issuer: config.issuerUrl, sub: memberId },
       expiresAt: '2030-01-01T00:00:00Z',
     }, `invite-${memberId}`);
-    await append(`member-${memberId}`, 'member.joined', {
+    await append(`member-${memberId}`, AuditEvent.Joined, {
       memberId, role, invitationId: `invite-${memberId}`,
       email: `${memberId}@example.test`, displayName: memberId,
       identity: { issuer: config.issuerUrl, sub: memberId },
     }, `join-${memberId}`);
   }
   const ownership = envelope('test', 'ownership-test', 'ownership.seeded', {
-    ownerIds: ['owner'],
+    ownerIds: [AccessRole.Owner],
   });
   await nats.seed([ownership]);
   await auth.handler.handle(ownership, db);
-  await append('conversation-parent', 'conversation.created', {
-    conversationId: 'parent', createdBy: 'owner', mode: 'group', participantIds: ['owner', 'guest'],
+  await append('conversation-parent', conversationCreated, {
+    conversationId: 'parent', createdBy: AccessRole.Owner, mode: sharedConversation,
+      participantIds: [AccessRole.Owner, guestId],
   }, 'parent-created');
-  await append('conversation-child', 'conversation.created', {
-    conversationId: 'child', createdBy: 'admin', mode: 'group',
-    participantIds: ['admin', 'child_reader'],
+  await append('conversation-child', conversationCreated, {
+    conversationId: 'child', createdBy: Reader.Admin, mode: sharedConversation,
+    participantIds: [Reader.Admin, 'child_reader'],
   }, 'child-created');
   await runner.run(members);
   await runner.run(conversations);
   await runner.run(auditTrail);
   await runner.run(memory);
   feed = await connectMemberFeed(String(dbs.queue.options.connectionString));
-  expect(await feed.memberId('test', config.issuerUrl, 'owner')).toBe('owner');
-  expect((await auth.check('owner', 'admin')).allowed).toBe(true);
-  expect((await auth.check('admin', 'admin')).allowed).toBe(true);
-  function unusedScan(): Promise<never> {
+  assert.equal(await feed.memberId('test', config.issuerUrl, AccessRole.Owner), AccessRole.Owner);
+  assert.equal((await auth.check(AccessRole.Owner, Reader.Admin)).allowed, true);
+  assert.equal((await auth.check(Reader.Admin, Reader.Admin)).allowed, true);
+
+  /** Catch any attempt to scan a file during a read. */
+  function unusedScan(): Promise<never>
+  {
     return Promise.reject(new Error('The asset scanner must not start on a read'));
   }
   const shared = { silo: 'test', store: nats.store, db, feed, binding: auth.binding };
   const objects = new Client({ endPoint: '127.0.0.1' });
   app = buildServer(config, { audit: shared, memory: shared, memberReads: shared,
     files: { ...shared, objects, scan: unusedScan } });
-  function captureErrors(request: FastifyRequest) {
-    function recordError(...args: unknown[]) {
-      logArguments.push(args);
+
+  /** Observe errors before serialisation can hide a private value from the check. */
+  function captureErrors(request: FastifyRequest)
+  {
+    const errors = vi.spyOn(request.log, 'error');
+
+    /** Inspect every original log argument before the logger can remove sensitive fields. */
+    function recordError()
+    {
+      logLines.push(JSON.stringify(errors.mock.lastCall));
     }
-    vi.spyOn(request.log, 'error').mockImplementation(recordError);
+
+    errors.mockImplementation(recordError);
     return Promise.resolve();
   }
   app.addHook('onRequest', captureErrors);
 }
 
-async function cleanup() {
+/** Close the HTTP server before releasing its projections and permission store. */
+async function cleanup()
+{
   vi.restoreAllMocks();
   await app?.close();
   await feed?.close();
@@ -177,223 +367,278 @@ async function cleanup() {
 beforeEach(setup, 120_000);
 afterEach(cleanup);
 
-async function publish(id: string, withResult = true) {
+/** Record a final or interim result without granting access to the child conversation. */
+async function publish(id: string, withResult = true)
+{
   const data = {
-    conversationId: 'parent', childConversationId: 'child', publishedBy: 'owner',
-    publicationKind: withResult ? 'final' : 'interim',
+    conversationId: 'parent', childConversationId: 'child', publishedBy: AccessRole.Owner,
+    publicationKind: withResult ? finalResult : interimResult,
     ...(withResult ? { resultEventId: 'child-result', resultPosition: 2, turnId: 'turn' } : {}),
-    reviewDigest: 'a'.repeat(64), contentType: 'text',
+    reviewDigest: 'a'.repeat(64), contentType: MessageField.Text,
     utterance: privateText,
   };
-  await append('conversation-parent', 'conversation.child_result_published', data, id);
+  await append('conversation-parent', childPublished, data, id);
   await runner.run(auditTrail);
 }
 
-async function list(memberId: string, query = '?type=conversation') {
+/** List the records that a particular caller can see. */
+async function list(memberId: string, query: string = conversationQuery)
+{
   return app.inject({ url: `/api/org/history${query}`, headers: headers(memberId) });
 }
-async function detail(memberId: string, id: string) {
+
+/** Fetch one public history reference with the requested reader’s session. */
+async function detail(memberId: string, id: string)
+{
   return app.inject({ url: `/api/org/history/${id}`, headers: headers(memberId) });
 }
 
-it('shows only independently permitted publication facts and a parent task link', async () => {
-  await publish('publication');
+/** Show only the side of a publication the caller may inspect, even on a direct request. */
+async function publicationPrivacy()
+{
+  await publish(publicationId);
   const before = await nats.store.head();
   const appends = vi.spyOn(nats.store, 'append');
   const readers: [string, string, string][] = [
-    ['owner', 'parent', 'child'], ['admin', 'child', 'parent'],
+    [AccessRole.Owner, 'parent', 'child'], [Reader.Admin, 'child', 'parent'],
   ];
   for (const [memberId, visibleId, hiddenId] of readers) {
     const response = await list(memberId);
-    expect(response.statusCode, response.body).toBe(200);
-    expect(response.body).not.toContain(privateText);
-    expect(response.body).toContain(visibleId);
-    expect(response.body).not.toContain(`"${hiddenId}"`);
+    assert.equal(response.statusCode, 200, response.body);
+    assert.ok(!response.body.includes(privateText));
+    assert.ok(response.body.includes(visibleId));
+    assert.ok(!response.body.includes(`"${hiddenId}"`));
     const page = auditResponseSchema.parse(response.json());
-    expect(page.rows.filter(row => row.id === 'publication')).toHaveLength(1);
-    expect(page.rows[0]?.requestId).toBeUndefined();
-    expect(page.rows[0]?.permitId).toBeUndefined();
-    const shown = await detail(memberId, 'publication');
-    expect(shown.statusCode, shown.body).toBe(200);
-    expect(shown.body).not.toContain(privateText);
-    expect(shown.body).toContain(visibleId);
-    expect(shown.body).not.toContain(`"${hiddenId}"`);
-    const record = auditDetailSchema.parse(shown.json()).records[0]!;
-    expect(record.type).toBe('conversation.child_result_published');
-    expect(record).not.toHaveProperty('assetCount');
-    if (memberId === 'owner') {
-      expect(record).toMatchObject({ parentConversationId: 'parent',
+    const publications = page.rows.filter(isPublication);
+    assert.equal(publications.length, 1);
+    assert.equal(page.rows[0]?.requestId, undefined);
+    assert.equal(page.rows[0]?.permitId, undefined);
+    const shown = await detail(memberId, publicationId);
+    assert.equal(shown.statusCode, 200, shown.body);
+    assert.ok(!shown.body.includes(privateText));
+    assert.ok(shown.body.includes(visibleId));
+    assert.ok(!shown.body.includes(`"${hiddenId}"`));
+    const record = detailRecord(shown);
+    assert.equal(record.type, childPublished);
+    const evidence = expect(record);
+    evidence.not.toHaveProperty('assetCount');
+    if (memberId === AccessRole.Owner) {
+      const recordCheck = expect(record);
+      recordCheck.toMatchObject({ parentConversationId: 'parent',
         taskHref: '/workspace?conversation=parent' });
-      expect(record.childConversationId).toBeUndefined();
-      expect(record.resultEventId).toBeUndefined();
+      assert.equal(record.childConversationId, undefined);
+      assert.equal(record.resultEventId, undefined);
     } else {
-      expect(record).toMatchObject({ childConversationId: 'child',
+      const recordCheck = expect(record);
+      recordCheck.toMatchObject({ childConversationId: 'child',
         resultEventId: 'child-result' });
-      expect(record.parentConversationId).toBeUndefined();
-      expect(record.taskHref).toBeUndefined();
+      assert.equal(record.parentConversationId, undefined);
+      assert.equal(record.taskHref, undefined);
     }
   }
-  expect((await auth.conversation('owner', 'child', 'read')).allowed).toBe(false);
+  assert.equal((await auth.conversation(AccessRole.Owner, 'child', 'read')).allowed, false);
   const childHistory = await app.inject({ url: '/api/conversations/child/history',
-    headers: headers('owner') });
-  expect(childHistory.statusCode).toBe(403);
+    headers: headers(AccessRole.Owner) });
+  assert.equal(childHistory.statusCode, 403);
   const childAsset = await app.inject({
     url: '/api/conversations/child/files/view?path=uploads/child/file/report.txt',
-    headers: headers('owner'),
+    headers: headers(AccessRole.Owner),
   });
-  expect(childAsset.statusCode).toBe(403);
-  expect(childAsset.body).not.toContain(privateText);
-  const restricted = await detail('reviewer', 'publication');
-  expect(restricted.statusCode).toBe(200);
-  const stub = auditDetailSchema.parse(restricted.json()).records[0]!;
-  expect(stub.parentConversationId).toBeUndefined();
-  expect(stub.childConversationId).toBeUndefined();
-  expect(stub.resultEventId).toBeUndefined();
-  expect(stub.publicationKind).toBeUndefined();
-  expect(stub.actor).toBeUndefined();
-  expect(stub.taskHref).toBeUndefined();
-  expect(JSON.stringify(logArguments)).not.toContain(privateText);
-  expect(await nats.store.head()).toBe(before);
-  expect(appends).not.toHaveBeenCalled();
-});
+  assert.equal(childAsset.statusCode, 403);
+  assert.ok(!childAsset.body.includes(privateText));
+  const restricted = await detail('reviewer', publicationId);
+  assert.equal(restricted.statusCode, 200);
+  const stub = detailRecord(restricted);
+  assert.equal(stub.parentConversationId, undefined);
+  assert.equal(stub.childConversationId, undefined);
+  assert.equal(stub.resultEventId, undefined);
+  assert.equal(stub.publicationKind, undefined);
+  assert.equal(stub.actor, undefined);
+  assert.equal(stub.taskHref, undefined);
+  checkPrivateLogs();
+  assert.equal(await nats.store.head(), before);
+  assert.equal(appends.mock.calls.length, 0);
+}
 
-it('keeps a child publication out of a parent reader’s matching turn', async () => {
-  await publish('publication');
-  await append('decision-parent', 'decision.recorded', {
-    requestId: 'parent-request', requesterId: 'guest', conversationId: 'parent',
-    turnId: 'turn', route: 'mcp', outcome: 'allow', reason: 'policy_allow',
+it('shows only independently permitted publication facts and a parent task link',
+  publicationPrivacy);
+
+/** Keep a publication distinct from the parent decision that shares its turn. */
+async function matchingTurn()
+{
+  await publish(publicationId);
+  await append('decision-parent', AuditEvent.DecisionRecorded, {
+    requestId: 'parent-request', requesterId: guestId, conversationId: 'parent',
+    turnId: 'turn', route: 'mcp', outcome: Decision.Allow, reason: policyAllow,
     contextDigest: '0'.repeat(64),
-  }, 'parent-decision');
+  }, parentDecisionId);
   await runner.run(auditTrail);
-  expect((await auth.conversation('guest', 'parent', 'read')).allowed).toBe(true);
-  expect((await auth.conversation('guest', 'child', 'read')).allowed).toBe(false);
+  assert.equal((await auth.conversation(guestId, 'parent', 'read')).allowed, true);
+  assert.equal((await auth.conversation(guestId, 'child', 'read')).allowed, false);
 
   const projected = await readAudit(db, 'test', {
-    conversationId: 'parent', requesterId: 'guest',
+    conversationId: 'parent', requesterId: guestId,
   });
-  const decision = projected.rows.find(row => row.id === 'parent-decision');
-  expect(decision).toBeDefined();
-  expect(decision?.records.map(record => record.eventId)).toEqual(['parent-decision']);
-  const publication = await readAuditDetail(db, 'test', 'publication', { limit: 1 });
-  expect(publication?.records.map(record => record.eventId)).toEqual(['publication']);
-  expect(publication?.nextBefore).toBeUndefined();
-  const publicationContinuation = await readAuditDetail(db, 'test', 'publication', {
-    before: publication!.records[0]!.position, limit: 1,
+  const decision = projected.rows.find(isParentDecision);
+  assert.ok(decision);
+  const decisionEvents = decision.records.map(eventId);
+  assert.deepEqual(decisionEvents, [parentDecisionId]);
+  const publication = await readAuditDetail(db, 'test', publicationId, { limit: 1 });
+  assert.ok(publication);
+  const publicationEvents = publication.records.map(eventId);
+  assert.deepEqual(publicationEvents, [publicationId]);
+  assert.equal(publication?.nextBefore, undefined);
+  const publicationContinuation = await readAuditDetail(db, 'test', publicationId, {
+    before: firstRecord(publication).position, limit: 1,
   });
-  expect(publicationContinuation?.records).toEqual([]);
+  assert.deepEqual(publicationContinuation?.records, []);
 
   const history = await app.inject({ url: '/api/conversations/parent/history',
-    headers: headers('guest') });
-  expect(history.statusCode, history.body).toBe(200);
-  expect(history.body).not.toContain('child');
+    headers: headers(guestId) });
+  assert.equal(history.statusCode, 200, history.body);
+  assert.ok(!history.body.includes('child'));
   const page = auditResponseSchema.parse(history.json());
-  expect(page.rows.find(row => row.id === 'parent-decision')?.records)
-    .toHaveLength(1);
+  const parent = page.rows.find(isParentDecision);
+  assert.equal(parent?.records.length, 1);
 
-  const detailResponse = await detail('owner', 'parent-decision');
-  expect(detailResponse.statusCode, detailResponse.body).toBe(200);
+  const detailResponse = await detail(AccessRole.Owner, parentDecisionId);
+  assert.equal(detailResponse.statusCode, 200, detailResponse.body);
   const detailPage = auditDetailSchema.parse(detailResponse.json());
-  expect(detailPage.records.map(record => record.eventId)).toEqual(['parent-decision']);
-});
+  const events = detailPage.records.map(eventId);
+  assert.deepEqual(events, [parentDecisionId]);
+}
 
-it('hides child references when a publication reaches parent conversation history', async () => {
-  await publish('publication');
+it('keeps a child publication out of a parent reader’s matching turn',
+  matchingTurn);
+
+/** Hide a child reference even when an old projection incorrectly links it to the parent. */
+async function oldPublication()
+{
+  await publish(publicationId);
   // Model an older projection that linked the publication to the parent reader.
   await db.query(`UPDATE audit_entries SET requester_id = $1
-    WHERE silo = $2 AND event_id = $3`, ['guest', 'test', 'publication']);
+    WHERE silo = $2 AND event_id = $3`, [guestId, 'test', publicationId]);
   const projected = await readAudit(db, 'test', {
-    conversationId: 'parent', requesterId: 'guest',
+    conversationId: 'parent', requesterId: guestId,
   });
-  expect(projected.rows).toHaveLength(1);
-  expect(projected.rows[0]?.records[0]).toMatchObject({
+  assert.equal(projected.rows.length, 1);
+  const responseCheck = expect(projected.rows[0]?.records[0]);
+  responseCheck.toMatchObject({
     childConversationId: 'child', resultEventId: 'child-result',
   });
-  expect((await auth.conversation('guest', 'parent', 'read')).allowed).toBe(true);
-  expect((await auth.conversation('guest', 'child', 'read')).allowed).toBe(false);
+  assert.equal((await auth.conversation(guestId, 'parent', 'read')).allowed, true);
+  assert.equal((await auth.conversation(guestId, 'child', 'read')).allowed, false);
 
   const response = await app.inject({
-    url: '/api/conversations/parent/history', headers: headers('guest'),
+    url: '/api/conversations/parent/history', headers: headers(guestId),
   });
-  expect(response.statusCode, response.body).toBe(200);
-  expect(response.body).not.toContain('"childConversationId":"child"');
-  expect(response.body).not.toContain('child-result');
+  assert.equal(response.statusCode, 200, response.body);
+  assert.ok(!response.body.includes('"childConversationId":"child"'));
+  assert.ok(!response.body.includes('child-result'));
   const page = auditResponseSchema.parse(response.json());
-  expect(page.rows).toHaveLength(1);
-  expect(page.rows[0]?.id).toBe('publication');
-  expect(page.rows[0]?.records[0]).toMatchObject({ parentConversationId: 'parent' });
-  expect(page.rows[0]?.records[0]?.childConversationId).toBeUndefined();
-  expect(page.rows[0]?.records[0]?.resultEventId).toBeUndefined();
-});
+  assert.equal(page.rows.length, 1);
+  assert.equal(page.rows[0]?.id, publicationId);
+  const responseCheckAgain = expect(page.rows[0]?.records[0]);
+  responseCheckAgain.toMatchObject({ parentConversationId: 'parent' });
+  assert.equal(page.rows[0]?.records[0]?.childConversationId, undefined);
+  assert.equal(page.rows[0]?.records[0]?.resultEventId, undefined);
+}
 
-it('returns a fixed error and logs no private publication text after a failed read', async () => {
-  await publish('publication');
-  vi.spyOn(db, 'query').mockRejectedValueOnce(new Error(privateText));
-  const response = await list('owner');
-  expect(response.statusCode).toBe(503);
-  expect(response.body).toBe('{"status":"unavailable"}');
-  expect(JSON.stringify(logArguments)).not.toContain(privateText);
-});
+it('hides child references when a publication reaches parent conversation history',
+  oldPublication);
 
-it('rejects altered publication sources and payloads without logging private text', async () => {
-  await publish('publication');
+/** Report a safe service failure when reading a publication fails. */
+async function failedPublication()
+{
+  await publish(publicationId);
+  const read = vi.spyOn(db, 'query');
+  read.mockRejectedValueOnce(new Error(privateText));
+  const response = await list(AccessRole.Owner);
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.body, '{"status":"unavailable"}');
+  checkPrivateLogs();
+}
+
+it('returns a fixed error and logs no private publication text after a failed read',
+  failedPublication);
+
+/** Reject altered evidence and leave the original publication unchanged. */
+async function invalidPublication()
+{
+  await publish(publicationId);
   const saved = (await nats.store.readEvent(await nats.store.head())).event;
-  const publicationData = z.record(z.string(), z.unknown()).parse(saved.data);
+  const publicationData = messageObjectSchema.parse(saved.data);
   const invalidEvents: EventEnvelope[] = [
     { ...saved, source: 'other' },
     { ...saved, subject: 'conversation-child' },
-    { ...saved, principal: { kind: 'human', id: 'admin' } },
-    { ...saved, data: { ...publicationData, publishedBy: 'admin' } },
-    { ...saved, data: { ...publicationData, publicationKind: 'unknown' } },
+    { ...saved, principal: { kind: Principal.Human, id: Reader.Admin } },
+    { ...saved, data: { ...publicationData, publishedBy: Reader.Admin } },
+    { ...saved, data: { ...publicationData, publicationKind: AuditOutcome.Unknown } },
   ];
   for (const event of invalidEvents) {
-    await expect(auditTrail.apply(db, event, 999))
-      .rejects.toThrow('Invalid publication audit event');
+    const eventCheck = expect(auditTrail.apply(db, event, 999));
+    await eventCheck.rejects.toThrow('Invalid publication audit event');
   }
-  expect(JSON.stringify(logArguments)).not.toContain(privateText);
-  const history = await list('owner');
-  expect(history.statusCode, history.body).toBe(200);
-  expect(auditResponseSchema.parse(history.json()).rows).toHaveLength(1);
-});
+  checkPrivateLogs();
+  const history = await list(AccessRole.Owner);
+  assert.equal(history.statusCode, 200, history.body);
+  assert.equal(auditResponseSchema.parse(history.json()).rows.length, 1);
+}
 
-it('keeps one row across duplicate publication and replay, with stable position paging', async () => {
-  await publish('publication');
+it('rejects altered publication sources and payloads without logging private text',
+  invalidPublication);
+
+/** Preserve both page positions and the absence of a result on an interim publication. */
+async function publicationReplay()
+{
+  await publish(publicationId);
   await auditTrail.apply(db, (await nats.store.readEvent(await nats.store.head())).event,
     await nats.store.head());
   await publish('publication-two', false);
-  const first = await list('owner', '?type=conversation&limit=1');
-  expect(first.statusCode, first.body).toBe(200);
+  const first = await list(AccessRole.Owner, '?type=conversation&limit=1');
+  assert.equal(first.statusCode, 200, first.body);
   const firstPage = auditResponseSchema.parse(first.json());
-  expect(firstPage.rows).toHaveLength(1);
-  const second = await list('owner', `?type=conversation&limit=1&before=${firstPage.nextBefore}`);
+  assert.equal(firstPage.rows.length, 1);
+  const second = await list(AccessRole.Owner, `?type=conversation&limit=1&before=${firstPage.nextBefore}`);
   const secondPage = auditResponseSchema.parse(second.json());
-  expect(secondPage.rows).toHaveLength(1);
-  expect(new Set([...firstPage.rows, ...secondPage.rows].map(row => row.id)).size).toBe(2);
-  const before = await list('owner');
+  assert.equal(secondPage.rows.length, 1);
+  checkDistinctPages(firstPage, secondPage);
+  const before = await list(AccessRole.Owner);
   const appends = vi.spyOn(nats.store, 'append');
   await rebuildAuditProjection(db, nats.store,
     createLogger('audit-child-publication-replay', { level: 'silent' }), { verify: true });
-  const after = await list('owner');
-  expect(after.json()).toEqual(before.json());
-  expect(appends).not.toHaveBeenCalled();
-  expect(after.body).not.toContain(privateText);
-  const unknown = auditDetailSchema.parse((await detail('owner', 'publication-two')).json());
-  expect(unknown.records[0]?.resultEventId).toBeUndefined();
-  expect(unknown.records[0]?.status).toBe('recorded');
-});
+  const after = await list(AccessRole.Owner);
+  checkReplay(before, after);
+  assert.equal(appends.mock.calls.length, 0);
+  assert.ok(!after.body.includes(privateText));
+  const latest = await detail(AccessRole.Owner, 'publication-two');
+  const interim = auditDetailSchema.parse(latest.json());
+  assert.equal(interim.records[0]?.resultEventId, undefined);
+  assert.equal(interim.records[0]?.status, AuditOutcome.Recorded);
+}
 
-it('refuses detail after membership removal even with an old cursor', async () => {
-  await publish('publication');
-  const old = auditResponseSchema.parse((await list('admin')).json());
-  expect(old.rows).toHaveLength(1);
-  await append('member-admin', 'member.removed', {
-    memberId: 'admin', removedBy: 'owner', reason: 'access_removed',
+it('keeps one row across duplicate publication and replay, with stable position paging',
+  publicationReplay);
+
+/** Recheck the reader’s membership when following a saved publication cursor. */
+async function removedPublisher()
+{
+  await publish(publicationId);
+  const old = await readPage(Reader.Admin);
+  assert.equal(old.rows.length, 1);
+  await append('member-admin', AuditEvent.Removed, {
+    memberId: Reader.Admin, removedBy: AccessRole.Owner, reason: accessRemoved,
   }, 'remove-admin');
-  const response = await detail('admin', 'publication');
-  expect(response.statusCode).toBe(403);
-  expect(response.body).not.toContain(privateText);
-  const continued = await list('admin', `?type=conversation&before=${old.rows[0]!.records[0]!.position}`);
-  expect(continued.statusCode).toBe(403);
-});
+  const response = await detail(Reader.Admin, publicationId);
+  assert.equal(response.statusCode, 403);
+  assert.ok(!response.body.includes(privateText));
+  const continued = await list(Reader.Admin,
+    `?type=conversation&before=${firstRecord(firstRow(old)).position}`);
+  assert.equal(continued.statusCode, 403);
+}
+
+it('refuses detail after membership removal even with an old cursor',
+  removedPublisher);
 
 type DelegationStartOverrides = {
   rootId?: string;
@@ -401,8 +646,10 @@ type DelegationStartOverrides = {
   generation?: number;
 };
 
+/** Tie an audit example to a delegation and its optional parent. */
 async function delegation(id: string, conversationId: string, parentDelegationId?: string,
-  overrides: DelegationStartOverrides = {}) {
+  overrides: DelegationStartOverrides = {})
+{
   const data = { ...modernDelegationExample, delegationId: id, conversationId,
     rootId: 'private-root', assistantId: 'private-assistant',
     parentDelegationId, turnId: `${id}-turn`, threadId: `${id}-thread`,
@@ -410,105 +657,129 @@ async function delegation(id: string, conversationId: string, parentDelegationId
   await append(`delegation-${id}`, 'delegation.started', data, `${id}-start`);
 }
 
-async function finishDelegation(id: string, outcome: 'completed' | 'failed' | 'cancelled') {
+/** Attach a terminal outcome to the task independently of its cost. */
+async function finishDelegation(id: string, outcome: TerminalOutcome)
+{
   const data = { version: 1, delegationId: id, outcome,
-    ...(outcome === 'cancelled' ? { reason: 'root_stopped' } : {}),
+    ...(outcome === Terminal.Cancelled ? { reason: rootStopped } : {}),
     terminalEvidence: { eventId: `${id}-terminal`, position: 3 },
     resultReference: { eventId: `${id}-private-result`, position: 4 } };
   await append(`delegation-${id}`, 'delegation.completed', data, `${id}-outcome`);
   await runner.run(auditTrail);
 }
 
-it('keeps execution and unresolved money separate across terminal outcomes', async () => {
+/** Keep the final state of a delegated task separate from its unsettled cost. */
+async function separateCosts()
+{
   await delegation('parent-task', 'parent');
   await delegation('child-task', 'child', 'parent-task');
-  await finishDelegation('child-task', 'completed');
-  const first = await list('admin', '?type=delegation');
-  expect(first.statusCode, first.body).toBe(200);
-  const completed = auditResponseSchema.parse(first.json()).rows[0]!.records[0]!;
-  expect(completed).toMatchObject({ executionOutcome: 'completed', moneyStatus: 'unavailable',
-    effectStatus: 'unavailable',
-    joinStatus: 'current', delegationId: 'child-task', startEventId: 'child-task-start',
+  await finishDelegation('child-task', Terminal.Completed);
+  const first = await list(Reader.Admin, '?type=delegation');
+  assert.equal(first.statusCode, 200, first.body);
+  const task = firstRow(auditResponseSchema.parse(first.json()));
+  const completed = firstRecord(task);
+  const completedCheck = expect(completed);
+  completedCheck.toMatchObject({ executionOutcome: Terminal.Completed, moneyStatus: unavailable,
+    effectStatus: unavailable,
+    joinStatus: current, delegationId: 'child-task', startEventId: 'child-task-start',
     taskHref: '/workspace?conversation=child' });
-  expect(completed.startPosition).toBeGreaterThan(0);
-  const linkedDetail = await detail('admin', auditResponseSchema.parse(first.json()).rows[0]!.id);
-  expect(linkedDetail.statusCode, linkedDetail.body).toBe(200);
-  expect(first.body).not.toContain(privateText);
-  expect(first.body).not.toContain('private-result');
-  for (const [id, outcome] of [['failed-task', 'failed'], ['stopped-task', 'cancelled']] as const) {
+  assert.ok(completed.startPosition);
+  assert.ok(completed.startPosition > 0);
+  const linkedDetail = await detail(Reader.Admin, task.id);
+  assert.equal(linkedDetail.statusCode, 200, linkedDetail.body);
+  assert.ok(!first.body.includes(privateText));
+  assert.ok(!first.body.includes('private-result'));
+  for (const [id, outcome] of [['failed-task', Terminal.Failed], ['stopped-task',
+    Terminal.Cancelled]] as const) {
     await delegation(id, 'child');
     await finishDelegation(id, outcome);
-    const response = await detail('admin', `${id}-outcome`);
-    const record = auditDetailSchema.parse(response.json()).records[0]!;
-    expect(record.executionOutcome).toBe(outcome);
-    if (outcome === 'cancelled') expect(record.executionReason).toBe('root_stopped');
-    expect(record.moneyStatus).toBe('unavailable');
+    const response = await detail(Reader.Admin, `${id}-outcome`);
+    const record = detailRecord(response);
+    assert.equal(record.executionOutcome, outcome);
+    if (outcome === Terminal.Cancelled)
+      assert.equal(record.executionReason, rootStopped);
+    assert.equal(record.moneyStatus, unavailable);
   }
-});
+}
 
-it('shows one neutral child placeholder unless its own conversation is readable', async () => {
+it('keeps execution and unresolved money separate across terminal outcomes',
+  separateCosts);
+
+/** Allow only a neutral placeholder for a conversation outside the reader’s access. */
+async function childPlaceholder()
+{
   await delegation('parent-task', 'parent');
   await delegation('child-task', 'child', 'parent-task');
-  await finishDelegation('child-task', 'failed');
-  const parentOnly = await detail('owner', 'child-task-outcome');
-  const parentList = await list('owner', '?type=delegation');
-  expect(parentList.body).not.toContain('"delegationId":"child-task"');
-  expect(parentList.body).not.toContain('private-assistant');
-  const parentRecord = auditDetailSchema.parse(parentOnly.json()).records[0]!;
-  expect(parentRecord.delegationAccess).toBe('restricted');
-  expect(parentRecord.startEventId).toBeUndefined();
-  expect(parentOnly.body).not.toContain('"delegationId":"child-task"');
-  expect(parentOnly.body).not.toContain('private-assistant');
-  const childOnly = await detail('admin', 'child-task-outcome');
-  const childRecord = auditDetailSchema.parse(childOnly.json()).records[0]!;
-  expect(childRecord.delegationId).toBe('child-task');
-  expect(childRecord.parentDelegationId).toBeUndefined();
-  expect(childRecord.rootId).toBeUndefined();
-  expect(childRecord.taskHref).toBe('/workspace?conversation=child');
+  await finishDelegation('child-task', Terminal.Failed);
+  const parentOnly = await detail(AccessRole.Owner, 'child-task-outcome');
+  const parentList = await list(AccessRole.Owner, '?type=delegation');
+  assert.ok(!parentList.body.includes('"delegationId":"child-task"'));
+  assert.ok(!parentList.body.includes('private-assistant'));
+  const parentRecord = detailRecord(parentOnly);
+  assert.equal(parentRecord.delegationAccess, 'restricted');
+  assert.equal(parentRecord.startEventId, undefined);
+  assert.ok(!parentOnly.body.includes('"delegationId":"child-task"'));
+  assert.ok(!parentOnly.body.includes('private-assistant'));
+  const childOnly = await detail(Reader.Admin, 'child-task-outcome');
+  const childRecord = detailRecord(childOnly);
+  assert.equal(childRecord.delegationId, 'child-task');
+  assert.equal(childRecord.parentDelegationId, undefined);
+  assert.equal(childRecord.rootId, undefined);
+  assert.equal(childRecord.taskHref, '/workspace?conversation=child');
   const neither = await detail('reviewer', 'child-task-outcome');
-  const neitherRecord = auditDetailSchema.parse(neither.json()).records[0]!;
-  expect(neitherRecord.delegationAccess).toBe('restricted');
-  expect(neither.body).not.toContain('"delegationId":"child-task"');
-  expect(JSON.stringify(logArguments)).not.toContain(privateText);
-});
+  const neitherRecord = detailRecord(neither);
+  assert.equal(neitherRecord.delegationAccess, 'restricted');
+  assert.ok(!neither.body.includes('"delegationId":"child-task"'));
+  checkPrivateLogs();
+}
 
-it('finds delegation rows by their returned public id without revealing restricted ids', async () => {
+it('shows one neutral child placeholder unless its own conversation is readable',
+  childPlaceholder);
+
+/** Look up a delegation by its public reference without revealing a restricted identifier. */
+async function publicDelegation()
+{
   await delegation('parent-task', 'parent');
   await delegation('child-task', 'child', 'parent-task');
-  await finishDelegation('child-task', 'completed');
+  await finishDelegation('child-task', Terminal.Completed);
 
-  for (const memberId of ['owner', 'admin']) {
+  for (const memberId of [AccessRole.Owner, Reader.Admin]) {
     const listed = await list(memberId, '?type=delegation');
-    expect(listed.statusCode, listed.body).toBe(200);
+    assert.equal(listed.statusCode, 200, listed.body);
     const listedPage = auditResponseSchema.parse(listed.json());
-    expect(listedPage.rows).toHaveLength(1);
-    const publicId = listedPage.rows[0]!.id;
-    expect(publicId).toMatch(/^[a-f0-9]{64}$/u);
-    expect(publicId).not.toBe('child-task-outcome');
+    assert.equal(listedPage.rows.length, 1);
+    const publicId = firstRow(listedPage).id;
+    assert.match(publicId, /^[a-f0-9]{64}$/u);
+    assert.notEqual(publicId, 'child-task-outcome');
 
     const found = await list(memberId, `?type=delegation&reference=${publicId}`);
-    expect(found.statusCode, found.body).toBe(200);
+    assert.equal(found.statusCode, 200, found.body);
     const foundPage = auditResponseSchema.parse(found.json());
-    expect(foundPage.rows).toEqual(listedPage.rows);
+    assert.deepEqual(foundPage.rows, listedPage.rows);
     const shown = await detail(memberId, publicId);
-    expect(shown.statusCode, shown.body).toBe(200);
-    expect(auditDetailSchema.parse(shown.json()).id).toBe(publicId);
-    if (memberId === 'owner') {
-      expect(found.body).not.toContain('child-task');
-      expect(shown.body).not.toContain('child-task');
+    assert.equal(shown.statusCode, 200, shown.body);
+    assert.equal(auditDetailSchema.parse(shown.json()).id, publicId);
+    if (memberId === AccessRole.Owner) {
+      assert.ok(!found.body.includes('child-task'));
+      assert.ok(!shown.body.includes('child-task'));
     }
   }
-});
+}
 
-it('leaves a saved child unavailable when its parent is missing or has different ancestry', async () => {
+it('finds delegation rows by their returned public id without revealing restricted ids',
+  publicDelegation);
+
+/** Withhold the task link when the parent is missing or the saved roots disagree. */
+async function missingAncestry()
+{
   await delegation('missing-child', 'child', 'missing-parent');
-  await finishDelegation('missing-child', 'completed');
-  const missing = await detail('admin', 'missing-child-outcome');
-  expect(missing.statusCode, missing.body).toBe(200);
-  const missingRecord = auditDetailSchema.parse(missing.json()).records[0]!;
-  expect(missingRecord.joinStatus).toBe('unavailable');
-  expect(missingRecord.taskHref).toBeUndefined();
-  expect(missingRecord.startEventId).toBeUndefined();
+  await finishDelegation('missing-child', Terminal.Completed);
+  const missing = await detail(Reader.Admin, 'missing-child-outcome');
+  assert.equal(missing.statusCode, 200, missing.body);
+  const missingRecord = detailRecord(missing);
+  assert.equal(missingRecord.joinStatus, unavailable);
+  assert.equal(missingRecord.taskHref, undefined);
+  assert.equal(missingRecord.startEventId, undefined);
 
   const mismatches: { name: string; overrides: DelegationStartOverrides }[] = [
     { name: 'root', overrides: { rootId: 'different-root' } },
@@ -520,302 +791,380 @@ it('leaves a saved child unavailable when its parent is missing or has different
     const childId = `${mismatch.name}-child`;
     await delegation(parentId, 'parent', undefined, mismatch.overrides);
     await delegation(childId, 'child', parentId);
-    await finishDelegation(childId, 'completed');
-    const response = await detail('admin', `${childId}-outcome`);
-    expect(response.statusCode, response.body).toBe(200);
-    const record = auditDetailSchema.parse(response.json()).records[0]!;
-    expect(record.joinStatus).toBe('unavailable');
-    expect(record.taskHref).toBeUndefined();
-    expect(record.startEventId).toBeUndefined();
+    await finishDelegation(childId, Terminal.Completed);
+    const response = await detail(Reader.Admin, `${childId}-outcome`);
+    assert.equal(response.statusCode, 200, response.body);
+    const record = detailRecord(response);
+    assert.equal(record.joinStatus, unavailable);
+    assert.equal(record.taskHref, undefined);
+    assert.equal(record.startEventId, undefined);
   }
-});
+}
 
-it('keeps missing delegation joins unavailable and two equal-time outcomes stable', async () => {
-  await finishDelegation('orphan', 'completed');
+it('leaves a saved child unavailable when its parent is missing or has different ancestry',
+  missingAncestry);
+
+/** Page simultaneous outcomes once each and keep a missing start unavailable. */
+async function missingStart()
+{
+  await finishDelegation('orphan', Terminal.Completed);
   await delegation('parent-task', 'parent');
   await delegation('child-task', 'child', 'parent-task');
-  await finishDelegation('child-task', 'cancelled');
-  const first = await list('admin', '?type=delegation&limit=1');
+  await finishDelegation('child-task', Terminal.Cancelled);
+  const first = await list(Reader.Admin, '?type=delegation&limit=1');
   const page = auditResponseSchema.parse(first.json());
-  const second = await list('admin', `?type=delegation&limit=1&before=${page.nextBefore}`);
-  expect(new Set([...page.rows, ...auditResponseSchema.parse(second.json()).rows]
-    .map(row => row.id)).size).toBe(2);
-  const orphan = await detail('admin', 'orphan-outcome');
-  const record = auditDetailSchema.parse(orphan.json()).records[0]!;
-  expect(record.joinStatus).toBe('unavailable');
-  expect(record.taskHref).toBeUndefined();
-});
+  const second = await list(Reader.Admin, `?type=delegation&limit=1&before=${page.nextBefore}`);
+  const secondPage = auditResponseSchema.parse(second.json());
+  checkDistinctPages(page, secondPage);
+  const orphan = await detail(Reader.Admin, 'orphan-outcome');
+  const record = detailRecord(orphan);
+  assert.equal(record.joinStatus, unavailable);
+  assert.equal(record.taskHref, undefined);
+}
 
-it('deduplicates delegation delivery and replays without work or extra appends', async () => {
+it('keeps missing delegation joins unavailable and two equal-time outcomes stable',
+  missingStart);
+
+/** Replay a repeated delegation without saving a new event or scheduling more work. */
+async function delegationReplay()
+{
   await delegation('child-task', 'child');
-  await finishDelegation('child-task', 'completed');
-  const saved = (await nats.store.readEvent(await nats.store.head())).event;
-  await auditTrail.apply(db, saved, await nats.store.head());
-  const before = await list('admin', '?type=delegation');
-  expect(auditResponseSchema.parse(before.json()).rows).toHaveLength(1);
+  await finishDelegation('child-task', Terminal.Completed);
+  const position = await nats.store.head();
+  const saved = await nats.store.readEvent(position);
+  await auditTrail.apply(db, saved.event, position);
+  const before = await list(Reader.Admin, '?type=delegation');
+  assert.equal(auditResponseSchema.parse(before.json()).rows.length, 1);
   const appendSpy = vi.spyOn(nats.store, 'append');
   await rebuildAuditProjection(db, nats.store,
     createLogger('delegation-replay', { level: 'silent' }), { verify: true });
-  expect((await list('admin', '?type=delegation')).json()).toEqual(before.json());
-  expect(appendSpy).not.toHaveBeenCalled();
-});
+  const after = await list(Reader.Admin, '?type=delegation');
+  checkReplay(before, after);
+  assert.equal(appendSpy.mock.calls.length, 0);
+}
 
-it('refuses a removed admin on delegation pages and details', async () => {
+it('deduplicates delegation delivery and replays without work or extra appends',
+  delegationReplay);
+
+/** Refuse both details and continuation pages after removing the administrator. */
+async function removedAdmin()
+{
   await delegation('child-task', 'child');
-  await finishDelegation('child-task', 'failed');
-  const page = auditResponseSchema.parse((await list('admin', '?type=delegation')).json());
-  await append('member-admin', 'member.removed', {
-    memberId: 'admin', removedBy: 'owner', reason: 'access_removed',
+  await finishDelegation('child-task', Terminal.Failed);
+  const page = await readPage(Reader.Admin, '?type=delegation');
+  await append('member-admin', AuditEvent.Removed, {
+    memberId: Reader.Admin, removedBy: AccessRole.Owner, reason: accessRemoved,
   }, 'remove-admin-delegation');
-  const detailResponse = await detail('admin', page.rows[0]!.id);
-  const continuation = await list('admin', `?type=delegation&before=${page.rows[0]!.records[0]!.position}`);
-  expect(detailResponse.statusCode).toBe(403);
-  expect(continuation.statusCode).toBe(403);
-  expect(detailResponse.body).not.toContain(privateText);
-});
+  const detailResponse = await detail(Reader.Admin, firstRow(page).id);
+  const continuation = await list(Reader.Admin,
+    `?type=delegation&before=${firstRecord(firstRow(page)).position}`);
+  assert.equal(detailResponse.statusCode, 403);
+  assert.equal(continuation.statusCode, 403);
+  assert.ok(!detailResponse.body.includes(privateText));
+}
 
-it('rejects altered delegation evidence without echoing private fields', async () => {
+it('refuses a removed admin on delegation pages and details',
+  removedAdmin);
+
+/** Refuse unexpected delegation fields without including them in logs or replies. */
+async function invalidDelegation()
+{
   await delegation('child-task', 'child');
   const saved = (await nats.store.readEvent(await nats.store.head())).event;
-  const changed = { ...saved, data: { ...z.record(z.string(), z.unknown()).parse(saved.data),
+  const changed = { ...saved, data: { ...messageObjectSchema.parse(saved.data),
     resultText: privateText } };
-  await expect(auditTrail.apply(db, changed, 999))
-    .rejects.toThrow('Invalid delegation audit event');
-  expect(JSON.stringify(logArguments)).not.toContain(privateText);
-  expect((await list('admin', '?type=delegation')).body).not.toContain(privateText);
-});
+  const changedCheck = expect(auditTrail.apply(db, changed, 999));
+  await changedCheck.rejects.toThrow('Invalid delegation audit event');
+  checkPrivateLogs();
+  const responseCheck = expect((await list(Reader.Admin, '?type=delegation')).body);
+  responseCheck.not.toContain(privateText);
+}
 
-it('leaves older delegation formats out of modern history', async () => {
+it('rejects altered delegation evidence without echoing private fields',
+  invalidDelegation);
+
+/** Skip older delegation examples that cannot prove a modern task relationship. */
+async function legacyDelegation()
+{
   const legacy = envelope('test', 'delegation-old', 'delegation.started', {
     delegationId: 'old', parentComputerId: 'parent', childComputerId: 'child',
     rootBudgetId: 'budget',
   });
   await auditTrail.apply(db, legacy, 999);
-  const response = await list('admin', '?type=delegation');
-  expect(auditResponseSchema.parse(response.json()).rows).toHaveLength(0);
-});
+  const response = await list(Reader.Admin, '?type=delegation');
+  assert.equal(auditResponseSchema.parse(response.json()).rows.length, 0);
+}
 
-const scopeId = memoryScopeId('test', 'person', 'owner');
+it('leaves older delegation formats out of modern history',
+  legacyDelegation);
+
+const scopeId = memoryScopeId('test', person, AccessRole.Owner);
 const nightReferenceByDate: Record<string, string> = {
-  '2026-10-15': '7f6a9d0e4c329b817f6a9d0e4c329b81',
+  [firstNight]: '7f6a9d0e4c329b817f6a9d0e4c329b81',
   '2026-10-16': '8c2d4a6e5f109b738c2d4a6e5f109b73',
 };
 
-function deterministicNightId(memberId: string, date: string): string {
-  const memberScope = memoryScopeId('test', 'person', memberId);
+/** Derive the same private night reference available to an informed reader. */
+function deterministicNightId(memberId: string, date: string): string
+{
+  const memberScope = memoryScopeId('test', person, memberId);
   const fields = JSON.stringify(['test', memberScope, date]);
-  return createHash('sha256').update(fields).digest('hex');
+  return sha256Hex(fields);
 }
 
-async function maintenance(id: string, action: 'due' | 'prepared' | 'refused' | 'missed',
-  date = '2026-10-15') {
-  const reason = action === 'refused' ? 'access_denied' :
-    action === 'missed' ? 'window_missed' : null;
+/** Record one stage of a nightly task with private inputs for the redaction checks. */
+async function maintenance(id: string, action: NightAction, date: string = firstNight)
+{
+  const reason = maintenanceReason(action);
   const data = {
-    scopeId, nightId: deterministicNightId('owner', date),
-    scopeKind: 'person', publicReference: nightReferenceByDate[date],
+    scopeId, nightId: deterministicNightId(AccessRole.Owner, date),
+    scopeKind: person, publicReference: nightReferenceByDate[date],
     batchKey: 'b'.repeat(64), inputRevision: 'c'.repeat(64), date, bindingRevision: 1,
-    memberId: 'owner', acceptedCapCents: 100,
+    memberId: AccessRole.Owner, acceptedCapCents: 100,
     intendedAt: `${date}T02:00:00.000Z`, selectedAt: `${date}T02:01:00.000Z`,
     inputRefs: [
       { memoryId: `corrected-${privateText}`, revision: 2, expiresAt: null, position: 1 },
       { memoryId: `forgotten-${privateText}`, revision: 3, expiresAt: null, position: 2 },
     ], action, reason,
-    ...(action === 'prepared' ? { rootId: 'd'.repeat(64), model: 'model',
+    ...(action === Night.Prepared ? { rootId: 'd'.repeat(64), model: 'model',
       providerId: 'provider' } : {}),
   };
-  await append(`scope-${scopeId}`, 'memory.maintenance_recorded', data, id);
+  await append(`scope-${scopeId}`, memoryRecorded, data, id);
   await runner.run(auditTrail);
   await runner.run(memory);
 }
 
-it('shows one safe nightly row and checks the personal task link', async () => {
-  const originalNightId = deterministicNightId('owner', '2026-10-15');
-  await maintenance(originalNightId, 'prepared');
-  const owner = await list('owner', '?type=memory');
-  const admin = await list('admin', '?type=memory');
-  const overview = await app.inject({ url: '/api/org/overview', headers: headers('admin') });
-  expect(owner.statusCode).toBe(200);
-  expect(admin.statusCode).toBe(200);
-  expect(overview.statusCode).toBe(200);
-  expect(owner.body).not.toContain(privateText);
-  expect(admin.body).not.toContain(privateText);
-  const ownerRow = auditResponseSchema.parse(owner.json()).rows[0]!;
-  const adminRow = auditResponseSchema.parse(admin.json()).rows[0]!;
-  expect(ownerRow.id).toBe(nightReferenceByDate['2026-10-15']);
-  expect(ownerRow.records[0]?.taskHref).toBe(`/api/memory/${scopeId}/maintenance`);
-  const ownStatus = await app.inject({ url: ownerRow.records[0]!.taskHref!,
-    headers: headers('owner') });
-  expect(ownStatus.statusCode, ownStatus.body).toBe(200);
-  expect(ownStatus.body).toContain('binding');
-  expect(adminRow.records[0]?.taskHref).toBeUndefined();
-  expect(admin.body).not.toContain(scopeId);
-  expect(admin.body).not.toContain('owner');
-  expect(admin.body).not.toContain('d'.repeat(64));
-  const knownMembers = ['owner', 'admin', 'reviewer', 'guest', 'child_reader'];
+/** Keep nightly input references private and give only the owner a usable task link. */
+async function nightPrivacy()
+{
+  const originalNightId = deterministicNightId(AccessRole.Owner, firstNight);
+  await maintenance(originalNightId, Night.Prepared);
+  const owner = await list(AccessRole.Owner, '?type=memory');
+  const admin = await list(Reader.Admin, '?type=memory');
+  const overview = await app.inject({ url: '/api/org/overview', headers: headers(Reader.Admin) });
+  assert.equal(owner.statusCode, 200);
+  assert.equal(admin.statusCode, 200);
+  assert.equal(overview.statusCode, 200);
+  assert.ok(!owner.body.includes(privateText));
+  assert.ok(!admin.body.includes(privateText));
+  const ownerRow = firstRow(auditResponseSchema.parse(owner.json()));
+  const adminRow = firstRow(auditResponseSchema.parse(admin.json()));
+  assert.equal(ownerRow.id, nightReferenceByDate[firstNight]);
+  assert.equal(ownerRow.records[0]?.taskHref, `/api/memory/${scopeId}/maintenance`);
+  const taskHref = firstRecord(ownerRow).taskHref;
+  assert.ok(taskHref);
+  const ownStatus = await app.inject({ url: taskHref,
+    headers: headers(AccessRole.Owner) });
+  assert.equal(ownStatus.statusCode, 200, ownStatus.body);
+  assert.ok(ownStatus.body.includes('binding'));
+  assert.equal(adminRow.records[0]?.taskHref, undefined);
+  assert.ok(!admin.body.includes(scopeId));
+  assert.ok(!admin.body.includes(AccessRole.Owner));
+  assert.ok(!admin.body.includes('d'.repeat(64)));
+
   for (const knownMember of knownMembers) {
-    const candidateNightId = deterministicNightId(knownMember, '2026-10-15');
-    expect(admin.body).not.toContain(candidateNightId);
-    expect(overview.body).not.toContain(candidateNightId);
+    const candidateNightId = deterministicNightId(knownMember, firstNight);
+    assert.ok(!admin.body.includes(candidateNightId));
+    assert.ok(!overview.body.includes(candidateNightId));
   }
-  const commandDigest = createHash('sha256').update(originalNightId).digest('hex');
-  expect(admin.body).not.toContain(commandDigest);
-  expect(ownerRow.outcome).toBe('unknown');
-  expect(ownerRow.records[0]?.amountCents).toBeUndefined();
-  expect(ownerRow.records[0]?.maintenanceAllowanceCents).toBe(100);
-  expect((await detail('admin', ownerRow.id)).body).not.toContain(scopeId);
-  expect((await detail('admin', originalNightId)).statusCode).toBe(404);
-  expect((await list('admin', `?reference=${originalNightId}`)).json())
-    .toMatchObject({ rows: [] });
-  expect((await detail('owner', ownerRow.id)).body).not.toContain(privateText);
-  const saved = (await nats.store.readEvent(await nats.store.head())).event;
-  await auditTrail.apply(db, saved, await nats.store.head());
-  expect(auditResponseSchema.parse((await list('owner', '?type=memory')).json()).rows)
-    .toHaveLength(1);
+  const commandDigest = sha256Hex(originalNightId);
+  assert.ok(!admin.body.includes(commandDigest));
+  assert.equal(ownerRow.outcome, AuditOutcome.Unknown);
+  assert.equal(ownerRow.records[0]?.amountCents, undefined);
+  assert.equal(ownerRow.records[0]?.maintenanceAllowanceCents, 100);
+  const responseCheck = expect((await detail(Reader.Admin, ownerRow.id)).body);
+  responseCheck.not.toContain(scopeId);
+  assert.equal((await detail(Reader.Admin, originalNightId)).statusCode, 404);
+  const byPrivateId = await readPage(Reader.Admin, `?reference=${originalNightId}`);
+  assert.deepEqual(byPrivateId.rows, []);
+  const ownDetail = await detail(AccessRole.Owner, ownerRow.id);
+  assert.ok(!ownDetail.body.includes(privateText));
+  const position = await nats.store.head();
+  const saved = await nats.store.readEvent(position);
+  await auditTrail.apply(db, saved.event, position);
+  const replayed = await readPage(AccessRole.Owner, '?type=memory');
+  assert.equal(replayed.rows.length, 1);
   const appendSpy = vi.spyOn(nats.store, 'append');
   await rebuildAuditProjection(db, nats.store,
     createLogger('maintenance-replay', { level: 'silent' }), { verify: true });
-  expect((await list('owner', '?type=memory')).json()).toEqual(owner.json());
-  expect(appendSpy).not.toHaveBeenCalled();
-  expect(JSON.stringify(logArguments)).not.toContain(privateText);
-});
+  const rebuilt = await list(AccessRole.Owner, '?type=memory');
+  checkReplay(owner, rebuilt);
+  assert.equal(appendSpy.mock.calls.length, 0);
+  checkPrivateLogs();
+}
 
-it('keeps equal-time memory pages in saved order after rebuilding', async () => {
-  await maintenance('night-old', 'missed');
-  await maintenance('night-new', 'prepared', '2026-10-16');
-  const first = auditResponseSchema.parse((await list('owner', '?type=memory&limit=1')).json());
-  const second = auditResponseSchema.parse((await list('owner',
-    `?type=memory&limit=1&before=${first.nextBefore}`)).json());
+it('shows one safe nightly row and checks the personal task link',
+  nightPrivacy);
+
+/** Follow two nights with equal timestamps in saved order before and after replay. */
+async function nightPaging()
+{
+  await maintenance('night-old', Night.Missed);
+  await maintenance('night-new', Night.Prepared, '2026-10-16');
+  const first = await readPage(AccessRole.Owner, '?type=memory&limit=1');
+  const second = await readPage(AccessRole.Owner,
+    `?type=memory&limit=1&before=${first.nextBefore}`);
   const ids = [first.rows[0]?.id, second.rows[0]?.id];
-  expect(ids).toEqual([nightReferenceByDate['2026-10-16'],
-    nightReferenceByDate['2026-10-15']]);
+  assert.deepEqual(ids, [nightReferenceByDate['2026-10-16'],
+    nightReferenceByDate[firstNight]]);
   await rebuildAuditProjection(db, nats.store,
     createLogger('maintenance-page-replay', { level: 'silent' }), { verify: true });
-  const rebuilt = auditResponseSchema.parse((await list('owner', '?type=memory&limit=2')).json());
-  expect(rebuilt.rows.map(record => record.id)).toEqual(ids);
-});
+  const rebuilt = await readPage(AccessRole.Owner, '?type=memory&limit=2');
+  const rebuiltIds = rebuilt.rows.map(rowId);
+  assert.deepEqual(rebuiltIds, ids);
+}
 
-it('rejects a spoofed nightly actor without logging its private references', async () => {
-  await maintenance('valid-night', 'due');
+it('keeps equal-time memory pages in saved order after rebuilding',
+  nightPaging);
+
+/** Reject maintenance events with the wrong actor kind or service identity. */
+async function spoofedActor()
+{
+  await maintenance('valid-night', Night.Due);
   const saved = (await nats.store.readEvent(await nats.store.head())).event;
   const spoofedKind = { ...saved, id: 'spoofed-kind',
-    principal: { kind: 'human' as const, id: 'nightly-memory' } };
-  await expect(auditTrail.apply(db, spoofedKind, 999))
-    .rejects.toThrow('Invalid maintenance audit event');
+    principal: { kind: Principal.Human, id: 'nightly-memory' } };
+  const spoofedKindCheck = expect(auditTrail.apply(db, spoofedKind, 999));
+  await spoofedKindCheck.rejects.toThrow('Invalid maintenance audit event');
   const spoofedId = { ...saved, id: 'spoofed-id',
-    principal: { kind: 'system' as const, id: 'admin' } };
-  await expect(auditTrail.apply(db, spoofedId, 1000))
-    .rejects.toThrow('Invalid maintenance audit event');
-  expect((await list('admin', '?type=memory')).body).not.toContain(privateText);
-  expect(JSON.stringify(logArguments)).not.toContain(privateText);
-});
+    principal: { kind: Principal.System, id: Reader.Admin } };
+  const spoofedIdCheck = expect(auditTrail.apply(db, spoofedId, 1000));
+  await spoofedIdCheck.rejects.toThrow('Invalid maintenance audit event');
+  const responseCheck = expect((await list(Reader.Admin, '?type=memory')).body);
+  responseCheck.not.toContain(privateText);
+  checkPrivateLogs();
+}
 
-it('skips valid shared memory receipts and continues with later audit history', async () => {
-  await maintenance('personal-intent', 'due');
+it('rejects a spoofed nightly actor without logging its private references',
+  spoofedActor);
+
+/** Skip shared and legacy nights while keeping the later invitation visible. */
+async function sharedNight()
+{
+  await maintenance('personal-intent', Night.Due);
   const personal = (await nats.store.readEvent(await nats.store.head())).event;
-  for (const kind of ['group', 'assistant_notes'] as const) {
+  for (const kind of [sharedConversation, 'assistant_notes'] as const) {
     const sharedScope = memoryScopeId('test', kind, `shared-${kind}`);
     const shared = { ...personal, id: `shared-${kind}`, subject: `scope-${sharedScope}`,
-      data: { ...z.record(z.string(), z.unknown()).parse(personal.data),
-        scopeId: sharedScope, scopeKind: kind, memberId: 'owner' } };
+      data: { ...messageObjectSchema.parse(personal.data),
+        scopeId: sharedScope, scopeKind: kind, memberId: AccessRole.Owner } };
     const parsed = parseEventByType(shared);
-    expect(parsed.success).toBe(true);
+    assert.equal(parsed.success, true);
     const expectedSequence = await nats.store.head(shared.subject);
-    expect((await nats.store.append({ event: shared, expectedSequence })).status)
-      .toBe('appended');
+    assert.equal((await nats.store.append({ event: shared, expectedSequence })).status, WorkStatus.Appended);
   }
-  const legacyData = z.record(z.string(), z.unknown()).parse(personal.data);
+  const legacyData = messageObjectSchema.parse(personal.data);
   delete legacyData['scopeKind'];
   delete legacyData['publicReference'];
   const legacy = { ...personal, id: 'legacy-night', data: legacyData };
   const legacySequence = await nats.store.head(legacy.subject);
-  expect((await nats.store.append({ event: legacy, expectedSequence: legacySequence })).status)
-    .toBe('appended');
-  await append('member-late', 'member.invited', {
-    memberId: 'late', role: 'member', invitationId: 'invite-late', invitedBy: 'owner',
+  assert.equal((await nats.store.append({ event: legacy, expectedSequence: legacySequence })).status,
+    WorkStatus.Appended);
+  await append('member-late', AuditEvent.Invited, {
+    memberId: 'late', role: Reader.Member, invitationId: 'invite-late', invitedBy: AccessRole.Owner,
     email: 'late@example.test',
     invitedIdentity: { issuer: config.issuerUrl, sub: 'late' },
     expiresAt: '2030-01-01T00:00:00Z',
   }, 'invite-late');
   await runner.run(auditTrail);
-  const response = await list('admin', '?type=member');
-  expect(response.statusCode).toBe(200);
-  expect(response.body).toContain('invite-late');
-  expect(response.body).not.toContain('shared-group');
-  expect(response.body).not.toContain('shared-assistant_notes');
-  expect(response.body).not.toContain('legacy-night');
+  const response = await list(Reader.Admin, '?type=member');
+  assert.equal(response.statusCode, 200);
+  assert.ok(response.body.includes('invite-late'));
+  assert.ok(!response.body.includes('shared-group'));
+  assert.ok(!response.body.includes('shared-assistant_notes'));
+  assert.ok(!response.body.includes('legacy-night'));
   await rebuildAuditProjection(db, nats.store,
     createLogger('shared-maintenance-replay', { level: 'silent' }), { verify: true });
-  expect((await list('admin', '?type=member')).json()).toEqual(response.json());
-});
+  const rebuilt = await list(Reader.Admin, '?type=member');
+  checkReplay(response, rebuilt);
+}
 
-it('removes a stale task link when the saved scope is missing', async () => {
-  await maintenance('night-without-scope', 'prepared');
+it('skips valid shared memory receipts and continues with later audit history',
+  sharedNight);
+
+/** Discard a stored task link when its required scope is missing. */
+async function staleScope()
+{
+  await maintenance('night-without-scope', Night.Prepared);
   const injectedLink = `/api/memory/${scopeId}/maintenance`;
   await db.query(`UPDATE audit_entries SET metadata =
     (metadata - 'maintenanceScopeId') || jsonb_build_object('taskHref', $1::text)
     WHERE silo = 'test' AND event_id = 'night-without-scope'`, [injectedLink]);
-  const owner = auditResponseSchema.parse((await list('owner', '?type=memory')).json());
-  const admin = auditResponseSchema.parse((await list('admin', '?type=memory')).json());
-  expect(owner.rows[0]?.records[0]?.taskHref).toBeUndefined();
-  expect(admin.rows[0]?.records[0]?.taskHref).toBeUndefined();
-  expect(admin.rows[0]?.records[0]?.maintenanceRootId).toBeUndefined();
-  expect(admin.rows[0]?.records[0]?.maintenanceMemberId).toBeUndefined();
-});
+  const owner = await readPage(AccessRole.Owner, '?type=memory');
+  const admin = await readPage(Reader.Admin, '?type=memory');
+  assert.equal(owner.rows[0]?.records[0]?.taskHref, undefined);
+  assert.equal(admin.rows[0]?.records[0]?.taskHref, undefined);
+  assert.equal(admin.rows[0]?.records[0]?.maintenanceRootId, undefined);
+  assert.equal(admin.rows[0]?.records[0]?.maintenanceMemberId, undefined);
+}
 
-it('keeps one row for a pending night and its result, without granting a reader access', async () => {
-  await maintenance('night-due', 'due');
-  await maintenance('night-refused', 'refused');
-  await maintenance('second-result', 'prepared');
-  await maintenance('late-due', 'due');
-  const owner = auditResponseSchema.parse((await list('owner', '?type=memory')).json());
-  expect(owner.rows).toHaveLength(1);
-  expect(owner.rows[0]?.id).toBe(nightReferenceByDate['2026-10-15']);
-  expect(owner.rows[0]?.records[0]?.maintenanceAction).toBe('refused');
-  expect(owner.rows[0]?.outcome).toBe('not_dispatched');
+it('removes a stale task link when the saved scope is missing',
+  staleScope);
+
+/** Combine each pending night and result without granting the reader new permissions. */
+async function nightProgress()
+{
+  await maintenance('night-due', Night.Due);
+  await maintenance('night-refused', Night.Refused);
+  await maintenance('second-result', Night.Prepared);
+  await maintenance('late-due', Night.Due);
+  const owner = await readPage(AccessRole.Owner, '?type=memory');
+  assert.equal(owner.rows.length, 1);
+  assert.equal(owner.rows[0]?.id, nightReferenceByDate[firstNight]);
+  assert.equal(owner.rows[0]?.records[0]?.maintenanceAction, Night.Refused);
+  assert.equal(owner.rows[0]?.outcome, AuditOutcome.NotDispatched);
   const querySpy = vi.spyOn(db, 'query');
-  const overviewReply = await app.inject({ url: '/api/org/overview', headers: headers('owner') });
-  expect(overviewReply.statusCode, overviewReply.body).toBe(200);
+  const overviewReply = await app.inject({ url: '/api/org/overview', headers: headers(AccessRole.Owner) });
+  assert.equal(overviewReply.statusCode, 200, overviewReply.body);
   let memoryQueryFound = false;
   for (const [sql] of querySpy.mock.calls) {
     if (typeof sql === 'string' &&
         sql.includes("event_type = 'memory.maintenance_recorded'")) {
-      expect(sql).toContain('LIMIT 51');
+      const sqlCheck = expect(sql);
+      sqlCheck.toContain('LIMIT 51');
       memoryQueryFound = true;
     }
   }
-  expect(memoryQueryFound).toBe(true);
-  const overview = z.object({ rows: z.array(z.object({ source: z.string(), id: z.string() })) })
-    .parse(overviewReply.json());
+  assert.equal(memoryQueryFound, true);
+  const overview = overviewReplySchema.parse(overviewReply.json());
   const memoryTasks = overview.rows.filter(isMemoryTask);
-  expect(memoryTasks.map(task => task.id)).toEqual([nightReferenceByDate['2026-10-15']]);
-  const foreign = await list('guest', '?type=memory');
-  expect(foreign.statusCode).toBe(403);
+  const memoryIds = memoryTasks.map(rowId);
+  assert.deepEqual(memoryIds, [nightReferenceByDate[firstNight]]);
+  const foreign = await list(guestId, '?type=memory');
+  assert.equal(foreign.statusCode, 403);
   const link = owner.rows[0]?.records[0]?.taskHref;
-  expect(link).toBeTruthy();
-  const inaccessible = await app.inject({ url: link!, headers: headers('admin') });
-  expect(inaccessible.statusCode).not.toBe(200);
-  expect(inaccessible.body).not.toContain(privateText);
-  await append('member-admin', 'member.removed', {
-    memberId: 'admin', removedBy: 'owner', reason: 'access_removed',
+  assert.ok(link);
+  const inaccessible = await app.inject({ url: link, headers: headers(Reader.Admin) });
+  assert.notEqual(inaccessible.statusCode, 200);
+  assert.ok(!inaccessible.body.includes(privateText));
+  await append('member-admin', AuditEvent.Removed, {
+    memberId: Reader.Admin, removedBy: AccessRole.Owner, reason: accessRemoved,
   }, 'remove-admin-after-night');
-  expect((await list('admin', '?type=memory')).statusCode).toBe(403);
-  expect((await detail('admin', 'night-refused')).statusCode).toBe(403);
-});
-
-function isMemoryTask(row: { source: string }): boolean {
-  return row.source === 'memory';
+  assert.equal((await list(Reader.Admin, '?type=memory')).statusCode, 403);
+  assert.equal((await detail(Reader.Admin, 'night-refused')).statusCode, 403);
 }
 
-it('shows only safe routine metadata to two owners and an admin, then refuses removal', async () => {
+it('keeps one row for a pending night and its result, without granting a reader access',
+  nightProgress);
+
+/** Select only tasks created by personal Memory maintenance. */
+function isMemoryTask(row: OverviewTask): boolean
+{
+  return row.source === memorySource;
+}
+
+/** Show both owners safe routine history and refuse access once membership ends. */
+async function routinePrivacy()
+{
   const dueDefinition = getEventDefinition('routine.due');
   const stopDefinition = getEventDefinition('routine.run_stop_requested');
-  if (!dueDefinition || !stopDefinition) throw new Error('Routine examples unavailable');
-  const due = z.record(z.string(), z.unknown()).parse(dueDefinition.example);
-  const stop = z.record(z.string(), z.unknown()).parse(stopDefinition.example);
-  const originalDefinition = z.record(z.string(), z.unknown()).parse(due['definition']);
+  if (!dueDefinition || !stopDefinition)
+    throw new Error('Routine examples unavailable');
+  const due = messageObjectSchema.parse(dueDefinition.example);
+  const stop = messageObjectSchema.parse(stopDefinition.example);
+  const originalDefinition = messageObjectSchema.parse(due['definition']);
   for (const [routineId, routineOwnerId, occurrenceId] of [
-    ['first', 'owner', 'first-slot'], ['second', 'admin', 'second-slot'],
+    ['first', AccessRole.Owner, 'first-slot'], ['second', Reader.Admin, 'second-slot'],
   ]) {
     await append(`routine-${routineId}`, 'routine.due', {
       ...due, routineId, occurrenceId,
@@ -823,25 +1172,27 @@ it('shows only safe routine metadata to two owners and an admin, then refuses re
     }, `due-${routineId}`);
   }
   await append('routine-first', 'routine.run_stop_requested', {
-    ...stop, routineId: 'first', occurrenceId: 'first-slot', actorId: 'owner',
+    ...stop, routineId: 'first', occurrenceId: 'first-slot', actorId: AccessRole.Owner,
   }, 'stop-first');
   await runner.run(auditTrail);
-  for (const memberId of ['owner', 'admin', 'reviewer']) {
+  for (const memberId of [AccessRole.Owner, Reader.Admin, 'reviewer']) {
     const response = await list(memberId, '?family=routines');
-    expect(response.statusCode, response.body).toBe(200);
+    assert.equal(response.statusCode, 200, response.body);
     const page = auditResponseSchema.parse(response.json());
-    expect(page.rows).toHaveLength(2);
-    expect(page.rows.some(row => row.records.some(record =>
-      record.actor?.kind === 'person' && record.actor.id === 'owner'))).toBe(true);
-    expect(response.body).not.toContain('ZmFrZS1jaXBoZXJ0ZXh0');
-    expect(response.body).not.toContain('orders:read');
-    expect(response.body).not.toContain(privateText);
-    expect(response.body).not.toContain('routineId');
-    expect(response.body).not.toContain('routineOwnerId');
+    assert.equal(page.rows.length, 2);
+    assert.ok(page.rows.some(hasOwnerAction));
+    assert.ok(!response.body.includes('ZmFrZS1jaXBoZXJ0ZXh0'));
+    assert.ok(!response.body.includes('orders:read'));
+    assert.ok(!response.body.includes(privateText));
+    assert.ok(!response.body.includes('routineId'));
+    assert.ok(!response.body.includes('routineOwnerId'));
   }
-  expect((await list('guest', '?family=routines')).statusCode).toBe(403);
-  await append('member-admin', 'member.removed', {
-    memberId: 'admin', removedBy: 'owner', reason: 'access_removed',
+  assert.equal((await list(guestId, '?family=routines')).statusCode, 403);
+  await append('member-admin', AuditEvent.Removed, {
+    memberId: Reader.Admin, removedBy: AccessRole.Owner, reason: accessRemoved,
   }, 'remove-admin-after-routine');
-  expect((await list('admin', '?family=routines')).statusCode).toBe(403);
-});
+  assert.equal((await list(Reader.Admin, '?family=routines')).statusCode, 403);
+}
+
+it('shows only safe routine metadata to two owners and an admin, then refuses removal',
+  routinePrivacy);
