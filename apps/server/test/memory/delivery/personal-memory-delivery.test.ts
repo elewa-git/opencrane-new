@@ -18,18 +18,18 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import * as refusalLog from '@opencrane/memory/operations';
 import * as memoryContext from '@opencrane/models/memory-context';
 
-import { seedMemoryHistory } from './support/memory/facts/memory-history-seed.ts';
-import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
-import type { MemoryFields } from '../../../tests/fixtures/computer/src/memory/mcp.types.ts';
-import { registerMemoryReads } from '../src/memory/routes.ts';
+import { seedMemoryHistory } from '../../support/memory/facts/memory-history-seed.ts';
+import { initialMemoryTiming } from '../../support/memory/timing/initial-memory-timing.ts';
+import type { MemoryFields } from '../../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
+import { registerMemoryReads } from '../../../src/memory/routes.ts';
 import {
   recallBackend, factText, scopeId, threadId,
-} from './support/memory/delivery/recall-backend.ts';
-import { memoryClock } from './support/memory/timing/memory-clock.ts';
-import { AccessRole, ActorId, SharedEvent } from './conversations/examples.ts';
-import { NativeTool } from './memory/tools/native-examples.ts';
-import { ContextExample } from './memory/context/examples.ts';
-import { DeliveryExample } from './memory/delivery/examples.ts';
+} from '../../support/memory/delivery/recall-backend.ts';
+import { memoryClock } from '../../support/memory/timing/memory-clock.ts';
+import { AccessRole, ActorId, SharedEvent } from '../../conversations/examples.ts';
+import { NativeTool } from '../tools/native-examples.ts';
+import { ContextExample } from '../context/examples.ts';
+import { DeliveryExample } from './examples.ts';
 
 /** Keep the original file API available to tests that inspect key changes. */
 async function filesystem()

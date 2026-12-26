@@ -11,11 +11,11 @@ saved result without writing twice. Stop a reply if the turn or access has ended
 
 ## Main files
 
-- [Personal assistant](../../personal-memory-delivery.test.ts) checks the read proof,
+- [Personal assistant](personal-memory-delivery.test.ts) checks the read proof,
   command lock and access to the saved fact.
-- [Correct](../../correct-backend-delivery.test.ts) checks the loaded revision and its
+- [Correct](correct-backend-delivery.test.ts) checks the loaded revision and its
   dependencies before replacing a fact.
-- [Forget](../../forget-backend-delivery.test.ts) checks that the old fact is hidden and
+- [Forget](forget-backend-delivery.test.ts) checks that the old fact is hidden and
   verifies who can recover the receipt while cleanup is pending.
 - [Examples](examples.ts) name the expected replies and the changes that can interrupt
   a command.
@@ -31,7 +31,5 @@ and the rebuilt Memory view.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/personal-memory-delivery.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/correct-backend-delivery.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/forget-backend-delivery.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/delivery
 ```

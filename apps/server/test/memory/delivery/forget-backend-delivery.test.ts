@@ -32,18 +32,18 @@ import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
 import { commandReference } from '@opencrane/memory-changes/command-history';
 
-import { registerMemoryCommands } from '../src/memory/commands-routes.ts';
-import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';
-import { subscribePrivateOutput } from '../src/chat/private-output.ts';
+import { registerMemoryCommands } from '../../../src/memory/commands-routes.ts';
+import { memoryClock, startMemoryFixture } from '../../support/memory/timing/memory-clock.ts';
+import { subscribePrivateOutput } from '../../../src/chat/private-output.ts';
 import {
   recallBackend, scopeId, threadId,
-} from './support/memory/delivery/recall-backend.ts';
+} from '../../support/memory/delivery/recall-backend.ts';
 import {
   AccessRole, ActorId, SharedEvent, SessionFrame, WorkStatus, MessageField,
-} from './conversations/examples.ts';
-import { NativeTool } from './memory/tools/native-examples.ts';
-import { ContextExample } from './memory/context/examples.ts';
-import { DeliveryExample } from './memory/delivery/examples.ts';
+} from '../../conversations/examples.ts';
+import { NativeTool } from '../tools/native-examples.ts';
+import { ContextExample } from '../context/examples.ts';
+import { DeliveryExample } from './examples.ts';
 
 /** Record calls without replacing the network implementation. */
 function createMockOptions()
