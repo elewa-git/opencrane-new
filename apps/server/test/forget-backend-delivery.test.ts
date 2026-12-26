@@ -1,55 +1,77 @@
+/** @file Verify native Forget writes, receipt recovery and release of private replies. */
+
+import assert from 'node:assert/strict';
 import { chmodSync } from 'node:fs';
 import * as crypto from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
+import { expect, it, onTestFinished, vi } from 'vitest';
+import Fastify from 'fastify';
+import { z } from 'zod';
+import { Client } from 'pg';
+
 import { losslessJson } from '@opencrane/events-json';
 import {
-  memoryForgottenEventSchema,
-  memoryCleanupRecordedEventSchema,
+  memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
 } from '@opencrane/events/memory';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
-import { expect, it, onTestFinished, vi } from 'vitest';
-import Fastify from 'fastify';
 import { encodeSession } from '@opencrane/auth/session';
-import { registerMemoryCommands } from '../src/memory/commands-routes.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';
-import { z } from 'zod';
-import { Client } from 'pg';
 import { computers } from '@opencrane/projections/computers';
 import { groups } from '@opencrane/projections/groups';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import type { Db } from '@opencrane/projections/db';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { subscribePrivateOutput } from '../src/chat/private-output.ts';
 import { forgetTool } from '@opencrane/events/memory-recall';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
 import { commandReference } from '@opencrane/memory-changes/command-history';
-import { recallBackend, scopeId, threadId } from './support/memory/delivery/recall-backend.ts';
 
-function createMockOptions() {
+import { registerMemoryCommands } from '../src/memory/commands-routes.ts';
+import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';
+import { subscribePrivateOutput } from '../src/chat/private-output.ts';
+import {
+  recallBackend, scopeId, threadId,
+} from './support/memory/delivery/recall-backend.ts';
+import {
+  AccessRole, ActorId, SharedEvent, SessionFrame, WorkStatus, MessageField,
+} from './conversations/examples.ts';
+import { NativeTool } from './memory/tools/native-examples.ts';
+import { ContextExample } from './memory/context/examples.ts';
+import { DeliveryExample } from './memory/delivery/examples.ts';
+
+/** Record calls without replacing the network implementation. */
+function createMockOptions()
+{
   return { spy: true };
 }
 const mockOptions = vi.hoisted(createMockOptions);
 vi.mock('node:net', mockOptions);
-async function filesystem() {
+
+/** Keep the original file API available to tests that inspect key changes. */
+async function filesystem()
+{
   const original = await vi.importActual<typeof import('node:fs')>('node:fs');
   return { ...original };
 }
 vi.mock('node:fs', filesystem);
-async function processes() {
+
+/** Preserve process behaviour while checking that a tool did not launch a new process. */
+async function processes()
+{
   const original = await vi.importActual<typeof import('node:child_process')>('node:child_process');
   return { ...original };
 }
 vi.mock('node:child_process', processes);
 
-async function cryptoModule() {
+/** Observe key generation without replacing cryptographic operations. */
+async function cryptoModule()
+{
   const original = await vi.importActual<typeof import('node:crypto')>('node:crypto');
   return { ...original };
 }
@@ -63,9 +85,13 @@ const resultSchema = z.object(resultShape);
 const responseShape = { result: resultSchema };
 const responseSchema = z.object(responseShape);
 type Backend = Awaited<ReturnType<typeof recallBackend>>;
-async function forgetFixture(missFirstDispatch = false) {
+type NativeReply = Awaited<ReturnType<Backend['native']['call']>>;
+
+/** Recall the target before submitting the exact revision to Forget. */
+async function forgetFixture(missFirstDispatch = false)
+{
   const test = await recallBackend(true);
-  await test.write('unloaded', 'A separate fact.');
+  await test.write(DeliveryExample.Unloaded, 'A separate fact.');
   await test.setup.runner.run(test.projection);
   const start = test.start.bind(undefined, missFirstDispatch);
   const dispatch = await startMemoryFixture(start);
@@ -73,89 +99,105 @@ async function forgetFixture(missFirstDispatch = false) {
   const response = await test.native.recall(threadId, query);
   const parsed = responseSchema.parse(response);
   const recallProof = parsed.result.structuredContent.recallProof;
-  const args = { scopeId, commandId: 'native-forget', memoryId: 'garden', expectedRevision: 1,
+  const args = { scopeId, commandId: DeliveryExample.ForgetCommandId, memoryId: 'garden',
+    expectedRevision: 1,
     recallProof };
   return { ...test, args, dispatchAttempts: dispatch.dispatchAttempts,
     firstDispatchProgress: dispatch.firstProgress, retryDispatchProgress: dispatch.retryProgress };
 }
 
-async function retriesMissedTurnDelivery() {
+/** Retry a missed delivery without submitting the change twice. */
+async function retriesMissedTurnDelivery()
+{
   const test = await forgetFixture(true);
-  expect(test.dispatchAttempts).toBeGreaterThan(1);
-  expect(test.firstDispatchProgress?.connectionId).toBeUndefined();
-  expect(test.retryDispatchProgress?.connectionId).toBe(1);
+  assert.ok(test.dispatchAttempts > 1);
+  assert.equal(test.firstDispatchProgress?.connectionId, undefined);
+  assert.equal(test.retryDispatchProgress?.connectionId, 1);
   await test.native.waitForTurnStarts(1);
   memoryClock();
   const store = test.setup.nats.store;
   const append = store.append.bind(store);
   const forgotten = Promise.withResolvers<void>();
-  async function observeForget(command: Parameters<typeof append>[0]) {
+  async function observeForget(command: Parameters<typeof append>[0])
+  {
     const result = await append(command);
-    if (result.status === 'appended' && memoryForgottenEventSchema.safeParse(command.event).success) {
+    if (result.status === WorkStatus.Appended && memoryForgottenEventSchema.safeParse(command.event).success) {
       forgotten.resolve();
     }
     return result;
   }
-  vi.spyOn(store, 'append').mockImplementation(observeForget);
-  const pending = test.native.call(threadId, 'forget', test.args);
+  const appendSpy = vi.spyOn(store, 'append');
+  appendSpy.mockImplementation(observeForget);
+  const pending = test.native.call(threadId, NativeTool.Forget, test.args);
   await forgotten.promise;
   const response = await pending;
   const rows = await tombstones(test);
-  expect(rows).toHaveLength(1);
+  assert.equal(rows.length, 1);
   const saved = memoryForgottenEventSchema.parse(rows[0]!.event);
   const expected = expectedForgetResponse(saved);
-  expect(response).toEqual(expected);
+  const responseCheck = expect(response);
+  responseCheck.toEqual(expected);
 }
 it('retries a missed first turn dispatch before accepting the Forget receipt',
   retriesMissedTurnDelivery, 120_000);
 
-async function tombstones(test: Backend) {
+/** Read saved removals independently of the acknowledgement. */
+async function tombstones(test: Backend)
+{
   const rows = await history(test.setup.nats.store, `scope-${scopeId}`, 'test');
-  function isForget(row: typeof rows[number]) {
-    return row.event.type === 'memory.forgotten';
+  function isForget(row: typeof rows[number])
+  {
+    return row.event.type === DeliveryExample.Forgotten;
   }
   return rows.filter(isForget);
 }
 
-function expectedForgetResponse(saved: ReturnType<typeof memoryForgottenEventSchema.parse>) {
-  const receipt = { operation: 'forget', outcome: 'accepted', changeId: saved.id,
-    memoryId: 'garden', revision: 2, scopeId, audience: { kind: 'person', ownerId: 'alice' },
-    acceptedAt: saved.time, hidden: true, cleanupStatus: 'pending' };
+/** Construct the expected reply from the recorded removal. */
+function expectedForgetResponse(saved: ReturnType<typeof memoryForgottenEventSchema.parse>)
+{
+  const receipt = { operation: NativeTool.Forget, outcome: DeliveryExample.Accepted, changeId: saved.id,
+    memoryId: 'garden', revision: 2, scopeId, audience: { kind: NativeTool.Person, ownerId: ActorId.Alice },
+    acceptedAt: saved.time, hidden: true, cleanupStatus: DeliveryExample.Pending };
   return { jsonrpc: '2.0', id: 1, result: { content: [], structuredContent: receipt } };
 }
 
-async function acknowledgedForget(test: Awaited<ReturnType<typeof forgetFixture>>, expired: boolean) {
+/** Control when the saved removal is acknowledged. */
+async function acknowledgedForget(test: Awaited<ReturnType<typeof forgetFixture>>, expired: boolean)
+{
   const clock = memoryClock();
   const store = test.setup.nats.store;
   const append = store.append.bind(store);
   const saved = Promise.withResolvers<number>();
   const release = Promise.withResolvers<void>();
   const acknowledged = Promise.withResolvers<void>();
-  async function holdAcknowledgement(command: Parameters<typeof append>[0]) {
+  async function holdAcknowledgement(command: Parameters<typeof append>[0])
+  {
     const result = await append(command);
     if (memoryForgottenEventSchema.safeParse(command.event).success) {
-      expect(result.status).toBe('appended');
+      assert.equal(result.status, WorkStatus.Appended);
       saved.resolve(command.deadline!);
       await release.promise;
       acknowledged.resolve();
     }
     return result;
   }
-  vi.spyOn(store, 'append').mockImplementation(holdAcknowledgement);
-  const pending = test.native.call(threadId, 'forget', test.args);
-  function finishedBeforeSave(): never {
+  const appendSpy = vi.spyOn(store, 'append');
+  appendSpy.mockImplementation(holdAcknowledgement);
+  const pending = test.native.call(threadId, NativeTool.Forget, test.args);
+  function finishedBeforeSave(): never
+  {
     throw new Error('Forget finished before saving the tombstone');
   }
   try {
     const deadline = await Promise.race([saved.promise, pending.then(finishedBeforeSave)]);
-    expect(await tombstones(test)).toHaveLength(1);
+    assert.equal((await tombstones(test)).length, 1);
     if (expired) {
       // Let real time pass the original deadline while the saved reply is held.
       clock.resume();
       await delay(Math.max(0, deadline - performance.now()) + 50);
-      expect(performance.now()).toBeGreaterThan(deadline);
+      assert.ok(performance.now() > deadline);
     } else {
-      expect(performance.now()).toBeLessThan(deadline);
+      assert.ok(performance.now() < deadline);
     }
   } finally {
     release.resolve();
@@ -164,136 +206,169 @@ async function acknowledgedForget(test: Awaited<ReturnType<typeof forgetFixture>
   return pending;
 }
 
-async function forgetsLoadedTarget() {
+/** Withdraw the loaded revision and invalidate the earlier read proof. */
+async function forgetsLoadedTarget()
+{
   const test = await forgetFixture();
   const response = await acknowledgedForget(test, false);
   const rows = await tombstones(test);
-  expect(rows).toHaveLength(1);
+  assert.equal(rows.length, 1);
   const saved = memoryForgottenEventSchema.parse(rows[0]!.event);
   const expected = expectedForgetResponse(saved);
-  expect(response).toEqual(expected);
-  const expectedData = { expectedRevision: 1, ownerId: 'alice' };
-  expect(saved.data).toMatchObject(expectedData);
-  expect(JSON.stringify(rows)).not.toContain(text);
-  const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
-    generation: 1, conversation: 'chat', turn: test.turnId, thread: threadId };
-  const conversation = await history(test.setup.nats.store, 'conversation-chat', 'test');
+  const responseCheck = expect(response);
+  responseCheck.toEqual(expected);
+  const expectedData = { expectedRevision: 1, ownerId: ActorId.Alice };
+  const dataCheck = expect(saved.data);
+  dataCheck.toMatchObject(expectedData);
+  const stringifyCheck = expect(JSON.stringify(rows));
+  stringifyCheck.not.toContain(text);
+  const claims = { silo: 'test', requester: ActorId.Alice, assistant: NativeTool.Assistant,
+    computer: 'computer',
+    generation: 1, conversation: ContextExample.ChatId, turn: test.turnId, thread: threadId };
+  const conversation = await history(test.setup.nats.store, DeliveryExample.Conversation, 'test');
   const loaded = await prepareLoadedMemory(test.setup.nats.store, test.setup.binding, claims,
     conversation, performance.now() + 10_000);
   const authority = await authorityFence(test.setup.nats.store, performance.now(), []);
-  await expect(loaded.confirm(authority)).rejects.toThrow();
+  await assert.rejects(loaded.confirm(authority));
   const ownScope = { scopeId };
   const stale = await test.native.recall(threadId, ownScope);
-  expect(stale).not.toHaveProperty('result.structuredContent');
+  const staleCheck = expect(stale);
+  staleCheck.not.toHaveProperty('result.structuredContent');
   await test.setup.runner.run(test.projection);
   const other = await test.admit('other-chat', 'returned-native-2');
   await startMemoryFixture(other.start);
   const freshQuery = { scopeId, query: 'garden' };
   const found = await test.native.recall('returned-native-2', freshQuery);
   const empty = { result: { structuredContent: { facts: [] } } };
-  expect(found).toMatchObject(empty);
-  expect(JSON.stringify(found)).not.toContain(text);
+  const foundCheck = expect(found);
+  foundCheck.toMatchObject(empty);
+  const stringifyCheckAgain = expect(JSON.stringify(found));
+  stringifyCheckAgain.not.toContain(text);
 }
 it('forgets the loaded target and refuses old input while a fresh turn sees no fact',
   forgetsLoadedTarget, 120_000);
 
-async function refusesLateAcknowledgement() {
+/** Withhold a result that arrived after the allowed deadline. */
+async function refusesLateAcknowledgement()
+{
   const test = await forgetFixture();
   const response = await acknowledgedForget(test, true);
   const message = 'The tool did not confirm a result. It may have received the request. '
     + 'OpenCrane will not send it again.';
   const expected = { jsonrpc: '2.0', id: 1,
-    result: { isError: true, content: [{ type: 'text', text: message }] } };
-  expect(response).toEqual(expected);
-  expect(await tombstones(test)).toHaveLength(1);
-  expect(JSON.stringify(response)).not.toContain(text);
+    result: { isError: true, content: [{ type: MessageField.Text, text: message }] } };
+  const responseCheck = expect(response);
+  responseCheck.toEqual(expected);
+  assert.equal((await tombstones(test)).length, 1);
+  const stringifyCheck = expect(JSON.stringify(response));
+  stringifyCheck.not.toContain(text);
 }
 it('refuses a saved Forget acknowledgement after the real deadline',
   refusesLateAcknowledgement, 120_000);
 
-async function recoversForgetReceipt(lost: boolean) {
+/** Recover the earlier command even if the first reply was lost. */
+async function recoversForgetReceipt(lost: boolean)
+{
   const test = await forgetFixture();
   memoryClock();
   const append = test.setup.nats.store.append.bind(test.setup.nats.store);
   let attempts = 0;
-  async function loseReply(command: Parameters<typeof append>[0]) {
+  async function loseReply(command: Parameters<typeof append>[0])
+  {
     const saved = await append(command);
     if (memoryForgottenEventSchema.safeParse(command.event).success) {
       attempts += 1;
-      expect(saved.status).toBe('appended');
+      assert.equal(saved.status, WorkStatus.Appended);
       if (lost) {
-        return { status: 'unavailable' as const, cause: new Error('Reply lost') };
+        return { status: DeliveryExample.Unavailable, cause: new Error('Reply lost') };
       }
     }
     return saved;
   }
-  vi.spyOn(test.setup.nats.store, 'append').mockImplementation(loseReply);
-  const response = await test.native.call(threadId, 'forget', test.args);
-  const outcome = lost ? 'unknown' : 'accepted';
+  const appendSpy = vi.spyOn(test.setup.nats.store, 'append');
+  appendSpy.mockImplementation(loseReply);
+  const response = await test.native.call(threadId, NativeTool.Forget, test.args);
+  const outcome = lost ? DeliveryExample.Unconfirmed : DeliveryExample.Accepted;
   const expectedResponse = { result: { structuredContent: { outcome } } };
-  expect(response).toMatchObject(expectedResponse);
-  const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
+  const responseCheck = expect(response);
+  responseCheck.toMatchObject(expectedResponse);
+  const scope = { scopeId, scopeKind: NativeTool.Person, ownerId: ActorId.Alice };
   const files = readdirSync(test.memory.keyDirectory);
   const decrypts = vi.spyOn(crypto, 'createDecipheriv');
-  const status = await readAgentChange(test.memory, 'alice', scope, test.args.commandId);
+  const status = await readAgentChange(test.memory, ActorId.Alice, scope, test.args.commandId);
   const rows = await tombstones(test);
   const saved = memoryForgottenEventSchema.parse(rows[0]!.event);
-  const expectedStatus = { operation: 'forget', outcome: 'accepted', changeId: saved.id,
-    memoryId: 'garden', revision: 2, scopeId, audience: { kind: 'person', ownerId: 'alice' },
-    acceptedAt: saved.time, hidden: true, cleanupStatus: 'pending' };
-  expect(status).toEqual(expectedStatus);
-  const repeated = await readAgentChange(test.memory, 'alice', scope, test.args.commandId);
-  expect(repeated).toEqual(status);
-  expect(decrypts).not.toHaveBeenCalled();
+  const expectedStatus = { operation: NativeTool.Forget, outcome: DeliveryExample.Accepted,
+    changeId: saved.id,
+    memoryId: 'garden', revision: 2, scopeId, audience: { kind: NativeTool.Person, ownerId: ActorId.Alice },
+    acceptedAt: saved.time, hidden: true, cleanupStatus: DeliveryExample.Pending };
+  const statusCheck = expect(status);
+  statusCheck.toEqual(expectedStatus);
+  const repeated = await readAgentChange(test.memory, ActorId.Alice, scope, test.args.commandId);
+  const repeatedCheck = expect(repeated);
+  repeatedCheck.toEqual(status);
+  const decryptsCheck = expect(decrypts);
+  decryptsCheck.not.toHaveBeenCalled();
   decrypts.mockRestore();
-  expect(readdirSync(test.memory.keyDirectory)).toEqual(files);
-  const duplicate = await test.native.call(threadId, 'forget', test.args);
-  expect(duplicate).not.toHaveProperty('result.structuredContent');
-  const cleanup = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
-    changeId: saved.id, outcome: 'completed' };
+  const readdirSyncCheck = expect(readdirSync(test.memory.keyDirectory));
+  readdirSyncCheck.toEqual(files);
+  const duplicate = await test.native.call(threadId, NativeTool.Forget, test.args);
+  const duplicateCheck = expect(duplicate);
+  duplicateCheck.not.toHaveProperty('result.structuredContent');
+  const cleanup = { schemaVersion: 1, scopeId, scopeKind: NativeTool.Person, ownerId: ActorId.Alice,
+    changeId: saved.id, outcome: WorkStatus.Completed };
   const event = { id: 'cleanup', commandId: 'cleanup', silo: 'test', subject: `scope-${scopeId}`,
-    type: 'memory.cleanup_recorded', source: 'opencrane-worker', time: new Date().toISOString(),
-    principal: { kind: 'system', id: 'opencrane-worker' }, correlation: {}, data: cleanup };
+    type: DeliveryExample.Cleaned, source: 'opencrane-worker', time: new Date().toISOString(),
+    principal: { kind: MessageField.System, id: 'opencrane-worker' }, correlation: {}, data: cleanup };
   const completed = memoryCleanupRecordedEventSchema.parse(event);
   await test.setup.nats.seed([completed]);
-  const finished = await readAgentChange(test.memory, 'alice', scope, test.args.commandId);
-  const expectedFinished = { ...expectedStatus, cleanupStatus: 'forgotten', forgottenAt: completed.time };
-  expect(finished).toEqual(expectedFinished);
-  expect(attempts).toBe(1);
-  expect(await tombstones(test)).toHaveLength(1);
-  expect(JSON.stringify(status)).not.toContain(text);
+  const finished = await readAgentChange(test.memory, ActorId.Alice, scope, test.args.commandId);
+  const expectedFinished = { ...expectedStatus, cleanupStatus: DeliveryExample.Erased,
+    forgottenAt: completed.time };
+  const finishedCheck = expect(finished);
+  finishedCheck.toEqual(expectedFinished);
+  assert.equal(attempts, 1);
+  assert.equal((await tombstones(test)).length, 1);
+  const stringifyCheck = expect(JSON.stringify(status));
+  stringifyCheck.not.toContain(text);
 }
 it.each([false, true])('recovers the exact Forget receipt without resending (lost=%s)',
   recoversForgetReceipt, 120_000);
 
-async function recoveryRoute(test: Backend) {
+/** Read a saved receipt through the same authenticated route as a browser. */
+async function recoveryRoute(test: Backend)
+{
   const app = Fastify();
   const config = testAuthConfig({ expectedOrgId: 'org-acme' });
-  const member = { memberId: 'bob', email: 'bob@example.test', displayName: 'Bob', role: 'member' };
-  const joined = await test.setup.append('member-bob', 'member.joined', member);
+  const member = { memberId: ActorId.Bob, email: 'bob@example.test', displayName: 'Bob',
+    role: AccessRole.Member };
+  const joined = await test.setup.append('member-bob', SharedEvent.MemberJoined, member);
   await test.setup.auth.handler.handle(joined, test.setup.db);
-  const team = { teamId: 'sales', name: 'Sales', createdBy: 'alice' };
+  const team = { teamId: 'sales', name: 'Sales', createdBy: ActorId.Alice };
   const created = await test.setup.append('team-sales', 'team.created', team);
   await test.setup.auth.handler.handle(created, test.setup.db);
-  const membership = { teamId: 'sales', memberId: 'alice', addedBy: 'alice' };
+  const membership = { teamId: 'sales', memberId: ActorId.Alice, addedBy: ActorId.Alice };
   const added = await test.setup.append('team-sales', 'team.member_added', membership);
   await test.setup.auth.handler.handle(added, test.setup.db);
   await test.setup.runner.initialise(groups);
   await test.setup.runner.initialise(computers);
   await test.setup.runner.run(groups);
   await test.setup.runner.run(computers);
-  function memberId(_silo: string, _issuer: string, subject: string) {
+  function memberId(_silo: string, _issuer: string, subject: string)
+  {
     return Promise.resolve(subject);
   }
   const options = { ...test.memory, feed: { memberId } };
   registerMemoryCommands(app, config, options);
   await app.ready();
-  async function closeRecovery() {
+  async function closeRecovery()
+  {
     await app.close();
   }
   onTestFinished(closeRecovery);
-  function recover(requester: string, requestedScope = scopeId, commandId = 'native-forget') {
-    const session = { sub: requester, orgId: 'org-acme', roles: ['member'],
+  function recover(requester: string, requestedScope = scopeId, commandId = DeliveryExample.ForgetCommandId)
+  {
+    const session = { sub: requester, orgId: 'org-acme', roles: [AccessRole.Member],
       authTime: 1790856000, exp: 2000000000 };
     const cookie = `${config.cookieName}=${encodeSession(config, session)}`;
     const url = `/api/memory/${requestedScope}/agent-changes/${commandId}`;
@@ -303,27 +378,37 @@ async function recoveryRoute(test: Backend) {
   return recover;
 }
 
-const recoveryRefusals = ['removed', 'foreign', 'shared'] as const;
-async function refusesRecovery(reason: typeof recoveryRefusals[number]) {
+const outcomes = z.enum([DeliveryExample.Accepted, DeliveryExample.Unconfirmed]);
+const receiptFields = z.object({ outcome: outcomes });
+const changeReceipt = receiptFields.catchall(z.json());
+const refusedChange = z.strictObject({ status: z.literal(SessionFrame.Refused) });
+
+const recoveryRefusals = [DeliveryExample.Removed, DeliveryExample.Foreign, DeliveryExample.Shared] as const;
+
+/** Protect the receipt after membership, requester or scope changes. */
+async function refusesRecovery(reason: typeof recoveryRefusals[number])
+{
   const test = await forgetFixture();
   memoryClock();
-  const response = await test.native.call(threadId, 'forget', test.args);
-  expect(response).toHaveProperty('result.structuredContent.outcome', 'accepted');
+  const response = await test.native.call(threadId, NativeTool.Forget, test.args);
+  const responseCheck = expect(response);
+  responseCheck.toHaveProperty('result.structuredContent.outcome', DeliveryExample.Accepted);
   const recover = await recoveryRoute(test);
-  const control = await recover('alice');
-  expect(control.statusCode, control.body).toBe(200);
-  expect(control.json()).toHaveProperty('outcome', 'accepted');
-  let requester = 'alice';
+  const control = await recover(ActorId.Alice);
+  assert.equal(control.statusCode, 200, control.body);
+  const jsonCheck = expect(changeReceipt.parse(control.json()));
+  jsonCheck.toHaveProperty('outcome', DeliveryExample.Accepted);
+  let requester: string = ActorId.Alice;
   let requestedScope = scopeId;
-  if (reason === 'removed') {
-    const removal = { memberId: 'alice', removedBy: 'alice' };
+  if (reason === DeliveryExample.Removed) {
+    const removal = { memberId: ActorId.Alice, removedBy: ActorId.Alice };
     await test.setup.append('member-alice', 'member.removed', removal);
   }
-  if (reason === 'foreign') {
-    requester = 'bob';
+  if (reason === DeliveryExample.Foreign) {
+    requester = ActorId.Bob;
   }
-  if (reason === 'shared') {
-    requestedScope = memoryScopeId('test', 'group', 'sales');
+  if (reason === DeliveryExample.Shared) {
+    requestedScope = memoryScopeId('test', NativeTool.Group, 'sales');
   }
   const before = await test.setup.nats.store.head();
   const files = readdirSync(test.memory.keyDirectory);
@@ -332,32 +417,40 @@ async function refusesRecovery(reason: typeof recoveryRefusals[number]) {
   const decrypts = vi.spyOn(crypto, 'createDecipheriv');
   const keyBytes = vi.spyOn(crypto, 'randomBytes');
   const refused = await recover(requester, requestedScope);
-  expect(refused.statusCode, refused.body).toBe(404);
-  expect(refused.json()).toEqual({ status: 'refused' });
-  expect(refused.body).not.toContain(text);
-  expect(appends).not.toHaveBeenCalled();
-  expect(await test.setup.nats.store.head()).toBe(before);
-  expect(readdirSync(test.memory.keyDirectory)).toEqual(files);
+  assert.equal(refused.statusCode, 404, refused.body);
+  const jsonCheckAgain = expect(refusedChange.parse(refused.json()));
+  jsonCheckAgain.toEqual({ status: SessionFrame.Refused });
+  const bodyCheck = expect(refused.body);
+  bodyCheck.not.toContain(text);
+  const appendsCheck = expect(appends);
+  appendsCheck.not.toHaveBeenCalled();
+  assert.equal(await test.setup.nats.store.head(), before);
+  const readdirSyncCheck = expect(readdirSync(test.memory.keyDirectory));
+  readdirSyncCheck.toEqual(files);
   // Allow only the session cookie to be decrypted; never decrypt a memory value.
-  expect(decrypts).toHaveBeenCalledTimes(1);
-  expect(keyBytes).not.toHaveBeenCalledWith(32);
+  assert.equal(decrypts.mock.calls.length, 1);
+  const keyBytesCheck = expect(keyBytes);
+  keyBytesCheck.not.toHaveBeenCalledWith(32);
 }
 it.each(recoveryRefusals)('refuses authenticated Forget recovery for %s access',
   refusesRecovery, 120_000);
 
-const helperRefusals = ['foreign owner', 'shared scope'] as const;
-async function refusesRecoveryHelper(reason: typeof helperRefusals[number]) {
+const helperRefusals = ['foreign owner', DeliveryExample.GroupOwned] as const;
+
+/** Check access again when recovery bypasses the HTTP route. */
+async function refusesRecoveryHelper(reason: typeof helperRefusals[number])
+{
   const test = await recallBackend(true);
-  const ownScope = scopeFor('test', 'person', 'alice');
-  let refusedScope = scopeFor('test', 'person', 'bob');
-  if (reason === 'shared scope') {
+  const ownScope = scopeFor('test', NativeTool.Person, ActorId.Alice);
+  let refusedScope = scopeFor('test', NativeTool.Person, ActorId.Bob);
+  if (reason === DeliveryExample.GroupOwned) {
     // Keep the owner equal to the requester so only the scope-kind check refuses it.
-    refusedScope = scopeFor('test', 'group', 'alice');
+    refusedScope = scopeFor('test', NativeTool.Group, ActorId.Alice);
   }
   const commandId = 'helper-recovery';
-  const base = { commandId, silo: 'test', type: 'memory.forgotten',
+  const base = { commandId, silo: 'test', type: DeliveryExample.Forgotten,
     source: 'opencrane-server', time: new Date().toISOString(),
-    principal: { kind: 'agent', id: 'alice' }, correlation: {} };
+    principal: { kind: DeliveryExample.Agent, id: ActorId.Alice }, correlation: {} };
   for (const scope of [ownScope, refusedScope]) {
     const data = { schemaVersion: 1, ...scope, memoryId: 'garden', revision: 2,
       expectedRevision: 1 };
@@ -366,77 +459,96 @@ async function refusesRecoveryHelper(reason: typeof helperRefusals[number]) {
     const event = memoryForgottenEventSchema.parse(proposed);
     await test.setup.nats.seed([event]);
   }
-  const control = await readAgentChange(test.memory, 'alice', ownScope, commandId);
-  const expected = { operation: 'forget', outcome: 'accepted',
+  const control = await readAgentChange(test.memory, ActorId.Alice, ownScope, commandId);
+  const expected = { operation: NativeTool.Forget, outcome: DeliveryExample.Accepted,
     changeId: `forgotten-${ownScope.scopeId}`, memoryId: 'garden', revision: 2,
-    scopeId: ownScope.scopeId, audience: { kind: 'person', ownerId: 'alice' },
-    acceptedAt: base.time, hidden: true, cleanupStatus: 'pending' };
-  expect(control).toEqual(expected);
+    scopeId: ownScope.scopeId, audience: { kind: NativeTool.Person, ownerId: ActorId.Alice },
+    acceptedAt: base.time, hidden: true, cleanupStatus: DeliveryExample.Pending };
+  const controlCheck = expect(control);
+  controlCheck.toEqual(expected);
   const before = await test.setup.nats.store.head();
   const files = readdirSync(test.memory.keyDirectory);
   const appends = vi.spyOn(test.setup.nats.store, 'append');
   const decrypts = vi.spyOn(crypto, 'createDecipheriv');
   const keyBytes = vi.spyOn(crypto, 'randomBytes');
-  const refused = readAgentChange(test.memory, 'alice', refusedScope, commandId);
-  await expect(refused).rejects.toBeInstanceOf(MemoryRefused);
-  expect(appends).not.toHaveBeenCalled();
-  expect(await test.setup.nats.store.head()).toBe(before);
-  expect(readdirSync(test.memory.keyDirectory)).toEqual(files);
-  expect(decrypts).not.toHaveBeenCalled();
-  expect(keyBytes).not.toHaveBeenCalled();
+  const refused = readAgentChange(test.memory, ActorId.Alice, refusedScope, commandId);
+  await assert.rejects(refused, MemoryRefused);
+  const appendsCheck = expect(appends);
+  appendsCheck.not.toHaveBeenCalled();
+  assert.equal(await test.setup.nats.store.head(), before);
+  const readdirSyncCheck = expect(readdirSync(test.memory.keyDirectory));
+  readdirSyncCheck.toEqual(files);
+  const decryptsCheck = expect(decrypts);
+  decryptsCheck.not.toHaveBeenCalled();
+  const keyBytesCheck = expect(keyBytes);
+  keyBytesCheck.not.toHaveBeenCalled();
 }
 it.each(helperRefusals)('refuses the recovery helper for %s with a matching saved command',
   refusesRecoveryHelper, 120_000);
 
-async function checksRecoveryRoutePermission() {
+/** Verify the route refuses a foreign scope before reading any command. */
+async function checksRecoveryRoutePermission()
+{
   const test = await recallBackend(true);
   const recover = await recoveryRoute(test);
-  const sharedScope = scopeFor('test', 'group', 'sales');
-  const access = await scopeAccess(test.memory, 'alice', sharedScope, true);
+  const sharedScope = scopeFor('test', NativeTool.Group, 'sales');
+  const access = await scopeAccess(test.memory, ActorId.Alice, sharedScope, true);
   const expectedAccess = { canRead: true, canWrite: true, canCorrect: false };
-  expect(access).toMatchObject(expectedAccess);
+  const accessCheck = expect(access);
+  accessCheck.toMatchObject(expectedAccess);
   // Let the helper succeed so its separate owner check cannot hide a missing route check.
   const helper = vi.spyOn(forgetCommands, 'readAgentChange');
-  const unknown = { outcome: 'unknown' };
-  helper.mockResolvedValue(unknown);
-  const control = await recover('alice');
-  expect(control.statusCode, control.body).toBe(200);
-  expect(control.json()).toEqual(unknown);
+  const unconfirmed = { outcome: DeliveryExample.Unconfirmed };
+  helper.mockResolvedValue(unconfirmed);
+  const control = await recover(ActorId.Alice);
+  assert.equal(control.statusCode, 200, control.body);
+  const jsonCheck = expect(changeReceipt.parse(control.json()));
+  jsonCheck.toEqual(unconfirmed);
   const expectedOptions = { store: test.memory.store };
-  const ownScope = scopeFor('test', 'person', 'alice');
-  expect(helper).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining(expectedOptions), 'alice', ownScope, 'native-forget');
+  const ownScope = scopeFor('test', NativeTool.Person, ActorId.Alice);
+  const call = expect(helper);
+  call.toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining(expectedOptions), ActorId.Alice, ownScope, DeliveryExample.ForgetCommandId);
   helper.mockClear();
   const before = await test.setup.nats.store.head();
   const files = readdirSync(test.memory.keyDirectory);
   const appends = vi.spyOn(test.setup.nats.store, 'append');
   const decrypts = vi.spyOn(crypto, 'createDecipheriv');
   const keyBytes = vi.spyOn(crypto, 'randomBytes');
-  const refused = await recover('alice', sharedScope.scopeId);
-  expect(refused.statusCode, refused.body).toBe(404);
-  const expectedRefusal = { status: 'refused' };
-  expect(refused.json()).toEqual(expectedRefusal);
-  expect(helper).not.toHaveBeenCalled();
-  expect(appends).not.toHaveBeenCalled();
-  expect(await test.setup.nats.store.head()).toBe(before);
-  expect(readdirSync(test.memory.keyDirectory)).toEqual(files);
-  expect(decrypts).toHaveBeenCalledTimes(1);
-  expect(keyBytes).not.toHaveBeenCalledWith(32);
+  const refused = await recover(ActorId.Alice, sharedScope.scopeId);
+  assert.equal(refused.statusCode, 404, refused.body);
+  const expectedRefusal = { status: SessionFrame.Refused };
+  const jsonCheckAgain = expect(refusedChange.parse(refused.json()));
+  jsonCheckAgain.toEqual(expectedRefusal);
+  const helperCheck = expect(helper);
+  helperCheck.not.toHaveBeenCalled();
+  const appendsCheck = expect(appends);
+  appendsCheck.not.toHaveBeenCalled();
+  assert.equal(await test.setup.nats.store.head(), before);
+  const readdirSyncCheck = expect(readdirSync(test.memory.keyDirectory));
+  readdirSyncCheck.toEqual(files);
+  assert.equal(decrypts.mock.calls.length, 1);
+  const keyBytesCheck = expect(keyBytes);
+  keyBytesCheck.not.toHaveBeenCalledWith(32);
 }
 it('checks canCorrect at the recovery route before calling the helper',
   checksRecoveryRoutePermission, 120_000);
 
-async function isolatesRecoveryPrincipals() {
+/** Distinguish an assistant command from a member command with the same ID. */
+async function isolatesRecoveryPrincipals()
+{
   const test = await forgetFixture();
   memoryClock();
   const recover = await recoveryRoute(test);
-  const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
+  const data = { schemaVersion: 1, scopeId, scopeKind: NativeTool.Person, ownerId: ActorId.Alice,
     memoryId: 'collision-only', revision: 2, expectedRevision: 1 };
   const base = { commandId: test.args.commandId, silo: 'test', subject: `scope-${scopeId}`,
-    type: 'memory.forgotten', source: 'opencrane-server', time: new Date().toISOString(),
+    type: DeliveryExample.Forgotten, source: 'opencrane-server', time: new Date().toISOString(),
     correlation: {}, data };
-  const human = { ...base, id: 'human-collision', principal: { kind: 'human', id: 'alice' } };
-  const foreign = { ...base, id: 'agent-collision', principal: { kind: 'agent', id: 'bob' } };
+  const human = { ...base, id: 'human-collision', principal: { kind: MessageField.Human,
+    id: ActorId.Alice } };
+  const foreign = { ...base, id: 'agent-collision', principal: { kind: DeliveryExample.Agent,
+    id: ActorId.Bob } };
   const events = [memoryForgottenEventSchema.parse(human), memoryForgottenEventSchema.parse(foreign)];
   await test.setup.nats.seed(events);
   const files = readdirSync(test.memory.keyDirectory);
@@ -444,147 +556,178 @@ async function isolatesRecoveryPrincipals() {
   const appends = vi.spyOn(test.setup.nats.store, 'append');
   const decrypts = vi.spyOn(crypto, 'createDecipheriv');
   const keyBytes = vi.spyOn(crypto, 'randomBytes');
-  const absent = await recover('alice');
-  expect(absent.statusCode, absent.body).toBe(200);
-  expect(absent.json()).toEqual({ outcome: 'unknown' });
-  expect(appends).not.toHaveBeenCalled();
-  expect(await test.setup.nats.store.head()).toBe(before);
-  expect(readdirSync(test.memory.keyDirectory)).toEqual(files);
-  expect(decrypts).toHaveBeenCalledTimes(1);
-  expect(keyBytes).not.toHaveBeenCalledWith(32);
+  const absent = await recover(ActorId.Alice);
+  assert.equal(absent.statusCode, 200, absent.body);
+  const jsonCheck = expect(changeReceipt.parse(absent.json()));
+  jsonCheck.toEqual({ outcome: DeliveryExample.Unconfirmed });
+  const appendsCheck = expect(appends);
+  appendsCheck.not.toHaveBeenCalled();
+  assert.equal(await test.setup.nats.store.head(), before);
+  const readdirSyncCheck = expect(readdirSync(test.memory.keyDirectory));
+  readdirSyncCheck.toEqual(files);
+  assert.equal(decrypts.mock.calls.length, 1);
+  const keyBytesCheck = expect(keyBytes);
+  keyBytesCheck.not.toHaveBeenCalledWith(32);
   keyBytes.mockRestore();
   decrypts.mockRestore();
   appends.mockRestore();
-  const response = await test.native.call(threadId, 'forget', test.args);
-  expect(response).toHaveProperty('result.structuredContent.outcome', 'accepted');
+  const response = await test.native.call(threadId, NativeTool.Forget, test.args);
+  const responseCheck = expect(response);
+  responseCheck.toHaveProperty('result.structuredContent.outcome', DeliveryExample.Accepted);
   const rows = await tombstones(test);
   const saved = memoryForgottenEventSchema.parse(rows.at(-1)!.event);
   const afterSave = await test.setup.nats.store.head();
   const statusAppends = vi.spyOn(test.setup.nats.store, 'append');
   const statusDecrypts = vi.spyOn(crypto, 'createDecipheriv');
   const statusKeyBytes = vi.spyOn(crypto, 'randomBytes');
-  const status = await recover('alice');
-  const expected = { operation: 'forget', outcome: 'accepted', changeId: saved.id,
-    memoryId: 'garden', revision: 2, scopeId, audience: { kind: 'person', ownerId: 'alice' },
-    acceptedAt: saved.time, hidden: true, cleanupStatus: 'pending' };
-  expect(status.json()).toEqual(expected);
-  expect(statusAppends).not.toHaveBeenCalled();
-  expect(await test.setup.nats.store.head()).toBe(afterSave);
-  expect(readdirSync(test.memory.keyDirectory)).toEqual(files);
-  expect(statusDecrypts).toHaveBeenCalledTimes(1);
-  expect(statusKeyBytes).not.toHaveBeenCalledWith(32);
+  const status = await recover(ActorId.Alice);
+  const expected = { operation: NativeTool.Forget, outcome: DeliveryExample.Accepted, changeId: saved.id,
+    memoryId: 'garden', revision: 2, scopeId, audience: { kind: NativeTool.Person, ownerId: ActorId.Alice },
+    acceptedAt: saved.time, hidden: true, cleanupStatus: DeliveryExample.Pending };
+  const jsonCheckAgain = expect(changeReceipt.parse(status.json()));
+  jsonCheckAgain.toEqual(expected);
+  const statusAppendsCheck = expect(statusAppends);
+  statusAppendsCheck.not.toHaveBeenCalled();
+  assert.equal(await test.setup.nats.store.head(), afterSave);
+  const readdirSyncCheckAgain = expect(readdirSync(test.memory.keyDirectory));
+  readdirSyncCheckAgain.toEqual(files);
+  assert.equal(statusDecrypts.mock.calls.length, 1);
+  const statusKeyBytesCheck = expect(statusKeyBytes);
+  statusKeyBytesCheck.not.toHaveBeenCalledWith(32);
 }
 it('isolates authenticated recovery from human and other agent command id collisions',
   isolatesRecoveryPrincipals, 120_000);
 
-const refusals = ['revision', 'proof', 'unloaded', 'scope',
-  'review', 'ask', 'block', 'key readiness', 'caller', 'generation', 'thread',
-  'forged-caller', 'forged-thread'] as const;
-async function refusesForget(reason: typeof refusals[number]) {
+const refusals = [NativeTool.Revision, DeliveryExample.Proof, DeliveryExample.Unloaded,
+  DeliveryExample.WrongCollection,
+  DeliveryExample.Review, NativeTool.Ask, NativeTool.Blocked, DeliveryExample.KeyReadiness,
+    DeliveryExample.Caller, DeliveryExample.Generation, DeliveryExample.Thread,
+  DeliveryExample.ForgedCaller, DeliveryExample.ForgedThread] as const;
+
+/** Protect the target if the proof, grant or caller is stale. */
+async function refusesForget(reason: typeof refusals[number])
+{
   const test = await forgetFixture();
   const args = test.args;
-  if (reason === 'revision') {
+  if (reason === NativeTool.Revision) {
     args.expectedRevision = 2;
   }
-  if (reason === 'proof') {
+  if (reason === DeliveryExample.Proof) {
     args.recallProof = 'forged';
   }
-  if (reason === 'unloaded') {
-    args.memoryId = 'unloaded';
+  if (reason === DeliveryExample.Unloaded) {
+    args.memoryId = DeliveryExample.Unloaded;
   }
-  if (reason === 'scope') {
-    args.scopeId = memoryScopeId('test', 'person', 'bob');
+  if (reason === DeliveryExample.WrongCollection) {
+    args.scopeId = memoryScopeId('test', NativeTool.Person, ActorId.Bob);
   }
-  if (reason === 'key readiness') {
+  if (reason === DeliveryExample.KeyReadiness) {
     chmodSync(test.memory.keyDirectory, 0o755);
   }
-  if (reason === 'caller') {
+  if (reason === DeliveryExample.Caller) {
     test.native.callers.remove(test.turnId);
   }
-  if (reason === 'generation') {
-    const data = { assistantId: 'assistant', computerId: 'computer',
-      generation: 2, podUid: 'replacement' };
-    await test.setup.append('computer-assistant', 'computer.ready', data);
+  if (reason === DeliveryExample.Generation) {
+    const data = { assistantId: NativeTool.Assistant, computerId: 'computer',
+      generation: 2, podUid: DeliveryExample.Replacement };
+    await test.setup.append('computer-assistant', SharedEvent.ComputerReady, data);
   }
-  if (reason === 'ask' || reason === 'block') {
+  if (reason === NativeTool.Ask || reason === NativeTool.Blocked) {
     const definition = JSON.stringify(forgetTool);
-    const data = { serverId: 'memory', connectionId: 'server', toolName: 'forget',
-      toolRevision: losslessJson(definition).digest, mode: reason, setBy: 'alice' };
-    await test.setup.append('mcp-memory', 'mcp.tool_mode_set', data);
+    const data = { serverId: DeliveryExample.Server, connectionId: 'server', toolName: NativeTool.Forget,
+      toolRevision: losslessJson(definition).digest, mode: reason, setBy: ActorId.Alice };
+    await test.setup.append(DeliveryExample.Catalogue, 'mcp.tool_mode_set', data);
   }
-  if (reason === 'review') {
-    const policy = await readToolPolicy(test.setup.nats.store, 'test', 'memory');
-    const data = { serverId: 'memory', catalogueDigest: policy.catalogue!.schemaDigest,
-      connectionId: 'server', accountMode: 'none', policyRevision: policy.policyRevision,
-      reviewedBy: 'alice', tools: [] };
-    await test.setup.append('mcp-memory', 'mcp.server_reviewed', data);
+  if (reason === DeliveryExample.Review) {
+    const policy = await readToolPolicy(test.setup.nats.store, 'test', DeliveryExample.Server);
+    const data = { serverId: DeliveryExample.Server, catalogueDigest: policy.catalogue!.schemaDigest,
+      connectionId: 'server', accountMode: NativeTool.NoAccount, policyRevision: policy.policyRevision,
+      reviewedBy: ActorId.Alice, tools: [] };
+    await test.setup.append(DeliveryExample.Catalogue, 'mcp.server_reviewed', data);
   }
   let thread = threadId;
-  if (reason === 'thread') {
+  if (reason === DeliveryExample.Thread) {
     thread = 'returned-native-2';
     const other = await test.admit('other-chat', thread);
     await startMemoryFixture(other.start);
   }
   const identity: { caller?: string; threadId?: string } = {};
-  if (reason === 'forged-caller') {
+  if (reason === DeliveryExample.ForgedCaller) {
     identity.caller = 'forged';
   }
-  if (reason === 'forged-thread') {
+  if (reason === DeliveryExample.ForgedThread) {
     identity.threadId = 'forged';
   }
   const options = { callId: reason, identity };
-  const response = await test.native.call(thread, 'forget', args, options);
+  const response = await test.native.call(thread, NativeTool.Forget, args, options);
   await expectNoForget(test, response);
 }
 it.each(refusals)('refuses native Forget for %s', refusesForget, 120_000);
 
-type Withdrawal = 'stop' | 'closure' | 'replacement' | 'removal' | 'key readiness' | 'unrelated';
-async function saveWithdrawal(test: Backend, change: Withdrawal) {
-  if (change === 'stop' || change === 'unrelated') {
-    const turnId = change === 'stop' ? test.turnId : 'another-turn';
-    const data = { conversationId: 'chat', turnId, requestedBy: 'alice' };
-    await test.setup.append('conversation-chat', 'agent.turn_stop_requested', data);
+type Withdrawal = typeof withdrawals[number];
+
+/** Change the selected turn or permission while the original call is waiting. */
+async function saveWithdrawal(test: Backend, change: Withdrawal)
+{
+  if (change === DeliveryExample.Stop || change === DeliveryExample.Unrelated) {
+    const turnId = change === DeliveryExample.Stop ? test.turnId : DeliveryExample.OtherTurn;
+    const data = { conversationId: ContextExample.ChatId, turnId, requestedBy: ActorId.Alice };
+    await test.setup.append(DeliveryExample.Conversation, 'agent.turn_stop_requested', data);
   }
-  if (change === 'replacement') {
-    const data = { assistantId: 'assistant', computerId: 'computer',
-      generation: 2, podUid: 'replacement' };
-    await test.setup.append('computer-assistant', 'computer.ready', data);
+  if (change === DeliveryExample.Replacement) {
+    const data = { assistantId: NativeTool.Assistant, computerId: 'computer',
+      generation: 2, podUid: DeliveryExample.Replacement };
+    await test.setup.append('computer-assistant', SharedEvent.ComputerReady, data);
   }
-  if (change === 'closure') {
-    const data = { conversationId: 'chat', closedBy: 'alice' };
-    await test.setup.append('conversation-chat', 'conversation.closed', data);
+  if (change === DeliveryExample.Closure) {
+    const data = { conversationId: ContextExample.ChatId, closedBy: ActorId.Alice };
+    await test.setup.append(DeliveryExample.Conversation, 'conversation.closed', data);
   }
-  if (change === 'removal') {
-    const data = { memberId: 'alice', removedBy: 'alice' };
+  if (change === DeliveryExample.Removal) {
+    const data = { memberId: ActorId.Alice, removedBy: ActorId.Alice };
     await test.setup.append('member-alice', 'member.removed', data);
   }
-  if (change === 'key readiness') {
+  if (change === DeliveryExample.KeyReadiness) {
     chmodSync(test.memory.keyDirectory, 0o755);
   }
   // Keep local withdrawal delayed so the saved change must refuse the write.
-  expect(test.native.callers.permits(test.turnId, test.turnId, threadId)).toBe(true);
+  assert.equal(test.native.callers.permits(test.turnId, test.turnId, threadId), true);
 }
-async function expectNoForget(test: Backend, response: unknown) {
-  expect(await tombstones(test)).toHaveLength(0);
-  expect(response).not.toHaveProperty('result.structuredContent');
-  expect(JSON.stringify(response)).not.toContain(text);
+
+/** Require a refusal and verify no additional fact was hidden. */
+async function expectNoForget(test: Backend, response: NativeReply)
+{
+  assert.equal((await tombstones(test)).length, 0);
+  const responseCheck = expect(response);
+  responseCheck.not.toHaveProperty('result.structuredContent');
+  const stringifyCheck = expect(JSON.stringify(response));
+  stringifyCheck.not.toContain(text);
 }
-async function checkWithdrawal(test: Backend, change: Withdrawal, response: unknown) {
-  if (change === 'unrelated') {
-    expect(await tombstones(test)).toHaveLength(1);
-    const expected = { result: { structuredContent: { outcome: 'accepted', revision: 2 } } };
-    expect(response).toMatchObject(expected);
+
+/** Distinguish an unrelated change from withdrawal of the current caller. */
+async function checkWithdrawal(test: Backend, change: Withdrawal, response: NativeReply)
+{
+  if (change === DeliveryExample.Unrelated) {
+    assert.equal((await tombstones(test)).length, 1);
+    const expected = { result: { structuredContent: { outcome: DeliveryExample.Accepted, revision: 2 } } };
+    const responseCheck = expect(response);
+    responseCheck.toMatchObject(expected);
   } else {
     await expectNoForget(test, response);
   }
 }
 
-const withdrawals = ['stop', 'closure', 'replacement', 'removal', 'key readiness', 'unrelated'] as const;
-async function withdrawsDuringLock(change: Withdrawal) {
+const withdrawals = [DeliveryExample.Stop, DeliveryExample.Closure, DeliveryExample.Replacement,
+  DeliveryExample.Removal, DeliveryExample.KeyReadiness, DeliveryExample.Unrelated] as const;
+
+/** Change access while the database lock is held by another connection. */
+async function withdrawsDuringLock(change: Withdrawal)
+{
   const test = await forgetFixture();
   // Keep lock waiting from spending the deadline before the saved change is checked.
   memoryClock();
-  const reference = commandReference('test', scopeId, 'alice', test.args.commandId, 'agent');
+  const reference = commandReference('test', scopeId, ActorId.Alice, test.args.commandId,
+    DeliveryExample.Agent);
   const lockName = `memory-command:${reference}`;
   const databaseLockName = `opencrane:projection:${lockName}`;
   const clientOptions = { connectionString: test.setup.databaseUrl };
@@ -592,8 +735,11 @@ async function withdrawsDuringLock(change: Withdrawal) {
   await client.connect();
   const attempted = Promise.withResolvers<void>();
   const lock = test.memory.db.lock!.bind(test.memory.db);
+
+  /** Observe when a write acquires the command lock. */
   async function trackedLock<Result>(name: string, work: (db: Db) => Promise<Result>,
-    options?: { timeoutMs: number; signal?: AbortSignal }) {
+    options?: Parameters<NonNullable<Db['lock']>>[2])
+  {
     const pending = lock(name, work, options);
     if (name === lockName) {
       attempted.resolve();
@@ -602,13 +748,16 @@ async function withdrawsDuringLock(change: Withdrawal) {
   }
   const lockSpy = vi.spyOn(test.memory.db, 'lock');
   lockSpy.mockImplementation(trackedLock);
-  let pending: Promise<unknown> | undefined;
-  function finishedBeforeLock() {
+  let pending: Promise<NativeReply> | undefined;
+
+  /** Reject a reply that did not wait for the command lock. */
+  function finishedBeforeLock()
+  {
     throw new Error('Forget finished before trying the PostgreSQL lock');
   }
   try {
     await client.query('SELECT pg_advisory_lock(hashtextextended($1, 0))', [databaseLockName]);
-    pending = test.native.call(threadId, 'forget', test.args);
+    pending = test.native.call(threadId, NativeTool.Forget, test.args);
     await Promise.race([attempted.promise, pending.then(finishedBeforeLock)]);
     await saveWithdrawal(test, change);
     await client.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))', [databaseLockName]);
@@ -623,30 +772,37 @@ async function withdrawsDuringLock(change: Withdrawal) {
 it.each(withdrawals)('checks saved %s after waiting for the real database lock',
   withdrawsDuringLock, 120_000);
 
-async function withdrawsAtAppend(change: Withdrawal) {
+/** Change access immediately before the event would be saved. */
+async function withdrawsAtAppend(change: Withdrawal)
+{
   const test = await forgetFixture();
   // Reach the final append callback before the test clock can spend the deadline.
   memoryClock();
   const store = test.setup.nats.store;
   const append = store.append.bind(store);
   let changed = false;
-  async function withdraw(command: Parameters<typeof append>[0]) {
+  async function withdraw(command: Parameters<typeof append>[0])
+  {
     if (memoryForgottenEventSchema.safeParse(command.event).success) {
       changed = true;
       await saveWithdrawal(test, change);
     }
     return append(command);
   }
-  vi.spyOn(store, 'append').mockImplementation(withdraw);
-  const response = await test.native.call(threadId, 'forget', test.args);
-  expect(changed).toBe(true);
+  const appendSpy = vi.spyOn(store, 'append');
+  appendSpy.mockImplementation(withdraw);
+  const response = await test.native.call(threadId, NativeTool.Forget, test.args);
+  assert.equal(changed, true);
   await checkWithdrawal(test, change, response);
 }
 it.each(withdrawals)('checks saved %s inside the final append callback',
   withdrawsAtAppend, 120_000);
 
-const releaseChanges = [...withdrawals, 'deadline'] as const;
-async function withdrawsAfterSave(change: typeof releaseChanges[number]) {
+const releaseChanges = [...withdrawals, DeliveryExample.Deadline] as const;
+
+/** Recheck access before releasing the result of a saved change. */
+async function withdrawsAfterSave(change: typeof releaseChanges[number])
+{
   const test = await forgetFixture();
   // Keep each saved change within the receipt deadline unless this case advances time.
   const clock = memoryClock();
@@ -654,43 +810,51 @@ async function withdrawsAfterSave(change: typeof releaseChanges[number]) {
   const append = store.append.bind(store);
   const saved = Promise.withResolvers<number>();
   const acknowledge = Promise.withResolvers<void>();
-  async function delayAcknowledgement(command: Parameters<typeof append>[0]) {
+
+  /** Let the update finish before releasing its acknowledgement. */
+  async function delayAcknowledgement(command: Parameters<typeof append>[0])
+  {
     const result = await append(command);
     if (memoryForgottenEventSchema.safeParse(command.event).success) {
-      expect(result.status).toBe('appended');
+      assert.equal(result.status, WorkStatus.Appended);
       saved.resolve(command.deadline!);
       await acknowledge.promise;
     }
     return result;
   }
-  vi.spyOn(store, 'append').mockImplementation(delayAcknowledgement);
-  const pending = test.native.call(threadId, 'forget', test.args);
-  function finishedBeforeSave(): never {
+  const appendSpy = vi.spyOn(store, 'append');
+  appendSpy.mockImplementation(delayAcknowledgement);
+  const pending = test.native.call(threadId, NativeTool.Forget, test.args);
+  function finishedBeforeSave(): never
+  {
     throw new Error('Forget finished before saving the tombstone');
   }
   try {
     const deadline = await Promise.race([saved.promise, pending.then(finishedBeforeSave)]);
-    expect(await tombstones(test)).toHaveLength(1);
-    if (change === 'deadline') {
+    assert.equal((await tombstones(test)).length, 1);
+    if (change === DeliveryExample.Deadline) {
       clock.advance(deadline - performance.now() + 1);
-      expect(performance.now()).toBeGreaterThan(deadline);
+      assert.ok(performance.now() > deadline);
     } else {
       await saveWithdrawal(test, change);
     }
     acknowledge.resolve();
     const response = await pending;
-    expect(await tombstones(test)).toHaveLength(1);
-    if (change === 'unrelated') {
-      const expected = { result: { structuredContent: { outcome: 'accepted', revision: 2 } } };
-      expect(response).toMatchObject(expected);
+    assert.equal((await tombstones(test)).length, 1);
+    if (change === DeliveryExample.Unrelated) {
+      const expected = { result: { structuredContent: { outcome: DeliveryExample.Accepted, revision: 2 } } };
+      const responseCheck = expect(response);
+      responseCheck.toMatchObject(expected);
     } else {
       const message = 'The tool did not confirm a result. It may have received the request. '
         + 'OpenCrane will not send it again.';
       const expected = { jsonrpc: '2.0', id: 1,
-        result: { isError: true, content: [{ type: 'text', text: message }] } };
-      expect(response).toEqual(expected);
+        result: { isError: true, content: [{ type: MessageField.Text, text: message }] } };
+      const responseCheck = expect(response);
+      responseCheck.toEqual(expected);
     }
-    expect(JSON.stringify(response)).not.toContain(text);
+    const stringifyCheck = expect(JSON.stringify(response));
+    stringifyCheck.not.toContain(text);
   } finally {
     acknowledge.resolve();
     await pending;
@@ -699,7 +863,9 @@ async function withdrawsAfterSave(change: typeof releaseChanges[number]) {
 it.each(releaseChanges)('checks %s before releasing a saved Forget receipt',
   withdrawsAfterSave, 120_000);
 
-async function keyReadinessDuringConfirmation(withdraw: boolean) {
+/** Withdraw key access while the saved change is being confirmed. */
+async function keyReadinessDuringConfirmation(withdraw: boolean)
+{
   const test = await forgetFixture();
   // Keep the race about key readiness rather than elapsed time on the shared host.
   memoryClock();
@@ -710,32 +876,37 @@ async function keyReadinessDuringConfirmation(withdraw: boolean) {
   let held = false;
   const reading = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  async function observeSave(command: Parameters<typeof append>[0]) {
+  async function observeSave(command: Parameters<typeof append>[0])
+  {
     const result = await append(command);
     if (memoryForgottenEventSchema.safeParse(command.event).success) {
-      expect(result.status).toBe('appended');
+      assert.equal(result.status, WorkStatus.Appended);
       saved = true;
     }
     return result;
   }
-  async function* holdConfirmation(...args: Parameters<typeof readStream>) {
+  async function* holdConfirmation(...args: Parameters<typeof readStream>)
+  {
     yield* readStream(...args);
-    if (saved && !held && args[0] === 'conversation-chat') {
-      expect(args[1]).toBeGreaterThan(1);
+    if (saved && !held && args[0] === DeliveryExample.Conversation) {
+      assert.ok(args[1] !== undefined && args[1] > 1);
       held = true;
       reading.resolve();
       await release.promise;
     }
   }
-  vi.spyOn(store, 'append').mockImplementation(observeSave);
-  vi.spyOn(store, 'readStream').mockImplementation(holdConfirmation);
-  const pending = test.native.call(threadId, 'forget', test.args);
-  function endedBeforeRead(): never {
+  const appendSpy = vi.spyOn(store, 'append');
+  appendSpy.mockImplementation(observeSave);
+  const readStreamSpy = vi.spyOn(store, 'readStream');
+  readStreamSpy.mockImplementation(holdConfirmation);
+  const pending = test.native.call(threadId, NativeTool.Forget, test.args);
+  function endedBeforeRead(): never
+  {
     throw new Error('Forget finished before its post-save confirmation read');
   }
   try {
     await Promise.race([reading.promise, pending.then(endedBeforeRead)]);
-    expect(await tombstones(test)).toHaveLength(1);
+    assert.equal((await tombstones(test)).length, 1);
     if (withdraw) {
       chmodSync(test.memory.keyDirectory, 0o755);
     }
@@ -745,13 +916,16 @@ async function keyReadinessDuringConfirmation(withdraw: boolean) {
       const message = 'The tool did not confirm a result. It may have received the request. '
         + 'OpenCrane will not send it again.';
       const expected = { jsonrpc: '2.0', id: 1,
-        result: { isError: true, content: [{ type: 'text', text: message }] } };
-      expect(response).toEqual(expected);
+        result: { isError: true, content: [{ type: MessageField.Text, text: message }] } };
+      const responseCheck = expect(response);
+      responseCheck.toEqual(expected);
     } else {
-      expect(response).toHaveProperty('result.structuredContent.outcome', 'accepted');
+      const responseCheck = expect(response);
+      responseCheck.toHaveProperty('result.structuredContent.outcome', DeliveryExample.Accepted);
     }
-    expect(await tombstones(test)).toHaveLength(1);
-    expect(JSON.stringify(response)).not.toContain(text);
+    assert.equal((await tombstones(test)).length, 1);
+    const stringifyCheck = expect(JSON.stringify(response));
+    stringifyCheck.not.toContain(text);
   } finally {
     release.resolve();
     await pending;
@@ -760,44 +934,52 @@ async function keyReadinessDuringConfirmation(withdraw: boolean) {
 it.each([false, true])('checks key readiness withdrawn during post-save access reads: %s',
   keyReadinessDuringConfirmation, 120_000);
 
-async function releasesOnlyCurrentOutput(forgotten: boolean) {
+/** Suppress output that used facts withdrawn before the final reply. */
+async function releasesOnlyCurrentOutput(forgotten: boolean)
+{
   const test = await forgetFixture();
-  function current() {
+  function current()
+  {
     return true;
   }
-  function confirm() {
+  function confirm()
+  {
     return Promise.resolve(true);
   }
-  const subscriber = { store: test.setup.nats.store, silo: 'test', memberId: 'alice',
-    conversationId: 'chat', socket: test.link.socket, current, confirm };
+  const subscriber = { store: test.setup.nats.store, silo: 'test', memberId: ActorId.Alice,
+    conversationId: ContextExample.ChatId, socket: test.link.socket, current, confirm };
   subscribePrivateOutput(subscriber);
   const send = vi.spyOn(test.link.socket, 'send');
-  const facts = await readChatFacts(test.setup.nats.store, 'test', 'chat', test.turnId);
+  const facts = await readChatFacts(test.setup.nats.store, 'test', ContextExample.ChatId, test.turnId);
   const events = facts.memoryContext!.events.values();
   const recorded = events.next().value!;
   const evidence = memoryContextRecordedEventSchema.parse(JSON.parse(recorded)).data;
-  const output = { type: 'private_reply', sequence: 2, previousSequence: 1,
-    conversationId: 'chat', turnId: test.turnId, threadId, generation: 1,
+  const output = { type: DeliveryExample.PrivateReply, sequence: 2, previousSequence: 1,
+    conversationId: ContextExample.ChatId, turnId: test.turnId, threadId, generation: 1,
     inputGeneration: evidence.inputGeneration, text };
   if (forgotten) {
     const response = await acknowledgedForget(test, false);
     const rows = await tombstones(test);
     const saved = memoryForgottenEventSchema.parse(rows[0]!.event);
-    expect(response).toEqual(expectedForgetResponse(saved));
+    const responseCheck = expect(response);
+    responseCheck.toEqual(expectedForgetResponse(saved));
   }
   const bytes = Buffer.from(JSON.stringify(output));
   test.link.socket.emit('message', bytes);
-  async function ended() {
-    const rows = await history(test.setup.nats.store, 'conversation-chat', 'test');
-    function isCompletion(row: typeof rows[number]) {
-      return row.event.type === 'agent.output_lost';
+  async function ended()
+  {
+    const rows = await history(test.setup.nats.store, DeliveryExample.Conversation, 'test');
+    function isCompletion(row: typeof rows[number])
+    {
+      return row.event.type === SharedEvent.OutputLost;
     }
-    expect(rows.some(isCompletion)).toBe(true);
+    assert.equal(rows.some(isCompletion), true);
   }
   const waiting = { timeout: 5000 };
   await vi.waitFor(ended, waiting);
   await test.link.settled();
-  expect(JSON.stringify(send.mock.calls).includes(text)).toBe(!forgotten);
+  const sent = JSON.stringify(send.mock.calls);
+  assert.equal(sent.includes(text), !forgotten);
 }
 it.each([false, true])('releases generated output only while its loaded revision is current: %s',
   releasesOnlyCurrentOutput, 120_000);

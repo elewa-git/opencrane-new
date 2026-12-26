@@ -10,6 +10,7 @@ Check that the server sets a deadline on every lookup during a maintenance read.
 ## Main files
 
 - [Memory during a turn](context/README.md)
+- [Changes made through Memory tools](delivery/README.md)
 - [Exact recall](recall/README.md)
 - [Private turn reports](reports/README.md)
 - [Memory requests](requests/README.md)
