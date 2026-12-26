@@ -13,6 +13,8 @@ user sees in the tests next to each journey.
 - [Budget forwarding](budget-forwarding.mjs) exercises the private TCP relay on two
   loopback addresses. It does not start a stack or use the installed Budget service.
 
+- [Hosted tools](mcp-hosted-fixture.ts) run the [Ops cluster tests](../../../apps/ops/test/tools/cluster/README.md)
+  with simulated Kubernetes replies to check cleanup when a namespace or policy has changed.
 - [`demo-recording.ts`](demo-recording.ts) starts a local service that records demo requests.
 - [`rehearsal-page.ts`](rehearsal-page.ts) supplies the page used in browser rehearsal tests.
 - [`personal-oauth-journey.ts`](personal-oauth-journey.ts) exercises the personal account connection.

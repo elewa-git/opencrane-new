@@ -12,6 +12,7 @@ people’s Pods running when a stop request names the wrong workload.
 - [Image queue](../hosted-image-check.test.ts) checks saved evidence and duplicate delivery.
 - [Local tools](hosted-image-local-tools.test.ts) checks signatures and software inventories.
 - [Kubernetes](mcp-kubernetes.test.ts) checks the controller and generation on a Pod.
+- [Cluster checks](cluster/README.md) test hosted tool admission and network isolation.
 
 ## How it connects
 

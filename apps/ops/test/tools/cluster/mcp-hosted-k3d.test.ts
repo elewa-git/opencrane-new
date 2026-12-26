@@ -1,10 +1,12 @@
+/** @file Check hosted tool admission and network isolation in a disposable Kubernetes namespace. */
+
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { requireAutomatedJourney } from '../../../infra/dev-stack/journey-guard.ts';
+import { requireAutomatedJourney } from '../../../../../infra/dev-stack/journey-guard.ts';
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest';
 
 const live = process.env['MCP_HOSTED_K3D'] === '1';

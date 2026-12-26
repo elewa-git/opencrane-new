@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
-import { fakeKubectl } from './fake-kubectl.ts';
+import { fakeKubectl } from './computers/kubernetes/fake-kubectl.ts';
 
 async function patchesChangedModes() {
   const fixture = await fakeKubectl();

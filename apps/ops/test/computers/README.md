@@ -19,7 +19,7 @@ The tests start a disposable event log and use temporary signing keys.
 ## How it connects
 
 The [Computer lifecycle worker](../../../../libs/computers/lifecycle/README.md)
-reads the log and asks Kubernetes for a change. The [test client](../fake-kubectl.ts)
+reads the log and asks Kubernetes for a change. The [test client](kubernetes/README.md)
 records requests so these checks can run without a cluster.
 
 ## How to run or test it
