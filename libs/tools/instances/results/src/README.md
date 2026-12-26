@@ -8,6 +8,7 @@ Separate the public reason from the diagnostic message on the error.
 
 ## Main files
 
+[Outcome](outcome.ts) says whether the service confirmed the saved change.
 [Refusal](refusal.ts) defines the error class and the set of allowed reasons.
 
 ## How it connects

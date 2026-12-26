@@ -6,6 +6,7 @@
   "description": "Identify the result of a hosted tool request without opening private instance history.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./outcome": "./src/outcome.ts",
     "./refusal": "./src/refusal.ts"
   },
   "scripts": {

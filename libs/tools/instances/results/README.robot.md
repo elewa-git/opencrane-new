@@ -6,6 +6,12 @@ Import `McpInstanceRefused` and `McpInstanceRefusal` from
 `@opencrane/tools-instances-results/refusal`. The same class must reach
 the checked operation and the route for the `instanceof` check to work.
 
+## Saved changes
+
+Import `McpInstanceOutcome` from `@opencrane/tools-instances-results/outcome`.
+The value `applied` confirms the matching change. The wire value `unknown`
+leaves it unconfirmed. Neither value grants access to the underlying run.
+
 ## Caller behaviour
 
 A `reference` refusal hides a missing or inaccessible run. A `conflict`

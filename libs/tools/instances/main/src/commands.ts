@@ -19,7 +19,8 @@ import { activeMember, readActiveMember } from '@opencrane/people/member-authori
 import { currentMembership, ownershipSubject } from '@opencrane/people/ownership/state';
 import { McpInstancePhase } from '@opencrane/projections/mcp-instances';
 
-import { McpInstanceOutcome, readMcpInstance } from './mcp-instance.ts';
+import { McpInstanceOutcome } from '@opencrane/tools-instances-results/outcome';
+import { readMcpInstance } from './mcp-instance.ts';
 import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-instances-results/refusal';
 
 /** Identify a member’s request for the tool server bound to their own profile. */

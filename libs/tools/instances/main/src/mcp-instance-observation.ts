@@ -19,7 +19,8 @@ import {
   applyMcpInstance, McpInstancePhase, type McpInstanceState,
 } from '@opencrane/projections/mcp-instances';
 
-import { McpInstanceOutcome, readMcpInstance } from './mcp-instance.ts';
+import { McpInstanceOutcome } from '@opencrane/tools-instances-results/outcome';
+import { readMcpInstance } from './mcp-instance.ts';
 import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-instances-results/refusal';
 
 const observationReadTimeoutMs = 10_000;

@@ -17,17 +17,22 @@ This package has no runtime dependencies, credentials or network connections.
 ```mermaid
 flowchart LR
   server["Server"] -->|Check request| commands["Instance commands"]
-  commands -.->|Classify failure| result["Hosted tool results"]
-  worker["Worker checks"] -.->|Classify failure| result
+  commands -.->|Report the outcome or refusal| result["Hosted tool results"]
+  worker["Worker checks"] -.->|Report the outcome or refusal| result
   server -.->|Choose safe reply| result
 ```
 
 ## What it is responsible for
 
+Distinguish a saved change from a change the service cannot yet confirm.
 Name the reason for a refusal. Keep the diagnostic message separate from the
 public reply. Checking a reference still requires the member or worker checks.
 
 ## Processes it handles
+
+A member checks a change after losing a reply. A saved change is confirmed.
+If the service cannot establish the outcome, the caller must keep the same
+change reference.
 
 An old worker reports on a replacement run. The checked operation reports a
 conflict. Server stops the report without sending the internal explanation
@@ -56,5 +61,5 @@ export function hideReference(error: Error)
 
 ## Where to read more
 
-See the [source guide](src/README.md), [refusal contract](README.robot.md)
+See the [source guide](src/README.md), [result contract](README.robot.md)
 and [hosted tool instances](../README.md).

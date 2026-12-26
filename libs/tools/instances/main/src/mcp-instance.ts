@@ -9,14 +9,6 @@ import { history, wrongSilo } from '@opencrane/event-store/event-history';
 
 import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-instances-results/refusal';
 
-/** Report the saved result or ask the caller to keep the original change reference. */
-export const McpInstanceOutcome = {
-  /** The checked change is already in this run’s history. */
-  Applied: 'applied',
-  /** The change cannot yet be confirmed for the caller. */
-  Unknown: 'unknown',
-} as const;
-
 const referenceSchema = mcpInstanceStartSchema.pick({
   instanceId: true, profileId: true, serverId: true,
 });
