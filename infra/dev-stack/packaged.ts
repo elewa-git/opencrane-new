@@ -30,7 +30,7 @@ import { requireFleetStandInProvider, requirePilotOperator } from './journey-gua
 
 import { immutableSecret } from '../package/immutable-secret.ts';
 import type { KeyCheckRelease } from '../package/key-check-secrets.types.ts';
-import { checkChatGptSecret, checkModelSecrets, rejectSharedKeyChecks }
+import { checkChatGptSecret, checkModelSecrets, PackageMode, rejectSharedKeyChecks }
   from '../package/model-settings.ts';
 import type { PackageModels } from '../package/model-settings.types.ts';
 
@@ -801,7 +801,7 @@ export async function waitForPilot(owner: PackageOwner) {
   const values = await installedValues(owner);
   const deployments = ['backup-catalogue'];
   if (values.models?.qualification) deployments.push('model-qualification');
-  await waitForPackageDeployments(owner, values.models?.mode === 'provider', deployments);
+  await waitForPackageDeployments(owner, values.models?.mode === PackageMode.Provider, deployments);
   await checkLiveExposure(owner);
 }
 
@@ -867,7 +867,7 @@ export async function installPackage(valuesFile: string) {
   }
   const { values, review } = await readReviewedValues(valuesFile);
   const fleetTask = process.env['OPENCRANE_FLEET_TASK'] !== undefined;
-  requireFleetStandInProvider(values.models?.mode === 'provider' && !values.models.qualification);
+  requireFleetStandInProvider(values.models?.mode === PackageMode.Provider && !values.models.qualification);
   // Give the models container the same restriction even if preparation had no marker.
   const fleetSetting = `models.fleetTask=${fleetTask}`;
   await recordHostPreflight(owner, values.images['server']!);
@@ -922,7 +922,7 @@ export async function installPackage(valuesFile: string) {
     await checkedKubectl(['-n', namespace, 'rollout', 'status', `statefulset/${service}`,
       '--timeout=120s'], 150_000);
   }
-  await waitForPackageDeployments(owner, values.models?.mode === 'provider');
+  await waitForPackageDeployments(owner, values.models?.mode === PackageMode.Provider);
   await checkLiveExposure(owner);
   // Refuse readiness if a computer could now land on a node that missed the pull.
   const latest = computerPullNodes(await checkedKubectl(nodeArgs));

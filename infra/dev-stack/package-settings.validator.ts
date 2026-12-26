@@ -1,13 +1,14 @@
 /** @file Check installer inputs and retain the full Helm values needed to render upgrades. */
 import { z } from 'zod';
 
+import { PackageMode } from '../package/model-settings.ts';
+
 const text = z.string();
 const names = z.record(text, text);
 const flag = z.boolean();
 const extension = z.json();
-const modes = ['stub', 'provider'] as const;
 const provider = z.object({
-  mode: z.enum(modes),
+  mode: z.enum(PackageMode),
   qualification: flag.exactOptional(),
   chatGptLinkSecret: text.exactOptional(),
 });

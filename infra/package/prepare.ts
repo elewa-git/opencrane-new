@@ -1,3 +1,4 @@
+/** @file Prepare private service settings and credentials for the verified installation slot. */
 import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -19,7 +20,7 @@ import { readPublicSettings, type PublicPackageValues } from './public-settings.
 import { readApprovedRelease } from '../clamav/release.mjs';
 import { readBackupKey } from './event-restore.ts';
 
-import { modelRuntimeSettings } from './model-settings.ts';
+import { modelRuntimeSettings, PackageMode } from './model-settings.ts';
 import type { PackageModels } from './model-settings.types.ts';
 
 const execute = promisify(execFile);
@@ -104,6 +105,7 @@ function packageReplicas(values: { natsCluster?: unknown }): 1 | 3 {
   throw new Error(invalid);
 }
 
+/** Write public verification keys and only the model credentials selected for this install. */
 async function prepareModelFiles(models: PackageModels | undefined) {
   const issuer = await tokenIssuer({ privateKeyPath: `${directory}/token-signing-key.pem`,
     issuer: `${localOrigin}/` });
@@ -112,7 +114,7 @@ async function prepareModelFiles(models: PackageModels | undefined) {
     await writeFile(`${directory}/model-qualification-key`, randomBytes(32).toString('hex'),
       { mode: 0o600 });
   }
-  if (models?.mode !== 'provider') {
+  if (models?.mode !== PackageMode.Provider) {
     await writeFile(`${directory}/model-stub-key`, 'dev-stack-stub-only', { mode: 0o600 });
   }
 }
@@ -251,6 +253,7 @@ async function prepareSettings(values: PublicPackageValues & {
   return auth.publicCredential;
 }
 
+/** Store service credentials under the checked Secret names for the owned namespace. */
 async function provisionSecrets(names: Record<string, string>, owner: PackageOwner,
   publicCredential: string | undefined, models?: PackageModels) {
   await createSecret(owner, names['postgres']!, 'postgres');
@@ -287,7 +290,7 @@ async function provisionSecrets(names: Record<string, string>, owner: PackageOwn
   } else {
     runtimeFiles['zitadel-client-secret'] = `${directory}/zitadel-client-secret`;
   }
-  if (models?.mode !== 'provider') {
+  if (models?.mode !== PackageMode.Provider) {
     runtimeFiles['model-stub-key'] = `${directory}/model-stub-key`;
   }
   await createSecret(owner, names['runtimeFiles']!, undefined, runtimeFiles);
