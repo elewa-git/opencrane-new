@@ -1,4 +1,5 @@
 /** @file Configure Agent Gateway and record accepted usage for the budget writer. */
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
@@ -228,7 +229,8 @@ export function gatewayUsageWriter(actor: BudgetActor): GatewayUsageWriter
 }
 
 /** Record the gateway observation or report usage to the budget writer. */
-async function recordUsageLine(actor: GatewayUsageWriter, line: string) {
+async function recordUsageLine(actor: GatewayUsageWriter, line: string)
+{
   const value = observation.parse(JSON.parse(line));
   if ('toolOutcome' in value) {
     // Keep remote adapter evidence private to the consumed permit's callback.
@@ -238,15 +240,18 @@ async function recordUsageLine(actor: GatewayUsageWriter, line: string) {
     const rows = await history(actor.store, subject, actor.silo);
     const eventId = `${value.id}:gateway`;
     /** Avoid saving a second observation when the same line is read again. */
-    function alreadyRecorded(row: typeof rows[number]) {
+    function alreadyRecorded(row: typeof rows[number])
+    {
       return row.event.id === eventId;
     }
-    if (rows.some(alreadyRecorded)) return;
+    if (rows.some(alreadyRecorded))
+      return;
     const payload = { requestId: value.id, outcome: value.outcome, reason: value.reason };
     const event = envelope(actor.silo, subject, 'gateway.observation_recorded', payload, eventId);
     const command = { event, expectedSequence: rows.at(-1)?.sequence ?? 0 };
     const result = await actor.store.append(command);
-    if (result.status !== 'appended') throw new Error('Gateway evidence unavailable');
+    if (result.status !== AppendStatus.Appended)
+      throw new Error('Gateway evidence unavailable');
   } else if ('uncertainReason' in value) {
     await actor.uncertain(value.id, value.uncertainReason);
   } else if ('outcome' in value) {
@@ -285,14 +290,16 @@ export async function ingestUsage(
       cursor.offset = 0;
     }
     const bytes = Buffer.alloc(size - cursor.offset);
-    if (!bytes.length) return;
+    if (!bytes.length)
+      return;
     const result = await handle.read(bytes, 0, bytes.length, cursor.offset);
     const content = bytes.subarray(0, result.bytesRead);
     let start = 0;
     let end = content.indexOf(10, start);
     // Advance past a complete line only after its event has been saved successfully.
     while (end !== -1) {
-      const line = content.subarray(start, end).toString('utf8');
+      const record = content.subarray(start, end);
+      const line = record.toString('utf8');
       await recordUsageLine(actor, line);
       cursor.offset += end - start + 1;
       start = end + 1;
