@@ -9,6 +9,7 @@ limits.
 
 ## Main files
 
+- [Provider settings](providers/README.md) check model choices and how calls pause.
 - [Private service startup](startup/README.md) checks readiness and restart from saved events.
 - [Connection capacity](capacity/README.md) checks which database pool each operation uses.
 - [Memory route](models-memory.test.ts) protects the private route across catalogue changes.

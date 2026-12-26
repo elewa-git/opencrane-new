@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { ProviderFixtureEvent } from './models/providers/provider.types.ts';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
@@ -27,15 +27,9 @@ let auth: ReturnType<typeof memberAuthorisation>;
 let app: ReturnType<typeof buildServer>;
 let runner: ProjectionRunner;
 let counter = 0;
-export interface FixtureAppendOptions {
-  subject: string;
-  type: string;
-  data: EventPayload;
-  apply?: boolean;
-}
 
 async function appendAndAuthorise(
-  { subject, type, data, apply = true }: FixtureAppendOptions,
+  { subject, type, data, apply = true }: ProviderFixtureEvent,
 ) {
   const { event: record } = await appendEvent(nats.store, {
     id: `binding-${++counter}`, subject, type, silo: 'acme', data,

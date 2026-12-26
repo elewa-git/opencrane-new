@@ -1,4 +1,4 @@
-import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { ProviderFixtureEvent } from './models/providers/provider.types.ts';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import { encodeSession } from '@opencrane/auth/session';
@@ -25,15 +25,9 @@ let auth: ReturnType<typeof memberAuthorisation>;
 let app: ReturnType<typeof buildServer>;
 let runner: ProjectionRunner;
 let counter = 0;
-export interface FixtureAppendOptions {
-  subject: string;
-  type: string;
-  data: EventPayload;
-  apply?: boolean;
-}
 
 async function appendAndAuthorise(
-  { subject, type, data, apply = true }: FixtureAppendOptions,
+  { subject, type, data, apply = true }: ProviderFixtureEvent,
 ) {
   const { event: record } = await appendEvent(nats.store, {
     id: `binding-${++counter}`, subject, type, silo: 'acme', data,

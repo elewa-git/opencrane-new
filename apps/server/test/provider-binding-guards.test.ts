@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { ProviderCommandEvent } from './models/providers/provider.types.ts';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore, deleteStoreById, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -43,16 +43,9 @@ async function closeServices() {
 }
 afterAll(closeServices);
 
-export interface FixtureAppendOptions {
-  subject: string;
-  type: string;
-  data: EventPayload;
-  commandId?: string | undefined;
-  apply?: boolean;
-}
 
 async function appendAndAuthorise(
-  { subject, type, data, commandId = `guard-${++counter}`, apply = true }: FixtureAppendOptions,
+  { subject, type, data, commandId = `guard-${++counter}`, apply = true }: ProviderCommandEvent,
 ) {
   const { event: record } = await appendEvent(nats.store, {
     id: commandId, subject, type, commandId, silo: 'acme', data,
