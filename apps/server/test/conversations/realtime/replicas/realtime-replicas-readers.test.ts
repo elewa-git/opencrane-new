@@ -13,8 +13,9 @@ function load(url, context, nextLoad) {
   }
   const source = typeof loaded.source === 'string'
     ? loaded.source : new TextDecoder().decode(loaded.source);
-  const signature = 'export function startChildRecovery(options: Options, logger: Logger) {';
-  if (!source.includes(signature)) {
+  const header = /export function startChildRecovery\s*\([^)]*\)\s*\{/;
+  const signature = header.exec(source);
+  if (!signature) {
     throw new Error('Chat cleanup fault no longer matches');
   }
   const lines = [
@@ -27,8 +28,8 @@ function load(url, context, nextLoad) {
     "process.stdout.write('test chat cleanup fault installed\\n');",
   ];
   const prefix = lines.join('\n');
-  const replacement = prefix + '\n' + signature + '\n  return holdChatCleanup;\n';
-  const changed = source.replace(signature, replacement);
+  const replacement = prefix + '\n' + signature[0] + '\n  return holdChatCleanup;\n';
+  const changed = source.replace(signature[0], replacement);
   return { ...loaded, source: changed };
 }
 
