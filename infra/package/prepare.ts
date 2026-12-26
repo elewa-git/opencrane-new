@@ -5,7 +5,7 @@ import { constants } from 'node:fs';
 import { chmod, copyFile, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { issueCertificate } from '../../libs/event-store/main/src/certificates.ts';
+import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import {

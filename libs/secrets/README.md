@@ -16,6 +16,8 @@ use it. The [main package](main/README.md) stores private material and
 helps callers detect copies in responses. The optional
 [personal key worker](main/src/custody/personal/README.md) checks current
 membership before preparing a conversation key.
+The [certificate issuer](certificates/README.md) signs private service identities
+for NATS and for the key check between Server and Agent Gateway. Ops runs OpenSSL.
 
 Provider keys and encrypted personal ChatGPT grants live in private files. Each version of a tool credential has
 its own Kubernetes Secret. A local journal records how to find that copy.
@@ -26,6 +28,7 @@ flowchart LR
   server["apps/server<br/>provider settings"] -.-> secrets["libs/secrets<br/>private credential storage"]
   models["libs/models<br/>connection decisions"] -.-> secrets
   ops["apps/ops<br/>key preparation and cleanup"] -.-> secrets
+  ops -.->|sign service identities| certificates["Service certificates"]
   secrets -.-> people["People<br/>current membership"]
   secrets -->|saves keys, grants and journal| files["Private files<br/>local storage"]
   secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]

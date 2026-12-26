@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Store events in NATS JetStream and read them in order.",
   "exports": {
+    "./certificates": "./src/certificates.ts",
     "./first-event": "./src/read-first-event.ts",
     "./jetstream": "./src/jetstream.ts",
     "./model-event": "./src/model-event.ts",
@@ -31,6 +32,7 @@
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/secrets-certificates": "0.1.0",
     "@nats-io/jetstream": "3.4.0",
     "@nats-io/transport-node": "3.4.0",
     "@opencrane/events-tools-images": "0.1.0",

@@ -194,7 +194,7 @@ Give authorised actions access to the required credential. Keep material out of 
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Credential custody | Where is credential material held? | `libs/secrets/main/src/custody/` | [`connectionCustody`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-custody.ts#L37) |
+| Credential custody | Where are service identities issued and credentials held? | [Certificates](../../libs/secrets/certificates/README.md) and `libs/secrets/main/src/custody/` | [`connectionCustody`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-custody.ts#L37) |
 | Credential release | Can this action use the credential now? | `libs/tools/accounts/src/release/` | [`confirmCredentialRelease`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/credential-release.ts#L183) |
 
 ## Keeping the map accurate

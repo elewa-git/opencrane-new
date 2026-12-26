@@ -1394,3 +1394,31 @@ function _refusesCopiedDeliveryTests()
   expect(ruleNames(['apps'], testConfig)).toEqual([bridgeMessageGuard]);
 }
 test('rejects copied bridge input tests', _refusesCopiedDeliveryTests);
+
+/** Keep installation code independent of stored account data and NATS clients. */
+function certificatePackages()
+{
+  library('event-store/main', '@opencrane/event-store');
+  library('secrets/certificates', '@opencrane/secrets-certificates');
+  library('secrets/main', '@opencrane/secrets');
+}
+
+function signsNatsPeers()
+{
+  certificatePackages();
+  write('libs/event-store/main/src/peer.ts', "import '@opencrane/secrets-certificates';");
+  const rules = ruleNames(['libs']);
+  expect(rules).toEqual([]);
+}
+test('allows Event Store to use the service certificate issuer', signsNatsPeers);
+
+function protectsCredentials()
+{
+  certificatePackages();
+  write('libs/event-store/main/src/peer.ts', "import '@opencrane/secrets';");
+  write('libs/secrets/certificates/src/key.ts', "import '@opencrane/event-store';");
+  const rules = ruleNames(['libs']);
+  expect(rules).toContain('library-order-event-store');
+  expect(rules).toContain('library-order-secrets-certificates');
+}
+test('isolates the certificate issuer and keeps account secrets away from NATS', protectsCredentials);

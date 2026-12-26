@@ -481,20 +481,6 @@
   },
   {
     "type": "dependency",
-    "from": "infra/dev-stack/config.ts",
-    "to": "libs/event-store/main/src/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/main/src/certificates.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-event-store"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "infra/package/bootstrap.test.ts",
     "to": "libs/event-store/main/test/cluster-fixture.ts",
     "unresolvedTo": "../../libs/event-store/main/test/cluster-fixture.ts",
@@ -554,34 +540,6 @@
     "from": "infra/package/prepare-nats-routes.test.mjs",
     "to": "libs/event-store/main/test/certificates.ts",
     "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-event-store"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "infra/package/prepare-nats-routes.ts",
-    "to": "libs/event-store/main/src/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/main/src/certificates.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-event-store"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "infra/package/prepare.ts",
-    "to": "libs/event-store/main/src/certificates.ts",
-    "unresolvedTo": "../../libs/event-store/main/src/certificates.ts",
     "dependencyTypes": [
       "local",
       "import"

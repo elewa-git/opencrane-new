@@ -5,7 +5,7 @@ import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:f
 import { resolve, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import { issueCertificate } from '../../libs/event-store/main/src/certificates.ts';
+import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
 import { directory, root } from '../dev-stack/config.ts';
 import { packageConnectionArgs, verifyPackageOwner } from '../dev-stack/packaged.ts';

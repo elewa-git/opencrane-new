@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
-import {
-  certificates as issueCredentials, issueCertificate as signCertificate,
-} from '../src/certificates.ts';
+import { issueCertificate as signCertificate } from '@opencrane/secrets-certificates/issue';
+
+import { certificates as issueCredentials } from '../src/certificates.ts';
 
 const execute = promisify(execFile);
 

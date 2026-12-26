@@ -145,9 +145,10 @@ whole package graph as well as file cycles, including type imports. A question
 in the [domain examples](domain-dependencies.csv) can point the other way.
 The app then supplies an answer or operation.
 
-1. Events, [turn endings](../../libs/conversations/turns/README.md), Observability, Protocol, Event Store, Auth
+1. [Certificate issuer](../../libs/secrets/certificates/README.md),
+   Events, [turn endings](../../libs/conversations/turns/README.md), Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
-3. Isolation, People, Secrets, shared Memory (`libs/memory/main`),
+3. Isolation, People, credential storage (`libs/secrets/main`), shared Memory (`libs/memory/main`),
    tool checks (`libs/tools/dispatch` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
    [private request checks](../../libs/models/decision-request/README.md),
@@ -155,6 +156,10 @@ The app then supplies an answer or operation.
    [Budgets](../../libs/budgets/README.md), then the other Models packages
 5. Remaining Conversations packages, Agents, Computers, Files, remaining Tools packages, Admin
 6. Memory History, Recall and Changes, then Routines when reopened
+
+The certificate issuer uses only Node file and path operations. The caller supplies
+the OpenSSL launcher. NATS setup can sign its peers without loading stored
+account credentials. The issuer cannot import the event store or another library.
 
 Models checks whether a completion, failure or Stop request ended the turn
 before it admits further work. The turn reader imports only Events and the

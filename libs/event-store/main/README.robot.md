@@ -374,7 +374,9 @@ and append that event locally, keeping their fixture-specific checks there.
 
 Root `npm test` fetches the pinned test server automatically after `npm ci`.
 OpenSSL must be on PATH to generate a fresh test CA and one-day certificates.
-The [issuer](src/certificates.ts) defines identities and file arguments.
+The [NATS setup](src/certificates.ts) defines user identities and peer roles.
+The [shared issuer](../../secrets/certificates/README.robot.md) prepares the request
+for each service. Import it directly from `@opencrane/secrets-certificates/issue`.
 [Ops](../../../apps/ops/src/provisioning/openssl.ts) starts OpenSSL for setup. The
 [test helper](test/certificates.ts) runs it separately and caches credentials between fixtures.
 The issuer gives OpenSSL absolute paths inside the supplied private directory.

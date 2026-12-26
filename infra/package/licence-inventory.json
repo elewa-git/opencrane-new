@@ -199,6 +199,7 @@
         ["npm", "@opencrane/protocol-tools-register", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/protocol-tools-requests", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/secrets", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
+        ["npm", "@opencrane/secrets-certificates", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/server", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/tools-accounts", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/tools-addons", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],

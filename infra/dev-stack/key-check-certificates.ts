@@ -6,7 +6,7 @@ import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:f
 import { join } from 'node:path';
 
 import { privateCertificateIssuer } from '../../apps/ops/src/provisioning/openssl.ts';
-import { issueCertificate } from '../../libs/event-store/main/src/certificates.ts';
+import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 
 const issuer = 'CN=opencrane-key-check';
 const client = 'CN=opencrane-server';

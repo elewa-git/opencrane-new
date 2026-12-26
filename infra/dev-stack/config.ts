@@ -8,7 +8,7 @@ import { sessionSchema } from '@opencrane/auth/session';
 
 import { stackId, secondary, ports, localOrigin } from './identity.ts';
 import { preparePrivateDirectories } from './private-directories.ts';
-import { certificates } from '../../libs/event-store/main/src/certificates.ts';
+import { certificates } from '@opencrane/event-store/certificates';
 import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
 
 process.umask(0o077);

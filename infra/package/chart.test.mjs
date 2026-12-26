@@ -164,7 +164,7 @@ function certificateIssuerUsesAbsolutePaths() {
   const directory = mkdtempSync(join(tmpdir(), 'package-certificate-paths-'));
   const binaryDirectory = join(directory, 'bin');
   const traceFile = join(directory, 'openssl-arguments');
-  const issuerUrl = pathToFileURL(resolve('libs/event-store/main/src/certificates.ts')).href;
+  const issuerUrl = pathToFileURL(resolve('libs/secrets/certificates/src/issue.ts')).href;
   const launcherUrl = pathToFileURL(resolve('apps/ops/src/provisioning/openssl.ts')).href;
   const childSource = `import { issueCertificate } from ${JSON.stringify(issuerUrl)};
 import { runOpenSsl } from ${JSON.stringify(launcherUrl)};
@@ -385,7 +385,7 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
     './public-settings.mjs': { readPublicSettings: publicSettingsFixture },
     'node:child_process': { execFile: executeFixture },
     'node:crypto': { ...crypto, randomBytes: randomFixtureBytes },
-    '../../libs/event-store/main/src/certificates.ts': { issueCertificate: async () => {} },
+    '@opencrane/secrets-certificates/issue': { issueCertificate: async () => {} },
     '../../apps/ops/src/provisioning/openssl.ts': { runOpenSsl: executeFixture },
     '@opencrane/auth/tokens': { tokenIssuer: async () => ({ jwks: { keys: [] } }) },
     '../dev-stack/config.ts': {

@@ -1,0 +1,30 @@
+# Certificate request contract
+
+## Callers and inputs
+
+Import `issueCertificate` from `@opencrane/secrets-certificates/issue`.
+[The types](src/issue.types.ts) describe the asynchronous launcher and signing
+settings. Supply an existing private directory with `ca.key` and `ca.crt`.
+Only use a trusted filename stem and a subject from the installer.
+Choose the extensions required for the peer. Omitting the options gives a
+client certificate for one day.
+
+## Files and failures
+
+[The issuer](src/issue.ts) resolves the directory before passing paths to
+the launcher. It creates the named key and request, writes the extension file
+and asks the launcher to sign the certificate. Allow the launcher to create
+a serial file. Reject on file or process failure. The caller owns incomplete
+files and must verify the resulting roles before distributing credentials.
+
+[Event Store](../../event-store/main/src/certificates.ts) selects the NATS
+subjects. [Gateway setup](../../../infra/dev-stack/key-check-certificates.ts)
+keeps its authority separate. [Ops](../../../apps/ops/src/provisioning/openssl.ts)
+owns production process execution. Tests can supply an isolated launcher.
+
+## Verification
+
+Run the [setup tests](../../../infra/dev-stack/key-check-certificates.test.ts)
+and the certificate issuer case in the [package tests](../../../infra/package/chart.test.mjs).
+The [cluster tests](../../event-store/main/test/cluster-routes.test.ts) cover
+valid and refused peers with a disposable database.

@@ -12,7 +12,8 @@ records by position.
 
 - [`model-event.ts`](model-event.ts) validates events from the models service.
 - [`contract.ts`](contract.ts) sets out the operations available to callers.
-- [`certificates.ts`](certificates.ts) prepares the certificate requests for each NATS user.
+- [`certificates.ts`](certificates.ts) chooses NATS identities. [Secrets](../../../secrets/certificates/README.md)
+  signs each certificate with the caller's private authority.
 - [`jetstream.ts`](jetstream.ts) implements storage using JetStream.
 - [`append-checked-state.ts`](append-checked-state.ts) uses the [receipt status](../../receipts/README.md)
   to recheck state before retrying a conflict.
