@@ -17,6 +17,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { PrepareCredentialAccess } from '../src/credential-release.types.ts';
 import { credentialBroker } from '../src/credential-broker.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { oauthSelectionFixture, selectPersonalFixture } from './support/oauth-selection.ts';
@@ -126,7 +127,7 @@ async function fixture(settings: { serverId?: string; secrets?: Map<string, stri
   }
   const db = pgDb(storage.queue);
   function broker(raw: typeof context = context, callback = send,
-    permission: Parameters<typeof credentialBroker>[7] = prepareAccess) {
+    permission: PrepareCredentialAccess = prepareAccess) {
     return credentialBroker(nats.store, db, custody, 'test', decision.id, raw,
       saved.loadConfiguration, permission, callback);
   }

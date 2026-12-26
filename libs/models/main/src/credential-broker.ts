@@ -12,11 +12,13 @@ import { history } from '@opencrane/event-store/event-history';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,
-  type PreparedCredentialRelease } from './credential-release.ts';
+import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence } from './credential-release.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { refuse } from '@opencrane/tools-credentials-release/refusal';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
+import type {
+  CredentialAccess, CredentialSendRequest, PrepareCredentialAccess, PreparedCredentialRelease,
+} from './credential-release.types.ts';
 import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
 const contextSchema = toolCredentialReleaseSchema.pick({ requestId: true, permitId: true,
@@ -32,11 +34,10 @@ export function credentialBrokerContext(release: PersonalCredentialRelease) {
 type PersonalPreparedRelease = PreparedCredentialRelease & {
   release: PersonalCredentialRelease;
 };
-type Access = { deadline: number; checkAccess: () => Promise<void> };
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
 
 /** Prevent the personal broker from using a company credential. */
-function personalEvidence(evidence: Awaited<ReturnType<typeof credentialReleaseEvidence>>) {
+function personalEvidence(evidence: PreparedCredentialRelease['evidence']) {
   if ('company' in evidence) {
     refuse();
   }
@@ -66,14 +67,14 @@ async function binding(store: EventStore, silo: string,
 /** Keep one request private. The caller supplies authenticated context and live dispatch checks. */
 export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custody: Custody,
   silo: string, decisionId: string, raw: ReturnType<typeof credentialBrokerContext>, loadConfiguration: OAuthConfigurationLoader,
-  prepareAccess: () => Promise<Access>, sendAccess: (material: string) => Promise<void>) {
+  prepareAccess: PrepareCredentialAccess, sendAccess: (material: string) => Promise<void>) {
   let used = false;
   let prepared: PersonalPreparedRelease | undefined;
   // Copy before any wait, so caller mutation cannot replace the authenticated request.
   const context = contextSchema.safeParse(raw);
   /** Hold the profile lock while sending once or recovering the original receipt. */
   async function execute(recover: boolean) {
-    let permission: Promise<Access> | undefined;
+    let permission: Promise<CredentialAccess> | undefined;
     let refusal: MemberAccessRefused | undefined;
     /** Remember a membership refusal so a later failure cannot obscure it. */
     async function decide() {
@@ -156,24 +157,6 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
   return { prepare, send, recover };
 }
 
-/** Supply the checked identity and callbacks for a single delivery. */
-export interface CredentialSendRequest {
-  /** Identify the installation that owns the saved decision. */
-  silo: string;
-  /** Match the decision recorded for this tool call. */
-  decisionId: string;
-  /** Identify the personal account and permit that were approved. */
-  release: PersonalCredentialRelease;
-  /** Read the operator settings used to verify a renewed sign-in. */
-  loadConfiguration: OAuthConfigurationLoader;
-  /** Supply live access checks with their original deadline. */
-  prepareAccess: () => Promise<Access>;
-  /** Send the credential once and never retain it after the call. */
-  sendAccess: (material: string) => Promise<void>;
-  /** Reuse evidence prepared for this exact request before queuing. */
-  prepared?: PreparedCredentialRelease | undefined;
-}
-
 /** Save the release audit and recheck access before passing the secret to the caller. */
 async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
   request: CredentialSendRequest) {
@@ -198,7 +181,7 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
   }
   const timer = setTimeout(discard, Math.max(0, until - performance.now()));
   try {
-    let access: Access | undefined;
+    let access: CredentialAccess | undefined;
     /** Keep the same access deadline for the receipt and the final send. */
     async function prepare() {
       const current = await prepareAccess();

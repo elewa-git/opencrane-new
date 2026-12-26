@@ -22,13 +22,15 @@ import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-sele
 import { routineCompanyAskFacts, routineCompanyReleaseFacts }
   from './routine-company-release.ts';
 import type { CompanyProfileReader } from './connection-selection.types.ts';
+import type {
+  CredentialAccess, PrepareCredentialAccess, PreparedCredentialRelease,
+} from './credential-release.types.ts';
 import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
-type Access = { deadline: number; checkAccess: () => Promise<void> };
 /** Collect current account and permission records with the positions to check before use. */
 export async function credentialReleaseEvidence(store: EventStore, silo: string,
   decisionId: string, release: Release, loadConfiguration?: OAuthConfigurationLoader,
-  readCompanyProfile?: CompanyProfileReader) {
+  readCompanyProfile?: CompanyProfileReader): Promise<PreparedCredentialRelease['evidence']> {
   requireLifetime(release);
   const deadline = performance.now() + 10_000;
   const positions = new Map<string, number>();
@@ -108,7 +110,7 @@ function confirmed(rows: StoredEvent[], expected: EventEnvelope) {
 /** Audit an already authorised call. The trusted caller supplies live dispatch checks. */
 export async function confirmCredentialRelease(store: EventStore, silo: string,
   requesterId: string, decisionId: string, raw: Release,
-  prepareAccess: () => Promise<Access>, action: 'append' | 'recover' | 'claim' = 'append',
+  prepareAccess: PrepareCredentialAccess, action: 'append' | 'recover' | 'claim' = 'append',
   loadConfiguration?: OAuthConfigurationLoader, readCompanyProfile?: CompanyProfileReader) {
   let refusal: MemberAccessRefused | undefined;
   /** Keep a membership refusal even if the store later reports a write failure. */
@@ -162,17 +164,9 @@ async function prepareEvidence(store: EventStore, silo: string, requesterId: str
     return null;
   }
 }
-/** Keep the checked lease and the evidence collected for that request together. */
-export interface PreparedCredentialRelease {
-  /** Identify the single tool call authorised to use the account. */
-  release: Release;
-  /** Retain the observed positions so a later change can invalidate this permission. */
-  evidence: Awaited<ReturnType<typeof credentialReleaseEvidence>>;
-}
-
 /** Check permission before disclosing whether the supplied release was valid. */
 async function confirm(store: EventStore, silo: string, requesterId: string,
-  decisionId: string, raw: Release, prepareAccess: () => Promise<Access>,
+  decisionId: string, raw: Release, prepareAccess: PrepareCredentialAccess,
   action: 'append' | 'recover' | 'claim', loadConfiguration?: OAuthConfigurationLoader,
   readCompanyProfile?: CompanyProfileReader) {
   // Finish validation and history before the caller starts its two-second access check.
@@ -188,7 +182,7 @@ async function confirm(store: EventStore, silo: string, requesterId: string,
 
 /** Recheck live access and positions against facts prepared for this one request. */
 export async function confirmPreparedCredentialRelease(store: EventStore, silo: string,
-  prepared: PreparedCredentialRelease, access: Access, action: 'append' | 'recover' | 'claim') {
+  prepared: PreparedCredentialRelease, access: CredentialAccess, action: 'append' | 'recover' | 'claim') {
   const { release, evidence } = prepared;
   const deadline = Math.min(access.deadline, store.clock.now() + 2000,
     store.clock.now() + release.expiresAt - Date.now());
