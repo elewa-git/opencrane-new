@@ -119,6 +119,12 @@ const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
 const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
 const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;
+const keySettings = connectionCustody && verifyPersonalKey && modelDb ? {
+  personalKeys: { custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey },
+} : {};
+const oauthSettings = connectionCustody && modelDb ? {
+  personalOAuth: { custody: connectionCustody, db: modelDb.db },
+} : {};
 let preparePersonalOAuth: PreparePersonalOAuth | undefined;
 if (chat && modelDb && connectionCustody && oauthFile) {
   const refreshOptions = { store: chat.store, binding: chat.binding, db: modelDb.db,
@@ -173,12 +179,8 @@ const app = buildProductionServer(authConfig, {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
     feed: realtime.feed, binding: realtime.binding,
     ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-    ...(connectionCustody && verifyPersonalKey ? {
-      personalKeys: { custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey },
-    } : {}),
-    ...(connectionCustody ? {
-      personalOAuth: { custody: connectionCustody, db: modelDb.db },
-    } : {}),
+    ...keySettings,
+    ...oauthSettings,
   } } : {}),
   ...(realtime && events && modelDb ? { invitationEmail: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
