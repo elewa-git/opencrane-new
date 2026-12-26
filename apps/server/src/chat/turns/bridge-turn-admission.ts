@@ -1,25 +1,33 @@
 /** @file Decide whether a Computer may start or finish the reported turn. */
 import type { tokenIssuer } from '@opencrane/auth/tokens';
-import type { EventStore } from '@opencrane/event-store/jetstream';
-import { routineStartRefusal } from '../../routines/delivery/routine-bridge.ts';
-import { recordBudgetRefusal } from '@opencrane/conversations/budget-refusal';
-import { ChildStage, childRequestStage, waitsForChildStart } from '@opencrane/conversations/children/hold';
-import { requestChildStart } from '../child-start-client.ts';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
+import { recordBudgetRefusal } from '@opencrane/conversations/budget-refusal';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import {
+  ChildStage, childRequestStage, waitsForChildStart,
+} from '@opencrane/conversations/children/hold';
+import {
+  BudgetAdmissionRejected, TurnAdmissionRejected,
+} from '@opencrane/conversations/turn-authority';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
+
+import { routineStartRefusal } from '../../routines/delivery/routine-bridge.ts';
+import { ChildStartStatus, requestChildStart } from '../child-start-client.ts';
+import type { ReportAcknowledgement } from '../credentials/turn-credentials.types.ts';
+import type {
+  AdmissionOptions, AdmissionReport, ReportingComputer, TurnAttempt,
+} from './bridge-turn-admission.types.ts';
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
-type Options = { store: EventStore; silo: string; gatewayCommandUrl?: string };
-type Computer = { computerId: string; assistantId: string; generation?: number };
-type Report = Omit<Parameters<typeof turnCommand>[2], 'status'> & { type: string };
-type Context = Parameters<typeof turnCommand>[1];
-type Stage = Awaited<ReturnType<typeof childRequestStage>>;
+type AdmissionReply = Pick<ReportAcknowledgement, 'refused' | 'retryable'>;
 
 /** Hold the first turn of a side conversation until it is activated. */
-export async function checkedReportStage(options: Options, report: Report): Promise<Stage> {
-  if (report.type !== 'agent.turn_started') return ChildStage.Legacy;
+export async function checkedReportStage(options: AdmissionOptions, report: AdmissionReport)
+{
+  if (report.type !== ComputerReportType.TurnStarted)
+    return ChildStage.Legacy;
   const facts = await readChatFacts(options.store, options.silo,
     report.conversationId, report.turnId);
   const stage = await childRequestStage(options, facts.created);
@@ -30,32 +38,47 @@ export async function checkedReportStage(options: Options, report: Report): Prom
 }
 
 /** Save the turn and explain a refusal without exposing its cause. */
-export async function admitBridgeTurn(options: Options, computer: Computer,
-  context: Context, report: Report, status: Parameters<typeof turnCommand>[2]['status'],
-  replay: boolean, stage: Stage, tokens: Tokens | undefined,
-  acknowledgement: { refused?: string; retryable?: boolean }) {
-  if (status === 'started' && stage === ChildStage.Activated) {
-    if (!tokens) {
+export async function admitBridgeTurn(
+  options: AdmissionOptions, computer: ReportingComputer, attempt: TurnAttempt,
+  tokens: Tokens | undefined, acknowledgement: AdmissionReply,
+)
+{
+  const { report, status, context, replay, stage } = attempt;
+  if (status === TurnStatus.Started && stage === ChildStage.Activated)
+  {
+    if (!tokens)
+    {
       acknowledgement.retryable = true;
       return undefined;
     }
     const child = await requestChildStart(options, computer, report, tokens);
-    if (child.status === 'admitted') return child.binding;
-    if (child.status === 'retryable') acknowledgement.retryable = true;
-    else acknowledgement.refused = 'Child start unavailable';
+    if (child.status === ChildStartStatus.Admitted)
+      return child.binding;
+    if (child.status === ChildStartStatus.Retryable)
+      acknowledgement.retryable = true;
+    else
+      acknowledgement.refused = 'Child start unavailable';
     return undefined;
   }
-  try {
-    return await turnCommand(options.store, context, { ...report, status, replay });
-  } catch (error) {
-    if (error instanceof BudgetAdmissionRejected) {
-      const refused = { silo: options.silo, assistantId: computer.assistantId,
-        conversationId: report.conversationId, turnId: report.turnId, stopId: error.stopId };
+  try
+  {
+    const command = { ...report, status, replay };
+    return await turnCommand(options.store, context, command);
+  }
+  catch (error)
+  {
+    if (error instanceof BudgetAdmissionRejected)
+    {
+      const refused = {
+        silo: options.silo, assistantId: computer.assistantId,
+        conversationId: report.conversationId, turnId: report.turnId, stopId: error.stopId,
+      };
       await recordBudgetRefusal(options.store, refused);
     }
-    if (error instanceof TurnAdmissionRejected) {
+    if (error instanceof TurnAdmissionRejected)
       acknowledgement.refused = error.message;
-    } else {
+    else
+    {
       const refusal = routineStartRefusal(report);
       if (refusal === undefined)
         throw error;

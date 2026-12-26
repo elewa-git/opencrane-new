@@ -108,8 +108,8 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   }
   if (report.type.startsWith('agent.turn_') && !waitForPrivateExit) {
     const status = turnStatus(report.type);
-    const binding = await admitBridgeTurn(options, input, context, report, status,
-      result === 'duplicate', childStage, tokens, acknowledgement);
+    const attempt = { context, report, status, replay: result === 'duplicate', stage: childStage };
+    const binding = await admitBridgeTurn(options, input, attempt, tokens, acknowledgement);
     if (status === 'started' && binding) {
       if (result !== 'duplicate') {
         await options.routines.accept(binding);

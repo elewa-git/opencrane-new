@@ -24,18 +24,19 @@ async function checkRefusals()
     const options = { silo: context.silo, store: fixture.store };
     const attempt = { ...report, senderAttemptId: 'attempt' };
     const reply = {};
-    await admitBridgeTurn(options, computer, context, attempt, 'started', false, 'legacy',
-      undefined, reply);
+    const start = { context, report: attempt, status: 'started', replay: false,
+      stage: 'legacy' } as const;
+    await admitBridgeTurn(options, computer, start, undefined, reply);
     assert.deepEqual(reply, { refused: 'Routine start unavailable' });
 
-    const ordinary = admitBridgeTurn(options, computer, context, report, 'started', false,
-      'legacy', undefined, {});
+    const message = { ...start, report };
+    const ordinary = admitBridgeTurn(options, computer, message, undefined, {});
     const refusal = expect(ordinary);
     await refusal.rejects.toBe(failure);
 
     const completion = { ...attempt, type: SharedEvent.TurnCompleted };
-    const closing = admitBridgeTurn(options, computer, context, completion, 'completed', false,
-      'legacy', undefined, {});
+    const finish = { ...start, report: completion, status: 'completed' } as const;
+    const closing = admitBridgeTurn(options, computer, finish, undefined, {});
     const closureFailure = expect(closing);
     await closureFailure.rejects.toBe(failure);
   } finally {

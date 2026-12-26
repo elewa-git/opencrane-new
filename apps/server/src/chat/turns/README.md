@@ -14,6 +14,7 @@ before sending the turn.
 [Conversation delivery](../bridge-conversation.ts) checks saved messages and
 Computer reports before sending another turn.
 [Admission](bridge-turn-admission.ts) checks a Computer’s request to start work.
+[The attempt](bridge-turn-admission.types.ts) keeps the report with the stage and replay flag.
 
 ## How it connects
 

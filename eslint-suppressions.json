@@ -57,11 +57,6 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/turns/bridge-turn-admission.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/chat/bridge.ts": {
     "max-lines-per-function": {
       "count": 1
