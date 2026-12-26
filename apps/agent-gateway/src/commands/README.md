@@ -22,6 +22,10 @@ certificate. A connection failure returns a refusal without calling the writer l
 a separate connection. Only [isolated tests](../../../budget/test/usage/README.md)
 use this client. It never receives a signed spending change.
 
+[The shared request](budget-request.ts) checks the Budget address and starts
+one bounded request. Each client supplies its own certificate and verifies the
+matching writer. Only a signed spending change carries a bearer header.
+
 ## How it connects
 
 The [launcher](../../../../infra/dev-stack/private-services.ts) supplies these

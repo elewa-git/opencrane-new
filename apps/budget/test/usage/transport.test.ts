@@ -278,10 +278,12 @@ async function checksReplies()
   const wrong = '{"id":"' + otherId + '"}';
   const replies = [wrong, doubled, extra, correct + correct, garbage, '{}', ''];
   let received = 0;
+  let receivedCredentials = false;
 
   /** Only the final request receives a valid acknowledgement for its permit. */
   function answer(incoming: IncomingMessage, response: ServerResponse)
   {
+    receivedCredentials ||= incoming.headers.authorization !== undefined;
     incoming.resume();
     const index = received++;
     if (index < replies.length)
@@ -310,6 +312,7 @@ async function checksReplies()
     }
     await gateway.reportUsage(report);
     assert.equal(received, replies.length + 2);
+    assert.equal(receivedCredentials, false);
   }
   finally
   {

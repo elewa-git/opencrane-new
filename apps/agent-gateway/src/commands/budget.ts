@@ -1,13 +1,11 @@
 /** @file Forward a signed spending change exactly once to the role holding the Budget lease. */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { request } from 'node:https';
 
 import { CommandAccessRefused } from '@opencrane/auth/command-capability';
 import { respondBudgetRefusal } from '@opencrane/budgets-choices/refusal';
 import {
-  BudgetCommandIdentity, budgetCommandHost, budgetCommandTimeoutMs, budgetCommandTls,
-  budgetServiceName, checkBudgetWriter,
+  BudgetCommandIdentity, budgetCommandTls, checkBudgetWriter,
 } from '@opencrane/budgets-commands/transport';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import { readSignedBytes } from '@opencrane/models-decision-request';
@@ -15,36 +13,20 @@ import type { SignedCommandHandler } from '@opencrane/models/decision-operations
 import { createLogger } from '@opencrane/observability';
 import { budgetCommandPath } from '@opencrane/protocol-models-budgets';
 
+import { budgetRequest } from './budget-request.ts';
+
 const logger = createLogger('gateway-budget-commands');
 const responseCodes = new Set([200, 400, 403, 409, 422, 503]);
 const unavailable = 'Budget command unavailable';
-const maximumPort = 65_535;
 
 /** Supply only the original bearer header and checked JSON bytes to the independent writer. */
 export function budgetClient(
   port: number, credentials: BudgetCommandCredentials, namespace?: string,
 ): SignedCommandHandler
 {
-  if (!Number.isInteger(port) || port < 1 || port > maximumPort)
-    throw new Error(unavailable);
-  const host = namespace === undefined ? budgetCommandHost : budgetServiceName(namespace);
+  const send = budgetRequest(port, namespace, unavailable);
   const tls = budgetCommandTls(credentials, BudgetCommandIdentity.Gateway);
-
-  /** Use one fresh authenticated connection without redirects, pooling or retries. */
-  function send(body: Buffer, authorization: string)
-  {
-    const headers = { authorization, 'content-type': 'application/json' };
-    const options = {
-      ...tls, checkServerIdentity: checkBudgetWriter, host, port,
-      method: 'POST', path: budgetCommandPath, agent: false as const, headers,
-      signal: AbortSignal.timeout(budgetCommandTimeoutMs),
-    };
-    const reply = Promise.withResolvers<IncomingMessage>();
-    const outgoing = request(options, reply.resolve);
-    outgoing.once('error', reply.reject);
-    outgoing.end(body);
-    return reply.promise;
-  }
+  const connection = { ...tls, checkServerIdentity: checkBudgetWriter };
 
   /** Never retry an uncertain write locally. Server validates the receipt against the command. */
   async function forward(incoming: IncomingMessage, response: ServerResponse)
@@ -57,7 +39,8 @@ export function budgetClient(
         respondBudgetRefusal(response, refusal);
         return;
       }
-      const reply = await send(body, authorization);
+      const submission = { path: budgetCommandPath, body, authorization } as const;
+      const reply = await send(connection, submission);
       const status = reply.statusCode;
       if (!status || !responseCodes.has(status)) {
         reply.destroy();
