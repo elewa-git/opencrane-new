@@ -463,8 +463,9 @@ async function dispatchWork(options: Options = { enabled: true }, continuation =
   let progress;
   const identity = { silo: 'test', binding, workerId: 'routine-worker', now: clock };
   const companyPreflight = options.companyPreflight ?? syntheticCompanyPreflight;
-  const production = createRoutineDelivery(nats.store, identity, actor, wake,
-    budgetOwner, companyPreflight);
+  const budget = { actor, owner: budgetOwner };
+  const production = createRoutineDelivery(nats.store, identity, budget, wake,
+    companyPreflight);
   const receive: Handoff = async function receive(due, lease) {
     dispatchObservation.phase = 'handoff';
     onHandoff?.();
@@ -482,9 +483,9 @@ async function dispatchWork(options: Options = { enabled: true }, continuation =
     const worker = { silo: 'test', binding, workerId: 'routine-worker',
       checkCurrent, signal: lease.signal, now: clock };
     const input = { routineId: due.routineId, occurrenceId: due.occurrenceId };
+    const attempt = { input, senderAttemptId: due.turnId };
     const invocation = createRoutineComposition({ ...options, companyPreflight },
-      nats.store, worker, input,
-      actor, due.turnId);
+      nats.store, worker, attempt, actor);
     return invocation.send(wake);
   };
   async function work(lease: Lease) {
@@ -905,8 +906,9 @@ async function productionDeliveryUsesCheckedDue() {
   dispatchObservation.phase = 'projection';
   await runner.run(routines);
   const workerIdentity = { silo: 'test', binding, workerId: 'routine-worker', now: clock };
-  const production = createRoutineDelivery(nats.store, workerIdentity, actor, wake,
-    budgetOwner, syntheticCompanyPreflight);
+  const budget = { actor, owner: budgetOwner };
+  const production = createRoutineDelivery(nats.store, workerIdentity, budget, wake,
+    syntheticCompanyPreflight);
   function handoff(...args: Parameters<typeof production>) {
     dispatchObservation.phase = 'handoff';
     return production(...args);

@@ -232,7 +232,8 @@ async function prepareSenderFixture()
   projection.mockImplementation(projectSession);
   try {
     const link = await preparedComputer.wake();
-    return await prepareRoutineComputer(nats.store, worker(), input, actor, link, 1);
+    const computer = { link, generation: 1 };
+    return await prepareRoutineComputer(nats.store, worker(), input, actor, computer);
   } catch (cause) {
     throw new Error(`Sender fixture stage: ${stage}`, { cause });
   } finally {

@@ -6100,8 +6100,9 @@ Part of #106, P4-24 row 9. Fresh-install execution qualification: NOT RUN.
 ### Checked routine root allocation
 
 `src/routines/preparation/routine-root.ts` supplies internal `allocateRoutineRoot(store, worker, input, actor,
-selection)`. It has no production caller. Input still accepts only routineId and occurrenceId.
-The trusted caller supplies the prepared thread, computer and generation separately.
+allocation)`. Input accepts only routineId and occurrenceId. The internal caller supplies
+the prepared thread, Computer and generation in allocation.selection and may pass
+allocation.confirmCompany to recheck the account before reserving the allowance.
 Shared input validation requires the exact saved message and worker-bound creation.
 Shared child preparation checks the ready computer and provider choice. History precedes the
 original two-second access check. Only small access streams are watched; later routine controls,

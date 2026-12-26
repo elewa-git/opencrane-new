@@ -280,9 +280,6 @@
   "apps/server/src/routines/preparation/routine-activation.ts": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "max-params": {
-      "count": 1
     }
   },
   "apps/server/src/routines/delivery/routine-bridge.ts": {
@@ -295,22 +292,9 @@
       "count": 2
     }
   },
-  "apps/server/src/routines/delivery/routine-composition.ts": {
-    "max-params": {
-      "count": 3
-    }
-  },
-  "apps/server/src/routines/preparation/routine-computer.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/routines/preparation/routine-root.ts": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "max-params": {
-      "count": 3
     }
   },
   "apps/server/src/routines/delivery/routine-sender.ts": {

@@ -172,7 +172,10 @@ function prepare(store = nats.store, request: typeof input & { text?: string } =
   if (activationMode) {
     return admitRoutineActivation(store, worker, request, selection, 'sender-attempt');
   }
-  if (rootMode) return allocateRoutineRoot(store, worker, request, actor, selection);
+  if (rootMode) {
+    const allocation = { selection };
+    return allocateRoutineRoot(store, worker, request, actor, allocation);
+  }
   if (inputMode) return prepareRoutineInput(store, worker, request);
   return prepareRoutineSession(store, worker, request);
 }
@@ -1464,8 +1467,10 @@ function routineRootTests() {
     const changed = { ...selection, threadId: 'other-thread' };
     const worker = { silo: 'test', binding, workerId: 'routine-worker', checkCurrent, now: clock };
     const before = await nats.store.head();
-    await expect(allocateRoutineRoot(nats.store, worker, input, actor, changed))
-      .rejects.toThrow('Routine root refused');
+    const allocation = { selection: changed };
+    const saving = allocateRoutineRoot(nats.store, worker, input, actor, allocation);
+    const result = expect(saving);
+    await result.rejects.toThrow('Routine root refused');
     expect(await nats.store.head()).toBe(before);
   }
   it('cannot replace the prepared thread on retry', changedThread);

@@ -116,3 +116,6 @@ export const appendTimeoutMs = 2_000;
 
 /** Identify turn records written by the Computer lifecycle handler. */
 export const turnLifecyclePrincipal = 'turn-lifecycle';
+
+/** Allow one minute from the saved trigger to start the turn on the selected Computer. */
+export const routineStartWindowMs = 60_000;

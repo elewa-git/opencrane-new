@@ -334,8 +334,8 @@ function syntheticCompanyPreflight(run: Parameters<NonNullable<Options['companyP
 function compose(options: Options = { enabled: true }) {
   const companyPreflight = options.companyPreflight ?? syntheticCompanyPreflight;
   const checked = { ...options, companyPreflight };
-  return createRoutineComposition(checked, nats.store, worker(), input, actor,
-    'sender-attempt');
+  const attempt = { input, senderAttemptId: 'sender-attempt' };
+  return createRoutineComposition(checked, nats.store, worker(), attempt, actor);
 }
 async function saved(type: string, subject: string) {
   const rows = await history(nats.store, subject, 'test');
@@ -428,10 +428,12 @@ async function productionCompanyDelivery() {
   const due = { status: 'confirmed' as const, executionAvailable: false as const,
     routineId: 'orders', occurrenceId: 'occurrence', turnId };
   const leadership = { signal: signal.signal, checkCurrent };
-  const disabled = createRoutineCompanyDelivery(companyOptions, nats.store, identity, actor, preparedComputer.wake, owner);
+  const budget = { actor, owner };
+  const disabled = createRoutineCompanyDelivery(companyOptions, nats.store, identity,
+    budget, preparedComputer.wake);
   expect(await disabled(due, leadership)).toEqual({ status: 'unknown' });
   const replay = createRoutineCompanyDelivery({ ...companyOptions, enabled: true, replay: true },
-    nats.store, identity, actor, preparedComputer.wake, owner);
+    nats.store, identity, budget, preparedComputer.wake);
   expect(await replay(due, leadership)).toEqual({ status: 'unknown' });
   expect(preparedComputer.frames).toEqual([]);
   expect(company.recover).not.toHaveBeenCalled();
@@ -449,7 +451,7 @@ async function productionCompanyDelivery() {
   await expect(preflight(prepared.run, 1)).resolves.toMatchObject({
     occurrenceId: 'occurrence', rootId });
   const enabled = createRoutineCompanyDelivery({ ...companyOptions, enabled: true },
-    nats.store, identity, actor, preparedComputer.wake, owner);
+    nats.store, identity, budget, preparedComputer.wake);
   expect(await enabled(due, leadership)).toEqual({ status: 'sent' });
   await until(preparedComputer.executed);
   expect(await enabled(due, leadership)).toEqual({ status: 'unknown' });
@@ -632,8 +634,9 @@ async function refusesCompanyChange(kind: LateCompanyChange, afterAuthorisation:
     return result;
   }
   vi.spyOn(nats.store, 'append').mockImplementation(changeAtAuthorisation);
+  const budget = { actor, owner };
   const deliver = createRoutineCompanyDelivery(options, nats.store, identity,
-    actor, preparedComputer.wake, owner);
+    budget, preparedComputer.wake);
   expect(await deliver(due, leadership)).toEqual({ status: 'unknown' });
   expect(changed).toBe(true);
   const authorisations = await saved('routine.run_send_authorised', 'routine-orders');
@@ -688,8 +691,9 @@ async function refusesChangedCredentialBeforeUse() {
     return result;
   }
   vi.spyOn(nats.store, 'append').mockImplementation(changeAfterAuthorisation);
+  const budget = { actor, owner };
   const deliver = createRoutineCompanyDelivery(options, nats.store, identity,
-    actor, preparedComputer.wake, owner);
+    budget, preparedComputer.wake);
   expect(await deliver(due, leadership)).toEqual({ status: 'unknown' });
   expect(changed).toBe(true);
   expect(await saved('routine.run_send_authorised', 'routine-orders')).toHaveLength(1);
