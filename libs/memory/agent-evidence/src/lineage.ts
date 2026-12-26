@@ -6,6 +6,7 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { memoryContextEvent } from '@opencrane/events/memory-context';
 import { correctTool, forgetTool } from '@opencrane/events/memory-recall';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
+import { eventOnly, RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
 import type { MemoryContext } from '@opencrane/memory/tool-context';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { MemoryRefused } from '@opencrane/memory';
@@ -110,9 +111,9 @@ export async function checkAgentChange(options: MemoryOptions, secret: string,
   /** Refuse a replacement or deletion when a supporting revision is no longer current. */
   function requireReferences()
   {
-    const references = memoryReferences(rows, options.silo, target.scopeId, 'event-only');
+    const references = memoryReferences(rows, options.silo, target.scopeId, eventOnly);
     for (const reference of proved) {
-      if (references.current(reference) !== 'current') {
+      if (references.current(reference) !== RevisionStatus.Current) {
         throw new MemoryRefused();
       }
     }

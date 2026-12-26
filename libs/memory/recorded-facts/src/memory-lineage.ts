@@ -1,20 +1,38 @@
 /** @file Check saved revisions and the facts they rely on before an assistant uses them. */
 import {
+  memoryCorrectedEventSchema,
+  memoryForgottenEventSchema,
   memoryWrittenDataSchema,
+  memoryWrittenEventSchema,
   memoryValueEventSchema,
 } from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { memoryIdentity } from '@opencrane/projections/memory-keys';
+import { memoryIdentity, MemoryKeyStatus } from '@opencrane/projections/memory-keys';
 import { shouldReplaceMemoryRevision } from '@opencrane/projections/memory-revision';
-import type { Custody, Lookup, Reference, Status, Write } from './memory-lineage.types.ts';
+import type { Reference } from './memory-context-fold.types.ts';
+import {
+  eventOnly,
+  RevisionStatus,
+  type Custody,
+  type HiddenStatus,
+  type Lookup,
+  type Status,
+  type Write,
+} from './memory-lineage.types.ts';
 
-const changeIdentity = memoryWrittenDataSchema.pick({ scopeId: true, memoryId: true });
+const corrected = memoryCorrectedEventSchema.shape.type.value;
+const forgotten = memoryForgottenEventSchema.shape.type.value;
+const written = memoryWrittenEventSchema.shape.type.value;
+const invalidScopeMessage = 'Invalid memory scope';
+const identityFields = { scopeId: true, memoryId: true } as const;
+const changeIdentity = memoryWrittenDataSchema.pick(identityFields);
 const changeFields = changeIdentity.strip();
 
 /** Apply the same replacement rule as the projection so replay cannot extend expiry. */
-function newerWrite(previous: Write | undefined, next: Write) {
+function newerWrite(previous: Write | undefined, next: Write)
+{
   const previousRevision = previous && 'schemaVersion' in previous.data
     ? previous.data.revision : null;
   const nextRevision = 'schemaVersion' in next.data ? next.data.revision : null;
@@ -22,22 +40,28 @@ function newerWrite(previous: Write | undefined, next: Write) {
 }
 
 /** Keep a forgotten fact hidden even if an older correction appears later. */
-function recordChange(event: EventEnvelope, scopeId: string, hidden: Map<string, 'erased' | 'superseded'>) {
+function recordChange(
+  event: EventEnvelope,
+  scopeId: string,
+  hidden: Map<string, HiddenStatus>,
+)
+{
   const data = changeFields.parse(event.data);
   if (data.scopeId !== scopeId) {
-    throw new Error('Invalid memory scope');
+    throw new Error(invalidScopeMessage);
   }
   // Refuse legacy replacements without guessing their owner or revision.
-  if (event.type === 'memory.forgotten') {
-    hidden.set(data.memoryId, 'erased');
+  if (event.type === forgotten) {
+    hidden.set(data.memoryId, RevisionStatus.Erased);
   } else if (!hidden.has(data.memoryId)) {
-    hidden.set(data.memoryId, 'superseded');
+    hidden.set(data.memoryId, RevisionStatus.Superseded);
   }
 }
 
 /** Use a correction as a new revision only when it records the replacement. */
-function versionedReplacement(event: EventEnvelope) {
-  if (event.type !== 'memory.corrected') {
+function versionedReplacement(event: EventEnvelope)
+{
+  if (event.type !== corrected) {
     return undefined;
   }
   const saved = memoryValueEventSchema.parse(event);
@@ -48,10 +72,11 @@ function versionedReplacement(event: EventEnvelope) {
 }
 
 /** Keep the latest write and the supporting revisions used by every earlier write. */
-function memoryHistory(rows: StoredEvent[], silo: string, scopeId: string) {
+function memoryHistory(rows: StoredEvent[], silo: string, scopeId: string)
+{
   const latest = new Map<string, Write>();
   const historical = new Map<string, Reference[]>();
-  const hidden = new Map<string, 'erased' | 'superseded'>();
+  const hidden = new Map<string, HiddenStatus>();
   for (const row of rows) {
     const event = row.event;
     if (!event.type.startsWith('memory.')) {
@@ -62,13 +87,13 @@ function memoryHistory(rows: StoredEvent[], silo: string, scopeId: string) {
       throw new Error('Invalid memory history');
     }
     const replacement = versionedReplacement(event);
-    if (event.type === 'memory.written' || replacement) {
+    if (event.type === written || replacement) {
       const saved = replacement ?? memoryValueEventSchema.parse(event);
       if (saved.data.scopeId !== scopeId) {
-        throw new Error('Invalid memory scope');
+        throw new Error(invalidScopeMessage);
       }
       const previousWrite = latest.get(saved.data.memoryId);
-      // Keep the same current revision as the projection; repeated writes cannot reset expiry.
+      // Keep the revision chosen by the projection so a repeated write cannot reset expiry.
       if (newerWrite(previousWrite, saved)) {
         latest.set(saved.data.memoryId, saved);
       }
@@ -77,7 +102,7 @@ function memoryHistory(rows: StoredEvent[], silo: string, scopeId: string) {
         previous.push(...saved.data.dependsOn);
         historical.set(saved.data.memoryId, previous);
       }
-    } else if (event.type === 'memory.forgotten' || event.type === 'memory.corrected') {
+    } else if (event.type === forgotten || event.type === corrected) {
       recordChange(checked.event, scopeId, hidden);
     }
   }
@@ -85,38 +110,61 @@ function memoryHistory(rows: StoredEvent[], silo: string, scopeId: string) {
 }
 
 /** Check one revision and its live key at the time chosen for this delivery. */
-function ownStatus(lookup: Lookup, scopeId: string, custody: Custody,
-  reference: Reference, checkedAt?: number) {
-  if (reference.scopeId !== scopeId) return 'invalid';
+function ownStatus(
+  lookup: Lookup,
+  scopeId: string,
+  custody: Custody,
+  reference: Reference,
+  checkedAt?: number,
+)
+{
+  if (reference.scopeId !== scopeId)
+    return RevisionStatus.Invalid;
   const saved = lookup(reference.memoryId);
-  if (!saved) return 'invalid';
-  if (typeof saved === 'string') return saved;
+  if (!saved)
+    return RevisionStatus.Invalid;
+  if (typeof saved === 'string')
+    return saved;
   const identity = saved.identity;
-  if (identity.scopeId !== scopeId || identity.memoryId !== reference.memoryId) return 'invalid';
-  if (identity.revision !== reference.revision) return 'superseded';
+  if (identity.scopeId !== scopeId || identity.memoryId !== reference.memoryId)
+    return RevisionStatus.Invalid;
+  if (identity.revision !== reference.revision)
+    return RevisionStatus.Superseded;
   if (saved.expiresAt !== null && Date.parse(saved.expiresAt) <= (checkedAt ?? Date.now())) {
-    return 'invalid';
+    return RevisionStatus.Invalid;
   }
-  if (custody !== 'event-only') {
+  if (custody !== eventOnly) {
     const status = custody.status(identity);
-    if (status === 'missing') throw new Error('Memory custody unavailable');
-    if (status === 'destroyed') return 'erased';
+    if (status === MemoryKeyStatus.Missing)
+      throw new Error('Memory custody unavailable');
+    if (status === MemoryKeyStatus.Destroyed)
+      return RevisionStatus.Erased;
   }
   return saved;
 }
 
 /** Check saved references without decrypting any fact text. */
-export function memoryReferences(rows: StoredEvent[], silo: string, scopeId: string,
-  custody: Custody, checkedAt?: number) {
+export function memoryReferences(
+  rows: StoredEvent[],
+  silo: string,
+  scopeId: string,
+  custody: Custody,
+  checkedAt?: number,
+)
+{
   const history = memoryHistory(rows, silo, scopeId);
   /** Decode identities only for the requested fact and its supporting revisions. */
-  function lookup(memoryId: string) {
+  function lookup(memoryId: string)
+  {
     const hidden = history.hidden.get(memoryId);
-    if (hidden) return hidden;
+    if (hidden)
+      return hidden;
     const saved = history.latest.get(memoryId);
-    if (!saved || !('schemaVersion' in saved.data)) return undefined;
+    if (!saved || !('schemaVersion' in saved.data))
+      return undefined;
     const identity = memoryIdentity(saved);
-    if (!identity) return undefined;
+    if (!identity)
+      return undefined;
     const dependencies = history.historical.get(memoryId) ?? [];
     return { identity, expiresAt: saved.data.expiresAt, dependencies };
   }
@@ -124,10 +172,16 @@ export function memoryReferences(rows: StoredEvent[], silo: string, scopeId: str
 }
 
 /** Apply the same revision, expiry, key and cycle rules to projected and saved metadata. */
-export function checkMemoryReferences(lookup: Lookup, scopeId: string, custody: Custody,
-  checkedAt?: number) {
+export function checkMemoryReferences(
+  lookup: Lookup,
+  scopeId: string,
+  custody: Custody,
+  checkedAt?: number,
+)
+{
   /** Use a stack so a long chain of supporting facts cannot exhaust the call stack. */
-  function current(reference: Reference, at = checkedAt): Status {
+  function current(reference: Reference, at = checkedAt): Status
+  {
     const visiting = new Set<string>();
     const complete = new Set<string>();
     const pending = [{ reference, exit: false }];
@@ -140,12 +194,15 @@ export function checkMemoryReferences(lookup: Lookup, scopeId: string, custody: 
         complete.add(id);
         continue;
       }
-      if (complete.has(id)) continue;
-      if (visiting.has(id)) return 'invalid';
+      if (complete.has(id))
+        continue;
+      if (visiting.has(id))
+        return RevisionStatus.Invalid;
       const saved = ownStatus(lookup, scopeId, custody, step.reference, at);
       if (typeof saved === 'string') {
-        if (step.reference === reference) return saved;
-        return 'invalid';
+        if (step.reference === reference)
+          return saved;
+        return RevisionStatus.Invalid;
       }
       visiting.add(id);
       const finished = { reference: step.reference, exit: true };
@@ -155,7 +212,7 @@ export function checkMemoryReferences(lookup: Lookup, scopeId: string, custody: 
         pending.push(next);
       }
     }
-    return 'current';
+    return RevisionStatus.Current;
   }
   return { current };
 }

@@ -3,6 +3,7 @@ import type { MemoryContextRecord } from '@opencrane/events/memory-context';
 
 /** Identify one revision supplied to the assistant for this turn. */
 export type Reference = MemoryContextRecord['additions'][number];
+
 /** Keep the facts and delivery limits recorded for a turn, without a live permission. */
 export type MemoryContextState = {
   /** Tie the history to one requester, assistant, Computer, turn and generation. */

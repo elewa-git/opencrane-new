@@ -59,9 +59,10 @@ alone. A caller delivering fact text must also check the key and permission.
 
 ```ts
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
+import { eventOnly } from '@opencrane/memory-recorded-facts/memory-lineage.types';
 
 const reference = { scopeId: 'notes', memoryId: 'address', revision: 1 };
-const history = memoryReferences([], 'example', reference.scopeId, 'event-only');
+const history = memoryReferences([], 'example', reference.scopeId, eventOnly);
 const status = history.current(reference);
 ```
 

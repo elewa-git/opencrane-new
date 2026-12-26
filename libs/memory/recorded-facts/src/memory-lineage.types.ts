@@ -1,17 +1,34 @@
 /** @file Describe the saved metadata needed to follow a fact through its revisions. */
 import type { MemoryIdentity, memoryValueEventSchema } from '@opencrane/events/memory';
+import type { memoryKeys } from '@opencrane/projections/memory-keys';
+import type { Reference } from './memory-context-fold.types.ts';
 
-/** Identify exactly one revision of a fact within its scope. */
-export type Reference = Pick<MemoryIdentity, 'scopeId' | 'memoryId' | 'revision'>;
+/** Distinguish the supplied revision from a changed, forgotten or unsupported fact. */
+export const RevisionStatus = {
+  /** This revision and every supporting fact are current. */
+  Current: 'current',
+  /** A deletion or destroyed key hides this fact. */
+  Erased: 'erased',
+  /** The supplied revision has been replaced. */
+  Superseded: 'superseded',
+  /** The revision, its scope or its supporting facts cannot be confirmed. */
+  Invalid: 'invalid',
+} as const;
+
+/** Rebuild recorded history without consulting live revision keys. */
+export const eventOnly = 'event-only';
+
 /** Describe whether a caller can still rely on this revision. */
-export type Status = 'current' | 'erased' | 'superseded' | 'invalid';
+export type Status = typeof RevisionStatus[keyof typeof RevisionStatus];
+
+/** Keep an earlier write hidden once a deletion or replacement has been recorded. */
+export type HiddenStatus = typeof RevisionStatus.Erased | typeof RevisionStatus.Superseded;
+
 /** Keep only a validated write or correction from the event log. */
 export type Write = ReturnType<typeof memoryValueEventSchema.parse>;
+
 /** Consult the fact key during delivery or check recorded events alone. */
-export type Custody = 'event-only' | {
-  /** Read the state of the key for this exact revision. */
-  status: (identity: MemoryIdentity) => 'available' | 'destroyed' | 'missing';
-};
+export type Custody = typeof eventOnly | Pick<ReturnType<typeof memoryKeys>, 'status'>;
 
 /** Keep only the metadata needed to decide whether a revision may be used. */
 export type MemoryReferenceFact = {
@@ -22,5 +39,6 @@ export type MemoryReferenceFact = {
   /** Check every supporting revision before using this one. */
   dependencies: Reference[];
 };
+
 /** Look up a fact or the reason it was hidden, without returning its text. */
-export type Lookup = (memoryId: string) => MemoryReferenceFact | 'erased' | 'superseded' | undefined;
+export type Lookup = (memoryId: string) => MemoryReferenceFact | HiddenStatus | undefined;
