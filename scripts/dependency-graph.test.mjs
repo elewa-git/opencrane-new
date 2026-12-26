@@ -152,6 +152,9 @@ function toolPackages()
   write('libs/tools/credentials/profiles/src/append.ts', "import '@opencrane/people';");
   library('tools/accounts', '@opencrane/tools-accounts');
   library('tools/credentials/oauth', '@opencrane/tools-credentials-oauth');
+  const history = { './personal': './src/personal.ts' };
+  library('tools/credentials/history', '@opencrane/tools-credentials-history', history);
+  write('libs/tools/credentials/history/src/personal.ts', 'export type Value = string;');
   library('tools/review', '@opencrane/tools-review');
   library('tools/dispatch', '@opencrane/tools-dispatch');
   library('tools/remote', '@opencrane/tools-remote');
@@ -168,6 +171,12 @@ function allowsToolChecks()
   write('libs/models/main/src/save.ts', "import '@opencrane/tools-credentials-profiles/append';");
   write('libs/tools/accounts/src/read.ts', "import '@opencrane/tools-credentials-profiles/account';");
   write('libs/models/main/src/oauth.ts', "import '@opencrane/tools-credentials-oauth';");
+  const historyChecks = "import '@opencrane/tools-credentials-profiles/account';\n" +
+    "import '@opencrane/tools-credentials-oauth';";
+  write('libs/tools/credentials/history/src/personal.ts', historyChecks);
+  const readHistory = "import '@opencrane/tools-credentials-history/personal';";
+  write('libs/models/main/src/fold.ts', readHistory);
+  write('libs/tools/accounts/src/fold.ts', readHistory);
   write('libs/models/main/src/policy.ts', "import '@opencrane/tools-review';");
   write('libs/tools/catalogue/src/review.ts', "import '@opencrane/tools-review';");
   write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");
@@ -194,6 +203,12 @@ test.each([
   ['tools/credentials/consent', 'tools-catalogue', 'library-order-tools-credentials-consent'],
   ['tools/credentials/oauth', 'models', 'library-order-tools-credentials-oauth'],
   ['tools/credentials/oauth', 'tools-catalogue', 'library-order-tools-credentials-oauth'],
+  ['tools/credentials/profiles', 'tools-credentials-history/personal',
+    'library-order-tools-credentials-profiles'],
+  ['tools/credentials/oauth', 'tools-credentials-history/personal',
+    'library-order-tools-credentials-oauth'],
+  ['tools/credentials/history', 'models', 'library-order-tools-credentials-history'],
+  ['tools/credentials/history', 'tools-accounts', 'library-order-tools-credentials-history'],
   ['tools/review', 'models', 'library-order-tools-review'],
   ['tools/review', 'tools-accounts', 'library-order-tools-review'],
   ['tools/review', 'tools-catalogue', 'library-order-tools-review'],

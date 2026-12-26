@@ -152,6 +152,7 @@ The app then supplies an answer or operation.
    [personal account checks and writes](../../libs/tools/credentials/profiles/README.md),
    [personal account consent](../../libs/tools/credentials/consent/README.md),
    [OAuth settings and renewal checks](../../libs/tools/credentials/oauth/README.md),
+   personal profile history (`libs/tools/credentials/history`),
    [tool review](../../libs/tools/review/README.md), then tool checks
    (`libs/tools/dispatch` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
@@ -191,6 +192,9 @@ The consent check depends only on event contracts and the event store.
 Models and Tools share checks on the operator's OAuth settings, publication
 revision and saved renewal history. The shared package cannot start sign-in,
 refresh a token or import the account commands.
+Personal profile history uses both the account comparisons and OAuth checks to
+rebuild one profile from recorded events. The caller supplies the history and
+checks access. Rebuilding a profile cannot call Models or an account command.
 Tool review checks saved choices and prepares the list of published tools.
 Both Models and the catalogue need that list. Keep review independent of
 Models, account selection, the catalogue worker and approval workflows.
