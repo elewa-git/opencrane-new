@@ -23,12 +23,16 @@ const evidenceSchema = z.strictObject({
 });
 
 /** Keep ownership and status untrusted until the schema confirms a verified company account. */
-type ReportedProfile = Omit<z.input<typeof evidenceSchema>, 'status' | 'ownerKind'> & {
+type ReportedIdentity = {
   /** Require verification before using any reported scopes. */
   status: string;
   /** Reject a personal account even if its profile identifier matches. */
   ownerKind: string;
 };
+
+/** The reader supplies the account fields before the schema checks the reported identity. */
+type ReportedProfile = Omit<z.input<typeof evidenceSchema>, keyof ReportedIdentity> &
+  ReportedIdentity;
 
 /** A missing profile or a history read alone cannot prove the account is ready. */
 type ProfileReading = ReportedProfile | ReturnType<typeof foldCompanyConnection> | undefined;
