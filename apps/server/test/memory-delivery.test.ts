@@ -192,8 +192,10 @@ async function setup() {
   function connectionId() { return 1; }
   function connected() { return link; }
   const watch = { ...options, db: undefined! };
-  processor = assistantProcessor(watch, computer.issuer, new Set(), opening,
-    connectionId, createLogger('memory-delivery', { level: 'silent' }), connected);
+  const connections = { refused: new Set<string>(), connection: opening, connectionId, connected };
+  const loggerOptions = { level: 'silent' } as const;
+  const deliveryLogger = createLogger('memory-delivery', loggerOptions);
+  processor = assistantProcessor(watch, computer.issuer, connections, deliveryLogger);
   opening.mockClear();
   const rows = await history(nats.store, 'conversation-chat', 'test');
   function isPreparation(row: typeof rows[number]) {

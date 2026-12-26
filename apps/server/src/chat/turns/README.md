@@ -10,7 +10,10 @@ before sending the turn.
 
 ## Main files
 
-[Polling](bridge-poll.ts) finds sessions with work to do.
+[Polling](bridge-poll.ts) shares one Computer history read across the
+assistant’s sessions. A waiting Stop check holds back only that chat.
+The watcher checks control requests on a separate timer. It uses existing
+connections for Memory and routine work.
 [Conversation delivery](bridge-conversation.ts) checks saved messages and
 Computer reports before sending another turn.
 [Delivery types](bridge-conversation.types.ts) describe the live connection,
@@ -31,4 +34,6 @@ With the [Server test services](../../../test/README.md) available, run
 
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/turns/tools/bridge-turn-tools.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/computers/control/bridge
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budgets/stops/bridge-budget-stop.test.ts
 ```

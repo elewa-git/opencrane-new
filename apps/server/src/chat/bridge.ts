@@ -461,8 +461,8 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
   const routineWake = createRoutineWake(options.store, options.silo, tokens,
     signal, connection);
   options.installRoutineWake?.(routineWake);
-  const processor = assistantProcessor(options, tokens, refused, connection, connectionId,
-    logger, connected);
+  const connections = { refused, connection, connectionId, connected };
+  const processor = assistantProcessor(options, tokens, connections, logger);
   const controls = processor.watchControls(signal);
   /** Refresh the list of active chats as new events reach the conversation table. */
   async function refreshConversations(head: number) {

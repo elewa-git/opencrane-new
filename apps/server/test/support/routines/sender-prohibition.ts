@@ -91,8 +91,10 @@ export async function pollRoutine()
   }
   const options = { silo: 'test', store: nats.store, db: undefined! };
   const logger = createLogger('routine-stop-test', { level: 'silent' });
-  const processor = assistantProcessor(options, preparedComputer.tokens, new Set(), forbidden,
-    connectionId, logger, connected);
+  const connections = {
+    refused: new Set<string>(), connection: forbidden, connectionId, connected,
+  };
+  const processor = assistantProcessor(options, preparedComputer.tokens, connections, logger);
   const sessions = [{ conversationId, assistantId: 'sales-assistant', createdBy: 'alice',
     mode: Neighbour.Session, createdAt: new Date().toISOString(), assistantKind: SenderIdentity.TeamAssistant }];
   await Promise.all(processor.pollRoutines(sessions));

@@ -188,8 +188,8 @@ async function bridgeFixture(cachedControl = false, kind: AssistantType = Assist
   }
   const watchOptions = { ...options, objects };
   const logger = createLogger('bridge-control-test');
-  const processor = assistantProcessor(watchOptions, tokens, new Set<string>(),
-    connection, connectionId, logger);
+  const connections = { refused: new Set<string>(), connection, connectionId };
+  const processor = assistantProcessor(watchOptions, tokens, connections, logger);
 
   /** Process the same conversation from cached control or a fresh history read. */
   async function process()
@@ -206,8 +206,8 @@ async function bridgeFixture(cachedControl = false, kind: AssistantType = Assist
   /** Create a fresh processor to recover work using only the saved records. */
   async function restart()
   {
-    const recovered = assistantProcessor(watchOptions, tokens, new Set<string>(),
-      connection, connectionId, logger);
+    const restarted = { refused: new Set<string>(), connection, connectionId };
+    const recovered = assistantProcessor(watchOptions, tokens, restarted, logger);
     return recovered.processAssistant([conversation]);
   }
 
@@ -281,8 +281,8 @@ async function bridgeFixture(cachedControl = false, kind: AssistantType = Assist
   {
     const watchedOptions = { ...watchOptions, store };
     const refused = new Set<string>();
-    const watcher = assistantProcessor(watchedOptions, tokens, refused,
-      connect, connectionId, logger);
+    const watched = { refused, connection: connect, connectionId };
+    const watcher = assistantProcessor(watchedOptions, tokens, watched, logger);
     watcher.forgetMissing([conversation]);
     const abort = new AbortController();
     const watching = watcher.watchControls(abort.signal);

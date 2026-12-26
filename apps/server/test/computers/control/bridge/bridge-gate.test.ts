@@ -198,8 +198,8 @@ async function setup(real = false, stopExecution?: StopExecution,
     const logger = createLogger('deadline-test');
     const watchOptions = { ...options, db };
     const refused = new Set<string>();
-    const processor = assistantProcessor(watchOptions, computer.issuer, refused,
-      connection, connectionId, logger);
+    const connections = { refused, connection, connectionId };
+    const processor = assistantProcessor(watchOptions, computer.issuer, connections, logger);
     const createdAt = new Date().toISOString();
     const session = { conversationId: 'chat', assistantId: 'assistant',
       createdBy: 'alice', mode: SessionContext.Agent, assistantKind: AssistantKind.Personal,

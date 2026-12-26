@@ -391,8 +391,9 @@ async function budgetBridge(realChannel = false)
   const bridge = await openBridge(options, input, tokens, frames, realChannel);
   const { connection, connectionId, pauseConnection, reconnect, repeatStop } = bridge;
   const watchOptions = { ...options, objects };
-  const processor = assistantProcessor(watchOptions, tokens, new Set<string>(), connection,
-    connectionId, createLogger('budget-bridge-test'));
+  const connections = { refused: new Set<string>(), connection, connectionId };
+  const logger = createLogger('budget-bridge-test');
+  const processor = assistantProcessor(watchOptions, tokens, connections, logger);
   const { sessions, message, start, stop, upload } = saveTurns(view, assistantId, kind, file);
 
   /** Process only the selected sessions and wait for the Computer to receive the frames. */
