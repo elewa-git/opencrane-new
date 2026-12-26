@@ -19,6 +19,11 @@ signals readiness. The worker limits old and young generations to 64 and 16 MiB
 and the stack to 4 MiB. An Office archive and any embedded workbook share the
 80 MiB expanded size and 2,000 part limits.
 
+For a plain text upload the parser checks each decoded character in turn.
+Building an array of every character can exhaust the worker on a 20 MiB
+report. The [large text tests](../../../apps/server/test/inspection/plain-text.test.ts)
+exercise that limit with valid Unicode and a control character in the last byte.
+
 The worker sends a fixed reason in the error cause. [inspectionReason](src/inspection-refusal.ts)
 checks the code and falls back to `invalid_file`. See the
 [upload API](../../../docs/architecture/upload-api.md) for the public codes and

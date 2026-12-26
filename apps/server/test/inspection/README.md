@@ -10,6 +10,9 @@ Check how long an inspection can take and what the caller learns when it fails.
 
 [Worker tests](worker.test.ts) control the clock and simulate a delayed reply,
 a worker that fails to start and an error containing private details.
+[Plain text checks](plain-text.test.ts) run the real worker at the 20 MiB limit.
+They check permitted whitespace and Unicode, then put a forbidden control character
+in the last byte of a second report.
 
 ## How it connects
 
