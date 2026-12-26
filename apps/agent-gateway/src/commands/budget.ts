@@ -11,7 +11,7 @@ import {
 } from '@opencrane/budgets-commands/transport';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import { readSignedBytes } from '@opencrane/models-decision-request';
-import type { BudgetCommandHandler } from '@opencrane/models/decision-operations.types';
+import type { SignedCommandHandler } from '@opencrane/models/decision-operations.types';
 import { createLogger } from '@opencrane/observability';
 import { budgetCommandPath } from '@opencrane/protocol-models-budgets';
 
@@ -21,7 +21,7 @@ const unavailable = 'Budget command unavailable';
 const maximumPort = 65_535;
 
 /** Supply only the original bearer header and checked JSON bytes to the independent writer. */
-export function budgetClient(port: number, credentials: BudgetCommandCredentials): BudgetCommandHandler
+export function budgetClient(port: number, credentials: BudgetCommandCredentials): SignedCommandHandler
 {
   if (!Number.isInteger(port) || port < 1 || port > maximumPort)
     throw new Error(unavailable);

@@ -47,14 +47,27 @@ type ChildStartBinding = Omit<ChatStart, keyof ChildComputer> & {
 /** Check the request against the saved report and original child intent before admitting it. */
 export type ChildStartHandler = (request: ChildStartRequest) => Promise<ChildStartBinding>;
 
-/** Forward just one signed change and return the response from the current budget writer. */
-export type BudgetCommandHandler = (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+/** Check one signed request and send the decision from its owner. */
+export type SignedCommandHandler = (request: IncomingMessage, response: ServerResponse) => Promise<void>;
 
 /** Keep the two private command handlers separate from any provider credentials. */
 export interface CommandHandlers
 {
   /** Use the existing writer directly when no separate transport has been installed. */
-  budget?: BudgetCommandHandler | undefined;
+  budget?: SignedCommandHandler | undefined;
   /** Reconcile an existing child start through the service that holds the lease. */
   childStart?: ChildStartHandler | undefined;
+}
+
+/** Give the Gateway a separate signed operation for each command on its private port. */
+export interface GatewayCommandRoutes
+{
+  /** Check the provider revision before the verification agent may use it. */
+  readonly verifyProvider: SignedCommandHandler;
+  /** Ask the current budget writer to apply a change or return its saved receipt. */
+  readonly budget: SignedCommandHandler;
+  /** Link or confirm a plan for the member named by the signed request. */
+  readonly personalPlan: SignedCommandHandler;
+  /** Return false for any other path so the Gateway can refuse it. */
+  readonly childStart: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>;
 }
