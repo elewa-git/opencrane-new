@@ -10,19 +10,19 @@ import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { buildServer } from '../src/server.ts';
-import { ActorId } from './conversations/examples.ts';
-import { DeliveryExample } from './memory/delivery/examples.ts';
+import { buildServer } from '../../../src/server.ts';
+import { ActorId } from '../../conversations/examples.ts';
+import { DeliveryExample } from '../delivery/examples.ts';
 import {
   MemoryTool, ToolMode, MemoryExample, MemoryServer, MemoryEvent,
-} from './memory/mcp/examples.ts';
-import { DispatchExample } from './support/memory/dispatch/examples.ts';
+} from '../mcp/examples.ts';
+import { DispatchExample } from '../../support/memory/dispatch/examples.ts';
 import {
   setup, app, capability, backendRequests, scopeId, route, recallTool, rememberTool,
   memoryCatalogue, call, headers, memberId, govern, renewCredentials, useMemoryDispatch,
   resetRequestCounts, memoryBinding, signedRecall, recallCall, memoryPass,
   dispatchMemory,
-} from './support/memory/dispatch/installation.ts';
+} from '../../support/memory/dispatch/installation.ts';
 
 useMemoryDispatch();
 

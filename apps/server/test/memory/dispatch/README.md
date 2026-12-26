@@ -12,7 +12,7 @@ Keep new work possible when a change affects an unrelated fact.
 
 ## Main files
 
-- [Dispatch](../../memory-dispatch.test.ts) covers permission, replay and competing calls.
+- [Dispatch](memory-dispatch.test.ts) covers permission, replay and competing calls.
 - [Evidence](evidence.test.ts) checks what the event log must contain before
   a caller receives a fact.
 - [Withdrawal](withdrawal.test.ts) covers corrections, expiry and changes to
@@ -37,6 +37,5 @@ with the [tool setup script](../../../../../spikes/s0-1c-real-model-smoke/script
 Run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-dispatch.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/dispatch
 ```
