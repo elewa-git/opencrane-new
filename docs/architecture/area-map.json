@@ -343,7 +343,10 @@
         {
           "name": "Changes",
           "paths": [
-            "libs/memory/changes/src/"
+            "libs/memory/changes/src/",
+            "libs/memory/cleanup/src/memory-cleanup.ts",
+            "libs/memory/maintenance/src/binding.ts",
+            "libs/memory/maintenance/src/maintenance-preparation.ts"
           ]
         },
         {

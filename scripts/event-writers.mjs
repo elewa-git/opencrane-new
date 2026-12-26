@@ -8,6 +8,7 @@ import { OnboardingEventType } from '../libs/events/agents/onboarding/src/onboar
 import { ConversationEventType } from '../libs/events/conversations/main/src/chat-event-type.ts';
 import { HostedImageEventType } from '../libs/events/tools/images/src/hosted-image.ts';
 import { MaintenanceEventType } from '../libs/events/main/src/memory.ts';
+import { MemoryChangeEventType } from '../libs/events/memory/changes/src/memory-changes.ts';
 import { McpInstanceEventType } from '../libs/events/tools/instances/src/mcp-instance.ts';
 import { RoutineEventType } from '../libs/events/main/src/routines.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
@@ -58,6 +59,10 @@ const eventOwners = new Map([
     names: McpInstanceEventType,
   }],
   ['@opencrane/events/memory', { symbol: 'MaintenanceEventType', names: MaintenanceEventType }],
+  ['@opencrane/events-memory-changes', {
+    symbol: 'MemoryChangeEventType',
+    names: MemoryChangeEventType,
+  }],
   ['@opencrane/events/routines', { symbol: 'RoutineEventType', names: RoutineEventType }],
   ['@opencrane/events-conversations-reports', {
     symbol: 'ComputerReportType',

@@ -19,6 +19,11 @@ See the [current workspace graph](workspaces.md) for packages that exist today.
 the checks and commands that change them.
 [Recorded facts](../../libs/memory/recorded-facts/README.md) checks the
 revisions used by a turn without depending on its caller.
+Within Memory changes, [cleanup](../../libs/memory/cleanup/README.md) records
+whether the old key and search results have gone.
+[Maintenance](../../libs/memory/maintenance/README.md) records the member’s
+choice of assistant and payer, then the result of preparing a nightly allowance.
+Only those three writers gain permission to record Memory events in these packages.
 The Routines paths reserve no workspace or running service.
 
 ## Event ownership

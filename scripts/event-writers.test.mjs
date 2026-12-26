@@ -167,6 +167,20 @@ function nightlyWriter()
 
 test('requires the Memory event contract for nightly writes', nightlyWriter);
 
+/** Resolve the cleanup receipt only through the package that owns Memory changes. */
+function memoryCleanupWriter()
+{
+  const direct = "import { MemoryChangeEventType as Change } from '@opencrane/events-memory-changes';";
+  const other = "import { MemoryChangeEventType as Change } from '@opencrane/memory-cleanup';";
+  const body = 'serverEvent({ type: Change.CleanupRecorded, data });';
+  expect(recordedType(direct + body)).toBe('memory.cleanup_recorded');
+  expect(recordedType(other + body)).toBe('unresolved Change.CleanupRecorded');
+  const shadow = 'function append(Change) { ' + body + ' }';
+  expect(recordedType(direct + shadow)).toBe('unresolved Change.CleanupRecorded');
+}
+
+test('checks the owner of a Memory cleanup receipt', memoryCleanupWriter);
+
 /** Follow named imports and local aliases through both event builders. */
 function namedChoices()
 {

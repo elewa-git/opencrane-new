@@ -64,6 +64,27 @@ function allowOwnerAndReaders() {
 test('allows the owning library or legacy operation and ignores reads and test fixtures',
   allowOwnerAndReaders);
 
+/** Only the three moved writers may record cleanup, binding and preparation results. */
+function memoryWriters()
+{
+  const cleanup = "serverEvent({ type: 'memory.cleanup_recorded', data });";
+  const binding = "serverEvent({ type: 'memory.maintenance_bound', data });";
+  const preparation = "serverEvent({ type: 'memory.maintenance_recorded', data });";
+  write('libs/memory/cleanup/src/memory-cleanup.ts', cleanup);
+  write('libs/memory/maintenance/src/binding.ts', binding);
+  write('libs/memory/maintenance/src/maintenance-preparation.ts', preparation);
+  const writers = runCheck();
+  expect(writers.status, writers.stderr).toBe(0);
+
+  const history = 'libs/memory/maintenance/src/history.ts';
+  write(history, preparation);
+  const reader = runCheck();
+  expect(reader.status).toBe(1);
+  expect(reader.stderr).toContain(history + ':1');
+}
+
+test('keeps Memory receipts with the moved writers and out of history', memoryWriters);
+
 function rejectCrossDomainEvents() {
   write(toolsFile, [
     "import { serverEvent as build } from '@opencrane/event-store';",
