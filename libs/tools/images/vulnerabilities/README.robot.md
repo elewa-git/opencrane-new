@@ -3,7 +3,8 @@
 ## Hosted image vulnerability checks
 
 [inspectHostedVulnerabilities](src/hosted-vulnerabilities.ts) reuses the
-signature verifier and licence check. It receives the exact Syft SBOM made from the
+signature verifier and licence check. It uses `options.run` from [Ops](../../../../apps/ops/src/dispatcher/images/checks.ts)
+for those checks and the pinned Grype scan. It receives the exact Syft SBOM made from the
 verified OCI bytes before that check removes its scratch directory. The SBOM's source
 must name the same manifest, Linux platform and layer digests. Every package must have
 a unique id and a location in those layers. The licence checker has already compared

@@ -14,7 +14,7 @@ without running any reactions.
 - [Dispatcher database](dispatcher-database.ts) reserves connections for
   reactions and a dispatcher lock. It closes both pools on shutdown.
 - [Image inputs](hosted-image-inputs.ts) bind [local scanner inputs](../../../../libs/tools/images/inputs/README.md)
-  to a registered tool image.
+  to a registered tool image. The [local checks](images/README.md) start the tools.
 - The [jobs command](jobs.ts) lists failed originals or cancels one at the operator's request.
 - [Upgrade options](upgrade-options.ts) lists the command and the flags the operator can use.
 - [Subscription upgrade](upgrade-handlers.ts) checks the command arguments

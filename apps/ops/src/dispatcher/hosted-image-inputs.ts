@@ -12,10 +12,11 @@ import type { Inputs } from '@opencrane/tools-images-contracts/scan';
 import { attemptSchema, blobPrefix, digest } from '@opencrane/tools-images-contracts/settings';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 import { prepareImage } from '@opencrane/tools-images-inputs/bundle';
-import { independentChecks } from '@opencrane/tools-images-inputs/checks';
 import {
   refusal, requireInput, configuration, scannerReady,
 } from '@opencrane/tools-images-inputs/operator';
+
+import { independentChecks } from './images/checks.ts';
 
 const streamPrefix = 'mcp-';
 const digestSeparator = '@' + blobPrefix;

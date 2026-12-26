@@ -2,6 +2,7 @@
 import { createPublicKey } from 'node:crypto';
 
 import { sha256Hex as hash, sha256HexOfJson } from '@opencrane/events-digest';
+import type { RunImageTool } from '@opencrane/tools-images-contracts/scan';
 import { HostedImageVerdict } from '@opencrane/events-tools-images';
 import {
   blobPrefix, HostedImageRefusal, maximumDescriptorBytes,
@@ -143,6 +144,7 @@ export async function verifyHostedImage(
   rawTrust: Partial<PublisherTrust>,
   read: RegistryRead,
   binary: string,
+  run: RunImageTool,
 ): Promise<Verification>
 {
   let reasonCode: typeof HostedImageRefusal.Signature | typeof HostedImageRefusal.Image =
@@ -161,7 +163,7 @@ export async function verifyHostedImage(
     const signatureText = signatureBytes.toString();
     const signed = signatureSchema.parse(JSON.parse(signatureText));
     const signature = await verifyPublisherSignature(binary, trust.publicKey,
-      signed.payload, signed.signature);
+      signed.payload, signed.signature, run);
     if (signature === HostedImageVerdict.Unavailable)
     {
       return { verdict: HostedImageVerdict.Unavailable, reasonCode: verifierUnavailable };

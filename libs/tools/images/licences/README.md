@@ -10,6 +10,7 @@ must review every package, including files deleted by a later layer.
 The [local reader](../inputs/README.md) supplies the image, operator review
 and scanner paths. [Publisher verification](../verification/README.md)
 checks the signature on the exact files that the licence checker inspects.
+[Ops](../../../../apps/ops/src/dispatcher/images/checks.ts) starts Syft and the Python policy checker.
 The [private worker](../../../../infra/clamav/image-worker.mjs) collects
 the results and asks Catalogue to save the decision.
 
@@ -17,8 +18,9 @@ the results and asks Catalogue to save the decision.
 flowchart LR
   inputs["Image reader"] -->|supplies approved files| licences["Licence check"]
   licences -->|checks the copied image| publisher["Publisher verification"]
-  licences -->|builds a package list| syft["Local Syft binary"]
-  licences -->|compares packages and notices| policy["Computer licence policy"]
+  licences -->|requests an inventory| ops["Ops"]
+  ops -->|starts| syft["Local Syft binary"]
+  ops -->|runs the review| policy["Computer licence policy"]
 ```
 
 ## What it is responsible for

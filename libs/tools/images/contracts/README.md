@@ -12,7 +12,8 @@ The [Ops dispatcher](../../../../apps/ops/src/worker.ts) gives the
 function to check an image. That handler and the
 [image worker](../../../../infra/clamav/image-worker.d.mts) use the same
 [contract](src/scan.types.ts). The worker reads the current attempt from
-the event log. The contract itself opens no connections.
+the event log. The contract also describes the local commands Ops runs for the checks.
+It opens no connections.
 
 ```mermaid
 flowchart LR
@@ -20,6 +21,7 @@ flowchart LR
   handler -->|requests one check| worker["Image worker"]
   handler -.->|expects| contract["Scan contract"]
   worker -.->|implements| contract
+  Ops -.->|runs tools within the supplied limits| contract
   reader["Image reader"] -->|bounds the local files| contract
   verifier["Publisher verification"] -->|checks the same limits| contract
 ```

@@ -10,8 +10,9 @@ A signature for another repository, image or platform does not qualify.
 The [image input reader](../inputs/src/checks.ts) used by Ops
 provides the operator's public key and the local image files. The
 [licence checker](../licences/README.md)
-checks the signature again on the bytes it inspects. This package runs
-[Cosign](src/hosted-cosign.ts) offline and checks the manifest, settings
+checks the signature again on the bytes it inspects. This package asks
+[Ops](../../../../apps/ops/src/dispatcher/images/checks.ts) to run [Cosign](src/hosted-cosign.ts)
+offline and checks the manifest, settings
 and layers against their recorded digests. The reader and verifier apply
 the [same file limits](../contracts/README.robot.md#file-limits-and-refusals).
 
@@ -19,7 +20,7 @@ the [same file limits](../contracts/README.robot.md#file-limits-and-refusals).
 flowchart LR
   ops["Ops"] -->|checks the publisher| verify["Publisher verification"]
   licences["Licence check"] -->|checks its copy of the image| verify
-  verify -->|verifies the signature offline| cosign["Cosign"]
+  ops -->|runs offline| cosign["Cosign"]
   verify -->|reads signed files| files["Local image bundle"]
   verify -->|enforces file limits| contract["Scan contract"]
 ```

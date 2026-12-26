@@ -1,9 +1,7 @@
 /** @file Check the tool inventory against the pinned local vulnerability database. */
-import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import { z } from 'zod';
 
 import { sha256Hex as hash } from '@opencrane/events-digest';
@@ -22,7 +20,6 @@ import {
 import type { RunImageTool } from '@opencrane/tools-images-contracts/scan';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 
-const execute = promisify(execFile);
 const pinnedBinaryDigest = 'bd511334178bc3002eb9eb58880f89e01e35f7fed7cfbe671171127a8afa3596';
 const databaseLifetimeMs = 86_400_000;
 const scanDeadlineMs = 180_000;
@@ -284,7 +281,7 @@ function databaseStatus(output: string, now: number)
 
 /** Report findings only for this exact image, inventory and database. */
 export async function scanPinnedHostedSbom(input: Input, settings: Settings,
-  run: RunImageTool = execute, clock: () => number = Date.now)
+  run: RunImageTool, clock: () => number = Date.now)
 {
   let directory: string | undefined;
   let checkedInput: Input | undefined;
@@ -367,7 +364,7 @@ export async function inspectHostedVulnerabilities(request: PublisherRequest, tr
     const input: Input = { sbom, sbomDigest: evidence.sbomDigest,
       imageDigest: evidence.imageDigest, platform: platform.data,
       packageCount: evidence.packageCount };
-    return scanPinnedHostedSbom(input, options, execute, clock);
+    return scanPinnedHostedSbom(input, options, options.run, clock);
   }
   try {
     return await inspectHostedLicences(request, trust, read, options, checkSbom);

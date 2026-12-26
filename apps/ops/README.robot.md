@@ -31,6 +31,9 @@ from `@opencrane/tools-catalogue/hosted-image-check`.
 It subscribes `check-hosted-image` to saved hosted registrations and
 `mcp.image_check_requested`. It reads the exact saved event and current attempt
 before using private inputs. Check its platform against the [supported Linux images](../../libs/events/tools/registration/src/platform.ts).
+The [Ops launcher](src/dispatcher/images/checks.ts) starts Cosign, Syft, the Python
+licence checker and Grype without a shell. Each verifier selects its own arguments,
+environment, working directory and limits. The operator file cannot supply a callback.
 The [image worker](../../infra/clamav/image-worker.mjs)
 uses the [private writer](../../libs/tools/catalogue/src/hosted/image-admission-writer.ts)
 to claim one scan in the MCP stream,

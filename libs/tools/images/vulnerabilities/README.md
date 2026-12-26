@@ -10,6 +10,7 @@ A missing or stale report cannot qualify a tool for use.
 The [image reader](../inputs/README.md) asks for this check while preparing
 the worker's receipts. The [licence checker](../licences/README.md)
 supplies the package inventory it produced from the same signed image.
+[Ops](../../../../apps/ops/src/dispatcher/images/checks.ts) starts the checked copy of Grype.
 The [private worker](../../../../infra/clamav/image-worker.mjs) receives
 a result for one saved attempt.
 
@@ -17,7 +18,8 @@ a result for one saved attempt.
 flowchart LR
   reader["Image reader"] -->|requests one check| checks["Vulnerability check"]
   checks -->|requires verified inventory| licences["Licence check"]
-  checks -->|scans local packages| grype["Pinned Grype binary"]
+  checks -->|requests a local scan| ops["Ops"]
+  ops -->|starts| grype["Pinned Grype binary"]
   grype -->|uses the reviewed archive| database["Private vulnerability database"]
 ```
 

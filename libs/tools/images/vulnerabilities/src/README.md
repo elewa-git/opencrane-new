@@ -10,7 +10,8 @@ Keep the database, temporary files and report within the review limits.
 ## Main files
 
 [hosted-vulnerabilities.ts](hosted-vulnerabilities.ts) checks the local
-Grype binary and database, runs the scanner and validates its report.
+Grype binary and database. It asks [Ops](../../../../../apps/ops/src/dispatcher/images/checks.ts) to run
+the scanner and validates its report.
 The inventory must match the image and each finding must name a package.
 The [JSON validator](../../../../protocol/json/README.md) checks the
 extra findings that would make a report incomplete.

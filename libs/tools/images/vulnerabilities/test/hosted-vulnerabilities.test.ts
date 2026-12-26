@@ -282,7 +282,7 @@ it('does not reach the scanner when publisher verification fails', async functio
   }
   const request = { repository: 'registry.example/tool', imageDigest,
     platform: 'linux/amd64' };
-  const options = { cosign: resolve('.tools/cosign'), syft: resolve('.tools/syft'),
+  const options = { run: execute, cosign: resolve('.tools/cosign'), syft: resolve('.tools/syft'),
     osiPath: resolve('.tools/osi.json'), reviewPath: '/missing/review',
     binaryPath: resolve('.tools/grype'), databasePath: '/missing/database',
     databaseDigest: digest(database) };

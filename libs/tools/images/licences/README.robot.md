@@ -3,7 +3,8 @@
 ## Hosted image licence checks
 
 The [input reader](../inputs/src/checks.ts) calls the [licence checker](src/hosted-licences.ts) after publisher verification.
-It retains copies of registry bytes, passes those copies through `verifyHostedImage`, and
+[Ops](../../../../apps/ops/src/dispatcher/images/checks.ts) supplies `options.run` for each check, including
+the repeated publisher verification. The checker retains copies of registry bytes, passes those copies through `verifyHostedImage`, and
 stages them as an OCI directory only after verification passes. It never fetches them again.
 Syft 1.54.0 scans that local directory with `all-layers`. No candidate process runs.
 The checker reads Syft into a private directory, checks that copy's SHA-256 digest and

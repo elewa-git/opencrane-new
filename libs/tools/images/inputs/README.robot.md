@@ -23,6 +23,10 @@ check layer names, sizes and the target platform.
 It calls the [publisher verifier](../verification/README.robot.md), then
 the [licence checks](../licences/README.robot.md) and
 [vulnerability checks](../vulnerabilities/README.robot.md).
+`independentChecks` receives the command from [Ops](../../../../apps/ops/src/dispatcher/images/checks.ts)
+as its fourth argument. It gives that command to each verifier separately
+from the settings file.
+
 The publisher and licence receipts expire after 120 seconds. Only a
 vulnerability receipt matching the tool verdict can be used. The
 [worker](../../../../infra/clamav/image-worker.mjs) obtains the malware

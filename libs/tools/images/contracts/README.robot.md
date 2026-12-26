@@ -6,6 +6,11 @@ Import `Scan` from `@opencrane/tools-images-contracts/scan`. It accepts the
 Event Store, silo, server ID, attempt number, image loader, scanner settings
 loader, independent checks and an optional cancellation signal, in that order.
 
+`RunImageTool` gives each verifier a way to ask [Ops](../../../../apps/ops/src/dispatcher/images/checks.ts) to run a local tool.
+`ImageToolOptions` requires a restricted environment, a timeout in milliseconds
+and a byte limit for output. Inventory checks also set the working directory.
+The launcher returns standard output and rejects a failed command.
+
 The same module supplies `Inputs` to [Ops](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
 and the Catalogue handler. Its three methods are the callbacks above.
 
