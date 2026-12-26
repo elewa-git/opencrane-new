@@ -290,8 +290,13 @@ async function renew(
 }
 
 /** Give one verified namespace its own approval authority, separate from candidate submission. */
-export function personalApprovalSecrets(namespace: string)
+export function personalApprovalSecrets(namespace: string, namespaceUid: string)
 {
+  // The same slot can install a new namespace with the same name after package removal.
+  assert(typeof namespaceUid === 'string' && namespaceUid.length > 0, refused);
+  const id = createHash('sha256');
+  id.update(namespaceUid);
+  const receiptId = id.digest('hex');
   /** Issue only the names that the two approval peers will use. */
   async function issue(path: string)
   {
@@ -308,7 +313,7 @@ export function personalApprovalSecrets(namespace: string)
   const roles: RolePair = {
     clientName: 'personal-key-approval-agent-gateway',
     endpointName: 'personal-key-approval-approver',
-    directory: 'package-personal-key-approval',
+    directory: 'package-personal-key-approval-' + receiptId,
     requireReceipt: true,
     issue,
     verify,

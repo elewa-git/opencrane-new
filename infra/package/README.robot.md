@@ -108,7 +108,9 @@ The independent approval roles use `personal-key-approval-agent-gateway` and
 `approver.<owned namespace>.svc` as its certificate name. Each immutable Secret has
 `ca.crt`, `tls.crt` and `tls.key`. The two exchanges cannot share an issuer, key or certificate.
 Only public fingerprints remain in the private slot after provisioning. The approval pair
-also requires a local fingerprint when resuming an unpinned installation.
+also requires a local fingerprint when resuming an unpinned installation. The staging
+directory and receipt include a hash of the namespace UID. A reused slot cannot inherit
+a previous installation's pending credentials.
 Read-only restore skips these identities. Secret values stay in private files and Secrets.
 Owner bootstrap seeds ownership and checks its permission receipts before opening
 the server, so the first owner command does not race an unapplied ownership change.

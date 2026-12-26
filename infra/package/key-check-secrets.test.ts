@@ -179,6 +179,7 @@ test('never renew a substituted, missing, nearly expired or expired pinned pair'
 const approvalGateway = 'personal-key-approval-agent-gateway';
 const approvalListener = 'personal-key-approval-approver';
 const namespace = 'opencrane-package-2';
+const instance = 'initial-namespace-id';
 
 /** Resume a partial write without sharing any of the submission CA, leaf certificates or keys. */
 async function approvalInstallation()
@@ -187,7 +188,7 @@ async function approvalInstallation()
   try
   {
     const fixture = cluster(root);
-    const pair = personalApprovalSecrets(namespace);
+    const pair = personalApprovalSecrets(namespace, instance);
     const { read, create } = fixture;
     await fixture.install();
     async function interrupt(secret: ImmutablePackageSecret)
@@ -241,10 +242,10 @@ async function refusedApproval()
   try
   {
     const fixture = cluster(root);
-    const pair = personalApprovalSecrets(namespace);
+    const pair = personalApprovalSecrets(namespace, instance);
     const { read, create } = fixture;
     const active = await pair.install(root, read, create);
-    const unrelated = personalApprovalSecrets('opencrane-package-3');
+    const unrelated = personalApprovalSecrets('opencrane-package-3', 'separate-id');
     await assert.rejects(unrelated.readPinned(read, active));
     const copy = join(root, 'no-receipt');
     await assert.rejects(pair.install(copy, read, create));
@@ -270,3 +271,27 @@ async function refusedApproval()
 }
 
 test('refuses foreign, missing, swapped or unrecognised approval credentials', refusedApproval);
+
+
+/** A replaced Kubernetes namespace must never resume the old installation's pending pair. */
+async function packageReinstalled()
+{
+  const root = await mkdtemp(join(tmpdir(), 'new-approval-'));
+  try
+  {
+    const initial = cluster(root);
+    const oldRoles = personalApprovalSecrets(namespace, instance);
+    const first = await oldRoles.install(root, initial.read, initial.create);
+    const replacement = cluster(root);
+    const newRoles = personalApprovalSecrets(namespace, 'replacement-namespace-id');
+    const second = await newRoles.install(root, replacement.read, replacement.create);
+    assert.notEqual(first.personalApprovalFingerprint, second.personalApprovalFingerprint);
+    await assert.rejects(newRoles.readPinned(replacement.read, first));
+  }
+  finally
+  {
+    await rm(root, cleanup);
+  }
+}
+
+test('issue independent approval roles after a package slot is reused', packageReinstalled);
