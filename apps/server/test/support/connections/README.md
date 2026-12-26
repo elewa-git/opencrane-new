@@ -8,10 +8,12 @@ Prepare OAuth consent, service credentials and local provider replies for accoun
 
 ## Main files
 
-- [oauth-consent.ts](oauth-consent.ts)
-- [oauth-custody.ts](oauth-custody.ts)
-- [oauth-provider.ts](oauth-provider.ts)
-- [personal-key.ts](personal-key.ts)
+- [Demo provider](demo/README.md) runs the private account checks in a separate process.
+- [Member sessions](personal-oauth.ts) tie the signed-in member to a local provider.
+- [OAuth consent](oauth-consent.ts) starts sign-in and returns the provider’s decision.
+- [Temporary secret storage](oauth-custody.ts) answers the same requests as Kubernetes Secrets.
+- [OAuth provider](oauth-provider.ts) signs local tokens and can refuse refresh requests.
+- [Personal keys](personal-key.ts) connect a member to the demo provider.
 
 ## How it connects
 

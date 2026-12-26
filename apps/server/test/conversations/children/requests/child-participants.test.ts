@@ -9,7 +9,7 @@ import { conversations } from '@opencrane/projections/conversations';
 import { members } from '@opencrane/projections/members';
 import { chatMessageSchema, chatParticipantsSchema } from '@opencrane/protocol/chat';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
-import { childFixture, childSession } from '../../../support/child-fixture.ts';
+import { childFixture, childSession } from '../../../support/conversations/sessions/child-fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof childFixture>>;
 

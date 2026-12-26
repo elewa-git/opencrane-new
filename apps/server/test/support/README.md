@@ -11,39 +11,33 @@ conditions, keeping each expected result with its scenario.
 
 ## Main files
 
-- [Connection fixtures](connections/README.md)
-- [Conversation fixtures](conversations/README.md)
-- [Desktop and takeover fixtures](desktop/README.md)
-- [Recovery storage fixtures](recovery/README.md)
-- [Request and response fixtures](requests/README.md)
-- [Tool request fixtures](tools/README.md)
-
-- [Memory tools](memory/README.md) supply the reviewed catalogue for gateway checks.
-
-- [Approval fixtures](approvals/README.md) start a conversation and a test
-  tool behind the agent gateway. The [browser check](approvals/approval-browser.ts)
-  uses the built Web app to check the controls, sign-in, a lost decision
-  reply and the limit of one call per approval.
-
-- [private-plan-chats.ts](private-plan-chats.ts) reads setup and posts messages as two members,
-  runs turn admission and records replies and failures from each simulated computer.
-  It follows the generated gateway routes for the trial, follow-ups and the company spending check.
-- [private-plan-memory.ts](memory/private/private-plan-memory.ts) prepares a saved fact and grants for a
-  personal plan, then obtains the computer's turn pass through initial Memory delivery.
-- [recall-backend.ts](memory/delivery/recall-backend.ts) connects a Computer to the real Memory handler.
-  It checks the caller and recorded conversation after a successful delivery. It leaves
-  signature verification with the handler and uses exact search.
-- [private-recall-provider.ts](memory/private/private-recall-provider.ts) simulates a subscription asking
-  the computer for Recall and answering with the returned fact.
-- [Routine sender](routines/README.md) identifies the scheduled run and the private thread
-  that may execute it.
-- [routine-event.ts](routine-event.ts) builds test events, including a spending stop for a routine.
-- [routine-spending.ts](routines/delivery/routine-spending.ts) sets a limit during a routine or reaches it with reported usage.
-- [spending-journey.ts](spending-journey.ts) checks charges for private calls and lets an admin correct a rejected payment group without losing the draft limit.
+- [Personal plans](models/README.md) send messages as two members and record the Computer’s
+  replies and failures. Each test can check the trial, follow-up and organisation charges.
+- [Budget editing](budgets/README.md) checks charges for private calls and lets an admin
+  correct a rejected payment group without losing the draft limit.
+- [Connections](connections/README.md) test private keys and OAuth against local providers.
+- [Conversations](conversations/README.md) prepare sessions and control the assistant bridge.
+- [Desktop and takeover](desktop/README.md) control when a caller may watch or take over a Computer.
+- [Recovery storage](recovery/README.md) prepares object stores and simulates outages.
+- [Requests](requests/README.md) supply example bodies and check HTTP replies.
+- [Tool requests](tools/README.md) include [add-on requests](tools/addon-requests.ts)
+  that exercise sign-in and rebuild the queue.
+- [Memory](memory/README.md) supplies the tool catalogue for gateway checks.
+  [Personal plan grants](memory/private/private-plan-memory.ts) let the Computer receive
+  a saved fact before its first turn. A [test provider](memory/private/private-recall-provider.ts)
+  asks for Recall, then answers with the returned fact.
+  [Exact search](memory/delivery/recall-backend.ts) uses the real Memory handler to
+  check the caller and recorded conversation.
+- [Approvals](approvals/README.md) start a conversation and a test tool behind the agent
+  gateway. The [browser check](approvals/approval-browser.ts) uses the built Web app to
+  check sign-in, a lost decision reply and the limit of one call per approval.
+- [Routine delivery](routines/README.md) identifies the scheduled run and its private thread.
+  [Saved events](routines/history/README.md) include a spending stop.
+  [Spending checks](routines/delivery/routine-spending.ts) set a limit during a routine or
+  reach it with reported usage.
 - [People](people/README.md) prepares the first owner, admission receipts and reviewed removals.
 - [Onboarding](onboarding/README.md) signs in a test member or saves their welcome.
 - [Uploads](uploads/README.md) starts private object storage and checks files with ClamAV.
-- [Add-on requests](tools/addon-requests.ts) send signed-in requests and rebuild the queue.
 - [Auth fixtures](../../../../libs/auth/main/test/fixtures.ts) supply sign-in settings and cookies.
 - The [local provider](../../../../tests/fixtures/auth/README.md) handles sign-in and logout.
 - [Bridge replacement](bridge-pod.ts) runs the real bridge against a counting driver.

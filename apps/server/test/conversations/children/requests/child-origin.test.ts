@@ -13,7 +13,7 @@ import { conversations } from '@opencrane/projections/conversations';
 import { members } from '@opencrane/projections/members';
 import { chatListSchema, chatOriginSchema } from '@opencrane/protocol/chat';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { childFixture, childSession } from '../../../support/child-fixture.ts';
+import { childFixture, childSession } from '../../../support/conversations/sessions/child-fixture.ts';
 import {
   ChatEvent, ChatStream, Conversation, Person, Mode, Join, Content, Reply, Method,
   ChatAccess,

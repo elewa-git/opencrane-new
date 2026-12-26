@@ -1,6 +1,6 @@
 /** @file Describe the personal plan choices that chat tests send to Server. */
 
-import type { personalPlanOptions } from '../../src/models-route.ts';
+import type { personalPlanOptions } from '../../../src/models-route.ts';
 
 /** Select the providers to make available before creating the two chat sessions. */
 export interface PlanChatOptions

@@ -9,11 +9,11 @@ import { tokenIssuer } from '@opencrane/auth';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { chatHistory } from '@opencrane/conversations/commands';
 
-import { buildServer } from '../../src/server.ts';
+import { buildServer } from '../../../../src/server.ts';
 import { childFixture } from './child-fixture.ts';
 import { ActorId, AssistantKind, HttpMethod, MessageField, SessionContext, SharedEvent, SigningFormat }
-  from '../conversations/examples.ts';
-import { ChatAccess, ChildEvent } from '../conversations/children/wire-examples.ts';
+  from '../../../conversations/examples.ts';
+import { ChatAccess, ChildEvent } from '../../../conversations/children/wire-examples.ts';
 
 /** Authorise Alice to request a side conversation and issue its signed turn. */
 export async function summonFixture(nats?: Parameters<typeof childFixture>[0])

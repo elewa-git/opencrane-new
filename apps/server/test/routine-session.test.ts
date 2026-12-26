@@ -1,6 +1,6 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event } from '@opencrane/event-store/testing';
-import { routineEvent as record } from './support/routine-event.ts';
+import { routineEvent as record } from './support/routines/history/routine-event.ts';
 import { expectRoutineInputAuthorityCycles } from './support/routines/delivery/routine-input-authority.ts';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { holdFixtureClock, withRoutineFixtureClock }

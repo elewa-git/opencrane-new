@@ -1,6 +1,6 @@
 /** @file Start the sender's worker, budget actor, private Computer and real access checks. */
 
-import { routineEvent as record } from '../routine-event.ts';
+import { routineEvent as record } from './history/routine-event.ts';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';

@@ -20,11 +20,11 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import type { ChatOptions } from '../../src/chat/options.ts';
-import { buildServer } from '../../src/server.ts';
+import type { ChatOptions } from '../../../../src/chat/options.ts';
+import { buildServer } from '../../../../src/server.ts';
 import { AccessRole, ActorId, AssistantKind, MessageField, SharedEvent }
-  from '../conversations/examples.ts';
-import { ChatAccess, StartWire } from '../conversations/children/wire-examples.ts';
+  from '../../../conversations/examples.ts';
+import { ChatAccess, StartWire } from '../../../conversations/children/wire-examples.ts';
 
 /** Keep the owner separate from the two colleagues named in a direct chat. */
 const ownerId = 'carol';

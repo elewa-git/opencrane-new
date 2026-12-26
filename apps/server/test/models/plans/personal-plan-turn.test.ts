@@ -7,7 +7,7 @@ import { totals } from '@opencrane/budgets-replay/totals';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
 import { ChatConflict } from '@opencrane/conversations/commands';
 import { BudgetAdmissionRejected } from '@opencrane/conversations/turn-authority';
-import { privatePlanChats, privatePlanMessages } from '../../support/private-plan-chats.ts';
+import { privatePlanChats, privatePlanMessages } from '../../support/models/private-plan-chats.ts';
 
 const usePlan = { useChatGptPlan: true };
 const unknownOffer = { ...usePlan, chatGptPlanOfferId: '0'.repeat(64) };

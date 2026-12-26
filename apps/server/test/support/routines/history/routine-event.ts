@@ -4,7 +4,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { event } from '@opencrane/event-store/testing';
 
-import { MessageField } from '../conversations/examples.ts';
+import { MessageField } from '../../../conversations/examples.ts';
 
 /** Keep the stop reason independent of the decoder under test. */
 const exhausted = 'allowance_exhausted';

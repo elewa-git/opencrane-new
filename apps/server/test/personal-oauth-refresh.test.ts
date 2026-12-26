@@ -17,7 +17,7 @@ import { readToolPolicy, setToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { startConsent, providerDecision } from './support/connections/oauth-consent.ts';
-import { personalOAuthFixture } from './support/personal-oauth.ts';
+import { personalOAuthFixture } from './support/connections/personal-oauth.ts';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 
 async function connectedFixture(refreshable = true, beforeRefresh?: () => Promise<void>) {

@@ -14,7 +14,7 @@ from a saved fact. Keep tool delivery and permission checks on the real services
 
 ## How it connects
 
-[Private plan chats](../../private-plan-chats.ts) supplies the signed-in member.
+[Private plan chats](../../models/private-plan-chats.ts) supplies the signed-in member.
 [Delivery fixtures](../delivery/README.md) supply the temporary key directory.
 
 ## How to run or test it

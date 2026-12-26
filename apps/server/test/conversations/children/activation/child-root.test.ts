@@ -17,7 +17,7 @@ import { BudgetActor } from '@opencrane/models/budget-actor';
 import { budgets } from '@opencrane/models/accounting';
 import { rootTotals } from '@opencrane/models/root-budget';
 import { conversations } from '@opencrane/projections/conversations';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/process/events/duplicate-window.ts';
 import {

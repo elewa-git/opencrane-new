@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import {
   beginPrivateCall, checkSpendingEditor, checkSpendingEffects, observedCall,
-} from './support/spending-journey.ts';
+} from './support/budgets/spending-journey.ts';
 import { integrationSessionHeaders } from './support/tools/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */

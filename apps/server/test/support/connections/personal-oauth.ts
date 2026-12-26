@@ -10,8 +10,8 @@ import { encodeSession } from '@opencrane/auth';
 import type { fixture } from '@opencrane/models/testing';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { registerPersonalOAuthRoutes } from '../../src/integrations/personal-oauth-routes.ts';
-import { ActorId } from '../conversations/examples.ts';
+import { registerPersonalOAuthRoutes } from '../../../src/integrations/personal-oauth-routes.ts';
+import { ActorId } from '../../conversations/examples.ts';
 
 /** Identify renewal requests so tests can pause before the provider handles one. */
 const refreshGrant = 'refresh_token';
@@ -25,9 +25,9 @@ export async function personalOAuthFixture(accessToken?: string,
   beforeRefresh?: () => Promise<void>,
   runtime?: Awaited<ReturnType<typeof fixture>>)
 {
-  const { personalKeyFixture } = await import('./connections/personal-key.ts');
-  const { oauthTestCustody } = await import('./connections/oauth-custody.ts');
-  const { localOAuthProvider } = await import('./connections/oauth-provider.ts');
+  const { personalKeyFixture } = await import('./personal-key.ts');
+  const { oauthTestCustody } = await import('./oauth-custody.ts');
+  const { localOAuthProvider } = await import('./oauth-provider.ts');
   const { remoteFixture } = await import('@opencrane/models/testing/remote-mcp');
   const callbackUri = 'https://app.example.test/api/my/tools/oauth/callback';
   const setup = await personalKeyFixture(runtime);

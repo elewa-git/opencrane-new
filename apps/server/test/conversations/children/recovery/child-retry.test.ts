@@ -13,7 +13,7 @@ import { requestChild, createRequestedChild, retryChildRequest, ChildRequestChan
   from '@opencrane/conversations/children/requests';
 import { recordChildStartFailure } from '@opencrane/conversations/children/failure';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 async function setup() {

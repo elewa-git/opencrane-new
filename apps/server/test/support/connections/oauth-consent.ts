@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import { z } from 'zod';
-import type { personalOAuthFixture } from '../personal-oauth.ts';
+import type { personalOAuthFixture } from './personal-oauth.ts';
 
 type Fixture = Awaited<ReturnType<typeof personalOAuthFixture>>;
 const consentSchema = z.object({ consentUrl: z.url(), scopes: z.array(z.string()) });

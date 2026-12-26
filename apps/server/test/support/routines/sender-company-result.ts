@@ -1,6 +1,6 @@
 /** @file Record a company request, its settlement and the exact private turn that completed. */
 
-import { routineEvent as record } from '../routine-event.ts';
+import { routineEvent as record } from './history/routine-event.ts';
 import { expect, vi } from 'vitest';
 import { conversationId, selection, SenderIdentity, SenderTurn, turnId } from './sender-identity.ts';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';

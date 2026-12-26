@@ -22,7 +22,7 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 import { processConversation, assistantSnapshot } from '../../../../src/chat/bridge-conversation.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { watchChildRequests } from '../../../../src/chat/children/child-recovery.ts';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/process/events/duplicate-window.ts';
 import {

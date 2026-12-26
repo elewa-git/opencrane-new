@@ -19,7 +19,7 @@ import { addChildFirstInput, createRequestedChild, requestChild }
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import {
   AccessCase, BridgeCommand, Execution, GrantResource, MessageField, SessionFrame, SharedEvent,
 } from '../../examples.ts';

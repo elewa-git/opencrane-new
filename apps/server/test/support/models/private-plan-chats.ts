@@ -13,14 +13,14 @@ import { chatDisplayData } from '@opencrane/conversations/display';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { recordBridgeReports } from '../../src/chat/reports.ts';
-import type { TurnCredentials } from '../../src/chat/credentials/turn-credentials.types.ts';
-import { releaseTurnCredentials } from '../../src/chat/credentials/turn-credentials.ts';
-import { personalPlanOptions } from '../../src/models-route.ts';
-import { buildServer } from '../../src/server.ts';
-import { completeWelcome } from './onboarding/completed-welcome.ts';
+import { recordBridgeReports } from '../../../src/chat/reports.ts';
+import type { TurnCredentials } from '../../../src/chat/credentials/turn-credentials.types.ts';
+import { releaseTurnCredentials } from '../../../src/chat/credentials/turn-credentials.ts';
+import { personalPlanOptions } from '../../../src/models-route.ts';
+import { buildServer } from '../../../src/server.ts';
+import { completeWelcome } from '../onboarding/completed-welcome.ts';
 import type { PlanChatOptions, PlanMessageFields } from './private-plan-chats.types.ts';
-import { Execution, HttpMethod, SharedEvent, WorkStatus } from '../conversations/examples.ts';
+import { Execution, HttpMethod, SharedEvent, WorkStatus } from '../../conversations/examples.ts';
 
 /** Pin the provider's item completion message independently of the service implementation. */
 const providerCompletion = 'response.output_item.done';

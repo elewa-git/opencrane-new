@@ -16,7 +16,7 @@ import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 
 import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';
 import { personalMemoryKeysFixture } from '../delivery/personal-memory-keys.ts';
-import type { privatePlanMessages } from '../../private-plan-chats.ts';
+import type { privatePlanMessages } from '../../models/private-plan-chats.ts';
 
 type Fixture = Awaited<ReturnType<typeof privatePlanMessages>>;
 const privateFact = 'fact';

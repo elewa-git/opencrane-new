@@ -1,6 +1,6 @@
 /** @file Stop one running routine and observe which private thread the Computer interrupts. */
 
-import { routineEvent as record } from '../routine-event.ts';
+import { routineEvent as record } from './history/routine-event.ts';
 import { expect, vi } from 'vitest';
 import { assistantProcessor } from '../../../src/chat/turns/bridge-poll.ts';
 import { createLogger } from '@opencrane/observability';

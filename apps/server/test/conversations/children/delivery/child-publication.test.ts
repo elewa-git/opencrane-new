@@ -15,7 +15,7 @@ import { conversations } from '@opencrane/projections/conversations';
 import { chatMessageSchema, chatRowSchema, type ChatRow } from '@opencrane/protocol/chat';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
-import { childFixture, childSession } from '../../../support/child-fixture.ts';
+import { childFixture, childSession } from '../../../support/conversations/sessions/child-fixture.ts';
 import {
   ChatEvent, ChatStream, Conversation, Person, Mode, Join, Content, Reply, Method,
   SocketCommand,

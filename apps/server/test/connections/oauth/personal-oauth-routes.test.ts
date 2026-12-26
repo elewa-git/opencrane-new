@@ -9,7 +9,7 @@ import { sameAttempt } from '../../../src/integrations/personal-oauth-context.ts
 import { registerPersonalOAuthRoutes } from '../../../src/integrations/personal-oauth-routes.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { personalOAuthFixture } from '../../support/personal-oauth.ts';
+import { personalOAuthFixture } from '../../support/connections/personal-oauth.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],

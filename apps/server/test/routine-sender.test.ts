@@ -1,4 +1,4 @@
-import { routineEvent as record, stoppedRoutineBudget } from './support/routine-event.ts';
+import { routineEvent as record, stoppedRoutineBudget } from './support/routines/history/routine-event.ts';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';

@@ -9,11 +9,10 @@ request another thread to check which turn may still use the original one.
 
 ## Main files
 
-- [Routine delivery fixtures](delivery/README.md)
-
-[Sender identity](sender-identity.ts) supplies the run, chat, message and turn
-identifiers. Each test updates the selected thread after preparation.
-
+- [Saved history](history/README.md) supplies the events that interrupt a running routine.
+- [Routine delivery](delivery/README.md) records starts and spending limits.
+- [Sender identity](sender-identity.ts) supplies the run, chat, message and turn
+  identifiers. Each test updates the selected thread after preparation.
 - [Sender fixture](sender-fixture.ts) starts the test services and a Computer bridge.
   It records starts and interrupts so each scenario can check what actually ran.
 - [Admission](sender-admission.ts) prepares the worker and can revoke access before a send.

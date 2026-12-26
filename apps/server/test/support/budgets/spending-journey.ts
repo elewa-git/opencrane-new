@@ -14,7 +14,7 @@ import {
 } from '@opencrane/protocol-models-budgets';
 import type { EffectStatus } from '@opencrane/protocol-models-effects/types';
 
-import { HttpMethod } from '../conversations/examples.ts';
+import { HttpMethod } from '../../conversations/examples.ts';
 
 /** Send the same stale directory reply even if the service's terms change. */
 const missingCap = 'not_configured';

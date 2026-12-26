@@ -6,7 +6,7 @@ import { foldConnection } from '@opencrane/models/bearer-connections';
 import { readConnectionSelection } from '@opencrane/models/connection-selection';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { history } from '@opencrane/event-store/event-history';
-import { personalOAuthFixture } from '../../support/personal-oauth.ts';
+import { personalOAuthFixture } from '../../support/connections/personal-oauth.ts';
 import { startConsent, providerDecision } from '../../support/connections/oauth-consent.ts';
 
 async function renewedOAuthFixture() {

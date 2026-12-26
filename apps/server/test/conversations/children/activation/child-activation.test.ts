@@ -15,7 +15,7 @@ import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { conversations } from '@opencrane/projections/conversations';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/process/events/duplicate-window.ts';
 import {

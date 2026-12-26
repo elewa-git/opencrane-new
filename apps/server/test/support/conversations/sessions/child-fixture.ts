@@ -21,11 +21,11 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import type { ChildSessionOptions } from './child-fixture.types.ts';
-import type { ChatOptions } from '../../src/chat/options.ts';
-import { buildServer } from '../../src/server.ts';
+import type { ChatOptions } from '../../../../src/chat/options.ts';
+import { buildServer } from '../../../../src/server.ts';
 import { AccessRole, ActorId, AssistantKind, MessageField, SessionContext, SharedEvent }
-  from '../conversations/examples.ts';
-import { ChatAccess, Conversation } from '../conversations/children/wire-examples.ts';
+  from '../../../conversations/examples.ts';
+import { ChatAccess, Conversation } from '../../../conversations/children/wire-examples.ts';
 
 /** Start the services needed to check access to a shared side conversation. */
 export async function childFixture(existingNats?: Awaited<ReturnType<typeof natsFixture>>)

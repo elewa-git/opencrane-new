@@ -9,11 +9,12 @@ chat.
 
 ## Main files
 
-- [chat-context-fixture.ts](chat-context-fixture.ts)
-- [chat-default.ts](chat-default.ts)
-- [conversation-reads.ts](conversation-reads.ts)
-- [saved-session.ts](saved-session.ts)
-- [bridge-process.ts](bridge-process.ts)
+- [Test sessions](sessions/README.md) prepare direct and side conversations.
+- [Chat context](chat-context-fixture.ts) supplies the member and their current assistant.
+- [Model choice](chat-default.ts) sets up a default model and provider verification.
+- [Read counts](conversation-reads.ts) track how often a test reads a conversation stream.
+- [Saved sessions](saved-session.ts) add inputs and uploads to a recorded conversation.
+- [Bridge settings](bridge-process.ts) prepare the environment for a separate Computer process.
 
 ## How it connects
 

@@ -20,7 +20,7 @@ import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generatio
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { pgDb } from '@opencrane/projections/postgres';
-import { credentialDemo } from '../credential-demo.ts';
+import { credentialDemo } from './demo/credential-demo.ts';
 import { installWorker } from '../../../../../infra/dev-stack/test/installation.ts';
 import { registerRemote } from '@opencrane/tools-catalogue/registration';
 import { writeToolAccess } from '@opencrane/admin-permissions/tool-changes';

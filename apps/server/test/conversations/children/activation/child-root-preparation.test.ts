@@ -16,7 +16,7 @@ import type {
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '@opencrane/conversations/children/requests';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 let actor: BudgetActor;

@@ -22,7 +22,7 @@ import { chatListSchema, chatFeedSchema, chatColleaguesSchema, chatChangeSchema,
   chatGroupsSchema, chatGroupSnapshotSchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';
 
-import { directFixture } from './support/direct-fixture.ts';
+import { directFixture } from './support/conversations/sessions/direct-fixture.ts';
 
 
 async function saveState(fixture: Awaited<ReturnType<typeof directFixture>>,

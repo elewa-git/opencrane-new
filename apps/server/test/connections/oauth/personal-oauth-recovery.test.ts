@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { localOAuthSubject } from '../../support/connections/oauth-provider.ts';
-import { personalOAuthFixture } from '../../support/personal-oauth.ts';
+import { personalOAuthFixture } from '../../support/connections/personal-oauth.ts';
 
 type Fixture = Awaited<ReturnType<typeof personalOAuthFixture>>;
 import { startConsent, providerDecision } from '../../support/connections/oauth-consent.ts';

@@ -1,6 +1,6 @@
 /** @file Admit a run and change its access while the worker waits for its Computer. */
 
-import { routineEvent as record } from '../routine-event.ts';
+import { routineEvent as record } from './history/routine-event.ts';
 import { expect } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { input, selection, SenderIdentity, SenderTurn } from './sender-identity.ts';
