@@ -2,6 +2,10 @@
 
 ## Metadata
 
+The lifecycle worker writes `EventSource.Lifecycle` with `PrincipalKind.System`
+and `computerLifecyclePrincipal`. The welcome command and its completion worker
+both check these fields before trusting a personal assistant assignment.
+
 Use `import type` from [`@opencrane/events-envelope/types`](src/envelope.types.ts)
 for `CorrelationIds`, `Principal` and `EventEnvelope`. The supplied data validator
 determines the payload type after a successful parse. An envelope without a

@@ -9,6 +9,11 @@ import {
   containsLifecycleEvent, isComputerLifecycle,
 } from '@opencrane/events-computers/lifecycle';
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
+import {
+  computerLifecyclePrincipal,
+  EventSource,
+  PrincipalKind,
+} from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { computerActivity } from './computer-activity.ts';
@@ -71,8 +76,8 @@ async function append(store: Store, trigger: EventEnvelope, events: StoredEvent[
   control?: { deadline: number; signal: AbortSignal }) {
   const result = await store.append({ expectedSequence: events.at(-1)?.sequence ?? 0, event: {
     id: randomUUID(), commandId: `${trigger.id}:${type}`, type, subject, silo: trigger.silo,
-    source: 'opencrane-lifecycle', time: new Date().toISOString(),
-    principal: { kind: 'system', id: 'computer-lifecycle' }, data,
+    source: EventSource.Lifecycle, time: new Date().toISOString(),
+    principal: { kind: PrincipalKind.System, id: computerLifecyclePrincipal }, data,
   }, ...(control ? { deadline: control.deadline, signal: control.signal } : {}) });
   if (result.status === 'unavailable') throw new Error('Lifecycle append unavailable', { cause: result.cause });
   if (result.status === 'rejected') throw new Error('Lifecycle append rejected');

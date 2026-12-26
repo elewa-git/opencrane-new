@@ -13,6 +13,8 @@ export const EventSource = {
   Models: 'models',
   /** Record a report sent by the assistant through its Computer connection. */
   ComputerBridge: 'computer-bridge',
+  /** Record a personal assistant or Computer created by the lifecycle worker. */
+  Lifecycle: 'opencrane-lifecycle',
 } as const;
 
 /** Name who caused a saved change without granting access to the affected resource. */
@@ -24,6 +26,9 @@ export const PrincipalKind = {
   /** A service recorded the change without a person issuing a command. */
   System: 'system',
 } as const;
+
+/** Identify the system worker allowed to record a personal assistant assignment. */
+export const computerLifecyclePrincipal = 'computer-lifecycle';
 
 const optionalId = id.optional();
 const principalKinds = Object.values(PrincipalKind);

@@ -11,7 +11,8 @@ import {
 import { sha256Hex } from '@opencrane/events-digest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { assistantCreatedDataSchema, AssistantEventType } from '@opencrane/events-agents';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
 import {
   onboardingCompletedDataSchema,
   welcomeAnswerRecordedDataSchema,
@@ -19,7 +20,11 @@ import {
 } from '@opencrane/events-agents-onboarding';
 import { welcomeCompletionQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from '@opencrane/events/parse';
-import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import {
+  computerLifecyclePrincipal,
+  EventSource,
+  PrincipalKind,
+} from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { authorityFence } from '@opencrane/authz/checks/authority';
@@ -75,14 +80,16 @@ async function checkAssistant(store: Store, silo: string, memberId: string,
   const position = await store.head(subject, deadline);
   for await (const row of store.readStream(subject, 1, deadline)) {
     const event = row.event;
-    if (event.type !== 'assistant.created' || event.silo !== silo ||
-        event.source !== 'opencrane-lifecycle' ||
-        event.principal?.kind !== 'system' ||
-        event.principal.id !== 'computer-lifecycle' ||
-        !parseEventByType(event).success) break;
+    if (event.type !== AssistantEventType.Created || event.silo !== silo ||
+        event.source !== EventSource.Lifecycle ||
+        event.principal?.kind !== PrincipalKind.System ||
+        event.principal.id !== computerLifecyclePrincipal ||
+        !parseEventByType(event).success)
+      break;
     const data = assistantCreatedDataSchema.parse(event.data);
-    if (data.kind === 'personal' && data.ownerId === memberId &&
-        data.assistantId === assistantId) return { subject, position };
+    if (data.kind === AssistantKind.Personal && data.ownerId === memberId &&
+        data.assistantId === assistantId)
+      return { subject, position };
     break;
   }
   throw new Error('Welcome assistant unavailable');

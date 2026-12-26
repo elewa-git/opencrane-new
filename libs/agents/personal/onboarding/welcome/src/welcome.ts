@@ -4,7 +4,8 @@ import { sha256Hex } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import type { OnboardingOptions } from '@opencrane/agents-personal-onboarding/options';
 import { z } from 'zod';
-import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { assistantCreatedDataSchema, AssistantEventType } from '@opencrane/events-agents';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
 import {
   welcomeStartedDataSchema,
   welcomeAnswerRecordedDataSchema,
@@ -15,6 +16,11 @@ import {
 } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import {
+  computerLifecyclePrincipal,
+  EventSource,
+  PrincipalKind,
+} from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
@@ -69,17 +75,18 @@ async function firstAssistantEvent(options: AssignmentOptions, subject: string, 
 function checkedAssistant(creation: StoredEvent | undefined,
   options: AssignmentOptions, memberId: string, assistantId: string, position: number) {
   if (!position) return false;
-  if (!creation || creation.event.type !== 'assistant.created' ||
+  if (!creation || creation.event.type !== AssistantEventType.Created ||
       creation.event.silo !== options.silo ||
-      creation.event.source !== 'opencrane-lifecycle' ||
-      creation.event.principal?.kind !== 'system' ||
-      creation.event.principal.id !== 'computer-lifecycle' ||
+      creation.event.source !== EventSource.Lifecycle ||
+      creation.event.principal?.kind !== PrincipalKind.System ||
+      creation.event.principal.id !== computerLifecyclePrincipal ||
       !parseEventByType(creation.event).success) {
     throw new SurveyUnknown();
   }
   const assistant = assistantCreatedDataSchema.parse(creation.event.data);
-  if (assistant.kind !== 'personal' || assistant.ownerId !== memberId ||
-      assistant.assistantId !== assistantId) throw new SurveyUnknown();
+  if (assistant.kind !== AssistantKind.Personal || assistant.ownerId !== memberId ||
+      assistant.assistantId !== assistantId)
+    throw new SurveyUnknown();
   return true;
 }
 
