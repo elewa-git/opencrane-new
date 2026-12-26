@@ -1,166 +1,275 @@
-import { z } from 'zod';
+/** @file Check publication retries, rejected files and download access before and after chat closure. */
+
+import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
-import { pullArtifact } from '../src/files/artifacts.ts';
-import { createHash } from 'node:crypto';
+
 import { encodeSession } from '@opencrane/auth/session';
-import { files } from '@opencrane/projections/files';
-import { expect, it, vi } from 'vitest';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { agentFileChangedDataSchema } from '@opencrane/events/data';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { conversations } from '@opencrane/projections/conversations';
+import { files } from '@opencrane/projections/files';
+
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { recordReport } from '../src/chat/reports.ts';
-import { buildServer } from '../src/server.ts';
+import { pullArtifact } from '../src/files/artifacts.ts';
 import { uploadFile } from '../src/files/inspection/upload.ts';
-import { viewFixture } from './support/viewing/view-fixture.ts';
+import { buildServer } from '../src/server.ts';
+import { ActorId, SessionFrame } from './conversations/examples.ts';
+import {
+  assistantArtifact, completionReport, isCard, isUpload, publicationCard,
+  publicationTimeoutMs, unavailableDesktop, unavailablePath,
+} from './support/uploads/assistant-publication.ts';
 import { uploadServices } from './support/uploads/upload-services.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
-function unavailableDesktop(): Promise<never> {
-  return Promise.reject(new Error('Desktop unused'));
-}
+const maxChunkBytes = 32 * 1024;
+const maxArtifactBytes = 20 * 1024 * 1024;
+const credentialLifetimeMs = 120_000;
+const sessionLifetimeSeconds = 300;
+const millisecondsPerSecond = 1_000;
+const unsupported = 'unsupported_type';
+const infected = 'infected';
+const removed = 'deleted';
+const raceName = 'race.txt';
+const person = { silo: 'test', memberId: ActorId.Alice };
+const bytes = Buffer.from('A sample assistant report.');
+const refusals = [
+  { name: 'unsafe.exe', bytes: Buffer.from('Not a supported file'),
+    reason: unsupported },
+  { name: 'infected.txt', bytes: Buffer.from(
+    'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'), reason: infected },
+];
 
-async function publishesAssistantFiles() {
-  const fixture = await viewFixture(unavailableDesktop);
-  const services = await uploadServices();
-  const options = { silo: 'test', store: fixture.nats.store, db: fixture.db,
-    feed: fixture.feed, binding: fixture.binding, ...services };
-  const app = buildServer(fixture.config, { files: options });
-  const bytes = Buffer.from('A sample assistant report.');
-  const hash = createHash('sha256');
-  hash.update(bytes);
-  const artifact = { id: 'a'.repeat(64), name: 'report.txt', size: bytes.length,
-    sha256: hash.digest('hex') };
-  let currentBytes = bytes;
-  const directory = await mkdtemp(`${tmpdir()}/artifact-bridge-`);
-  function readChunk(_id: string, offset: number) {
-    return Promise.resolve(currentBytes.subarray(offset, offset + 32768));
+type Fixture = Awaited<ReturnType<typeof viewFixture>>;
+type FileServices = Awaited<ReturnType<typeof uploadServices>>;
+
+/** Serve the current bytes in chunks on the same WebSocket used by the Computer. */
+async function openBridge(directory: string)
+{
+  let currentBytes: Buffer = bytes;
+
+  /** Simulate a file disappearing or being replaced after the first delivery. */
+  function replace(content: Buffer)
+  {
+    currentBytes = content;
   }
-  async function grant() {}
-  function rpc() { return Promise.resolve({}); }
-  function credential() { return { value: 'fixture', expiresAt: Date.now() + 120_000 }; }
+
+  /** Return a bounded portion of the currently available file. */
+  function readChunk(_id: string, offset: number)
+  {
+    return Promise.resolve(currentBytes.subarray(offset, offset + maxChunkBytes));
+  }
+
+  /** The test bridge has no external provider that needs an access token. */
+  function grant()
+  {
+    return Promise.resolve();
+  }
+
+  /** Acknowledge control messages without starting a model. */
+  function rpc()
+  {
+    return Promise.resolve({});
+  }
+
+  /** Give the local bridge an unexpired fixture credential. */
+  function credential()
+  {
+    return { value: 'fixture', expiresAt: Date.now() + credentialLifetimeMs };
+  }
+
   const driver = { journal: `${directory}/reports`, readArtifact: readChunk, grant, rpc, credential };
   const { server, channel, listen } = computerChannel(driver);
   const address = await listen();
   const socketOptions = { headers: { 'x-bridge-token': 'fixture' } };
   const socket = new WebSocket(`ws://127.0.0.1:${address.port}/bridge`, socketOptions);
   await once(socket, 'open');
-  socket.send(JSON.stringify({ type: 'resume', since: 0 }));
+  const resume = { type: SessionFrame.Resume, since: 0 };
+  socket.send(JSON.stringify(resume));
   const readArtifact = pullArtifact.bind(undefined, socket);
-  const context = { silo: 'test', computerId: 'desktop', assistantId: 'assistant',
-    files: options, readArtifact };
-  try {
 
-    const person = { silo: 'test', memberId: 'alice' };
-    const message = { id: 'request', conversationId: 'chat', text: 'Create a report' };
-    await chatCommand(options.store, person, message);
-    const report = { sequence: 1, previousSequence: 0, conversationId: 'chat',
-      turnId: 'request', assistantId: 'assistant', type: 'agent.turn_completed',
-      artifacts: [artifact] };
-    const append = options.store.append.bind(options.store);
-    async function interruptCard(command: Parameters<typeof append>[0]) {
-      const event = z.object({ type: z.string() }).parse(command.event);
-      if (event.type === 'agent.file_changed') throw new Error('Interrupted publication');
-      return append(command);
-    }
-    const appends = vi.spyOn(options.store, 'append');
-    appends.mockImplementation(interruptCard);
-    await expect(recordReport(options.store, context, report))
-      .rejects.toThrow('Interrupted publication');
-    appends.mockRestore();
-    currentBytes = Buffer.alloc(0);
-    expect(await recordReport(options.store, context, report)).toBe('recorded');
-    expect(await recordReport(options.store, context, report)).toBe('duplicate');
-    const rows = await chatHistory(options.store, 'test', 'chat');
-    function isCard(row: typeof rows[number]) { return row.event.type === 'agent.file_changed'; }
-    const cards = rows.filter(isCard);
-    expect(cards).toHaveLength(1);
-    const data = z.object({ path: z.string() }).parse(cards[0]!.event.data);
-    await fixture.runner.initialise(files);
-    await fixture.runner.run(files);
-    await fixture.runner.run((await import('@opencrane/projections/conversations')).conversations);
-    for (const memberId of ['alice', 'bob']) {
-      const now = Math.floor(Date.now() / 1000);
-      const session = { sub: memberId, orgId: 'org-test', roles: [], authTime: now, exp: now + 300 };
-      const cookie = encodeSession(fixture.config, session);
-      const request = { url: `/api/conversations/chat/files/view?path=${data.path}`,
-        headers: { cookie: `${fixture.config.cookieName}=${cookie}` } };
-      const response = await app.inject(request);
-      expect(response.statusCode).toBe(memberId === 'alice' ? 200 : 403);
-      if (memberId === 'alice') expect(response.rawPayload).toEqual(bytes);
-    }
-    expect(JSON.stringify(rows)).not.toContain(bytes.toString());
-    const refusals = [
-      { name: 'unsafe.exe', bytes: Buffer.from('Not a supported file'),
-        reason: 'unsupported_type' },
-      { name: 'infected.txt', bytes: Buffer.from(
-        'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'), reason: 'infected' },
-    ];
-    let sequence = 1;
-    for (const refusal of refusals) {
-      currentBytes = refusal.bytes;
-      const digest = createHash('sha256');
-      digest.update(currentBytes);
-      const changed = { ...artifact, name: refusal.name, size: currentBytes.length,
-        sha256: digest.digest('hex') };
-      const turnId = `refusal-${sequence}`;
-      const request = { id: turnId, conversationId: 'chat', text: 'Create another file' };
-      await chatCommand(options.store, person, request);
-      const refused = { ...report, previousSequence: sequence, sequence: ++sequence,
-        turnId, artifacts: [changed] };
-      expect(await recordReport(options.store, context, refused)).toBe('recorded');
-      const saved = await chatHistory(options.store, 'test', 'chat');
-      const cards = saved.filter(isCard);
-      expect(cards.at(-1)?.event.data).toMatchObject({ path: 'unavailable',
-        changeType: 'deleted', reason: refusal.reason });
-    }
-    const tooLarge = { ...report, previousSequence: sequence, sequence: sequence + 1,
-      artifacts: [{ ...artifact, size: 20 * 1024 * 1024 + 1 }] };
-    await expect(recordReport(options.store, context, tooLarge)).rejects.toThrow();
-    const scanned = Promise.withResolvers<void>();
-    const releaseScan = Promise.withResolvers<void>();
-    async function scanDuringClose() {
-      scanned.resolve();
-      await releaseScan.promise;
-      return cleanVerdict;
-    }
-    function cleanVerdict() { return 'clean' as const; }
-    const racingOptions = { ...options, scan: scanDuringClose };
-    const input = { key: 'racing-upload', name: 'race.txt', bytes: Buffer.from('Race file') };
-    const racingUpload = uploadFile(racingOptions, 'alice', 'chat', input);
-    await scanned.promise;
-    await fixture.append('conversation-chat', 'conversation.closed', {
-      conversationId: 'chat', closedBy: 'alice',
-    });
-    releaseScan.resolve();
-    await expect(racingUpload).rejects.toThrow();
-    const closedRows = await chatHistory(options.store, 'test', 'chat');
-    expect(closedRows.some(isRacingUpload)).toBe(false);
-    function isRacingUpload(row: typeof closedRows[number]) {
-      return row.event.type === 'file.uploaded' &&
-        z.object({ name: z.string() }).parse(row.event.data).name === 'race.txt';
-    }
-    await fixture.runner.run((await import('@opencrane/projections/conversations')).conversations);
-    for (const memberId of ['alice', 'bob']) {
-      const now = Math.floor(Date.now() / 1000);
-      const session = { sub: memberId, orgId: 'org-test', roles: [], authTime: now,
-        exp: now + 300 };
-      const cookie = encodeSession(fixture.config, session);
-      const request = { url: `/api/conversations/chat/files/view?path=${data.path}`,
-        headers: { cookie: `${fixture.config.cookieName}=${cookie}` } };
-      const response = await app.inject(request);
-      expect(response.statusCode).toBe(memberId === 'alice' ? 200 : 403);
-      if (memberId === 'alice') expect(response.rawPayload).toEqual(bytes);
-    }
-  } finally {
+  /** Close the connection before removing the report journal. */
+  async function close()
+  {
     socket.terminate();
     await channel.close();
     server.close();
+  }
+
+  return { readArtifact, replace, close };
+}
+
+/** Use the chat's own authorisation and the scanner connected to the temporary object store. */
+function fileOptions(fixture: Fixture, services: FileServices)
+{
+  return {
+    silo: person.silo, store: fixture.nats.store, db: fixture.db,
+    feed: fixture.feed, binding: fixture.binding, ...services,
+  };
+}
+
+type Options = ReturnType<typeof fileOptions>;
+type Bridge = Awaited<ReturnType<typeof openBridge>>;
+
+/** Stop after storage, recover from the saved upload and publish only a single file card. */
+async function publishAfterInterruption(options: Options, bridge: Bridge)
+{
+  const context = {
+    silo: person.silo, computerId: 'desktop', assistantId: 'assistant',
+    files: options, readArtifact: bridge.readArtifact,
+  };
+  const message = { id: 'request', conversationId: 'chat', text: 'Create a report' };
+  await chatCommand(options.store, person, message);
+  const report = completionReport(assistantArtifact(bytes));
+  const append = options.store.append.bind(options.store);
+
+  /** Interrupt only the card, after the file has already been uploaded. */
+  async function interruptCard(command: Parameters<typeof append>[0])
+  {
+    if (publicationCard(command))
+      throw new Error('Interrupted publication');
+    return append(command);
+  }
+
+  const appends = vi.spyOn(options.store, 'append');
+  appends.mockImplementation(interruptCard);
+  try {
+    await assert.rejects(recordReport(options.store, context, report), /Interrupted publication/u);
+  } finally {
+    appends.mockRestore();
+  }
+  bridge.replace(Buffer.alloc(0));
+  assert.equal(await recordReport(options.store, context, report), 'recorded');
+  assert.equal(await recordReport(options.store, context, report), 'duplicate');
+  const rows = await chatHistory(options.store, person.silo, 'chat');
+  const cards = rows.filter(isCard);
+  assert.equal(cards.length, 1);
+  const data = agentFileChangedDataSchema.parse(cards[0]?.event.data);
+  const saved = JSON.stringify(rows);
+  assert.equal(saved.includes(bytes.toString()), false);
+  return { context, report, path: data.path };
+}
+
+/** Allow the original requester to download the file and deny a different member. */
+async function checkDownloads(
+  app: ReturnType<typeof buildServer>, fixture: Fixture, path: string,
+)
+{
+  await fixture.runner.run(conversations);
+  for (const memberId of [ActorId.Alice, ActorId.Bob]) {
+    const now = Math.floor(Date.now() / millisecondsPerSecond);
+    const session = {
+      sub: memberId, orgId: 'org-test', roles: [], authTime: now, exp: now + sessionLifetimeSeconds,
+    };
+    const cookie = encodeSession(fixture.config, session);
+    const request = {
+      url: `/api/conversations/chat/files/view?path=${path}`,
+      headers: { cookie: `${fixture.config.cookieName}=${cookie}` },
+    };
+    const response = await app.inject(request);
+    assert.equal(response.statusCode, memberId === ActorId.Alice ? 200 : 403);
+    if (memberId === ActorId.Alice)
+      assert.deepEqual(response.rawPayload, bytes);
+  }
+}
+
+/** Refuse unsupported, infected and oversized files without publishing another download. */
+async function checkRefusals(
+  bridge: Bridge, publication: Awaited<ReturnType<typeof publishAfterInterruption>>,
+)
+{
+  const { context, report } = publication;
+  const { store } = context.files;
+  let sequence = 1;
+  for (const refusal of refusals) {
+    bridge.replace(refusal.bytes);
+    const changed = assistantArtifact(refusal.bytes, refusal.name);
+    const turnId = `refusal-${sequence}`;
+    const request = { id: turnId, conversationId: 'chat', text: 'Create another file' };
+    await chatCommand(store, person, request);
+    const previousSequence = sequence;
+    sequence += 1;
+    const refused = { ...report, previousSequence, sequence, turnId, artifacts: [changed] };
+    assert.equal(await recordReport(store, context, refused), 'recorded');
+    const saved = await chatHistory(store, person.silo, 'chat');
+    const cards = saved.filter(isCard);
+    const data = agentFileChangedDataSchema.parse(cards.at(-1)?.event.data);
+    assert.equal(data.path, unavailablePath);
+    assert.equal(data.changeType, removed);
+    assert.equal(data.reason, refusal.reason);
+  }
+  const oversized = { ...assistantArtifact(bytes), size: maxArtifactBytes + 1 };
+  const tooLarge = {
+    ...report, previousSequence: sequence, sequence: sequence + 1, artifacts: [oversized],
+  };
+  await assert.rejects(recordReport(store, context, tooLarge));
+}
+
+/** Close the chat during inspection and verify the late upload never enters the event log. */
+async function closeDuringScan(fixture: Fixture, options: Options)
+{
+  const scanned = Promise.withResolvers<void>();
+  const releaseScan = Promise.withResolvers<void>();
+
+  /** Isolate the access failure by marking the bytes clean. */
+  function cleanVerdict()
+  {
+    return 'clean' as const;
+  }
+
+  /** Hold the scan while the closing event is saved. */
+  async function scanDuringClose()
+  {
+    scanned.resolve();
+    await releaseScan.promise;
+    return cleanVerdict;
+  }
+
+  const racingOptions = { ...options, scan: scanDuringClose };
+  const input = { key: 'racing-upload', name: raceName, bytes: Buffer.from('Race file') };
+  const racingUpload = uploadFile(racingOptions, person.memberId, 'chat', input);
+  await scanned.promise;
+  const closed = { conversationId: 'chat', closedBy: person.memberId };
+  await fixture.append('conversation-chat', 'conversation.closed', closed);
+  releaseScan.resolve();
+  await assert.rejects(racingUpload);
+  const closedRows = await chatHistory(options.store, person.silo, 'chat');
+  for (const row of closedRows.filter(isUpload)) {
+    const data = fileUploadedDataSchema.parse(row.event.data);
+    assert.notEqual(data.name, raceName);
+  }
+}
+
+/** Recheck access to the original file after a refusal and a concurrent chat closure. */
+async function publishesAssistantFiles()
+{
+  const fixture = await viewFixture(unavailableDesktop);
+  const services = await uploadServices();
+  const options = fileOptions(fixture, services);
+  const app = buildServer(fixture.config, { files: options });
+  const directory = await mkdtemp(`${tmpdir()}/artifact-bridge-`);
+  const bridge = await openBridge(directory);
+  try {
+    const publication = await publishAfterInterruption(options, bridge);
+    await fixture.runner.initialise(files);
+    await fixture.runner.run(files);
+    await checkDownloads(app, fixture, publication.path);
+    await checkRefusals(bridge, publication);
+    await closeDuringScan(fixture, options);
+    await checkDownloads(app, fixture, publication.path);
+  } finally {
+    await bridge.close();
     await rm(directory, { recursive: true, force: true });
     await app.close();
     await services.close();
     await fixture.close();
   }
 }
+
 it('publishes an assistant file once and downloads it only with conversation access',
-  publishesAssistantFiles, 180_000);
+  publishesAssistantFiles, publicationTimeoutMs);

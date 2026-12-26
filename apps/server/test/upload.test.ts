@@ -706,21 +706,65 @@ async function checkWorkspaceAfterReconnect()
 it('does not resend acknowledged uploads after reconnect even when workspace bytes changed',
   checkWorkspaceAfterReconnect, 20_000);
 
-it('refuses a malformed delivery acknowledgement without crashing the server', async () => {
+/** Reply to each delivery with incomplete JSON so the caller must reject the receipt. */
+function refuseDelivery(peer: WebSocket)
+{
+  /** Send the bad reply only when a delivery arrives. */
+  function sendMalformedReply()
+  {
+    peer.send('{');
+  }
+
+  peer.on('message', sendMalformedReply);
+}
+
+/** Keep the server alive while rejecting an invalid acknowledgement from the Computer. */
+async function rejectsMalformedReceipt()
+{
   const { createServer } = await import('node:http');
   const { WebSocketServer } = await import('ws');
   const { sendFile } = await import('../src/files/delivery.ts');
-  const server = createServer(), wss = new WebSocketServer({ server });
-  wss.on('connection', peer => peer.on('message', () => peer.send('{')));
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+  const server = createServer();
+  const options = { server };
+  const sockets = new WebSocketServer(options);
+  sockets.on('connection', refuseDelivery);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  if (!address || typeof address === 'string')
+    throw new Error('No port');
   const socket = new WebSocket(`ws://127.0.0.1:${address.port}`);
-  await once(socket, 'open');
   try {
-    await expect(sendFile(socket, { conversationId: 'conversation', fileId: 'file', name: 'notes.txt', mime: 'text/plain', size: 1,
-      sha256: 'a'.repeat(64), objectKey: 'test/file', uploadedBy: 'alice' }, Buffer.from('a'))).rejects.toThrow('Invalid file receipt');
-  } finally { socket.terminate(); for (const peer of wss.clients) peer.terminate(); await new Promise<void>(resolve => wss.close(() => resolve())); server.close(); }
-});
+    await once(socket, 'open');
+    const file = {
+      conversationId: 'conversation', fileId: 'file', name: notesName, mime: 'text/plain',
+      size: 1, sha256: 'a'.repeat(64), objectKey: 'test/file', uploadedBy: 'alice',
+    };
+    const delivered = sendFile(socket, file, Buffer.from('a'));
+    await assert.rejects(delivered, /Invalid file receipt/u);
+  } finally {
+    socket.terminate();
+    for (const peer of sockets.clients) {
+      peer.terminate();
+    }
+    const closed = Promise.withResolvers<void>();
+
+    /** Wait for the receipt listener to close before releasing its HTTP port. */
+    function onClose(error?: Error)
+    {
+      if (error)
+        closed.reject(error);
+      else
+        closed.resolve();
+    }
+    sockets.close(onClose);
+    await closed.promise;
+    server.close();
+  }
+}
+
+it('refuses a malformed delivery acknowledgement without crashing the server',
+  rejectsMalformedReceipt);
 
 const bufferOutput = 'buffer';
 const zipContainer = 'zip';
@@ -767,7 +811,9 @@ async function checkEncodedMacros()
 it('refuses encoded macro declarations and encrypted or macro legacy workbooks',
   checkEncodedMacros);
 
-function creationData(conversationId: string, createdBy: string, mode: string) {
+/** Give a direct conversation participants and an assistant session its assistant. */
+function creationData(conversationId: string, createdBy: string, mode: string)
+{
   const data = { conversationId, createdBy, mode };
   if (mode === ConversationMode.Colleague) {
     return { ...data, participantIds: [createdBy, 'colleague'] };

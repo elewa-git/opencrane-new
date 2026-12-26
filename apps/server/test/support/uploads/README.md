@@ -11,6 +11,8 @@ the services when the calling test finishes.
 
 ## Main files
 
+- [Assistant reports](assistant-publication.ts) bind a published file to its bytes and
+  distinguish the saved upload from its card in the conversation.
 - [Upload services](upload-services.ts) creates both buckets, starts the
   scanner and returns the clients and cleanup operation.
 - [Scanner connection](clamd.ts) sends the test file in chunks and distinguishes
