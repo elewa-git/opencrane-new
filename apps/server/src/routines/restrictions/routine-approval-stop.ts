@@ -1,34 +1,35 @@
 /** @file Stop a routine run after its tool approval expires or is denied. */
+import { z } from 'zod';
+
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { z } from 'zod';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { routineStopSchema } from '@opencrane/events/routines';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { readRoutineApproval } from '@opencrane/models/routine-approval-evidence';
 import { history } from '@opencrane/event-store/event-history';
+import { RoutineEventType, routineStopSchema } from '@opencrane/events/routines';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import { AppendStatus } from '@opencrane/event-store-receipts';
 
-const id = recordIdSchema;
-const revision = z.int().positive();
-const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
-  expectedPosition: z.int().nonnegative(), expectedDefinitionRevision: revision,
-  expectedScheduleRevision: revision, expectedControlRevision: revision,
-  cause: z.strictObject({ eventId: z.string().min(1).max(300), position: revision }) });
+import { restrictRoutineInput } from '../command-inputs.ts';
+import { RoutineReply, RoutineSource, appendTimeoutMs, evidenceTimeoutMs } from '../choices.ts';
+
 /** Identify a confirmed stop by the saved event and position. */
-function receipt(row: StoredEvent) {
-  return { status: 'confirmed' as const, eventId: row.event.id, position: row.sequence };
+function receipt(row: StoredEvent)
+{
+  return { status: RoutineReply.Confirmed, eventId: row.event.id, position: row.sequence };
 }
 
 /** Check both the approval command and the evidence for stopping this root. */
 async function checkedReceipt(store: EventStore, subject: string, row: StoredEvent,
-  commandId: string, deadline: number) {
+  commandId: string, deadline: number)
+{
   const stop = routineStopSchema.parse(row.event.data);
-  if (row.event.type !== 'routine.run_stop_requested' || stop.source !== 'approval' ||
+  if (row.event.type !== RoutineEventType.StopRequested || stop.source !== RoutineSource.Approval ||
       row.event.commandId !== commandId) {
     throw new Error('Changed Stop');
   }
@@ -37,8 +38,9 @@ async function checkedReceipt(store: EventStore, subject: string, row: StoredEve
 }
 
 /** Require the expected organisation, occurrence, stream position and routine revisions. */
-function requireRun(state: RoutineState | undefined, input: z.infer<typeof inputSchema>,
-  position: number, silo: string) {
+function requireRun(state: RoutineState | undefined, input: z.infer<typeof restrictRoutineInput>,
+  position: number, silo: string)
+{
   const run = state?.activeRun;
   if (!state || !run || state.silo !== silo || run.occurrenceId !== input.occurrenceId ||
       position !== input.expectedPosition ||
@@ -51,14 +53,15 @@ function requireRun(state: RoutineState | undefined, input: z.infer<typeof input
 }
 
 /** Save Stop first. Retry budget and private-thread cleanup separately. */
-export async function stopRoutineAfterApproval(store: EventStore, silo: string, raw: z.input<typeof inputSchema>) {
+export async function stopRoutineAfterApproval(store: EventStore, silo: string, raw: z.input<typeof restrictRoutineInput>)
+{
   try {
-    const input = inputSchema.parse(raw);
+    const input = restrictRoutineInput.parse(raw);
     const identity = [silo, input.routineId, input.occurrenceId];
     const identityText = JSON.stringify(identity);
     const commandId = `routine-approval:${sha256Hex(identityText)}`;
     const subject = `routine-${input.routineId}`;
-    const deadline = performance.now() + 10_000;
+    const deadline = performance.now() + evidenceTimeoutMs;
     const rows = await history(store, subject, silo, deadline);
     let state: RoutineState | undefined;
     let position = 0;
@@ -72,7 +75,7 @@ export async function stopRoutineAfterApproval(store: EventStore, silo: string, 
       }
       state = foldRoutineHistory(state, row.event, completed);
       position = row.sequence;
-      if (row.event.type === 'routine.due') {
+      if (row.event.type === RoutineEventType.Due) {
         claimPosition = row.sequence;
       }
     }
@@ -86,20 +89,21 @@ export async function stopRoutineAfterApproval(store: EventStore, silo: string, 
       occurrenceId: run.occurrenceId, rootId: run.rootId, conversationId: run.conversationId,
       messageId: run.messageId, turnId: run.turnId, definitionRevision: run.definitionRevision,
       scheduleRevision: run.scheduleRevision, controlRevision: run.controlRevision,
-      actorId: 'opencrane-server', source: 'approval', reason, cause: input.cause,
+      actorId: EventSource.Server, source: RoutineSource.Approval, reason, cause: input.cause,
       affectedRun: run.occurrenceId, next: checked.state.definition!.next };
     const data = routineStopSchema.parse(stop);
     const event: EventEnvelope = serverEvent({ commandId, subject, silo,
-      type: 'routine.run_stop_requested',
-      principal: { kind: 'system', id: 'opencrane-server' },
+      type: RoutineEventType.StopRequested,
+      principal: { kind: PrincipalKind.System, id: EventSource.Server },
       data });
     const change = { event, expectedSequence: position,
-      deadline: performance.now() + 2000, historyChecked: true as const };
+      deadline: performance.now() + appendTimeoutMs, historyChecked: true as const };
     const result = await store.append(change);
-    if (result.status === 'conflict') {
+    if (result.status === AppendStatus.Conflict) {
       const latest = await history(store, subject, silo, deadline);
       /** Find the original command after competing writes to the routine. */
-      function sameCommand(row: StoredEvent) {
+      function sameCommand(row: StoredEvent)
+      {
         return row.event.commandId === commandId;
       }
       const saved = latest.find(sameCommand);
@@ -107,7 +111,7 @@ export async function stopRoutineAfterApproval(store: EventStore, silo: string, 
         return await checkedReceipt(store, subject, saved, commandId, deadline);
       }
     }
-    if (result.status !== 'appended') {
+    if (result.status !== AppendStatus.Appended) {
       throw new Error('Stop not saved');
     }
     // Read the first saved event after deduplication; another terminal cause may have won.

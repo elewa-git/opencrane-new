@@ -10,6 +10,8 @@ It does not confirm that the Computer has stopped or the budget has closed.
 
 ## Main files
 
+- [Command inputs](command-inputs.ts) check saved revisions and evidence references.
+- [Routine choices](choices.ts) name permissions, outcomes, replies and time limits.
 - [Reads](reads/README.md) return permitted metadata and run history.
 - [Management](management/README.md) checks an owner or administrator’s request.
 - [Restrictions](restrictions/README.md) respond to lost access and expired approvals.

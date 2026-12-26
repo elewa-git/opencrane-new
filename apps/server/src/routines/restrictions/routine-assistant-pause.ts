@@ -1,29 +1,30 @@
 /** @file Pause a routine after the deactivation of its assistant. */
+import { isDeepStrictEqual } from 'node:util';
+
+import type { z } from 'zod';
+
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { isDeepStrictEqual } from 'node:util';
-import { z } from 'zod';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { routineControlSchema } from '@opencrane/events/routines';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRoutineDeactivation } from '@opencrane/models/root-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import { RoutineEventType, routineControlSchema } from '@opencrane/events/routines';
+import { AppendStatus } from '@opencrane/event-store-receipts';
 
-const id = recordIdSchema;
-const revision = z.int().positive();
-const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
-  expectedPosition: z.int().nonnegative(), expectedDefinitionRevision: revision,
-  expectedScheduleRevision: revision, expectedControlRevision: revision,
-  cause: z.strictObject({ eventId: z.string().min(1).max(300), position: revision }) });
-type Input = z.infer<typeof inputSchema>;
+import { restrictRoutineInput } from '../command-inputs.ts';
+import { RoutineReason, RoutineReply, RoutineSource, evidenceTimeoutMs } from '../choices.ts';
+
+type Input = z.infer<typeof restrictRoutineInput>;
 
 /** Bind the access change to the expected routine, revisions and active run. */
-function pauseData(state: RoutineState | undefined, input: Input, position: number) {
+function pauseData(state: RoutineState | undefined, input: Input, position: number)
+{
   const saved = state?.definition;
   if (!saved || state.activeRun?.occurrenceId !== input.occurrenceId ||
       position !== input.expectedPosition ||
@@ -34,25 +35,27 @@ function pauseData(state: RoutineState | undefined, input: Input, position: numb
   }
   const data = { version: 1, routineId: input.routineId,
     definitionRevision: saved.definitionRevision, scheduleRevision: saved.scheduleRevision,
-    controlRevision: saved.controlRevision + 1, actorId: 'opencrane-server', source: 'access',
-    reason: 'assistant_inactive', affectedRun: input.occurrenceId, next: saved.next, cause: input.cause };
+    controlRevision: saved.controlRevision + 1, actorId: EventSource.Server, source: RoutineSource.Access,
+    reason: RoutineReason.AssistantInactive, affectedRun: input.occurrenceId, next: saved.next, cause: input.cause };
   return routineControlSchema.parse(data);
 }
 /** Confirm that the stored pause records this same loss of access. */
-function receipt(row: StoredEvent, event: EventEnvelope) {
+function receipt(row: StoredEvent, event: EventEnvelope)
+{
   if (row.event.type !== event.type || row.event.commandId !== event.commandId ||
       row.event.subject !== event.subject || row.event.silo !== event.silo ||
       !isDeepStrictEqual(row.event.principal, event.principal) ||
       !isDeepStrictEqual(row.event.data, event.data)) {
     throw new Error('Changed pause');
   }
-  return { status: 'confirmed' as const, eventId: row.event.id, position: row.sequence };
+  return { status: RoutineReply.Confirmed, eventId: row.event.id, position: row.sequence };
 }
 
 /** Save prohibition only. Apply budget Stop and connected interruption separately. */
-export async function pauseRoutineAfterDeactivation(store: EventStore, silo: string, raw: Input) {
+export async function pauseRoutineAfterDeactivation(store: EventStore, silo: string, raw: Input)
+{
   try {
-    const input = inputSchema.parse(raw);
+    const input = restrictRoutineInput.parse(raw);
     const identity = [silo, input.routineId, input.occurrenceId, input.cause];
     const identityText = JSON.stringify(identity);
     const commandId = `routine-assistant:${sha256Hex(identityText)}`;
@@ -70,16 +73,16 @@ export async function pauseRoutineAfterDeactivation(store: EventStore, silo: str
       }
       state = foldRoutineHistory(state, row.event, completed);
       position = row.sequence;
-      if (row.event.type === 'routine.due') {
+      if (row.event.type === RoutineEventType.Due) {
         claimPosition = row.sequence;
       }
     }
     const data = pauseData(state, input, position);
     // Finish routine history before reading the small assistant stream and starting the write limit.
     const positions = await readRoutineDeactivation(store, state, input.cause, claimPosition,
-      performance.now() + 10_000);
-    const event: EventEnvelope = serverEvent({ commandId, type: 'routine.paused',
-      silo, subject, principal: { kind: 'system', id: 'opencrane-server' },
+      performance.now() + evidenceTimeoutMs);
+    const event: EventEnvelope = serverEvent({ commandId, type: RoutineEventType.Paused,
+      silo, subject, principal: { kind: PrincipalKind.System, id: EventSource.Server },
       data });
     if (previous) {
       return receipt(previous, event);
@@ -88,10 +91,10 @@ export async function pauseRoutineAfterDeactivation(store: EventStore, silo: str
     const change = { event, expectedSequence: position,
       deadline: access.deadline, historyChecked: true as const, checkAccess: access };
     const result = await store.append(change);
-    if (result.status !== 'appended') {
+    if (result.status !== AppendStatus.Appended) {
       throw new Error('Pause not saved');
     }
-    const row = await store.readEvent(result.sequence, performance.now() + 10_000);
+    const row = await store.readEvent(result.sequence, performance.now() + evidenceTimeoutMs);
     return receipt(row, event);
   } catch {
     throw new Error('Routine assistant pause refused');
