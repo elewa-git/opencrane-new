@@ -5,7 +5,7 @@ import { constants } from 'node:fs';
 import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { BudgetCommandIdentity } from '@opencrane/budgets-commands/transport';
+import { BudgetCommandIdentity, budgetServiceName } from '@opencrane/budgets-commands/transport';
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import { ApprovalIdentity, approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 
@@ -276,8 +276,11 @@ export async function ensureApprovalCredentials(directory: string, namespace?: s
 }
 
 /** Issue the Gateway and Budget roles under a new authority dedicated to spending changes. */
-export async function ensureBudgetCommandCredentials(directory: string)
+export async function ensureBudgetCommandCredentials(directory: string, namespace?: string)
 {
-  const pair = await provision(directory, budgetCommand);
+  const roles = namespace === undefined ? budgetCommand : {
+    ...budgetCommand, host: budgetServiceName(namespace), local: false,
+  };
+  const pair = await provision(directory, roles);
   return { gateway: pair.client, writer: pair.listener };
 }

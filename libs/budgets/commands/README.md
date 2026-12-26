@@ -24,6 +24,7 @@ flowchart LR
   reply -.-> choices["Budget contracts"]
   reply -.-> stops["Budget replay"]
   reply -.-> receipts["Append results"]
+  reply -.-> names["Certificate names"]
 ```
 
 ## What it is responsible for
@@ -38,6 +39,9 @@ flowchart LR
 The [connection checks](src/command-transport.ts) require both peers to prove
 their identity with certificates from one dedicated issuer. Server still signs
 the spending change. A certificate on its own cannot authorise a change.
+For a private Service, [Certificates](../../secrets/certificates/README.md)
+builds the exact name from the installation namespace. Only disposable
+fixtures configure this separate connection.
 
 When a reply is lost, the writer can return the original event alongside
 newer spending totals. The [reply check](src/command-reply.ts) compares the

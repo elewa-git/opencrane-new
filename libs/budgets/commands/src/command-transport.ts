@@ -3,6 +3,8 @@
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { checkServerIdentity, type PeerCertificate, type TLSSocket } from 'node:tls';
 
+import { privateServiceName } from '@opencrane/secrets-certificates/service-name';
+
 import type { BudgetCommandCredentials } from './command-transport.types.ts';
 
 /** Keep the command issuer and peers distinct from the settlement and approval services. */
@@ -15,12 +17,14 @@ export const BudgetCommandIdentity = {
   Writer: 'CN=opencrane-budget-writer',
 } as const;
 
-/** Keep the test listener and its client on loopback until deployment supplies a private route. */
+/** Keep local tests on a private loopback address. */
 export const budgetCommandHost = '127.0.0.1';
 
 /** End one private exchange within the existing five-second Server request window. */
 export const budgetCommandTimeoutMs = 5_000;
 
+const writerService = 'budget';
+const dnsName = 'DNS:';
 const tlsVersion = 'TLSv1.3';
 const invalidIdentity = 'Budget command identity refused';
 const purpose = {
@@ -29,6 +33,20 @@ const purpose = {
 } as const;
 
 type Peer = keyof typeof purpose;
+
+/** Use one Service name for certificate setup, the writer identity and the Gateway connection. */
+export function budgetServiceName(namespace: string)
+{
+  return privateServiceName(writerService, namespace, invalidIdentity);
+}
+
+/** Require the exact DNS name without wildcard, extra hosts or fallback to a local address. */
+function writerIdentity(leaf: X509Certificate, address: string)
+{
+  if (address === budgetCommandHost)
+    return leaf.checkIP(address) !== undefined;
+  return leaf.subjectAltName === dnsName + address;
+}
 
 /** Refuse expired credentials and additional trust roots or leaves in either PEM file. */
 function certificate(bytes: Buffer, subject: string)
@@ -49,7 +67,9 @@ function correctPeer(leaf: X509Certificate, role: Peer)
 }
 
 /** Require both the correct private key and an independently issued role before any I/O. */
-export function budgetCommandTls(credentials: BudgetCommandCredentials, role: Peer)
+export function budgetCommandTls(
+  credentials: BudgetCommandCredentials, role: Peer, namespace?: string,
+)
 {
   const { ca, cert, key } = credentials;
   const authority = certificate(ca, BudgetCommandIdentity.Authority);
@@ -58,7 +78,8 @@ export function budgetCommandTls(credentials: BudgetCommandCredentials, role: Pe
       !correctPeer(leaf, role) || !leaf.checkIssued(authority) ||
       !leaf.verify(authority.publicKey) || !leaf.checkPrivateKey(createPrivateKey(key)))
     throw new Error(invalidIdentity);
-  if (role === BudgetCommandIdentity.Writer && !leaf.checkIP(budgetCommandHost))
+  const address = namespace === undefined ? budgetCommandHost : budgetServiceName(namespace);
+  if (role === BudgetCommandIdentity.Writer && !writerIdentity(leaf, address))
     throw new Error(invalidIdentity);
   return { ca, cert, key, minVersion: tlsVersion, rejectUnauthorized: true } as const;
 }
@@ -70,7 +91,7 @@ export function checkBudgetWriter(hostname: string, peer: PeerCertificate)
   if (failure)
     return failure;
   const leaf = new X509Certificate(peer.raw);
-  if (!correctPeer(leaf, BudgetCommandIdentity.Writer))
+  if (!correctPeer(leaf, BudgetCommandIdentity.Writer) || !writerIdentity(leaf, hostname))
     return new Error(invalidIdentity);
   return undefined;
 }

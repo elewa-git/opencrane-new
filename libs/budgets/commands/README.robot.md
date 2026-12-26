@@ -11,7 +11,15 @@ Require TLS 1.3 with client and server authentication.
 - `CN=opencrane-budget-gateway` must have client use only. The listener
   refuses an unverified peer or a resumed session.
 - `CN=opencrane-budget-writer` must have server use only. Keep the standard
-  IP address check for `127.0.0.1` alongside this role check.
+  hostname check alongside this role check.
+
+Use `ensureBudgetCommandCredentials(directory)` in
+[local tests](../../../infra/dev-stack/key-check-certificates.test.ts) for
+a loopback certificate. Supplying a namespace requires a fresh pair in a
+separate directory. `budgetServiceName` uses [Certificates](../../secrets/certificates/src/service-name.ts)
+to build exactly `budget.<namespace>.svc`. This must be the only DNS name on
+the writer certificate. The issuer refuses an extra name, a wildcard, the
+wrong namespace or an IP alternative. Keep local certificates off that route.
 
 The [Gateway client](../../../apps/agent-gateway/src/commands/README.md)
 opens a fresh connection per `POST /budgets`. It bounds requests and replies

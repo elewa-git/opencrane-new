@@ -262,3 +262,38 @@ async function budgetRoles()
 }
 
 test('accepts only the dedicated Gateway and writer pair for signed budget changes', budgetRoles);
+
+/** Keep the writer's DNS certificate within one installation, with no loopback alternative. */
+async function namedBudgetRoles()
+{
+  const directory = await mkdtemp(join(tmpdir(), 'budget-namespace-'));
+  try
+  {
+    const namespace = 'budget-test';
+    const another = 'other-install';
+    const service = 'budget.budget-test.svc';
+    const wrong = 'budget.other-install.svc';
+    const gateway = 'opencrane-budget-gateway';
+    const writer = 'CN=opencrane-budget-writer';
+    const pair = await ensureBudgetCommandCredentials(directory, namespace);
+    const certificate = new X509Certificate(pair.writer.cert);
+    assert.equal(certificate.subjectAltName, 'DNS:budget.budget-test.svc');
+    budgetCommandTls(pair.writer, writer, namespace);
+    assert.throws(budgetCommandTls.bind(null, pair.writer, writer, another));
+    assert.throws(budgetCommandTls.bind(null, pair.writer, writer));
+    await handshake(pair.writer, pair.gateway, gateway, service);
+    await assert.rejects(handshake(pair.writer, pair.gateway, gateway, wrong));
+    await assert.rejects(handshake(pair.writer, pair.gateway, gateway));
+    await assert.rejects(ensureBudgetCommandCredentials(directory, another));
+    await assert.rejects(ensureBudgetCommandCredentials(directory));
+    const invalid = ['', 'two.svc', 'budget.other.svc', 'other,DNS:test', 'https://other'];
+    for (const label of invalid)
+      await assert.rejects(ensureBudgetCommandCredentials(directory, label));
+  }
+  finally
+  {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+test('checks the exact private budget service name with no IP fallback', namedBudgetRoles);
