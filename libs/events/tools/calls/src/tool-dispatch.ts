@@ -14,13 +14,19 @@ const integer = z.int();
 const revision = integer.positive();
 const text = z.string();
 const toolText = text.refine(isToolCallText);
+const maximumSavedNameLength = 200;
+const nonemptyName = text.min(1);
+const admittedToolName = nonemptyName.max(maximumSavedNameLength);
 
 /** Match the admitted call to the exact reviewed revision, account and running server. */
 export const mcpDispatchAdmittedDataSchema = z.strictObject({
   serverId: recordIdSchema,
-  connectionId: recordIdSchema, requestId: id,
-  toolName: z.string().min(1).max(200), toolRevision: digestSchema,
-  schemaDigest: digestSchema, generation: recordIdSchema,
+  connectionId: recordIdSchema,
+  requestId: id,
+  toolName: admittedToolName,
+  toolRevision: digestSchema,
+  schemaDigest: digestSchema,
+  generation: recordIdSchema,
 });
 
 /** Match a consumed permit to its exact connection and reviewed gateway generation. */
