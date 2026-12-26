@@ -23,6 +23,10 @@ Use `ProfileEventType` for the change, `ProfileAction` for a selection or clear
 and `ProfileReason` for the reason a profile was blocked or a change closed.
 `connectionSelectedDataSchema` checks which revision a member selected.
 A company selection also records the silo, generation and account digest.
+Use `ProfileControl` for the two commands that end access. The owner can revoke
+a profile and an administrator can disable it. `ProfileControlResult` names the
+corresponding reply after the server has confirmed the saved change.
+
 Clearing a choice carries no profile. An administrator can disable a profile
 without deleting a credential. The [saved changes](../../main/src/mcp-events.ts)
 use separate records for an owner revoking a profile and an administrator

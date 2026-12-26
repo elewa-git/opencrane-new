@@ -36,6 +36,22 @@ export const ProfileReason = {
   AppendDeadlinePassed: 'append_deadline_passed',
 } as const;
 
+/** Distinguish a member disconnecting one profile from an administrator blocking its use. */
+export const ProfileControl = {
+  /** The owner disconnects a saved account. */
+  Revoke: 'revoke',
+  /** An administrator prevents access to the profile. */
+  Disable: 'disable',
+} as const;
+
+/** Identify the change the server confirmed for the supplied reference. */
+export const ProfileControlResult = {
+  /** The owner revoked the profile at the requested revision. */
+  Revoked: 'revoked',
+  /** An administrator blocked the profile. */
+  Disabled: 'disabled',
+} as const;
+
 /** Choose whether a member is selecting a specific revision or removing their choice. */
 export const ProfileAction = {
   /** Use one account revision, subject to current access checks. */

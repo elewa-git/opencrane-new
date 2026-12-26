@@ -4,6 +4,10 @@
 export const IntegrationStatus = {
   /** The request or the current permissions do not allow this operation. */
   Refused: 'refused',
+  /** The original reference has no result that this caller can see. */
+  Unknown: 'unknown',
+  /** The list changed during paging. Start with a fresh first page. */
+  Restart: 'restart',
   /** The service could not establish the current result. */
   Unavailable: 'unavailable',
 } as const;

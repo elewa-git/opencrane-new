@@ -18,7 +18,11 @@ import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
-import { connectionOperationClosedDataSchema } from '@opencrane/events-connections/profiles';
+import { MemberRole } from '@opencrane/events-people-membership';
+import {
+  connectionOperationClosedDataSchema, ProfileControl, ProfileControlResult, ProfileEventType,
+  ProfileReason,
+} from '@opencrane/events-connections/profiles';
 import {
   connectionOAuthStartedDataSchema, connectionOAuthExchangeClaimedDataSchema,
   connectionRefreshStartedDataSchema,
@@ -38,7 +42,7 @@ const commandSchema = z.strictObject({ action: z.enum(['create', 'rotate']),
   appendUntil: z.int().positive() });
 const savedSchema = connectionCreatedDataSchema.required({ activation: true });
 const controlSchema = z.strictObject({
-  action: z.enum(['revoke', 'disable']), userId: id, serverId: id, profileId: id,
+  action: z.enum(ProfileControl), userId: id, serverId: id, profileId: id,
   changeRef: id, expectedSequence: z.int().nonnegative(),
 });
 type Saved = z.infer<typeof savedSchema>;
@@ -73,7 +77,7 @@ export function foldConnection(rows: StoredEvent[]): State {
       state = applyRefreshRecord(previous, row, silo) ?? state;
       continue;
     }
-    if (row.event.type === 'connection.operation_closed') {
+    if (row.event.type === ProfileEventType.OperationClosed) {
       state = applyClosure(previous, row, silo) ?? state;
       continue;
     }
@@ -407,11 +411,11 @@ export async function changePersonalConnection(store: EventStore, binding: Bindi
     throw new Error('Connection input invalid');
   }
   const input = parsed.data;
-  const isRevoke = input.action === 'revoke';
+  const isRevoke = input.action === ProfileControl.Revoke;
   if (isRevoke && input.userId !== actorId) {
     throw new Error('Connection owner required');
   }
-  const requiredRole = isRevoke ? 'member' as const : 'admin' as const;
+  const requiredRole = isRevoke ? MemberRole.Member : MemberRole.Admin;
   const profileSubject = `connection-${input.userId}-${input.serverId}-${input.profileId}`;
   const controlSubject = `connection-control-${input.userId}-${input.serverId}`;
   const subject = isRevoke ? profileSubject : controlSubject;
@@ -420,9 +424,9 @@ export async function changePersonalConnection(store: EventStore, binding: Bindi
   const fields = { userId: input.userId, serverId: input.serverId,
     profile: input.profileId, expectedSequence: input.expectedSequence };
   const payload = isRevoke
-    ? { ...fields, revokedBy: actorId, reason: 'owner_requested' }
-    : { ...fields, disabledBy: actorId, reason: 'admin_disabled' };
-  const type = isRevoke ? 'connection.revoked' : 'connection.disabled';
+    ? { ...fields, revokedBy: actorId, reason: ProfileReason.OwnerRequested }
+    : { ...fields, disabledBy: actorId, reason: ProfileReason.AdminDisabled };
+  const type = isRevoke ? ProfileEventType.Revoked : ProfileEventType.Disabled;
   const event = serverEvent({ ...envelope(binding.silo, subject, type, payload, operationId),
     commandId: input.changeRef,
     principal: { kind: 'human' as const, id: actorId } });
@@ -434,7 +438,7 @@ export async function changePersonalConnection(store: EventStore, binding: Bindi
     throw loaded.failure;
   }
   const sequence = await appendControl(store, event, input.expectedSequence, fresh, loaded.original);
-  const status = isRevoke ? 'revoked' as const : 'disabled' as const;
+  const status = isRevoke ? ProfileControlResult.Revoked : ProfileControlResult.Disabled;
   return { status, sequence, changeRef: input.changeRef };
 }
 

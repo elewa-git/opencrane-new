@@ -1,9 +1,12 @@
+/** @file Check the original administrator block and the current state of the affected profile. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionDisabledDataSchema } from '@opencrane/events-connections/profiles';
+import {
+  connectionDisabledDataSchema, ProfileControl, ProfileEventType,
+} from '@opencrane/events-connections/profiles';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { isPersonalProfile } from './connection-profile-admin-read.ts';
@@ -17,7 +20,7 @@ const receiptSchema = z.strictObject({
   status: z.literal('confirmed'), changeRef: id,
   eventId: z.string().regex(/^[0-9a-f]{64}$/u),
   recordedAt: z.iso.datetime(), sequence: z.int().positive(),
-  action: z.literal('disable'), adminBlocked: z.boolean(),
+  action: z.literal(ProfileControl.Disable), adminBlocked: z.boolean(),
   controlRevision: z.int().nonnegative(),
   profileStatus: z.enum(['saved_unverified', 'unavailable']),
 });
@@ -64,7 +67,7 @@ async function loadReceipt(store: EventStore, silo: string, actorId: string,
   const receipt = {
     status: 'confirmed', changeRef, eventId: original.event.id,
     recordedAt: original.event.time, sequence: original.sequence,
-    action: 'disable', adminBlocked: controlRows.length > 0,
+    action: ProfileControl.Disable, adminBlocked: controlRows.length > 0,
     controlRevision: controlRows.at(-1)?.sequence ?? 0,
     profileStatus: profile.status,
   };
@@ -98,7 +101,7 @@ function findOriginal(rows: StoredEvent[], subject: string, reference: Reference
 /** Check that each block belongs to the expected member and service. */
 function validControlRecord(row: StoredEvent, subject: string, reference: Reference) {
   const parsed = connectionDisabledDataSchema.safeParse(row.event.data);
-  return row.event.subject === subject && row.event.type === 'connection.disabled' &&
+  return row.event.subject === subject && row.event.type === ProfileEventType.Disabled &&
     parsed.success && parsed.data.userId === reference.userId &&
     parsed.data.serverId === reference.serverId;
 }

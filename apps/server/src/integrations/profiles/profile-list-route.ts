@@ -1,51 +1,71 @@
 /** @file List a member’s own profiles and require a fresh page when the list changes. */
-import { hasGetBody } from './profile-request.ts';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { ConversationListChanged } from '@opencrane/conversations/list-cursor';
-import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
+import { ConversationListChanged } from '@opencrane/conversations/list-cursor';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { profileListQuery, readOwnConnectionList } from '@opencrane/tools-accounts/profile-list';
+
+import { hasGetBody, profileFailure } from './profile-request.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });
 
 /** Expose only the profiles owned by the signed-in member. */
 export function registerConnectionProfileList(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions) {
+  options?: GroupOptions)
+{
   app.get('/api/my/tools/:serverId/profiles', handler);
   /** Check the session and page cursor before returning this member’s profiles. */
-  async function handler(request: FastifyRequest, reply: FastifyReply) {
+  async function handler(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
-    if (!session) return reply.code(401).send({ status: 'refused' });
-    if (!isOrganisationSession(config, session) ||
-        (options && options.silo !== options.binding.silo)) {
-      return reply.code(403).send({ status: 'refused' });
+    if (!session)
+    {
+      return profileFailure(reply, 401);
     }
-    if (!options) return reply.code(503).send({ status: 'unavailable' });
+    if (!isOrganisationSession(config, session) ||
+        (options && options.silo !== options.binding.silo))
+    {
+      return profileFailure(reply, 403);
+    }
+    if (!options)
+    {
+      return profileFailure(reply, 503);
+    }
     const reference = parameters.safeParse(request.params);
     const query = profileListQuery.safeParse(request.query);
-    if (!reference.success || !query.success || hasGetBody(request)) {
-      return reply.code(400).send({ status: 'refused' });
+    if (!reference.success || !query.success || hasGetBody(request))
+    {
+      return profileFailure(reply, 400);
     }
-    try {
+    try
+    {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
-      if (!memberId) throw new MemberAccessRefused('Active membership required');
+      if (!memberId)
+      {
+        throw new MemberAccessRefused('Active membership required');
+      }
       const page = await readOwnConnectionList(options, memberId, reference.data.serverId,
         query.data, config.cookieSecret);
       return reply.send(page);
-    } catch (error) {
-      if (error instanceof MemberAccessRefused) {
-        return reply.code(403).send({ status: 'refused' });
+    }
+    catch (error)
+    {
+      if (error instanceof MemberAccessRefused)
+      {
+        return profileFailure(reply, 403);
       }
-      if (error instanceof ConversationListChanged) {
-        return reply.code(409).send({ status: 'restart' });
+      if (error instanceof ConversationListChanged)
+      {
+        return profileFailure(reply, 409);
       }
-      return reply.code(503).send({ status: 'unavailable' });
+      return profileFailure(reply, 503);
     }
   }
 }

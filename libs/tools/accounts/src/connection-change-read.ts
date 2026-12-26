@@ -1,3 +1,4 @@
+/** @file Recover a member’s original save, rotation or revocation receipt without reading a key. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { verifiedBearerAccount } from '@opencrane/models/connection-account';
 import { z } from 'zod';
@@ -5,7 +6,9 @@ import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
-import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
+import {
+  connectionRevokedDataSchema, ProfileControl, ProfileEventType,
+} from '@opencrane/events-connections/profiles';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { history } from '@opencrane/event-store/event-history';
@@ -20,9 +23,9 @@ const savedSchema = connectionCreatedDataSchema.required({ activation: true });
 const revokedSchema = connectionRevokedDataSchema.required({ reason: true, expectedSequence: true });
 const receiptSchema = z.strictObject({
   status: z.literal('confirmed'), changeRef: id, eventId: z.string().regex(/^[0-9a-f]{64}$/u),
-  eventType: z.enum(['connection.created', 'connection.refreshed', 'connection.revoked']),
+  eventType: z.enum(['connection.created', 'connection.refreshed', ProfileEventType.Revoked]),
   recordedAt: z.iso.datetime(), sequence: z.int().positive(),
-  action: z.enum(['create', 'rotate', 'revoke']), generation: z.int().positive().nullable(),
+  action: z.enum(['create', 'rotate', ProfileControl.Revoke]), generation: z.int().positive().nullable(),
   identityStatus: z.enum(['unverified', 'verified']),
 });
 type Reference = z.infer<typeof referenceSchema>;
@@ -109,14 +112,14 @@ function operationFacts(row: StoredEvent, preceding: StoredEvent[], memberId: st
   if (row.sequence <= previous.sequence) {
     return null;
   }
-  if (row.event.type === 'connection.revoked') {
+  if (row.event.type === ProfileEventType.Revoked) {
     const parsed = revokedSchema.safeParse(row.event.data);
     if (!parsed.success || parsed.data.revokedBy !== memberId ||
         parsed.data.expectedSequence !== previous.sequence ||
         previous.status !== 'saved_unverified') {
       return null;
     }
-    return { action: 'revoke', generation: null };
+    return { action: ProfileControl.Revoke, generation: null };
   }
   const parsed = savedSchema.safeParse(row.event.data);
   const throughOriginal = [...preceding, row];
