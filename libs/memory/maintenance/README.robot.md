@@ -7,7 +7,10 @@ Use [nightly history](../maintenance-history/README.robot.md)
 to read earlier settings or inspect one choice.
 
 For `POST /api/memory/:scopeId/maintenance/binding`, the writer reads the
-scope history before starting the short access check. It checks membership
+scope history before starting the short access check. Server supplies
+a body reader after resolving the member and scope. Use
+[write admission](../write-admission/README.robot.md) to validate the settings
+against the accepted fields and expected revision. It checks membership
 and scope rights on every change. It checks the assistant and payer only
 when enabling maintenance. A successful change appends one
 `memory.maintenance_bound` event. A retry with identical settings returns the

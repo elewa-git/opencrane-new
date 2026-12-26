@@ -106,7 +106,7 @@ async function handleCommand(request: FastifyRequest, options: MemoryOptions, re
   if (request.method === 'POST') {
     let result: SaveResult | BindingResult;
     if (request.routeOptions.url?.endsWith('/maintenance/binding')) {
-      result = await bindMaintenance(options, requester, scope, request.body);
+      result = await bindMaintenance(options, requester, scope, readBody);
     } else {
       result = await remember(options, requester, scope, readBody);
     }
