@@ -1,36 +1,98 @@
+/** @file Check a signed-in account against saved identity, membership and onboarding progress. */
+
+import assert from 'node:assert/strict';
 import { OpenFgaClient } from '@openfga/sdk';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import type { LightMyRequestResponse } from 'fastify';
+import { z } from 'zod';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { systemClock } from '@opencrane/event-store/clock';
-import type { EventStore } from '@opencrane/event-store/jetstream';
+import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
+import { natsFixture } from '@opencrane/event-store/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sha256Hex } from '@opencrane/events-digest';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { memberGroupLimit } from '@opencrane/protocol-people-members';
+import { memberGroupLimit, accountResponseSchema } from '@opencrane/protocol-people-members';
 import { conversationKeys } from '@opencrane/projections/keys';
 import { QueryDeadlineExceeded, type Query } from '@opencrane/projections/db';
+
 import { buildServer } from '../src/server.ts';
+import {
+  AccessRole, ActorId, SharedEvent, MessageField, HttpMethod, AssistantKind,
+} from './conversations/examples.ts';
+import { AccountExample } from './identity/account/examples.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const binding = {
   apiUrl: 'http://127.0.0.1:1', storeId: '01JS3Z6Q7ZASR9BZSXBMG1J4BE',
-  authorizationModelId: '01JS3Z6R1NEKYHBJZEDH6MJQYN', silo: 'test',
+  authorizationModelId: '01JS3Z6R1NEKYHBJZEDH6MJQYN', silo: AccountExample.Silo,
 };
 type CheckResponse = Awaited<ReturnType<OpenFgaClient['check']>>;
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- The check uses only the allowed field.
-const allowed = { allowed: true } as CheckResponse;
+const allowed: CheckResponse = {
+  allowed: true,
+  $response: {
+    data: { allowed: true }, status: 200, statusText: 'OK', headers: {},
+    /** Keep account checks independent of the SDK’s HTTP transport. */
+    get config(): never
+    {
+      throw new Error('Account checks must not inspect the transport configuration');
+    },
+  },
+};
+const refusalStatus = z.enum([
+  AccountExample.Invalid, AccountExample.Refused, AccountExample.Unavailable,
+]);
+const failure = z.strictObject({ status: refusalStatus });
+
+/** Keep the successful account schema separate from an error with no member details. */
+function accountReply(response: LightMyRequestResponse)
+{
+  if (response.statusCode === 200)
+    return accountResponseSchema.parse(response.json());
+  return failure.parse(response.json());
+}
+
+let nats: Awaited<ReturnType<typeof natsFixture>>;
+
+/** Use the normal store interface while each account test controls its own event history. */
+async function startStore()
+{
+  const options = { provision: false };
+  nats = await natsFixture(options);
+}
+beforeAll(startStore);
+
+let accountStore: EventStore;
+
+/** Keep cached membership reads local to one account history. */
+async function freshStore()
+{
+  accountStore = await createEventStore(nats.connection);
+}
+beforeEach(freshStore);
+
+/** Close the local test connection after all account reads finish. */
+async function stopStore()
+{
+  await nats?.close();
+}
+afterAll(stopStore);
+
 const privateKeyId = 'key:' + 'a'.repeat(64);
 const defaultSession: SessionData = {
-  sub: 'alice-account', orgId: 'org-test', roles: ['owner'], name: 'Alice at SSO',
+  sub: 'alice-account', orgId: 'org-test', roles: [AccessRole.Owner], name: 'Alice at SSO',
   email: 'alice-sso@example.test', emailVerified: true, idToken: 'private-id-token',
   authTime: 1, exp: 2_000_000_000,
 };
 
 let app: ReturnType<typeof buildServer> | undefined;
-async function close() {
+
+/** Close the last HTTP application and restore the identity and clock checks for the next case. */
+async function close()
+{
   await app?.close();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -38,352 +100,469 @@ async function close() {
 }
 afterEach(close);
 
-function fixture(silo = 'test', auth = config, withOnboarding = true) {
+/** Keep the account’s stream reads observable and fail on any attempted write. */
+function accountHistory()
+{
   const rows = new Map<string, StoredEvent[]>();
   let sequence = 0;
-  function save(subject: string, type: string, data: EventPayload) {
+
+  /** Append a local member, group or onboarding record at the next position. */
+  function save(subject: string, type: string, data: EventPayload)
+  {
     sequence += 1;
-    const id = type === 'onboarding.welcome_started' ? 'welcome-alice' : 'event-' + sequence;
+    const id = type === AccountExample.WelcomeStarted ? AccountExample.WelcomeId : 'event-' + sequence;
     const event = serverEvent({
-      id, commandId: 'command-' + sequence, subject, type, silo: 'test',
-      data, principal: { kind: 'human', id: 'alice' },
+      id, commandId: 'command-' + sequence, subject, type, silo: AccountExample.Silo,
+      data, principal: { kind: MessageField.Human, id: ActorId.Alice },
     });
-    if (type === 'assistant.created') {
+    if (type === SharedEvent.AssistantCreated) {
       event.source = 'opencrane-lifecycle';
-      event.principal = { kind: 'system', id: 'computer-lifecycle' };
+      event.principal = { kind: AccountExample.System, id: 'computer-lifecycle' };
     }
     rows.set(subject, [...(rows.get(subject) ?? []), { sequence, event }]);
     return event.id;
   }
-  function savedRows(subject: string) {
-    if (subject !== 'team-*') return rows.get(subject) ?? [];
+
+  /** Return the requested stream or ordered group history for the test account. */
+  function savedRows(subject: string)
+  {
+    if (subject !== AccountExample.EveryTeam)
+      return rows.get(subject) ?? [];
     const events: StoredEvent[] = [];
     for (const [key, stream] of rows) {
-      if (key.startsWith('team-')) events.push(...stream);
+      if (key.startsWith('team-'))
+        events.push(...stream);
     }
-    function byPosition(first: StoredEvent, second: StoredEvent) {
+
+    /** Compare the saved positions of two group records. */
+    function byPosition(first: StoredEvent, second: StoredEvent)
+    {
       return first.sequence - second.sequence;
     }
     return events.sort(byPosition);
   }
+
+  /** Return only the requested range of a member or group stream. */
   async function* read(subject: string, from = 1, _deadline?: number, _includeCloses?: boolean,
-    through = Infinity) {
+    through = Infinity)
+  {
     await Promise.resolve();
     for (const row of savedRows(subject)) {
-      if (row.sequence >= from && row.sequence <= through) yield row;
+      if (row.sequence >= from && row.sequence <= through)
+        yield row;
     }
   }
-  function position(subject: string) {
-    return Promise.resolve(savedRows(subject).at(-1)?.sequence ?? 0);
+
+  /** Report the latest saved event of the selected authority stream. */
+  function position(subject?: string)
+  {
+    if (!subject)
+      throw new Error('An account must not request the global position');
+    const saved = savedRows(subject);
+    return Promise.resolve(saved.at(-1)?.sequence ?? 0);
   }
-  function append() {
+
+  /** Reject any attempt by the account route to change saved state. */
+  function append(): never
+  {
     throw new Error('Account attempted a write');
   }
-  const readStream = vi.fn(read);
-  const appendSpy = vi.fn(append);
-  const storeOperations = { clock: systemClock, readStream, head: position, append: appendSpy };
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Stub the event store's read methods.
-  const store = storeOperations as unknown as EventStore;
-  function projectedRows(groups: string[], through = sequence) {
-    function candidate(groupId: string) {
+  const readStream = vi.spyOn(accountStore, 'readStream');
+  readStream.mockImplementation(read);
+  const head = vi.spyOn(accountStore, 'head');
+  head.mockImplementation(position);
+  const appendSpy = vi.spyOn(accountStore, 'append');
+  appendSpy.mockImplementation(append);
+
+  /** Record the current position whenever the projected groups are refreshed. */
+  function currentPosition()
+  {
+    return sequence;
+  }
+  return { save, store: accountStore, read, readStream, appendSpy, currentPosition };
+}
+
+/** Prepare the event history, group view and browser login used for one account read. */
+function fixture(silo: string = AccountExample.Silo, auth = config, withOnboarding = true)
+{
+  const { save, store, read, readStream, appendSpy, currentPosition } = accountHistory();
+
+  /** Include the projection position even when no groups have been saved. */
+  function projectedRows(groups: string[], through = currentPosition())
+  {
+    /** Associate an eligible group with the current projection position. */
+    function candidate(groupId: string)
+    {
       return { sequence: through, group_id: groupId };
     }
-    if (!groups.length) return [{ sequence: through, group_id: null }];
+    if (!groups.length)
+      return [{ sequence: through, group_id: null }];
     return groups.map(candidate);
   }
-  const query = vi.fn<Query['query']>();
-  function emptyGroups() {
+
+  /** Fail any database request that escaped the test’s group projection. */
+  function unexpectedQuery(): never
+  {
+    throw new Error('Unexpected account query');
+  }
+  const db: Query = { query: unexpectedQuery };
+  const query = vi.spyOn(db, 'query');
+
+  /** Serve the latest empty list until a test projects a group. */
+  function emptyGroups()
+  {
     return Promise.resolve({ rows: projectedRows([]) });
   }
   query.mockImplementation(emptyGroups);
-  function project(groups: string[], through = sequence) {
+
+  /** Select the group list and the position it covers. */
+  function project(groups: string[], through = currentPosition())
+  {
     query.mockResolvedValue({ rows: projectedRows(groups, through) });
   }
-  const members = new Map([['alice-account', 'alice'], ['bob-account', 'bob']]);
-  function memberId(requestedSilo: string, issuer: string, subject: string) {
-    expect(requestedSilo).toBe('test');
-    expect(issuer).toBe(auth.issuerUrl);
+  const members = new Map([['alice-account', ActorId.Alice], ['bob-account', ActorId.Bob]]);
+
+  /** Resolve the saved identity in the selected organisation only. */
+  function memberId(requestedSilo: string, issuer: string, subject: string)
+  {
+    assert.equal(requestedSilo, AccountExample.Silo);
+    assert.equal(issuer, auth.issuerUrl);
     return Promise.resolve(members.get(subject));
   }
-  const permission = vi.spyOn(OpenFgaClient.prototype, 'check').mockResolvedValue(allowed);
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- SQL results are explicit test fixtures.
-  const db = { query } as unknown as Query;
+  const permission = vi.spyOn(OpenFgaClient.prototype, 'check');
+  permission.mockResolvedValue(allowed);
   const chat = { silo, store, binding, db, feed: { memberId } };
   const keys = conversationKeys('/nonexistent/account-test-keys');
   const options = withOnboarding ? { chat, onboarding: { ...chat, keys } } : { chat };
   const logs: string[] = [];
-  function write(message: string) {
+
+  /** Capture diagnostic output for privacy assertions. */
+  function write(message: string)
+  {
     logs.push(message);
   }
   const server = buildServer(auth, { ...options, logDestination: { write } });
   app = server;
-  async function request(changes: Partial<SessionData> = {}, url = '/api/account',
-    issuer = auth) {
+
+  /** Send a signed request and check that it neither caches nor saves account data. */
+  async function request(changes: Partial<SessionData> = {}, url: string = AccountExample.AccountPath,
+    issuer = auth)
+  {
     const session = { ...defaultSession, ...changes };
     const cookie = encodeSession(issuer, session);
     const response = await server.inject({ url, cookies: { [auth.cookieName]: cookie } });
-    expect(response.headers['cache-control']).toBe('no-store');
-    expect(appendSpy).not.toHaveBeenCalled();
+    assert.equal(response.headers['cache-control'], 'no-store');
+    assert.equal(appendSpy.mock.calls.length, 0);
     return response;
   }
   return { save, request, permission, query, readStream, read, server, project, members, logs };
 }
 type Fixture = ReturnType<typeof fixture>;
 
-function join(setup: Fixture, memberId: string, personalAssistant?: 'none' | 'provision',
-  subject = memberId + '-account') {
-  return setup.save('member-' + memberId, 'member.joined', {
-    memberId, role: 'member', email: memberId + '-invited@example.test',
+/** Admit one member with an optional request for a personal assistant. */
+function join(setup: Fixture, memberId: string,
+  personalAssistant?: typeof AccountExample.None | typeof AccountExample.Provision,
+  subject = memberId + '-account')
+{
+  return setup.save('member-' + memberId, SharedEvent.MemberJoined, {
+    memberId, role: AccessRole.Member, email: memberId + '-invited@example.test',
     displayName: memberId + '-invited', ...(personalAssistant ? { personalAssistant } : {}),
     identity: { issuer: config.issuerUrl, sub: subject },
   });
 }
 
+/** Associate the caller with a local or synchronised group. */
 function group(setup: Fixture, teamId: string, name: string,
-  membershipSource?: 'local' | 'identity_provider') {
+  membershipSource?: typeof AccountExample.Local | typeof AccountExample.Directory)
+{
   const subject = 'team-' + teamId;
-  setup.save(subject, 'team.created', { teamId, name, createdBy: 'owner' });
+  setup.save(subject, 'team.created', { teamId, name, createdBy: AccessRole.Owner });
   setup.save(subject, 'team.member_added', {
-    teamId, memberId: 'alice', addedBy: 'owner', ...(membershipSource ? { membershipSource } : {}),
+    teamId, memberId: ActorId.Alice, addedBy: AccessRole.Owner,
+      ...(membershipSource ? { membershipSource } : {}),
   });
 }
 
-function assign(setup: Fixture, memberId = 'alice', ownerId = memberId) {
-  const assistantId = personalAssistantId('test', memberId);
-  setup.save('assistant-' + assistantId, 'assistant.created',
-    { assistantId, kind: 'personal', ownerId });
+/** Record the owner of the personal assistant under test. */
+function assign(setup: Fixture, memberId: string = ActorId.Alice, ownerId = memberId)
+{
+  const assistantId = personalAssistantId(AccountExample.Silo, memberId);
+  setup.save('assistant-' + assistantId, SharedEvent.AssistantCreated,
+    { assistantId, kind: AssistantKind.Personal, ownerId });
 }
 
-function survey(setup: Fixture, steps: number, first = 1) {
+/** Save encrypted answers without disclosing them through the account route. */
+function survey(setup: Fixture, steps: number, first = 1)
+{
   const encrypted = Buffer.from('private-survey-and-persona');
   const ciphertext = encrypted.toString('base64');
   const digest = sha256Hex(encrypted);
   for (let step = first; step <= steps; step += 1) {
     setup.save('personal-alice', 'onboarding.survey_step_saved', {
-      schemaVersion: 1, generation: 1, memberId: 'alice', step, ciphertext,
+      schemaVersion: 1, generation: 1, memberId: ActorId.Alice, step, ciphertext,
       ciphertextDigest: digest, keyId: privateKeyId,
     });
   }
   return { ciphertext, digest };
 }
 
-it('returns verified own identity, saved role and only own current group facts', async function ownAccount() {
+it('returns verified own identity, saved role and only own current group facts', async function ownAccount()
+{
   const setup = fixture();
-  join(setup, 'alice', 'none');
-  join(setup, 'bob');
-  setup.save('member-alice', 'member.role_changed',
-    { memberId: 'alice', previousRole: 'member', newRole: 'admin', changedBy: 'owner' });
-  group(setup, 'local', 'Colleagues');
-  group(setup, 'synced', 'Directory group', 'identity_provider');
+  join(setup, ActorId.Alice, AccountExample.None);
+  join(setup, ActorId.Bob);
+  setup.save(AccountExample.MemberStream, SharedEvent.MemberRoleChanged,
+    { memberId: ActorId.Alice, previousRole: AccessRole.Member, newRole: AccessRole.Admin,
+      changedBy: AccessRole.Owner });
+  group(setup, AccountExample.Local, 'Colleagues');
+  group(setup, 'synced', 'Directory group', AccountExample.Directory);
   group(setup, 'removed', 'Former group');
   setup.save('team-removed', 'team.member_removed',
-    { teamId: 'removed', memberId: 'alice', removedBy: 'owner' });
-  setup.project(['local', 'synced', 'removed']);
+    { teamId: 'removed', memberId: ActorId.Alice, removedBy: AccessRole.Owner });
+  setup.project([AccountExample.Local, 'synced', 'removed']);
   const response = await setup.request();
-  expect(response.statusCode).toBe(200);
-  expect(response.json()).toEqual({
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(accountReply(response), {
     name: 'Alice at SSO', email: 'alice-sso@example.test', provider: 'Single sign-on',
-    role: 'admin', groups: [
-      { name: 'Colleagues', membershipSource: 'local' },
-      { name: 'Directory group', membershipSource: 'identity_provider' },
+    role: AccessRole.Admin, groups: [
+      { name: 'Colleagues', membershipSource: AccountExample.Local },
+      { name: 'Directory group', membershipSource: AccountExample.Directory },
     ],
     assistant: 'not_requested', next: 'survey',
   });
-  expect(setup.query.mock.calls[0]?.[1]?.slice(0, 2)).toEqual(['test', 'alice']);
-  expect(setup.permission).toHaveBeenCalledTimes(1);
-  expect(response.body).not.toContain('private-id-token');
-  expect(response.body).not.toContain('alice-invited');
+  const callerSchema = z.tuple([z.string(), z.string()]);
+  const caller = callerSchema.parse(setup.query.mock.calls[0]?.[1]?.slice(0, 2));
+  assert.deepEqual(caller, [AccountExample.Silo, ActorId.Alice]);
+  assert.equal(setup.permission.mock.calls.length, 1);
+  assert.ok(!response.body.includes('private-id-token'));
+  assert.ok(!response.body.includes('alice-invited'));
 });
 
 it('reports current ownership and never fills missing or unverified identity from admission',
-  async function noIdentityGuess() {
+  async function noIdentityGuess()
+  {
     const auth = { ...config, providerLabel: 'Work sign-in' };
-    const setup = fixture('test', auth);
-    join(setup, 'alice');
-    setup.save('ownership-test', 'ownership.seeded', { ownerIds: ['alice'] });
+    const setup = fixture(AccountExample.Silo, auth);
+    join(setup, ActorId.Alice);
+    setup.save(AccountExample.Owners, 'ownership.seeded', { ownerIds: [ActorId.Alice] });
     const withoutClaims = await setup.request({ name: undefined, email: undefined });
-    expect(withoutClaims.statusCode).toBe(200);
-    expect(withoutClaims.json()).toMatchObject({
-      name: null, email: null, provider: 'Work sign-in', role: 'owner', assistant: 'provisioning',
+    assert.equal(withoutClaims.statusCode, 200);
+    const withoutClaimsReply = expect(accountReply(withoutClaims));
+    withoutClaimsReply.toMatchObject({
+      name: null, email: null, provider: 'Work sign-in', role: AccessRole.Owner, assistant: 'provisioning',
     });
     const unverified = await setup.request({ emailVerified: false });
-    expect(unverified.statusCode).toBe(200);
-    expect(unverified.json()).toMatchObject({ email: null, name: 'Alice at SSO' });
+    assert.equal(unverified.statusCode, 200);
+    const unverifiedReply = expect(accountReply(unverified));
+    unverifiedReply.toMatchObject({ email: null, name: 'Alice at SSO' });
   });
 
 it('refuses expired, wrong issuer, wrong organisation, missing and removed membership',
-  async function refusedSessions() {
+  async function refusedSessions()
+  {
     const setup = fixture();
-    join(setup, 'alice');
+    join(setup, ActorId.Alice);
     const expired = await setup.request({ exp: 1 });
-    expect(expired.statusCode).toBe(401);
+    assert.equal(expired.statusCode, 401);
     const wrongIssuer = testAuthConfig({ ...config, issuerUrl: 'https://other.example.test' });
-    expect((await setup.request({}, '/api/account', wrongIssuer)).statusCode).toBe(401);
-    expect((await setup.request({ orgId: 'another-org' })).statusCode).toBe(403);
-    expect((await setup.request({ sub: 'not-admitted' })).statusCode).toBe(403);
-    expect(setup.query).not.toHaveBeenCalled();
-    setup.save('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'owner' });
+    assert.equal((await setup.request({}, AccountExample.AccountPath, wrongIssuer)).statusCode, 401);
+    assert.equal((await setup.request({ orgId: 'another-org' })).statusCode, 403);
+    assert.equal((await setup.request({ sub: 'not-admitted' })).statusCode, 403);
+    assert.equal(setup.query.mock.calls.length, 0);
+    setup.save(AccountExample.MemberStream, 'member.removed', { memberId: ActorId.Alice,
+      removedBy: AccessRole.Owner });
     const removed = await setup.request();
-    expect(removed.statusCode).toBe(403);
-    expect(removed.json()).toEqual({ status: 'refused' });
+    assert.equal(removed.statusCode, 403);
+    assert.deepEqual(accountReply(removed), { status: AccountExample.Refused });
   });
 
 it('refuses access when the deployment silo does not match the permissions binding',
-  async function wrongSilo() {
+  async function wrongSilo()
+  {
     const setup = fixture('foreign');
-    join(setup, 'alice');
+    join(setup, ActorId.Alice);
     const response = await setup.request();
-    expect(response.statusCode).toBe(403);
-    expect(response.json()).toEqual({ status: 'refused' });
-    expect(setup.permission).not.toHaveBeenCalled();
+    assert.equal(response.statusCode, 403);
+    assert.deepEqual(accountReply(response), { status: AccountExample.Refused });
+    assert.equal(setup.permission.mock.calls.length, 0);
   });
 
 it('does not accept another person or authority in the query, including for owners',
-  async function foreignAccount() {
+  async function foreignAccount()
+  {
     const setup = fixture();
-    join(setup, 'alice');
-    join(setup, 'bob', 'none');
-    setup.save('ownership-test', 'ownership.seeded', { ownerIds: ['alice'] });
+    join(setup, ActorId.Alice);
+    join(setup, ActorId.Bob, AccountExample.None);
+    setup.save(AccountExample.Owners, 'ownership.seeded', { ownerIds: [ActorId.Alice] });
     for (const query of ['memberId=bob', 'silo=foreign', 'assistantId=other', 'role=owner',
       'principal=other', 'grant=other', 'unknown=']) {
       const response = await setup.request({}, '/api/account?' + query);
-      expect(response.statusCode).toBe(422);
-      expect(response.json()).toEqual({ status: 'invalid' });
+      assert.equal(response.statusCode, 422);
+      assert.deepEqual(accountReply(response), { status: AccountExample.Invalid });
     }
     const bob = await setup.request({ sub: 'bob-account', name: 'Bob at SSO' });
-    expect(bob.statusCode).toBe(200);
-    expect(bob.json()).toMatchObject({ name: 'Bob at SSO', role: 'member', assistant: 'not_requested' });
-    const post = await setup.server.inject({ method: 'POST', url: '/api/account' });
-    expect(post.statusCode).toBe(404);
+    assert.equal(bob.statusCode, 200);
+    const bobReply = expect(accountReply(bob));
+    bobReply.toMatchObject({ name: 'Bob at SSO', role: AccessRole.Member, assistant: 'not_requested' });
+    const post = await setup.server.inject({ method: HttpMethod.Write, url: AccountExample.AccountPath });
+    assert.equal(post.statusCode, 404);
   });
 
-it('reports IAM and corrupt assistant records as unavailable', async function unavailableAccount() {
+it('reports IAM and corrupt assistant records as unavailable', async function unavailableAccount()
+{
   vi.stubEnv('LOG_LEVEL', 'error');
   const setup = fixture();
-  join(setup, 'alice');
+  join(setup, ActorId.Alice);
   setup.permission.mockRejectedValueOnce(new Error('private IAM details'));
   const unavailable = await setup.request();
-  expect(unavailable.statusCode).toBe(503);
-  expect(unavailable.json()).toEqual({ status: 'unavailable' });
-  assign(setup, 'alice', 'bob');
+  assert.equal(unavailable.statusCode, 503);
+  assert.deepEqual(accountReply(unavailable), { status: AccountExample.Unavailable });
+  assign(setup, ActorId.Alice, ActorId.Bob);
   const invalid = await setup.request();
-  expect(invalid.statusCode).toBe(503);
-  expect(invalid.json()).toEqual({ status: 'unavailable' });
+  assert.equal(invalid.statusCode, 503);
+  assert.deepEqual(accountReply(invalid), { status: AccountExample.Unavailable });
   const logs = setup.logs.join('');
-  expect(logs).toContain('iam_unavailable');
-  expect(logs).toContain('assignment_unavailable');
-  expect(logs).not.toContain('private IAM details');
-  expect(logs).not.toContain('alice-sso@example.test');
+  assert.ok(logs.includes('iam_unavailable'));
+  assert.ok(logs.includes('assignment_unavailable'));
+  assert.ok(!logs.includes('private IAM details'));
+  assert.ok(!logs.includes('alice-sso@example.test'));
 });
 
 it('reports assignment before a computer exists and links to a ready persona review',
-  async function truthfulProgress() {
+  async function truthfulProgress()
+  {
     const setup = fixture();
-    join(setup, 'alice', 'provision');
+    join(setup, ActorId.Alice, AccountExample.Provision);
     survey(setup, 3);
     const provisioning = await setup.request();
-    expect(provisioning.statusCode).toBe(200);
-    expect(provisioning.json()).toMatchObject({ assistant: 'provisioning', next: 'survey' });
+    assert.equal(provisioning.statusCode, 200);
+    const provisioningReply = expect(accountReply(provisioning));
+    provisioningReply.toMatchObject({ assistant: 'provisioning', next: 'survey' });
     assign(setup);
     const assigned = await setup.request();
-    expect(assigned.statusCode).toBe(200);
-    expect(assigned.json()).toMatchObject({ assistant: 'assigned', next: 'survey' });
+    assert.equal(assigned.statusCode, 200);
+    const assignedReply = expect(accountReply(assigned));
+    assignedReply.toMatchObject({ assistant: AccountExample.Assigned, next: 'survey' });
     const { ciphertext, digest } = survey(setup, 4, 4);
-    expect((await setup.request()).json()).toMatchObject({ assistant: 'assigned', next: 'persona' });
+    const completedSurveyReply = expect(accountReply(await setup.request()));
+    completedSurveyReply.toMatchObject({ assistant: AccountExample.Assigned, next: 'persona' });
     const revisionId = setup.save('personal-alice', 'onboarding.persona_revised', {
-      schemaVersion: 1, generation: 1, memberId: 'alice', revision: 1,
-      rendererVersion: 'persona-v1', mode: 'replace', encrypted: ciphertext,
+      schemaVersion: 1, generation: 1, memberId: ActorId.Alice, revision: 1,
+      rendererVersion: 'persona-v1', mode: AccountExample.Replace, encrypted: ciphertext,
       encryptedDigest: digest, keyRef: privateKeyId,
     });
     const candidate = await setup.request();
-    expect(candidate.statusCode).toBe(200);
-    expect(candidate.json()).toMatchObject({ assistant: 'assigned', next: 'persona' });
-    expect(candidate.body).not.toContain(revisionId);
-    expect(candidate.body).not.toContain(ciphertext);
+    assert.equal(candidate.statusCode, 200);
+    const candidateReply = expect(accountReply(candidate));
+    candidateReply.toMatchObject({ assistant: AccountExample.Assigned, next: 'persona' });
+    assert.ok(!candidate.body.includes(revisionId));
+    assert.ok(!candidate.body.includes(ciphertext));
     setup.save('personal-alice', 'onboarding.persona_approved', {
-      schemaVersion: 1, memberId: 'alice', generation: 1, revision: 1, revisionId,
+      schemaVersion: 1, memberId: ActorId.Alice, generation: 1, revision: 1, revisionId,
     });
-    expect((await setup.request()).json()).toMatchObject({ assistant: 'assigned', next: 'persona' });
-    const assistantId = personalAssistantId('test', 'alice');
-    setup.save('personal-alice', 'onboarding.welcome_started', {
-      schemaVersion: 1, memberId: 'alice', generation: 1, welcomeId: 'welcome-alice',
-      scriptVersion: 'welcome-v1', variant: 'assistant', assignmentStatus: 'assigned',
+    const approvedReply = expect(accountReply(await setup.request()));
+    approvedReply.toMatchObject({ assistant: AccountExample.Assigned, next: 'persona' });
+    const assistantId = personalAssistantId(AccountExample.Silo, ActorId.Alice);
+    setup.save('personal-alice', AccountExample.WelcomeStarted, {
+      schemaVersion: 1, memberId: ActorId.Alice, generation: 1, welcomeId: AccountExample.WelcomeId,
+      scriptVersion: 'welcome-v1', variant: 'assistant', assignmentStatus: AccountExample.Assigned,
       revision: 1, revisionId, assistantId,
     });
-    expect((await setup.request()).json()).toMatchObject({ assistant: 'assigned', next: 'persona' });
-    function readsComputer([subject]: Parameters<Fixture['readStream']>) {
+    const latestReply = expect(accountReply(await setup.request()));
+    latestReply.toMatchObject({ assistant: AccountExample.Assigned, next: 'persona' });
+
+    /** Detect a premature read of a personal computer. */
+    function readsComputer([subject]: Parameters<Fixture['readStream']>)
+    {
       return subject.startsWith('computer-');
     }
-    expect(setup.readStream.mock.calls.some(readsComputer)).toBe(false);
+    assert.equal(setup.readStream.mock.calls.some(readsComputer), false);
   });
 
 it('lets the member choose to return to an incomplete survey after skipping it',
-  async function skippedSurvey() {
+  async function skippedSurvey()
+  {
     const setup = fixture();
-    join(setup, 'alice', 'none');
+    join(setup, ActorId.Alice, AccountExample.None);
     setup.save('personal-alice', 'onboarding.survey_skipped',
-      { schemaVersion: 1, memberId: 'alice', generation: 1 });
+      { schemaVersion: 1, memberId: ActorId.Alice, generation: 1 });
     const response = await setup.request();
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ assistant: 'not_requested', next: 'survey' });
+    assert.equal(response.statusCode, 200);
+    const responseReply = expect(accountReply(response));
+    responseReply.toMatchObject({ assistant: 'not_requested', next: 'survey' });
   });
 
-it('refuses a feed binding for another saved sign-in identity', async function differentAdmission() {
+it('refuses a feed binding for another saved sign-in identity', async function differentAdmission()
+{
   const setup = fixture();
-  join(setup, 'alice', 'provision', 'somebody-else');
+  join(setup, ActorId.Alice, AccountExample.Provision, 'somebody-else');
   const response = await setup.request();
-  expect(response.statusCode).toBe(403);
-  expect(response.json()).toEqual({ status: 'refused' });
+  assert.equal(response.statusCode, 403);
+  assert.deepEqual(accountReply(response), { status: AccountExample.Refused });
 });
 
 it('reports an unavailable group list when the bounded read cannot return all groups',
-  async function tooManyGroups() {
+  async function tooManyGroups()
+  {
     vi.stubEnv('LOG_LEVEL', 'error');
     const setup = fixture();
-    join(setup, 'alice', 'none');
-    function candidate(_value: unknown, index: number) {
-      return 'group-' + index;
+    join(setup, ActorId.Alice, AccountExample.None);
+    const groupIds: string[] = [];
+    for (let index = 0; index <= memberGroupLimit; index++) {
+      groupIds.push('group-' + index);
     }
-    setup.project(Array.from({ length: memberGroupLimit + 1 }, candidate));
+    setup.project(groupIds);
     const response = await setup.request();
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'unavailable' });
-    const parameters = setup.query.mock.calls[0]?.[1];
-    expect(parameters).toContain(memberGroupLimit + 1);
-    expect(setup.logs.join('')).toContain('member_group_limit');
+    assert.equal(response.statusCode, 503);
+    assert.deepEqual(accountReply(response), { status: AccountExample.Unavailable });
+    const parametersCheck = expect(setup.query.mock.calls[0]?.[1]);
+    parametersCheck.toContain(memberGroupLimit + 1);
+    const logs = setup.logs.join('');
+    assert.ok(logs.includes('member_group_limit'));
   });
 
-function pauseGroupRead(setup: Fixture) {
+/** Hold the group lookup while the test changes permission or session expiry. */
+function pauseGroupRead(setup: Fixture)
+{
   const ready = Promise.withResolvers<void>();
   const resume = Promise.withResolvers<{ rows: { sequence: number; group_id: null }[] }>();
-  function waitForGroups() {
+
+  /** Notify the test when the request reaches the group view. */
+  function waitForGroups()
+  {
     ready.resolve();
     return resume.promise;
   }
   setup.query.mockImplementationOnce(waitForGroups);
-  function release() {
+
+  /** Resume the pending lookup with the saved position. */
+  function release()
+  {
     resume.resolve({ rows: [{ sequence: 1, group_id: null }] });
   }
   return { ready: ready.promise, release };
 }
 
-it('refuses a member removed during a pending group read', async function removalDuringRead() {
+it('refuses a member removed during a pending group read', async function removalDuringRead()
+{
   const setup = fixture();
-  join(setup, 'alice', 'none');
+  join(setup, ActorId.Alice, AccountExample.None);
   const groupRead = pauseGroupRead(setup);
   const pending = setup.request();
   await groupRead.ready;
-  setup.save('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'owner' });
+  setup.save(AccountExample.MemberStream, 'member.removed', { memberId: ActorId.Alice,
+    removedBy: AccessRole.Owner });
   groupRead.release();
   const response = await pending;
-  expect(response.statusCode).toBe(403);
-  expect(response.json()).toEqual({ status: 'refused' });
+  assert.equal(response.statusCode, 403);
+  assert.deepEqual(accountReply(response), { status: AccountExample.Refused });
 });
 
-it('checks session expiry after a pending group read', async function expiryDuringRead() {
+it('checks session expiry after a pending group read', async function expiryDuringRead()
+{
   vi.useFakeTimers({ toFake: ['Date'] });
   const setup = fixture();
-  join(setup, 'alice', 'none');
+  join(setup, ActorId.Alice, AccountExample.None);
   const groupRead = pauseGroupRead(setup);
   const exp = Math.floor(Date.now() / 1000) + 60;
   const pending = setup.request({ exp });
@@ -391,20 +570,24 @@ it('checks session expiry after a pending group read', async function expiryDuri
   vi.setSystemTime(exp * 1000);
   groupRead.release();
   const response = await pending;
-  expect(response.statusCode).toBe(401);
-  expect(response.json()).toEqual({ status: 'refused' });
+  assert.equal(response.statusCode, 401);
+  assert.deepEqual(accountReply(response), { status: AccountExample.Refused });
 });
 
 it('keeps the session refusal when the pending assignment read also fails',
-  async function expiryDuringAssignment() {
+  async function expiryDuringAssignment()
+  {
     vi.useFakeTimers({ toFake: ['Date'] });
     const setup = fixture();
-    join(setup, 'alice');
+    join(setup, ActorId.Alice);
     assign(setup);
-    const subject = 'assistant-' + personalAssistantId('test', 'alice');
+    const subject = 'assistant-' + personalAssistantId(AccountExample.Silo, ActorId.Alice);
     const ready = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();
-    async function* failAfterWaiting(...args: Parameters<Fixture['readStream']>) {
+
+    /** Simulate an unavailable assistant while the original session expires. */
+    async function* failAfterWaiting(...args: Parameters<Fixture['readStream']>)
+    {
       if (args[0] === subject) {
         ready.resolve();
         await resume.promise;
@@ -419,121 +602,152 @@ it('keeps the session refusal when the pending assignment read also fails',
     vi.setSystemTime(exp * 1000);
     resume.resolve();
     const response = await pending;
-    expect(response.statusCode).toBe(401);
-    expect(response.json()).toEqual({ status: 'refused' });
+    assert.equal(response.statusCode, 401);
+    assert.deepEqual(accountReply(response), { status: AccountExample.Refused });
   });
 
 it('refuses a changed identity binding and reports role changes after slow reads',
-  async function bindingAndRoleDuringRead() {
+  async function bindingAndRoleDuringRead()
+  {
     const setup = fixture();
-    join(setup, 'alice');
-    join(setup, 'bob');
+    join(setup, ActorId.Alice);
+    join(setup, ActorId.Bob);
     let changeIdentity = false;
-    function changeDuringGroups() {
-      if (changeIdentity) setup.members.set('alice-account', 'bob');
+
+    /** Alter the identity or role as the group view returns. */
+    function changeDuringGroups()
+    {
+      if (changeIdentity)
+        setup.members.set('alice-account', ActorId.Bob);
       else {
-        setup.save('member-alice', 'member.role_changed',
-          { memberId: 'alice', previousRole: 'member', newRole: 'admin', changedBy: 'owner' });
+        setup.save(AccountExample.MemberStream, SharedEvent.MemberRoleChanged,
+          { memberId: ActorId.Alice, previousRole: AccessRole.Member, newRole: AccessRole.Admin,
+            changedBy: AccessRole.Owner });
       }
       return Promise.resolve({ rows: [{ sequence: 2, group_id: null }] });
     }
     setup.query.mockImplementation(changeDuringGroups);
     const currentRole = await setup.request();
-    expect(currentRole.statusCode).toBe(200);
-    expect(currentRole.json()).toMatchObject({ role: 'admin' });
+    assert.equal(currentRole.statusCode, 200);
+    const currentRoleReply = expect(accountReply(currentRole));
+    currentRoleReply.toMatchObject({ role: AccessRole.Admin });
     changeIdentity = true;
     const rebound = await setup.request();
-    expect(rebound.statusCode).toBe(403);
-    expect(rebound.json()).toEqual({ status: 'refused' });
+    assert.equal(rebound.statusCode, 403);
+    assert.deepEqual(accountReply(rebound), { status: AccountExample.Refused });
   });
 
 it('keeps Account available while the group projection catches up',
-  async function projectedGroupCatchUp() {
+  async function projectedGroupCatchUp()
+  {
     const setup = fixture();
-    join(setup, 'alice', 'none');
+    join(setup, ActorId.Alice, AccountExample.None);
     setup.project([], 1);
-    setup.save('team-other', 'team.created', { teamId: 'other', name: 'Other', createdBy: 'owner' });
-    setup.save('team-other', 'team.member_added',
-      { teamId: 'other', memberId: 'bob', addedBy: 'owner' });
+    setup.save(AccountExample.OtherTeam, 'team.created', { teamId: 'other', name: 'Other',
+      createdBy: AccessRole.Owner });
+    setup.save(AccountExample.OtherTeam, 'team.member_added',
+      { teamId: 'other', memberId: ActorId.Bob, addedBy: AccessRole.Owner });
     const behindOtherGroup = await setup.request();
-    expect(behindOtherGroup.statusCode).toBe(200);
-    expect(behindOtherGroup.json()).toMatchObject({
-      name: 'Alice at SSO', role: 'member', assistant: 'not_requested', groups: null,
+    assert.equal(behindOtherGroup.statusCode, 200);
+    const behindOtherGroupReply = expect(accountReply(behindOtherGroup));
+    behindOtherGroupReply.toMatchObject({
+      name: 'Alice at SSO', role: AccessRole.Member, assistant: 'not_requested', groups: null,
     });
     setup.project([]);
     const currentEmpty = await setup.request();
-    expect(currentEmpty.statusCode).toBe(200);
-    expect(currentEmpty.json()).toMatchObject({ groups: [] });
+    assert.equal(currentEmpty.statusCode, 200);
+    const currentEmptyReply = expect(accountReply(currentEmpty));
+    currentEmptyReply.toMatchObject({ groups: [] });
 
-    group(setup, 'new', 'New group', 'identity_provider');
+    group(setup, 'new', 'New group', AccountExample.Directory);
     const behindOwnGroup = await setup.request();
-    expect(behindOwnGroup.statusCode).toBe(200);
-    expect(behindOwnGroup.json()).toMatchObject({ groups: null });
+    assert.equal(behindOwnGroup.statusCode, 200);
+    const behindOwnGroupReply = expect(accountReply(behindOwnGroup));
+    behindOwnGroupReply.toMatchObject({ groups: null });
     setup.project(['new']);
     const current = await setup.request();
-    expect(current.statusCode).toBe(200);
-    expect(current.json()).toMatchObject({
-      groups: [{ name: 'New group', membershipSource: 'identity_provider' }],
+    assert.equal(current.statusCode, 200);
+    const currentReply = expect(accountReply(current));
+    currentReply.toMatchObject({
+      groups: [{ name: 'New group', membershipSource: AccountExample.Directory }],
     });
 
     setup.save('team-new', 'team.member_removed',
-      { teamId: 'new', memberId: 'alice', removedBy: 'owner' });
+      { teamId: 'new', memberId: ActorId.Alice, removedBy: AccessRole.Owner });
     const behindRemoval = await setup.request();
-    expect(behindRemoval.statusCode).toBe(200);
-    expect(behindRemoval.json()).toMatchObject({ groups: null });
+    assert.equal(behindRemoval.statusCode, 200);
+    const behindRemovalReply = expect(accountReply(behindRemoval));
+    behindRemovalReply.toMatchObject({ groups: null });
     setup.project([]);
     const currentAfterRemoval = await setup.request();
-    expect(currentAfterRemoval.statusCode).toBe(200);
-    expect(currentAfterRemoval.json()).toMatchObject({ groups: [] });
+    assert.equal(currentAfterRemoval.statusCode, 200);
+    const currentAfterRemovalReply = expect(accountReply(currentAfterRemoval));
+    currentAfterRemovalReply.toMatchObject({ groups: [] });
 
-    function readsUnrelatedGroup([subject]: Parameters<Fixture['readStream']>) {
-      return subject === 'team-*' || subject === 'team-other';
+    /** Detect any use of global or unrelated team history. */
+    function readsUnrelatedGroup([subject]: Parameters<Fixture['readStream']>)
+    {
+      return subject === AccountExample.EveryTeam || subject === AccountExample.OtherTeam;
     }
-    expect(setup.readStream.mock.calls.filter(readsUnrelatedGroup)).toEqual([]);
+    const unexpectedReads = setup.readStream.mock.calls.filter(readsUnrelatedGroup);
+    assert.deepEqual(unexpectedReads, []);
   });
 
-it('links to neither survey nor persona when only chat is configured', async function chatOnly() {
-  const setup = fixture('test', config, false);
-  join(setup, 'alice');
+it('links to neither survey nor persona when only chat is configured', async function chatOnly()
+{
+  const setup = fixture(AccountExample.Silo, config, false);
+  join(setup, ActorId.Alice);
   const unfinished = await setup.request();
-  expect(unfinished.statusCode).toBe(200);
-  expect(unfinished.json()).toMatchObject({ next: null });
+  assert.equal(unfinished.statusCode, 200);
+  const unfinishedReply = expect(accountReply(unfinished));
+  unfinishedReply.toMatchObject({ next: null });
   assign(setup);
   survey(setup, 4);
   const ready = await setup.request();
-  expect(ready.statusCode).toBe(200);
-  expect(ready.json()).toMatchObject({ assistant: 'assigned', next: null });
-  function readsSurvey([subject]: Parameters<Fixture['readStream']>) {
+  assert.equal(ready.statusCode, 200);
+  const readyReply = expect(accountReply(ready));
+  readyReply.toMatchObject({ assistant: AccountExample.Assigned, next: null });
+
+  /** Detect a survey read when only a chat service is available. */
+  function readsSurvey([subject]: Parameters<Fixture['readStream']>)
+  {
     return subject.startsWith('personal-');
   }
-  expect(setup.readStream.mock.calls.some(readsSurvey)).toBe(false);
+  assert.equal(setup.readStream.mock.calls.some(readsSurvey), false);
 });
 
 it('reopens Account without reading saved member and owner history from the beginning',
-  async function retainsMembershipReads() {
+  async function retainsMembershipReads()
+  {
     const setup = fixture();
-    join(setup, 'alice', 'none');
-    setup.save('ownership-test', 'ownership.seeded', { ownerIds: ['alice'] });
-    expect((await setup.request()).statusCode).toBe(200);
+    join(setup, ActorId.Alice, AccountExample.None);
+    setup.save(AccountExample.Owners, 'ownership.seeded', { ownerIds: [ActorId.Alice] });
+    assert.equal((await setup.request()).statusCode, 200);
     setup.readStream.mockClear();
-    expect((await setup.request()).statusCode).toBe(200);
-    function readsFromStart([subject, from = 1]: Parameters<Fixture['readStream']>) {
-      return (subject === 'member-alice' || subject === 'ownership-test') && from === 1;
+    assert.equal((await setup.request()).statusCode, 200);
+
+    /** Find repeated reads that replay a saved member or ownership stream. */
+    function readsFromStart([subject, from = 1]: Parameters<Fixture['readStream']>)
+    {
+      return (subject === AccountExample.MemberStream || subject === AccountExample.Owners) && from === 1;
     }
-    expect(setup.readStream.mock.calls.filter(readsFromStart)).toEqual([]);
+    const unexpectedReads = setup.readStream.mock.calls.filter(readsFromStart);
+    assert.deepEqual(unexpectedReads, []);
   });
 
 it('labels a group database deadline without logging raw dependency details',
-  async function groupReadDeadline() {
+  async function groupReadDeadline()
+  {
     vi.stubEnv('LOG_LEVEL', 'error');
     const setup = fixture();
-    join(setup, 'alice', 'none');
+    join(setup, ActorId.Alice, AccountExample.None);
     const error = new QueryDeadlineExceeded();
     error.message = 'private query details';
     setup.query.mockRejectedValueOnce(error);
     const response = await setup.request();
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'unavailable' });
-    expect(setup.logs.join('')).toContain('database_timeout');
-    expect(setup.logs.join('')).not.toContain('private query details');
+    assert.equal(response.statusCode, 503);
+    assert.deepEqual(accountReply(response), { status: AccountExample.Unavailable });
+    const logs = setup.logs.join('');
+    assert.ok(logs.includes('database_timeout'));
+    assert.ok(!logs.includes('private query details'));
   });

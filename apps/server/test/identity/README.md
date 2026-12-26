@@ -14,6 +14,7 @@ socket and write requests.
 - [email-admission.test.ts](email-admission.test.ts)
 - [websocket-auth.test.ts](websocket-auth.test.ts)
 - [write-routes.test.ts](write-routes.test.ts)
+- [Account details](account/README.md)
 - [First owner claim](bootstrap/README.md)
 - [Session access and sign-out](sessions/README.md)
 - [Welcome and personal access](welcome/README.md)
