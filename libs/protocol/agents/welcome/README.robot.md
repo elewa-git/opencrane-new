@@ -11,6 +11,12 @@ start, answer or archive change that confirms a request.
 [Onboarding](../onboarding/src/entry.ts) names the saved welcome states and
 [Survey](../survey/src/choices.ts) names a confirmed save and the number of steps to complete.
 
+## Personal chat
+
+Import `WelcomeRefusalReason` from `@opencrane/protocol-agents-welcome/refusal`.
+A `welcome_required` response means the member must complete welcome before a
+personal message or turn can be saved.
+
 ## Welcome chat
 
 The [command checks](src/welcome-commands.ts) reject extra fields.

@@ -25,10 +25,12 @@ flowchart LR
   replies -.-> progress["Onboarding<br/>saved step numbers"]
   request -.-> ids["Conversations<br/>identifier rules"]
   replies -.-> ids
+  agents -.->|identify a blocked start| required["Welcome refusal"]
 ```
 
 ## What it is responsible for
 
+- Name the [refusal](src/refusal.types.ts) that returns a member to an unfinished welcome.
 - Check requests to open a welcome, answer its question or archive it.
 - Distinguish an unanswered question from an answer still waiting for completion.
 - Read a survey summary without exposing the member’s private answers.

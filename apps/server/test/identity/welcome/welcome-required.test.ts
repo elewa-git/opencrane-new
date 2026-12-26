@@ -1,8 +1,8 @@
 import { expect, expectTypeOf, it } from 'vitest';
 import {
   WelcomeRequired,
-  type WelcomeRefusalReason,
 } from '@opencrane/agents-personal-onboarding-welcome/welcome-required';
+import type { WelcomeRefusalReason } from '@opencrane/protocol-agents-welcome/refusal';
 
 function carriesNamedReason() {
   const refusal = new WelcomeRequired();

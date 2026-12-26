@@ -5,9 +5,7 @@ import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { surveyHistory } from '@opencrane/agents-personal-onboarding/history';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { creationEvent } from '@opencrane/conversations/private-session';
-
-/** Identify the refusal that sends a member back to an unfinished welcome. */
-export type WelcomeRefusalReason = 'welcome_required';
+import type { WelcomeRefusalReason } from '@opencrane/protocol-agents-welcome/refusal';
 
 /** Stop a personal chat before any work starts if welcome is incomplete. */
 export class WelcomeRequired extends Error {

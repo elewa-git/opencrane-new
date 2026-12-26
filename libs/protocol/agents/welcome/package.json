@@ -9,6 +9,7 @@
     ".": "./src/welcome.ts",
     "./choices": "./src/choices.types.ts",
     "./commands": "./src/welcome-commands.ts",
+    "./refusal": "./src/refusal.types.ts",
     "./types": "./src/commands.types.ts"
   },
   "scripts": {
