@@ -12,7 +12,7 @@ import { DecisionEventType } from '@opencrane/events-decisions';
 import {
   toolDispatchRecordedDataSchema,
   toolDispatchStartedDataSchema,
-} from '@opencrane/events/tool-dispatch';
+} from '@opencrane/events-tools-calls/dispatch';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { applyToolPolicy } from '@opencrane/projections/tool-policy';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';

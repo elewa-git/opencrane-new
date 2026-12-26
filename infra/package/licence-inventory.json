@@ -110,6 +110,7 @@
         ["npm", "@opencrane/events-people-membership", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/events-people-ownership", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/events-tools-approvals", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
+        ["npm", "@opencrane/events-tools-calls", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/events-tools-catalogue", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/events-tools-credentials", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/events-tools-gateway", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],

@@ -74,6 +74,7 @@
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-credentials": "0.1.0",
     "@opencrane/events-tools-gateway": "0.1.0",

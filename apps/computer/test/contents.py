@@ -17,7 +17,6 @@ helper = Path('/scripts/private-memory-qualification/runner-protection.node')
 assert helper.samefile(protection / 'runner-protection.node')
 assert Path('/app/libs/events/src/memory-text.ts').is_file()
 assert Path('/app/libs/models/src/selection/routing.ts').read_bytes() == Path('/expected/routing.ts').read_bytes()
-assert Path('/app/libs/events/src/tool-call.ts').read_bytes() == Path('/expected/tool-call.ts').read_bytes()
 # Check the individual files reached through the exact workspace links Node follows.
 for package, module in [
     ('events-agents', 'kinds.ts'),
@@ -26,6 +25,7 @@ for package, module in [
     ('events-conversations-reports', 'bridge-failure-reason.ts'),
     ('events-conversations-reports', 'command-activity-label.ts'),
     ('events-conversations-turns', 'fields.ts'),
+    ('events-tools-calls', 'tool-call.ts'),
     ('events-tools-catalogue', 'modes.ts'),
     ('protocol-tools-call-status', 'frames.ts'),
     ('events-fields', 'fields.ts'),

@@ -22,6 +22,7 @@ The [JSON reader](../../../events/main/src/lossless-json.ts) rejects duplicate
 fields and keeps number text in `args.canonical`. Use the decoded `call` for
 validation. Do not reconstruct the bytes for an approval from that decoded copy.
 
+Use the [call ID check](../../../events/tools/calls/src/tool-call.ts) for `callId`.
 Require `tools/call`, a non-empty name, object arguments and client metadata.
 Allow at most 32 capability entries
 and 16,384 characters when encoded as JSON. Compare `threadId` and, when present,

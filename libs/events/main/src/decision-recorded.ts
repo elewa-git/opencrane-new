@@ -5,7 +5,7 @@ import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import { digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 
-import { toolCallFields } from './tool-dispatch.ts';
+import { toolCallFields } from '@opencrane/events-tools-calls/dispatch';
 
 /**
  * Record the admission decision separately from the later dispatch result.

@@ -1,7 +1,7 @@
 /** @file Check the dates, dispatch evidence and retry status visible to a participant. */
 import { z } from 'zod';
 
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 
 import { CallRetry } from './call-retry.ts';
 

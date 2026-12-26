@@ -16,6 +16,7 @@ checks the participant's current access. The [computer connection](../../../../a
 checks which approval is waiting before asking Tools to read its history.
 [Message names](src/frames.ts) distinguish a pending approval from a decision
 and a request to check the original call.
+[Tool calls](../../../events/tools/calls/README.md) defines the saved outcomes and evidence.
 The contract runs in memory, with
 no direct connection to an agent, tool or event store.
 

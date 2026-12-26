@@ -20,8 +20,8 @@ import {
   childParticipantAddedSchema,
   childParticipantRemovedSchema,
 } from '@opencrane/events-conversations/children';
-import { isToolCallText } from './tool-call.ts';
-import { toolCallFields } from './tool-dispatch.ts';
+import { isToolCallText } from '@opencrane/events-tools-calls/text';
+import { toolCallFields } from '@opencrane/events-tools-calls/dispatch';
 import {
   delegationOutcomeSchema,
   hasDistinctDelegationChild,

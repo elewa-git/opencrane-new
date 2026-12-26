@@ -7,7 +7,7 @@ import { digestSchema } from '@opencrane/events-fields';
 import { decisionRecordedDataSchema } from './decision-recorded.ts';
 import { event } from '@opencrane/events-definitions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { toolDispatchStartedDataSchema } from './tool-dispatch.ts';
+import { toolDispatchStartedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 
 const integer = z.int();
 

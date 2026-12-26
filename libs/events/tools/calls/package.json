@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-tools-calls",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check tool call identifiers and the evidence recorded when a call is sent.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./text": "./src/tool-call.ts",
+    "./dispatch": "./src/tool-dispatch.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

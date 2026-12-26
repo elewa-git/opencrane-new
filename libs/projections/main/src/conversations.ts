@@ -5,7 +5,7 @@ import {
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { conversationEventId } from '@opencrane/events/conversation';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

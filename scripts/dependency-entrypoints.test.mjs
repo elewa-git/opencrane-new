@@ -75,6 +75,22 @@ function checksActivityOwner()
 
 it('publishes private reply and command records through conversation activity', checksActivityOwner);
 
+/** Find the checks shared by the Computer, the Agent Gateway and event readers. */
+function checksCallEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-calls';
+}
+
+/** Keep the Computer's text check independent of the heavier dispatch contracts. */
+function checksCallOwner()
+{
+  const calls = configuration.forbidden.find(checksCallEntrypoints);
+  const names = ['tool-call.ts', 'tool-dispatch.ts'];
+  checkFieldOwner(calls, 'libs/events/tools/calls/src/', names);
+}
+
+it('publishes tool identifiers and dispatch records from Tool calls', checksCallOwner);
+
 /** Find the package shared by turn admission and the budget writer. */
 function checksProviderEntrypoints(rule)
 {

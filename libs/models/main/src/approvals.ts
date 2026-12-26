@@ -5,7 +5,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { approvalPersonalChoice } from './tool-permissions.ts';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { principalSchema } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';

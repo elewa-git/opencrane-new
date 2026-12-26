@@ -6,7 +6,7 @@ import {
   ToolDispatchOutcome,
   toolDispatchRecordedDataSchema,
   toolDispatchStartedDataSchema,
-} from '../src/tool-dispatch.ts';
+} from '@opencrane/events-tools-calls/dispatch';
 
 // Keep the saved wire values independent of the production choices under test.
 const outcomes = {

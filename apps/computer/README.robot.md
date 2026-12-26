@@ -1285,7 +1285,7 @@ name. Finished reports add completed/failed status and optional duration in whol
 milliseconds. Call ids and tool names accept 1–200 UTF-16 code units and
 exclude Unicode control, format, surrogate, private-use and unassigned characters.
 Provider punctuation such as `functions.write:0` is accepted. The computer and
-event schemas share `isToolCallText` from `@opencrane/events/tool-call`.
+event schemas share `isToolCallText` from `@opencrane/events-tools-calls/text`.
 Invalid values and unknown server keys produce no report and use no sequence
 number. Later notifications continue normally. Notifications for a completed
 turn produce no report. Arguments, results and

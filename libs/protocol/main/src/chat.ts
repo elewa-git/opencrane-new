@@ -13,7 +13,7 @@ import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { chatConversationSchema } from '@opencrane/protocol-conversations/rows';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';

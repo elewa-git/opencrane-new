@@ -5,7 +5,7 @@ import {
   remoteDispatchAdapter,
   ToolDispatchEvidence,
   ToolDispatchOutcome,
-} from '@opencrane/events/tool-dispatch';
+} from '@opencrane/events-tools-calls/dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
   BudgetBinding, McpAccessCheck, McpDispatchOptions, MemorySend, Permit,

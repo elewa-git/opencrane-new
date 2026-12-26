@@ -17,6 +17,7 @@ including a remote locator. The dispatcher obtains that from the checked policy.
 
 ## Observations
 
+Use the [recorded outcomes](../../events/tools/calls/README.robot.md) to interpret the result.
 Import `toolObservation`, `toolObservationSchema` and `remoteEvidence` from
 `@opencrane/tools-dispatch/observation`. A gateway log must name a tool route,
 a request id, an instant and a duration. Round a fraction of a millisecond up.

@@ -12,7 +12,7 @@ import {
   toolApprovalRequestedDataSchema,
 } from '@opencrane/events/data';
 import type { RoutineState } from '@opencrane/events/routine-fold';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { parseEventByType } from '@opencrane/events/parse';
 import { data } from '@opencrane/events-envelope/fields';
 import { history } from '@opencrane/event-store/event-history';

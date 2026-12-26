@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
-import { isToolCallText } from '@opencrane/events/tool-call';
+import { isToolCallText } from '@opencrane/events-tools-calls/text';
 
 import { jsonRpcVersion, requestIdSchema, toolProtocolVersion } from './request.ts';
 

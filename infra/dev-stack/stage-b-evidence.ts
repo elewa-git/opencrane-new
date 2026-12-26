@@ -6,7 +6,7 @@ import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import {
   approvalDecidedDataSchema,
   approvalUsedDataSchema,

@@ -151,6 +151,7 @@
                 "@opencrane/events-people-membership",
                 "@opencrane/events-people-ownership",
                 "@opencrane/events-tools-approvals",
+                "@opencrane/events-tools-calls",
                 "@opencrane/events-tools-catalogue",
                 "@opencrane/events-tools-credentials",
                 "@opencrane/events-tools-gateway",

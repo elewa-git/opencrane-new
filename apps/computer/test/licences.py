@@ -91,6 +91,7 @@ for workspace in [
     'events-agents',
     'events-computers-control',
     'events-conversations-turns',
+    'events-tools-calls',
     'events-tools-catalogue',
     'protocol-tools-call-status',
 ]:

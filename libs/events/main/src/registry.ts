@@ -106,7 +106,7 @@ import {
   assistantCreatedDataSchema,
   assistantSettingsChangedDataSchema,
 } from '@opencrane/events-agents';
-import { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 

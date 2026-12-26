@@ -13,13 +13,14 @@ This [Tools](../README.md) package checks configuration in memory. The
 [Server](../../../apps/server/src/models-memory.ts) reads the built-in
 Memory destination at startup. [Models](../../models/main/src/mcp-dispatch.ts)
 uses the same fields when it binds an approved request to a destination.
+[Tool calls](../../events/tools/calls/README.md) defines the outcomes a reader can report.
 Only the [Agent Gateway](../../../apps/agent-gateway/README.md) sends the
 agent's request. Parsing a route never opens a connection or grants access.
 
 ```mermaid
 flowchart LR
   server["Server<br/>Memory settings"] -->|host and generation| route["Tools<br/>route check"]
-  route -.-> ids["Events<br/>identifier rules"]
+  route -.-> ids["Events<br/>identifiers and dispatch evidence"]
   models["Models<br/>permit"] -.-> route
   gateway["Agent Gateway<br/>agent request"] -->|consume permit| models
 ```

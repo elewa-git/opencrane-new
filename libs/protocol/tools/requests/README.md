@@ -13,7 +13,8 @@ This [Protocol](../../README.md) package runs in the silo. The
 [Models](../../../models/main/src/decision.ts) to check what the agent asked
 for. The [Agent Gateway](../../../../apps/agent-gateway/README.md) forwards
 permitted calls. The [reply check](../../../tools/remote/README.md) uses the
-same request identifiers. These checks run in memory without making network
+same request identifiers. [Tool calls](../../../events/tools/calls/README.md) defines
+the text accepted for the provider's call ID. These checks run in memory without making network
 requests, writing events or granting access.
 
 ```mermaid
@@ -23,7 +24,7 @@ flowchart LR
   gateway -->|permission request| approver["Approver"]
   approver -.-> models["Models<br/>access decision"]
   models -.-> request["Protocol<br/>tool requests"]
-  request -.-> events["Events<br/>exact argument text"]
+  request -.-> events["Events<br/>call IDs and argument text"]
   reply["Tools<br/>reply check"] -.-> request
 ```
 

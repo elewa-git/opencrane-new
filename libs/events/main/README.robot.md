@@ -518,13 +518,9 @@ non-negative integer `durationMs`. Their strict schemas exclude arguments,
 results and error text. Registry examples drive the generated schema tests.
 Both names are listed in the event catalogue.
 
-Call ids and tool names share `isToolCallText`, exported at
-`@opencrane/events/tool-call`. It accepts 1–200 UTF-16 code units, including
-provider punctuation, and excludes Unicode control, format, surrogate,
-private-use and unassigned characters. This entrypoint has no dependencies.
-The computer image copies it alone; the Zod dispatch schemas live in `tool-dispatch.ts`.
-The computer checks it before saving a report; server event validation uses
-the same check.
+The Computer and saved events share [the text check](../tools/calls/src/tool-call.ts)
+from `@opencrane/events-tools-calls/text`. It runs without loading the dispatch
+schemas. See [Tool calls](../tools/calls/README.robot.md) for the accepted characters.
 
 `computerTurnStartedDataSchema` and `computerTurnClosedDataSchema` are exported
 for the auth computer summary. It parses the full stored data with the same rules
@@ -1171,20 +1167,10 @@ dispatch evidence to determine what happened after a request was approved.
 
 ## Remote tool outcomes
 
-Use `ToolDispatchOutcome` and `ToolDispatchEvidence` from `@opencrane/events/tool-dispatch`.
-The validator in that module checks both values when reading a saved dispatch.
-
-The [dispatch contracts](src/tool-dispatch.ts) validate the start and the outcome.
-`tool.dispatch_started.adapter` optionally identifies `remote_https`; older records still
-parse. `tool.dispatch_recorded.adapter` is a strict binding containing `decisionId`,
-`startId`, `connectionId`, `generation`, `recordDigest` and `reviewRevision`. The envelope
-supplies the silo. `adapter_response_received` requires this binding and `responded`;
-`adapter_transport_uncertain` requires it and `outcome_unknown`. Generic gateway evidence
-cannot carry the binding. `adapter_dispatch_refused` requires the same binding and
-`not_dispatched`. Only a confirmed saved start refused before opening a connection
-can produce this evidence; a lost start reply remains unknown.
-The models process validates these references against the consumed permit and saved start.
-Schema validation alone grants no authority to write an observation.
+Use `ToolDispatchOutcome` and `ToolDispatchEvidence` from
+`@opencrane/events-tools-calls/dispatch`. The [dispatch rules](../tools/calls/README.robot.md)
+match remote adapter evidence to the original request and outcome.
+Models checks the consumed permit and saved start before recording an observation.
 
 ## Streaming report receipts
 

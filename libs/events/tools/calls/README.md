@@ -1,0 +1,65 @@
+# Tool call records
+
+## What this is
+
+Check tool call identifiers and the evidence recorded when a call is sent.
+A missing reply can mean the tool ran. A reader needs the saved evidence
+before deciding whether another attempt would repeat work.
+
+## Where it fits
+
+This [Tool events](../README.md) package checks data in memory.
+An agent on a [Computer](../../../../apps/computer/src/reports/item-reports.ts)
+sends a request through the [Agent Gateway](../../../../apps/agent-gateway/README.md).
+The Computer uses only the text check. [Models](../../../models/main/src/tool-dispatch.ts)
+checks the decision and the matching start before recording the result.
+The [approval reader](../../../tools/approvals/src/original-call-status.ts)
+checks who may see it.
+
+```mermaid
+flowchart LR
+  computer["Computer"] -.-> text["Call IDs and tool names"]
+  protocol["Request validation"] -.-> text
+  models["Models"] -.-> dispatch["Dispatch checks"]
+  registry["Event registry"] -.-> dispatch
+  approvals["Approval reader"] -.-> dispatch
+  dispatch -.-> text
+  dispatch -.-> fields["Common event fields"]
+```
+
+## What it is responsible for
+
+- Keep the same [text rules](src/tool-call.ts) for a provider call ID in requests and reports.
+- Check the tool, connection and revision recorded when a dispatch starts.
+- Check which [outcomes](src/tool-dispatch.ts) the gateway or remote adapter can confirm.
+- Leave admission, sending the request and permission to retry to the calling services.
+
+## Processes it handles
+
+A remote adapter can report a response, a refusal before sending or an uncertain
+result. The saved record must identify the original start. Readers can then
+distinguish a confirmed refusal from a lost response.
+
+## How to run or test it
+
+Run these checks from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/events-tools-calls
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/remote-dispatch.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/tools/requests/test
+```
+
+Check a provider identifier without loading the event registry.
+
+```ts
+import { isToolCallText } from '@opencrane/events-tools-calls/text';
+
+const valid = isToolCallText('search:24');
+```
+
+## Where to read more
+
+- [Contracts](README.robot.md) lists the evidence required for each outcome.
+- [Source guide](src/README.md) links the two checks and their callers.
+- [Tool dispatch](../../../tools/dispatch/README.md) interprets the gateway observations.

@@ -14,7 +14,7 @@ import {
   ToolDispatchEvidence,
   toolDispatchRecordedDataSchema,
   toolDispatchStartedDataSchema,
-} from '@opencrane/events/tool-dispatch';
+} from '@opencrane/events-tools-calls/dispatch';
 import { toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 
 import type { BudgetActor } from './budgets/actor.ts';

@@ -115,6 +115,9 @@ COPY --from=project libs/events/computers/control/src/stop-proof.ts /app/libs/ev
 COPY --from=project libs/events/conversations/turns/package.json /app/libs/events-conversations-turns/package.json
 COPY --from=project LICENSE /app/libs/events-conversations-turns/LICENSE
 COPY --from=project libs/events/conversations/turns/src/fields.ts /app/libs/events-conversations-turns/src/fields.ts
+COPY --from=project libs/events/tools/calls/package.json /app/libs/events-tools-calls/package.json
+COPY --from=project LICENSE /app/libs/events-tools-calls/LICENSE
+COPY --from=project libs/events/tools/calls/src/tool-call.ts /app/libs/events-tools-calls/src/tool-call.ts
 COPY --from=project libs/events/tools/catalogue/package.json /app/libs/events-tools-catalogue/package.json
 COPY --from=project LICENSE /app/libs/events-tools-catalogue/LICENSE
 COPY --from=project libs/events/tools/catalogue/src/modes.ts /app/libs/events-tools-catalogue/src/modes.ts
@@ -141,7 +144,6 @@ COPY --from=project libs/events/fields/src/ids.ts /app/libs/events-fields/src/id
 COPY --from=project libs/events/main/src/digest.ts /app/libs/events/src/digest.ts
 COPY --from=project libs/events/main/src/memory-text.ts /app/libs/events/src/memory-text.ts
 COPY --from=project libs/events/main/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
-COPY --from=project libs/events/main/src/tool-call.ts /app/libs/events/src/tool-call.ts
 COPY --from=project libs/events/main/src/file-delivery.ts /app/libs/events/src/file-delivery.ts
 COPY --from=project libs/events/main/src/recall-receipt.ts /app/libs/events/src/recall-receipt.ts
 COPY --from=project libs/events/main/src/memory-server-id.ts /app/libs/events/src/memory-server-id.ts
@@ -152,6 +154,7 @@ RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_m
     ln -s ../../libs/events-agents /app/node_modules/@opencrane/events-agents && \
     ln -s ../../libs/events-computers-control /app/node_modules/@opencrane/events-computers-control && \
     ln -s ../../libs/events-conversations-turns /app/node_modules/@opencrane/events-conversations-turns && \
+    ln -s ../../libs/events-tools-calls /app/node_modules/@opencrane/events-tools-calls && \
     ln -s ../../libs/events-tools-catalogue /app/node_modules/@opencrane/events-tools-catalogue && \
     ln -s ../../libs/protocol-tools-call-status /app/node_modules/@opencrane/protocol-tools-call-status && \
     ln -s ../../libs/events-conversations-reports /app/node_modules/@opencrane/events-conversations-reports && \

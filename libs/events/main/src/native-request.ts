@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { NativeRequestKind, NativeRequestOutcome } from '@opencrane/events-conversations-reports/native';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { isToolCallText } from './tool-call.ts';
+import { isToolCallText } from '@opencrane/events-tools-calls/text';
 
 const requestIdText = z.string();
 const nativeRequestId = requestIdText.refine(isToolCallText);

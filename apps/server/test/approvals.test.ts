@@ -9,7 +9,7 @@ import { once } from 'node:events';
 import { checkBrowserApprovals } from './support/approvals/approval-browser.ts';
 import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 
 
 import { chatFeedSchema } from '@opencrane/protocol/chat';

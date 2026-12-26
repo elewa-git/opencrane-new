@@ -50,7 +50,7 @@ producers and readers.
 - [Connections](../../connections/main/README.md) checks personal and company profiles and their selection.
 - [Recorded decisions](decision-recorded.ts) checks the outcome of a permission request.
 - [Gateway routes](../../tools/gateway/README.md) track which reviewed tools the process loaded.
-- [Tool dispatch](tool-dispatch.ts) names the outcomes and evidence a gateway may record.
+- [Tool dispatch](../../tools/calls/src/tool-dispatch.ts) names the outcomes and evidence a gateway may record.
 - [Command labels](../../conversations/reports/src/command-activity-label.ts)
   list the activities a Computer can report. [Activity checks](../../conversations/activity/README.md)
   describe the saved record.

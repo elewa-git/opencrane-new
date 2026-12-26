@@ -12,7 +12,7 @@ import {
   ToolDispatchEvidence,
   ToolDispatchOutcome,
   toolDispatchRecordedDataSchema,
-} from '@opencrane/events/tool-dispatch';
+} from '@opencrane/events-tools-calls/dispatch';
 import { activityReadOptions, approvalActivity } from '@opencrane/models/decision-activity';
 import { invalidatesApproval } from '@opencrane/models/approval-invalidation';
 import { readApproval } from '@opencrane/models/approvals';
