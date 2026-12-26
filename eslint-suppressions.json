@@ -256,11 +256,6 @@
       "count": 1
     }
   },
-  "apps/server/src/routines/recovery/routine-success.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "libs/authz/main/src/members.ts": {
     "max-lines-per-function": {
       "count": 1

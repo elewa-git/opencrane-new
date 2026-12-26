@@ -469,8 +469,15 @@ it('accepts a successful call after the existing company release audit',
       companyAccountId: release.companyAccountId, ownerId: release.ownerId };
     const budgetRows = await history(nats.store, BrokerExample.Budget, RoutineExample.Silo);
     const evidence = { requestId: release.requestId, resultReference, reservationId };
-    const outcome = await proveRoutineSuccess(nats.store, RoutineExample.Silo, evidence, root, definition,
-      release.routineId, release.occurrenceId, budgetRows, performance.now() + BrokerTime.HistoryMs);
+    const source = { store: nats.store, silo: RoutineExample.Silo };
+    const occurrence = {
+      root,
+      definition,
+      routineId: release.routineId,
+      occurrenceId: release.occurrenceId,
+    };
+    const deadline = performance.now() + BrokerTime.HistoryMs;
+    const outcome = await proveRoutineSuccess(source, evidence, occurrence, budgetRows, deadline);
     const outcomeCheck = expect(outcome);
     outcomeCheck.toEqual({ resultReference, heldCents: 0, settledCents: 260 });
   });

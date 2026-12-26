@@ -392,8 +392,14 @@ async function verifiedOutcome(evidence: FinishEvidence, state: RoutineState | u
   const computerSubject = `computer-${root.assistantId}`;
   requireNormalStop(budgetRows, root, state, computerSubject, input);
   requireCompletedTurn(computerRows, input);
-  return proveRoutineSuccess(store, silo, input.successEvidence, root, run.definition,
-    input.routineId, input.occurrenceId, budgetRows, historyDeadline);
+  const source = { store, silo };
+  const occurrence = {
+    root,
+    definition: run.definition,
+    routineId: input.routineId,
+    occurrenceId: input.occurrenceId,
+  };
+  return proveRoutineSuccess(source, input.successEvidence, occurrence, budgetRows, historyDeadline);
 }
 /** Record the outcome and references that identify the completed occurrence. */
 function finishEvent(silo: string, subject: string, input: Input, run: Run,
