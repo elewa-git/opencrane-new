@@ -311,7 +311,7 @@ libs/models/src/approval-record.ts,Move,libs/tools/main/src/approvals/,Tools and
 libs/models/src/approvals.ts,Move,libs/tools/main/src/approvals/,Tools and accounts / Approval,5,"Own approval decisions, cancellation, receipts and the original tool call status."
 libs/models/src/authority.ts,Move,libs/authz/main/src/checks/,Permission / Checks at use,1,Use the shared renewal check in Authz and preserve its timing and deadline.
 libs/models/src/bearer-connections.ts,Move,libs/tools/accounts/src/personal/,Tools and accounts / Account selection,4,"Keep personal tool account identity, selection, consent and saved changes together."
-libs/models/src/bearer-identity.ts,Move,libs/tools/accounts/src/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
+libs/models/src/bearer-identity.ts,Move,libs/tools/credentials/registration/src/identity.ts + libs/tools/credentials/registration/src/refusal.ts,Tools and accounts / Account selection,0,Match the read-only verification tool to the reviewed server and account.
 libs/models/src/budget-change.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,1,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/budget-config.ts,Split,apps/budget/src/ + libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,Keep internal HTTP parsing and replies in Decisions. Check the budget choice in Models.
 libs/models/src/budget-migration.ts,Split,libs/models/main/src/budgets/ + libs/event-store/main/src/,Models and spending / Budget and settlement + Record / Append outcome,1,"Keep the budget migration. Give event construction a Record owner and preserve source, principal and command identity."
@@ -342,9 +342,9 @@ libs/models/src/company-oauth.ts,Move,libs/tools/accounts/src/company/,Tools and
 libs/models/src/company-opt-in.ts,Move,libs/tools/accounts/src/company/,Tools and accounts / Account selection,3,"Own company account choices, connection records and opt-in rules."
 libs/models/src/company-profile-reader.ts,Move,libs/tools/accounts/src/company/,Tools and accounts / Account selection,0,"Own company account choices, connection records and opt-in rules."
 libs/models/src/company-selection.ts,Move,libs/tools/accounts/src/company/,Tools and accounts / Account selection,3,"Own company account choices, connection records and opt-in rules."
-libs/models/src/connection-account.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,0,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-account.ts,Move,libs/tools/credentials/profiles/src/account.ts,Tools and accounts / Account selection,0,Compare the verified account before allowing a credential replacement.
 libs/models/src/connection-admin-disable-change-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,2,"Own connection profiles, selections, saved choices and account reconciliation."
-libs/models/src/connection-append.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,0,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-append.ts,Move,libs/tools/credentials/profiles/src/append.ts,Tools and accounts / Account selection,0,Check current access and confirm the saved personal profile change.
 libs/models/src/connection-change-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,1,"Own connection profiles, selections, saved choices and account reconciliation."
 libs/models/src/connection-cleanup.ts,Split,libs/tools/accounts/src/ + libs/secrets/main/src/custody/,Tools and accounts / Account selection + Secrets / Credential custody,1,Choose the connection to reconcile in Tools. Secrets handles the stored material.
 libs/models/src/connection-custody-digest.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
@@ -359,7 +359,7 @@ libs/models/src/connection-reconciliation.ts,Split,libs/tools/accounts/src/ + li
 libs/models/src/connection-scan.ts,Split,libs/tools/accounts/src/ + libs/secrets/main/src/custody/,Tools and accounts / Account selection + Secrets / Credential custody,0,Choose the connection to reconcile in Tools. Secrets handles the stored material.
 libs/models/src/connection-selection-change-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,1,"Own connection profiles, selections, saved choices and account reconciliation."
 libs/models/src/connection-selection.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,8,"Own connection profiles, selections, saved choices and account reconciliation."
-libs/models/src/connection-server.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,0,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-server.ts,Move,libs/tools/credentials/registration/src/server.ts,Tools and accounts / Account selection,0,Check the registered address and the review of the latest tool catalogue.
 libs/models/src/connection-stage-journal.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/connection-stage-lock.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/connection-stage-material.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
