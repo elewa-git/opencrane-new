@@ -17,6 +17,7 @@ It opens no ports, stores no credentials and writes no events.
 flowchart LR
   handler["Models<br/>private request handler"] -.-> reader["Decision request<br/>body and connection"]
   providers["Provider routes<br/>signed changes"] -.-> reader
+  gateway["Agent Gateway<br/>signed budget changes"] -.-> reader
   reader -.-> events["Events<br/>JSON checks"]
   reader -.-> values["Zod<br/>original signed value"]
   reader -.-> http["Node HTTP<br/>incoming request"]
@@ -36,6 +37,10 @@ combined size before decoding the text, so a character can cross two pieces.
 The route checks the signature before it interprets any field. Reordering
 fields, or dropping an extra field, could change what was signed. A match
 still requires the right command fields and the caller's permission.
+
+When Agent Gateway forwards a spending change, it uses the original bytes.
+It rejects a leading byte order mark so the receiver sees exactly what
+the Gateway checked.
 
 A caller can disconnect during those checks. The handler checks the connection
 again before asking the budget writer to hold any money.

@@ -10,7 +10,9 @@ can use it. Check both ways a caller can disconnect before a hold.
 ## Main files
 
 [The request tests](decision-request-body.test.ts) send raw bytes in chunks.
-They include a split UTF-8 character and the exact byte limit.
+They include a split UTF-8 character and the exact byte limit. Check that
+a leading mark fails on the forwarding path while existing readers still
+return the decoded text. Reject invalid encoding and trailing data.
 
 [Signed value tests](signed-value.test.ts) check that objects and arrays keep
 their identity, parsed scalars retain their value and invalid scalars fail.

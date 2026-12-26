@@ -1,7 +1,7 @@
 import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { assert, expect, it } from 'vitest';
-import { maxRequestBodyBytes, readBody, requireConnectedClient }
+import { maxRequestBodyBytes, readBody, readSignedBytes, requireConnectedClient }
   from '../src/decision-request-body.ts';
 
 /** Feed the same bytes that Node supplies to the private listener without opening a port. */
@@ -111,3 +111,29 @@ function closedReply()
 
 it('refuses a hold after the caller disconnects', disconnectedCaller);
 it('refuses a hold after the reply closes', closedReply);
+
+/** Forward only the exact bytes of one complete command, even when a character spans chunks. */
+async function signedBytes()
+{
+  const original = Buffer.from(' {"b":"€","a":1.00} ');
+  const split = original.indexOf('€') + 1;
+  const pieces = request(original.subarray(0, split), original.subarray(split));
+  assert.deepEqual(await readSignedBytes(pieces), original);
+
+  const marker = Buffer.from([0xef, 0xbb, 0xbf]);
+  const marked = Buffer.concat([marker, original]);
+  const invalid = Buffer.from([34, 0xff, 34]);
+  const trailing = Buffer.concat([original, Buffer.from([0])]);
+  const repeated = Buffer.concat([original, original]);
+  const oversized = Buffer.alloc(maxRequestBodyBytes + 1, 32);
+  for (const bytes of [marked, invalid, trailing, repeated, oversized])
+  {
+    const result = expect(readSignedBytes(request(bytes)));
+    await result.rejects.toThrow();
+  }
+
+  // Preserve the old text decoder for routes which do not forward the bytes.
+  assert.strictEqual(await readBody(request(marked)), original.toString());
+}
+
+it('forwards exact JSON bytes and refuses malformed or additional bytes', signedBytes);

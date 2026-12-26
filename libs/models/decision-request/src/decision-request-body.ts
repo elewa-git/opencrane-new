@@ -14,8 +14,8 @@ export function requireConnectedClient(req: IncomingMessage, res: ServerResponse
   }
 }
 
-/** Reject oversized bodies before checking that the JSON can be read without losing data. */
-export async function readBody(req: IncomingMessage, allowEmpty = false)
+/** Collect the original chunks once and count bytes before any UTF-8 conversion. */
+async function boundedBytes(req: IncomingMessage)
 {
   const chunks: Buffer[] = [];
   let length = 0;
@@ -30,8 +30,31 @@ export async function readBody(req: IncomingMessage, allowEmpty = false)
       throw new Error('Request too large');
     chunks.push(bytes);
   }
-  const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
+  return Buffer.concat(chunks);
+}
+
+/** Reject malformed text and ambiguous JSON before a route can inspect the command. */
+function checkedText(bytes: Buffer, allowEmpty: boolean, keepByteOrderMark: boolean)
+{
+  // Decoding with ignoreBOM keeps a leading mark visible so JSON rejects it.
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: keepByteOrderMark });
+  const text = decoder.decode(bytes);
   if (text || !allowEmpty)
     losslessJson(text);
   return text;
+}
+
+/** Preserve the existing text decoder for routes that verify the command locally. */
+export async function readBody(req: IncomingMessage, allowEmpty = false)
+{
+  const bytes = await boundedBytes(req);
+  return checkedText(bytes, allowEmpty, false);
+}
+
+/** Forward the exact bytes only if they contain one JSON value without a leading marker. */
+export async function readSignedBytes(req: IncomingMessage)
+{
+  const bytes = await boundedBytes(req);
+  checkedText(bytes, false, true);
+  return bytes;
 }

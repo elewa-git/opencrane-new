@@ -9,7 +9,8 @@ number and the order of the fields intact.
 
 ## Main files
 
-[The request reader](decision-request-body.ts) also checks for a disconnected
+[The request reader](decision-request-body.ts) can return the original bytes
+for Gateway or decoded text for a local route. It checks for a disconnected
 client and shares the response size limit with the personal provider route.
 
 [Signed values](signed-value.validator.ts) keep extra fields and the original
