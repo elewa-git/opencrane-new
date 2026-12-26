@@ -1,3 +1,5 @@
+import { strictEqual } from 'node:assert/strict';
+
 import { Pool } from 'pg';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
@@ -25,11 +27,13 @@ afterAll(cleanup);
 
 it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as const)(
   'keeps other queries available with more slow %s requests than pool slots',
-  async function slowMemoryWrites(stage) {
+  async function slowMemoryWrites(stage)
+  {
     const commandStage = stage.replaceAll(' ', '-');
     const isAppend = stage.endsWith('append');
     const assistants = [1, 2, 3, 4].map(assistantName);
-    function assistantName(index: number) {
+    function assistantName(index: number)
+    {
       return `pool-${commandStage}-${index}`;
     }
     const assistantSubjects = new Set<string>();
@@ -46,20 +50,24 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
     const previousApp = app;
     useApp(buildServer(config, { memory: limitedMemory }));
     await app.ready();
-    function noop() {}
+    function noop()
+    {}
     let release: () => void = noop;
-    function captureRelease(resolve: () => void) {
+    function captureRelease(resolve: () => void)
+    {
       release = resolve;
     }
     const released = new Promise<void>(captureRelease);
     let notify: () => void = noop;
-    function captureNotification(resolve: () => void) {
+    function captureNotification(resolve: () => void)
+    {
       notify = resolve;
     }
     const stalled = new Promise<void>(captureNotification);
     let delayed = 0;
     let completed = 0;
-    async function pause() {
+    async function pause()
+    {
       delayed++;
       if (delayed === 1) {
         notify();
@@ -68,7 +76,8 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
     }
     const reads = new Map<string, number>();
     const originalRead = nats.store.readStream.bind(nats.store);
-    async function* slowRead(subject: string, from?: number, deadline?: number) {
+    async function* slowRead(subject: string, from?: number, deadline?: number)
+    {
       if (stage === Scenario.PermissionHistory && assistantSubjects.has(subject)) {
         const visits = (reads.get(subject) ?? 0) + 1;
         reads.set(subject, visits);
@@ -81,7 +90,8 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
     }
     const permissionCalls = new Map<string, number>();
     const originalPermission = auth.actsFor.bind(auth);
-    async function slowPermission(requester: string, assistantId: string) {
+    async function slowPermission(requester: string, assistantId: string)
+    {
       if (stage === Scenario.OpenFGA && assistants.includes(assistantId)) {
         const visits = (permissionCalls.get(assistantId) ?? 0) + 1;
         permissionCalls.set(assistantId, visits);
@@ -92,20 +102,26 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
       return originalPermission(requester, assistantId);
     }
     const originalAppend = nats.store.append.bind(nats.store);
-    async function slowAppend(command: Parameters<typeof originalAppend>[0]) {
+    async function slowAppend(command: Parameters<typeof originalAppend>[0])
+    {
       if (isAppend) {
         await pause();
       }
       return originalAppend(command);
     }
-    const readSpy = vi.spyOn(nats.store, 'readStream').mockImplementation(slowRead);
-    const permissionSpy = vi.spyOn(auth, 'actsFor').mockImplementation(slowPermission);
-    const appendSpy = vi.spyOn(nats.store, 'append').mockImplementation(slowAppend);
-    function finished(response: Awaited<ReturnType<typeof remember>>) {
+    const readSpy = vi.spyOn(nats.store, 'readStream');
+    readSpy.mockImplementation(slowRead);
+    const permissionSpy = vi.spyOn(auth, 'actsFor');
+    permissionSpy.mockImplementation(slowPermission);
+    const appendSpy = vi.spyOn(nats.store, 'append');
+    appendSpy.mockImplementation(slowAppend);
+    function finished(response: Awaited<ReturnType<typeof remember>>)
+    {
       completed++;
       return response;
     }
-    function send(assistantId: string) {
+    function send(assistantId: string)
+    {
       let ownerId = assistantId;
       if (stage === Scenario.SameScopeAppend) {
         ownerId = assistants[0]!;
@@ -115,29 +131,32 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
       return request.then(finished);
     }
     const requests = assistants.map(send);
-    function allRequestsReachedSlowWorkOrFinished() {
-      expect(delayed + completed).toBe(assistants.length);
+    function allRequestsReachedSlowWorkOrFinished()
+    {
+      strictEqual(delayed + completed, assistants.length);
     }
-    function poolClientsReleased() {
+    function poolClientsReleased()
+    {
       let expectedBusyClients = 0;
       if (isAppend) {
         expectedBusyClients = 1;
       }
-      expect(pool.totalCount - pool.idleCount).toBe(expectedBusyClients);
+      strictEqual(pool.totalCount - pool.idleCount, expectedBusyClients);
     }
     try {
       await stalled;
       await vi.waitFor(allRequestsReachedSlowWorkOrFinished, { timeout: 1500 });
       const result = await pool.query('SELECT 1 AS available');
-      expect(result.rows).toEqual([{ available: 1 }]);
+      const resultRowsValue = expect(result.rows);
+      resultRowsValue.toEqual([{ available: 1 }]);
       // Wait for lock cleanup while the slow work still blocks every delayed request.
       await vi.waitFor(poolClientsReleased, { timeout: 1500 });
       if (isAppend) {
-        expect(delayed).toBe(1);
-        expect(pool.totalCount - pool.idleCount).toBe(1);
+        strictEqual(delayed, 1);
+        strictEqual(pool.totalCount - pool.idleCount, 1);
       } else {
-        expect(delayed).toBe(assistants.length);
-        expect(pool.totalCount - pool.idleCount).toBe(0);
+        strictEqual(delayed, assistants.length);
+        strictEqual(pool.totalCount - pool.idleCount, 0);
       }
     } finally {
       release();
@@ -150,17 +169,19 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
       await pool.end();
     }
     // Prove that a completed or refused batch releases its write slots.
-    expect((await remember('bob', 'person', `after-pool-${commandStage}`)).statusCode).toBe(200);
+    strictEqual((await remember('bob', 'person', `after-pool-${commandStage}`)).statusCode, 200);
   });
 
-async function prepareFairWriteServices() {
+async function prepareFairWriteServices()
+{
   // Give each case its own services. NATS fixtures stop when their test finishes.
   // Keep earlier histories and recovery records out of the timed flood.
   await cleanup();
   await setup();
 }
 
-async function fairWrites(stage: typeof Scenario.ScopeHistory | typeof OutcomeSample.Append) {
+async function fairWrites(stage: typeof Scenario.ScopeHistory | typeof OutcomeSample.Append)
+{
   await prepareFairWriteServices();
   const commandStage = stage.replaceAll(' ', '-');
   const assistantId = `fair-${commandStage}`;
@@ -179,29 +200,35 @@ async function fairWrites(stage: typeof Scenario.ScopeHistory | typeof OutcomeSa
   const bobScope = memoryScopeId('acme', 'person', 'bob');
   let delayed = 0;
   let completed = 0;
-  async function pause() {
+  async function pause()
+  {
     delayed++;
     stalled.resolve();
     await gate.promise;
   }
   const originalRead = nats.store.readStream.bind(nats.store);
-  async function* slowHistory(subject: string, from?: number, deadline?: number) {
+  async function* slowHistory(subject: string, from?: number, deadline?: number)
+  {
     if (stage === Scenario.ScopeHistory && subject === `scope-${bobScope}`) {
       await pause();
     }
     yield* originalRead(subject, from, deadline);
   }
   const originalAppend = nats.store.append.bind(nats.store);
-  async function slowAppend(command: Parameters<typeof originalAppend>[0]) {
+  async function slowAppend(command: Parameters<typeof originalAppend>[0])
+  {
     const record = memoryWrittenEventSchema.safeParse(command.event);
     if (stage === OutcomeSample.Append && record.success && record.data.principal?.id === MemberSample.Bob) {
       await pause();
     }
     return originalAppend(command);
   }
-  const readSpy = vi.spyOn(nats.store, 'readStream').mockImplementation(slowHistory);
-  const appendSpy = vi.spyOn(nats.store, 'append').mockImplementation(slowAppend);
-  function finished(response: Awaited<ReturnType<typeof remember>>) {
+  const readSpy = vi.spyOn(nats.store, 'readStream');
+  readSpy.mockImplementation(slowHistory);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(slowAppend);
+  function finished(response: Awaited<ReturnType<typeof remember>>)
+  {
     completed++;
     return response;
   }
@@ -224,22 +251,26 @@ async function fairWrites(stage: typeof Scenario.ScopeHistory | typeof OutcomeSa
     }
     const start = performance.now();
     const response = await remember('owner', 'person', `fair-other-${commandStage}`, 'owner');
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ outcome: OutcomeSample.Saved });
+    strictEqual(response.statusCode, 200);
+    const responseBodyShape = expect(response.json());
+    responseBodyShape.toMatchObject({ outcome: OutcomeSample.Saved });
     otherMemoryId = response.json<{ memoryId: string }>().memoryId;
-    expect(performance.now() - start).toBeLessThan(1500);
+    const resultCheck = expect(performance.now() - start);
+    resultCheck.toBeLessThan(1500);
     const query = await pool.query('SELECT 1 AS available');
-    expect(query.rows).toEqual([{ available: 1 }]);
+    const queryRowsValue = expect(query.rows);
+    queryRowsValue.toEqual([{ available: 1 }]);
     if (stage === OutcomeSample.Append) {
-      function allFloodWritesReachedAppendOrFinished() {
-        expect(delayed + completed).toBe(floodCount + 1);
+      function allFloodWritesReachedAppendOrFinished()
+      {
+        strictEqual(delayed + completed, floodCount + 1);
       }
       await vi.waitFor(allFloodWritesReachedAppendOrFinished, { timeout: 1500 });
-      expect(delayed).toBe(1);
-      expect(pool.totalCount - pool.idleCount).toBe(1);
+      strictEqual(delayed, 1);
+      strictEqual(pool.totalCount - pool.idleCount, 1);
       // Keep permission refusals private even while this member's write slot is full.
       const forbidden = await remember('owner', 'person', 'fair-forbidden');
-      expect(forbidden.statusCode).toBe(404);
+      strictEqual(forbidden.statusCode, 404);
     }
   } finally {
     gate.resolve();
@@ -253,25 +284,29 @@ async function fairWrites(stage: typeof Scenario.ScopeHistory | typeof OutcomeSa
   if (stage === OutcomeSample.Append) {
     for (const response of responses) {
       if (response.statusCode === 503) {
-        expect(response.json()).toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryBusy });
-        expect(response.headers['retry-after']).toBe('1');
+        const responseBodyValue = expect(response.json());
+        responseBodyValue.toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryBusy });
+        strictEqual(response.headers['retry-after'], '1');
       }
     }
   }
   await runner.run(projection);
   const facts = await get(`${path('owner')}/facts`, 'owner');
   const result = facts.json<{ facts: { memoryId: string; text: string }[] }>();
-  function savedForOtherMember(fact: FactReference) {
+  function savedForOtherMember(fact: FactReference)
+  {
     return fact.memoryId === otherMemoryId;
   }
   const saved = result.facts.find(savedForOtherMember);
-  expect(saved).toMatchObject({ memoryId: otherMemoryId, text: 'A human statement' });
+  const savedShape = expect(saved);
+  savedShape.toMatchObject({ memoryId: otherMemoryId, text: 'A human statement' });
 }
 
 it.each(['scope history', 'append'] as const)(
   'lets another member save while one member floods slow %s writes', fairWrites);
 
-async function fairQueueAcrossScopesAndSessions() {
+async function fairQueueAcrossScopesAndSessions()
+{
   await prepareFairWriteServices();
   const floodScopes = new Set<string>();
   const groupsToWrite: string[] = [];
@@ -301,7 +336,8 @@ async function fairQueueAcrossScopesAndSessions() {
   let readyCount = 0;
   let admittedCount = 0;
   const originalAcquire = memoryAdmission.acquireMemoryWrite;
-  async function coordinatedAdmission(silo: string, memberId: string, scopeId: string) {
+  async function coordinatedAdmission(silo: string, memberId: string, scopeId: string)
+  {
     const isFlood = memberId === MemberSample.Bob && floodScopes.has(scopeId);
     if (isFlood) {
       readyCount++;
@@ -327,7 +363,8 @@ async function fairQueueAcrossScopesAndSessions() {
     return admission;
   }
   const originalAppend = nats.store.append.bind(nats.store);
-  async function slowAppend(command: Parameters<typeof originalAppend>[0]) {
+  async function slowAppend(command: Parameters<typeof originalAppend>[0])
+  {
     const record = memoryWrittenEventSchema.safeParse(command.event);
     if (record.success && record.data.commandId === Scenario.QueueBobActive) {
       stalled.resolve();
@@ -337,7 +374,8 @@ async function fairQueueAcrossScopesAndSessions() {
   }
   const admissionSpy = vi.spyOn(memoryAdmission, 'acquireMemoryWrite');
   admissionSpy.mockImplementation(coordinatedAdmission);
-  const appendSpy = vi.spyOn(nats.store, 'append').mockImplementation(slowAppend);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(slowAppend);
   const requests = [remember('bob', 'person', 'queue-bob-active')];
   let otherMemoryId: string;
   try {
@@ -360,16 +398,18 @@ async function fairQueueAcrossScopesAndSessions() {
     const releaseSlot = heldSlots.pop()!;
     releaseSlot();
     const response = await otherRequest;
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ outcome: OutcomeSample.Saved });
+    strictEqual(response.statusCode, 200);
+    const responseBodyShape = expect(response.json());
+    responseBodyShape.toMatchObject({ outcome: OutcomeSample.Saved });
     otherMemoryId = response.json<{ memoryId: string }>().memoryId;
     // Keep Bob's first write stalled while every further request receives its busy reply.
     const floodRequests = requests.slice(1, 9);
     const responses = await Promise.all(floodRequests);
     for (const busy of responses) {
-      expect(busy.statusCode).toBe(503);
-      expect(busy.json()).toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryBusy });
-      expect(busy.headers['retry-after']).toBe('1');
+      strictEqual(busy.statusCode, 503);
+      const busyBodyValue = expect(busy.json());
+      busyBodyValue.toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryBusy });
+      strictEqual(busy.headers['retry-after'], '1');
     }
   } finally {
     floodGate.resolve();
@@ -384,8 +424,9 @@ async function fairQueueAcrossScopesAndSessions() {
   }
   await runner.run(projection);
   const detail = await get(`${path('owner')}/facts/${otherMemoryId}`, 'owner');
-  expect(detail.statusCode).toBe(200);
-  expect(detail.json()).toMatchObject({ fact: { memoryId: otherMemoryId,
+  strictEqual(detail.statusCode, 200);
+  const detailBodyShape = expect(detail.json());
+  detailBodyShape.toMatchObject({ fact: { memoryId: otherMemoryId,
     text: 'A human statement' } });
 }
 

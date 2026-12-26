@@ -1,6 +1,7 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+/** @file Exercise Server Memory routes with isolated events, permissions and temporary keys. */
 
-import { expect } from 'vitest';
+import { strictEqual } from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
 
 import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
@@ -54,28 +55,36 @@ let count = 0;
 /** Rebuild the fact index with the keys that belong to this test. */
 export const projection = memoryProjection({ decrypt });
 
-export function decrypt(identity: MemoryIdentity, encrypted: EncryptedFact) {
+/** Use the suite’s key directory when the projection reads a saved revision. */
+export function decrypt(identity: MemoryIdentity, encrypted: EncryptedFact)
+{
   return keys.decrypt(identity, encrypted);
 }
 
+/** Record one event and apply its access changes unless the test needs a pending grant. */
 export async function append(subject: string, type: string, data: EventPayload, apply = true,
-  silo: string = MemberSample.Acme) {
+  silo: string = MemberSample.Acme)
+{
   const id = `memory-test-${++count}`;
   const principalValue = { kind: MemberSample.Human, id: MemberSample.Bob };
   const record = { ...event(id, subject, type), silo, data, commandId: id,
     principal: principalValue };
-  if (type === EventSample.ComputerTurnStarted) record.source = 'opencrane-server';
+  if (type === EventSample.ComputerTurnStarted) {
+    record.source = 'opencrane-server';
+  }
   const command = { event: record, expectedSequence: await nats.store.head(subject),
     historyChecked: true as const };
-  expect((await nats.store.append(command)).status).toBe('appended');
+  strictEqual((await nats.store.append(command)).status, 'appended');
   if (apply && auth.handler.eventTypes.includes(type)) {
     await auth.handler.handle(record, pgDb(storage.queue));
   }
   return record;
 }
 
+/** Encrypt and append a fact without taking the HTTP path under test. */
 export async function write(ownerId: string, scopeKind: MemoryIdentity['scopeKind'],
-  memoryId: string, text: string = FactSample.MultilingualText, options: WriteOptions = {}) {
+  memoryId: string, text: string = FactSample.MultilingualText, options: WriteOptions = {})
+{
   const { pinned = false, silo = MemberSample.Acme, sources = [], expiresAt = null } = options;
   const scopeId = memoryScopeId(silo, scopeKind, ownerId);
   const identity = { silo, scopeId, scopeKind, ownerId, memoryId, revision: 1 };
@@ -86,22 +95,30 @@ export async function write(ownerId: string, scopeKind: MemoryIdentity['scopeKin
   return append(`scope-${scopeId}`, 'memory.written', data, true, silo);
 }
 
-function resolveMember(_silo: string, _issuer: string, subject: string) {
+/** Translate the test identity provider’s subject into a member ID. */
+function resolveMember(_silo: string, _issuer: string, subject: string)
+{
   return Promise.resolve(subject.replace('idp-', ''));
 }
 
-export function get(url: string, memberId: string = MemberSample.Bob, orgId: string = MemberSample.Organisation) {
+/** Read a route using the named member’s session and organisation. */
+export function get(url: string, memberId: string = MemberSample.Bob, orgId: string = MemberSample.Organisation)
+{
   const session = { sub: `idp-${memberId}`, orgId, roles: ['owner'],
     authTime: 1790856000, exp: 2000000000 };
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
   return app.inject({ method: 'GET', url, headers });
 }
 
-export function path(ownerId: string, kind: MemoryIdentity['scopeKind'] = ScopeSample.Person) {
+/** Build the URL for the exact owner and audience under test. */
+export function path(ownerId: string, kind: MemoryIdentity['scopeKind'] = ScopeSample.Person)
+{
   return `/api/memory/${memoryScopeId('acme', kind, ownerId)}`;
 }
 
-export async function setup() {
+/** Start the disposable services and give each member a different set of rights. */
+export async function setup()
+{
   nats = await natsFixture();
   fga = await openfga();
   storage = await databases();
@@ -143,15 +160,21 @@ export async function setup() {
   app = buildServer(config, { memory });
 }
 
-export async function cleanup() {
+/** Close Server and its dependencies before removing the temporary key directory. */
+export async function cleanup()
+{
   await app?.close();
   await storage?.close();
   await fga?.close();
   await nats?.close();
-  if (directory) await rm(directory, { recursive: true, force: true });
+  if (directory) {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 
-export async function notes(assistantId: string, granteeKind: string = MemberSample.Member, granteeId: string = MemberSample.Bob) {
+/** Create assistant notes with a grant for a specific member or team. */
+export async function notes(assistantId: string, granteeKind: string = MemberSample.Member, granteeId: string = MemberSample.Bob)
+{
   const created = await append(`assistant-${assistantId}`, 'assistant.created',
     { assistantId, kind: ScopeSample.Team, ownerId: 'sales' });
   const scopeId = memoryScopeId('acme', 'assistant_notes', assistantId);
@@ -164,6 +187,7 @@ export async function notes(assistantId: string, granteeKind: string = MemberSam
   return { created, granted, scopeId };
 }
 
+/** Start a private conversation that can be referenced as the source of a fact. */
 export function createSourceConversation(conversationId: string)
 {
   return append(`conversation-${conversationId}`, 'conversation.created', {
@@ -171,8 +195,10 @@ export function createSourceConversation(conversationId: string)
   });
 }
 
+/** Submit a statement as a member, including deliberate variations in the request. */
 export function remember(owner: string, kind: MemoryIdentity['scopeKind'], commandId: string,
-  member: string = MemberSample.Bob, options: RememberOptions = {}) {
+  member: string = MemberSample.Bob, options: RememberOptions = {})
+{
   const { extra = {}, sessionExpiry = 2000000000 } = options;
   const session = { sub: `idp-${member}`, orgId: 'org-acme', roles: ['owner'],
     authTime: 1790856000, exp: sessionExpiry };
@@ -183,7 +209,9 @@ export function remember(owner: string, kind: MemoryIdentity['scopeKind'], comma
   return app.inject({ method: 'POST', url: `${path(owner, kind)}/facts`, headers, payload });
 }
 
-export async function writeGrant(assistantId: string) {
+/** Allow the test member to add notes for the named assistant. */
+export async function writeGrant(assistantId: string)
+{
   const scopeId = memoryScopeId('acme', 'assistant_notes', assistantId);
   await append(grantStream('memory_write', scopeId), 'grant.given', {
     resourceType: ScopeSample.MemoryWrite, resourceId: scopeId, granteeKind: MemberSample.Member,
@@ -191,8 +219,10 @@ export async function writeGrant(assistantId: string) {
   });
 }
 
+/** Withdraw the expected revision, using the supplied member and optional invalid fields. */
 export function forget(memoryId: string, commandId: string, expectedRevision = 1,
-  owner: string = MemberSample.Bob, options: ForgetOptions = {}) {
+  owner: string = MemberSample.Bob, options: ForgetOptions = {})
+{
   const { member = MemberSample.Bob, extra = {} } = options;
   const session = { sub: `idp-${member}`, orgId: 'org-acme', roles: ['owner', 'admin'],
     authTime: 1790856000, exp: 2000000000 };
@@ -203,14 +233,18 @@ export function forget(memoryId: string, commandId: string, expectedRevision = 1
     url: `${path(owner)}/facts/${memoryId}/forget`, headers, payload });
 }
 
-export async function forgetTarget(label: string) {
+/** Create a personal fact and wait until the projection can serve it. */
+export async function forgetTarget(label: string)
+{
   const response = await remember('bob', 'person', `store-${label}`);
-  expect(response.statusCode).toBe(200);
+  strictEqual(response.statusCode, 200);
   await runner.run(projection);
   return response.json<{ memoryId: string }>().memoryId;
 }
 
-export async function sharedForgetTarget(kind: SharedForgetKind, label: string, rights: string = ScopeSample.Both) {
+/** Choose the audience and install only the grants that the withdrawal should see. */
+export async function sharedForgetTarget(kind: SharedForgetKind, label: string, rights: string = ScopeSample.Both)
+{
   const ownerId = `forget-${kind}-${label}`;
   const teamId = `${ownerId}-team`;
   const scopeKind: MemoryIdentity['scopeKind'] = kind === ScopeSample.Group ? ScopeSample.Group : ScopeSample.AssistantNotes;
@@ -228,10 +262,14 @@ export async function sharedForgetTarget(kind: SharedForgetKind, label: string, 
       { assistantId: ownerId, kind, ownerId: assistantOwner });
   }
   for (const operation of ['read', 'write']) {
-    if (rights !== ScopeSample.Both && rights !== ScopeSample.TeamGrants && rights !== operation) continue;
+    if (rights !== ScopeSample.Both && rights !== ScopeSample.TeamGrants && rights !== operation) {
+      continue;
+    }
     const granteeKind = rights === ScopeSample.TeamGrants ? ScopeSample.Team : MemberSample.Member;
     let granteeId = 'bob';
-    if (granteeKind === ScopeSample.Team) granteeId = groupId;
+    if (granteeKind === ScopeSample.Team) {
+      granteeId = groupId;
+    }
     await append(grantStream(`memory_${operation}`, scopeId), 'grant.given', {
       resourceType: `memory_${operation}`, resourceId: scopeId, granteeKind,
       granteeId, grantedBy: 'owner' });
@@ -244,8 +282,10 @@ export async function sharedForgetTarget(kind: SharedForgetKind, label: string, 
   return { ownerId, scopeKind, scopeId, groupId, url, audience };
 }
 
+/** Request withdrawal of a shared fact through the member’s authenticated session. */
 export function sharedForget(target: SharedForgetTarget, commandId: string = Scenario.Forget, member: string = MemberSample.Bob,
-  memoryId: string = FactSample.Target) {
+  memoryId: string = FactSample.Target)
+{
   const session = { sub: `idp-${member}`, orgId: 'org-acme', roles: ['admin'],
     authTime: 1790856000, exp: 2000000000 };
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}`,
@@ -255,7 +295,9 @@ export function sharedForget(target: SharedForgetTarget, commandId: string = Sce
     headers, payload });
 }
 
-export async function revokeShared(target: SharedForgetTarget, operation: string = ScopeSample.Write, apply = true) {
+/** Remove a grant, leaving it unapplied when a test needs to exercise a delay. */
+export async function revokeShared(target: SharedForgetTarget, operation: string = ScopeSample.Write, apply = true)
+{
   const resourceType = `memory_${operation}`;
   return append(grantStream(resourceType, target.scopeId), 'grant.revoked', {
     resourceType, resourceId: target.scopeId, granteeKind: MemberSample.Member, granteeId: 'bob',

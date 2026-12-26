@@ -1,3 +1,4 @@
+import { notStrictEqual, strictEqual } from 'node:assert/strict';
 import { access, copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 
 import { Pool } from 'pg';
@@ -33,7 +34,8 @@ const preparedStage = 'prepared';
 beforeAll(setup, 120_000);
 afterAll(cleanup);
 
-it('stores human facts with separate write rights and no administrative bypass', async function writes() {
+it('stores human facts with separate write rights and no administrative bypass', async function writes()
+{
   await append('team-write-sales', 'team.created',
     { teamId: 'write-sales', name: 'Writers', createdBy: 'owner' });
   await append('team-write-sales', 'team.member_added',
@@ -50,141 +52,192 @@ it('stores human facts with separate write rights and no administrative bypass',
   }
   await runner.run(groups);
   await runner.run(computers);
-  expect((await remember('bob', 'person', 'own-write')).statusCode).toBe(200);
-  expect((await remember('write-sales', 'group', 'group-write')).statusCode).toBe(200);
-  expect((await remember('write-personal', 'assistant_notes', 'read-only')).statusCode).toBe(404);
+  strictEqual((await remember('bob', 'person', 'own-write')).statusCode, 200);
+  strictEqual((await remember('write-sales', 'group', 'group-write')).statusCode, 200);
+  strictEqual((await remember('write-personal', 'assistant_notes', 'read-only')).statusCode, 404);
   await writeGrant('write-personal');
   await writeGrant('write-shared');
   for (const assistant of ['write-personal', 'write-shared']) {
-    expect((await remember(assistant, 'assistant_notes', `notes-${assistant}`)).statusCode).toBe(200);
+    strictEqual((await remember(assistant, 'assistant_notes', `notes-${assistant}`)).statusCode, 200);
   }
   for (const member of ['owner', 'admin']) {
-    expect((await remember('bob', 'person', `denied-${member}`, member)).statusCode).toBe(404);
-    expect((await remember('write-shared', 'assistant_notes', `notes-denied-${member}`, member))
-      .statusCode).toBe(404);
+    strictEqual((await remember('bob', 'person', `denied-${member}`, member)).statusCode, 404);
+    strictEqual((await remember('write-shared', 'assistant_notes', `notes-denied-${member}`, member))
+      .statusCode, 404);
   }
   await runner.run(projection);
 });
 
-it('refuses private sources, shared preferences, forged statements and controls', async function inputs() {
+it('refuses private sources, shared preferences, forged statements and controls', async function inputs()
+{
   const privateSource = { sources: [{ conversationId: 'busy', messageId: 'private' }] };
   for (const [owner, kind] of [['write-sales', 'group'], ['write-shared', 'assistant_notes']] as const) {
-    expect((await remember(owner, kind, `private-${owner}`, 'bob', { extra: privateSource })).statusCode).toBe(404);
-    expect((await remember(owner, kind, `preference-${owner}`, 'bob', { extra: { kind: FactSample.Preference } }))
-      .statusCode).toBe(422);
+    strictEqual((await remember(owner, kind, `private-${owner}`, 'bob', { extra: privateSource })).statusCode, 404);
+    strictEqual((await remember(owner, kind, `preference-${owner}`, 'bob', { extra: { kind: FactSample.Preference } }))
+      .statusCode, 422);
   }
   const forged = { sources: [{ memberId: 'owner', commandId: 'forged' }] };
-  expect((await remember('bob', 'person', 'forged', 'bob', { extra: forged })).statusCode).toBe(404);
+  strictEqual((await remember('bob', 'person', 'forged', 'bob', { extra: forged })).statusCode, 404);
   for (const text of ['\u0001', '\u0000', '\r', 'x'.repeat(4097)]) {
-    expect((await remember('bob', 'person', `invalid-${nextNumber()}`, 'bob', { extra: { text } }))
-      .statusCode).toBe(422);
+    strictEqual((await remember('bob', 'person', `invalid-${nextNumber()}`, 'bob', { extra: { text } }))
+      .statusCode, 422);
   }
 });
 
-it('converges identical concurrent commands and conflicts on changed input', async function duplicate() {
-  function send() { return remember('bob', 'person', 'concurrent'); }
+it('converges identical concurrent commands and conflicts on changed input', async function duplicate()
+{
+  function send()
+  {
+    return remember('bob', 'person', 'concurrent');
+  }
   const replies = await Promise.all([send(), send()]);
-  function receipt(response: Awaited<ReturnType<typeof send>>) {
+  function receipt(response: Awaited<ReturnType<typeof send>>)
+  {
     return response.json<{ memoryId: string }>();
   }
   const receipts = replies.map(receipt);
   // A pending caller checks status instead of submitting another append.
   await runner.run(projection);
   const original = await get(`${path('bob')}/changes/concurrent`);
-  expect(original.json()).toMatchObject({ outcome: OutcomeSample.Saved, revision: 1 });
+  const originalBodyShape = expect(original.json());
+  originalBodyShape.toMatchObject({ outcome: OutcomeSample.Saved, revision: 1 });
   const saved = original.json<{ memoryId: string }>();
   for (let index = 0; index < receipts.length; index++) {
     const response = replies[index]!;
     if (response.statusCode === 503) {
-      expect(receipts[index]).toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryBusy });
-      expect(response.headers['retry-after']).toBe('1');
+      const resultValue = expect(receipts[index]);
+      resultValue.toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryBusy });
+      strictEqual(response.headers['retry-after'], '1');
     } else {
-      expect(receipts[index]).toMatchObject({ memoryId: saved.memoryId });
+      const resultShape = expect(receipts[index]);
+      resultShape.toMatchObject({ memoryId: saved.memoryId });
     }
   }
-  expect((await send()).json()).toEqual(original.json());
-  expect((await remember('bob', 'person', 'concurrent', 'bob', { extra: { pinned: true } })).statusCode).toBe(409);
+  const sendReply = await send();
+  const sendReplyBodyValue = expect(sendReply.json());
+  sendReplyBodyValue.toEqual(original.json());
+  strictEqual((await remember('bob', 'person', 'concurrent', 'bob', { extra: { pinned: true } })).statusCode, 409);
   const changed = await Promise.all([
     remember('bob', 'person', 'changed-race'),
     remember('bob', 'person', 'changed-race', 'bob', { extra: { text: 'Changed statement' } }),
   ]);
-  function status(response: Awaited<ReturnType<typeof send>>) {
+  function status(response: Awaited<ReturnType<typeof send>>)
+  {
     return response.statusCode;
   }
   const statuses = changed.map(status);
-  expect(statuses).toContain(200);
-  for (const status of statuses) expect([200, 409, 503]).toContain(status);
+  const statusesCheck = expect(statuses);
+  statusesCheck.toContain(200);
+  for (const status of statuses) {
+    const expectedValuesCheck = expect([200, 409, 503]);
+    expectedValuesCheck.toContain(status);
+  }
   await runner.run(projection);
-  expect((await get(`${path('bob')}/changes/concurrent`, 'admin')).statusCode).toBe(404);
-  expect((await get(`${path('bob')}/changes/unseen`)).json()).toMatchObject({ outcome: OutcomeSample.Unknown });
+  strictEqual((await get(`${path('bob')}/changes/concurrent`, 'admin')).statusCode, 404);
+  const readReply = await get(`${path('bob')}/changes/unseen`);
+  const readReplyBodyShape = expect(readReply.json());
+  readReplyBodyShape.toMatchObject({ outcome: OutcomeSample.Unknown });
 
 });
 
 it.each(['unavailable', 'conflict'] as const)(
-  'reconciles the same key reference after append returns %s', async function lost(status) {
+  'reconciles the same key reference after append returns %s', async function lost(status)
+  {
   const original = nats.store.append.bind(nats.store);
-  async function lose(command: Parameters<typeof original>[0]) {
+  async function lose(command: Parameters<typeof original>[0])
+  {
     await original(command);
-    if (status === OutcomeSample.Conflict) return { status: OutcomeSample.Conflict };
+    if (status === OutcomeSample.Conflict) {
+      return { status: OutcomeSample.Conflict };
+    }
     return { status: OutcomeSample.Unavailable, cause: new Error('Reply lost') };
   }
-  const spy = vi.spyOn(nats.store, 'append').mockImplementation(lose);
+  const spy = vi.spyOn(nats.store, 'append');
+  spy.mockImplementation(lose);
   let response: Awaited<ReturnType<typeof remember>>;
   try {
     response = await remember('bob', 'person', `lost-reply-${status}`);
     const outcome = status === OutcomeSample.Conflict ? OutcomeSample.Saved : OutcomeSample.Unknown;
-    expect(response.json()).toMatchObject({ outcome });
-    expect(spy).toHaveBeenCalledTimes(1);
-  } finally { spy.mockRestore(); }
-  expect((await get(`${path('bob')}/changes/lost-reply-${status}`)).statusCode).toBe(503);
+    const responseBodyShape = expect(response.json());
+    responseBodyShape.toMatchObject({ outcome });
+    const spyCallCount = expect(spy);
+    spyCallCount.toHaveBeenCalledTimes(1);
+  } finally {
+    spy.mockRestore();
+  }
+  strictEqual((await get(`${path('bob')}/changes/lost-reply-${status}`)).statusCode, 503);
   await runner.run(projection);
   const checked = await get(`${path('bob')}/changes/lost-reply-${status}`);
-  expect(checked.json()).toMatchObject({ outcome: OutcomeSample.Saved });
-  expect((await remember('bob', 'person', `lost-reply-${status}`)).json()).toEqual(checked.json());
+  const checkedBodyShape = expect(checked.json());
+  checkedBodyShape.toMatchObject({ outcome: OutcomeSample.Saved });
+  const rememberReply = await remember('bob', 'person', `lost-reply-${status}`);
+  const rememberReplyBodyValue = expect(rememberReply.json());
+  rememberReplyBodyValue.toEqual(checked.json());
 
 });
 
-it('keeps keys while unavailable and reconciles unused keys after definite failure', async function failure() {
+it('keeps keys while unavailable and reconciles unused keys after definite failure', async function failure()
+{
   const unavailable = { status: OutcomeSample.Unavailable, cause: new Error('Unavailable') };
-  const spy = vi.spyOn(nats.store, 'append').mockResolvedValue(unavailable);
+  const spy = vi.spyOn(nats.store, 'append');
+  spy.mockResolvedValue(unavailable);
   try {
     const response = await remember('bob', 'person', 'unavailable-write');
-    expect(response.json()).toMatchObject({ outcome: OutcomeSample.Unknown });
+    const responseBodyShape = expect(response.json());
+    responseBodyShape.toMatchObject({ outcome: OutcomeSample.Unknown });
     const memoryId = response.json<{ memoryId: string }>().memoryId;
     const scopeId = memoryScopeId('acme', 'person', 'bob');
     const identity = { silo: 'acme', scopeId, scopeKind: ScopeSample.Person,
       ownerId: 'bob', memoryId, revision: 1 };
-    expect(keys.provision(identity)).toMatch(/^key:/u);
-    expect((await remember('bob', 'person', 'unavailable-write')).json())
+    const provisionResultPattern = expect(keys.provision(identity));
+    provisionResultPattern.toMatch(/^key:/u);
+    const rememberReply = await remember('bob', 'person', 'unavailable-write');
+    const rememberReplyBodyShape = expect(rememberReply.json());
+    rememberReplyBodyShape
       .toMatchObject({ outcome: OutcomeSample.Unknown });
-    expect(spy).toHaveBeenCalledTimes(1);
-  } finally { spy.mockRestore(); }
+    const spyCallCount = expect(spy);
+    spyCallCount.toHaveBeenCalledTimes(1);
+  } finally {
+    spy.mockRestore();
+  }
   const rejected = { status: OutcomeSample.Conflict };
-  const failed = vi.spyOn(nats.store, 'append').mockResolvedValue(rejected);
+  const failed = vi.spyOn(nats.store, 'append');
+  failed.mockResolvedValue(rejected);
   let response: Awaited<ReturnType<typeof remember>>;
-  try { response = await remember('bob', 'person', 'failed-write'); }
-  finally { failed.mockRestore(); }
+  try {
+    response = await remember('bob', 'person', 'failed-write');
+  }
+  finally {
+    failed.mockRestore();
+  }
   const memoryId = response.json<{ memoryId: string }>().memoryId;
   const scopeId = memoryScopeId('acme', 'person', 'bob');
   const identity = { silo: 'acme', scopeId, scopeKind: ScopeSample.Person,
     ownerId: 'bob', memoryId, revision: 1 };
-  expect(response.statusCode).toBe(409);
-  expect(function provisionDeleted() { keys.provision(identity); }).toThrow('destroyed');
+  strictEqual(response.statusCode, 409);
+  const provisionDeletedCheck = expect(function provisionDeleted()
+  {
+    keys.provision(identity);
+  });
+  provisionDeletedCheck.toThrow('destroyed');
 });
 
-it('refuses an unapplied write revoke', async function revokedWrite() {
+it('refuses an unapplied write revoke', async function revokedWrite()
+{
   const scopeId = memoryScopeId('acme', 'assistant_notes', 'write-shared');
   await append(grantStream('memory_write', scopeId), 'grant.revoked', {
     resourceType: ScopeSample.MemoryWrite, resourceId: scopeId, granteeKind: MemberSample.Member,
     granteeId: 'bob', revokedBy: 'owner',
   }, false);
-  expect((await remember('write-shared', 'assistant_notes', 'unapplied-revoke')).statusCode).toBe(503);
+  strictEqual((await remember('write-shared', 'assistant_notes', 'unapplied-revoke')).statusCode, 503);
 });
 
-it('loads long history before the write time limit and ignores chat activity', async function writeActivity() {
+it('loads long history before the write time limit and ignores chat activity', async function writeActivity()
+{
   const original = nats.store.readStream.bind(nats.store);
   const originalHead = nats.store.head.bind(nats.store);
-  async function activeHead(subject?: string, deadline?: number) {
+  async function activeHead(subject?: string, deadline?: number)
+  {
     const position = await originalHead(subject, deadline);
     if (subject === undefined) {
       await append('conversation-busy', 'message.posted', { conversationId: 'busy',
@@ -193,19 +246,30 @@ it('loads long history before the write time limit and ignores chat activity', a
     }
     return position;
   }
-  const headSpy = vi.spyOn(nats.store, 'head').mockImplementation(activeHead);
+  const headSpy = vi.spyOn(nats.store, 'head');
+  headSpy.mockImplementation(activeHead);
   let once = false;
-  async function* delayed(subject: string, from?: number, deadline?: number) {
+  async function* delayed(subject: string, from?: number, deadline?: number)
+  {
     if (subject.startsWith('scope-') && !once) {
       once = true;
-      await new Promise<void>(function pause(resolve) { setTimeout(resolve, 2100); });
+      await new Promise<void>(function pause(resolve)
+      {
+        setTimeout(resolve, 2100);
+      });
     }
-    expect(subject).not.toMatch(/^conversation-/u);
+    const subjectPattern = expect(subject);
+    subjectPattern.not.toMatch(/^conversation-/u);
     yield* original(subject, from, deadline);
   }
-  const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(delayed);
-  try { expect((await remember('bob', 'person', 'long-history')).statusCode).toBe(200); }
-  finally { spy.mockRestore(); headSpy.mockRestore(); }
+  const spy = vi.spyOn(nats.store, 'readStream');
+  spy.mockImplementation(delayed);
+  try {
+    strictEqual((await remember('bob', 'person', 'long-history')).statusCode, 200);
+  }
+  finally {
+    spy.mockRestore(); headSpy.mockRestore();
+  }
   await runner.run(projection);
 });
 
@@ -217,7 +281,8 @@ async function interruptedWrite(commandId: string)
   spy.mockResolvedValue(unavailable);
   try {
     const result = await remember('bob', 'person', commandId);
-    expect(result.json()).toMatchObject({ outcome: OutcomeSample.Unknown });
+    const resultBodyShape = expect(result.json());
+    resultBodyShape.toMatchObject({ outcome: OutcomeSample.Unknown });
     const { memoryId } = result.json<{ memoryId: string }>();
     const file = `${directory}/command-${memoryId}.json`;
     const raw = await readFile(file, 'utf8');
@@ -231,14 +296,20 @@ async function interruptedWrite(commandId: string)
   await runner.run(projection);
 }
 
-it('reconciles a prepared key and its temporary copy after restart', async function restartCleanup() {
+it('reconciles a prepared key and its temporary copy after restart', async function restartCleanup()
+{
   const interrupted = 'restart-unconfirmed';
   await interruptedWrite(interrupted);
   const unavailable = { status: OutcomeSample.Unavailable, cause: new Error('Unavailable') };
-  const spy = vi.spyOn(nats.store, 'append').mockResolvedValue(unavailable);
+  const spy = vi.spyOn(nats.store, 'append');
+  spy.mockResolvedValue(unavailable);
   let response: Awaited<ReturnType<typeof remember>>;
-  try { response = await remember('bob', 'person', 'restart-prepared'); }
-  finally { spy.mockRestore(); }
+  try {
+    response = await remember('bob', 'person', 'restart-prepared');
+  }
+  finally {
+    spy.mockRestore();
+  }
   const memoryId = response.json<{ memoryId: string }>().memoryId;
   const journalPath = `${directory}/command-${memoryId}.json`;
   const raw = await readFile(journalPath, 'utf8');
@@ -248,40 +319,59 @@ it('reconciles a prepared key and its temporary copy after restart', async funct
   await writeFile(journalPath, JSON.stringify(entry));
   const identity = { silo: 'acme', scopeId: memoryScopeId('acme', 'person', 'bob'),
     scopeKind: ScopeSample.Person, ownerId: 'bob', memoryId, revision: 1 };
-  const reference = keys.provision(identity).slice(4);
+  const keyReference = keys.provision(identity);
+  const reference = keyReference.slice(4);
   await copyFile(`${directory}/${reference}`, `${directory}/${reference}-pending`);
   await app.close();
   useApp(buildServer(config, { memory }));
-  async function resolvedFailure() {
-    expect((await get(`${path('bob')}/changes/restart-prepared`)).json())
+  async function resolvedFailure()
+  {
+    const readReply = await get(`${path('bob')}/changes/restart-prepared`);
+    const readReplyBodyShape = expect(readReply.json());
+    readReplyBodyShape
       .toMatchObject({ outcome: OutcomeSample.Failed });
   }
   await vi.waitFor(resolvedFailure, { timeout: 5000, interval: 100 });
-  expect(function deleted() { keys.provision(identity); }).toThrow('destroyed');
-  await expect(access(`${directory}/${reference}-pending`)).rejects.toThrow();
-  expect((await remember('bob', 'person', interrupted)).json())
+  const deletedCheck = expect(function deleted()
+  {
+    keys.provision(identity);
+  });
+  deletedCheck.toThrow('destroyed');
+  const accessReplyCheck = expect(access(`${directory}/${reference}-pending`));
+  await accessReplyCheck.rejects.toThrow();
+  const rememberReply = await remember('bob', 'person', interrupted);
+  const rememberReplyBodyShape = expect(rememberReply.json());
+  rememberReplyBodyShape
     .toMatchObject({ outcome: OutcomeSample.Failed });
 });
 
-it('conflicts when a reconciled command has different saved input', async function changedSaved() {
+it('conflicts when a reconciled command has different saved input', async function changedSaved()
+{
   const original = nats.store.append.bind(nats.store);
-  async function conflict(command: Parameters<typeof original>[0]) {
+  async function conflict(command: Parameters<typeof original>[0])
+  {
     const record = memoryWrittenEventSchema.parse(command.event);
-    if (!('schemaVersion' in record.data)) throw new Error('Expected current memory');
+    if (!('schemaVersion' in record.data)) {
+      throw new Error('Expected current memory');
+    }
     const changedData = { ...record.data, pinned: true };
     const changedEvent = { ...record, data: changedData };
     const changedCommand = { ...command, event: changedEvent };
     await original(changedCommand);
     return { status: OutcomeSample.Conflict };
   }
-  const spy = vi.spyOn(nats.store, 'append').mockImplementation(conflict);
+  const spy = vi.spyOn(nats.store, 'append');
+  spy.mockImplementation(conflict);
   try {
-    expect((await remember('bob', 'person', 'different-saved-input')).statusCode).toBe(409);
-  } finally { spy.mockRestore(); }
+    strictEqual((await remember('bob', 'person', 'different-saved-input')).statusCode, 409);
+  } finally {
+    spy.mockRestore();
+  }
   await runner.run(projection);
 });
 
-it('checks write permission before content checks or taking a command lock', async function permissionFirst() {
+it('checks write permission before content checks or taking a command lock', async function permissionFirst()
+{
   const lock = vi.spyOn(memory.db, 'lock');
   const read = vi.spyOn(nats.store, 'readStream');
   const invalid = { kind: FactSample.Preference, dependsOn: [{
@@ -290,11 +380,16 @@ it('checks write permission before content checks or taking a command lock', asy
   try {
     for (const owner of ['write-sales', 'unknown']) {
       const response = await remember(owner, 'group', `forbidden-${owner}`, 'admin', { extra: invalid });
-      expect(response.statusCode).toBe(404);
-      expect(response.json()).toEqual({ status: OutcomeSample.Refused });
+      strictEqual(response.statusCode, 404);
+      const responseBodyValue = expect(response.json());
+      responseBodyValue.toEqual({ status: OutcomeSample.Refused });
     }
-    expect(lock).not.toHaveBeenCalled();
-    for (const [subject] of read.mock.calls) expect(subject).not.toMatch(/^scope-/u);
+    const lockCalls = expect(lock);
+    lockCalls.not.toHaveBeenCalled();
+    for (const [subject] of read.mock.calls) {
+      const subjectPattern = expect(subject);
+      subjectPattern.not.toMatch(/^scope-/u);
+    }
   } finally {
     lock.mockRestore();
     read.mockRestore();
@@ -302,7 +397,8 @@ it('checks write permission before content checks or taking a command lock', asy
 });
 
 it.each(['other_scope', 'stale', 'destroyed', 'expired'] as const)(
-  'refuses a %s dependency without appending', async function dependencyRefusal(kind) {
+  'refuses a %s dependency without appending', async function dependencyRefusal(kind)
+  {
     const memoryId = `dependency-${kind}`;
     let expiresAt: string | null = null;
     if (kind === OutcomeSample.Expired) {
@@ -312,57 +408,72 @@ it.each(['other_scope', 'stale', 'destroyed', 'expired'] as const)(
     const scopeId = memoryScopeId('acme', 'person', 'bob');
     const identity = { silo: 'acme', scopeId, scopeKind: ScopeSample.Person,
       ownerId: 'bob', memoryId, revision: 1 };
-    if (kind === FactSample.Destroyed) keys.delete(identity);
+    if (kind === FactSample.Destroyed) {
+      keys.delete(identity);
+    }
     if (kind === OutcomeSample.Expired) {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2030-01-01T00:00:00Z'));
 
     }
     const dependency = { scopeId, memoryId, revision: 1 };
-    if (kind === FactSample.DifferentTeam) dependency.scopeId = memoryScopeId('acme', 'group', 'sales');
-    if (kind === FactSample.Stale) dependency.revision = 2;
+    if (kind === FactSample.DifferentTeam) {
+      dependency.scopeId = memoryScopeId('acme', 'group', 'sales');
+    }
+    if (kind === FactSample.Stale) {
+      dependency.revision = 2;
+    }
     const spy = vi.spyOn(nats.store, 'append');
     try {
       const response = await remember('bob', 'person', `refuse-${kind}`, 'bob',
         { extra: { dependsOn: [dependency] } });
-      expect(response.statusCode).toBe(409);
-      expect(spy).not.toHaveBeenCalled();
+      strictEqual(response.statusCode, 409);
+      const spyCalls = expect(spy);
+      spyCalls.not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
       vi.useRealTimers();
     }
   });
 
-it('refuses malformed deletion records when checking live dependencies', async function otherRows() {
+it('refuses malformed deletion records when checking live dependencies', async function otherRows()
+{
   const record = await write('bob', 'person', 'dependency-live');
   const scopeId = memoryScopeId('acme', 'person', 'bob');
   const original = nats.store.readStream.bind(nats.store);
-  async function* withOtherRow(subject: string, from?: number, deadline?: number) {
+  async function* withOtherRow(subject: string, from?: number, deadline?: number)
+  {
     if (subject === `scope-${scopeId}`) {
       yield { sequence: 0, event: { ...record, type: EventSample.MemoryForgotten, data: {} } };
     }
     yield* original(subject, from, deadline);
   }
-  const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(withOtherRow);
+  const spy = vi.spyOn(nats.store, 'readStream');
+  spy.mockImplementation(withOtherRow);
   try {
     const dependency = { scopeId, memoryId: 'dependency-live', revision: 1 };
-    expect((await remember('bob', 'person', 'dependency-other-row', 'bob',
-      { extra: { dependsOn: [dependency] } })).statusCode).toBe(503);
-  } finally { spy.mockRestore(); }
+    strictEqual((await remember('bob', 'person', 'dependency-other-row', 'bob',
+      { extra: { dependsOn: [dependency] } })).statusCode, 503);
+  } finally {
+    spy.mockRestore();
+  }
 });
 
-it('refuses past expiry and oversized commands', async function limitsBeforeKeys() {
-  expect((await remember('bob', 'person', 'past-expiry', 'bob',
-    { extra: { expiresAt: '2020-01-01T00:00:00Z' } })).statusCode).toBe(422);
+it('refuses past expiry and oversized commands', async function limitsBeforeKeys()
+{
+  strictEqual((await remember('bob', 'person', 'past-expiry', 'bob',
+    { extra: { expiresAt: '2020-01-01T00:00:00Z' } })).statusCode, 422);
   const extra = { text: 'x'.repeat(17000) };
-  expect((await remember('bob', 'person', 'oversized-body', 'bob', { extra })).statusCode).toBe(422);
+  strictEqual((await remember('bob', 'person', 'oversized-body', 'bob', { extra })).statusCode, 422);
 });
 
-it('checks the complete event size before creating a revision key', async function eventSize() {
+it('checks the complete event size before creating a revision key', async function eventSize()
+{
   const scopeId = memoryScopeId('acme', 'person', 'bob');
   const dependsOn: FactDependency[] = [];
   for (let index = 0; index < 32; index++) {
-    const memoryId = `${String(index).padStart(2, '0')}_${'x'.repeat(197)}`;
+    const digits = String(index);
+    const memoryId = `${digits.padStart(2, '0')}_${'x'.repeat(197)}`;
     await write('bob', 'person', memoryId);
     dependsOn.push({ scopeId, memoryId, revision: 1 });
   }
@@ -370,11 +481,12 @@ it('checks the complete event size before creating a revision key', async functi
   const commandId = 'event-size_' + 'c'.repeat(180);
   for (let index = 0; index < 8; index++) sources.push({ memberId: 'bob', commandId });
   const tooLarge = { text: 'x'.repeat(4096), sources, dependsOn };
-  expect((await remember('bob', 'person', commandId, 'bob', { extra: tooLarge })).statusCode).toBe(422);
-  expect((await remember('bob', 'person', commandId)).statusCode).toBe(200);
+  strictEqual((await remember('bob', 'person', commandId, 'bob', { extra: tooLarge })).statusCode, 422);
+  strictEqual((await remember('bob', 'person', commandId)).statusCode, 200);
 });
 
-it('refuses a wrong Origin before doing memory work', async function origin() {
+it('refuses a wrong Origin before doing memory work', async function origin()
+{
   const session = { sub: 'idp-bob', orgId: 'org-acme', roles: ['owner'],
     authTime: 1790856000, exp: 2000000000 };
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}`,
@@ -383,13 +495,17 @@ it('refuses a wrong Origin before doing memory work', async function origin() {
   try {
     const response = await app.inject({ method: 'POST', url: `${path('bob')}/facts`,
       headers, payload: {} });
-    expect(response.statusCode).toBe(403);
-    expect(spy).not.toHaveBeenCalled();
-  } finally { spy.mockRestore(); }
+    strictEqual(response.statusCode, 403);
+    const spyCalls = expect(spy);
+    spyCalls.not.toHaveBeenCalled();
+  } finally {
+    spy.mockRestore();
+  }
 });
 
 it.each(['team', 'grant', 'assistant'] as const)(
-  'refuses a %s change during the final write check', async function changedAuthority(kind) {
+  'refuses a %s change during the final write check', async function changedAuthority(kind)
+  {
     const assistantId = `write-changing-${kind}`;
     await append('team-changing', 'team.created',
       { teamId: 'changing', name: 'Changing', createdBy: 'owner' });
@@ -405,7 +521,8 @@ it.each(['team', 'grant', 'assistant'] as const)(
       assistant: `assistant-${assistantId}` }[kind];
     const original = nats.store.head.bind(nats.store);
     let checks = 0;
-    async function move(target?: string, deadline?: number) {
+    async function move(target?: string, deadline?: number)
+    {
       const position = await original(target, deadline);
       if (target === subject && ++checks === 1) {
         if (kind === ScopeSample.Team) {
@@ -422,35 +539,47 @@ it.each(['team', 'grant', 'assistant'] as const)(
       }
       return position;
     }
-    const spy = vi.spyOn(nats.store, 'head').mockImplementation(move);
+    const spy = vi.spyOn(nats.store, 'head');
+    spy.mockImplementation(move);
     try {
-      expect((await remember(assistantId, 'assistant_notes', `changed-${kind}`)).statusCode)
-        .toBe(503);
-    } finally { spy.mockRestore(); }
+      strictEqual((await remember(assistantId, 'assistant_notes', `changed-${kind}`)).statusCode, 503);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
-it('lets a notes writer check their command without a read grant', async function writerStatus() {
+it('lets a notes writer check their command without a read grant', async function writerStatus()
+{
   await append('assistant-write-only', 'assistant.created',
     { assistantId: 'write-only', kind: ScopeSample.Personal, ownerId: 'bob' });
   await writeGrant('write-only');
   await runner.run(computers);
-  expect((await remember('write-only', 'assistant_notes', 'write-only-command')).statusCode).toBe(200);
+  strictEqual((await remember('write-only', 'assistant_notes', 'write-only-command')).statusCode, 200);
   await runner.run(projection);
-  expect((await get(`${path('write-only', 'assistant_notes')}/facts`)).statusCode).toBe(404);
-  expect((await get(`${path('write-only', 'assistant_notes')}/changes/write-only-command`)).json())
+  strictEqual((await get(`${path('write-only', 'assistant_notes')}/facts`)).statusCode, 404);
+  const readReply = await get(`${path('write-only', 'assistant_notes')}/changes/write-only-command`);
+  const readReplyBodyShape = expect(readReply.json());
+  readReplyBodyShape
     .toMatchObject({ outcome: OutcomeSample.Saved });
 });
 
-it('keeps no text or text hash in a journal and removes resolved records', async function journalPrivacy() {
+it('keeps no text or text hash in a journal and removes resolved records', async function journalPrivacy()
+{
   const unavailable = { status: OutcomeSample.Unavailable, cause: new Error('Reply lost') };
-  const spy = vi.spyOn(nats.store, 'append').mockResolvedValue(unavailable);
+  const spy = vi.spyOn(nats.store, 'append');
+  spy.mockResolvedValue(unavailable);
   let response: Awaited<ReturnType<typeof remember>>;
-  try { response = await remember('bob', 'person', 'journal-private'); }
-  finally { spy.mockRestore(); }
+  try {
+    response = await remember('bob', 'person', 'journal-private');
+  }
+  finally {
+    spy.mockRestore();
+  }
   const memoryId = response.json<{ memoryId: string }>().memoryId;
   const journalPath = `${directory}/command-${memoryId}.json`;
   const raw = await readFile(journalPath, 'utf8');
-  expect(raw).not.toContain('A human statement');
+  const rawCheck = expect(raw);
+  rawCheck.not.toContain('A human statement');
   const entry = journalFields.parse(JSON.parse(raw));
   const hash = await import('node:crypto');
   const input = { kind: FactSample.Fact, pinned: false, expiresAt: null,
@@ -459,25 +588,35 @@ it('keeps no text or text hash in a journal and removes resolved records', async
   const fingerprint = hash.createHash('sha256');
   fingerprint.update(JSON.stringify(input));
   const digest = fingerprint.digest('hex');
-  expect(entry.inputDigest).not.toBe(digest);
-  await new Promise<void>(function appendWindow(resolve) { setTimeout(resolve, 2100); });
+  notStrictEqual(entry.inputDigest, digest);
+  await new Promise<void>(function appendWindow(resolve)
+  {
+    setTimeout(resolve, 2100);
+  });
   await write('bob', 'person', 'journal-competing-write');
   await runner.run(projection);
   await reconcileCommands(memory);
-  expect((await get(`${path('bob')}/changes/journal-private`)).json())
+  const readReply = await get(`${path('bob')}/changes/journal-private`);
+  const readReplyBodyShape = expect(readReply.json());
+  readReplyBodyShape
     .toMatchObject({ outcome: OutcomeSample.Failed });
-  await expect(access(journalPath)).rejects.toThrow();
+  const accessReplyCheck = expect(access(journalPath));
+  await accessReplyCheck.rejects.toThrow();
   const saved = await remember('bob', 'person', 'journal-saved');
   const savedId = saved.json<{ memoryId: string }>().memoryId;
-  await expect(access(`${directory}/command-${savedId}.json`)).rejects.toThrow();
+  const accessReplyCheck2 = expect(access(`${directory}/command-${savedId}.json`));
+  await accessReplyCheck2.rejects.toThrow();
 });
 
-it('starts despite damaged journals and a failed recovery read', async function bootRecovery() {
+it('starts despite damaged journals and a failed recovery read', async function bootRecovery()
+{
   const badPath = `${directory}/command-${'f'.repeat(64)}.json`;
   await writeFile(badPath, '{damaged');
   await app.close();
-  const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(brokenRead);
-  async function* brokenRead(): AsyncGenerator<never> {
+  const spy = vi.spyOn(nats.store, 'readStream');
+  spy.mockImplementation(brokenRead);
+  async function* brokenRead(): AsyncGenerator<never>
+  {
     await Promise.reject(new Error('NATS unavailable'));
     yield* [];
   }
@@ -491,7 +630,8 @@ it('starts despite damaged journals and a failed recovery read', async function 
 });
 
 it('accepts accessible personal chat messages and refuses missing or private messages',
-  async function personalSources() {
+  async function personalSources()
+  {
     for (const [conversationId, participantIds] of [
       ['memory-source', ['bob', 'owner']], ['memory-private', ['owner', 'admin']],
     ] as const) {
@@ -504,44 +644,61 @@ it('accepts accessible personal chat messages and refuses missing or private mes
     });
     await runner.run(conversations);
     const original = nats.store.readStream.bind(nats.store);
-    async function* bounded(subject: string, from?: number, deadline?: number) {
+    async function* bounded(subject: string, from?: number, deadline?: number)
+    {
       let rows = 0;
       for await (const row of original(subject, from, deadline)) {
-        if (subject.startsWith('conversation-')) expect(++rows).toBeLessThanOrEqual(1);
+        if (subject.startsWith('conversation-')) {
+          const resultCheck = expect(++rows);
+          resultCheck.toBeLessThanOrEqual(1);
+        }
         yield row;
       }
     }
-    const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(bounded);
+    const spy = vi.spyOn(nats.store, 'readStream');
+    spy.mockImplementation(bounded);
     const lock = memory.db.lock!.bind(memory.db);
     let locked = false;
-    async function trackedLock<T>(name: string, work: (db: import('@opencrane/projections/db').Db) => Promise<T>) {
-      async function tracked(db: import('@opencrane/projections/db').Db) {
+    async function trackedLock<T>(name: string, work: (db: import('@opencrane/projections/db').Db) => Promise<T>)
+    {
+      async function tracked(db: import('@opencrane/projections/db').Db)
+      {
         locked = true;
-        try { return await work(db); }
-        finally { locked = false; }
+        try {
+          return await work(db);
+        }
+        finally {
+          locked = false;
+        }
       }
       return lock(name, tracked);
     }
-    const lockSpy = vi.spyOn(memory.db, 'lock').mockImplementation(trackedLock);
+    const lockSpy = vi.spyOn(memory.db, 'lock');
+    lockSpy.mockImplementation(trackedLock);
     const query = memory.db.query.bind(memory.db);
-    async function outsideLock<Parameter>(sql: string, values?: Parameter[]) {
-      if (sql.includes('conversation_feed')) expect(locked).toBe(false);
+    async function outsideLock<Parameter>(sql: string, values?: Parameter[])
+    {
+      if (sql.includes('conversation_feed')) {
+        strictEqual(locked, false);
+      }
       return query(sql, values);
     }
-    const querySpy = vi.spyOn(memory.db, 'query').mockImplementation(outsideLock);
+    const querySpy = vi.spyOn(memory.db, 'query');
+    querySpy.mockImplementation(outsideLock);
     try {
       const accessible = { sources: [{ conversationId: 'memory-source', messageId: posted.id }] };
-      expect((await remember('bob', 'person', 'chat-source', 'bob', { extra: accessible })).statusCode).toBe(200);
+      strictEqual((await remember('bob', 'person', 'chat-source', 'bob', { extra: accessible })).statusCode, 200);
       const missing = { sources: [{ conversationId: 'memory-source', messageId: 'missing' }] };
-      expect((await remember('bob', 'person', 'missing-source', 'bob', { extra: missing })).statusCode).toBe(404);
+      strictEqual((await remember('bob', 'person', 'missing-source', 'bob', { extra: missing })).statusCode, 404);
       const privateMessage = { sources: [{ conversationId: 'memory-private', messageId: 'private' }] };
-      expect((await remember('bob', 'person', 'private-source', 'bob', { extra: privateMessage })).statusCode).toBe(404);
+      strictEqual((await remember('bob', 'person', 'private-source', 'bob', { extra: privateMessage })).statusCode, 404);
     } finally {
       spy.mockRestore(); lockSpy.mockRestore(); querySpy.mockRestore();
     }
   });
 
-it('refuses a busy command lock promptly and keeps the database usable', async function busyLock() {
+it('refuses a busy command lock promptly and keeps the database usable', async function busyLock()
+{
   const crypto = await import('node:crypto');
   const hash = crypto.createHash('sha256');
   hash.update(JSON.stringify(['acme', 'human', 'bob', memoryScopeId('acme', 'person', 'bob'),
@@ -553,14 +710,21 @@ it('refuses a busy command lock promptly and keeps the database usable', async f
   let pending: ReturnType<typeof remember> | undefined;
   try {
     pending = remember('bob', 'person', 'busy-command');
-    function timeout(): Promise<never> {
-      return new Promise<never>(function wait(_resolve, reject) {
-        setTimeout(function fail() { reject(new Error('Command waited for its lock')); }, 1500);
+    function timeout(): Promise<never>
+    {
+      return new Promise<never>(function wait(_resolve, reject)
+      {
+        setTimeout(function fail()
+        {
+          reject(new Error('Command waited for its lock'));
+        }, 1500);
       });
     }
     const response = await Promise.race([pending, timeout()]);
-    expect([409, 503]).toContain(response.statusCode);
-    expect((await storage.queue.query('SELECT 1')).rows).toHaveLength(1);
+    const expectedValuesCheck = expect([409, 503]);
+    expectedValuesCheck.toContain(response.statusCode);
+    const rowsSize = expect((await storage.queue.query('SELECT 1')).rows);
+    rowsSize.toHaveLength(1);
   } finally {
     await client.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))', [name]);
     client.release();
@@ -568,44 +732,64 @@ it('refuses a busy command lock promptly and keeps the database usable', async f
   }
 });
 
-it('resolves an unknown saved command across restart without resending', async function unknownRestart() {
+it('resolves an unknown saved command across restart without resending', async function unknownRestart()
+{
   const original = nats.store.append.bind(nats.store);
-  async function lostReply(command: Parameters<typeof original>[0]) {
+  async function lostReply(command: Parameters<typeof original>[0])
+  {
     await original(command);
     return { status: OutcomeSample.Unavailable, cause: new Error('Reply lost') };
   }
-  const spy = vi.spyOn(nats.store, 'append').mockImplementation(lostReply);
+  const spy = vi.spyOn(nats.store, 'append');
+  spy.mockImplementation(lostReply);
   let response: Awaited<ReturnType<typeof remember>>;
-  try { response = await remember('bob', 'person', 'unknown-restart'); }
-  finally { spy.mockRestore(); }
-  expect(response.json()).toMatchObject({ outcome: OutcomeSample.Unknown });
+  try {
+    response = await remember('bob', 'person', 'unknown-restart');
+  }
+  finally {
+    spy.mockRestore();
+  }
+  const responseBodyShape = expect(response.json());
+  responseBodyShape.toMatchObject({ outcome: OutcomeSample.Unknown });
   const memoryId = response.json<{ memoryId: string }>().memoryId;
   await app.close();
-  await new Promise<void>(function appendWindow(resolve) { setTimeout(resolve, 2100); });
+  await new Promise<void>(function appendWindow(resolve)
+  {
+    setTimeout(resolve, 2100);
+  });
   useApp(buildServer(config, { memory }));
   await app.ready();
   await runner.run(projection);
   const appendSpy = vi.spyOn(nats.store, 'append');
   try {
-    expect((await get(`${path('bob')}/changes/unknown-restart`)).json())
+    const readReply = await get(`${path('bob')}/changes/unknown-restart`);
+    const readReplyBodyShape = expect(readReply.json());
+    readReplyBodyShape
       .toMatchObject({ outcome: OutcomeSample.Saved, memoryId });
-    await expect(access(`${directory}/command-${memoryId}.json`)).rejects.toThrow();
-    expect(appendSpy).not.toHaveBeenCalled();
-  } finally { appendSpy.mockRestore(); }
+    const accessReplyCheck = expect(access(`${directory}/command-${memoryId}.json`));
+    await accessReplyCheck.rejects.toThrow();
+    const appendSpyCalls = expect(appendSpy);
+    appendSpyCalls.not.toHaveBeenCalled();
+  } finally {
+    appendSpy.mockRestore();
+  }
 });
 
 it.each(['status', 'retry', 'recovery'] as const)(
   'keeps a delayed append readable after %s checks an expired unknown command',
-  async function delayedCommit(action) {
+  async function delayedCommit(action)
+  {
     const original = nats.store.append.bind(nats.store);
     let delayedCommand: Parameters<typeof original>[0] | undefined;
-    function delay(command: Parameters<typeof original>[0]) {
+    function delay(command: Parameters<typeof original>[0])
+    {
       delayedCommand = command;
       const result = { status: OutcomeSample.Unavailable, cause: new Error('Publish reply timed out') };
       return Promise.resolve(result);
     }
     const commandId = `delayed-${action}`;
-    const spy = vi.spyOn(nats.store, 'append').mockImplementation(delay);
+    const spy = vi.spyOn(nats.store, 'append');
+    spy.mockImplementation(delay);
     let response: Awaited<ReturnType<typeof remember>>;
     try {
       const extra = { text: `Delayed statement ${action}` };
@@ -613,7 +797,8 @@ it.each(['status', 'retry', 'recovery'] as const)(
     } finally {
       spy.mockRestore();
     }
-    expect(response.json()).toMatchObject({ outcome: OutcomeSample.Unknown });
+    const responseBodyShape = expect(response.json());
+    responseBodyShape.toMatchObject({ outcome: OutcomeSample.Unknown });
     const memoryId = response.json<{ memoryId: string }>().memoryId;
     const journalPath = `${directory}/command-${memoryId}.json`;
     const raw = await readFile(journalPath, 'utf8');
@@ -622,30 +807,40 @@ it.each(['status', 'retry', 'recovery'] as const)(
     await writeFile(journalPath, JSON.stringify(entry));
     await runner.run(projection);
     if (action === Scenario.PollReceipt) {
-      expect((await get(`${path('bob')}/changes/${commandId}`)).json())
+      const readReply = await get(`${path('bob')}/changes/${commandId}`);
+      const readReplyBodyShape = expect(readReply.json());
+      readReplyBodyShape
         .toMatchObject({ outcome: OutcomeSample.Unknown });
     } else if (action === Scenario.Retry) {
       const extra = { text: `Delayed statement ${action}` };
-      expect((await remember('bob', 'person', commandId, 'bob', { extra })).json())
+      const rememberReply = await remember('bob', 'person', commandId, 'bob', { extra });
+      const rememberReplyBodyShape = expect(rememberReply.json());
+      rememberReplyBodyShape
         .toMatchObject({ outcome: OutcomeSample.Unknown });
     } else {
       await reconcileCommands(memory);
     }
-    expect(delayedCommand).toBeDefined();
+    const delayedCommandCheck = expect(delayedCommand);
+    delayedCommandCheck.toBeDefined();
     // Commit the publish already waiting at NATS, after the caller's timeout has elapsed.
     const { deadline: _deadline, ...serverCommand } = delayedCommand!;
-    expect((await original(serverCommand)).status).toBe('appended');
+    strictEqual((await original(serverCommand)).status, 'appended');
     await runner.run(projection);
-    expect((await get(`${path('bob')}/changes/${commandId}`)).json())
+    const readReply = await get(`${path('bob')}/changes/${commandId}`);
+    const readReplyBodyShape = expect(readReply.json());
+    readReplyBodyShape
       .toMatchObject({ outcome: OutcomeSample.Saved, memoryId });
     const listed = await get(`${path('bob')}/facts?q=Delayed%20statement%20${action}`);
-    expect(listed.json()).toMatchObject({ facts: [
+    const listedBodyShape = expect(listed.json());
+    listedBodyShape.toMatchObject({ facts: [
       { memoryId, text: `Delayed statement ${action}` },
     ] });
-    await expect(access(journalPath)).rejects.toThrow();
+    const accessReplyCheck = expect(access(journalPath));
+    await accessReplyCheck.rejects.toThrow();
   });
 
-it('keeps database queries available during distinct slow scope reads', async function slowScopes() {
+it('keeps database queries available during distinct slow scope reads', async function slowScopes()
+{
   const assistants = ['pool-first', 'pool-second'];
   const scopes = new Set<string>();
   for (const assistantId of assistants) {
@@ -664,18 +859,22 @@ it('keeps database queries available during distinct slow scope reads', async fu
   const original = nats.store.readStream.bind(nats.store);
   const reads = new Map<string, number>();
   let delayed = 0;
-  function noop() {}
+  function noop()
+  {}
   let notifyRead: () => void = noop;
-  function notifyWhenRead(resolve: () => void) {
+  function notifyWhenRead(resolve: () => void)
+  {
     notifyRead = resolve;
   }
   const readDelayed = new Promise<void>(notifyWhenRead);
   let releaseReads: () => void = noop;
-  function releaseWhenFinished(resolve: () => void) {
+  function releaseWhenFinished(resolve: () => void)
+  {
     releaseReads = resolve;
   }
   const released = new Promise<void>(releaseWhenFinished);
-  async function* slow(subject: string, from?: number, deadline = Infinity) {
+  async function* slow(subject: string, from?: number, deadline = Infinity)
+  {
     if (scopes.has(subject)) {
       const count = (reads.get(subject) ?? 0) + 1;
       reads.set(subject, count);
@@ -685,8 +884,10 @@ it('keeps database queries available during distinct slow scope reads', async fu
           notifyRead();
         }
         let timer: ReturnType<typeof setTimeout> | undefined;
-        function startDeadline(_resolve: (value: never) => void, reject: (error: Error) => void) {
-          function fail() {
+        function startDeadline(_resolve: (value: never) => void, reject: (error: Error) => void)
+        {
+          function fail()
+          {
             reject(new Error('Scope read deadline elapsed'));
           }
           timer = setTimeout(fail, Math.max(0, deadline - performance.now()));
@@ -701,15 +902,18 @@ it('keeps database queries available during distinct slow scope reads', async fu
     }
     yield* original(subject, from, deadline);
   }
-  const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(slow);
-  function send(assistantId: string) {
+  const spy = vi.spyOn(nats.store, 'readStream');
+  spy.mockImplementation(slow);
+  function send(assistantId: string)
+  {
     return remember(assistantId, 'assistant_notes', `slow-${assistantId}`);
   }
   const requests = assistants.map(send);
   try {
     await readDelayed;
     const result = await pool.query('SELECT 1');
-    expect(result.rows).toHaveLength(1);
+    const resultRowsSize = expect(result.rows);
+    resultRowsSize.toHaveLength(1);
   } finally {
     releaseReads();
     await Promise.all(requests);
@@ -722,10 +926,12 @@ it('keeps database queries available during distinct slow scope reads', async fu
 
 it.each(['status', 'retry', 'recovery'] as const)(
   'reports failure through %s only after another scope write and the append window',
-  async function provenFailure(action) {
+  async function provenFailure(action)
+  {
     const commandId = `proven-failure-${action}`;
     const unavailable = { status: OutcomeSample.Unavailable, cause: new Error('Reply lost') };
-    const spy = vi.spyOn(nats.store, 'append').mockResolvedValue(unavailable);
+    const spy = vi.spyOn(nats.store, 'append');
+    spy.mockResolvedValue(unavailable);
     let response: Awaited<ReturnType<typeof remember>>;
     try {
       response = await remember('bob', 'person', commandId);
@@ -736,12 +942,14 @@ it.each(['status', 'retry', 'recovery'] as const)(
     const journalPath = `${directory}/command-${memoryId}.json`;
     const raw = await readFile(journalPath, 'utf8');
     const entry = journalFields.parse(JSON.parse(raw));
-    expect(entry.expectedSequence).toEqual(expect.any(Number));
+    const entryExpectedSequenceValue = expect(entry.expectedSequence);
+    entryExpectedSequenceValue.toEqual(expect.any(Number));
     entry.appendUntil = Date.now() + 60_000;
     await writeFile(journalPath, JSON.stringify(entry));
     await write('bob', 'person', `competing-${action}`);
     await runner.run(projection);
-    async function check() {
+    async function check()
+    {
       if (action === Scenario.PollReceipt) {
         return get(`${path('bob')}/changes/${commandId}`);
       }
@@ -751,26 +959,36 @@ it.each(['status', 'retry', 'recovery'] as const)(
       await reconcileCommands(memory);
       return get(`${path('bob')}/changes/${commandId}`);
     }
-    expect((await check()).json()).toMatchObject({ outcome: OutcomeSample.Unknown });
+    const checkReply = await check();
+    const checkReplyBodyShape = expect(checkReply.json());
+    checkReplyBodyShape.toMatchObject({ outcome: OutcomeSample.Unknown });
     entry.appendUntil = 0;
     await writeFile(journalPath, JSON.stringify(entry));
-    expect((await check()).json()).toMatchObject({ outcome: OutcomeSample.Failed, memoryId });
-    await expect(access(journalPath)).rejects.toThrow();
+    const checkReply2 = await check();
+    const checkReplyBodyShape2 = expect(checkReply2.json());
+    checkReplyBodyShape2.toMatchObject({ outcome: OutcomeSample.Failed, memoryId });
+    const accessReplyCheck = expect(access(journalPath));
+    await accessReplyCheck.rejects.toThrow();
     const appendSpy = vi.spyOn(nats.store, 'append');
     try {
-      expect((await remember('bob', 'person', commandId)).json())
+      const rememberReply = await remember('bob', 'person', commandId);
+      const rememberReplyBodyShape = expect(rememberReply.json());
+      rememberReplyBodyShape
         .toMatchObject({ outcome: OutcomeSample.Failed, memoryId });
-      expect(appendSpy).not.toHaveBeenCalled();
+      const appendSpyCalls = expect(appendSpy);
+      appendSpyCalls.not.toHaveBeenCalled();
     } finally {
       appendSpy.mockRestore();
     }
   });
 
 it('keeps older unknown keys when their expected scope position was not recorded',
-  async function olderUnknown() {
+  async function olderUnknown()
+  {
     const commandId = 'older-unknown';
     const unavailable = { status: OutcomeSample.Unavailable, cause: new Error('Reply lost') };
-    const spy = vi.spyOn(nats.store, 'append').mockResolvedValue(unavailable);
+    const spy = vi.spyOn(nats.store, 'append');
+    spy.mockResolvedValue(unavailable);
     let response: Awaited<ReturnType<typeof remember>>;
     try {
       response = await remember('bob', 'person', commandId);
@@ -787,9 +1005,14 @@ it('keeps older unknown keys when their expected scope position was not recorded
     await write('bob', 'person', 'older-unknown-competitor');
     await runner.run(projection);
     await reconcileCommands(memory);
-    expect((await get(`${path('bob')}/changes/${commandId}`)).json())
+    const readReply = await get(`${path('bob')}/changes/${commandId}`);
+    const readReplyBodyShape = expect(readReply.json());
+    readReplyBodyShape
       .toMatchObject({ outcome: OutcomeSample.Unknown });
-    expect((await remember('bob', 'person', commandId)).json())
+    const rememberReply = await remember('bob', 'person', commandId);
+    const rememberReplyBodyShape = expect(rememberReply.json());
+    rememberReplyBodyShape
       .toMatchObject({ outcome: OutcomeSample.Unknown, memoryId });
-    await expect(access(journalPath)).resolves.toBeUndefined();
+    const accessReplyCheck = expect(access(journalPath));
+    await accessReplyCheck.resolves.toBeUndefined();
   });

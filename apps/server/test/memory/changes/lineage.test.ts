@@ -1,3 +1,4 @@
+import { strictEqual } from 'node:assert/strict';
 import { rename } from 'node:fs/promises';
 
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -29,7 +30,8 @@ it('keeps the first revision expiry when a repeated write removes it', repeatedE
 it('refuses a superseded input and keeps its consumed command', superseded);
 
 async function lineageFact(memoryId: string, dependsOn: { scopeId: string;
-  memoryId: string; revision: number }[]) {
+  memoryId: string; revision: number }[])
+{
   const record = await write('bob', 'person', memoryId);
   const saved = memoryWrittenEventSchema.parse(record);
   const data = { ...saved.data, dependsOn };
@@ -37,7 +39,8 @@ async function lineageFact(memoryId: string, dependsOn: { scopeId: string;
   return { scopeId: data.scopeId, memoryId, revision: 1 };
 }
 
-async function ancestor(kind: typeof FactSample.Destroyed | typeof FactSample.Missing) {
+async function ancestor(kind: typeof FactSample.Destroyed | typeof FactSample.Missing)
+{
   const root = await lineageFact(`root-${kind}`, []);
   const child = await lineageFact(`child-${kind}`, [root]);
   const leaf = await lineageFact(`leaf-${kind}`, [child]);
@@ -57,36 +60,43 @@ async function ancestor(kind: typeof FactSample.Destroyed | typeof FactSample.Mi
     await rename(`${directory}/ancestor-backup`, missingPath);
   }
   const expectedStatus = kind === FactSample.Destroyed ? 409 : 503;
-  expect(response.statusCode).toBe(expectedStatus);
-  expect(await nats.store.head(`scope-${root.scopeId}`)).toBe(before);
+  strictEqual(response.statusCode, expectedStatus);
+  strictEqual(await nats.store.head(`scope-${root.scopeId}`), before);
 }
 
-async function history() {
+async function history()
+{
   const root = await lineageFact('historical-root', []);
   const child = await lineageFact('historical-child', [root]);
   await lineageFact('historical-child', []);
   keys.delete({ silo: 'acme', scopeKind: ScopeSample.Person, ownerId: 'bob', ...root });
   const response = await remember('bob', 'person', 'historical-copy', 'bob', { extra: { dependsOn: [child] } });
-  expect(response.statusCode).toBe(409);
+  strictEqual(response.statusCode, 409);
 }
 
-async function erased() {
+async function erased()
+{
   const saved = await remember('bob', 'person', 'erased-command');
-  const receipt = z.object({ memoryId: z.string() }).parse(saved.json());
+  const recordSchema = z.object({ memoryId: z.string() });
+  const receipt = recordSchema.parse(saved.json());
   const scopeId = memoryScopeId('acme', 'person', 'bob');
   keys.delete({ silo: 'acme', scopeId, scopeKind: ScopeSample.Person, ownerId: 'bob',
     memoryId: receipt.memoryId, revision: 1 });
   await runner.run(projection);
   const status = await get(`${path('bob')}/changes/erased-command`);
-  expect(status.json()).toMatchObject({ outcome: OutcomeSample.Saved, contentStatus: FactSample.Erased });
+  const statusBodyShape = expect(status.json());
+  statusBodyShape.toMatchObject({ outcome: OutcomeSample.Saved, contentStatus: FactSample.Erased });
   const changed = await remember('bob', 'person', 'erased-command', 'bob', { extra: { text: 'New text' } });
-  expect(changed.json()).toEqual(status.json());
+  const changedBodyValue = expect(changed.json());
+  changedBodyValue.toEqual(status.json());
 }
 
-async function superseded() {
+async function superseded()
+{
   const saved = await remember('bob', 'person', 'superseded-command');
   await runner.run(projection);
-  const receipt = z.object({ memoryId: z.string() }).parse(saved.json());
+  const recordSchema = z.object({ memoryId: z.string() });
+  const receipt = recordSchema.parse(saved.json());
   const scopeId = memoryScopeId('acme', 'person', 'bob');
   const identity = { silo: 'acme', scopeId, scopeKind: ScopeSample.Person, ownerId: 'bob',
     memoryId: receipt.memoryId, revision: 1 };
@@ -95,13 +105,15 @@ async function superseded() {
     memoryId: receipt.memoryId, ...encrypted });
   const dependency = { scopeId, memoryId: receipt.memoryId, revision: 1 };
   const copy = await remember('bob', 'person', 'superseded-copy', 'bob', { extra: { dependsOn: [dependency] } });
-  expect(copy.statusCode).toBe(409);
+  strictEqual(copy.statusCode, 409);
   const repeat = await remember('bob', 'person', 'superseded-command');
-  expect(repeat.json()).toMatchObject({ outcome: OutcomeSample.Saved, contentStatus: FactSample.Superseded });
-  expect((await forget(receipt.memoryId, 'legacy-correction-forget')).statusCode).toBe(409);
+  const repeatBodyShape = expect(repeat.json());
+  repeatBodyShape.toMatchObject({ outcome: OutcomeSample.Saved, contentStatus: FactSample.Superseded });
+  strictEqual((await forget(receipt.memoryId, 'legacy-correction-forget')).statusCode, 409);
 }
 
-async function repeatedExpiry() {
+async function repeatedExpiry()
+{
   const record = await write('bob', 'person', 'expired-repeat', undefined,
     { expiresAt: '2029-01-01T00:00:00Z' });
   const saved = memoryWrittenEventSchema.parse(record);
@@ -114,11 +126,13 @@ async function repeatedExpiry() {
     const dependency = { scopeId: data.scopeId, memoryId: data.memoryId, revision: 1 };
     const copy = await remember('bob', 'person', 'expired-repeat-copy', 'bob',
       { extra: { dependsOn: [dependency] } });
-    expect(copy.statusCode).toBe(409);
+    strictEqual(copy.statusCode, 409);
     const status = await get(`${path('bob')}/changes/${record.commandId}`);
-    expect(status.json()).toMatchObject({ outcome: OutcomeSample.Saved, contentStatus: OutcomeSample.Invalid });
+    const statusBodyShape = expect(status.json());
+    statusBodyShape.toMatchObject({ outcome: OutcomeSample.Saved, contentStatus: OutcomeSample.Invalid });
     const retry = await remember('bob', 'person', record.commandId, 'bob', { extra: { text: 'Changed text' } });
-    expect(retry.json()).toEqual(status.json());
+    const retryBodyValue = expect(retry.json());
+    retryBodyValue.toEqual(status.json());
   } finally {
     vi.useRealTimers();
   }

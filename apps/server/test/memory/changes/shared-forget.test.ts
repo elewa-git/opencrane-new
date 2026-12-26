@@ -1,3 +1,4 @@
+import { notStrictEqual, strictEqual } from 'node:assert/strict';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -34,27 +35,34 @@ vi.mock('node:fs', { spy: true });
 beforeAll(setup, 120_000);
 afterAll(cleanup);
 
-async function acceptedSharedCleanup(kind: SharedForgetKind, mode: string) {
+async function acceptedSharedCleanup(kind: SharedForgetKind, mode: string)
+{
   const target = await sharedForgetTarget(kind, `worker-${mode}`);
   const identity: MemoryIdentity = { silo: 'acme', scopeId: target.scopeId,
     scopeKind: target.scopeKind, ownerId: target.ownerId, memoryId: 'target', revision: 1 };
   const candidate = { ...identity, revision: 2 };
   keys.provision(candidate);
   const response = await sharedForget(target);
-  expect(response.statusCode).toBe(200);
+  strictEqual(response.statusCode, 200);
   const receipt = response.json<{ changeId: string }>();
-  expect(receipt).toMatchObject({ outcome: OutcomeSample.Accepted, hidden: true, cleanupStatus: OutcomeSample.Pending });
+  const receiptShape = expect(receipt);
+  receiptShape.toMatchObject({ outcome: OutcomeSample.Accepted, hidden: true, cleanupStatus: OutcomeSample.Pending });
   let tombstone: StoredEvent['event'] | undefined;
   for await (const row of nats.store.readStream(`scope-${target.scopeId}`)) {
-    if (row.event.id === receipt.changeId) tombstone = row.event;
+    if (row.event.id === receipt.changeId) {
+      tombstone = row.event;
+    }
   }
-  if (!tombstone) throw new Error('Accepted forget has no saved tombstone');
+  if (!tombstone) {
+    throw new Error('Accepted forget has no saved tombstone');
+  }
   await runner.run(projection);
   return { target, identity, candidate, tombstone };
 }
 
 it.each(['command', 'fact'] as const)(
-  'forgets after a short PostgreSQL %s lock wait', async function delayedForgetLock(kind) {
+  'forgets after a short PostgreSQL %s lock wait', async function delayedForgetLock(kind)
+  {
     const target = await sharedForgetTarget('group', `lock-${kind}`);
     const reference = commandReference('acme', target.scopeId, 'bob', 'forget');
     let lockName = `memory-command:${reference}`;
@@ -67,16 +75,20 @@ it.each(['command', 'fact'] as const)(
     const attempted = Promise.withResolvers<void>();
     const lock = memory.db.lock!.bind(memory.db);
     async function trackedLock<Result>(name: string, work: (db: Db) => Promise<Result>,
-      options?: LockOptions) {
+      options?: LockOptions)
+    {
       if (name === lockName) {
         attempted.resolve();
       }
       return lock(name, work, options);
     }
-    const lockSpy = vi.spyOn(memory.db, 'lock').mockImplementation(trackedLock);
+    const lockSpy = vi.spyOn(memory.db, 'lock');
+    lockSpy.mockImplementation(trackedLock);
     const appendSpy = vi.spyOn(nats.store, 'append');
-    const pending = sharedForget(target).then();
-    function requestFinished() {
+    const request = sharedForget(target);
+    const pending = request.then();
+    function requestFinished()
+    {
       throw new Error('Forget finished before trying the PostgreSQL lock');
     }
     try {
@@ -85,9 +97,11 @@ it.each(['command', 'fact'] as const)(
       await delay(150);
       await client.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))', [databaseLockName]);
       const response = await pending;
-      expect(response.statusCode, response.body).toBe(200);
-      expect(response.json()).toMatchObject({ outcome: OutcomeSample.Accepted, hidden: true });
-      expect(appendSpy).toHaveBeenCalledTimes(1);
+      strictEqual(response.statusCode, 200, response.body);
+      const responseBodyShape = expect(response.json());
+      responseBodyShape.toMatchObject({ outcome: OutcomeSample.Accepted, hidden: true });
+      const appendSpyCallCount = expect(appendSpy);
+      appendSpyCallCount.toHaveBeenCalledTimes(1);
     } finally {
       await client.query('SELECT pg_advisory_unlock_all()');
       client.release();
@@ -98,12 +112,15 @@ it.each(['command', 'fact'] as const)(
   });
 
 it('refuses Forget when access expires during the database lock work',
-  async function expiredForgetLock() {
+  async function expiredForgetLock()
+  {
     const target = await sharedForgetTarget('group', 'expired-lock');
     const lock = memory.db.lock!.bind(memory.db);
     async function slowLock<Result>(name: string, work: (db: Db) => Promise<Result>,
-      options?: LockOptions) {
-      async function delayedWork(db: Db) {
+      options?: LockOptions)
+    {
+      async function delayedWork(db: Db)
+      {
         if (name.startsWith('memory-fact:')) {
           await delay(2100);
         }
@@ -111,37 +128,47 @@ it('refuses Forget when access expires during the database lock work',
       }
       return lock(name, delayedWork, options);
     }
-    const lockSpy = vi.spyOn(memory.db, 'lock').mockImplementation(slowLock);
+    const lockSpy = vi.spyOn(memory.db, 'lock');
+    lockSpy.mockImplementation(slowLock);
     const appendSpy = vi.spyOn(nats.store, 'append');
     try {
       const response = await sharedForget(target);
-      expect(response.statusCode).toBe(503);
-      expect(appendSpy).not.toHaveBeenCalled();
+      strictEqual(response.statusCode, 503);
+      const appendSpyCalls = expect(appendSpy);
+      appendSpyCalls.not.toHaveBeenCalled();
       const identity = { silo: 'acme', scopeId: target.scopeId, scopeKind: target.scopeKind,
         ownerId: target.ownerId, memoryId: 'target', revision: 1 };
-      expect(keys.status(identity)).toBe('available');
+      strictEqual(keys.status(identity), 'available');
     } finally {
       appendSpy.mockRestore();
       lockSpy.mockRestore();
     }
   });
 
-async function expectSharedCleanupStatus(target: SharedForgetTarget, cleanupStatus: string) {
+async function expectSharedCleanupStatus(target: SharedForgetTarget, cleanupStatus: string)
+{
   const status = await get(`${target.url}/changes/forget`);
-  expect(status.statusCode).toBe(200);
-  expect(status.json()).toMatchObject({ hidden: true, cleanupStatus });
-  if (cleanupStatus === FactSample.Forgotten) expect(status.json()).toHaveProperty('forgottenAt');
+  strictEqual(status.statusCode, 200);
+  const statusBodyShape = expect(status.json());
+  statusBodyShape.toMatchObject({ hidden: true, cleanupStatus });
+  if (cleanupStatus === FactSample.Forgotten) {
+    const statusBodyFields = expect(status.json());
+    statusBodyFields.toHaveProperty('forgottenAt');
+  }
   const detail = await get(`${target.url}/facts/target`);
-  expect(detail.statusCode).toBe(200);
-  expect(detail.json()).toMatchObject({ status: OutcomeSample.Unavailable, reason: FactSample.Forgotten });
+  strictEqual(detail.statusCode, 200);
+  const detailBodyShape = expect(detail.json());
+  detailBodyShape.toMatchObject({ status: OutcomeSample.Unavailable, reason: FactSample.Forgotten });
   const list = await get(`${target.url}/facts`);
-  expect(list.statusCode).toBe(200);
-  expect(list.json()).toMatchObject({ facts: [] });
+  strictEqual(list.statusCode, 200);
+  const listBodyShape = expect(list.json());
+  listBodyShape.toMatchObject({ facts: [] });
 }
 
 for (const kind of ['group', 'personal', 'team'] as const) {
   it.each(['completion', 'exhaustion'] as const)(
-    `runs shared cleanup worker for ${kind}: %s`, async function sharedCleanupWorker(mode) {
+    `runs shared cleanup worker for ${kind}: %s`, async function sharedCleanupWorker(mode)
+    {
       const { target, identity, candidate, tombstone } = await acceptedSharedCleanup(kind, mode);
       const reaction = memoryCleanupHandler(nats.store, keys, memory.db);
       const logger = createLogger('shared-cleanup-http-test');
@@ -151,15 +178,20 @@ for (const kind of ['group', 'personal', 'team'] as const) {
       const keyId = keys.provision(identity);
       const keyFile = `${directory}/${keyId.slice(4)}`;
       const keyBytes = await readFile(keyFile);
-      if (mode === Scenario.Exhaustion) await rm(keyFile);
-      async function enqueue(transaction: Parameters<typeof reaction.handle>[1]) {
+      if (mode === Scenario.Exhaustion) {
+        await rm(keyFile);
+      }
+      async function enqueue(transaction: Parameters<typeof reaction.handle>[1])
+      {
         await runtime.enqueue(reaction, tombstone, transaction);
       }
-      async function completed() {
+      async function completed()
+      {
         const status = await get(`${target.url}/changes/forget`);
         return status.json<{ cleanupStatus: string }>().cleanupStatus === FactSample.Forgotten;
       }
-      async function unavailable() {
+      async function unavailable()
+      {
         const status = await get(`${target.url}/changes/forget`);
         return status.json<{ cleanupStatus: string }>().cleanupStatus === OutcomeSample.Unavailable;
       }
@@ -171,23 +203,25 @@ for (const kind of ['group', 'personal', 'team'] as const) {
           await until(unavailable);
           await runner.run(projection);
           await expectSharedCleanupStatus(target, 'unavailable');
-          expect(keys.status(identity)).toBe('missing');
-          expect(keys.status(candidate)).toBe('available');
+          strictEqual(keys.status(identity), 'missing');
+          strictEqual(keys.status(candidate), 'available');
           await runner.rebuild(projection);
           await expectSharedCleanupStatus(target, 'unavailable');
           const failures = await runtime.deadLetters('cleanup-memory');
-          function matchesTarget(job: typeof failures[number]) {
+          function matchesTarget(job: typeof failures[number])
+          {
             const saved = memoryForgottenEventSchema.parse(job.data);
             return saved.id === tombstone.id;
           }
           const failed = failures.find(matchesTarget);
-          expect(failed).toBeDefined();
+          const failedCheck = expect(failed);
+          failedCheck.toBeDefined();
           await writeFile(keyFile, keyBytes);
           await runtime.replay('cleanup-memory', failed!.id);
         }
         await until(completed);
-        expect(keys.status(identity)).toBe('destroyed');
-        expect(keys.status(candidate)).toBe('destroyed');
+        strictEqual(keys.status(identity), 'destroyed');
+        strictEqual(keys.status(candidate), 'destroyed');
         await runner.run(projection);
         await expectSharedCleanupStatus(target, 'forgotten');
       } finally {
@@ -198,23 +232,31 @@ for (const kind of ['group', 'personal', 'team'] as const) {
 
 // Check replay before the other cases build large unrelated histories.
 it('loads shared forget history before the write deadline and keeps replay hidden',
-  async function sharedHistory() {
+  async function sharedHistory()
+  {
     const target = await sharedForgetTarget('team', 'history');
     const original = nats.store.readStream.bind(nats.store);
     let delayed = false;
-    async function* slow(subject: string, from?: number, deadline?: number) {
+    async function* slow(subject: string, from?: number, deadline?: number)
+    {
       if (subject === `scope-${target.scopeId}` && !delayed) {
         delayed = true;
-        await new Promise<void>(function pause(resolve) { setTimeout(resolve, 2100); });
+        await new Promise<void>(function pause(resolve)
+        {
+          setTimeout(resolve, 2100);
+        });
       }
       yield* original(subject, from, deadline);
     }
-    const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(slow);
+    const spy = vi.spyOn(nats.store, 'readStream');
+    spy.mockImplementation(slow);
     let response: Awaited<ReturnType<typeof sharedForget>>;
     try {
       response = await sharedForget(target);
-      expect(response.statusCode).toBe(200);
-    } finally { spy.mockRestore(); }
+      strictEqual(response.statusCode, 200);
+    } finally {
+      spy.mockRestore();
+    }
     const receipt = response.json<{ changeId: string }>();
     const cleanupId = `shared-cleanup-${nextNumber()}`;
     const data = { schemaVersion: 1, scopeId: target.scopeId, scopeKind: target.scopeKind,
@@ -225,25 +267,33 @@ it('loads shared forget history before the write deadline and keeps replay hidde
       principal: { kind: MemberSample.System, id: 'opencrane-worker' }, data };
     await nats.store.append({ event: record, expectedSequence: await nats.store.head(record.subject) });
     const position = await nats.store.head();
-    function checkedDecrypt(identity: MemoryIdentity, encrypted: EncryptedFact) {
-      expect(identity.scopeId).not.toBe(target.scopeId);
+    function checkedDecrypt(identity: MemoryIdentity, encrypted: EncryptedFact)
+    {
+      notStrictEqual(identity.scopeId, target.scopeId);
       return decrypt(identity, encrypted);
     }
     const rebuild = memoryProjection({ decrypt: checkedDecrypt });
     const appendSpy = vi.spyOn(nats.store, 'append');
     try {
       await runner.rebuild(rebuild);
-      expect(appendSpy).not.toHaveBeenCalled();
-      expect(await nats.store.head()).toBe(position);
+      const appendSpyCalls = expect(appendSpy);
+      appendSpyCalls.not.toHaveBeenCalled();
+      strictEqual(await nats.store.head(), position);
       const identity = { silo: 'acme', scopeId: target.scopeId, scopeKind: target.scopeKind,
         ownerId: target.ownerId, memoryId: 'target', revision: 1 };
-      expect(keys.status(identity)).toBe('available');
+      strictEqual(keys.status(identity), 'available');
       const detail = await get(`${target.url}/facts/target`);
-      expect(detail.json()).toMatchObject({ reason: FactSample.Forgotten, canForget: true });
+      const detailBodyShape = expect(detail.json());
+      detailBodyShape.toMatchObject({ reason: FactSample.Forgotten, canForget: true });
       const status = await get(`${target.url}/changes/forget`);
-      expect(status.json()).toMatchObject({ hidden: true, cleanupStatus: OutcomeSample.Unavailable });
-      expect((await get(`${target.url}/facts`)).json()).toMatchObject({ facts: [] });
-    } finally { appendSpy.mockRestore(); }
+      const statusBodyShape = expect(status.json());
+      statusBodyShape.toMatchObject({ hidden: true, cleanupStatus: OutcomeSample.Unavailable });
+      const readReply = await get(`${target.url}/facts`);
+      const readReplyBodyShape = expect(readReply.json());
+      readReplyBodyShape.toMatchObject({ facts: [] });
+    } finally {
+      appendSpy.mockRestore();
+    }
   });
 
 for (const kind of ['group', 'personal', 'team'] as const) {
@@ -251,7 +301,8 @@ for (const kind of ['group', 'personal', 'team'] as const) {
     'revoked-write', 'unapplied-read', 'unapplied-write', 'iam', 'fga-denied',
     'fga-read', 'fga-write',
     'pending-read', 'pending-write', 'inaccessible-source', 'foreign', 'unknown'])(`checks shared forget ${kind} rights: %s`,
-    async function sharedRights(condition) {
+    async function sharedRights(condition)
+    {
       const grants: string[] = [
         ScopeSample.Read, ScopeSample.Write, ScopeSample.Neither, ScopeSample.TeamGrants,
       ];
@@ -263,7 +314,9 @@ for (const kind of ['group', 'personal', 'team'] as const) {
       if (condition.startsWith('revoked-') || condition.startsWith('unapplied-')) {
         const operation = condition.endsWith('read') ? ScopeSample.Read : ScopeSample.Write;
         await revokeShared(target, operation, !condition.startsWith('unapplied-'));
-        if (condition.startsWith('unapplied-')) expected = 503;
+        if (condition.startsWith('unapplied-')) {
+          expected = 503;
+        }
       }
       if (condition.startsWith('pending-')) {
         const resourceType = condition.endsWith('read') ? ScopeSample.MemoryRead : ScopeSample.MemoryWrite;
@@ -278,24 +331,33 @@ for (const kind of ['group', 'personal', 'team'] as const) {
       if (condition === Scenario.Iam) {
         const unavailable = { status: OutcomeSample.Unavailable, allowed: false as const,
           error: new Error('Private IAM failure') };
-        permissionSpy = vi.spyOn(auth, 'use').mockResolvedValue(unavailable);
+        permissionSpy = vi.spyOn(auth, 'use');
+        permissionSpy.mockResolvedValue(unavailable);
         expected = 503;
       }
       if (condition === Scenario.FgaRead || condition === Scenario.FgaWrite) {
         const originalUse = auth.use.bind(auth);
         const deniedOperation = condition === Scenario.FgaRead ? ScopeSample.MemoryRead : ScopeSample.MemoryWrite;
-        function use(...args: Parameters<typeof auth.use>) {
+        function use(...args: Parameters<typeof auth.use>)
+        {
           if (args[2] === deniedOperation) {
             return Promise.resolve({ status: OutcomeSample.Ok, allowed: false });
           }
           return originalUse(...args);
         }
-        permissionSpy = vi.spyOn(auth, 'use').mockImplementation(use);
+        permissionSpy = vi.spyOn(auth, 'use');
+        permissionSpy.mockImplementation(use);
       }
       if (condition === Scenario.FgaDenied) {
         const denied = { status: OutcomeSample.Ok, allowed: false };
-        if (kind === ScopeSample.Group) permissionSpy = vi.spyOn(auth, 'team').mockResolvedValue(denied);
-        else permissionSpy = vi.spyOn(auth, 'actsFor').mockResolvedValue(denied);
+        if (kind === ScopeSample.Group) {
+          permissionSpy = vi.spyOn(auth, 'team');
+          permissionSpy.mockResolvedValue(denied);
+        }
+        else {
+          permissionSpy = vi.spyOn(auth, 'actsFor');
+          permissionSpy.mockResolvedValue(denied);
+        }
       }
       if (condition === FactSample.InaccessibleSource) {
         const sources = [{ conversationId: 'private-chat', messageId: 'private-message' }];
@@ -310,24 +372,33 @@ for (const kind of ['group', 'personal', 'team'] as const) {
       try {
         const member = condition === MemberSample.Admin ? MemberSample.Admin : MemberSample.Bob;
         let memoryId = 'target';
-        if (condition === MemberSample.Foreign || condition === OutcomeSample.Unknown) memoryId = condition;
+        if (condition === MemberSample.Foreign || condition === OutcomeSample.Unknown) {
+          memoryId = condition;
+        }
         const response = await sharedForget(target, 'forget', member, memoryId);
-        expect(response.statusCode).toBe(expected);
-        expect(response.body).not.toMatch(/Shared private|Foreign private|Private source|ciphertext|keyId|IAM failure/u);
+        strictEqual(response.statusCode, expected);
+        const responseBodyPattern = expect(response.body);
+        responseBodyPattern.not.toMatch(/Shared private|Foreign private|Private source|ciphertext|keyId|IAM failure/u);
         if (expected === 200) {
           let accepted = response;
           if (response.json<{ outcome: string }>().outcome === OutcomeSample.Unknown) {
             // Check the original result after a lost reply; never send the request again.
             accepted = await get(`${target.url}/changes/forget`);
-            expect(accepted.statusCode).toBe(200);
+            strictEqual(accepted.statusCode, 200);
           }
-          expect(accepted.json()).toMatchObject({ hidden: true, cleanupStatus: OutcomeSample.Pending,
+          const acceptedBodyShape = expect(accepted.json());
+          acceptedBodyShape.toMatchObject({ hidden: true, cleanupStatus: OutcomeSample.Pending,
             audience: target.audience });
-          expect(appendSpy).toHaveBeenCalledTimes(1);
+          const appendSpyCallCount = expect(appendSpy);
+          appendSpyCallCount.toHaveBeenCalledTimes(1);
         } else {
-          expect(appendSpy).not.toHaveBeenCalled();
-          if (expected === 404) expect(response.json()).toEqual({ status: OutcomeSample.Refused });
-          expect(await nats.store.head(`scope-${target.scopeId}`)).toBe(position);
+          const appendSpyCalls = expect(appendSpy);
+          appendSpyCalls.not.toHaveBeenCalled();
+          if (expected === 404) {
+            const responseBodyValue = expect(response.json());
+            responseBodyValue.toEqual({ status: OutcomeSample.Refused });
+          }
+          strictEqual(await nats.store.head(`scope-${target.scopeId}`), position);
         }
       } finally {
         appendSpy.mockRestore();
@@ -341,14 +412,16 @@ for (const kind of ['group', 'personal', 'team'] as const) {
 
   it.each([['history', 'grant'], ['final', 'grant'],
     ['history', 'audience'], ['final', 'audience']])(`refuses shared forget ${kind} rights lost during %s %s`,
-    async function sharedRace(stage, change) {
+    async function sharedRace(stage, change)
+    {
       const target = await sharedForgetTarget(kind, `race-${stage}-${change}`);
       const subject = `scope-${target.scopeId}`;
       const position = await nats.store.head(subject);
       const originalRead = nats.store.readStream.bind(nats.store);
       const originalHead = nats.store.head.bind(nats.store);
       let changed = false;
-      async function removeAccess() {
+      async function removeAccess()
+      {
         if (change === ScopeSample.Grant) {
           await revokeShared(target);
         } else if (kind === ScopeSample.Personal) {
@@ -360,14 +433,16 @@ for (const kind of ['group', 'personal', 'team'] as const) {
             teamId: target.groupId, memberId: 'bob', removedBy: 'owner' }, false);
         }
       }
-      async function* read(stream: string, from?: number, deadline?: number) {
+      async function* read(stream: string, from?: number, deadline?: number)
+      {
         yield* originalRead(stream, from, deadline);
         if (stage === Scenario.History && stream === subject && !changed) {
           changed = true;
           await removeAccess();
         }
       }
-      async function head(stream?: string, deadline?: number) {
+      async function head(stream?: string, deadline?: number)
+      {
         const result = await originalHead(stream, deadline);
         if (stage === Scenario.Final && stream === subject && !changed) {
           changed = true;
@@ -375,46 +450,59 @@ for (const kind of ['group', 'personal', 'team'] as const) {
         }
         return result;
       }
-      const readSpy = vi.spyOn(nats.store, 'readStream').mockImplementation(read);
-      const headSpy = vi.spyOn(nats.store, 'head').mockImplementation(head);
+      const readSpy = vi.spyOn(nats.store, 'readStream');
+      readSpy.mockImplementation(read);
+      const headSpy = vi.spyOn(nats.store, 'head');
+      headSpy.mockImplementation(head);
       try {
         const response = await sharedForget(target);
-        expect(response.statusCode).toBe(stage === Scenario.History ? 404 : 503);
-        expect(changed).toBe(true);
-        expect(await originalHead(subject)).toBe(position);
-        expect((await sharedForget(target)).statusCode).toBe(404);
+        strictEqual(response.statusCode, stage === Scenario.History ? 404 : 503);
+        strictEqual(changed, true);
+        strictEqual(await originalHead(subject), position);
+        strictEqual((await sharedForget(target)).statusCode, 404);
       } finally {
         readSpy.mockRestore();
         headSpy.mockRestore();
       }
     });
 
-  it(`recovers shared forget ${kind} across restart with current rights`, async function sharedRetry() {
+  it(`recovers shared forget ${kind} across restart with current rights`, async function sharedRetry()
+  {
     const target = await sharedForgetTarget(kind, 'retry');
     await write(target.ownerId, target.scopeKind, 'other');
     await runner.run(projection);
     const original = nats.store.append.bind(nats.store);
-    async function lostReply(command: Parameters<typeof original>[0]): Promise<never> {
+    async function lostReply(command: Parameters<typeof original>[0]): Promise<never>
+    {
       await original(command);
       throw new Error('Lost private reply');
     }
-    const appendSpy = vi.spyOn(nats.store, 'append').mockImplementation(lostReply);
+    const appendSpy = vi.spyOn(nats.store, 'append');
+    appendSpy.mockImplementation(lostReply);
     try {
-      expect((await sharedForget(target)).json()).toEqual({ outcome: OutcomeSample.Unknown });
+      const sharedForgetReply = await sharedForget(target);
+      const sharedForgetReplyBodyValue = expect(sharedForgetReply.json());
+      sharedForgetReplyBodyValue.toEqual({ outcome: OutcomeSample.Unknown });
       await app.close();
       useApp(buildServer(config, { memory }));
       await app.ready();
       const status = await get(`${target.url}/changes/forget`);
-      expect(status.statusCode).toBe(200);
-      expect(status.json()).toMatchObject({ hidden: true, audience: target.audience });
-      expect((await sharedForget(target)).json()).toEqual(status.json());
-      expect((await sharedForget(target, 'forget', 'bob', 'other')).statusCode).toBe(409);
-      expect(appendSpy).toHaveBeenCalledTimes(1);
-    } finally { appendSpy.mockRestore(); }
+      strictEqual(status.statusCode, 200);
+      const statusBodyShape = expect(status.json());
+      statusBodyShape.toMatchObject({ hidden: true, audience: target.audience });
+      const sharedForgetReply2 = await sharedForget(target);
+      const sharedForgetReplyBodyValue2 = expect(sharedForgetReply2.json());
+      sharedForgetReplyBodyValue2.toEqual(status.json());
+      strictEqual((await sharedForget(target, 'forget', 'bob', 'other')).statusCode, 409);
+      const appendSpyCallCount = expect(appendSpy);
+      appendSpyCallCount.toHaveBeenCalledTimes(1);
+    } finally {
+      appendSpy.mockRestore();
+    }
     for (const operation of ['read', 'write']) {
       await revokeShared(target, operation);
-      expect((await get(`${target.url}/changes/forget`)).statusCode).toBe(404);
-      expect((await sharedForget(target)).statusCode).toBe(404);
+      strictEqual((await get(`${target.url}/changes/forget`)).statusCode, 404);
+      strictEqual((await sharedForget(target)).statusCode, 404);
       await append(grantStream(`memory_${operation}`, target.scopeId), 'grant.given', {
         resourceType: `memory_${operation}`, resourceId: target.scopeId,
         granteeKind: MemberSample.Member, granteeId: 'bob', grantedBy: 'owner' });
@@ -423,11 +511,12 @@ for (const kind of ['group', 'personal', 'team'] as const) {
 }
 
 it.each(['personal', 'team'] as const)('refuses shared forget for inactive %s notes',
-  async function inactiveNotes(kind) {
+  async function inactiveNotes(kind)
+  {
     const target = await sharedForgetTarget(kind, 'inactive');
     await append(`assistant-${target.ownerId}`, 'assistant.settings_changed', {
       assistantId: target.ownerId, active: false, changedBy: 'owner', changedFields: ['active'] });
     const position = await nats.store.head(`scope-${target.scopeId}`);
-    expect((await sharedForget(target)).statusCode).toBe(404);
-    expect(await nats.store.head(`scope-${target.scopeId}`)).toBe(position);
+    strictEqual((await sharedForget(target)).statusCode, 404);
+    strictEqual(await nats.store.head(`scope-${target.scopeId}`), position);
   });

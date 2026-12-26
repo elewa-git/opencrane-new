@@ -2,11 +2,15 @@
 
 import { z } from 'zod';
 
+const numberResult = z.number();
+const numberResult2 = z.number();
+const intResult = numberResult2.int();
+const nonnegativeResult = intResult.nonnegative();
 const commandFields = z.object({
   stage: z.string(),
   inputDigest: z.string(),
-  appendUntil: z.number().optional(),
-  expectedSequence: z.number().int().nonnegative().optional(),
+  appendUntil: numberResult.optional(),
+  expectedSequence: nonnegativeResult.optional(),
 });
 
 /** Keep the rest of the original record intact when simulating an interrupted append. */
