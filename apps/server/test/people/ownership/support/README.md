@@ -10,7 +10,8 @@ parent so it can check which change took effect.
 ## Main files
 
 [The worker](ownership-process.ts) receives the fixture settings and
-handles messages from the ownership test.
+checks each request from the ownership test before running it. It can prepare a
+removal and wait while another process confirms the new owner.
 
 ## How it connects
 
