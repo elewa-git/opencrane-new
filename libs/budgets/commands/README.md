@@ -20,8 +20,7 @@ flowchart LR
   server["Server"] -.-> reply["Spending limit replies"]
   gateway["Agent Gateway"] -.-> reply
   writer["Budget listener"] -.-> reply
-  reply -.-> limits["Budget events"]
-  reply -.-> choices["Budget contracts"]
+  reply -.-> limits["Budget events and contracts"]
   reply -.-> stops["Budget replay"]
   reply -.-> receipts["Append results"]
   reply -.-> names["Certificate names"]
