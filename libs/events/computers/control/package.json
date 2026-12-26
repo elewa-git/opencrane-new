@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-computers-control",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check transfers of desktop control, signed stop receipts and lease expiry.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./control": "./src/control.ts",
+    "./stop-proof": "./src/stop-proof.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

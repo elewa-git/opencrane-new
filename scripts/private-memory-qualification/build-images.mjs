@@ -274,6 +274,7 @@ async function scanComputer(source, plan, identity, attemptDirectory, tools) {
     tools.osiPath, inventoryPath, noticePath], { cwd: source });
 }
 
+/** Check shared imports as the unprivileged computer user before recording the image. */
 async function checkComputerReadability(tag) {
   const script = `import { accessSync, constants, readdirSync, statSync } from 'node:fs';
     import { join } from 'node:path';
@@ -292,8 +293,9 @@ async function checkComputerReadability(tag) {
     for (const directory of ['/app/src', '/app/libs', '/scripts/private-memory-qualification']) {
       check(directory);
     }
-    await import('/app/libs/events/src/tool-call.ts');
-    await import('/app/libs/models/src/routing.ts');`;
+    await import('@opencrane/events-tools-calls/text');
+    await import('@opencrane/isolation/protection');
+    await import('/app/libs/models/src/selection/routing.ts');`;
   await run('docker', ['run', '--rm', '--network', 'none', '--read-only', '--user', '1000:1000',
     '--entrypoint', 'node', tag, '--experimental-strip-types', '--input-type=module', '-e', script]);
 }
@@ -310,11 +312,14 @@ async function checkedScanIdentity(path, tag, identity) {
   }
 }
 
+/** Require both images to load the service and probes without a mounted checkout. */
 async function checkImports(source, plan, packageArchive) {
   const computerImport = "await import('/scripts/private-memory-qualification/native-checks.ts');"
-    + " await import('/scripts/private-memory-qualification/runner-protection.ts');";
+    + " await import('@opencrane/isolation/protection');"
+    + " await import('@opencrane/isolation/protection/runner');";
   const packageImport = "await import('/app/scripts/private-memory-qualification/native-checks.ts');"
-    + " await import('/app/scripts/private-memory-qualification/runner-protection.ts');";
+    + " await import('@opencrane/isolation/protection');"
+    + " await import('@opencrane/isolation/protection/runner');";
   for (const [tag, root, imports] of [
     [plan.computer.tag, '/scripts', computerImport],
     [plan.package.tag, '/app/scripts', packageImport],

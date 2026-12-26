@@ -1,4 +1,4 @@
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 import { mkdir, lstat, open } from 'node:fs/promises';
 import { constants } from 'node:fs';

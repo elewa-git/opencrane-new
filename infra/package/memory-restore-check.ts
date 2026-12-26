@@ -4,9 +4,10 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, opendirSync,
 import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
-import { decodeEvent, type StoredEvent } from '@opencrane/event-store';
-import { memoryValueEventSchema, type MemoryIdentity } from '@opencrane/events';
-import { memoryErasureHistory, memoryIdentity, memoryKeys } from '@opencrane/projections';
+import { decodeEvent, type StoredEvent } from '@opencrane/event-store/contract';
+import { memoryValueEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
+import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
+import { memoryIdentity, memoryKeys } from '@opencrane/projections/memory-keys';
 import { z } from 'zod';
 import { captureBounds, infoSchema } from './event-backup.ts';
 

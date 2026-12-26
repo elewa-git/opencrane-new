@@ -1,26 +1,12 @@
-import { createEnvelopeCodec, cookieValues, readSessionCookie, serializeCookie,
-  type AuthConfig } from '@opencrane/auth';
-import { sha256Hex } from '@opencrane/events/digest';
-import { personalOAuthInputSchema, personalOAuthSessionSchema } from '@opencrane/models';
+import { createEnvelopeCodec } from '@opencrane/auth/codec';
+import { cookieValues, serializeCookie } from '@opencrane/auth/cookies';
+import { readSessionCookie } from '@opencrane/auth/session';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { sha256Hex } from '@opencrane/events-digest';
+import { handoffSchema } from '@opencrane/tools-accounts/oauth/handoff';
+import type { PersonalOAuthHandoff } from '@opencrane/tools-accounts/oauth/context';
 import type { FastifyRequest, FastifyReply } from 'fastify';
-import { z } from 'zod';
-import type { GroupOptions, PersonalOAuthDependencies } from '../members/group-routes.ts';
 
-const handoffSchema = z.strictObject({ session: personalOAuthSessionSchema,
-  input: personalOAuthInputSchema, selectionRevision: z.int().nonnegative(),
-  cancelled: z.boolean().optional() });
-export type PersonalOAuthHandoff = z.infer<typeof handoffSchema>;
-export interface PersonalOAuthCallback {
-  redirectUri: string;
-  parameters: URLSearchParams;
-}
-export interface PersonalOAuthContext {
-  options: GroupOptions;
-  dependencies: PersonalOAuthDependencies;
-  loadConfiguration: (serverId: string) => Promise<unknown>;
-  handoff: PersonalOAuthHandoff;
-}
-export const personalOAuthCallbackPath = '/api/my/tools/oauth/callback';
 const cookiePath = '/api/my/tools';
 
 function codec(config: AuthConfig) {
@@ -46,8 +32,9 @@ export function saveOAuthHandoff(reply: FastifyReply, config: AuthConfig,
     maxAgeSeconds: 600 };
   reply.header('set-cookie', serializeCookie(cookieName(config), value, attributes));
 }
+/** Accept one handoff cookie bound to the same member, silo and sign-in session. */
 export function readOAuthHandoff(request: FastifyRequest, config: AuthConfig,
-  identity: { siloId: string; userId: string }) {
+  identity: Pick<PersonalOAuthHandoff['session'], 'siloId' | 'userId'>) {
   const cookies = cookieValues(request.headers.cookie, cookieName(config));
   if (cookies.length !== 1) {
     throw new Error('OAuth handoff unavailable');
@@ -67,7 +54,7 @@ export function readOAuthHandoff(request: FastifyRequest, config: AuthConfig,
  * A status read can use the cookie alone.
  */
 export function sameAttempt(request: Pick<FastifyRequest, 'method' | 'headers'>,
-  input: { serverId: string; profileId: string }) {
+  input: Pick<PersonalOAuthHandoff['input'], 'serverId' | 'profileId'>) {
   const server = request.headers['x-opencrane-oauth-server'];
   const profile = request.headers['x-opencrane-oauth-profile'];
   if (request.method === 'GET' && server === undefined && profile === undefined) return true;

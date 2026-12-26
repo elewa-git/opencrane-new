@@ -1,34 +1,37 @@
 /* eslint max-lines: ["error", { max: 1558, skipBlankLines: true, skipComments: true }] */
-import { preflightFixture } from '../../computer/test/private-recall-preflight-fixture.ts';
+import { preflightFixture } from '../../computer/test/recall/private-recall-preflight-fixture.ts';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
-import { privateToolOffer } from './support/private-catalogue.ts';
-import { recallTool } from '../src/memory/mcp.ts';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { privateToolOffer } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
+import { losslessJson } from '@opencrane/events-json';
 import { createHash, randomUUID } from 'node:crypto';
-import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
+import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
-import { memoryContextRecordedEventSchema, parseEventByType } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { history, readToolPolicy } from '@opencrane/models';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { history } from '@opencrane/event-store/event-history';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections/testing';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { initialQualificationFixture } from './support/initial-qualification.ts';
-import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { initialQualificationFixture } from './support/memory/delivery/initial-qualification.ts';
+import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import { createLogger } from '@opencrane/observability';
-import { assistantProcessor } from '../src/chat/bridge-poll.ts';
-import { type AgentSession }
-  from '../src/chat/bridge-conversation.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
+import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { connectBridge } from '../src/chat/bridge.ts';
 
-import { invalidateMemoryAccess, invalidateMemoryContext } from '../src/memory/invalidation.ts';
+import { invalidateMemoryAccess, invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 
 let keyDirectory: string;
 let storage: Awaited<ReturnType<typeof database>>;

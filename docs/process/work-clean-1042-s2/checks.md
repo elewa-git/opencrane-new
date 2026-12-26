@@ -27,7 +27,7 @@ Seven files are deferred to avoid open PRs #1149, #1122 and #1144:
 - `integration-changes.test.ts`
 - `integration-facts.test.ts`
 - `integrations.test.ts`
-- `member-inventory.test.ts`
+- `apps/server/test/people/inventory/member-inventory.test.ts`
 - `memory-maintenance-preparation.test.ts`
 - `memory.test.ts`
 
@@ -38,8 +38,8 @@ Fifteen further files are deferred at the size boundary:
 - `audit-membership.test.ts`
 - `audit-resolution.test.ts`
 - `budget-choices.test.ts`
-- `chat-read-regressions.test.ts`
-- `child-first-input.test.ts`
+- `apps/server/test/conversations/access/chat-read-regressions.test.ts`
+- `apps/server/test/conversations/children/activation/child-first-input.test.ts`
 - `current-effects.test.ts`
 - `memory-delivery.test.ts`
 - `memory-stop.test.ts`

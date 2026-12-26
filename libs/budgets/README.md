@@ -1,0 +1,65 @@
+# Budgets
+
+## What this is
+
+Work out how much money a silo still has available.
+
+A silo can have an organisation limit and separate limits for paying groups
+and assistants. Before another paid call starts, the writer must allow for
+earlier calls that have yet to report their final cost.
+
+## Where it fits
+
+[Budget](../../apps/budget/README.md) takes the writer lease for one silo.
+The [writer](../models/main/src/budgets/actor.ts) and the
+[spending projection](../models/main/src/budgets/accounting/README.md)
+use the same replay functions. [Budget events](../events/budgets/README.md)
+define the data that can be saved.
+
+```mermaid
+flowchart LR
+  writer["Budget writer"] -.-> limits["Spending limits"]
+  server["Server"] -.-> limits
+  server -.-> choices["Spending choices"]
+  choices -.-> pages["Budget pages"]
+  server -.-> pages
+  pages -.-> replay
+  limits -.-> replay["Budget replay"]
+  writer -.-> replay
+  accounts["Spending projection"] -.-> replay
+  replay -.-> reservations["Reservations"]
+  writer -.-> reservations
+  replay -.-> events["Budget events"]
+  replay -.-> pricing["Model pricing"]
+```
+
+## What it is responsible for
+
+[Command replies](commands/README.md) check a saved change against the signed request.
+[Spending limits](ceilings/README.md) checks retries, restores a missing
+default payer and verifies who can see a saved receipt.
+The [choice reader](choices/README.md) checks which groups and shared
+assistants an administrator can select.
+The [page reader](pages/README.md) reads the saved snapshot and can apply newer
+events before returning the balance.
+[Write recovery](writer/README.md) checks whether a spending change was
+saved when the event log did not reply.
+[Reservations](reservations/README.md) matches a hold to the original payer and call.
+[Replay](replay/README.md) checks holds, charges and stops in the order
+they were saved. All limits and final charges are whole euro cents.
+
+## Processes it handles
+
+A hold sets money aside for a paid call. When the provider reports its use,
+the writer can settle the cost. If the writer restarts first, replay restores
+the hold before the next request can spend that money.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run libs/budgets/replay/test` from the repository
+root. The replay tests need no credentials or network access.
+
+## Where to read more
+
+See [the service guide](../../apps/budget/README.md) for startup and recovery
+and [the replay rules](replay/README.robot.md) for handling older receipts.

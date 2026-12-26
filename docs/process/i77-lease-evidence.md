@@ -111,7 +111,7 @@ source is rebased `da2e1f5` plus the test comment, failed-state assertion and th
 | Exact failure replays | PASS | Chat HTTP: 1 passed; gateway 400 and NATS-delay lease: 2 passed / 86 unselected cases skipped |
 
 The initial rebased root run is FAIL: 1,565 passed / 15 skipped / one failure.
-The unchanged `chat-http.test.ts` message POST assertion at line 81 received
+The unchanged `apps/server/test/conversations/messages/chat-http.test.ts` message POST assertion at line 81 received
 403 rather than 200. That file and its chat/authorisation code match main.
 The same test passed unchanged in isolation (one passed, 8.89 s). The failure's
 cause was not reproduced; no deadline, assertion or chat code was changed.

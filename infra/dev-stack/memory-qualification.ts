@@ -6,8 +6,8 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { collectDeployment, readDeploymentQualification }
-  from '../../scripts/private-memory-qualification/deployment.ts';
+import { collectDeployment } from '../../scripts/private-memory-qualification/deployment.ts';
+import { readDeploymentQualification } from '../../apps/server/src/qualification/reader.ts';
 import { requireStageBStack } from './stage-b-guard.ts';
 
 const root = resolve(import.meta.dirname, '../..');

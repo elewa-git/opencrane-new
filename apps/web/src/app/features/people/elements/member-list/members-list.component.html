@@ -1,0 +1,76 @@
+<div class="register members-register">
+  <label class="sr-only" for="member-search">Search members</label>
+  <input #searchField id="member-search" type="search" maxlength="100"
+    placeholder="Search members by name or email" [value]="members.search()"
+    (input)="searchChanged($event)" />
+  <div class="member-toolbar">
+    @if (members.count() !== undefined) { <p class="member-count">{{ members.count() }} members</p> }
+    @if (members.loadedAt() && members.state() !== searchStates.Access) {
+      <button type="button" class="button secondary"
+        (click)="members.refresh()">{{ members.state() === searchStates.Loading ? 'Refreshing…' : 'Refresh' }}</button>
+    }
+  </div>
+  @if (members.state() === searchStates.Access) {
+    <oc-shared-state [kind]="notices.AccessChanged" message="Your access changed"
+      detail="Member details were cleared. Managing people needs the Owner or Admin role."
+      [showAction]="false" [announce]="true" />
+  } @else {
+    @if (members.state() === searchStates.Loading && !members.loadedAt()) {
+      <oc-shared-state [kind]="notices.Checking" message="Loading members…" [announce]="true" />
+      @for (width of ['48%', '65%', '54%']; track width) {
+        <div class="skeleton-row" aria-hidden="true">
+          <oc-grain-loader width="100%" height="42px" />
+        </div>
+      }
+    }
+    @if (members.state() === searchStates.Applying) {
+      <oc-shared-state [kind]="notices.Waiting" message="Your access is still being set up"
+        actionLabel="Check access" (action)="members.refresh()" [announce]="true" />
+    }
+    @if (members.state() === searchStates.Failed) {
+      @if (members.loadedAt()) {
+        <div class="refresh-notice"><strong>Showing what we loaded at {{ loadedTime() }}</strong>
+        </div>
+      } @else {
+        <oc-shared-state [kind]="notices.Failed" message="Members are unavailable right now"
+          [safeToRetry]="true" actionLabel="Try again" (action)="members.refresh()"
+          [announce]="true" />
+      }
+    }
+    @if (members.loadedAt() && members.rows().length === 0 && members.next() === null && members.state() !== searchStates.Loading) {
+      <section class="empty">
+        @if (members.search()) {
+          <h2>No members match your search</h2>
+          <button type="button" class="button secondary" (click)="clearSearch(searchField)">
+            Clear search</button>
+        } @else {
+          <h2>No members</h2>
+        }
+      </section>
+    }
+    @if (members.rows().length > 0) {
+      <div [class.stale]="members.state() === searchStates.Failed || members.state() === searchStates.Loading">
+        <div class="member-header" aria-hidden="true"><span>Member</span><span>Role</span>
+          <span>Groups</span><span>Status</span><span>Last active</span></div>
+        <ul class="member-list" aria-label="Members">
+          @for (member of members.rows(); track member.memberId) {
+            <li data-member-row class="member-row">
+              <span><strong><a class="member-name-link"
+                [href]="'/org/people/members/' + member.memberId">{{ memberName(member) }}</a></strong>
+                <small>{{ member.email }}</small></span>
+              <span><b class="column-label">Role: </b>{{ member.role }}</span>
+              <span><b class="column-label">Groups: </b>{{ groupNames(member) }}</span>
+              <span><b class="column-label">Status: </b>Active</span>
+              <span><b class="column-label">Last active: </b>Not available yet</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+    @if (members.next() && members.state() !== searchStates.Failed) {
+      <button data-load-more type="button" class="button secondary load-more"
+        [disabled]="members.loadingMore() || members.state() === searchStates.Loading" (click)="members.loadMore()">
+        {{ members.loadingMore() ? 'Loading…' : 'Load more' }}</button>
+    }
+  }
+</div>

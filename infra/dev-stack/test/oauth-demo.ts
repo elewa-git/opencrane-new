@@ -1,10 +1,10 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import type { DemoCredentials } from '../../../apps/demo-mcp/src/credential-tools.ts';
+import type { DemoCredentials } from '../../../tests/fixtures/demo-mcp/src/credential-tools.ts';
 import { credentialPatterns, containsCredentialText }
-  from '../../../libs/models/src/credential-patterns.ts';
+  from '@opencrane/secrets/credential-patterns';
 import { writeFile } from 'node:fs/promises';
-import { localOAuthProvider, localOAuthSubject } from '../../../apps/server/test/support/oauth-provider.ts';
+import { localOAuthProvider, localOAuthSubject } from '../../../apps/server/test/support/connections/oauth-provider.ts';
 
 export interface LocalOAuthDemo {
   redirectUri: string;

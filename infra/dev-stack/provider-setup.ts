@@ -1,35 +1,44 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
-import { encodeSession, loadAuthConfig } from '@opencrane/auth';
-import { modelForTask, priceTableId } from '@opencrane/models';
-import { secondary } from './identity.ts';
-import { authEnv, directory, root } from './config.ts';
-import { waitForSeededDefault, type ProviderBindings } from './provider-default.ts';
+import type { ZodType } from 'zod';
 
-type SetupOptions = {
-  server: string; origin: string; cookie: string; silo: string; value: string; real?: boolean;
-};
-const operations: Record<string, string> = {
+import { encodeSession } from '@opencrane/auth/session';
+import { loadAuthConfig } from '@opencrane/auth/config';
+import { modelForTask } from '@opencrane/models/routing';
+import { priceTableId } from '@opencrane/models-pricing';
+import { memberAccessApplyingSchema } from '@opencrane/protocol-people-members';
+import {
+  ProviderBindingKind,
+  providerDrainPositionsSchema,
+  providerSelectionPositionsSchema,
+  providerSetupReceiptSchema,
+} from '@opencrane/protocol-models-chat-default/setup';
+import {
+  type ProviderDrainPositions,
+  type ProviderSetupReceipt,
+} from '@opencrane/protocol-models-chat-default/setup.types';
+
+import { secondary } from './identity.ts';
+import { authEnv, directory, readDevelopmentOwnerSubject, root } from './config.ts';
+import { waitForSeededDefault } from './provider-default.ts';
+import type { ProviderSetupInputs, SetupCommand, SetupOptions } from './provider-setup.types.ts';
+
+const operations: Record<keyof ProviderSetupInputs, string> = {
   create: 'provider.created', save: 'provider.key_saved',
   reachability: 'provider.verification_requested', test: 'provider.verification_requested',
   models: 'provider.models_selected', default: 'provider.model_binding_set',
   drain: 'provider.managed_calls_drain_set', 'switch-on': 'provider.managed_calls_enabled',
 };
-type Reply = ProviderBindings & {
-  operation?: string;
-  revision: number; sequence: number; expectedProviderSequence: number;
-  projection?: { content: string; iam: string }; outcome?: string;
-};
 
+/** Allow a repeat only after the server confirms that access is still being applied. */
 async function accessApplying(response: Response) {
   if (response.status !== 425) {
     return false;
   }
   try {
-    const result: unknown = await response.json();
-    return typeof result === 'object' && result !== null &&
-      'status' in result && result.status === 'access_applying';
+    const result = memberAccessApplyingSchema.safeParse(await response.json());
+    return result.success;
   } catch {
     return false;
   }
@@ -45,7 +54,11 @@ export async function setupProvider(options: SetupOptions) {
   const route = `/api/org/providers/${providerId}`;
   const headers = { origin: options.origin, cookie: options.cookie,
     'content-type': 'application/json' };
-  async function request(step: string, path: string, input?: Record<string, unknown>) {
+  /** Check each reply before a saved position or revision can reach a later write. */
+  async function request<T>(
+    step: string, path: string, schema: ZodType<T>, input?: SetupCommand,
+  ): Promise<T>
+  {
     const deadline = Date.now() + 30_000;
     const init = { headers, method: input ? 'POST' : 'GET',
       ...(input ? { body: JSON.stringify(input) } : {}),
@@ -66,19 +79,23 @@ export async function setupProvider(options: SetupOptions) {
         throw new Error(`Provider setup ${step}: ${response.status}`);
       }
       try {
-        return await response.json() as Reply;
+        return schema.parse(await response.json());
       } catch {
         throw new Error(`Provider setup ${step}: invalid`);
       }
     }
     throw new Error(`Provider setup ${step}: timeout`);
   }
-  async function save(step: string, path: string, input: Record<string, unknown>, verify = false) {
+  /** Read the original command after a lost reply so a paid test cannot run twice. */
+  async function save<Step extends keyof ProviderSetupInputs>(
+    step: Step, path: string, input: ProviderSetupInputs[Step], verify = false,
+  ): Promise<ProviderSetupReceipt>
+  {
     const commandId = randomUUID();
     const command = { ...input, commandId };
-    let receipt: Reply | undefined;
+    let receipt: ProviderSetupReceipt | undefined;
     try {
-      receipt = await request(step, path, command);
+      receipt = await request(step, path, providerSetupReceiptSchema, command);
     } catch (error) {
       if (!(error instanceof Error) || !/unavailable|invalid|50[0234]$/u.test(error.message)) {
         throw error;
@@ -87,7 +104,8 @@ export async function setupProvider(options: SetupOptions) {
     }
     const deadline = Date.now() + 30_000;
     while (Date.now() < deadline) {
-      const current = await request(step, `${route}/changes/${commandId}`);
+      const change = `${route}/changes/${commandId}`;
+      const current = await request(step, change, providerSetupReceiptSchema);
       if (verify && current.outcome && current.outcome !== 'pass') {
         throw new Error(`Provider setup ${step}: refused`);
       }
@@ -119,9 +137,10 @@ export async function setupProvider(options: SetupOptions) {
   const selected = await save('models', '/api/org/providers', {
     action: 'models', providerId, expectedRevision: saved.revision, models: enabledModels,
   });
+  /** Wait for a busy worker without repeating the model test. */
   async function readBindings() {
     try {
-      return await request('bindings', `${route}/bindings`);
+      return await request('bindings', `${route}/bindings`, providerSelectionPositionsSchema);
     } catch (error) {
       if (!(error instanceof Error) || error.message !== 'Provider setup bindings: 503') {
         throw error;
@@ -131,21 +150,23 @@ export async function setupProvider(options: SetupOptions) {
   }
   // Wait for the default scheduled by model selection before making the owner's choice.
   const { bindings, previous } = await waitForSeededDefault(readBindings);
-  await save('default', `${route}/bindings`, { action: 'select', kind: 'silo_default',
+  await save('default', `${route}/bindings`, { action: 'select', kind: ProviderBindingKind.silo_default,
     dependantId: options.silo, task: 'chat_turn', model, expectedRevision: selected.revision,
     expectedProviderSequence: bindings.expectedProviderSequence,
     expectedBindingSequence: previous.position });
-  function positions(status: Reply) {
+  /** Use both positions from the same provider check. */
+  function positions(status: ProviderDrainPositions) {
     return { expectedRevision: status.revision,
       expectedProviderSequence: status.expectedProviderSequence,
       expectedDrainSequence: status.sequence };
   }
-  const before = await request('drain', `${route}/drain`);
+  const before = await request('drain', `${route}/drain`, providerDrainPositionsSchema);
   await save('drain', `${route}/drain`, { ...positions(before), action: 'start' });
-  const drained = await request('drain', `${route}/drain`);
+  const drained = await request('drain', `${route}/drain`, providerDrainPositionsSchema);
   await save('switch-on', `${route}/switch-on`, positions(drained));
 }
 
+/** Use a short-lived owner session and keep credentials out of diagnostics. */
 export async function setupDevProvider(settings: Record<string, string>, credentialFile?: string) {
   try {
     let value: string;
@@ -160,11 +181,10 @@ export async function setupDevProvider(settings: Record<string, string>, credent
       await writeFile(`${stubDirectory}/model-managed-stub`, value, { mode: 0o600, flag: 'wx' });
     }
     const config = loadAuthConfig(await authEnv());
-    const contents = await readFile(`${root}/infra/dev-stack/zitadel.json`, 'utf8');
-    const oidc = JSON.parse(contents) as { extraIdentities: Array<{ subject: string }> };
+    const subject = await readDevelopmentOwnerSubject(`${root}/infra/dev-stack/zitadel.json`);
     const now = Math.floor(Date.now() / 1000);
     // Use the same short-lived dev session format as the journey, for the bootstrapped Owner.
-    const session = { sub: oidc.extraIdentities[0]!.subject, orgId: config.expectedOrgId!,
+    const session = { sub: subject, orgId: config.expectedOrgId!,
       roles: [], authTime: now, exp: now + 300 };
     const cookie = `${config.cookieName}=${encodeSession(config, session)}`;
     const options = { server: `http://127.0.0.1:${settings['SERVER_PORT']}`,

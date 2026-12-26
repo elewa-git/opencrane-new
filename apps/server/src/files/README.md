@@ -1,6 +1,7 @@
 # Files
 
-This folder handles files people attach to conversations. It checks the file's contents, scans for malware and stores clean files so people and the assistant can use them.
+This folder handles files people attach to conversations. The server checks access
+and uses [Files](../../../../libs/files/README.md) to inspect, scan and store uploads.
 
 ## What it is responsible for
 
@@ -36,22 +37,36 @@ Screenshots and assistant publications still need an up-to-date list.
 
 File lists use the saved read tables before checking newer events. They return a waiting response while the file table catches up with a saved upload. The website checks again before showing the upload as Ready. Other chat activity does not hold up the list, and old messages do not need to be replayed.
 
-Delivery sends each file once per computer connection and waits for its receipt, meaning confirmation of arrival. Reconnection can try delivery again. Waiting for a receipt leaves spending stops and approval checks available. Saved control intent holds files that have not started transmission; one already being sent can finish.
+[Delivery](delivery.ts) sends the [shared transfer messages](../../../../libs/events/files/src/file-delivery.ts)
+one 64 KiB block at a time. It waits for the computer to
+confirm the file id and digest. The computer can keep a copy the member has
+edited. If the transfer fails, a late reply cannot restart it. Reconnecting
+can try delivery again. The chat can still stop work for a spending limit
+or check approvals while it waits for the receipt. When the server records a
+request to take control of the computer, the current file can finish.
+Other files wait.
 
 Storage requests have a time limit. Backup callers can cancel an active request,
 including one waiting for headers. Every reply except an expected file download has a size
 limit before the storage library reads it, including unexpected success replies,
 so a broken endpoint cannot keep filling memory. Refused requests close their connections.
 
+For files an assistant creates, Server records the list for the turn before
+requesting any bytes from the computer. [File submission](../../../../libs/files/submission/src/assistant-file.ts)
+checks each file against the list. Server records the download link or a
+reason the file could not be shared.
+
 ## Main files
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [commands.ts](commands.ts), [refusals.ts](refusals.ts) | Handle uploads, file access, saved records and safe errors. |
-| [types.ts](types.ts), [types-worker.ts](types-worker.ts) | Check actual contents and reject unsafe documents in a separate worker. |
-| [scanner.ts](scanner.ts) | Sends bytes to the virus scanner. |
-| [storage.ts](storage.ts) | Connects to file storage with short-lived, limited credentials. |
-| [delivery.ts](delivery.ts) | Sends file bytes and their details to the computer. |
+| [routes.ts](routes.ts), [commands.ts](../../../../libs/files/submission/src/commands.ts) | Handle uploads, file access and saved records. |
+| [File lists](../../../../libs/files/delivery/src/list.ts) | Checks visible uploads and matches a path to the saved file. |
+| [Submission](../../../../libs/files/submission/src/upload.ts) | Checks retries, scans the bytes and saves a clean upload. |
+| [Storage](../../../../libs/files/storage/src/README.md) | Connects to file storage with short-lived credentials. |
+| [artifacts.ts](artifacts.ts) | Retrieves assistant files and records the list and each result in the chat. |
+| [Inspection](inspection/README.md) | Give uploads and assistant files the same document checks. |
+| [Delivery](delivery.ts) and [file messages](delivery.types.ts) | Send file bytes and check the computer's receipt. |
 
 ## How it connects
 
@@ -62,8 +77,9 @@ flowchart LR
   server[Server] --> files[Files]
   chat[Chat] -->|current access| files
   files -->|reads upload permission| events[Events and session settings]
-  files -->|checks replies against the approved list| scanner[Scanner]
-  files -->|stores clean bytes| storage[File storage]
+  files -.-> library["libs/files<br/>inspection and storage"]
+  library -->|checks replies against the approved list| scanner[Scanner]
+  library -->|stores clean bytes| storage[File storage]
   computer[Assistant computer] -->|sends saved files| files
 ```
 
@@ -74,5 +90,5 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/assistant-files.test.ts
+nice -n 10 npm test -- apps/server/test/files/publication/assistant-files.test.ts
 ```

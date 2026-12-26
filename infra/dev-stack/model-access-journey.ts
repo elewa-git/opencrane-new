@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import type { APIResponse, Locator, Page, Response } from 'playwright';
-import { loadAuthConfig } from '@opencrane/auth';
-import { connectEventStore } from '@opencrane/event-store';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
-import { chatContextSchema, chatFeedSchema, modelAccessResponseSchema, type ModelAccessResponse }
-  from '@opencrane/protocol';
-import { modelForTask } from '@opencrane/models';
+import { loadAuthConfig } from '@opencrane/auth/config';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
+import { chatContextSchema, chatFeedSchema } from '@opencrane/protocol/chat';
+import {
+  modelAccessResponseSchema,
+} from '@opencrane/protocol-models-access';
+import type { ModelAccessResponse } from '@opencrane/protocol-models-access/types';
+import { modelForTask } from '@opencrane/models/routing';
 import { browserSessions } from './browser-signin.ts';
 import { authEnv, readEnv, root } from './config.ts';
 import { requireAutomatedJourney, requireStandInJourney } from './journey-guard.ts';

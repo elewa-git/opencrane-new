@@ -1,0 +1,39 @@
+# Read table implementation
+
+The server can answer a query without replaying the entire event log on every request. A projection
+turns saved changes into a table that the server can read.
+
+## What it is responsible for
+
+Apply saved changes in order, track progress and rebuild views of conversations, computers and
+change history.
+
+## Main files
+
+- [Budgets](budgets/README.md) prepares spending tables and compares replayed rows.
+- [`memory.ts`](memory.ts) indexes words and records the facts behind each revision.
+- [`runner.ts`](runner.ts) reads events and advances each projection.
+- [`model-access.ts`](model-access.ts) lists possible recipients for grants and spending limits.
+- [`db.ts`](db.ts) defines the database operations available to projections.
+- [`pg.ts`](pg.ts) connects to PostgreSQL.
+- [`conversations.ts`](conversations.ts) builds the conversation view.
+- [`decision-conversation-index.ts`](decision-conversation-index.ts) finds saved facts for call checks.
+- [`audit.ts`](audit.ts) builds the change history.
+- [`delegations.ts`](delegations.ts) rebuilds parent and child turns from
+  [Computer records](../../../events/computers/main/src/delegation.ts).
+- [`audit-filters.ts`](audit-filters.ts) selects recorded event types and filters the history.
+
+## How it connects
+
+The [event store](../../../event-store/README.md) owns the original records. The
+[server](../../../../apps/server/README.md) decides whether a caller may read a result.
+
+See the [projections guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w libs/projections/main
+```

@@ -22,7 +22,7 @@ The old rows still contained the original sentence for quarantined and destroyed
 after conflict and acceptance, at both configured widths. The other 40 editor tests passed.
 
 PASS: two runs of all 94 memory tests across three files, including all 48 editor tests.
-The [editor tests](../../../apps/web/src/app/memory/memory-panel-edit.spec.ts) and
+The [editor tests](../../../apps/web/src/app/features/memory/edit/memory-panel-edit.component.spec.ts) and
 [browser checks](../../../scripts/capture-screen-p4-13-forget.mjs) cover these paths.
 The tests require text to leave the retained row, selected detail and editor. Cancel and
 Back to memory cannot reveal it. Forgotten facts still lose their row. A temporary detail
@@ -87,7 +87,7 @@ cover both false and absent `canCorrect`.
 | Receipt scope id | `another scopeId` | 1: unrelated receipt accepted |
 | Renewed correction right | `renewed editing` | 2: editing resumed without rights |
 
-The [committed tests](../../../apps/web/src/app/memory/memory-panel-edit.spec.ts) run with:
+The [committed tests](../../../apps/web/src/app/features/memory/edit/memory-panel-edit.component.spec.ts) run with:
 
 ```sh
 PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres \

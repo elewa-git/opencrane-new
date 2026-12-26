@@ -1,3 +1,4 @@
+import { hash } from '@opencrane/events-digest';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,8 +6,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { containerIdentity, computerInstallation } from './bridge-proof.ts';
-import { assertFresh, assertInstallation, deploymentTarget, hash, measure,
-  runCheck } from './deployment.ts';
+import { assertFresh, assertInstallation, deploymentTarget, measure }
+  from '@opencrane/isolation/protection/deployment';
+import { runCheck } from './deployment.ts';
 import { readCurrentInventory, inventoryGroups, type InventoryContext,
   type InventorySnapshot, type ProtectionRecord, type TrustedLaunch } from './joined-inventory.ts';
 import { startNativePersistenceClient } from './native-persistence-client.ts';
@@ -17,6 +19,7 @@ import { checkLocalTarget } from '../../infra/dev-stack/memory-qualification.ts'
 vi.mock('node:child_process', { spy: true });
 vi.mock('./bridge-proof.ts', { spy: true });
 vi.mock('./deployment.ts', { spy: true });
+vi.mock('@opencrane/isolation/protection/deployment', { spy: true });
 vi.mock('./joined-inventory.ts', { spy: true });
 vi.mock('./native-persistence-client.ts', { spy: true });
 vi.mock('./host-probe.ts', { spy: true });

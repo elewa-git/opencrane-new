@@ -1,0 +1,423 @@
+<main class="provider-page">
+  @if (!store.setupOpen() && !store.replaceOpen() && !accessEditor.opened()) {
+  <div class="live-status" role="status" aria-live="polite" aria-atomic="true">
+    {{ store.liveStatus() }}
+  </div>
+  }
+  <header class="page-heading">
+    <div>
+      <h1 tabindex="-1">Models &amp; providers</h1>
+      @if (fromWelcome) {
+        <p>Test a model, choose who can use it and set it as the default.
+          Switch on member chats, then return to welcome to check your setup.</p>
+      } @else {
+        <p>Choose who can use each model. Then select a default and switch on member chats.</p>
+      }
+    </div>
+    <div class="page-actions">
+      @if (fromWelcome) {
+        <a class="button secondary" href="/welcome">Return to welcome</a>
+      }
+      <button class="button secondary" type="button"
+        [disabled]="!store.canRefresh() || store.loadState() === loadStates.Loading"
+        (click)="store.load()">{{ store.retryLabel() }}</button>
+      <button #connectButton class="button primary" type="button"
+        [disabled]="store.loadState() !== loadStates.Ready || store.busy()" (click)="openSetup(connectButton)">
+        Connect a provider
+      </button>
+    </div>
+  </header>
+
+  <p class="register-note">Model tariffs and task routing are fixed for this installation.
+    Manage budgets in <a class="button secondary" href="/org/spending">Spending</a>.</p>
+
+  @if (store.loadState() === loadStates.Loading) {
+    <oc-shared-state [kind]="store.statusKind()" [message]="store.statusMessage()" [detail]="store.statusDetail()"
+      [showAction]="false" />
+  } @else if (store.loadState() === loadStates.Access || store.loadState() === loadStates.Failed
+    || store.loadState() === loadStates.Forbidden) {
+    <section class="notice" [class.notice-error]="store.loadState() === loadStates.Failed">
+      <oc-shared-state [kind]="store.statusKind()" [message]="store.statusMessage()"
+        [detail]="store.statusDetail()" [showAction]="false" />
+    </section>
+  }
+
+  @if (store.loadState() === loadStates.Retrying) {
+    <p class="refreshing">Refreshing providers and models…</p>
+  }
+  @if (store.hasRefreshError()) {
+    <section class="notice notice-error">
+      <p>Showing the last data loaded at {{ store.checkedWhen() }}.</p>
+    </section>
+  }
+
+  @if (store.showEmptyProviders()) {
+    <section class="empty-card">
+      <oc-shared-state [kind]="progress.NotConfigured" message="No providers saved"
+        detail="Connect OpenAI for member chats. You can also check an Anthropic connection."
+        [showAction]="false" />
+      <button #emptyConnect class="button primary" type="button" (click)="openSetup(emptyConnect)">
+        Connect a provider
+      </button>
+    </section>
+  }
+
+  @if (store.showProviderList()) {
+    <section class="provider-list" aria-label="Model providers">
+      <div class="list-heading" aria-hidden="true">
+        <span>Provider</span><span>Connection</span><span>Models</span><span>Verification</span>
+      </div>
+      @for (provider of store.visibleProviders(); track provider.providerId) {
+        <article class="provider-row" [attr.data-provider-id]="provider.providerId">
+          <button #providerButton class="provider-row-main" type="button"
+            [disabled]="store.isActionLocked(provider) || store.busy() || store.hasRefreshError()"
+            (click)="providerAction(provider, providerButton)">
+            <span class="provider-name">
+              <span class="provider-mark" aria-hidden="true">
+                {{ provider.provider === kinds.openai ? 'OA' : 'AN' }}
+              </span>
+              <span>
+                <strong>{{ store.providerTitle(provider) }}</strong>
+                <small>{{ provider.name }}</small>
+              </span>
+            </span>
+            <span class="connection-fact">
+              {{ provider.saved ? 'Key saved' : 'Needs a key' }}
+              @if (provider.saved) { <small>{{ store.savedWhen(provider) }}</small> }
+            </span>
+            <span class="model-fact">{{ store.modelCount(provider) }}</span>
+            <span class="verification-fact">{{ store.statusFor(provider) }}</span>
+          </button>
+          @if (store.isActionLocked(provider)) {
+            <div class="row-pending">
+              <p>Another change for this provider is still being checked.</p>
+              <button #statusButton class="button secondary" type="button"
+                [disabled]="store.busy() || store.hasRefreshError()"
+              (click)="providerAction(provider, statusButton)">
+                {{ store.keyChangeLabel(provider) }}
+              </button>
+              @if (store.canStartOverCheck(provider.providerId)) {
+                <button class="button secondary" type="button"
+                  [disabled]="store.busy() || store.hasRefreshError()"
+                  (click)="startOverCheck(provider.providerId)">Start over</button>
+              }
+              <code>{{ store.pendingReference(provider) }}</code>
+            </div>
+          } @else if (provider.saved) {
+            <button #replaceButton class="button secondary row-action" type="button"
+              [disabled]="store.busy() || store.hasRefreshError()"
+              (click)="startReplacement(provider, replaceButton)">Replace key</button>
+          }
+        </article>
+        @if (provider.provider === kinds.openai) {
+          <oc-provider-chat [provider]="provider" [connectionLocked]="store.isActionLocked(provider)"
+            [canStartOver]="store.canStartOverCheck(provider.providerId)" />
+        }
+      }
+    </section>
+
+  }
+  @if (!store.setupOpen() && (store.loadState() === loadStates.Ready || store.loadState() === loadStates.Retrying)) {
+    <oc-model-table [providers]="store.providers()" [registry]="store.registry()" [routing]="store.routing()"
+      [editorOpened]="accessEditor.opened()" (access)="accessEditor.open($event.model, $event.opener)"
+      (lostAccess)="store.tableDenied($event)" />
+  }
+
+  <oc-modal-sheet [open]="store.setupOpen()" [title]="store.setupTitle()"
+    [description]="store.activeProviderName() ? store.activeProviderName() : 'Provider setup'"
+    [dismissDisabled]="store.busy() || store.pendingAccessModels().length > 0"
+    [returnFocusTo]="setupFocus.opener()" (closed)="store.setupClosed()">
+    <div class="setup-content">
+      <div class="live-status" role="status" aria-live="polite" aria-atomic="true">
+        {{ store.resultText() || store.liveStatus() }}
+      </div>
+      @if (store.pendingAccessModels().length > 0) {
+        <p>Check pending access changes before closing setup or removing their models.
+          Return to Access to check the original requests.</p>
+      }
+      <nav class="steps" aria-label="Provider setup steps">
+        @for (item of store.stepNames;
+          track item; let index = $index) {
+          <span [class.current]="store.stepNumber() === index + 1"
+            [class.visited]="store.stepNumber() > index + 1">
+            <span aria-hidden="true">{{ index + 1 }}</span>{{ item }}
+          </span>
+        }
+      </nav>
+      <h3 id="provider-step-title" class="step-title" tabindex="-1">
+        Step {{ store.stepNumber() }} of {{ store.stepNames.length }} · {{ store.stepLabel() }}
+      </h3>
+
+      @if (!store.isOpenAiDraft() && (store.step() === steps.Provider || store.step() === steps.Key)) {
+        <p class="evidence-note" role="status">Anthropic cannot run member chats yet.
+          Choose OpenAI for chat, or continue to check your Anthropic connection.</p>
+      }
+      @if (store.step() === steps.Provider) {
+        <form class="step-form" novalidate (submit)="$event.preventDefault()">
+          <button class="implicit-submit" type="submit" aria-hidden="true" tabindex="-1">
+            Next
+          </button>
+          <fieldset [disabled]="store.activeProviderExists()">
+            <legend>Provider</legend>
+            <label class="choice-card">
+              <input type="radio" name="provider" value="openai" [checked]="store.isOpenAiDraft()"
+                (change)="providerChanged($event)" /> OpenAI
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="provider" value="anthropic" [checked]="!store.isOpenAiDraft()"
+                (change)="providerChanged($event)" /> Anthropic
+            </label>
+          </fieldset>
+          <label class="field-label" for="provider-name">Connection name <span>Required</span>
+          </label>
+          <input id="provider-name" class="text-field" name="providerName" required maxlength="200"
+            [readonly]="store.activeProviderExists()" [value]="store.providerNameDraft()"
+            (input)="nameChanged($event)"
+            (keydown.enter)="enterProviderName($event)" />
+          @if (store.pendingCreates()[store.providerIdDraft()]; as pendingCreate) {
+            <p class="unknown-copy">Provider creation is still being checked. Reference:
+              <code>{{ pendingCreate.commandId }}</code>
+            </p>
+            <button class="button secondary" type="button" [disabled]="store.busy()"
+              (click)="store.checkCreateStatus(store.providerIdDraft())">Check status</button>
+            @if (pendingCreate.notRecorded) {
+              <button class="button secondary" type="button" (click)="store.startOver()">
+                Start over
+              </button>
+            }
+          }
+        </form>
+      }
+
+      @if (store.step() === steps.Key) {
+        <form class="step-form" novalidate (submit)="$event.preventDefault()">
+          <button class="implicit-submit" type="submit" aria-hidden="true" tabindex="-1">
+            Save key
+          </button>
+          <label class="field-label" for="provider-key">API key <span>Required</span></label>
+          <p class="field-help">Paste once. The secret service stores it. It is never read back.</p>
+          <input id="provider-key" class="text-field" type="password" name="providerKey"
+            autocomplete="new-password" [value]="store.keyDraft()" (input)="keyChanged($event)"
+            (keydown.enter)="enterKey($event, false)"
+            [attr.aria-invalid]="store.keyError() ? 'true' : null"
+            [attr.aria-describedby]="store.keyError() ? 'key-error' : null" />
+          @if (store.keyError()) { <p id="key-error" class="field-error">{{ store.keyError() }}</p> }
+          @if (store.keyHasPending()) {
+            <p class="unknown-copy">We couldn't tell whether this was recorded. Check its status
+              before sending it again. Reference: <code>{{ store.activePendingKey()?.commandId }}</code>
+            </p>
+            <button class="button secondary" type="button" [disabled]="store.busy()"
+              (click)="store.checkKeyStatus(store.providerIdDraft(), false)">Check status</button>
+            @if (store.activePendingKey()?.notRecorded) {
+              <button class="button secondary" type="button" (click)="store.startOver()">
+                Start over
+              </button>
+            }
+          }
+        </form>
+      }
+
+      @if (store.step() === steps.Verify) {
+        <section class="verify-step" aria-label="Provider verification facts">
+          @if (store.activeProvider(); as provider) {
+            <oc-integration-facts [facts]="store.providerFacts(provider)" />
+          } @else {
+            <oc-shared-state [kind]="progress.Confirmed" message="Key stored"
+              detail="The key was accepted. Its value is not shown." [showAction]="false" />
+            <oc-shared-state [kind]="store.checkHasPending() ? progress.Uncertain : progress.NotConfigured"
+              [message]="store.checkHasPending() ? 'Outcome unknown' : 'Provider not checked'"
+              [detail]="store.checkHasPending() ? 'Check status before sending another check.'
+                : 'Check whether the provider can be reached.'" [showAction]="false" />
+            <oc-shared-state [kind]="progress.NotConfigured" message="Model answer not tested"
+              detail="A model answer is a separate priced request." [showAction]="false" />
+          }
+          @if (!store.activeProvider()?.reachable || store.activeProvider()?.reachable?.outcome !== checkOutcomes.Passed) {
+            <button class="button primary" type="button"
+                [disabled]="store.busy() || store.checkHasPending()"
+              (click)="store.runReachability()">Check provider reachability</button>
+          } @else if (store.showModelTest()) {
+            <section class="price-warning" aria-labelledby="price-warning-title">
+              <h3 id="price-warning-title">This test costs money</h3>
+              <p>We’ll record the cost after the provider reports usage.</p>
+              @if (store.firstEnabledModel(store.activeProvider()); as model) {
+                <label class="consent-row">
+                  <input type="checkbox" [checked]="!!store.modelTestConsent()"
+                    (change)="modelConsentChanged($event)" />
+                  I agree to one priced test request for {{ model }}.
+                </label>
+                <button class="button primary" type="button"
+                  [disabled]="!store.canRunModelTest() || store.busy() || store.checkHasPending()"
+                  (click)="store.runModelTest()">Run priced test</button>
+              }
+              <button class="button secondary" type="button"
+                [disabled]="store.busy() || store.checkHasPending()"
+                (click)="store.skipModelTest()">Skip — Connected, not tested</button>
+            </section>
+          }
+          @if (store.hasSettledModelTest()
+            && store.providerCanSelectModels() && !store.checkHasPending() && !store.testingAgain()) {
+            <button class="button secondary" type="button" [disabled]="store.busy()"
+              (click)="store.testAgain()">Test again</button>
+          }
+          @if (store.checkHasPending()) {
+            <p>Another test cannot start until this check is settled. Check status only reads.</p>
+            <button class="button secondary" type="button" [disabled]="store.busy()"
+              (click)="store.checkVerificationStatus(store.providerIdDraft())">Check status</button>
+            @if (store.canStartOverCheck(store.providerIdDraft())) {
+              <button class="button secondary" type="button" [disabled]="store.busy()"
+                (click)="startOverCheck()">Start over</button>
+            }
+          }
+        </section>
+      }
+
+      @if (store.step() === steps.Models) {
+        @if (store.providerCanSelectModels()) {
+          @if (store.pendingModels()[store.providerIdDraft()]; as pendingModelChange) {
+            <p class="unknown-copy">Model selection is still being checked. Reference:
+              <code>{{ pendingModelChange.commandId }}</code>
+            </p>
+            <button class="button secondary" type="button" [disabled]="store.busy()"
+              (click)="store.checkModelsStatus(store.providerIdDraft())">Check status</button>
+          }
+          <p>Saved models cannot be removed here. Their existing uses must be checked
+            and removal reviewed first. Failed or unsupported checks cannot allow removal.</p>
+          <fieldset class="model-options"
+            [disabled]="store.busy() || !!store.pendingModels()[store.providerIdDraft()]">
+            <legend>Enable from the registry ({{ store.registry().length }})</legend>
+            @for (model of store.registry(); track model) {
+              <label class="model-choice">
+                <input type="checkbox" [checked]="store.isModelSelected(model)"
+                  [disabled]="store.modelSelectionLocked(model)"
+                  (change)="toggleModel(model, $event)" />
+                <span><strong>{{ model }}</strong>
+                  <small>
+                    {{ store.isModelSelected(model) ? 'Selected for this provider' : 'Stay disabled' }}
+                  </small>
+                </span>
+              </label>
+            }
+          </fieldset>
+          @if (store.modelListEmpty()) {
+            <oc-shared-state [kind]="progress.NotConfigured" message="No registry models available"
+              detail="The model registry did not return an active model." [showAction]="false" />
+          }
+        } @else {
+          <oc-shared-state [kind]="progress.NotConfigured" message="Not available yet"
+            [detail]="store.modelUnavailableText()" [showAction]="false" />
+        }
+      }
+
+      @if (store.setupOpen()) {
+        <oc-provider-setup-access [hidden]="store.step() !== steps.Access && store.step() !== steps.Done"
+          [active]="store.step() === steps.Access" [models]="store.selectedModels()" [provider]="store.activeProvider()"
+          [done]="store.step() === steps.Done" [modelsRevision]="store.confirmedModels()[store.providerIdDraft()]"
+          (pendingModels)="store.pendingModelsChanged($event)"
+          (lostAccess)="store.clearProtectedData()" />
+      }
+
+      @if (store.resultText()) {
+        <section class="result-message" [class.result-unknown]="store.resultKind() === progress.Uncertain">
+          <p>{{ store.resultText() }}</p>
+          @if (store.commandReference()) { <p>Reference: <code>{{ store.commandReference() }}</code></p> }
+        </section>
+      }
+    </div>
+    <div overlayFooter class="sheet-actions">
+      @if (store.step() === steps.Provider) {
+        <button class="button primary" type="button" [disabled]="!store.hasProviderName() || store.busy()
+          || store.pendingCreates()[store.providerIdDraft()]"
+          (click)="store.createProvider()">{{ store.busy() ? 'Saving provider…' : 'Next' }}</button>
+        <button class="button secondary" type="button" [disabled]="store.busy()" (click)="store.closeSetup()">
+          Cancel
+        </button>
+      } @else if (store.step() === steps.Key) {
+        <button class="button primary" type="button"
+          [disabled]="!store.hasKey() || store.busy() || store.keyHasPending()"
+          (click)="store.saveKey()">{{ store.busy() ? 'Saving key…' : 'Save key' }}</button>
+        <button class="button secondary" type="button"
+          [disabled]="store.busy() || store.hasUnresolvedActiveChange()" (click)="store.previousStep()">
+          Back
+        </button>
+      } @else if (store.step() === steps.Verify) {
+        <button class="button primary" type="button" [disabled]="!store.activeProvider()?.reachable
+          || store.activeProvider()?.reachable?.outcome !== checkOutcomes.Passed || store.checkHasPending() || store.busy()"
+          (click)="store.nextStep()">Next</button>
+        <button class="button secondary" type="button"
+          [disabled]="store.busy() || store.hasUnresolvedActiveChange()" (click)="store.previousStep()">
+          Back
+        </button>
+      } @else if (store.step() === steps.Models) {
+        <button class="button primary" type="button" [disabled]="store.busy() || !store.activeProviderExists()
+          || store.pendingModels()[store.providerIdDraft()]"
+          (click)="store.saveModels()">{{ store.busy() ? 'Saving models…' : 'Next' }}</button>
+        <button class="button secondary" type="button"
+          [disabled]="store.busy() || store.hasUnresolvedActiveChange()" (click)="store.previousStep()">
+          Back
+        </button>
+      } @else if (store.step() === steps.Access) {
+        <button class="button primary" type="button" (click)="store.nextStep()">Next</button>
+        <button class="button secondary" type="button" (click)="store.previousStep()">Back</button>
+      } @else {
+        <button class="button secondary" type="button" (click)="store.previousStep()">Back to Access</button>
+        <button class="button primary" type="button"
+          [disabled]="store.pendingAccessModels().length > 0" (click)="store.goToModels()">Go to Models</button>
+        <button class="button secondary" type="button"
+          [disabled]="store.pendingAccessModels().length > 0" (click)="store.closeSetup()">Close</button>
+      }
+    </div>
+  </oc-modal-sheet>
+
+  <oc-modal-sheet [open]="store.replaceOpen()" [title]="'Replace the key for '
+    + (store.selectedProvider()?.name ?? 'provider') + '?'"
+    description="The old key is not shown and is not revoked at the provider."
+    [dismissDisabled]="store.busy()" [returnFocusTo]="setupFocus.opener()" (closed)="store.replaceClosed()">
+    <div class="replace-content">
+      <div class="live-status" role="status" aria-live="polite" aria-atomic="true">
+        {{ store.resultText() || store.liveStatus() }}
+      </div>
+      <ul>
+        <li>New calls use the new key once it is accepted.</li>
+        <li>Existing verification evidence becomes invalid; verify again.</li>
+        <li>The old key is not shown and is not revoked at the provider.</li>
+      </ul>
+      <form novalidate (submit)="$event.preventDefault()">
+        <button class="implicit-submit" type="submit" aria-hidden="true" tabindex="-1">
+          Replace key
+        </button>
+        <label class="field-label" for="replace-provider-key">API key <span>Required</span></label>
+        <p class="field-help">The secret service stores it. It is never shown again.</p>
+        <input id="replace-provider-key" class="text-field" type="password"
+          autocomplete="new-password"
+          [value]="store.replaceKeyDraft()" (input)="replacementKeyChanged($event)"
+          (keydown.enter)="enterKey($event, true)" />
+        @if (store.replaceKeyError()) { <p class="field-error">{{ store.replaceKeyError() }}</p> }
+        @if (store.replaceProviderId() && store.pendingKeys()[store.replaceProviderId()!]; as pendingKey) {
+          <p class="unknown-copy">Reference: <code>{{ pendingKey.commandId }}</code></p>
+        }
+      </form>
+    </div>
+    <div overlayFooter class="sheet-actions">
+      <button class="button primary" type="button" [disabled]="!store.replaceKeyDraft() || store.busy()
+        || store.hasPendingFor(store.replaceProviderId() ?? '')" (click)="store.replaceKey()">
+        {{ store.busy() ? 'Replacing key…' : 'Replace key' }}
+      </button>
+      <button class="button secondary" type="button" [disabled]="store.busy()" (click)="store.replaceClosed()">
+        Cancel
+      </button>
+      @if (store.replaceProviderId() && store.pendingKeys()[store.replaceProviderId()!]) {
+        <button class="button secondary" type="button" [disabled]="store.busy()"
+          (click)="store.checkKeyStatus(store.replaceProviderId()!, true)">Check status</button>
+      }
+      @if (store.pendingKeys()[store.replaceProviderId() ?? '']?.notRecorded) {
+        <button class="button secondary" type="button" (click)="store.startOver()">
+                Start over
+              </button>
+      }
+    </div>
+  </oc-modal-sheet>
+</main>
+
+<oc-model-access-editor #accessEditor [routing]="store.routing()"
+  [denied]="store.loadState() === loadStates.Access || store.loadState() === loadStates.Forbidden"
+  (lostAccess)="store.clearProtectedData()" />

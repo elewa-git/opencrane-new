@@ -40,7 +40,7 @@ other overlapping test files keep their existing assertions in this slice.
 - `integration-changes.test.ts`
 - `integration-facts.test.ts`
 - `integrations.test.ts`
-- `member-inventory.test.ts`
+- `apps/server/test/people/inventory/member-inventory.test.ts`
 - `memory-maintenance-preparation.test.ts`
 - `memory.test.ts`
 
@@ -54,7 +54,7 @@ The next file groups remain beyond this slice:
 Audit fixtures retain specialised event sources and, where used, correlation canaries.
 The other deferred helpers are:
 
-- `child-first-input.test.ts`, which deliberately changes envelope fields including
+- `apps/server/test/conversations/children/activation/child-first-input.test.ts`, which deliberately changes envelope fields including
   correlation to check refusals.
 - `memory-delivery.test.ts` and `memory-stop.test.ts`, which validate specialised
   computer fixture events before saving them.

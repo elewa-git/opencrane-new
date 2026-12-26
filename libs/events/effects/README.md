@@ -1,0 +1,65 @@
+# External call outcomes
+
+## What this is
+
+Check what happened to an external call and how an uncertain charge was resolved.
+An effect is a call made on an assistant's behalf. The gateway may
+see a completed call or lose contact before learning what it cost. This
+[Events](../README.md) package checks the records for both cases and the
+evidence a person supplies to settle an uncertain charge.
+
+## Where it fits
+
+The [event registry](../main/src/registry.ts) assigns these checks to the
+effect stream. The [budget writer](../../models/main/src/budgets/actor.ts)
+uses the same checks when it reads earlier calls. These checks run in memory.
+They cannot make a call, release money or write to the event log.
+
+```mermaid
+flowchart LR
+  registry["libs/events/main<br/>record catalogue"] -.-> effects["libs/events/effects<br/>call outcomes"]
+  models["libs/models/main<br/>budget replay"] -.-> effects
+  audit["libs/projections/main<br/>audit view"] -.-> effects
+  effects -.-> choices
+  effects -.-> fields["libs/events/fields<br/>money and identifiers"]
+  review["Protocol spending<br/>public charge details"] -.-> choices["libs/events/effects/values<br/>outcomes and evidence"]
+  effects -.-> usage["libs/events/models/usage<br/>token counts"]
+```
+
+## What it is responsible for
+
+- Check the permit, computer, destination and cost of a completed call.
+- Share the recorded outcomes with the [public review checks](../../protocol/models/effects/README.md).
+- Identify why a charge is still uncertain.
+- Check the evidence for a final charge or the release of reserved money.
+
+## Processes it handles
+
+A timeout can leave a reservation open. A person can use a provider receipt
+to confirm the amount or a dispatch record to show the request never went
+out. A release must cost zero cents. The [settlement code](../../models/main/src/budgets/settlement/reconciliation.ts)
+checks the person's authority and the reservation.
+
+## How to run or test it
+
+Run these checks at the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/events-effects
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/registry.test.ts
+```
+
+For example, a missing usage report leaves the price undecided.
+
+```ts
+import { effectUncertainDataSchema } from '@opencrane/events-effects';
+
+const report = { permitId: 'permit_1', computerId: 'computer_1', reason: 'missing_usage' };
+const checked = effectUncertainDataSchema.parse(report);
+```
+
+## Where to read more
+
+- [Field rules](README.robot.md) list the saved evidence and outcomes.
+- [Source guide](src/README.md) explains where the validators and receipt type live.
+- [Budget events](../budgets/README.md) describe the resulting changes to a reservation.

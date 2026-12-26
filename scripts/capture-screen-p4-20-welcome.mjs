@@ -23,9 +23,14 @@ function saved(state) {
     answer: completed ? answer : null };
 }
 
+/** Give welcome a completed survey without using private answers in the screenshot fixture. */
 function progress() {
-  return { survey: { generation: 1, position: 8,
-    steps: [1, 2, 3, 4] }, approval: { revision: 2, revisionId: 'saved-revision' } };
+  const steps = [
+    { answers: { step: 1 } }, { answers: { step: 2 } },
+    { answers: { step: 3 } }, { answers: { step: 4 } },
+  ];
+  const survey = { generation: 1, position: 8, steps };
+  return { survey, approval: { revision: 2, revisionId: 'saved-revision' } };
 }
 
 /**

@@ -1,87 +1,52 @@
-# Onboarding
+# Account and onboarding routes
 
-This folder shows a member's Account and saves their welcome survey, persona revisions and scripted welcome. Reloading
-restores all three. Sign-in checks where the member left off. Private answers and persona text are encrypted. A member can
-approve one saved version for their personal assistant's identity. The chat bridge
-loads that version for personal Memory-free turns. Saving does not start an
-assistant or spend money.
+The website asks Server where a member should go after sign-in. These routes
+identify the member, collect Account details and return the next page, current
+progress or the original result of a save.
 
 ## What it is responsible for
 
-- Shows the signed-in member their role, assistant status and sign-in details. Shows group
-  memberships once the group tables have caught up.
-- Links to the survey or persona review when onboarding is available.
-- Reads confirmed progress from the member's saved history.
-- Sends members to their next unfinished step when they sign in.
-- Saves the choice to skip the survey so future sign-ins go to the workspace.
-- Saves each of the four steps only after the preceding step is confirmed.
-- Clears later current answers when an earlier answer changes.
-- Restarts the survey without deleting its encrypted history.
-- Checks membership of groups selected in the survey.
-- Returns the original saved confirmation when a reply is lost.
-- Builds the same first persona from the same saved answers and keeps every edited version.
-- Lists revision dates and opens one version for its member after an access check.
-- Approves the exact current version and shows its saved time and original receipt.
-- Opens the approved version for its owner's personal assistant after checking membership.
-- Starts one saved welcome from the member's actual assistant assignment. The
-  welcome read shows the same assignment fact and the next required survey or
-  persona step before the person chooses a start.
-- Saves the next scripted answer and shows it as pending until a worker confirms completion.
-- Shows a completed welcome as read-only after survey or assistant changes.
-- Saves and restores the member's welcome archive choice without starting a chat.
-
-Reads of private answers check current membership after loading, before opening the answers.
-Opening a persona revision loads that version before checking membership. Writes
-finish history loading before the short access check. Each accepted request saves
-one record. Repeated requests check membership again after loading the original
-receipt, before comparing private content. Changed retries and competing edits
-are refused; an uncertain save stays unknown until its original result can be
-read. Generating a persona also checks membership before opening saved answers.
-These requests use the member's personal encryption keys rather than conversation
-keys.
-Approval keeps its chosen version after a later edit or survey restart. It does
-not change assistant settings or grants.
-The welcome starts no assistant turn or computer. Its final answer stays pending
-until a worker confirms the saved answer. Completion keeps the original words.
+- Check the session and request origin before passing a command to Agents.
+- Read account details and show when group membership is still updating.
+- Return an authorised reply for a saved step, revision or welcome answer.
+- Translate conflicts, refusals and unavailable dependencies into HTTP replies.
 
 ## Main files
 
-| File | What it does |
-| --- | --- |
-| [account.ts](account.ts) | Returns the signed-in member’s account facts and setup link. |
-| [routes.ts](routes.ts) | Serves the next sign-in page, progress, saves and original results. |
-| [commands.ts](commands.ts) | Checks step order, revision versions and repeated requests before saving. |
-| [history.ts](history.ts) | Reads saved history and opens authorised encrypted answers. |
-| [persona.ts](persona.ts) | Builds the first persona from saved survey answers. |
-| [approved-persona.ts](approved-persona.ts) | Loads the approved identity for a personal chat. |
-| [welcome.ts](welcome.ts) | Checks the assignment, start and next answer. |
-| [archive.ts](archive.ts) | Saves and checks the completed welcome's archive choice. |
-| [script.ts](script.ts) | Keeps the ordered questions for each saved script version. |
+- [account.ts](account.ts) returns the account summary and setup link.
+- [routes.ts](routes.ts) connects the survey, persona and welcome requests to Agents.
+- [options.ts](options.ts) adds the member lookup to the inputs used by Agents.
 
 ## How it connects
 
-The website sends Account, survey, persona and welcome requests to the server. This folder checks
-membership and saves each change in the member's personal event history.
+[Members](../members/README.md) identifies the signed-in person. Account checks
+current access after reading the profile, even if the profile read failed.
+It uses the [directory diagnostics](../members/directory/read-failure.ts) and
+[member replies](../members/shared/README.md) to keep private errors out of the browser.
+
+The [personal onboarding package](../../../../libs/agents/personal/onboarding/README.md)
+checks the saved order, encrypts private answers and records each change.
+The member can reload while the final answer awaits confirmation from Ops.
+The [chat bridge](../chat/turns/bridge-conversation.ts) uses the approved persona
+for eligible personal turns.
 
 ```mermaid
 flowchart LR
-  web[Website] --> onboarding[Account and welcome routes]
-  onboarding --> access[Current session and membership]
-  onboarding --> groups[Group candidates and saved facts]
-  onboarding --> events[Personal events]
-  workers[Background workers] -->|confirm saved answer| events
-  events --> tables[Read tables]
-  onboarding -->|loads approved persona| bridge[Chat bridge]
+  web["Website"] -->|HTTP| routes["Server · Account and welcome"]
+  routes -.->|checks session| members["Members"]
+  routes -.->|reads progress and saves commands| agents["Agents · personal onboarding"]
+  ops["Ops"] -.->|confirms saved answers| agents
+  agents -.->|reads and appends| store["Event Store"]
 ```
 
-The [server](../../README.md) registers these requests for the [website](../../../web/README.md). [Members](../members/README.md) checks who is asking; [chat access helpers](../chat/README.md) supply membership checks without starting a chat. Shared [event rules](../../../../libs/events/README.md) define the saved answers. The server can create a member’s first key when it saves their first answer.
-
-Browse [all server entry points and request handlers](../README.md).
+See the [HTTP contracts](README.robot.md) for reply fields and error handling.
+Browse [all Server entry points and request handlers](../README.md).
 
 ## How to run or test it
 
-From the repository root, run
+Run from the repository root with NATS and a disposable PostgreSQL database.
 
 ```sh
-nice -n 10 npm test -- apps/server/test/account-http.test.ts apps/server/test/approved-persona.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/account/account-http.test.ts apps/server/test/survey-http.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/welcome/approved-persona.test.ts
 ```

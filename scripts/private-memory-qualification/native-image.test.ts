@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { z } from 'zod';
-import { protectionMessages } from './protection-failure.ts';
+import { protectionMessages } from '@opencrane/isolation/protection/failure';
 
 const tag = `private-native-test:${randomUUID()}`;
 const packageTag = `${tag}-package`;
@@ -272,7 +272,7 @@ COPY preload.mjs /fixture/preload.mjs
 FROM with_native AS missing_native
 RUN rm -f /usr/local/bin/codex
 FROM with_native AS missing_helper
-RUN rm -f /app/apps/computer/src/codex-connection.ts
+RUN rm -f /app/apps/computer/src/codex/codex-connection.ts
 FROM with_native AS changed_launcher
 RUN rm -f /usr/local/bin/codex && ln -s /fixture/preload.mjs /usr/local/bin/codex
 FROM with_native
@@ -343,7 +343,7 @@ function nativeCommand(): string[] {
   return command;
 }
 function supervisedCommand(): string[] {
-  const source = readFileSync(new URL('./supervisor.mjs', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../apps/server/src/qualification/supervisor.mjs', import.meta.url), 'utf8');
   const failures = Object.keys(protectionMessages);
   const command = ['/usr/local/bin/node', '--input-type=module', '--eval', source,
     JSON.stringify(failures), JSON.stringify(nativeCommand())];
@@ -551,7 +551,7 @@ async function collectorLoss(caseName: string): Promise<void> {
   const containerName = startContainer(caseName, tag);
   const installationBefore = installation(containerName);
   try {
-    let source = readFileSync(new URL('./supervisor.mjs', import.meta.url), 'utf8');
+    let source = readFileSync(new URL('../../apps/server/src/qualification/supervisor.mjs', import.meta.url), 'utf8');
     if (caseName === 'collector timeout') {
       source = source.replace('120_000', '60_000');
     }

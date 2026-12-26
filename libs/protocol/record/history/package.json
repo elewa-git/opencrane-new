@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-record-history",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the history entries, filters and supporting evidence a member may read.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/audit.ts",
+    "./types": "./src/audit.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

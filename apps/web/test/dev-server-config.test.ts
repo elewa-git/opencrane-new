@@ -1,51 +1,52 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { z } from 'zod';
 
 const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url));
+const workspaceScope = '@opencrane/';
+const rootManifest = z.object({ workspaces: z.array(z.string().min(1)).min(1) });
+const packageManifest = z.object({ name: z.string().min(1) });
+const prebundle = z.object({ exclude: z.array(z.string()) });
+const serve = z.object({ options: z.object({ prebundle }) });
+const web = z.object({ architect: z.object({ serve }) });
+const angularConfig = z.object({ projects: z.object({ web }) });
 
-function readJson(path: string): unknown {
-  const text = readFileSync(path, 'utf8');
-  return JSON.parse(text) as unknown;
+/** Fail on an invalid manifest or dev server configuration before comparing the package names. */
+function readJson<Value>(path: string, schema: z.ZodType<Value>): Value
+{
+  const text = readFileSync(join(repositoryRoot, path), 'utf8');
+  return schema.parse(JSON.parse(text));
 }
 
-function property(value: unknown, key: string): unknown {
-  if (typeof value !== 'object' || value === null || !(key in value)) return undefined;
-  return Reflect.get(value, key) as unknown;
+/** Match the package manifests below the folders declared to npm. */
+function manifestPath(pattern: string): string
+{
+  return pattern + '/package.json';
 }
 
-function workspacePackageNames(): string[] {
+/** Include nested library packages even when their parent folder has no manifest. */
+function workspacePackageNames(): string[]
+{
+  const root = readJson('package.json', rootManifest);
+  const patterns = root.workspaces.map(manifestPath);
+  const paths = globSync(patterns, { cwd: repositoryRoot });
   const names: string[] = [];
-
-  for (const folder of ['apps', 'libs']) {
-    const folderPath = join(repositoryRoot, folder);
-    const entries = readdirSync(folderPath, { withFileTypes: true });
-
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
-
-      const packagePath = join(folderPath, entry.name, 'package.json');
-      const packageJson = readJson(packagePath);
-      const name = property(packageJson, 'name');
-      if (typeof name === 'string' && name.startsWith('@opencrane/')) names.push(name);
-    }
+  for (const path of paths)
+  {
+    const { name } = readJson(path, packageManifest);
+    if (name.startsWith(workspaceScope))
+      names.push(name);
   }
-
   return names.sort();
 }
 
-function excludesEveryWorkspacePackage(): void {
-  const configPath = join(repositoryRoot, 'apps/web/angular.json');
-  const config = readJson(configPath);
-  const projects = property(config, 'projects');
-  const web = property(projects, 'web');
-  const architect = property(web, 'architect');
-  const serve = property(architect, 'serve');
-  const options = property(serve, 'options');
-  const prebundle = property(options, 'prebundle');
-  const excluded = property(prebundle, 'exclude');
-
+/** Keep Vite from serving a cached build after a developer changes workspace source. */
+function excludesEveryWorkspacePackage(): void
+{
+  const config = readJson('apps/web/angular.json', angularConfig);
+  const excluded = config.projects.web.architect.serve.options.prebundle.exclude;
   expect(excluded).toEqual(workspacePackageNames());
 }
 

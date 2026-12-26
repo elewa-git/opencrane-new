@@ -1,11 +1,13 @@
+/** @file Handle requests to join the organisation using a saved invitation. */
+
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
   isOrganisationSession,
-  readSessionCookie,
   type AuthConfig,
-} from '@opencrane/auth';
-import type { Query } from '@opencrane/projections';
-import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from './join.ts';
+} from '@opencrane/auth/config';
+import { sessionFor } from '@opencrane/auth/request-session';
+import type { Query } from '@opencrane/projections/db';
+import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from '@opencrane/people/join';
 
 export interface MembershipOptions {
   silo: string;
@@ -14,10 +16,7 @@ export interface MembershipOptions {
   now?: () => Date;
 }
 
-export function sessionFor(request: FastifyRequest, config: AuthConfig, now: Date) {
-  return readSessionCookie(config, request.headers.cookie, now)?.session;
-}
-
+/** Accept an invitation after checking the browser session and the target organisation. */
 export function registerMemberRoutes(app: FastifyInstance, config: AuthConfig, options?: MembershipOptions): void {
   const routeOptions = { bodyLimit: 1024 };
   app.post('/members/join', routeOptions, acceptInvitation);

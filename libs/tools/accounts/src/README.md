@@ -1,0 +1,46 @@
+# Tool accounts
+
+Keep other tools available when a member needs to reconnect one account.
+
+## What it is responsible for
+
+Try each selected server in order. If renewal fails, omit that server from this
+turn's list and report the failure without sending the old token.
+For company accounts, check that the verified profile still has its saved credential.
+
+## Main files
+
+- [Cleanup](connection-cleanup.ts) checks saved changes before removing an old key.
+- [Scheduled scans](connection-scan.ts) check one page of private copies at a time.
+- [Profile checks](connection-reconciliation.ts) protect credentials that might still be in use.
+- [Personal key entry](../../credentials/personal/README.md) checks access and identity before saving a member’s key.
+- [OAuth](oauth/README.md) checks sign-in replies and records sign-in settings changes.
+- [Member profiles](connection-profile-read.ts) show the owner’s current profile status.
+- [Admin reads](admin-profile.ts) check the current administrator after the
+  [internal lookup](connection-profile-admin-read.ts), even if the profile is missing.
+- [Profile changes](connection-change-read.ts) and [selections](connection-selection-change-read.ts)
+  confirm the original request without repeating it.
+- [Admin blocks](connection-admin-disable-change-read.ts) confirm the original admin action.
+- [profile-list.ts](profile-list.ts) checks each personal profile before listing it.
+- [personal-connection-setup.ts](personal-connection-setup.ts) checks which sign-in method to offer.
+- [Chat notices](personal-connection-needs.ts) check which services the member can use.
+  [The sign-in hint](personal-connection-hint.ts) checks the settings for one eligible service.
+- [options.types.ts](options.types.ts) describes the account services Server can supply.
+- [prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
+- [Company accounts](company/README.md) records admin choices and checks the stored credential.
+- [Private storage](release/README.md) keeps sign-in settings and tokens out of replies.
+
+## How it connects
+
+The [server](../../../../apps/server/src/main.ts) supplies the
+[renewal operation](oauth/oauth-refresh-runtime.ts).
+The [chat bridge](../../../../apps/server/src/chat/turns/bridge-conversation.ts) calls
+it through Tools before checking the remaining tools. Renewing a sign-in
+does not grant permission to use a tool.
+The [Ops worker](../../../../apps/ops/src/worker.ts) starts
+[cleanup and scans](../README.robot.md#automatic-connection-cleanup) when private storage is configured.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run apps/server/test/conversations/turns/tools/bridge-turn-tools.test.ts`
+from the repository root. See [renewal behaviour](../README.robot.md#personal-renewal).

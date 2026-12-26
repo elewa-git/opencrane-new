@@ -41,7 +41,7 @@ procedures.
 
 **Access checks stay small and quick.** Before a write, the server notes the
 latest position of each stream that grants access (`authorityFence` in
-`libs/models/src/authority.ts`). It refuses the write if one of them moved or
+`libs/authz/main/src/checks/authority.ts`). It refuses the write if one of them moved or
 if 2 seconds passed. So:
 
 - Only watch the small streams that decide access: member, assistant, team,
@@ -55,6 +55,8 @@ if 2 seconds passed. So:
   file arriving, must never refuse a reader or close a viewer.
 
 `npm run lint:reads` blocks new whole-stream reads in product source.
+A moved file may take its count once. Only import path changes, splitting imports
+without changing bindings and adding JSDoc can accompany the move. Never raise the total.
 A new whole-stream read is a blocking finding. When a pull request removes
 a recorded read, lower its count in `scripts/whole-stream-reads.json` in that change.
 
@@ -89,6 +91,9 @@ Follow the [engineering standard](docs/process/standards.md).
 - At most two independent review passes: a different model reviews the diff,
   then verifies fixes and batched disputed findings. Remaining blockers go
   to the owner; the pass limit never turns failure into success.
+- Run the [quality checks](docs/architecture/quality-checks.md) with
+  `nice -n 10 npm run quality`. Review pre-existing findings using
+  `nice -n 10 npm run quality:strict` when splitting a domain.
 - Required checks (`lint`, `typecheck`, `test`, `check:events`) must pass
   before landing and on `main`; repair or revert failures before landing more.
 - Add new release notes as one plain Markdown file in `changes/unreleased/`,
@@ -141,6 +146,15 @@ any agent skill that prefers short code.
 - No nested ternaries; use `if`/`else` or a small named function. Keep lines
   to about 100 characters.
 - Use descriptive names; no one-letter names except loop indexes.
+- Introduce each production JavaScript and TypeScript file with a
+  `/** @file ... */` comment. Explain its job in the service or library.
+  Give each exported constant a separate declaration and its own JSDoc
+  explaining what it means and when to use it. Document local constants
+  at their declaration even when exported later under another name.
+  Explain exported types, public members, named state choices and anonymous
+  default exports separately. Check a file or directory in full with
+  `nice -n 10 npm run lint:jsdoc -- --modules <path>`. Use `--modules-all`
+  to list outstanding descriptions in all app and library source.
 - Give every named JavaScript and TypeScript implementation a JSDoc summary
   explaining why it exists. Include private methods, local helpers, constructors,
   accessors and functions assigned to names. Leave tests and anonymous callbacks
@@ -156,14 +170,54 @@ any agent skill that prefers short code.
 - Give a function at most five parameters. If it needs more, split it first.
   Pass one named object with a named, exported type only for values that
   belong together.
+- Prefer a [type owned by the library](docs/process/standards.md#library-packages)
+  when an app's options include unrelated settings. Preserve field types and
+  optionality. During cleanup, commit type extractions separately and check
+  that the emitted JavaScript stays the same.
 - Import a shared schema, digest, comparison or guard; never declare a second
   copy. Compare values by their fields, not by comparing `JSON.stringify` text.
 - Keep the cause when you catch an error: log it through the structured
   logger, then return the safe message.
+- Import from the owning module through an explicit package export. No barrels.
+  Reserve `main` for real domain-wide code. Review a library above five files.
+  Keep each app folder to five files. Put service entry points under apps and
+  shared test servers under tests/fixtures.
 - One app never imports another app's source, and product source never imports
   from `scripts/`. Move shared code to a library.
 - UK English throughout docs and comments.
 - TypeScript strict, ESM, Node 22. NodeNext module resolution.
+
+### TypeScript
+
+Follow the [migration plan](docs/architecture/migration-plan.md#typescript-style-after-each-structural-move)
+when adopting the [original TypeScript style](https://github.com/elewa-git/opencrane/blob/develop/docs/agents/typescript.md).
+Review structure and style in separate commits.
+
+- Do not use `any` or `unknown` as types, including in tests. Check inferred
+  parameters, returns, promises, callbacks, collection entries and destructuring.
+  Give each operation a concrete request and reply. Parse external data with
+  its domain schema before returning it. Return `Promise<void>` when no data
+  is needed. Do not hide a missing contract behind a cast, alias or unconstrained
+  generic. Narrow failures where they occur and preserve the cause.
+- Give each set of OpenCrane states, commands or refusal reasons one documented
+  owner. Import its values in comparisons, schemas, switches and templates.
+  Derive types from the same values. Keep wire values and money units unchanged.
+  Use an `as const` object because Node strips types and cannot execute TypeScript
+  enums here. See [claim states](apps/web/state/identity/claim.types.ts).
+- Give meaningful names to limits, units, timeouts and reused messages. Keep
+  external values such as HTTP methods and MIME types at the boundary. Use
+  independent wire examples in tests so a changed constant cannot hide a regression.
+- Put exported type declarations in a nearby `*.types.ts` file. Keep the runtime
+  validator with its domain. Group imports at the top, from Node and third-party
+  packages to workspaces and local files. Retain the extensions required by NodeNext.
+- Use named functions. Put opening braces for functions and classes on a new line.
+  Start each `if` body on the next line. Keep one decision per line. Explain what
+  each public type, state and member means, including what grants permission.
+- Run `nice -n 10 npm run lint:style` and
+  `nice -n 10 npm run audit:style -- path/to/domain`. Review the reported
+  literals and check templates, assignments and defaults as well.
+  Run the [compiler audit](scripts/README.md#how-to-run-or-test-it) on the
+  changed domain with its own TSConfig, including its tests.
 
 ### Writing for people
 

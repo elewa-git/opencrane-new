@@ -42,7 +42,7 @@ was contacted during these checks.
 
 ## When a completed call takes spending over the limit
 
-**PASS** for seven selected [gateway tests](../../../libs/models/test/gateway.test.ts).
+**PASS** for seven selected [gateway tests](../../../libs/models/main/test/gateway.test.ts).
 The gateway code and tests match [421d7beee](https://github.com/elewa-git/opencrane-new/commit/421d7beeea35677d96ed8bde7a968d9b2e134f00).
 These tests used AgentGateway, disposable storage and a stand-in provider.
 

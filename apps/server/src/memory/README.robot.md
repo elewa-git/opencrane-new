@@ -1,5 +1,26 @@
 # Memory contracts
 
+Use [Memory access](../../../../libs/memory/main/README.robot.md) for scope
+resolution, rights and the shared refusal type. Server supplies the authenticated
+requester. Check conversation membership separately before showing a source.
+
+[Protocol](../../../../libs/protocol/memory/README.md) checks the bodies
+for saving, correcting and forgetting a fact. These checks establish the command
+shape only. Use [Memory changes](../../../../libs/memory/changes/README.robot.md)
+to save, correct or forget a fact and recover the outcome. It owns the database
+locks and conditional append. Server supplies the connections and starts a
+recovery scan when it is ready to accept requests.
+
+For a save, correction or deletion, pass the request body reader to Memory.
+It supplies the Protocol validator after checking permission. A malformed
+fact path gives the same 404 as a refusal. A permitted request with an
+invalid command gives 422. Keep Fastify's 16 KiB limit before either check.
+
+[The failure handler](http-failure.ts) maps denied membership, group or scope access
+to 404 on both reads and writes. Return 409 for a stale revision, 422 for
+invalid input and 503 for an unavailable dependency. A read waiting for
+permissions and a busy write keep their separate retry responses.
+
 The maintenance GET returns at most 20 safe receipts and 16 KiB per page.
 It reads at most 21 saved runs for a page. Detail reads one run by its saved
 position and checks the keyed reference before returning it. Database reads
@@ -17,7 +38,10 @@ read rights after loading, including after a failed load. They return no fact
 text, input references, model output or source text. The organisation audit
 link still opens the same authorised status GET.
 
-Nightly preflight reads the saved scope history before any later short access check.
+[The models process](../models-main.ts) calls
+[`prepareNightlyMaintenance`](../../../../libs/memory/changes/README.robot.md#nightly-preparation)
+with the budget actor, provider secrets and deployment check. Memory reads
+the scope history before starting the short access check.
 Only the original scope and date claim can receive a result. A changed binding or
 fact revision, occupied scope, expired window or unavailable managed route records
 a safe refusal. A lost append reply is checked through the original night and result
@@ -33,6 +57,8 @@ scope result was not. It uses the saved root even after the window or binding ch
 An unresolved earlier night blocks another night's preparation. No step starts a turn,
 model call, tool call or computer.
 
+[Memory history](../../../../libs/memory/history/README.robot.md) checks
+each source link and the position of the read tables.
 The [search contract](../../README.robot.md#memory-scope-and-search-reads) covers exact
 and prefix ranking, byte limits and signed paging for the panel and Recall.
 The [server contract](../../README.robot.md) describes the existing memory commands.
@@ -52,7 +78,11 @@ only later changes during its short signed access check.
 Older calls without initial personal loading retain their existing contract.
 Other-scope writes retain their existing refusal before history preparation.
 
-Personal initial loading and tool writes check the existing private Memory key directory.
+Personal initial loading and tool writes call
+[`personalMemoryReadiness`](../../../../libs/isolation/main/src/workloads/package-readiness.ts)
+from `@opencrane/isolation/workloads/package-readiness` to check the existing
+private Memory key directory.
+Keep the original directory identity across preparation and delivery.
 They accept no caller evidence. The older isolated Recall helper still imports the
 deployment-owned collector reader.
 The collector contract defines the fixed files, current measurements and required complete
@@ -83,6 +113,12 @@ Synchronous qualification and reference-expiry checks follow the last awaited re
 Failed validation retains the original block for a fully checked retry. The consumer
 reserves each attempt before waiting and removes the block only when delivery begins.
 
+The [private turn bridge](turns/bridge.ts) starts one [revision check](../../../../libs/memory/changes/README.robot.md#watching-loaded-revisions)
+per turn. It supplies the latest saved facts and controls the polling interval.
+The bridge asks [Recall](../../../../libs/memory/recall/README.robot.md#withdrawing-loaded-facts)
+to check the cause and record withdrawal for the original turn.
+Before sending Stop, ask Recall to confirm the saved event. Refresh the
+live connection and match every identity field before sending the frame.
 The bridge passes checked saved withdrawal to the
 [private reply clearance path](../chat/README.robot.md#live-private-reply-clearance)
 before accepting a computer clearance receipt. Saved preparation supplies the requester,
@@ -94,10 +130,35 @@ The check uses `readChatStopRows`, outside any access deadline, and matches the 
 and turn. A late completion cannot hide the Stop. Repeated polls notify the original
 browser once and keep tracking until the computer confirms clearance.
 
+## Initial access
+
+Use [Memory Recall](../../../../libs/memory/recall/README.robot.md#initial-access-and-preview)
+for initial permission checks and turn previews. Server supplies the current turn
+and deadline. [Initial delivery](../../../../libs/memory/recall/README.robot.md#initial-delivery)
+checks the keys and releases the text once.
+
+## Assistant changes
+
+Use [Memory changes](../../../../libs/memory/changes/README.robot.md#assistant-changes)
+to check the loaded revisions and the original turn. Server supplies the
+signed context and calls the command for a correction or deletion. Confirm
+access after the command returns before sending its receipt.
+
+## Preparing a Memory request
+
+Use [Recall preparation](../../../../libs/memory/recall/README.robot.md#preparing-a-tool-request)
+for the read that precedes a signed call. Keep request verification and the
+current access check in the [Server handler](mcp.ts).
+
 ## Recall delivery checks
 
+Use [Memory Recall](../../../../libs/memory/recall/README.robot.md#recording-delivery)
+to load the original turn and record the revisions it received. Server returns
+the page only after the final check.
+
 `listFacts` returns the page and its original scope position and generation.
-The panel returns only the page. During Recall preparation, `recall-references.ts`
+The panel returns only the page. During Recall preparation,
+[the reference reader](../../../../libs/memory/recall/src/recall-references.ts)
 starts with the whole facts that fit on that page. It reads metadata for up to 64
 identifiers at once, then up to 256 links per query in primary key order, including
 links from older revisions. The reads use the original ten-second deadline.
@@ -106,7 +167,7 @@ wrong owner, missing fact, later scope position or changed generation refuses de
 The signed pass checks the loaded graph with live keys and a single timestamp per
 confirmation. It reads no scope events for this page.
 
-The joined [backend fixture](../../test/recall-backend-delivery.test.ts) uses the same
+The joined [backend fixture](../../test/memory/recall/recall-backend-delivery.test.ts) uses the same
 MCP handlers and signed gateway contexts as production. Its response observer reads the
 saved conversation evidence before the first result bytes leave the backend. Holding,
 refusing or losing the append response cannot return fact text; an unknown append can
@@ -127,6 +188,12 @@ After each final projection query, Recall reads later chat events before selecti
 position for its conditional append. Ordinary reports update that position. A changed
 Memory record or an ended turn still refuses delivery. Access and expiry checks follow
 that incremental read. No refused append is sent again.
+
+[Memory operations](../../../../libs/memory/main/README.robot.md#operation-logs)
+reports the same fixed reasons for reads and writes.
+The [MCP handler](mcp.ts) parses the request in Models and checks the gateway's
+signature with [shared Memory](../../../../libs/memory/main/README.robot.md#signed-tool-requests).
+Keep request consumption in Server and current access checks in Models.
 
 The MCP preparation and execution handlers log `memory.tool_refused` with a fixed stage
 and reason. They share the initial-load reason list. A conflicting evidence append has

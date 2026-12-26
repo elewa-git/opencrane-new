@@ -1,79 +1,68 @@
-import { scanConnections, connectionCleanupHandler, connectionCustodyFromFile,
-  budgets, ownershipSeedHandler, ownershipConfirmationHandler, settlementHandler, modelGrantHandler,
-  providerDefaultHandler, initialiseBudgetProjection, budgetStopHandler,
-  welcomeCompletionHandler } from '@opencrane/models';
-import { setTimeout as delay } from 'node:timers/promises';
+import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
+import { scanConnections } from '@opencrane/tools-accounts/scan';
+import { connectionCleanupHandler } from '@opencrane/tools-accounts/cleanup';
+import { budgets } from '@opencrane/models/accounting';
+import { modelGrantHandler } from '@opencrane/models/model-grants';
+import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
+import { initialiseBudgetProjection } from '@opencrane/models/budget-projection';
+import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
+import { ownershipSeedHandler } from '@opencrane/people/ownership/state';
+import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
+import {
+  welcomeCompletionHandler,
+} from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
+import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
-import { connectNats, createEventStore } from '@opencrane/event-store';
-import { connectEventStore, type EventStore } from '@opencrane/event-store';
-import { connectProjectionDb, ProjectionRunner, auditTrail, groups, providers, members,
-  mcpCatalogue, connectionProfiles, addonRequests, personalToolPermissions, computers,
-  modelAccess, egressPolicy, delegations, routines,
-  conversations, childRequests, files, personalSettings, conversationKeys, memoryKeys,
-  memoryProjection, memoryProjectionDatabaseUrl, initialiseMemoryProjectionSchema,
-  type Projection, type Db,
-} from '@opencrane/projections';
-import { dispatch, HandlerRuntime } from '@opencrane/handlers';
-import { memberAuthorisation } from '@opencrane/authz';
-import { tokenIssuer } from '@opencrane/auth';
+import { connectNats } from '@opencrane/event-store/nats-connection';
+import { connectEventStore, createEventStore } from '@opencrane/event-store/jetstream';
+import { conversationKeys } from '@opencrane/projections/keys';
+import { memoryProjectionDatabaseUrl } from '@opencrane/projections/memory-database';
+import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { dispatch } from '@opencrane/handlers/dispatcher';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import { scanNightlyMemory } from './nightly-memory.ts';
-import { memoryPrepareHandler } from '@opencrane/handlers';
-import { SandboxClient } from './kubernetes.ts';
-import { lifecycleHandlers, watchComputers } from './lifecycle.ts';
-import { personalKeyHandler } from './personal-keys.ts';
+import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
+import { SandboxClient } from './worker/sandbox.ts';
+import { lifecycleHandlers, watchComputers } from '@opencrane/computers-lifecycle';
+import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { departureCleanupHandler } from './departure-cleanup.ts';
-import { memoryCleanupHandler, recoverMemoryCleanup } from './memory-cleanup.ts';
-import { recoverWelcomeCompletion } from './welcome-recovery.ts';
-import { McpKubernetes } from './mcp-kubernetes.ts';
-import { prepareGatewayConfigurationHandler } from './gateway-configuration.ts';
-import { stopMcpInstanceHandler } from './mcp-stop.ts';
-import { dispatcherHandlerNames } from './dispatcher-handlers.ts';
-import { connectDispatcherDb } from './dispatcher-database.ts';
+import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
+import {
+  recoverWelcomeCompletion,
+} from '@opencrane/agents-personal-onboarding/welcome/welcome-recovery';
+import { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
+import { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue/gateway/prepare';
+import { stopMcpInstanceHandler } from '@opencrane/tools-instances/stop';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { connectDispatcherDb } from './dispatcher/dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
-  from './hosted-image-check.ts';
-import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
+  from '@opencrane/tools-catalogue/hosted-image-check';
+import { trustedHostedImageInputs } from './dispatcher/hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
-import { runRoutineScheduler } from './routine-production.ts';
-import { createLiveProjectionRunner } from './projection-reader.ts';
-import type { Handler, JetStreamRecoveryStatus } from '@opencrane/handlers';
-import type { HandlerName } from '@opencrane/events';
+import { runRoutineScheduler } from './routines/dispatch/routine-production.ts';
+import { workerMode, WorkerMode } from './worker/modes.ts';
+import { kubectl } from './worker/mcp-kubectl.ts';
+import { workerProjection } from './projector/selection.ts';
+import type { ProjectionSelection } from './projector/selection.types.ts';
+import type { ProjectionStartup } from './projector/startup.types.ts';
+import { runProjectionWorker } from './projector/startup.ts';
+import type { Handler } from '@opencrane/handlers/registration';
+import type { JetStreamRecoveryStatus } from '@opencrane/handlers-recovery/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { HandlerName } from '@opencrane/events/handlers';
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) throw new Error(`Missing ${name}`);
   return value;
 }
-const mode = process.argv[2];
-const modes = ['members', 'mcp-catalogue', 'computers', 'dispatcher', 'budgets',
-  'conversations', 'audit', 'files', 'memory', 'delegations', 'routines'];
-if (!modes.includes(mode ?? '')) {
-  throw new Error(
-    `Expected one of: ${modes.join(', ')}`,
-  );
-}
+const mode = workerMode(process.argv[2]);
 const logger = createLogger(`worker-${mode}`);
-function workerProjection() {
-  if (mode === 'memory') {
-    const directory = process.env['MEMORY_KEY_DIRECTORY']?.trim();
-    if (!directory) {
-      logger.warn('Memory reads unavailable: MEMORY_KEY_DIRECTORY is not configured');
-      return undefined;
-    }
-    const keys = memoryKeys(directory);
-    const custody = { decrypt: keys.decrypt };
-    return memoryProjection(custody);
-  }
-  const projections: Record<string, Projection> = {
-    files, audit: auditTrail, conversations, members, budgets, delegations, routines,
-    computers, 'mcp-catalogue': mcpCatalogue,
-  };
-  if (!mode) {
-    return undefined;
-  }
-  return projections[mode];
-}
 const stop = new AbortController();
 const readinessFile = process.env['DEV_DISPATCHER_READY_FILE'];
 const recoveryFile = process.env['DEV_JETSTREAM_RECOVERY_FILE'];
@@ -111,8 +100,9 @@ function readinessRemovalFailed() {
 stop.signal.addEventListener('abort', withdrawReadiness, { once: true });
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop.abort());
 const databaseUrl = required('DATABASE_URL');
-const memoryDatabaseUrl = mode === 'memory' ? memoryProjectionDatabaseUrl(databaseUrl) : undefined;
-const db = mode === 'dispatcher'
+const memoryDatabaseUrl = mode === WorkerMode.Memory
+  ? memoryProjectionDatabaseUrl(databaseUrl) : undefined;
+const db = mode === WorkerMode.Dispatcher
   ? connectDispatcherDb(databaseUrl, workerDatabaseFailed, process.env)
   : connectProjectionDb(memoryDatabaseUrl ?? databaseUrl, workerDatabaseFailed);
 function workerDatabaseFailed(error: Error) {
@@ -127,69 +117,6 @@ let runtime: HandlerRuntime | undefined;
 let commands: Awaited<ReturnType<typeof connectEventStore>> | undefined;
 let watcher: Promise<void> | undefined;
 let connectionScan: Promise<void> | undefined;
-/** Initialise this worker's tables and poll for new events until shutdown or drain failure. */
-async function runProjectionWorker(projection: Projection, store: EventStore) {
-  const run = createLiveProjectionRunner(db.db, store, logger, stop.signal);
-  // Hold the database lock while creating shared tables. Other workers may start together.
-  async function initialiseProjection(locked: Db) {
-    if (memoryDatabaseUrl) {
-      await initialiseMemoryProjectionSchema(locked);
-    }
-    const lockedRunner = new ProjectionRunner(locked, store, logger);
-    await lockedRunner.initialise(projection);
-  }
-  await db.db.lock!('initialise', initialiseProjection);
-  async function initialiseGroups(locked: Db) {
-    const groupRunner = new ProjectionRunner(locked, store, logger);
-    await groupRunner.initialise(personalSettings);
-    await groupRunner.initialise(groups);
-    await groupRunner.initialise(providers);
-    await groupRunner.initialise(modelAccess);
-    await groupRunner.initialise(egressPolicy);
-  }
-  if (mode === 'members') {
-    await db.db.lock!('initialise', initialiseGroups);
-  }
-  async function initialiseConnectionProfiles(locked: Db) {
-    const profileRunner = new ProjectionRunner(locked, store, logger);
-    await profileRunner.initialise(connectionProfiles);
-    await profileRunner.initialise(addonRequests);
-    await profileRunner.initialise(personalToolPermissions);
-  }
-  if (mode === 'mcp-catalogue') {
-    await db.db.lock!('initialise', initialiseConnectionProfiles);
-  }
-  if (mode === 'conversations') {
-    // Build this table with the writer account; the server can only read projections.
-    async function initialiseChildRequests(locked: Db) {
-      const childRunner = new ProjectionRunner(locked, store, logger);
-      await childRunner.initialise(childRequests);
-    }
-    await db.db.lock!('initialise', initialiseChildRequests);
-  }
-  if (mode === 'budgets') {
-    await initialiseBudgetProjection(db.db, store, logger);
-  }
-  while (!stop.signal.aborted) {
-    await run(projection);
-    if (mode === 'mcp-catalogue') {
-      await run(connectionProfiles);
-      await run(addonRequests);
-      await run(personalToolPermissions);
-    }
-    if (mode === 'conversations') {
-      await run(childRequests);
-    }
-    if (mode === 'members') {
-      await run(personalSettings);
-      await run(groups);
-      await run(providers);
-      await run(modelAccess);
-      await run(egressPolicy);
-    }
-    await delay(100, undefined, { signal: stop.signal });
-  }
-}
 function contentDatabaseUrl() {
   const value = required('CONTENT_DATABASE_URL');
   try {
@@ -210,7 +137,7 @@ function contentFailed() {
   stop.abort();
 }
 try {
-  if (mode === 'dispatcher') {
+  if (mode === WorkerMode.Dispatcher) {
     content = connectProjectionDb(contentDatabaseUrl(), contentFailed);
     try {
       await content.db.query('SELECT 1');
@@ -220,7 +147,7 @@ try {
   }
   connection = await connectNats();
   const store = await createEventStore(connection);
-  if (mode === 'routines') {
+  if (mode === WorkerMode.Routines) {
     const setting = process.env['ROUTINE_EXECUTION_ENABLED'];
     if (setting !== undefined && setting !== 'true' && setting !== 'false') {
       throw new Error('ROUTINE_EXECUTION_ENABLED must be true or false');
@@ -230,7 +157,7 @@ try {
     }
     await runRoutineScheduler({ enabled: setting === 'true' });
   }
-  if (mode === 'dispatcher') {
+  if (mode === WorkerMode.Dispatcher) {
     const silo = required('SILO_ID');
     const commandEnv = Object.fromEntries(Object.entries(process.env)
       .filter(([name]) => name.startsWith('COMMAND_')).map(([name, value]) => [name.slice(8), value]));
@@ -242,7 +169,9 @@ try {
       process.env['COMPUTER_POOL'] ?? 'computer', process.env['COMPUTER_STORAGE'] ?? '10Gi');
     const tokens = await tokenIssuer({ privateKeyPath: required('TOKEN_SIGNING_KEY_FILE'),
       issuer: required('TOKEN_ISSUER') });
-    async function readHostedInputs(event: import('@opencrane/events').EventEnvelope) {
+    /** Check the saved image request against this silo before starting a hosted tool check. */
+    async function readHostedInputs(event: EventEnvelope)
+    {
       return trustedHostedImageInputs(commands!.store, silo, event);
     }
     const available = [prepareGatewayConfigurationHandler(commands.store, silo, content!.db),
@@ -255,7 +184,7 @@ try {
       welcomeCompletionHandler(commands.store)];
     const mcpNamespace = process.env['MCP_KUBE_NAMESPACE']?.trim();
     if (mcpNamespace) {
-      const mcpKube = new McpKubernetes(mcpNamespace);
+      const mcpKube = new McpKubernetes(mcpNamespace, kubectl);
       available.push(stopMcpInstanceHandler(commands.store, silo, mcpKube));
     }
     const personalDirectory = process.env['PERSONAL_KEY_DIRECTORY']?.trim();
@@ -287,11 +216,12 @@ try {
       const cleanup = memoryCleanupHandler(commands.store, memoryKeys(memoryDirectory), memoryReadTables);
       available.push(cleanup);
     }
-    const decisionUrl = process.env['MODEL_DECISION_URL'];
-    if (decisionUrl) {
-      available.push(settlementHandler(decisionUrl));
-      available.push(memoryPrepareHandler(decisionUrl));
-    }
+    const budgetUrl = process.env['BUDGET_SETTLEMENT_URL']?.trim();
+    if (budgetUrl)
+      available.push(settlementHandler(budgetUrl));
+    const maintenanceUrl = process.env['GATEWAY_MAINTENANCE_URL']?.trim();
+    if (maintenanceUrl)
+      available.push(memoryPrepareHandler(maintenanceUrl));
     const names = dispatcherHandlerNames(process.env, connectionCleanupAvailable);
     function findHandler(name: HandlerName): Handler {
       function matches(handler: Handler) {
@@ -310,7 +240,9 @@ try {
     if (!Number.isSafeInteger(idleMs) || idleMs < 1) throw new Error('COMPUTER_IDLE_MS must be positive');
     const dispatcherRuntime = runtime;
     const commandStore = commands.store;
-    async function startWorkers() {
+    /** Recover unfinished jobs and start dispatch before marking the worker ready. */
+    async function startWorkers()
+    {
       if (custody) {
         function scanFailed() {
           logger.error('Connection custody scan failed');
@@ -339,7 +271,9 @@ try {
         await scanNightlyMemory(memoryReadTables, commandStore, silo, occurrence);
       }
       await dispatcherRuntime.startNightly(scanNightly);
-      function deliverCredentials(id: string, token: import('@opencrane/auth').IssuedToken) {
+      /** Give this Computer its short-lived token and the public key used to verify it. */
+      function deliverCredentials(id: string, token: IssuedToken)
+      {
         return kube.credentials(id, token, tokens.jwks.keys[0]);
       }
       const watchOptions = { silo, idleMs, signal: stop.signal, reportRecovery };
@@ -366,9 +300,16 @@ try {
     const hooks = { ready: startWorkers, failed: dispatchFailed, reportRecovery };
     await dispatch(connection, runtime, stop.signal, hooks);
   } else {
-    const projection = workerProjection();
+    const memoryDirectory = mode === WorkerMode.Memory
+      ? process.env['MEMORY_KEY_DIRECTORY']?.trim() : undefined;
+    const selection: ProjectionSelection = { mode, budgets, logger, memoryDirectory };
+    const projection = workerProjection(selection);
     if (projection) {
-      await runProjectionWorker(projection, store);
+      const startup: ProjectionStartup = {
+        mode, database: db.db, logger, signal: stop.signal,
+        prepareMemorySchema: Boolean(memoryDatabaseUrl), prepareBudgets: initialiseBudgetProjection,
+      };
+      await runProjectionWorker(projection, store, startup);
     }
   }
 } catch (error) {

@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/protocol-people-ownership",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check appointments, step-downs and the owner list shown in People.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/ownership.ts",
+    "./types": "./src/ownership.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

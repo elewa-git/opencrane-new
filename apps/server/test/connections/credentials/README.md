@@ -1,0 +1,31 @@
+# Personal credentials
+
+Follow a key from a member’s connection page to a tool call.
+
+## What it is responsible for
+
+Check the notice for a missing key, refusal of malformed requests and use of the stored
+credential on a turn.
+
+## Main files
+
+- [Identity review](personal-key-review.test.ts) checks that a review survives replay and that
+  the identity tool is read-only and free.
+- [Assistant consent](personal-key-consent.test.ts) checks the account selections on a turn
+  before and after a member changes who may use their key.
+- [personal-key-notice.test.ts](personal-key-notice.test.ts)
+- [personal-key-routes.test.ts](personal-key-routes.test.ts)
+- [personal-key-turn.test.ts](personal-key-turn.test.ts)
+
+## How it connects
+
+[Integration routes](../../../src/integrations/README.md) handle the requests. The tests
+supply sessions, grants and local tool responses.
+
+## How to run or test it
+
+Use the [Server test services](../../README.md) and run from the repository root.
+
+```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/connections/credentials
+```

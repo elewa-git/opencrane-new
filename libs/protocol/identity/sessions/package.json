@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/protocol-identity-sessions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read sign-in details and the result of claiming the first owner account.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/identity.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope } from '@opencrane/models';
-import { applyToolPolicy, emptyToolPolicy, reviewedToolChoices } from '@opencrane/projections';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { envelope } from '@opencrane/event-store/model-event';
+import { applyToolPolicy, emptyToolPolicy, reviewedToolChoices } from '@opencrane/projections/tool-policy';
 import { journeyTool } from './journey-tool-policy.ts';
 
 function nightlyReview() {

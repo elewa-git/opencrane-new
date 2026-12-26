@@ -1,13 +1,29 @@
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
-import { test } from 'node:test';
 import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { once } from 'node:events';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { createServer, type IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
-import { priceTableId } from '@opencrane/models';
+import { text } from 'node:stream/consumers';
+import { test } from 'node:test';
+import { promisify } from 'node:util';
+
+import { z } from 'zod';
+
+import { priceTableId } from '@opencrane/models-pricing';
+
 import { setupProvider } from './provider-setup.ts';
+
+const requestFields = z.record(z.string(), z.json());
+
+/** Keep each submitted field so assertions catch an unexpected price or provider. */
+async function _readCommand(request: IncomingMessage): Promise<z.infer<typeof requestFields>>
+{
+  const contents = await text(request);
+  if (!contents)
+    return {};
+  return requestFields.parse(JSON.parse(contents));
+}
 
 async function recordsSetup() {
   const expected = ['create', 'changes', 'key', 'changes', 'reachability', 'changes',
@@ -17,30 +33,29 @@ async function recordsSetup() {
     const steps: string[] = [];
     async function handle(request: import('node:http').IncomingMessage,
       response: import('node:http').ServerResponse) {
-      let contents = '';
-      for await (const chunk of request) contents += String(chunk);
-      const input = contents ? JSON.parse(contents) : {};
+      const input = await _readCommand(request);
       assert.equal(request.headers.cookie, 'session=dev-only');
       if (request.method === 'POST') assert.equal(request.headers.origin, 'http://dev-only');
-      let step = input.action ?? request.url!.split('/').at(-1);
+      let step = input['action'] ?? request.url!.split('/').at(-1);
       if (request.url!.includes('/changes/')) step = 'changes';
+      assert(typeof step === 'string');
       steps.push(step);
       if (step === 'create') {
-        assert.equal(input.provider, 'openai');
-        assert.equal(input.providerId, 'dev-openai');
-        assert.equal(input.name, 'OpenAI demo');
-        assert.equal(input.expectedRevision, 0);
+        assert.equal(input['provider'], 'openai');
+        assert.equal(input['providerId'], 'dev-openai');
+        assert.equal(input['name'], 'OpenAI demo');
+        assert.equal(input['expectedRevision'], 0);
         assert.equal(Object.hasOwn(input, 'upstream'), false);
       }
       if (step === 'test') {
-        assert.equal(input.consent, true);
-        assert.equal(input.priceTableId, priceTableId);
+        assert.equal(input['consent'], true);
+        assert.equal(input['priceTableId'], priceTableId);
         assert.equal(Object.hasOwn(input, 'reservedCents'), false);
       }
       if (step === 'select') {
-        assert.equal(input.kind, 'silo_default');
-        assert.equal(input.expectedBindingSequence, 2);
-        assert.equal(input.expectedProviderSequence, 4);
+        assert.equal(input['kind'], 'silo_default');
+        assert.equal(input['expectedBindingSequence'], 2);
+        assert.equal(input['expectedProviderSequence'], 4);
       }
       response.setHeader('content-type', 'application/json');
       if (steps.length - 1 === refusal) {
@@ -66,7 +81,7 @@ async function recordsSetup() {
       if (refusal === -1) await setupProvider(options);
       else {
         async function run() { await setupProvider(options); }
-        function safeError(error: unknown) {
+        function safeError(error: Error) {
           assert(error instanceof Error);
           const status = refusal === -2 ? 'refused' : '403';
           assert.match(error.message, new RegExp(`^Provider setup [a-z-]+: ${status}$`, 'u'));
@@ -82,16 +97,26 @@ async function recordsSetup() {
       assert.deepEqual(steps, expectedSteps);
     } finally {
       server.closeAllConnections();
-      const closed = once(server, 'close');
-      server.close();
-      await closed;
+      await server[Symbol.asyncDispose]();
     }
   }
 }
 test('provider setup uses ordered authenticated product calls and stops at each refusal', recordsSetup);
 
-async function waitsForSeededDefault(loseReply = false, absent = false, unavailable = false,
-  slowBinding = false) {
+/** Control only the single reply whose recovery or refusal the test exercises. */
+interface DefaultFixture
+{
+  loseReply?: boolean;
+  absent?: boolean;
+  unavailable?: boolean;
+  slowBinding?: boolean;
+  malformed?: boolean;
+  invalidReceipt?: boolean;
+}
+
+async function waitsForSeededDefault(optionsForTest: DefaultFixture = {}): Promise<void>
+{
+  const { loseReply, absent, unavailable, slowBinding, malformed } = optionsForTest;
   let saves = 0;
   let savedCommand = '';
   let recovered = false;
@@ -101,19 +126,19 @@ async function waitsForSeededDefault(loseReply = false, absent = false, unavaila
   let modelsSelectedAt = 0;
   async function handle(request: import('node:http').IncomingMessage,
     response: import('node:http').ServerResponse) {
-    let contents = '';
-    for await (const chunk of request) contents += String(chunk);
-    const input = contents ? JSON.parse(contents) : {};
+    const input = await _readCommand(request);
     response.setHeader('content-type', 'application/json');
-    if (input.action === 'test') {
+    if (input['action'] === 'test') {
       paidTests += 1;
     }
-    if (input.action === 'models') {
+    if (input['action'] === 'models') {
       modelsSelectedAt = Date.now();
     }
     if (request.method === 'POST' && request.url?.endsWith('/key')) {
       saves++;
-      savedCommand = input.commandId;
+      const commandId = input['commandId'];
+      assert(typeof commandId === 'string');
+      savedCommand = commandId;
       if (loseReply) {
         request.socket.destroy();
         return;
@@ -121,6 +146,13 @@ async function waitsForSeededDefault(loseReply = false, absent = false, unavaila
     }
     if (savedCommand && request.url?.endsWith(`/changes/${savedCommand}`)) {
       recovered = true;
+      if (optionsForTest.invalidReceipt)
+      {
+        const projection = { content: 'current', iam: 'current' };
+        const reply = { status: 'refused', operation: 'provider.key_saved', revision: 3, projection };
+        response.end(JSON.stringify(reply));
+        return;
+      }
       if (absent) {
         response.writeHead(404);
         response.end('sensitive-value /private/location');
@@ -136,15 +168,16 @@ async function waitsForSeededDefault(loseReply = false, absent = false, unavaila
         return;
       }
       const pending = slowBinding ? Date.now() - modelsSelectedAt < 31_000 : bindingReads === 1;
-      const rows = pending ? [] : [{ kind: 'silo_default', position: 5 }];
+      const position = malformed ? 'untrusted-position' : 5;
+      const rows = pending ? [] : [{ kind: 'silo_default', position }];
       const expectedProviderSequence = pending ? 4 : 5;
       response.end(JSON.stringify({ rows, expectedProviderSequence }));
       return;
     }
-    if (input.action === 'select') {
+    if (input['action'] === 'select') {
       selections++;
       // Model selection also schedules the product's first default provider binding.
-      if (input.expectedProviderSequence !== 5 || input.expectedBindingSequence !== 5) {
+      if (input['expectedProviderSequence'] !== 5 || input['expectedBindingSequence'] !== 5) {
         response.writeHead(409);
         response.end(JSON.stringify({ status: 'conflict' }));
         return;
@@ -170,6 +203,23 @@ async function waitsForSeededDefault(loseReply = false, absent = false, unavaila
       assert.equal(selections, 0);
       return;
     }
+    if (optionsForTest.invalidReceipt)
+    {
+      const error = { message: 'Provider setup save: invalid' };
+      await assert.rejects(setupProvider(options), error);
+      assert.equal(saves, 1);
+      assert.equal(paidTests, 0);
+      return;
+    }
+    if (malformed)
+    {
+      const error = { message: 'Provider setup bindings: invalid' };
+      await assert.rejects(setupProvider(options), error);
+      assert.equal(saves, 1);
+      assert.equal(paidTests, 1);
+      assert.equal(selections, 0);
+      return;
+    }
     await setupProvider(options);
     assert(recovered, 'Read the original save command');
     assert.equal(saves, 1, 'An unknown write is never sent twice');
@@ -182,29 +232,46 @@ async function waitsForSeededDefault(loseReply = false, absent = false, unavaila
     assert.equal(selections, 1, 'Wait for the scheduled binding before the single owner selection');
   } finally {
     server.closeAllConnections();
-    const closed = once(server, 'close');
-    server.close();
-    await closed;
+    await server[Symbol.asyncDispose]();
   }
 }
 function seededDefaultTest() {
   return waitsForSeededDefault();
 }
 function lostReplyTest() {
-  return waitsForSeededDefault(true);
+  const fixture = { loseReply: true };
+  return waitsForSeededDefault(fixture);
 }
 function absentReceiptTest() {
-  return waitsForSeededDefault(true, true);
+  const fixture = { loseReply: true, absent: true };
+  return waitsForSeededDefault(fixture);
 }
 
 function temporaryBindingTest() {
-  return waitsForSeededDefault(false, false, true);
+  const fixture = { unavailable: true };
+  return waitsForSeededDefault(fixture);
 }
 
 function slowBindingTest() {
-  return waitsForSeededDefault(false, false, false, true);
+  const fixture = { slowBinding: true };
+  return waitsForSeededDefault(fixture);
 }
 
+function _rejectMalformedBinding(): Promise<void>
+{
+  const fixture = { malformed: true };
+  return waitsForSeededDefault(fixture);
+}
+
+/** A revision without an append receipt must not authorise a paid model test. */
+function _rejectInvalidReceipt(): Promise<void>
+{
+  const fixture = { invalidReceipt: true };
+  return waitsForSeededDefault(fixture);
+}
+
+test('setup refuses a malformed saved receipt before paid work', _rejectInvalidReceipt);
+test('setup refuses a malformed saved position before selection', _rejectMalformedBinding);
 test('waits for a temporarily unavailable provider binding without repeating writes',
   temporaryBindingTest);
 test('waits beyond thirty seconds for a fresh default binding without repeating paid work',
@@ -218,8 +285,7 @@ async function retriesApplyingCreate() {
   const methods: string[] = [];
   async function handle(request: import('node:http').IncomingMessage,
     response: import('node:http').ServerResponse) {
-    let contents = '';
-    for await (const chunk of request) contents += String(chunk);
+    const contents = await text(request);
     methods.push(`${request.method} ${request.url}`);
     response.setHeader('content-type', 'application/json');
     if (request.method === 'POST' && request.url === '/api/org/providers') {
@@ -233,7 +299,7 @@ async function retriesApplyingCreate() {
       return;
     }
     if (request.url?.includes('/changes/')) {
-      response.end(JSON.stringify({ revision: 1,
+      response.end(JSON.stringify({ status: 'appended', revision: 1,
         projection: { content: 'current', iam: 'current' } }));
       return;
     }
@@ -261,9 +327,7 @@ async function retriesApplyingCreate() {
     assert.equal(methods.length, 4);
   } finally {
     server.closeAllConnections();
-    const closed = once(server, 'close');
-    server.close();
-    await closed;
+    await server[Symbol.asyncDispose]();
   }
 }
 test('setup retries the exact create only when the product reports access still applying',
@@ -303,9 +367,7 @@ async function refusesUnclearApplyingReplies() {
       assert.deepEqual(methods, expected, 'Only a definite access-applying reply permits retry');
     } finally {
       server.closeAllConnections();
-      const closed = once(server, 'close');
-      server.close();
-      await closed;
+      await server[Symbol.asyncDispose]();
     }
   }
 }
@@ -336,7 +398,7 @@ async function refusesUnsafeReplies() {
     const options = { server: `http://127.0.0.1:${address.port}`, origin: 'http://dev-only',
       cookie: 'session=dev-only', silo: 'dev', value: 'sensitive-value' };
     async function run() { await setupProvider(options); }
-    function safeError(error: unknown) {
+    function safeError(error: Error) {
       assert(error instanceof Error);
       const reason = failure === 'json' ? 'invalid' : 'unavailable';
       assert.equal(error.message, `Provider setup create: ${reason}`);
@@ -350,9 +412,7 @@ async function refusesUnsafeReplies() {
       assert.equal(requests, 2, 'A lost reply permits only the original receipt GET');
     } finally {
       server.closeAllConnections();
-      const closed = once(server, 'close');
-      server.close();
-      await closed;
+      await server[Symbol.asyncDispose]();
     }
   }
 }

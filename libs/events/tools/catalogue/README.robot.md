@@ -1,0 +1,48 @@
+# Discovery and inspection
+
+Use the [four schemas](src/discovery.ts) through `@opencrane/events-tools-catalogue`.
+
+## Discovery
+
+Check the platform in `mcpHostedRunSchema` with the same [platform check](../registration/src/platform.ts)
+that registration and scanning use.
+
+`mcpServerDiscoveredDataSchema` checks a server id, count and schema digest.
+The optional accepted and rejected lists have at most 1,000 entries each.
+A saved definition has at most 32,768 characters. Raw discovery data has at
+most 65,536. A reviewed tool can describe one to twenty named arguments.
+When a price is present, only zero cents is accepted.
+
+## Review and publication
+
+Use `@opencrane/events-tools-catalogue/modes` for `ToolAccountMode`, `ToolMode`
+and their validators, `accountModeSchema` and `toolModeSchema`. Account choices
+are `none`, `personal` and `company`. Discovery can omit the account choice.
+A review must state it. When changing an individual mode, members and
+administrators supply a tool name of one to 200 characters. Check it with
+`toolChoiceNameSchema` from the same module.
+
+Use `@opencrane/events-tools-catalogue/review` for the accepted review, rejection
+and mode change schemas. A review lists at most 1,000 tools. The mode is
+`allow`, `ask` or `block`. A mode change can omit the connection and tool revision
+when replaying older records.
+
+Use `@opencrane/events-tools-catalogue/publication` for the publication intent,
+the published server and withdrawal. Requests include the expected sequence,
+review revision and fragment digest. Older publications can identify only the
+server and the person who published it.
+
+## Time and identity
+
+Discovery accepts two dates or neither. The interval from inspection to
+expiry is between zero and 300,000 milliseconds inclusive.
+`mcpCatalogueCheckedDataSchema` distinguishes an unchanged result from a
+failed inspection with a short reason. `mcpHostedRunSchema` identifies the
+image, platform, Pod and workload generation. `mcpHostedStartObservedSchema`
+adds the server and admission expiry.
+
+## Verification
+
+[Event Store](../../../event-store/main/src/contract.ts) checks the catalogue
+contents as part of the write. Checking the shape alone cannot verify a tool
+revision, authenticate the server or grant permission to dispatch a tool.

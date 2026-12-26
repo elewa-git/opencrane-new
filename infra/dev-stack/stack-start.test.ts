@@ -37,6 +37,7 @@ async function ownerStart(start: StartOptions = {}) {
     const environment = {
       HOME: home,
       PATH: '/nonexistent',
+      TEST_OPENSSL_PATH: process.env['PATH'],
       DEV_STACK_DIR: directory,
       DEV_STACK_ID: 'owner',
       DEV_REAL_PROVIDER_FILE: '/synthetic-key-file',
@@ -462,3 +463,26 @@ async function custodySettingsMatchUpgradeAndDispatcher() {
 }
 test('custody settings reach handler preparation before the dispatcher starts',
   custodySettingsMatchUpgradeAndDispatcher);
+
+async function startupIsolatesSettlement()
+{
+  const restart = { repeat: true, upgradeReport: 'safe' } as const;
+  const result = await ownerStart(restart);
+  assert.equal(result.status, 0, result.output + result.failure);
+  assert.match(result.operations, /budget-port 43005\n/u);
+  assert.match(result.operations, /dispatch-port 43006\n/u);
+  assert.match(result.operations, /maintenance-port 43007\n/u);
+  assert.match(result.operations, /command-port 43008\n/u);
+  assert.match(result.operations, /key-check gateway 43009\n/u);
+  assert.ok(result.operations.includes('key-check server https://127.0.0.1:43009\n'));
+  assert.ok(result.operations.includes('command-url http://127.0.0.1:43008\n'));
+  assert.ok(result.operations.includes('maintenance-url http://127.0.0.1:43007\n'));
+  const url = 'http://127.0.0.1:43005';
+  assert.ok(result.operations.includes(`budget-preparation ${url}\n`));
+  assert.ok(result.operations.includes(`budget-upgrade --dry-run ${url}\n`));
+  assert.ok(result.operations.includes(`budget-upgrade --confirm-writers-stopped ${url}\n`));
+  assert.match(result.operations, /budget-url http:\/\/127\.0\.0\.1:43005\n/u);
+}
+
+test('only the owner dispatcher receives the separate Budget settlement destination',
+  startupIsolatesSettlement);

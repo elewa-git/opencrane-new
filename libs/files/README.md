@@ -1,0 +1,86 @@
+# Files
+
+## What this is
+
+Files helps a member share a document with an assistant in a chat.
+A familiar filename alone cannot tell the server what a file contains.
+The server needs to recognise its contents and obtain a virus scan before
+making the attachment available.
+
+## Where it fits
+
+The [upload route](../../apps/server/src/files/routes.ts) checks who may attach
+a file. Three packages help the server and the recovery tools handle its contents.
+
+- [Delivery](delivery/README.md) matches each request to an upload the member can see.
+- [Submission](submission/README.md) inspects documents and verifies the scan
+  returned by the [ClamAV service](../../infra/clamav/service.mjs).
+- [Storage](storage/README.md) connects to MinIO for uploads, downloads and backups.
+
+MinIO holds the file itself. The [file command](submission/src/commands.ts)
+records the outcome in the conversation's event history in NATS JetStream.
+A [backup](../../infra/package/object-backup.ts) also needs the stored files
+because replaying events cannot recreate the original bytes.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>chat attachments"] -.-> files["File delivery"]
+  backup["infra/package<br/>backup and restore"] -.-> storage["Storage"]
+  server -.-> storage
+  files -.-> submission["Submission"]
+  submission -->|requests a virus scan| scan["ClamAV<br/>virus scanner"]
+  storage -->|reads and writes files| objects["MinIO<br/>attachment storage"]
+  server -.->|checks access and saves the result| submission
+  submission -.-> chat["Conversations<br/>session membership"]
+  submission -->|records the upload result| history["NATS JetStream<br/>conversation history"]
+```
+
+## What it is responsible for
+
+- Check chat membership and record an upload, refusal or delivery once.
+- Identify the file format and check that it agrees with the filename.
+- Limit the time and memory spent inspecting a document.
+- Match each scan result to the submitted bytes and the approved virus list.
+- Connect callers to storage using current short-lived credentials.
+
+## Processes it handles
+
+1. **A member shares a drawing.** The server checks the file and obtains a
+   clean scan. It saves the bytes in MinIO and records the attachment so
+   the conversation can refer to it.
+2. **A file fails inspection.** Renaming a drawing as plain text cannot
+   make it a text attachment. The server returns a reason for refusal and
+   the file stays out of the conversation.
+3. **The upload reply is lost.** The server compares the repeated request
+   with the saved details. If they match, the member gets the original
+   result without a second attachment.
+
+## How to run or test it
+
+Run from the repository root. The [drawing tests](../../apps/server/test/files/requests/svg-upload.test.ts)
+exercise inspection and refusal without a storage service or scanner.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/files-delivery
+nice -n 10 npx vitest run apps/server/test/files/requests/svg-upload.test.ts
+```
+
+Check whether the file list has caught up before showing it. Use the signed-in
+member's conversation and the projection settings supplied by Server.
+
+```ts
+import { fileListApplying } from '@opencrane/files-delivery';
+import type { FileListOptions } from '@opencrane/files-delivery/list/types';
+
+async function canShowFiles(options: FileListOptions, conversationId: string)
+{
+  const applying = await fileListApplying(options, conversationId);
+  return !applying;
+}
+```
+
+## Where to read more
+
+- The [upload API](../../docs/architecture/upload-api.md) lists the reasons an attachment may be refused.
+- [File handling contracts](delivery/README.robot.md) link each operation to its package.
+- [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains how saved outcomes survive a restart.

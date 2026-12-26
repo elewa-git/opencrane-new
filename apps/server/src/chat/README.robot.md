@@ -5,16 +5,15 @@ membership and its local or identity-provider source. It reads saved facts for p
 group candidates and checks the group projection position before returning the list. See the
 [Account contract](../onboarding/README.robot.md).
 
-Personal tool preparation and missing-key notices share `turnToolReaders`. Its selection
-reader checks `assistantMayUsePersonalKey` before an offer or signed selection. Missing
-lists allow only the owner’s personal assistant; explicit empty lists allow none.
-Trusted turn preparation refreshes a selected OAuth account before the selected account
-check and assistant creation read run together. Missing-account status reads do not refresh.
-They count an otherwise current OAuth account awaiting renewal as connected, so expected
-expiry does not show a missing-key notice. Turn offers still require an unexpired token. Assistant consent
-uses `readPersonalKeyAssistant`, which retains the first creation and reads only new events.
+Personal tool preparation and missing-key notices share
+[the turn access checks](../../../../libs/tools/offers/README.robot.md#turn-access).
 `assistant_not_allowed` notices contain a server id and safe server name, never an
 account name. Consent does not replace either requester or assistant server grants.
+
+[Conversations](../../../../libs/conversations/main/README.robot.md#chat-lists-and-personal-choices)
+checks colleagues, personal choices and saved commands. Server checks current
+access before requesting progress. Look up the member’s choice for the current
+join first, then a visible chat command.
 
 `GET /api/conversations` includes one completed own welcome with `kind: welcome`,
 its welcome id, `/welcome` route, fixed title, completion time, zero unread count
@@ -26,14 +25,20 @@ A list read checks
 membership after loading the row. No conversation or participant row is created.
 
 `POST /api/conversations/:conversationId/messages` checks personal welcome completion
-through `onboarding/history.ts` before saving a message or starting assistant work.
+through `surveyHistory` from `@opencrane/agents-personal-onboarding/survey/history` before saving a message or starting assistant work.
 An unfinished or skipped welcome returns HTTP 409 with
 `{status: "refused", reason: "welcome_required"}`. Stop commands, shared assistants,
 human chats and routine delivery retain their existing rules. The check reads history
 before the final short write access check and changes no Memory permissions.
+The route uses `@opencrane/conversations/commands` to save the checked message.
 
-The chat context read and initial assignment update check the member's and assistant's
-grants for the current chat model. If the personal model differs, both also need access
+For chat context and assignment updates, [Server](commands/personal-chat-setup.ts)
+checks restore mode, assignment and welcome. It uses
+[`@opencrane/conversations/personal-chat`](../../../../libs/conversations/main/src/sessions/personal-chat.ts)
+to check the member's and assistant's grants for the current chat model.
+On a send, [Server](routes.ts) uses
+[`@opencrane/conversations/plan-access`](../../../../libs/conversations/main/src/sessions/plan-access.ts)
+to check permission before confirming the selected offer with Models. If the personal model differs, both also need access
 to that model before the server asks Models about a plan. Losing only that access leaves
 company chat available. No plan is offered during a drain or pause, without a paying
 group or during an administrative stop. With a simulated provider,
@@ -52,7 +57,8 @@ With a test provider, a private message can include `useChatGptPlan: true` and
 `chatGptPlanOfferId` set to the ID shown at selection. Omit both for organisation
 payment. Only the chat creator using their own personal assistant can choose the plan. Managed-only installations require an active chat model after switch-on.
 The server checks the session, origin, posting permission, welcome and model grants
-before asking Models to confirm the choice. An explicit personal turn keeps its own
+before asking [Models](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts)
+to confirm the choice. An explicit personal turn keeps its own
 model and skips the company provider binding. An ordinary turn keeps that binding.
 It rechecks write access after confirmation. Return HTTP 403 with
 `personal_plan_refused` when the offer is missing or stale, the personal model is
@@ -79,12 +85,27 @@ command id and returns its position with `projection.content: applying`.
 
 ## Session settings
 
-`turns.ts`, `child-turn.ts`, `bridge-conversation.ts`, `turn-tools.ts` and
-`turn-credentials.ts` read `sessionConfiguration` from the events library.
-`private-session.ts` shares its assistant schema and payer comparison.
-`report-memory.ts` uses the same session settings before report text is hashed or saved.
+[admission.ts](../../../../libs/conversations/main/src/turns/admission.ts),
+[child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
+[tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
+[turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts),
+[Conversation delivery](turns/bridge-conversation.ts) and [turn credentials](credentials/turn-credentials.ts) read `sessionConfiguration`
+from the events library. Server retains the socket, object reads and delivery.
+Conversations selects a pending message and assembles the text and permitted
+files before Server signs the pass.
+[Session creation](../../../../libs/conversations/main/src/sessions/session-creation.ts)
+and `@opencrane/conversations/private-session` share the assistant schema
+and payer comparison. Server checks permission to use the assistant before
+reading its creation event, then repeats the check within the original write
+deadline for both new requests and retries.
+[Recall](../../../../libs/memory/recall/README.robot.md#saving-reports)
+checks the saved session before Server can hash or store report content.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
-`bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
+[Conversations](../../../../libs/conversations/reports/src/computer-report.schema.ts)
+checks the report. The [report mapper](../../../../libs/conversations/reports/src/computer-report.ts)
+selects the event fields. Server checks authority
+and handles replay, file publication and the conditional append.
+`turns/bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
 from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
 tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
 keep their existing offers. Personal Memory tool preparation reuses saved grant and assistant events and reads
@@ -99,14 +120,15 @@ turns keep the current message's checked attachments; shared assistants still re
 Forget removes a fact from future Memory reads. It does not erase saved replies, command
 results or files that include that fact.
 Shared, group and routine refusals retain their existing rules.
-`turn-threads.ts` keeps the existing requester binding and fresh-process reuse
+[turn-threads.ts](../../../../libs/conversations/main/src/turns/turn-threads.ts) keeps the existing requester binding and fresh-process reuse
 checks, using the configuration's process field for new admission.
 Deployment qualification stays outside the pure function. Explicit memory-free
 requests retain their separate offer suppression. Initial memory still excludes
 turns with a spending root. All current authority checks keep their original order.
-Ownership remains local: private-session reads and writes require the creator for
-shared assistants, while `sessionPayer` exempts shared subchats. The configuration
-has no audience field and makes neither ownership decision.
+[Conversations](../../../../libs/conversations/main/README.robot.md#private-session-access)
+requires the creator for private reads and writes with a shared assistant.
+`sessionPayer` exempts shared subchats. The configuration has no audience field
+and makes neither ownership decision.
 
 ## Closing a conversation
 
@@ -116,13 +138,15 @@ is saved. Direct participants can close. Groups require the current creator and
 the installation. Private sessions require their requester. The browser uses this
 field only to show the action. The command repeats the access checks.
 
-`POST /api/conversations/:conversationId/close` accepts only `{id}`. The server
-binds `closedBy` to the signed-in member and saves one `conversation.closed` on
+`POST /api/conversations/:conversationId/close` accepts only `{id}`. Server passes the signed-in
+member to [Conversations](../../../../libs/conversations/main/src/participation/close.ts),
+which binds `closedBy` to that person and saves one `conversation.closed` on
 `conversation-<id>`. Either current direct participant may close. Only the
 current group creator or the session requester may close their chat. An Owner or
 Admin may also close a group after its creator is removed from the installation.
 That exception grants no participation, history or file access and returns only
 the saved close position. Direct and private chats have no such exception.
+The server reads the latest joins from `@opencrane/conversations/participation`.
 Ordinary closers need current membership, participation and read permission. A group creator
 also needs `manage_participants`. Shared sessions retain their requester and
 assistant-group checks.
@@ -141,8 +165,10 @@ An Admin participant sees the existing close review through `canClose`. Other
 Admins can submit a known group id without learning its content; no administrative
 conversation catalogue is added.
 
-Closing keeps history and authorised saved files readable. Existing bridge
-cleanup stops unfinished work. Desktop view checks end access for the closed
+Closing keeps history and authorised saved files readable. The
+[bridge](commands/close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
+which turns ended and which private processes exited. Server reads the computer
+history, records missing endings and sends Stop to the original ready computer. Desktop view checks end access for the closed
 conversation while other conversations keep their own leases.
 Closing a group refuses new participants. Its creator may still remove someone,
 and another participant may leave. The saved removal revokes history access before
@@ -152,6 +178,38 @@ Cleanup visits at most 31 human inputs per pass and keeps one action available
 to repair a missing computer ending. It carries the input position and any
 unsettled work through a complete sweep. A finished sweep can stop retrying
 once every input and terminal is settled, including chats with more than 32 inputs.
+
+## Computer report receipts
+
+[Report handling](reports/reports.ts) checks the assistant and the saved turn
+before each append. For an older Computer without `previousSequence`,
+`reportPosition` reads saved receipts for this silo and Computer from the start
+of the log to the current position. A gap still prevents the next report.
+Newer Computers use the last sequence in the chat summary.
+
+A batch can combine up to 64 consecutive pieces of compatible text. Keep each
+original receipt so a reconnect can safely split the batch. Confirm the saved
+event id and digest before the [bridge](bridge.ts) acknowledges the write.
+[Report tests](../../test/conversations/bridge/reports/report-batch.test.ts)
+cover different groupings on replay.
+
+## Spending stops on the computer connection
+
+The [status route](budgets/budget-stops.ts) checks the member again after
+reading the saved chat and spending records.
+
+Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
+for [new work](turns/bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
+[approval replies](approvals/bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
+tracks sends on this connection. Wait at least one second between attempts for a turn.
+A successful send cannot prove the computer stopped.
+
+## Approval cards
+
+[The route](approvals/approvals.ts) checks membership and passes the first visible position
+to [Tools](../../../../libs/tools/approvals/src/requests.ts). The listing and the
+card reads share one ten-second deadline. Server sets `requesterOnly` for a
+shared child conversation and keeps the origin and CSRF checks on POST.
 
 ## Original call status
 
@@ -165,8 +223,9 @@ including a failed read. A removed or foreign caller receives the same refusal f
 saved and missing calls. The reply excludes tool arguments and results, and the
 route never saves an event, wakes a bridge or releases a credential. An authorised
 reader receives 503 after a failed saved-history read. A missing bridge connection,
-receipt or live signal leaves retry unknown. The server asks only the original
-computer over its authenticated bridge socket after the person's access check.
+receipt or live signal leaves retry unknown. After the person's access check,
+Tools uses the callback from Server to ask only the original computer over its
+authenticated bridge socket.
 It checks the reply's computer id and
 generation, then compares the saved turn, tool, connection, native call id and original
 approval expiry. Two readers see the same private hold. The bridge reply contains no
@@ -184,19 +243,24 @@ repeated bridge wakes share the same saved decision.
 ## Dispatcher readiness in chat
 
 Assistant session history and the existing WebSocket `ready` frame carry
-`dispatcherReady`. `false` means the dev stack's dispatcher marker is missing or
+`dispatcherReady`. [The readiness check](live/dispatcher-status.ts) returns
+`false` when the dev stack's dispatcher marker is missing or
 does not match the recorded dispatcher PID and process start. This rejects a stale
-marker after its PID is reused. The server reads the marker only after chat access
-has passed.
+marker after its PID is reused. After checking access, [Server](live/history.ts) lets
+[Conversations](../../../../libs/conversations/main/src/turns/history/rows.ts)
+ask for this status when preparing the page.
 The live subscription checks it on its existing 100 ms cycle and sends a new `ready`
 frame when it changes, even if no conversation event was saved. Direct and group
 chats report `true`. Production has no dev marker and reports `true`.
-`test/chat-http.test.ts` checks the HTTP reply and both live readiness values.
+`test/conversations/messages/chat-http.test.ts` checks the HTTP reply and both live readiness values.
 
 The [server contract](../../README.robot.md) describes the existing chat commands.
 The [qualified start contract](../../../../docs/process/p4-15-pr5g/README.robot.md)
 describes personal execution-mode selection, initial input delivery and its checks.
 Qualified personal starts use the existing one-use memory consumer after loaded evidence.
+After signing and checking access again, [Server](credentials/turn-credentials.ts) calls
+[Conversations](../../../../libs/conversations/main/src/turns/history/initial-reply.ts)
+in the same process to prepare the initial input and check the encoded sizes.
 The private bridge acknowledgement carries the rendered input with its short-lived pass.
 Memory-free and shared work cannot receive this field. Generated memory output is still
 refused by the ordinary report writer. The backend fixture below checks recall delivery.
@@ -226,6 +290,13 @@ turn's memory does not change the second turn's access.
 The [private reply contract](../../../../docs/process/p4-15-pr3j/README.robot.md)
 defines one-use server RAM delivery beside the unchanged text-free report writer.
 
+Check the Computer message type before choosing a receipt or report validator.
+Pass the original message to that validator. For a private reply, keep the
+text in memory and queue only the loss report.
+
+[Conversations](../../../../libs/conversations/main/README.robot.md#private-replies)
+matches a private reply to the recorded start, computer generation and
+saved Memory input. Server retains the bytes until it checks the reader.
 Private reply delivery records the checked access and scope positions, then passes them
 to `authorityFence` with the original start time and deadline. Conversation messages
 cannot restart that check; Stop and closure still refuse delivery.
@@ -236,10 +307,15 @@ Part of #97, P4-15 PR 3k. Base includes PR 4m (#867), merged at
 `64586a95c`; #863 is `5e5882fed`. Delivery remains linearised at the final
 authority position read, as accepted on #863.
 
-After delivery, private-output.ts retains only the exact recipient subscription and
+After delivery, [private output](live/private-output.ts) retains only the exact recipient subscription and
 its conversation, turn, thread, computer generation and input generation. It retains
 at most 64 delivered identities per bridge. Reaching the limit clears the oldest
 reply before adding another. Released text is never retained.
+
+One close listener covers every reply on the computer connection. Clear the
+delivered identities first, then wipe both pending buffers. Each pending reply
+also expires if its recipient disconnects. The [disconnect test](../../test/conversations/bridge/reports/private-output-cleanup.test.ts)
+checks that a late release cannot read history after the computer disconnects.
 
 The checked memoryBridge withdrawal sends a strict id-only clearance to that original
 subscription and clears matching pending server bytes. Duplicate clearance does nothing.
@@ -313,7 +389,7 @@ The initial-memory consumer still saves loaded evidence and checks access before
 Its synchronous release also requires the original live connection and pending attempt.
 An established membership refusal remains decisive. No new event or wire field is added.
 
-`needsPrivateExit` reads the saved assistant kind and shared session settings.
+`needsPrivateExit` in `@opencrane/conversations/bridge-report-kind` reads the saved assistant kind and shared session settings.
 Completed or failed personal Memory turns close their computer turn immediately.
 Isolated shared and team turns still require `agent.private_exited` before that closure.
 Routine turns keep their separate ending rules. Missing assistant evidence refuses.
@@ -327,7 +403,7 @@ discovery. That fixture does not call a model or recall facts. The backend fixtu
 now checks delivery through the real gateway. Those isolated-thread helpers keep their
 deployment checks. Fixtures do not qualify deployment.
 
-`test/personal-correct-forget-native.test.ts` loads the four reviewed definitions on
+`test/memory/tools/personal-correct-forget-native.test.ts` loads the four reviewed definitions on
 one personal native thread. It corrects a loaded fact, starts a new native thread to
 recall the replacement, then forgets that revision. It loses the append reply and
 reads the accepted original command status. The existing Correct and Forget backend
@@ -335,7 +411,7 @@ files check late replies, refused identities, Stop and later recall after forget
 
 ## Real backend recall fixture
 
-`test/recall-backend-delivery.test.ts` sends a saved personal turn through the production
+`test/memory/recall/recall-backend-delivery.test.ts` sends a saved personal turn through the production
 sender, catalogue assembler, authenticated bridge, private loader and local MCP proxy.
 A scripted native peer calls the real gateway and memory backend. NATS, PostgreSQL and
 OpenFGA are disposable services. Saved admission and deployment observations are fixtures;
@@ -350,7 +426,11 @@ failure through the backend. See the [own-check receipt](../../../../docs/proces
 
 ## Routine hand-off completion
 
-`routine-wake.ts` reads the saved computer claim before resuming a suspended
+[The pending start handler](routines/routine-start.ts) binds a turn to one Computer connection
+for up to ten seconds. A disconnect or a cancelled attempt ends that wait. Only
+the original sender can finish the hand-off after the lease check.
+
+`routines/routine-wake.ts` reads the saved computer claim before resuming a suspended
 computer. It waits for a ready record with the same computer id and generation,
 then asks the bridge watcher for its existing authenticated connection. It checks
 the saved identity again after connecting. The watcher installs this internal wake
@@ -366,7 +446,7 @@ credential command and closes its socket. An opening shared with another caller
 can continue for that caller, but the cancelled wake cannot use it.
 Bridge report recovery carries the same wake signal and deadline through budget
 refusal reads and the decision append. A delayed read cannot save a decision
-after the wake ends. The held read test is in `test/bridge-opening.test.ts`.
+after the wake ends. The held read test is in `test/conversations/bridge/bridge-opening.test.ts`.
 
 The bridge completes a routine sender's one-use wait only after the matching start
 is saved and its existing credential acknowledgement path finishes without refusal.
@@ -404,14 +484,16 @@ the computer completed before receiving cancellation. The first closure remains 
 
 ## Saved first child turn
 
-`child-hold.ts` keeps a saved child input queued until the matching activation exists and
-the internal models decision URL is configured. The bridge saves the computer's restricted
-start report before asking the models process for admission. The request carries only the
+The [child routes](children/child-routes.ts) match the signed review to the saved request.
+`childRequestHeld` in `@opencrane/conversations/children/hold` waits for the matching activation and checks that
+Server has a private `GATEWAY_COMMAND_URL`. The bridge saves the computer's restricted
+start report before [the client](children/child-start-client.ts) asks Agent Gateway for
+admission. The request carries only the
 child, input and prepared thread ids. The computer pass supplies its assistant, computer
 and generation. The actor loads the original intent, current attempt and saved report,
 then checks access, remaining root cents and current spending ceilings before the existing
 computer start command. A lower ceiling can refuse an already allocated root.
-It returns the stored root and turn binding. If capacity is busy, the decision service is
+It returns the stored root and turn binding. If capacity is busy, the gateway is
 unavailable or its reply is lost, the bridge asks the computer to retry the same saved
 report after a short wait. The socket stays open and no native turn starts before a pass
 arrives. A saved computer start is returned on retry without saving another start.

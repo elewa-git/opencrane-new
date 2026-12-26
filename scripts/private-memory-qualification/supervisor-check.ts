@@ -3,7 +3,7 @@ import {
   type ProcessIdentity,
 } from './private-processes.ts';
 import { probeContainer } from './container-probe.ts';
-import { isProtectionFailure, type ProtectionFailure } from './protection-failure.ts';
+import { isProtectionFailure, type ProtectionFailure } from '@opencrane/isolation/protection/failure';
 
 type Request = { containerId: string; installationId: string;
   computerInstallationId: string; challengeId: string };

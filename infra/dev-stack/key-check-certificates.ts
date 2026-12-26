@@ -1,0 +1,240 @@
+/** @file Issue separate TLS identities for personal key submission and approval. */
+import assert from 'node:assert/strict';
+import { createPrivateKey, X509Certificate } from 'node:crypto';
+import { constants } from 'node:fs';
+import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { issueCertificate } from '@opencrane/secrets-certificates/issue';
+import { ApprovalIdentity } from '@opencrane/tools-credentials-verification/approval';
+
+import { privateCertificateIssuer } from '../../apps/ops/src/provisioning/openssl.ts';
+
+const gateway = ApprovalIdentity.Gateway;
+const submission = {
+  issuer: 'CN=opencrane-key-check',
+  directory: 'gateway-key-check',
+  client: 'CN=opencrane-server',
+  clientName: 'server',
+  listener: gateway,
+  listenerName: 'gateway',
+  host: 'agent-gateway',
+};
+const approval = {
+  issuer: ApprovalIdentity.Authority,
+  directory: 'personal-key-approval',
+  client: gateway,
+  clientName: 'gateway',
+  listener: ApprovalIdentity.Approver,
+  listenerName: 'approver',
+  host: 'approver',
+};
+type Roles = typeof submission | typeof approval;
+
+const clientAuth = '1.3.6.1.5.5.7.3.2';
+const serverAuth = '1.3.6.1.5.5.7.3.1';
+const keyEncoding = 'pkcs8';
+const privateKeyFormat = { format: 'pem', type: keyEncoding } as const;
+const issuerDays = 3650;
+const leafDays = 365;
+const privateMode = 0o600;
+const directoryMode = 0o700;
+const permissions = 0o777;
+const maxPemBytes = 16 * 1024;
+const missing = 'ENOENT';
+const refused = 'Invalid private key check credentials';
+
+type Material = { ca: Buffer; cert: Buffer; key: Buffer };
+
+/** Reject a wrong, expired or not yet valid identity before giving either process a key. */
+function checkIdentity(cert: X509Certificate, subject: string)
+{
+  const now = Date.now();
+  assert(cert.subject === subject, refused);
+  assert(cert.validFromDate.getTime() <= now && now < cert.validToDate.getTime(), refused);
+}
+
+/** Reject a second trust root or key appended to the one certificate expected in a role file. */
+function certificate(pem: Buffer)
+{
+  const parsed = new X509Certificate(pem);
+  assert(parsed.toString() === pem.toString(), refused);
+  return parsed;
+}
+
+/** Require the pinned issuer, a matching private key and exactly one permitted TLS use. */
+function checkLeaf(
+  authority: X509Certificate,
+  role: Material,
+  subject: string,
+  purpose: string,
+)
+{
+  const leaf = certificate(role.cert);
+  checkIdentity(leaf, subject);
+  assert(!leaf.ca && leaf.checkIssued(authority) && leaf.verify(authority.publicKey), refused);
+  assert(leaf.keyUsage?.length === 1 && leaf.keyUsage[0] === purpose, refused);
+  const key = createPrivateKey(role.key);
+  assert(key.export(privateKeyFormat) === role.key.toString(), refused);
+  assert(leaf.checkPrivateKey(key), refused);
+  return leaf;
+}
+
+/** Verify the complete pair before reusing it from a stack directory or two role Secrets. */
+export function verifyKeyCheckCredentials(server: Material, gateway: Material)
+{
+  return verifyPair(submission, server, gateway);
+}
+
+/** Require the designated roles, authority and endpoint for this operation alone. */
+function verifyPair(roles: Roles, client: Material, listener: Material)
+{
+  const authority = certificate(client.ca);
+  checkIdentity(authority, roles.issuer);
+  assert(authority.ca && authority.verify(authority.publicKey), refused);
+  assert(client.ca.equals(listener.ca), refused);
+  const peer = checkLeaf(authority, client, roles.client, clientAuth);
+  const endpoint = checkLeaf(authority, listener, roles.listener, serverAuth);
+  assert(!peer.publicKey.equals(endpoint.publicKey), refused);
+  assert(endpoint.checkIP('127.0.0.1') && endpoint.checkHost(roles.host), refused);
+  return Math.min(authority.validToDate.getTime(), peer.validToDate.getTime(),
+    endpoint.validToDate.getTime());
+}
+
+/** Create a dedicated authority in private scratch space, unrelated to the NATS issuer. */
+async function issuePair(scratch: string, roles: Roles)
+{
+  const runOpenSsl = privateCertificateIssuer(scratch);
+  await runOpenSsl('req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256',
+    '-nodes', '-keyout', join(scratch, 'ca.key'), '-out', join(scratch, 'ca.crt'),
+    '-days', String(issuerDays), '-subj', '/' + roles.issuer,
+    '-addext', 'basicConstraints=critical,CA:TRUE,pathlen:0',
+    '-addext', 'keyUsage=critical,keyCertSign,cRLSign');
+  const shared = 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n';
+  const clientExtensions = shared + 'extendedKeyUsage=clientAuth\n';
+  const serverExtensions = shared + 'extendedKeyUsage=serverAuth\n' +
+    'subjectAltName=IP:127.0.0.1,DNS:' + roles.host + '\n';
+  const request = { days: leafDays, extensions: clientExtensions };
+  const response = { days: leafDays, extensions: serverExtensions };
+  await issueCertificate(runOpenSsl, scratch, roles.clientName, '/' + roles.client, request);
+  await issueCertificate(runOpenSsl, scratch, roles.listenerName, '/' + roles.listener, response);
+}
+
+/** Publish only the two leaf pairs and public CA together. Never retain the signing key. */
+async function createPair(destination: string, roles: Roles)
+{
+  const scratch = await mkdtemp(destination + '-issuer-');
+  try
+  {
+    await issuePair(scratch, roles);
+    const prepared = join(scratch, 'prepared');
+    await mkdir(prepared, { mode: directoryMode });
+    const { clientName, listenerName } = roles;
+    const outputs = [
+      'ca.crt', clientName + '.crt', clientName + '.key',
+      listenerName + '.crt', listenerName + '.key',
+    ];
+    for (const file of outputs)
+    {
+      const target = join(prepared, file);
+      await copyFile(join(scratch, file), target);
+      await chmod(target, privateMode);
+    }
+    await rename(prepared, destination);
+  }
+  finally
+  {
+    await rm(scratch, { recursive: true, force: true });
+  }
+}
+
+/** Refuse a symlink, shared key or oversized substitute before reading any credential bytes. */
+async function privateFile(path: string)
+{
+  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try
+  {
+    const details = await file.stat();
+    assert(details.isFile() && details.nlink === 1 && details.uid === process.getuid!(), refused);
+    assert((details.mode & permissions) === privateMode && details.size <= maxPemBytes, refused);
+    return await file.readFile();
+  }
+  finally
+  {
+    await file.close();
+  }
+}
+
+/** Select just one leaf pair and its public authority. */
+function files(root: string, role: string)
+{
+  const ca = join(root, 'ca.crt');
+  const cert = join(root, role + '.crt');
+  const key = join(root, role + '.key');
+  return { ca, cert, key };
+}
+
+/** Keep the existing settings exclusive to the candidate handoff. */
+function settings(root: string, role: string)
+{
+  const paths = files(root, role);
+  return {
+    GATEWAY_KEY_CHECK_CA_FILE: paths.ca,
+    GATEWAY_KEY_CHECK_CERT_FILE: paths.cert,
+    GATEWAY_KEY_CHECK_KEY_FILE: paths.key,
+  };
+}
+
+/** Give the two development processes different leaf files with the same trust anchor. */
+export function keyCheckFiles(directory: string)
+{
+  const root = join(directory, submission.directory);
+  const server = settings(root, submission.clientName);
+  const gateway = settings(root, submission.listenerName);
+  return { server, gateway };
+}
+
+/** Read one identity through the same paths that the development service receives. */
+async function material(paths: ReturnType<typeof files>): Promise<Material>
+{
+  const ca = await privateFile(paths.ca);
+  const cert = await privateFile(paths.cert);
+  const key = await privateFile(paths.key);
+  return { ca, cert, key };
+}
+
+/** Refuse an incomplete installation instead of replacing trust. */
+async function provision(directory: string, roles: Roles)
+{
+  const root = join(directory, roles.directory);
+  try
+  {
+    const details = await lstat(root);
+    assert(details.isDirectory() && details.uid === process.getuid!(), refused);
+    assert((details.mode & permissions) === directoryMode, refused);
+  }
+  catch (error)
+  {
+    if (!(error instanceof Error && 'code' in error && error.code === missing))
+      throw error;
+    await createPair(root, roles);
+  }
+  const client = await material(files(root, roles.clientName));
+  const listener = await material(files(root, roles.listenerName));
+  verifyPair(roles, client, listener);
+  return { client, listener };
+}
+
+/** Give Server a client certificate and Agent Gateway a listener for candidate keys. */
+export async function ensureKeyCheckCredentials(directory: string)
+{
+  const pair = await provision(directory, submission);
+  return { server: pair.client, gateway: pair.listener };
+}
+
+/** Give only Agent Gateway the client identity accepted for a reference check by Approver. */
+export async function ensureApprovalCredentials(directory: string)
+{
+  const pair = await provision(directory, approval);
+  return { gateway: pair.client, approver: pair.listener };
+}

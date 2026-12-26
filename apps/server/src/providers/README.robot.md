@@ -6,7 +6,7 @@ For people, read [README.md](README.md) first.
 
 `GET /api/me/chatgpt` returns only the current member's connection state and
 verified email if available. A connected member can also receive a current
-[usage reading](../../../../libs/protocol/README.robot.md#account-links-and-spending).
+[usage reading](../../../../libs/protocol/main/README.robot.md#account-links-and-spending).
 The server never includes account IDs, credit IDs or tokens. It omits usage
 from writes and callbacks. `POST` accepts `action` set to `start` with `returnTo`
 set to `account` or `spending`, or `action` set to `disconnect` alone. A write
@@ -14,11 +14,14 @@ needs the session's origin. Both routes require an authenticated session.
 The server resolves the member from the session and checks current membership.
 Disabled installations report `unavailable`. A transport failure is retryable.
 
-The [message route](../chat/README.robot.md) uses the same signer to request a private
-plan reference from Models, signing the offer ID with the message details. The chat
+[Models](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) sends
+the signed request to the private models process. The browser cookie stays in Server.
+The [message route](../chat/README.robot.md) uses this same client to request a
+private plan reference, signing the offer ID with the message details. The chat
 context signs a separate `availability` read for the chat model. A trial or tested
 plan carries its offer ID and can include a refusal checked against the shared chat
-schema. The server validates optional usage and removes expired windows before replying. The account routes accept neither action. The message route accepts only the
+schema. The Models client validates optional usage and removes expired windows
+before returning an offer. The account routes accept neither action. The message route accepts only the
 reference in the reply and keeps it out of the browser response.
 
 The browser follows the returned OpenAI authorisation link. The registered
@@ -26,7 +29,15 @@ The browser follows the returned OpenAI authorisation link. The registered
 The models process checks the original member and session. The server redirects
 with 303 to a fixed local page, without codes or tokens. Restore mode blocks
 the callback and writes. Keep query strings out of proxy and ingress logs.
-See [hosted configuration](../../../../libs/models/README.robot.md#chatgpt-account-linking).
+See [hosted configuration](../../../../libs/models/main/README.robot.md#chatgpt-account-linking).
+
+## Saved provider changes
+
+[Server](routes.ts) passes the provider, command id, member and a ten-second
+history deadline to [Models](../../../../libs/models/main/src/selection/providers/provider-change.ts).
+Check current administrator access again before sending a 200 or a 404.
+A later key change can make a saved verification invalid. Keep that result
+separate from the progress of the provider table and of permission updates.
 
 ## Verification
 
@@ -35,6 +46,11 @@ paid model test. A test needs `consent: true`, a model and the current `priceTab
 from `GET /api/org/models`. A stale tariff returns 409. The call is recorded
 before dispatch and priced once usage is known. When recorded charges reach a
 limit, the next attempt records `budget_refused` without contacting the provider.
+
+Server signs the command for Agent Gateway at `/providers/verify`. The
+[reply contract](../../../../libs/protocol/models/provider-checks/README.robot.md#gateway-verification)
+requires the original provider and revision. Invalid replies return 503. Use
+the existing command ID to check for a saved change before sending again.
 
 ## Chat default
 
@@ -62,8 +78,14 @@ this attempt saved nothing.
 and model test results before starting a pause. Both must pass, and at least
 one model must be enabled. If the connection is unready, a start with current
 positions returns HTTP 403 with `connection_not_ready` and saves nothing.
-The [models library](../../../../libs/models/README.robot.md#recorded-draining-before-managed-calls)
+The [models library](../../../../libs/models/main/README.robot.md#recorded-draining-before-managed-calls)
 describes the positions, cancellation and receipt handling.
+
+`POST /api/org/providers/:providerId/switch-on` checks the session and origin,
+then the provider id and [switch-on command](../../../../libs/protocol/models/chat-default/src/chat-default.ts).
+A malformed command returns HTTP 400 without reading provider history.
+[Models](../../../../libs/models/main/src/admission/providers/provider-switch-on.ts)
+checks the saved positions, outstanding charges and current permissions before saving a change.
 
 ## Retirement preview
 
@@ -94,5 +116,5 @@ routines have no model binding; safe names, ids and positions appear as
 unresolved records. Failed or lagging reads report `unavailable`. Private
 instructions, arguments and results never appear.
 
-Focused fixtures: `apps/server/test/provider-bindings.test.ts` and
-`apps/server/test/provider-routine-presence.test.ts`.
+Focused fixtures: `apps/server/test/models/providers/provider-bindings.test.ts` and
+`apps/server/test/models/admission/provider-routine-presence.test.ts`.

@@ -1,17 +1,20 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
-import { auditFilterSchema, auditDetailFilterSchema, type AuditDetailFilter,
-  type AuditRow, type AuditRecord } from '@opencrane/protocol';
-import { readAudit, readAuditDetail, type Query, type connectMemberFeed } from '@opencrane/projections';
-import { currentMembership } from '@opencrane/models';
-import { readAccountingProgress } from './accounting-progress.ts';
-import { readMembershipProgress } from './membership-progress.ts';
-import { sessionFor } from '../members/routes.ts';
-import { chatAccess, isChatRefused } from '../chat/access.ts';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { auditFilterSchema, auditDetailFilterSchema } from '@opencrane/protocol-record-history';
+import type { AuditDetailFilter, AuditRow, AuditRecord } from '@opencrane/protocol-record-history/types';
+import { readAudit, readAuditDetail } from '@opencrane/projections/audit';
+import type { Query } from '@opencrane/projections/db';
+import type { connectMemberFeed } from '@opencrane/projections/postgres';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { readAccountingProgress } from '@opencrane/models/accounting-progress';
+import { readMembershipProgress } from '@opencrane/people/membership-progress';
+import { sessionFor } from '@opencrane/auth/request-session';
+import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
 
 export interface AuditOptions {
   silo: string; store: EventStore; db: Query; binding: Binding;

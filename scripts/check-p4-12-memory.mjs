@@ -22,6 +22,7 @@ async function serveBuild(route) {
   await serveWebBuild(route, build);
 }
 
+/** Keep scope permissions and saved facts consistent across the browser checks. */
 async function serveMemory(page) {
   await page.route('**/api/memory/**', async route => {
     const url = new URL(route.request().url());
@@ -34,14 +35,17 @@ async function serveMemory(page) {
         { scopeId: 'scope-assistant', scopeKind: 'assistant_notes', ownerId: 'assistant',
           audience: { kind: 'group', ownerId: 'opaque-sales' }, canRead: true },
       ] };
-    } else if (url.pathname.endsWith('/facts/fact-one')) {
-      body = { scopeId: groupScope.scopeId, fact, sources: [
+    } else if (url.pathname === `/api/memory/${groupScope.scopeId}/facts/fact-one`) {
+      body = { scopeId: groupScope.scopeId, fact, canForget: false, canCorrect: false, sources: [
         { status: 'available', label: 'Quarterly planning conversation',
           reference: { conversationId: 'chat', messageId: 'message-one' } },
       ] };
-    } else {
+    } else if (url.pathname === `/api/memory/${groupScope.scopeId}/facts`) {
       body = { scopeId: groupScope.scopeId, facts: [fact], returnedCount: 1,
         nextCursor: null };
+    } else {
+      const scopeId = url.pathname.split('/')[3];
+      body = { scopeId, facts: [], returnedCount: 0, nextCursor: null };
     }
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body),
       headers: { 'cache-control': 'no-store' } });

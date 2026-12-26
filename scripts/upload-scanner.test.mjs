@@ -5,23 +5,24 @@ import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { tokenIssuer } from '@opencrane/auth';
-import { sharedCertificates } from '../libs/event-store/test/certificates.ts';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
-import { scanFile } from '../apps/server/src/files/scanner.ts';
-import { uploadFile } from '../apps/server/src/files/routes.ts';
-import { chatHistory } from '../apps/server/src/chat/commands.ts';
-import { fileCommand, ownConversation } from '../apps/server/src/files/commands.ts';
+import { scanFile } from '@opencrane/files-submission/scanner';
+import { uploadFile } from '../apps/server/src/files/inspection/upload.ts';
+import { uploadFile as submitFile } from '@opencrane/files-submission/upload';
+import { chatHistory } from '@opencrane/conversations/commands';
+import { fileCommand, ownConversation } from '@opencrane/files-submission/commands';
 
 async function commands(importOriginal) {
   const actual = await importOriginal();
   return { ...actual, fileCommand: vi.fn(), ownConversation: vi.fn() };
 }
-vi.mock('../apps/server/src/files/commands.ts', commands);
+vi.mock('@opencrane/files-submission/commands', commands);
 function conversation() {
   return { chatHistory: vi.fn() };
 }
-vi.mock('../apps/server/src/chat/commands.ts', conversation);
+vi.mock('@opencrane/conversations/commands', conversation);
 let directory, server, settings, tls, now, mode, received, requests, options, previous;
 let heldReply;
 const bytes = Buffer.from('Meeting at ten.');
@@ -115,7 +116,10 @@ async function setup() {
   function scan(content, binding) {
     return scanFile(settings, content, binding);
   }
-  options = { silo: 'test', scan, objects: { putObject: vi.fn() } };
+  const receipt = { etag: 'fixture', versionId: null };
+  const putObject = vi.fn();
+  putObject.mockResolvedValue(receipt);
+  options = { silo: 'test', scan, objects: { putObject } };
   ownConversation.mockResolvedValue([]);
   chatHistory.mockResolvedValue([]);
   function saveReceipt(_store, command) {
@@ -137,6 +141,27 @@ async function cleanup() {
 }
 beforeEach(setup);
 afterEach(cleanup);
+
+async function respectInspectionFailure()
+{
+  const inspectFile = vi.fn();
+  inspectFile.mockRejectedValue(new Error('private document information'));
+  const scan = vi.fn();
+  const submission = { ...options, inspectFile, scan };
+  const input = { key: 'key', name: 'notes.txt', bytes };
+  const result = submitFile(submission, 'alice', 'conversation', input);
+  const refusal = { kind: 'unsupported_file', reason: 'invalid_file' };
+  await expect(result).rejects.toMatchObject(refusal);
+  expect(inspectFile).toHaveBeenCalledExactlyOnceWith(input.name, bytes);
+  expect(ownConversation).not.toHaveBeenCalled();
+  expect(scan).not.toHaveBeenCalled();
+  expect(options.objects.putObject).not.toHaveBeenCalled();
+  expect(fileCommand).not.toHaveBeenCalled();
+}
+
+test('stop before any read or write when the supplied inspector refuses a file',
+  respectInspectionFailure);
+
 function upload(content = bytes, fresh) {
   const input = { key: 'key', name: 'notes.txt', bytes: content, checkAccess: fresh };
   return uploadFile(options, 'alice', 'conversation', input);
@@ -229,6 +254,8 @@ const invalid = [
   ['purpose', { purpose: 'image' }], ['file', { fileId: randomUUID() }],
   ['hash', { sha256: 'f'.repeat(64) }], ['count', { byteCount: 1 }],
   ['verdict', { verdict: 'CLEAN' }], ['image', { imageDigest: 'latest' }],
+  ['age warning supplied by scanner', { verdict: 'outdated' }],
+  ['extra scanner detail', { detail: 'unrequested' }],
   ['manifest', { manifestDigest: 'unknown' }], ['databases', { databases: [] }],
   ['database built after update', { databaseUpdatedAt: '2020-01-01T00:00:00.000Z' }],
   ['future', { databaseUpdatedAt: '2099-01-01T00:00:00.000Z' }],

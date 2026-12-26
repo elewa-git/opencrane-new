@@ -1,12 +1,14 @@
+/** @file Check Settings and sign-out in a disposable stack with separate owner and member sessions. */
+
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { homedir } from 'node:os';
 import type { Page, Request, Response } from 'playwright';
-import { encodeSession } from '../../libs/auth/src/session.ts';
-import { loadAuthConfig } from '../../libs/auth/src/config.ts';
+import { encodeSession } from '@opencrane/auth/session';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { browserSessions } from './browser-signin.ts';
-import { authEnv, directory, readEnv, root } from './config.ts';
+import { authEnv, directory, readDevelopmentOwnerSubject, readEnv, root } from './config.ts';
 import { prepareOwnershipJourney } from './ownership-fixture.ts';
 import { requireAutomatedJourney, requireStandInJourney } from './journey-guard.ts';
 import { requireStageBStack } from './stage-b-guard.ts';
@@ -29,6 +31,7 @@ const memberDesktop = sessions.memberPages[1];
 const adminPage = sessions.ownerPage;
 assert(memberPhone && memberDesktop);
 
+/** Open the workspace at the screen size under test and wait for its requests to settle. */
 async function goToWorkspace(page: Page, width: number) {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
   await page.goto(`${origin}/workspace`);
@@ -36,6 +39,7 @@ async function goToWorkspace(page: Page, width: number) {
   await page.waitForLoadState('networkidle');
 }
 
+/** Reveal the mobile menu and wait until its sign-out action is visible. */
 async function openPhoneNavigation(page: Page) {
   const opener = page.getByRole('button', { name: 'Open session navigation' });
   if (await opener.isVisible()) await opener.click();
@@ -45,6 +49,7 @@ async function openPhoneNavigation(page: Page) {
   await signOut.waitFor();
 }
 
+/** Verify that members cannot reach Settings by navigation or by a direct link. */
 async function checkMember(width: number, page: Page) {
   await goToWorkspace(page, width);
   if (width === 390) await openPhoneNavigation(page);
@@ -59,6 +64,7 @@ async function checkMember(width: number, page: Page) {
   console.log(`PASS member ${width}px: no Settings link; visible Integrations refusal`);
 }
 
+/** Check the active role before opening Settings and reading the integrations list. */
 async function checkSettings(page: Page, role: 'Admin' | 'Owner', width: number) {
   await goToWorkspace(page, width);
   const response = await page.request.get(`${origin}/api/chat`);
@@ -80,6 +86,7 @@ async function checkSettings(page: Page, role: 'Admin' | 'Owner', width: number)
   console.log(`PASS ${role} ${width}px: Settings visible and opens`);
 }
 
+/** Confirm that the form signs out this browser and returns it to the sign-in page. */
 async function checkSignOut(page: Page, width: number, menu: boolean) {
   await goToWorkspace(page, width);
   if (menu) await openPhoneNavigation(page);
@@ -100,6 +107,7 @@ async function checkSignOut(page: Page, width: number, menu: boolean) {
   console.log(`PASS member ${width}px: native Sign out reaches sign-in`);
 }
 
+/** Save a screenshot with private form fields and email addresses hidden. */
 async function capture(page: Page, name: string) {
   await page.evaluate(waitForPageAppearance);
   const privateFields = page.locator('input[type=email], input[type=password]');
@@ -108,6 +116,7 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: `${evidenceDirectory}/${name}.png`, fullPage: true, mask });
 }
 
+/** Wait for fonts and finite animations before saving a screenshot. */
 async function waitForPageAppearance() {
   await document.fonts.ready;
   const animations = document.getAnimations();
@@ -115,20 +124,23 @@ async function waitForPageAppearance() {
   const finishedAnimations = finiteAnimations.map(animationFinished);
   await Promise.all(finishedAnimations);
 
-  // Wait for menu transitions without waiting for repeating status indicators.
+  /** Skip repeating status indicators so they cannot hold up a screenshot. */
   function animationEnds(animation: Animation) {
     return animation.effect?.getComputedTiming().iterations !== Infinity;
   }
 
+  /** Wait until this transition reaches its final state. */
   function animationFinished(animation: Animation) {
     return animation.finished;
   }
 }
 
+/** Identify the response that supplies the Settings page with integrations. */
 function isIntegrationsRead(response: Response) {
   return new URL(response.url()).pathname === '/api/org/integrations';
 }
 
+/** Match the sign-out submission independently of other requests on the page. */
 function isLogoutPost(request: Request) {
   return new URL(request.url()).pathname === '/auth/logout' && request.method() === 'POST';
 }
@@ -140,14 +152,10 @@ try {
   await checkSettings(adminPage, 'Admin', 1280);
   await checkSettings(adminPage, 'Admin', 390);
 
-  const setup = JSON.parse(await readFile(`${directory}/zitadel.json`, 'utf8')) as {
-    extraIdentities: Array<{ subject: string }>;
-  };
-  const separateOwner = setup.extraIdentities[0];
-  assert(separateOwner);
+  const subject = await readDevelopmentOwnerSubject(`${directory}/zitadel.json`);
   const now = Math.floor(Date.now() / 1000);
   const cookie = `${config.cookieName}=${encodeSession(config, {
-    sub: separateOwner.subject, orgId: config.expectedOrgId!, roles: [], authTime: now, exp: now + 300,
+    sub: subject, orgId: config.expectedOrgId!, roles: [], authTime: now, exp: now + 300,
   })}`;
   const fixtureContext = await browser.newContext({ extraHTTPHeaders: { cookie } });
   try {
@@ -167,6 +175,7 @@ try {
   await browser.close();
 }
 
+/** Verify that the owner keeps access after a member signs out in another browser. */
 async function checkOwnerSignedIn() {
   const response = await adminPage.request.get(`${origin}/auth/me`);
   assert.equal(response.status(), 200);

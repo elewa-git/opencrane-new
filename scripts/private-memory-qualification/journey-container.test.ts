@@ -1,9 +1,11 @@
+import assert from 'node:assert/strict';
+import { z } from 'zod';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { runInContainer } from './container-process.ts';
+import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
 
 let containerId: string;
 let imageId: string;
@@ -15,8 +17,11 @@ function prepare(): void {
   const context = mkdtempSync(join(tmpdir(), 'private-host-fixture-'));
   try {
     cpSync('scripts/private-memory-qualification', join(context, 'scripts'), { recursive: true });
+    cpSync('libs/isolation/main', join(context, 'isolation'), { recursive: true });
     cpSync('node_modules/zod', join(context, 'zod'), { recursive: true });
     const source = 'FROM node:22.23.1-bookworm-slim\nWORKDIR /app\n' +
+      'COPY isolation /app/libs/isolation\n' +
+      'RUN mkdir -p node_modules/@opencrane && ln -s ../../libs/isolation node_modules/@opencrane/isolation\n' +
       'COPY scripts /app/scripts/private-memory-qualification\nCOPY zod /app/node_modules/zod\n';
     writeFileSync(join(context, 'Dockerfile'), source);
     imageId = docker(['build', '--network=none', '-q', context]);
@@ -47,14 +52,18 @@ async function refusesRealHost(): Promise<void> {
   const options = { input: JSON.stringify(request), encoding: 'utf8' as const, timeout: 5000 };
   const direct = spawnSync('/usr/bin/docker', ['exec', '-i', containerId, ...args], options);
   expect(direct.stderr).toBe('');
-  const result: unknown = JSON.parse(direct.stdout);
+  const refusal = z.record(z.string(), z.json());
+  const result = refusal.parse(JSON.parse(direct.stdout));
   expect(direct.status).toBe(1);
   expect(result).toEqual({ result: 'FAIL', reason: 'host_refused',
     protectionFailure: 'private_process_unreadable', complete: false });
   const expected = { result: 'FAIL', reason: 'host_refused',
     protectionFailure: 'helper_unavailable', complete: false };
-  await expect(runInContainer(containerId, args, JSON.stringify(request))).resolves.toEqual(expected);
-  await expect(runInContainer(containerId, args, JSON.stringify(request))).resolves.toEqual(expected);
+  for (let attempt = 0; attempt < 2; attempt++)
+  {
+    const reply = await runInContainer(containerId, args, options.input, refusal);
+    assert.deepEqual(reply, expected);
+  }
   docker(['exec', containerId, 'test', '!', '-e', '/run/opencrane-memory-qualification.lock']);
   const processes = docker(['top', containerId, '-eo', 'pid,args']);
   expect(processes).not.toContain('/usr/local/bin/node');

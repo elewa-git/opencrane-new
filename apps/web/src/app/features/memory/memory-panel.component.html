@@ -1,0 +1,185 @@
+<section class="memory" aria-labelledby="memory-title">
+  <h2 id="memory-title" class="sr-only" tabindex="-1">Saved facts</h2>
+  @if (panel.state() === ScopeState.Loading) {
+    <p role="status">Loading memory…</p>
+  } @else if (panel.state() === ScopeState.Applying) {
+    <p role="status">Setting up your memory...</p>
+  } @else if (panel.state() === ScopeState.Access) {
+    <div role="alert" tabindex="-1"><h2>Access changed</h2><p>Your memory is hidden.</p></div>
+  } @else if (panel.state() === ScopeState.Unavailable) {
+    <div role="status"><h2>Memory is unavailable</h2><p>Try again later.</p></div>
+  } @else {
+    <div class="memory-actions"><button class="store-open" type="button" (click)="openStore($event)">
+      Remember a fact</button></div>
+    <nav class="scopes" aria-label="Memory scope" (keydown)="scopeKeydown($event)">
+      @for (scope of panel.scopes(); track scope.scopeId) {
+        <button type="button" [class.selected]="panel.selectedScope() === scope.scopeId"
+          [attr.aria-pressed]="panel.selectedScope() === scope.scopeId"
+          (click)="panel.chooseScope(scope.scopeId)">{{ scopeName(scope) }}</button>
+      }
+    </nav>
+    @for (scope of panel.scopes(); track scope.scopeId) {
+      @if (panel.selectedScope() === scope.scopeId) {
+        <p class="audience">{{ scopeAudience(scope) }}</p>
+      }
+    }
+    <label class="search">Search memory
+      <input type="search" [value]="panel.query()" (input)="queryChanged($event)"
+        maxlength="256" autocomplete="off" [attr.aria-invalid]="panel.listState() === ListState.Invalid"
+        [attr.aria-describedby]="panel.listState() === ListState.Invalid ? 'memory-search-error' : null" />
+    </label>
+    @if (panel.listState() === ListState.Invalid) {
+      <p id="memory-search-error" class="search-error" role="alert">
+        Search input is invalid. Use up to eight terms and 256 characters.
+      </p>
+    }
+    <div class="results">
+      <span class="sr-only" aria-live="polite">{{ panel.facts().length }} facts on this page</span>
+      @if (panel.listState() === ListState.Loading) { <p role="status">Searching memory…</p> }
+      @else if (panel.listState() === ListState.Applying) {
+        <p role="status">Setting up your memory...</p>
+      }
+      @else if (panel.listState() === ListState.Unavailable) {
+        <p role="alert">Memory could not be loaded. Try again later.</p>
+      } @else if (panel.listState() === ListState.Conflict) {
+        <p role="status">Memory changed. Search again to refresh the results.</p>
+      } @else if (panel.listState() === ListState.Empty) {
+        @if (panel.query()) { <p>No matching facts.</p> }
+        @else { <p>No facts have been saved in this scope.</p> }
+      } @else {
+        <p class="count">{{ panel.facts().length }} facts on this page</p>
+        @for (fact of panel.facts(); track fact.memoryId) {
+          @if ('reason' in fact) {
+            <article class="fact"><span>Fact text is too large to show on this page.</span>
+              <small>The server could not fit its text on this page.</small></article>
+          } @else {
+            <button class="fact" type="button" (click)="openFact(fact, $event)">
+              @if (fact.text) {
+                <span>{{ fact.text }}</span>
+                <small>r{{ fact.revision }} · {{ factKindLabel(fact.kind) }}
+                  · {{ factContextLabel(fact.pinned) }}
+                </small>
+              } @else {
+                <span>This fact’s text is no longer available.</span>
+              }
+            </button>
+          }
+        }
+        @if (panel.nextCursor()) {
+          <button class="next" type="button" (click)="panel.nextPage()">Next page</button>
+        }
+      }
+    </div>
+    @if (panel.selectedFact(); as selected) {
+      <dialog class="detail" [ocOverlay]="!!selected" #detailOverlay="ocOverlay"
+        [returnFocusTo]="detailFocus.opener()" [attr.aria-labelledby]="detailOverlay.titleId"
+        (overlayClosed)="detailOverlayClosed()">
+        <button id="memory-detail-back" class="back" type="button"
+          (click)="panel.closeDetail()">‹ Back to memory</button>
+        <h2 [id]="detailOverlay.titleId" tabindex="-1">Fact details</h2>
+        @if (panel.detailState() === DetailState.Idle) { <p role="status">Loading fact…</p> }
+        @else if (panel.detailState() === DetailState.Applying) {
+          <p role="status">Setting up your memory...</p>
+        }
+        @else if (panel.detailState() === DetailState.Unavailable) {
+          <p role="alert">Details are unavailable right now.</p>
+        } @else if (panel.detailState() === DetailState.Missing) {
+          <p role="status">This fact or its text is no longer available.</p>
+        } @else {
+          <p class="audience">{{ panel.selectedScopeAudience() }}</p>
+          <p class="detail-text">{{ selected.text }}</p>
+          <dl class="fact-context">
+            <div><dt>Kind</dt><dd>{{ factKindLabel(selected.kind) }}</dd></div>
+            <div><dt>Revision</dt><dd>{{ selected.revision }}</dd></div>
+            <div><dt>Saved</dt><dd>{{ savedDate(selected.savedAt) }}</dd></div>
+            <div><dt>Context</dt><dd>{{ factContextLabel(selected.pinned) }}</dd></div>
+          </dl>
+          <h3>Sources</h3>
+          @for (source of panel.sources(); track $index) {
+            @if (source.status === MemoryReadStatus.Available) {
+              @if (source.reference) {
+                <p><a [href]="sourceLink(source.reference.conversationId)">
+                  {{ source.label || sourceLinkLabel }}</a></p>
+              } @else { <p>{{ source.label || sourceWithoutLinkLabel }}</p> }
+            } @else if (source.status === MemoryReadStatus.Refused) {
+              <p>Source unavailable</p>
+            } @else { <p>Source could not be checked</p> }
+          }
+          @if (!panel.sources().length) { <p>No source was recorded.</p> }
+          <button class="store-open" type="button" (click)="openStore($event)">Remember a fact</button>
+          @if (panel.detailCanForget()) {
+            <button class="forget-open" type="button" [disabled]="editor()?.changePending()"
+              (click)="openForget($event)">Forget</button>
+          }
+        }
+        @for (fact of [selected]; track fact.memoryId) {
+          <oc-memory-edit [fact]="fact" [scopeId]="panel.selectedScope()"
+            [enabled]="panel.detailState() === DetailState.Ready && panel.detailCanCorrect() &&
+              panel.currentScopeKind() === MemoryScopeKind.Person"
+            (refreshed)="panel.detailLoaded($event, true)" (accessLost)="panel.revoke()" />
+        }
+      </dialog>
+    }
+    @for (target of panel.forgetTargets(); track target) {
+      <oc-memory-forget [target]="target" (accepted)="forgetAccepted($event)"
+        (reviewLatest)="panel.reviewLatest($event)" (closed)="panel.closeForget($event)"
+        (accessLost)="panel.forgetAccessLost($event)" />
+    }
+    @if (saveForm.visible()) {
+      <dialog class="store" [ocOverlay]="saveForm.visible()" #storeOverlay="ocOverlay"
+        [returnFocusTo]="saveFocus.opener()"
+        [dismissDisabled]="saveForm.dismissDisabled()"
+        [attr.aria-labelledby]="storeOverlay.titleId"
+        (overlayClosed)="storeOverlayClosed()">
+        <button class="back" type="button" (click)="saveForm.cancel()">‹ Cancel</button>
+        <h2 [id]="storeOverlay.titleId" tabindex="-1">Remember a fact</h2>
+        <p class="audience">{{ panel.selectedScopeAudience() }}</p>
+        @if (saveForm.state() === SaveState.Editing || saveForm.state() === SaveState.Failed) {
+          <label class="fact-entry">Fact
+            <textarea rows="5" [value]="saveForm.text()" (input)="storeTextChanged($event)"
+              aria-describedby="store-count store-error"
+              [attr.aria-invalid]="saveForm.inputError() ? 'true' : null"></textarea>
+          </label>
+          <p id="store-count" class="store-count">{{ saveForm.bytes() }} / 4,096 bytes</p>
+          <label class="store-kind">Kind
+            <select [value]="saveForm.kind()" (change)="storeKindChanged($event)">
+              <option [value]="MemoryFactKind.Fact">Fact</option>
+              <option [value]="MemoryFactKind.Preference"
+                [disabled]="panel.currentScopeKind() !== MemoryScopeKind.Person">
+                Preference</option>
+            </select>
+          </label>
+          <p class="source-readonly"><strong>Source</strong><br />{{ saveForm.sourceLabel() }}</p>
+          <p id="store-error" class="store-error" role="alert">
+            {{ saveForm.inputError() || saveForm.error() }}</p>
+          <div class="store-buttons">
+            <button class="store-submit" type="button" [disabled]="!!saveForm.validation()"
+              (click)="saveForm.save()">Store in this scope</button>
+            <button type="button" (click)="saveForm.cancel()">Cancel</button>
+          </div>
+        } @else if (saveForm.state() === SaveState.Saving) {
+          <p role="status">Saving…</p>
+        } @else if (saveForm.state() === SaveState.Saved) {
+          <div class="receipt saved" role="status"><h3>Saved</h3>
+            <p>Saved in {{ panel.selectedScopeAudience() }}.</p></div>
+          <button type="button" class="back" (click)="saveForm.cancel()">Close</button>
+        } @else if (saveForm.state() === SaveState.Busy) {
+          <div class="receipt" role="status"><h3>Memory is busy</h3>
+            <p>Nothing was saved. Try again in {{ saveForm.retryAfter() }} seconds.</p></div>
+          <button type="button" class="store-submit" (click)="saveForm.retryBusy()">Try again</button>
+          <button type="button" (click)="saveForm.cancel()">Cancel</button>
+        } @else if (saveForm.state() === SaveState.Unconfirmed) {
+          <div class="receipt" role="status"><h3>Outcome unknown</h3>
+            <p>Check the saved status for this request. This will not send it again.</p>
+            <code>{{ saveForm.commandId() }}</code></div>
+          <button type="button" (click)="saveForm.checkStatus()">Check status</button>
+        } @else {
+          <div class="receipt" role="status"><h3>Nothing was saved</h3>
+            <p>{{ saveForm.error() }}</p></div>
+          <button type="button" (click)="saveForm.edit()">Try again</button>
+          <button type="button" (click)="saveForm.cancel()">Close</button>
+        }
+      </dialog>
+    }
+  }
+</section>

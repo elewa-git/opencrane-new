@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/models-pricing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Calculate model charges in euro cents using the tariff recorded with each call.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/pricing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

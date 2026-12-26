@@ -1,18 +1,18 @@
 import { execFileSync } from 'node:child_process';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { runInContainer } from './container-process.ts';
+import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
 import { proveComputerProxy } from './proxy-proof.ts';
 
 vi.mock('node:child_process', { spy: true });
-vi.mock('./container-process.ts', { spy: true });
+vi.mock('../../apps/server/src/qualification/container-process.ts', { spy: true });
 
 const containerId = 'a'.repeat(64);
 const installationId = `sha256:${'b'.repeat(64)}`;
 const image = `sha256:${'c'.repeat(64)}`;
 let computerPid = 4321;
 let inspected = 0;
-let reply: Record<string, unknown> = {};
+let reply: Record<string, string | number | boolean> = {};
 
 function inspect(): string {
   inspected += 1;
@@ -21,13 +21,18 @@ function inspect(): string {
     HostConfig: { ReadonlyRootfs: true }, Mounts: [] }]);
 }
 
-function answer(_container: string, _args: string[], input = ''): Promise<unknown> {
-  const parsed: unknown = JSON.parse(input);
-  const request = z.record(z.string(), z.string()).parse(parsed);
+function answer<Reply>(
+  _container: string, _args: string[], input: string, validator: z.ZodType<Reply>,
+): Promise<Reply>
+{
+  const fields = z.record(z.string(), z.string());
+  const request = fields.parse(JSON.parse(input));
   if (reply['result'] === 'process_dumpable') {
-    return Promise.resolve({ ...request, ...reply });
+    const payload = { ...request, ...reply };
+    return Promise.resolve(validator.parse(payload));
   }
-  return Promise.resolve({ ...request, result: true, pid: 24, startTime: '123', ...reply });
+  const payload = { ...request, result: true, pid: 24, startTime: '123', ...reply };
+  return Promise.resolve(validator.parse(payload));
 }
 
 function prepare(): void {

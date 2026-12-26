@@ -1,0 +1,48 @@
+{
+  "name": "@opencrane/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sign-in and short-lived access passes for people and computers.",
+  "exports": {
+    "./codec": "./src/codec.ts",
+    "./command-capability": "./src/command-capability.ts",
+    "./computer-summary": "./src/computer-summary.ts",
+    "./config": "./src/config.ts",
+    "./cookies": "./src/cookies.ts",
+    "./credentials": "./src/credentials.ts",
+    "./flow": "./src/flow.ts",
+    "./oidc-client": "./src/oidc-client.ts",
+    "./oidc-client.types": "./src/oidc-client.types.ts",
+    "./request-session": "./src/request-session.ts",
+    "./return-to": "./src/return-to.ts",
+    "./session": "./src/session.ts",
+    "./storage-lease": "./src/storage-lease.ts",
+    "./testing/fixtures": "./test/fixtures.ts",
+    "./tokens": "./src/tokens.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-workloads": "0.1.0",
+    "jose": "6.2.12",
+    "openid-client": "6.8.8",
+    "zod": "4.6.6",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.4",
+    "fastify": "5.12.6"
+  }
+}

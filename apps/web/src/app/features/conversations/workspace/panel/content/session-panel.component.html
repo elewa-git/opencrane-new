@@ -1,0 +1,95 @@
+<!-- Copied from OpenCrane 1; commit 10abd0ef6. -->
+@let view = panel();
+@let fileView = files();
+@let activityPanel = actions();
+@let activity = activityPanel.activity;
+@if (view.tab() !== tabs.Memory && chat.selected() && !chat.denied()
+  && !isClosedConversation()) {
+  <oc-live-view [conversationId]="chat.selected()" [capture]="fileView.captureViewModel()"
+    [captureBusy]="fileView.captureBusy()" [captureChecking]="fileView.statusChecking()"
+    [captureCanStart]="fileView.captureCanStart()"
+    (captureRequested)="fileView.startCapture()"
+    (captureRepeated)="fileView.repeatCapture()" (captureStatusChecked)="fileView.checkCaptureStatus()" />
+}
+@if (view.tab() !== tabs.Memory && chat.selected()) {
+  <a class="audit-link" [href]="'/history/' + chat.selected()">Action history</a>
+}
+@if (view.tab() === tabs.Files) {
+  <section class="panel-section" role="tabpanel" aria-label="Files">
+    @if (chat.denied()) {
+      <oc-shared-state [kind]="notice.AccessChanged" message="Files unavailable" [showAction]="false" />
+    } @else {
+    @if (fileView.uploads().length) { <h2>Attached by you · {{ fileView.uploads().length }}</h2> }
+    @for (file of fileView.uploads(); track file.fileId) {
+      <button type="button" class="panel-file" (click)="view.previewFile(file.path)">
+        <span class="file-type" [attr.data-type]="type(file.name)">{{ type(file.name) }}</span>
+        <span class="file-name">
+          {{ file.name }}
+          @if (savedScanWarning(file); as warning) {
+            <span class="scan-warning">{{ warning }}</span>
+          }
+        </span>
+        <small>saved</small>
+      </button>
+    }
+    @if (fileView.screenshots().length) { <h2>Screenshots · {{ fileView.screenshots().length }}</h2> }
+    @if (chat.selected() && !chat.loading() && !chat.denied() && !chat.error()
+      && !chat.busy() && !fileView.screenshots().length) {
+      <oc-shared-state [kind]="notice.NotConfigured" message="No screenshots yet"
+        detail="Open the computer viewer and choose Screenshot. Files you attach or create appear here."
+        [showAction]="false" />
+    }
+    @for (file of fileView.screenshots(); track file.fileId) {
+      <button type="button" class="panel-file screenshot-panel-file"
+        (click)="view.previewFile(file.path)">
+        <img class="screenshot-thumbnail" [src]="fileUrl(chat.selected(), file.path, true)" alt=""
+          loading="lazy" (error)="hideBrokenThumbnail($event)">
+        <span class="file-type screenshot-type" hidden>{{ type(file.name) }}</span>
+        <span class="screenshot-panel-details">
+          <span class="file-name">{{ file.name }}</span>
+          <small>{{ fileView.capturedLine(file) }}</small>
+        </span>
+      </button>
+    }
+    @if (fileView.files().length) { <h2>Created by assistant · {{ fileView.files().length }}</h2> }
+    @for (file of fileView.files(); track file) {
+      <button type="button" class="panel-file created" (click)="view.previewFile(file)">
+        <span class="panel-file-paper" [ocDogEar]="true">
+          <span class="file-type" [attr.data-type]="type(file)">{{ type(file) }}</span>
+          <span class="file-name">{{ name(file) }}</span>
+          <small>saved</small>
+        </span>
+      </button>
+    }
+    }
+  </section>
+  @if (!chat.denied()) {
+    <footer class="panel-footnote">Saved files remain in the transcript after retries and session close.</footer>
+  }
+} @else if (view.tab() === tabs.Activity) {
+  <section class="panel-section" role="tabpanel" aria-label="Activity">
+    @for (tool of activity(); track tool.id) {
+      <button type="button" class="activity-row" (click)="activitySelected.emit(tool)"
+        [attr.aria-expanded]="tool.preview ? activityPanel.isExpanded(tool.id) : null">
+        <time>{{ time(tool.time) }}</time>
+        <span>{{ tool.label }}<small>{{ tool.detail }}</small></span>
+        <oc-icon class="state-mark" [attr.data-state]="tool.failed ? turnState.Failed : turnState.Done"
+          [name]="tool.failed ? turnState.Failed : turnState.Done" />
+      </button>
+      @if (tool.preview && activityPanel.isExpanded(tool.id)) {
+        <div class="activity-preview">
+          <code>{{ tool.preview }}</code>
+          <button type="button" (click)="transcriptRequested.emit(tool.id)">View in transcript</button>
+        </div>
+      }
+    }
+    @if (!activity().length) { <p>No activity yet.</p> }
+  </section>
+  <footer class="panel-footnote">Select an activity to see its command or find its message.</footer>
+} @else {
+  <section class="panel-section memory-panel-section" role="tabpanel" aria-label="Memory">
+    <oc-memory-panel [groupId]="chat.selectedPayingGroupId() || undefined"
+      [assistantId]="chat.selectedAssistantId() || undefined"
+      [requesterId]="chat.memberId() || undefined" [accessDenied]="chat.denied()" />
+  </section>
+}

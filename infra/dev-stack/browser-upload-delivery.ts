@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { Page, WebSocketRoute } from 'playwright';
-import { serverMessageSchema } from '@opencrane/protocol';
+import { serverMessageSchema } from '@opencrane/protocol/messages';
 
 /** Hold the real delivery and later frames in order until the composer has been checked. */
 export async function holdUploadDelivery(page: Page) {

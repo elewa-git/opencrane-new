@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { encodeSession, loadAuthConfig } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { demoStackId, seedDemo } from './demo-seed.ts';
 import { requireOwnerRun } from './owner-run.ts';
 
@@ -13,7 +14,7 @@ try {
     throw new Error('Invalid arguments');
   }
   // Check the id before importing settings, which otherwise default to the owner's directory.
-  const { authEnv, directory, readEnv, root } = await import('./config.ts');
+  const { authEnv, directory, readDevelopmentOwnerSubject, readEnv, root } = await import('./config.ts');
   const marker = await readFile(`${directory}/stack-owner`, 'utf8');
   let recordedRoot = marker;
   if (marker.startsWith('worktree=')) {
@@ -27,12 +28,11 @@ try {
   const settings = await readEnv('settings');
   const authSettings = await authEnv();
   const config = loadAuthConfig(authSettings);
-  const contents = await readFile(`${root}/infra/dev-stack/zitadel.json`, 'utf8');
-  const oidc = JSON.parse(contents) as { extraIdentities: Array<{ subject: string }> };
+  const subject = await readDevelopmentOwnerSubject(`${root}/infra/dev-stack/zitadel.json`);
   const now = Math.floor(Date.now() / 1000);
   // Use the existing short-lived development Owner session; product APIs still check authority.
   const session = {
-    sub: oidc.extraIdentities[0]!.subject,
+    sub: subject,
     orgId: config.expectedOrgId!,
     roles: [],
     authTime: now,

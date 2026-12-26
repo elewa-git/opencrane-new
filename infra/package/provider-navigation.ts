@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import type { APIResponse, Browser, BrowserContext, CDPSession, Page, Request, Response }
   from 'playwright';
+import {
+  invitationJoinReceiptSchema, InvitationJoinStatus,
+} from '@opencrane/protocol-people-members';
 import { inspectDirectJourneyReplies } from '../dev-stack/browser-api.ts';
 import { ReplyCoverage, ReplyCoverageFailure, type ExpectedBrowserReplies,
   type ReplyOperation } from './provider-reply-coverage.ts';
@@ -31,7 +34,7 @@ type WatchedPage = {
   pending: Map<string, ApiRequest>;
   pageRequests: Map<Request, PromiseWithResolvers<void>>;
   coverage: ReplyCoverage;
-  joinReceipt?: { status: unknown; memberId: unknown };
+  joinReceipt?: ReturnType<typeof invitationJoinReceiptSchema.parse>;
 };
 
 const watchedPages = new WeakMap<Page, WatchedPage>();
@@ -160,9 +163,13 @@ function listenForReplies(watcher: WatchedPage, replies: Promise<void>[],
     /** Retain the join outcome from the body that survives navigation. */
     async function inspectAndCount(): Promise<void> {
       const content = await inspectResponseBody(request.method, response, body.promise, inspect);
-      if (response.url === routes.joinUrl && request.method === 'POST' && response.status === 200) {
-        const receipt = JSON.parse(content);
-        watcher.joinReceipt = { status: receipt.status, memberId: receipt.memberId };
+      if (response.url === routes.joinUrl && request.method === 'POST' && response.status === 200)
+      {
+        const raw: unknown = JSON.parse(content);
+        const receipt = invitationJoinReceiptSchema.safeParse(raw);
+        if (!receipt.success)
+          throw new Error('Invalid invitation receipt');
+        watcher.joinReceipt = receipt.data;
       }
       const reply = { ...response, method: request.method };
       coverage.recordInspection(reply, 'page');
@@ -297,7 +304,7 @@ export async function acceptProviderInvitation(page: Page, origin: string, displ
   await waitForBrowserReplies(page, replies);
   const receipt = watchedPages.get(page)?.joinReceipt;
   assert(receipt, 'The browser must inspect the join receipt');
-  assert.equal(receipt.status, 'joined', 'The invitation creates a fresh membership');
+  assert.equal(receipt.status, InvitationJoinStatus.Joined, 'The invitation creates a fresh membership');
   assert.equal(receipt.memberId === memberId, true, 'The receipt belongs to the invited membership');
 }
 

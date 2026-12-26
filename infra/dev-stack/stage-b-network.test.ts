@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
-import { prepareRemote, exchangeRemote, type RemoteNetwork } from '@opencrane/models';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { createDemoServer } from '../../apps/demo-mcp/src/server.ts';
-import { catalogue } from '../../apps/demo-mcp/src/tools.ts';
+import { prepareRemote, exchangeRemote } from '@opencrane/isolation/network/remote-https';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
+import { losslessJson } from '@opencrane/events-json';
+import { createDemoServer } from '../../tests/fixtures/demo-mcp/src/server.ts';
+import { catalogue } from '../../tests/fixtures/demo-mcp/src/tools.ts';
 import { stageBNetwork } from './test/stage-b-network.ts';
 import { demoLocator } from './test/demo-remote.ts';
 

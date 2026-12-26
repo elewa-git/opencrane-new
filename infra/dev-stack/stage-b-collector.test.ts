@@ -5,11 +5,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createDemoServer } from '../../apps/demo-mcp/src/server.ts';
-import { catalogue } from '../../apps/demo-mcp/src/tools.ts';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { eventEnvelopeSchema, toolApprovalRequestedDataSchema } from '@opencrane/events';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { createDemoServer } from '../../tests/fixtures/demo-mcp/src/server.ts';
+import { catalogue } from '../../tests/fixtures/demo-mcp/src/tools.ts';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
+import { losslessJson } from '@opencrane/events-json';
 
 async function retainsFirstReadbackAfterTermination() {
   const output = await mkdtemp(join(tmpdir(), 'stage-b-collector-'));

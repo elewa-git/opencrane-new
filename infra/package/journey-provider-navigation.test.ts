@@ -72,9 +72,13 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       <label for="display-name">Display name</label>
       <input id="display-name" name="displayName" required>
       <button>Accept invitation</button>
-      </form><script type="importmap">{"imports":{"zod":"/fixture-zod/index.js"}}</script>
+      </form><script type="importmap">{"imports":{
+        "zod":"/fixture-zod/index.js",
+        "@opencrane/protocol-agents-onboarding/entry":"${entryCheckPath}",
+        "@opencrane/protocol-conversations-list/sections":"${sectionPath}"
+      }}</script>
       <script type="module">
-        import { onboardingEntry } from '/fixture-welcome-entry.js';
+        import { onboardingEntry } from '${welcomeEntryPath}';
         async function acceptInvitation(event) {
           event.preventDefault();
           const displayName = new FormData(event.currentTarget).get('displayName');
@@ -491,6 +495,9 @@ async function refusesUnreadableDeliveredBody(): Promise<void> {
 test('an unreadable browser reply fails the disclosure check even when the page received it',
   refusesUnreadableDeliveredBody);
 
+const welcomeEntryPath = '/fixture-welcome-entry.js';
+const entryCheckPath = '/fixture-entry-check.js';
+const sectionPath = '/fixture-conversation-sections.js';
 const disclosureMarker = 'synthetic-fixture-credential';
 
 type ReplyFixture = {
@@ -502,12 +509,30 @@ type ReplyFixture = {
 
 const membershipRefusals = 6;
 const membershipRefusal = '{"status":"refused"}';
-const welcomeEntrySource = new URL('../../apps/web/src/app/welcome/entry.ts', import.meta.url);
+// Load the real browser request and its validator without serving unrelated application code.
+const welcomeEntrySource = new URL('../../apps/web/state/onboarding/entry.ts', import.meta.url);
+const entryModulePath = import.meta.resolve('@opencrane/protocol-agents-onboarding/entry');
+const sectionModulePath = import.meta.resolve('@opencrane/protocol-conversations-list/sections');
 const zodRoot = new URL('./', import.meta.resolve('zod'));
+const entrySources = new Map<string, URL>([
+  [welcomeEntryPath, welcomeEntrySource],
+  [entryCheckPath, new URL(entryModulePath)],
+  ['/entry.types', new URL('./entry.types.ts', welcomeEntrySource)],
+  [
+    '/navigation/workspace/workspace-addresses',
+    new URL('../navigation/workspace/workspace-addresses.ts', welcomeEntrySource),
+  ],
+  [sectionPath, new URL(sectionModulePath)],
+]);
 
-function welcomeEntryModule(path: string | undefined): string | Buffer | undefined {
-  if (path === '/fixture-welcome-entry.js') {
-    return stripTypeScriptTypes(readFileSync(welcomeEntrySource, 'utf8'));
+/** Serve only the browser entry module, its local imports and the validator used at sign-in. */
+function welcomeEntryModule(path: string | undefined): string | Buffer | undefined
+{
+  const source = path && entrySources.get(path);
+  if (source)
+  {
+    const contents = readFileSync(source, 'utf8');
+    return stripTypeScriptTypes(contents);
   }
   const relativePath = /^\/fixture-zod\/((?:[\w-]+\/)*[\w.-]+\.js)$/u.exec(path ?? '')?.[1];
   if (relativePath) {
@@ -516,9 +541,25 @@ function welcomeEntryModule(path: string | undefined): string | Buffer | undefin
   return undefined;
 }
 
-async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): Promise<void> {
+async function withMarkedReply(run: (fixture: ReplyFixture) => Promise<void>): Promise<void>
+{
+  await _withBrowserReply(run);
+}
+
+async function _withBrowserReply(
+  run: (fixture: ReplyFixture) => Promise<void>,
+  joinReply?: string,
+): Promise<void>
+{
   let entryChecks = 0;
   function respond(request: IncomingMessage, response: ServerResponse): void {
+    if (joinReply && request.url === '/members/join' && request.method === 'POST')
+    {
+      request.resume();
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(joinReply);
+      return;
+    }
     if (request.url === '/api/marked') {
       request.resume();
       response.end(JSON.stringify({ value: disclosureMarker }));
@@ -768,6 +809,32 @@ async function invitationRepliesAreInspected({ page, browser, origin, replies }:
 
 const testInvitationReplies = withMarkedReply.bind(undefined, invitationRepliesAreInspected);
 test('inspects the invitation acceptance and entry replies from the browser', testInvitationReplies);
+
+async function _rejectInvalidReceipt({ page, origin, replies }: ReplyFixture)
+{
+  const inspected: string[] = [];
+  function _rememberBody(body: string)
+  {
+    inspected.push(body);
+  }
+  await watchBrowserReplies(page, origin, replies, _rememberBody);
+  await page.goto(`${origin}/invitation-accept`);
+  await page.evaluate(async function requestJoin()
+  {
+    const response = await fetch('/members/join', { method: 'POST' });
+    await response.text();
+  });
+  await assert.rejects(waitForBrowserReplies(page, replies), /Invalid invitation receipt/u);
+  assert.equal(inspected.length, 1);
+}
+
+async function _checkMalformedReceipt()
+{
+  const invalid = '{"status":"joined","memberId":42}';
+  await _withBrowserReply(_rejectInvalidReceipt, invalid);
+}
+
+test('rejects a malformed member ID during invitation acceptance', _checkMalformedReceipt);
 
 
 async function keepsInvitationDuringSignIn(fixture: ReplyFixture) {

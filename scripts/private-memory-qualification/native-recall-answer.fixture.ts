@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PassThrough } from 'node:stream';
 import { expect } from 'vitest';
-import { codexConnection } from '../../apps/computer/src/codex-connection.ts';
+import { codexConnection } from '../../apps/computer/src/codex/codex-connection.ts';
 import { recallAnswerCheck } from './native-recall-checks.ts';
 
 type Driver = Parameters<typeof recallAnswerCheck>[4];

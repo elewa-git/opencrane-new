@@ -1,21 +1,25 @@
-import { personalOAuthCallbackPath } from './integrations/personal-oauth-context.ts';
+/** @file Assemble the public Fastify routes and manage the lifetime of their services. */
+
+import { refuseRestoredWrite } from '@opencrane/admin-requests/restore';
+import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
 import type { OnboardingOptions } from './onboarding/options.ts';
 import { registerOverviewRoutes } from './overview/routes.ts';
-import { registerRoutineReads } from './routine-routes.ts';
+import { registerRoutineReads } from './routines/reads/routine-routes.ts';
 import { registerTakeoverRoutes } from './computers/takeover-routes.ts';
-import { registerChildRoutes } from './chat/child-routes.ts';
-import { registerPublicationRoutes } from './chat/publications.ts';
+import { registerChildRoutes } from './chat/children/child-routes.ts';
+import { registerPublicationRoutes } from './chat/commands/publications.ts';
 import { registerSurveyRoutes } from './onboarding/routes.ts';
 import { registerAccountRoute } from './onboarding/account.ts';
-import { registerRoleRoutes } from './members/role-routes.ts';
-import { registerInvitationEmail,
-  type InvitationEmailOptions } from './members/invitation-email.ts';
-import { registerInvitations } from './members/invitation-routes.ts';
+import { registerRoleRoutes } from './members/directory/role-routes.ts';
+import { registerInvitationEmail } from './members/invitations/invitation-email.ts';
+import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
+import { registerInvitations } from './members/invitations/invitation-routes.ts';
 import { registerOwnershipRoutes } from './members/ownership-routes.ts';
-import { registerMemberReads } from './members/read-routes.ts';
+import { registerMemberReads } from './members/directory/read-routes.ts';
 import { chatGptCallbackPath, registerPersonalPlan } from './providers/personal-plan.ts';
 import { registerProviderRoutes, type ProviderOptions } from './providers/routes.ts';
-import { registerModelAccessRoutes, type ModelAccessOptions } from './models/access-routes.ts';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
+import { registerModelAccessRoutes } from '@opencrane/admin-permissions/settings';
 import { registerCurrentEffects } from './models/current-effects.ts';
 import { registerSpendingEffects } from './models/spending-effects.ts';
 import { registerSpending } from './models/spending.ts';
@@ -23,31 +27,35 @@ import { registerBudgetChoices } from './models/budget-choices.ts';
 import { registerAssistantRoutes } from './assistants/routes.ts';
 import { registerScreenshots } from './computers/screenshots.ts';
 import { registerEffectRoutes } from './effects/routes.ts';
-import { registerGroupRoutes, type GroupOptions } from './members/group-routes.ts';
+import { registerGroupRoutes } from './members/group-routes.ts';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { registerBootstrapRoutes } from './members/bootstrap.ts';
-import { registerBudgetStopRoutes } from './chat/budget-stops.ts';
-import { registerApprovalRoutes } from './chat/approvals.ts';
-import { registerLiveView, type LiveViewOptions } from './computers/view.ts';
+import { registerBudgetStopRoutes } from './chat/budgets/budget-stops.ts';
+import { registerApprovalRoutes } from './chat/approvals/approvals.ts';
+import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
+import { registerLiveView } from './computers/view.ts';
 import { registerFileRoutes, type FileOptions } from './files/routes.ts';
 // Builds the Fastify instance. Kept separate from main.ts so tests can
 // build a server without binding a real port.
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance,
   type FastifyRequest, type FastifyReply } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
-import { shutdownTelemetry, type LogDestination } from '@opencrane/observability';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { shutdownTelemetry } from './telemetry/telemetry.ts';
+import type { LogDestination } from '@opencrane/observability/logger.types';
 import { registerAuthRoutes } from './auth/routes.ts';
 import { createServerLogger } from './logging.ts';
 import { registerMemberRoutes, type MembershipOptions } from './members/routes.ts';
 import { registerIntegrationRoutes, type IntegrationOptions } from './integrations/routes.ts';
-import { registerMcpInstanceRoutes, type McpInstanceOptions }
-  from './integrations/instance-routes.ts';
-import { registerConnectionProfileDisable } from './integrations/profile-disable-route.ts';
-import { registerConnectionProfileRead } from './integrations/profile-routes.ts';
-import { registerMcpInstanceWorkerRoutes } from './integrations/instance-worker.ts';
+import { registerMcpInstanceRoutes } from './integrations/instances/instance-routes.ts';
+import type { McpInstanceOptions } from './integrations/instances/instance.types.ts';
+import { registerConnectionProfileDisable } from './integrations/profiles/profile-disable-route.ts';
+import { registerConnectionProfileRead } from './integrations/profiles/profile-routes.ts';
+import { registerMcpInstanceWorkerRoutes } from './integrations/instances/instance-worker.ts';
 import { registerComputerRoutes, type ComputerOptions } from './computers/routes.ts';
 
 import { registerAuditRoutes, type AuditOptions } from './audit/routes.ts';
-import { registerChatRoutes, type ChatOptions } from './chat/routes.ts';
+import { registerChatRoutes } from './chat/routes.ts';
+import type { ChatOptions } from './chat/options.ts';
 import { registerMemoryReads } from './memory/routes.ts';
 import { registerMemoryMcp } from './memory/mcp.ts';
 import { registerMemoryCommands } from './memory/commands-routes.ts';
@@ -62,7 +70,7 @@ export interface BuildServerOptions {
   ownership?: GroupOptions;
   providers?: ProviderOptions;
   modelAccess?: ModelAccessOptions;
-  memory?: import('./memory/access.ts').MemoryOptions;
+  memory?: import('@opencrane/memory/access/types').MemoryOptions;
   audit?: AuditOptions;
   chat?: ChatOptions;
   readOnly?: boolean;
@@ -168,7 +176,7 @@ async function holdRestoredWrites(request: FastifyRequest, reply: FastifyReply) 
   const writeMethod = request.method !== 'GET' && request.method !== 'HEAD';
   // Hold the provider callback too: its GET exchanges a code and saves an account.
   if (oauthCallback || (writeMethod && !signOut)) {
-    return reply.code(503).send({ status: 'unavailable', reason: 'restore_read_only' });
+    return refuseRestoredWrite(reply);
   }
   return;
 }

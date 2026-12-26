@@ -14,15 +14,25 @@ operations the running session can perform.
 ## Main files
 
 - [entrypoint.ts](entrypoint.ts) starts the computer's processes.
-- [bridge.ts](bridge.ts) and [bridge-socket.ts](bridge-socket.ts) connect the computer to the server.
-- [turn-runner.ts](turn-runner.ts) coordinates one turn.
-- [proxy.ts](proxy.ts) sends each model request to the gateway using the live turn pass.
-- [mcp-proxy.ts](mcp-proxy.ts) handles tool requests.
+- [Supervisor](supervisor/README.md) tracks protected processes and verifies that work has stopped.
+- [JSON readers](json/README.md) check messages before the bridge reads their fields.
+- [Executor requests](executor/README.md) describe how file operations use the workspace.
+- [Files](files/README.md) receive attachments and return artifacts.
+- [Terminal](terminal/README.md) shows command output on the desktop.
+- [bridge.ts](bridge.ts) starts the [server connection](bridge/README.md).
+- [Reports](reports/README.md) keep the turn history until Server acknowledges it.
+- [Turns](turns/README.md) coordinate assistant input, sessions and replies.
+- [Gateway](gateway/README.md) handles model and tool requests.
+- [Web access](web/README.md) fetches approved pages for the assistant.
+- [Private sessions](private/README.md) run restricted turns in a dedicated process.
+- [Codex setup](codex/README.md) prepares instructions and a connection for the current session.
 - [Prompts](prompts/README.md) supply the instructions used by the assistant.
-- [thread-loads.ts](thread-loads.ts) reloads the chat when its tools or instructions change.
+- [Worker checks](workers/README.md) refuse disabled worker requests.
 
 ## How it connects
 
+The supervisor and bridge use [Isolation](../../../libs/isolation/main/src/protection/README.md)
+to protect their processes from memory dumps.
 The [server's computer routes](../../server/src/computers/README.md)
 manage the server side of the connection. The [computer package](../README.md)
 explains the image and the [tests](../test/README.md) exercise the processes

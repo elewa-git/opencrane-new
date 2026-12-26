@@ -6,8 +6,10 @@ import { dirname, join, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
-import { fileUploadedDataSchema, type EventEnvelope } from '@opencrane/events';
-import type { storageClient } from '../../apps/server/src/files/storage.ts';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { storageClient } from '@opencrane/files-storage';
 import { captureBounds, descriptorSchema } from './event-backup.ts';
 import { checkHistory, readBackupKey, readPrivateFile, restoreEventBackup } from './event-restore.ts';
 
@@ -48,11 +50,14 @@ function privateDirectory(path: string) {
       metadata.uid !== process.getuid?.() || (metadata.mode & 0o777) !== 0o700) throw refusal();
 }
 
+/** Collect one reference per uploaded file within the backup size limits. */
 function objectReferences(silo: string, maxObjects: number, maxBytes: number) {
   const references = new Map<string, ObjectReference & { address: string }>();
   let byteCount = 0;
+  /** Reject an upload whose silo, address or contents conflict with the saved file. */
   function visit(event: EventEnvelope) {
-    if (event.type !== 'file.uploaded') return;
+    if (event.type !== FileEventType.Uploaded)
+      return;
     const file = fileUploadedDataSchema.parse(event.data);
     const address = `${silo}/${file.conversationId}/${file.fileId}/${file.sha256}`;
     if (event.silo !== silo || event.subject !== `conversation-${file.conversationId}` ||

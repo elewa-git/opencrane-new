@@ -8,7 +8,9 @@ session supplies a member candidate for the content reads. The assignment read
 follows the group and optional survey reads to get the current role and check
 any explicit saved sign-in binding. Before replying, the shared guard checks the
 same session and candidate's current membership once. Refusals return 401, 403
-or 425. A dependency failure returns 503.
+or 425. A dependency failure returns 503. Keep content errors until after
+the guard checks membership. [Member diagnostics](../members/directory/read-failure.ts)
+classify the failure for the log. Only the status goes to the browser.
 
 `name` and verified `email` come from the checked session. A missing value or an
 unverified email returns null. `provider` uses `OIDC_PROVIDER_LABEL` when set and
@@ -85,7 +87,8 @@ the offered start is ready. It
 checks the same `assistant.created` event as the start command, so a delayed
 computer projection cannot change the offered choice. Once started, it returns
 the saved variant, frozen references, next question, answer count and pending
-status. It checks membership after loading
+status. The routes use `welcomeScripts` from `@opencrane/agents-personal-onboarding/welcome/script` for that question
+and the expected answer step. The server checks membership after loading
 history and before opening an answer. `POST /api/onboarding/welcome` accepts
 `start` or `answer`. Start requires four survey steps. An assigned assistant
 also requires the exact approved persona revision. The server checks the

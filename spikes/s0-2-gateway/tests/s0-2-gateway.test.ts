@@ -13,8 +13,11 @@
 // single file's tests sequentially by default, and the package.json
 // script passes --no-file-parallelism, so this is the only test file.
 
+import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  _ReplyObject,
+  _ReplyText,
   callMcp,
   callModel,
   getLogLines,
@@ -39,6 +42,21 @@ import {
   waitUntil,
 } from "./helpers.js";
 
+/** A missing header list must fail even when checking that a header was stripped. */
+function _receivedHeaders(value: unknown): string[]
+{
+  assert.ok(Array.isArray(value), "Expected the backend to report its headers");
+  return value.map(_ReplyText);
+}
+
+/** Select the exact reservation that the following assertions must find in the logs. */
+function _reservationId(line: string | undefined): string
+{
+  assert.ok(line, "Expected a reservation log entry");
+  const entry = _ReplyObject(JSON.parse(line));
+  return _ReplyText(entry.reservationId);
+}
+
 beforeAll(async () => {
   await startAll();
 }, 60_000);
@@ -54,7 +72,10 @@ describe("1. every call reaches ext_authz with verified computer + turn claims",
     const res = await callMcp({ computerToken, turnToken, bodyTool: "echo", toolArguments: { hello: "world" } });
     expect(res.status).toBe(200);
     const body = await jsonOf(res);
-    expect(body.result.content[0].text).toContain("world");
+    const result = _ReplyObject(body.result);
+    assert.ok(Array.isArray(result.content));
+    const first = _ReplyObject(result.content[0]);
+    expect(_ReplyText(first.text)).toContain("world");
   });
 
   it("no turn token at all is denied", async () => {
@@ -294,7 +315,8 @@ describe("4b. deny by default: an explicit MCP method allowlist", () => {
     // the refusals above.
     expect(res.status).toBe(404);
     const body = await jsonOf(res);
-    expect(body.error?.message).toMatch(/unknown method/);
+    const error = _ReplyObject(body.error);
+    expect(error.message).toMatch(/unknown method/);
     expect(getLogLines("mcp-stub").length).toBe(mcpLogLinesBefore + 1); // reached the backend
   });
 });
@@ -321,8 +343,10 @@ describe("6. credential injection: no client spoofing, reaches the backend, neve
     const res = await callMcp({ computerToken, turnToken, bodyTool: "echo", credentialHeader: "SPOOFED_BY_CLIENT" });
     expect(res.status).toBe(200);
     const body = await jsonOf(res);
-    expect(body.result._meta.receivedCredentialHash).toBe(expectedHash);
-    expect(body.result._meta.receivedCredentialHash).not.toBe(sha256("SPOOFED_BY_CLIENT"));
+    const result = _ReplyObject(body.result);
+    const metadata = _ReplyObject(result._meta);
+    expect(metadata.receivedCredentialHash).toBe(expectedHash);
+    expect(metadata.receivedCredentialHash).not.toBe(sha256("SPOOFED_BY_CLIENT"));
 
     const allLogs = [...getLogLines("decision-service"), ...getLogLines("mcp-stub"), ...getLogLines("agentgateway")].join("\n");
     expect(allLogs.includes(rawCredential)).toBe(false);
@@ -339,7 +363,9 @@ describe("6b. client headers are stripped to an allowlist before reaching either
     });
     expect(res.status).toBe(200);
     const body = await jsonOf(res);
-    const received: string[] = body.result._meta.receivedHeaderNames;
+    const result = _ReplyObject(body.result);
+    const metadata = _ReplyObject(result._meta);
+    const received = _receivedHeaders(metadata.receivedHeaderNames);
     expect(received).not.toContain("authorization");
     expect(received).not.toContain("x-turn-token");
     expect(received).not.toContain("x-made-up-client-header");
@@ -359,7 +385,7 @@ describe("6b. client headers are stripped to an allowlist before reaching either
     });
     expect(res.status).toBe(200);
     const body = await jsonOf(res);
-    const received: string[] = body.receivedHeaderNames;
+    const received = _receivedHeaders(body.receivedHeaderNames);
     expect(received).not.toContain("authorization");
     expect(received).not.toContain("x-turn-token");
     expect(received).not.toContain("x-made-up-client-header");
@@ -476,7 +502,7 @@ describe("8. model route: worst-case budget reservation", () => {
 
     const reserveLine = getLogLines("decision-service").find((line) => line.includes('"event":"reserve"'));
     expect(reserveLine).toBeDefined();
-    const reservationId = (JSON.parse(reserveLine as string) as { reservationId: string }).reservationId;
+    const reservationId = _reservationId(reserveLine);
     expect(typeof reservationId).toBe("string");
 
     const second = await callModel({ computerToken, turnToken, maxTokens: 40 }); // would push reserved to 0.0016 > 0.001 ceiling
@@ -558,7 +584,9 @@ describe("8b. gateway-native usage logging (agentgateway's own access log, not t
     const res = await callModel({ computerToken, turnToken, maxTokens: 40 });
     expect(res.status).toBe(200);
     const body = await jsonOf(res);
-    const actualTotalTokens = body.usage.total_tokens as number;
+    const usage = _ReplyObject(body.usage);
+    const actualTotalTokens = usage.total_tokens;
+    assert.ok(typeof actualTotalTokens === "number");
 
     // The reservation id this exact call got, read from the decision
     // service purely to know which id to look for -- the assertions below
@@ -567,7 +595,7 @@ describe("8b. gateway-native usage logging (agentgateway's own access log, not t
     const reserveLine = getLogLines("decision-service")
       .filter((line) => line.includes('"event":"reserve"'))
       .at(-1);
-    const reservationId = (JSON.parse(reserveLine as string) as { reservationId: string }).reservationId;
+    const reservationId = _reservationId(reserveLine);
 
     const accessLine = await findGatewayLine(
       gatewayLogLinesBefore,

@@ -1,0 +1,51 @@
+# Event definition tests
+
+These tests catch changes to the record format before a producer writes an event another service
+cannot read.
+
+## What it is responsible for
+
+Exercise the shared fields and individual event definitions with valid and malformed data. Check
+that saved conversation data keeps private text out of records that must omit it.
+
+## Main files
+
+- [Child conversation tests](../../../../tests/events/children/README.md) compare the
+  registry with the direct checks on a request, retry and activation.
+- [Budget receipts](../../../../tests/events/budgets/README.md) compare the registered reservation and
+  settlement checks with their direct imports. [Stop examples](../../budgets/main/test/README.md)
+  check refused turns and the event that stopped a root.
+
+- [Tool registry tests](../../../../tests/events/tools/README.md) compare requests,
+  Computer profiles, service starts, credential releases and dispatches with their checks.
+
+- [MCP revisions](../../tools/revisions/test/mcp-revision.test.ts) check the recorded revision without rounding it.
+
+- [recorded-context.test.ts](recorded-context.test.ts) checks the saved writer,
+  conversation and turn identity before a reader can use a record.
+
+- [`event-data.test.ts`](event-data.test.ts) checks the record keys and nested values during replay.
+- [Envelope tests](../../envelope/test/README.md) check the common fields separately.
+- [`generated-examples.test.ts`](../../../../tests/events/registry/test/generated-examples.test.ts) checks examples of registered events.
+- [Computers](../../../../tests/events/computers/README.md) checks delegated turns
+  and refusals to take control of a Computer.
+- [People](../../../../tests/events/people/README.md) checks group membership,
+  assistant choices, survey records and references to earlier grants.
+- [`conversation-plaintext.test.ts`](../../../../tests/events/registry/test/conversation-plaintext.test.ts) covers restrictions on plain text in chat events.
+- [Digest tests](../../digest/test/digest.test.ts) check byte ranges and saved identifiers.
+- [JSON tests](../../json/test/lossless-json.test.ts) check tool arguments without rounding.
+
+## How it connects
+
+These checks exercise the [implementation](../src/README.md). How the log stores a valid record is
+covered by the [storage tests](../../../event-store/main/test/README.md).
+
+See the [events guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 npm test -- libs/events/main/test/parse.test.ts
+```

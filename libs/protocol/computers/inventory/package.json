@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/protocol-computers-inventory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the computer list that owners and admins can read for their organisation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/computers.ts",
+    "./types": "./src/computers.types.ts",
+    "./status": "./src/status.ts",
+    "./status-schema": "./src/status-schema.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

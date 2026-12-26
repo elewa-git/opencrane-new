@@ -1,5 +1,6 @@
+/** @file Flag private details in text that could be published from the checkout. */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 
 // Keep fixed container accounts working. These names never identify a host operator.
 // See docs/process/public-privacy.md for the complete exception list.
@@ -19,8 +20,19 @@ function privateDetail(line) {
   return undefined;
 }
 
-function checkFile(file) {
-  const bytes = readFileSync(file);
+/** A moved file can still be committed at its old path until the move is staged. */
+function trackedContent(file)
+{
+  const entry = lstatSync(file, { throwIfNoEntry: false });
+  if (!entry)
+    return execFileSync('git', ['show', ':' + file], gitOptions);
+  return readFileSync(file);
+}
+
+/** Report every affected line without disclosing the private text that matched. */
+function checkFile(file)
+{
+  const bytes = trackedContent(file);
   if (bytes.includes(0)) {
     return false;
   }

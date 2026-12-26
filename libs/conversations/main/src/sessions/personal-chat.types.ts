@@ -1,0 +1,23 @@
+import type { memberAuthorisation } from '@opencrane/authz/members';
+import type { ProviderVerificationOptions } from '@opencrane/models/chatgpt-verification.types';
+import type { ChatContext } from '@opencrane/protocol/chat';
+import type { ParticipationOptions } from '@opencrane/people/group-options';
+
+/** Server supplies the model policy and the service that checks an offered plan. */
+export interface PersonalModelSettings
+{
+  managedOnly?: boolean;
+  planVerification?: ProviderVerificationOptions['verification'];
+}
+
+/** Read the current model and spending status in the member's own silo. */
+export type PersonalModelOptions = PersonalModelSettings &
+  Pick<ParticipationOptions, 'store' | 'silo'>;
+
+/** Confirm a personal plan only against permissions for the same silo. */
+export type PersonalPlanAccess = PersonalModelOptions & Pick<ParticipationOptions, 'binding'>;
+
+/** Return only the personal setup fields used by the browser. */
+export type Setup = Pick<ChatContext, 'personalChatIssue' | 'chatGptPlan' | 'chatGptTrial'>;
+/** Check the member and assistant grants through the existing permission service. */
+export type ModelUse = ReturnType<typeof memberAuthorisation>['use'];

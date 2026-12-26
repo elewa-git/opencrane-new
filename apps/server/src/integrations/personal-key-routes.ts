@@ -1,19 +1,42 @@
-import { recordIdSchema } from '@opencrane/events';
-import { savedAssistantConsent } from '@opencrane/models';
-import { invalidBody } from './instance-routes.ts';
-import { personalConnectionRefusal, logPersonalConnectionFailure }
-  from './personal-connection-failure.ts';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { personalKeyCommandSchema } from '@opencrane/protocol';
-import { BearerIdentityRefused, foldConnectionSelection, history, MemberAccessRefused,
-  requirePersonalConnectionAccess, savePersonalKey } from '@opencrane/models';
-import { z } from 'zod';
-import type { GroupOptions } from '../members/group-routes.ts';
-import { sessionFor } from '../members/routes.ts';
-import { connectionSetup, personalConnectionMethod } from './personal-connection-setup.ts';
-import { sameOrigin } from '../members/guard.ts';
+/** @file Let a signed-in member inspect a personal MCP profile and submit a key for verification. */
 
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { sessionFor } from '@opencrane/auth/request-session';
+import { history } from '@opencrane/event-store/event-history';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import { BearerIdentityRefused } from '@opencrane/models/bearer-identity';
+import {
+  foldConnectionSelection,
+  requirePersonalConnectionAccess,
+} from '@opencrane/models/connection-selection';
+import { savedAssistantConsent } from '@opencrane/models/personal-key-consent';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
+import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
+
+import { sameOrigin } from '../members/guard.ts';
+import {
+  ConnectionOperation,
+  logPersonalConnectionFailure,
+  personalConnectionRefusal,
+} from './personal-connection-failure.ts';
+import { PersonalConnectionReason } from './personal-connection.types.ts';
+import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
+
+const maximumSubmissionBytes = 8192;
+const selectionReadMs = 10_000;
+const serverUnavailable = 'Connection server unavailable';
+const saveWindowMs = 60_000;
+const unavailable = personalConnectionRefusal(PersonalConnectionReason.Unavailable);
+const wrongSilo = personalConnectionRefusal(
+  PersonalConnectionReason.WrongSilo, PersonalConnectionReason.Unavailable,
+);
 const parameterFields = { serverId: recordIdSchema, profileId: recordIdSchema.optional() };
 const parameterObject = z.object(parameterFields);
 const parameters = parameterObject.strict();
@@ -23,121 +46,148 @@ const emptyQuery = emptyQueryObject.strict();
 
 /** Keep personal key uploads small and return safe errors for malformed submissions. */
 export function registerPersonalKeyRoutes(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions) {
+  options?: GroupOptions)
+{
   app.get('/api/my/tools/:serverId/connection', handler);
-  const postOptions = { bodyLimit: 8192, errorHandler: invalidKeyBody };
+  const postOptions = { bodyLimit: maximumSubmissionBytes, errorHandler: invalidKeyBody };
   app.post('/api/my/tools/:serverId/profiles/:profileId/key', postOptions, handler);
 
   /** Scope settings and key writes to the signed-in member and check the origin of writes. */
-  async function handler(request: FastifyRequest, reply: FastifyReply) {
+  async function handler(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
-    if (!session) {
+    if (!session)
+    {
       reply.code(401);
-      const response = personalConnectionRefusal('no_session');
+      const response = personalConnectionRefusal(PersonalConnectionReason.NoSession);
       return reply.send(response);
     }
-    if (!isOrganisationSession(config, session)) {
+    if (!isOrganisationSession(config, session))
+    {
       reply.code(403);
-      const response = personalConnectionRefusal('wrong_organisation');
+      const response = personalConnectionRefusal(PersonalConnectionReason.WrongOrganisation);
       return reply.send(response);
     }
-    if (!sameOriginForWrite(request, config)) {
+    if (!sameOriginForWrite(request, config))
+    {
       reply.code(403);
-      const response = personalConnectionRefusal('wrong_origin');
+      const response = personalConnectionRefusal(PersonalConnectionReason.WrongOrigin);
       return reply.send(response);
     }
-    if (!options) {
+    if (!options)
+    {
       reply.code(503);
-      const response = personalConnectionRefusal('unavailable', 'unavailable');
-      return reply.send(response);
+      return reply.send(unavailable);
     }
-    if (options.silo !== options.binding.silo) {
+    if (options.silo !== options.binding.silo)
+    {
       reply.code(503);
-      const response = personalConnectionRefusal('wrong_silo', 'unavailable');
-      return reply.send(response);
+      return reply.send(wrongSilo);
     }
-    try {
+    try
+    {
       const reference = parameters.parse(request.params);
       emptyQuery.parse(request.query);
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
-      if (!memberId) {
+      if (!memberId)
+      {
         throw new MemberAccessRefused('Active membership required');
       }
-      if (request.method === 'GET') {
+      if (request.method === 'GET')
+      {
         const settings = await readSettings(options, memberId, reference.serverId, config);
         return reply.send(settings);
       }
       const body = personalKeyCommandSchema.parse(request.body);
       const dependencies = options.personalKeys;
-      if (!dependencies || !reference.profileId) {
+      if (!dependencies || !reference.profileId)
+      {
         reply.code(503);
-        const response = personalConnectionRefusal('unavailable', 'unavailable');
-        return reply.send(response);
+        return reply.send(unavailable);
       }
       const { material, ...command } = body;
-      const input = { ...command, ...reference, appendUntil: Date.now() + 60_000 };
+      const input = {
+        ...command,
+        serverId: reference.serverId,
+        profileId: reference.profileId,
+        appendUntil: Date.now() + saveWindowMs,
+      };
       const saveInput = { command: input, material };
       const saved = await savePersonalKey(options.store, options.binding, memberId,
         dependencies, saveInput);
       return reply.send(saved);
-    } catch (error) {
-      return personalKeyFailure(request, reply, error);
+    }
+    catch (error)
+    {
+      const failure = integrationFailureSchema.parse(error);
+      return personalKeyFailure(request, reply, failure);
     }
   }
 }
 
-function personalKeyFailure(request: FastifyRequest, reply: FastifyReply, error: unknown) {
-  if (error instanceof MemberAccessRefused) {
+/** Map known failures to public replies and log only safe cause labels. */
+function personalKeyFailure(request: FastifyRequest, reply: FastifyReply, error: Error | undefined)
+{
+  if (error instanceof MemberAccessRefused)
+  {
     reply.code(403);
-    const response = personalConnectionRefusal('access_required');
+    const response = personalConnectionRefusal(PersonalConnectionReason.AccessRequired);
     return reply.send(response);
   }
-  if (error instanceof BearerIdentityRefused) {
-    logPersonalConnectionFailure(request, error, 'connection.save');
+  if (error instanceof BearerIdentityRefused)
+  {
+    logPersonalConnectionFailure(request, error, ConnectionOperation.Save);
     reply.code(422);
-    const response = personalConnectionRefusal('identity_unverified', 'identity_unverified');
+    const response = personalConnectionRefusal(PersonalConnectionReason.IdentityUnverified);
     return reply.send(response);
   }
-  if (error instanceof z.ZodError) {
+  if (error instanceof z.ZodError)
+  {
     reply.code(400);
-    const response = personalConnectionRefusal('invalid_input');
+    const response = personalConnectionRefusal(PersonalConnectionReason.InvalidInput);
     return reply.send(response);
   }
-  logPersonalConnectionFailure(request, error, 'connection.save');
+  logPersonalConnectionFailure(request, error, ConnectionOperation.Save);
   reply.code(503);
-  const response = personalConnectionRefusal('unavailable', 'unavailable');
-  return reply.send(response);
+  return reply.send(unavailable);
 }
 
-function sameOriginForWrite(request: FastifyRequest, config: AuthConfig) {
+/** Require the configured origin before accepting key material. */
+function sameOriginForWrite(request: FastifyRequest, config: AuthConfig)
+{
   return request.method === 'GET' || sameOrigin(request, config);
 }
 
 /** Return an authorised profile choice and its revision so a stale edit can be refused. */
 async function readSettings(options: GroupOptions, memberId: string, serverId: string,
-  config: AuthConfig) {
+  config: AuthConfig)
+{
   const rows = await history(options.store, `connection-selection-${memberId}-${serverId}`,
-    options.silo, performance.now() + 10_000);
+    options.silo, performance.now() + selectionReadMs);
   const setup = connectionSetup(options, config);
   const catalogue = await setup.readCatalogue(serverId);
   const { policy } = catalogue;
   await requirePersonalConnectionAccess(options.store, options.binding, memberId, serverId);
-  if (policy.accountMode !== 'personal' || !policy.published || !policy.identityTool ||
-      !policy.connectionId) {
-    throw new Error('Connection server unavailable');
+  if (policy.accountMode !== ToolAccountMode.Personal || !policy.published || !policy.identityTool ||
+      !policy.connectionId)
+  {
+    throw new Error(serverUnavailable);
   }
   const selected = foldConnectionSelection(rows);
   const target = { serverId, connectionId: policy.connectionId };
   const authentication = await personalConnectionMethod(setup, target, catalogue);
-  if (!authentication) throw new Error('Connection server unavailable');
+  if (!authentication)
+    throw new Error(serverUnavailable);
   return { serverId, connectionId: policy.connectionId, identityTool: policy.identityTool,
     selectionRevision: selected.sequence, authentication,
     ...(selected.selected ? { selectedProfileId: selected.selected.profileId } : {}),
     ...savedAssistantConsent(selected.selected) };
 }
 
+/** Keep rejected request bodies out of error replies. */
 function invalidKeyBody(error: Error & { statusCode?: number }, _request: FastifyRequest,
-  reply: FastifyReply) {
-  return invalidBody(error, _request, reply, 'invalid_input');
+  reply: FastifyReply)
+{
+  return invalidBody(error, _request, reply, PersonalConnectionReason.InvalidInput);
 }

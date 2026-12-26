@@ -42,7 +42,7 @@ MCP, a shared standard for describing and calling tools.
 | --- | --- | --- |
 | Browser app | [apps/web](apps/web/README.md) | Sign in, chat, watch the assistant's screen and manage organisation settings. |
 | Back end | [apps/server](apps/server/README.md) | Check access, record changes and send work to computers. It also runs the [models process](GLOSSARY.md#models-process), a separate program that checks AI spending and starts [agentgateway](GLOSSARY.md#agentgateway-ai-gateway), the AI gateway. |
-| Tool servers | [apps/demo-mcp](apps/demo-mcp/README.md) | Test reading a sample quote and changing its delivery slot, with optional account checks. |
+| Tool test fixture | [tests/fixtures/demo-mcp](tests/fixtures/demo-mcp/README.md) | Test reading a sample quote and changing its delivery slot, with optional account checks. |
 | Background workers | [apps/ops](apps/ops/README.md) | Keep the read tables and permissions up to date, start and pause computers, and rebuild data from the event log. |
 | Assistant computers | [apps/computer](apps/computer/README.md) | Build each assistant's isolated computer, where [Codex](GLOSSARY.md#codex), the AI agent, does the work. |
 | Event core | [libs/events](libs/events/README.md) | Define each kind of event and the data it carries. |
@@ -52,6 +52,8 @@ MCP, a shared standard for describing and calling tools.
 | Shared libraries | [libs/protocol](libs/protocol/README.md) | Define the messages the website and server share. |
 | Shared libraries | [libs/auth](libs/auth/README.md) | Handle sign-in, keep people signed in, and issue short-lived [passes](GLOSSARY.md#access-token) that prove who is asking. |
 | Shared libraries | [libs/authz](libs/authz/README.md) | Check and update who may do what, using OpenFGA, the permissions service. |
+| Shared libraries | [libs/computers](libs/computers/README.md) | Manage assistant computers and handle desktop views and screenshots. |
+| Shared libraries | [libs/isolation](libs/isolation/README.md) | Check network destinations, manage computers and stop personal tool servers. |
 | Shared libraries | [libs/models](libs/models/README.md) | Choose models and check budgets, tool rules and approvals through the AI gateway. |
 | Shared libraries | [libs/observability](libs/observability/README.md) | Write logs that leave out private data, and optional traces that follow one request across services. |
 | Infrastructure | [infra/devbox](infra/devbox/README.md) | Set up a fresh Ubuntu developer machine. |
@@ -216,7 +218,9 @@ infra/dev-stack/up.sh
 - [Glossary](GLOSSARY.md): plain meanings of the words used across the project.
 - [Current plan](plan.md): remaining work and recorded decisions.
 - [Changelog](CHANGELOG.md): changes people can use and known limits.
-- [Architecture](docs/architecture): the event catalogue and the upload API.
+- [Repository architecture](ARCHITECTURE.md) shows the dependency graphs and proposed migration.
+- [Domains and subdomains](docs/architecture/areas.md) shows who owns each decision and where to find it.
+- [Architecture references](docs/architecture) include the event catalogue and the upload API.
 - [Planned customer installation](docs/architecture/target.md): parts still to build or prove.
 - [Why OpenCrane 2 was redesigned](docs/background/2026-09-30-architecture-thread-brief.md): the architecture review that started this version.
 - [Design decisions](docs/adr/README.md): why the main components were chosen.

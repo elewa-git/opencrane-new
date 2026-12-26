@@ -1,12 +1,13 @@
 import { appendFile } from 'node:fs/promises';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseEventByType, type EventEnvelope } from '@opencrane/events';
-import { grantStream } from '@opencrane/authz';
-import { currentAuthority } from '@opencrane/models';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { grantStream } from '@opencrane/authz/members';
+import { currentAuthority } from '@opencrane/authz/checks/authority';
 import {
   reviewCatalogue, catalogueEvidence, fixture, toolEvidence,
-} from '../../../libs/models/test/fixture.ts';
+} from '@opencrane/models/testing';
 
 type ModelFixture = Awaited<ReturnType<typeof fixture>>;
 

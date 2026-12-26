@@ -216,7 +216,7 @@ Two cases can refuse a call even while OpenFGA still allows it:
 
 These checks are stricter than the earlier grant check; they never grant new
 permission. Unrelated typed member grant changes still allow a call to proceed.
-The [models contract](../../libs/models/README.robot.md#grant-memory-budget-and-queue)
+The [models contract](../../libs/models/main/README.robot.md#grant-memory-budget-and-queue)
 records the cache budget and the limits on cold reads.
 
 ## Known design and dev-stack gaps

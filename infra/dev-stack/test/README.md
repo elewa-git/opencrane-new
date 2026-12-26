@@ -10,6 +10,18 @@ user sees in the tests next to each journey.
 
 ## Main files
 
+- [Personal key checks](key-check.ts) give Server and Gateway tests separate
+  certificates and an encrypted loopback connection on a fresh port.
+  [Server integration tests](verify-personal.ts) use Approver and a local MCP.
+  [Approval exchange tests](approval-exchange.ts) use a separate client identity,
+  an independently authenticated listener and an HTTPS identity tool.
+
+- [Private forwarding](budget-forwarding.mjs) tests the TCP relay on two loopback
+  addresses. It checks Budget forwarding, the Compose command route and the
+  isolation of Approver and packaged Gateway commands without starting a stack.
+
+- [Hosted tools](mcp-hosted-fixture.ts) run the [Ops cluster tests](../../../apps/ops/test/tools/cluster/README.md)
+  with simulated Kubernetes replies to check cleanup when a namespace or policy has changed.
 - [`demo-recording.ts`](demo-recording.ts) starts a local service that records demo requests.
 - [`rehearsal-page.ts`](rehearsal-page.ts) supplies the page used in browser rehearsal tests.
 - [`personal-oauth-journey.ts`](personal-oauth-journey.ts) exercises the personal account connection.
@@ -22,6 +34,9 @@ document](../fixtures/README.md) stays with the file journey. A recorded respons
 path under test. A live account still requires a separate check.
 
 See the [dev-stack guide](../README.md) for the wider context.
+
+[installation.ts](installation.ts) connects Server integration tests to the gateway
+installer and refuses DNS lookups without a test resolver.
 
 ## How to run or test it
 

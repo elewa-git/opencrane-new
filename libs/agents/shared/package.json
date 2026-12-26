@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/agents-shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Create shared assistants and check who can see them or start work.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./src/commands.ts",
+  "types": "./src/commands.ts",
+  "exports": {
+    ".": "./src/commands.ts",
+    "./reads": "./src/assistant-reads.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

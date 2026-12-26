@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/protocol-tools-requests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the request and signed thread of an agent tool call.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./name": "./src/name.ts",
+    "./inventory": "./src/inventory.types.ts",
+    "./request": "./src/request.ts",
+    "./call": "./src/call.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

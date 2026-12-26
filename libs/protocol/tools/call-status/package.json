@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/protocol-tools-call-status",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the saved attempts and retry decision for one original tool call.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/original-call.ts",
+    "./frames": "./src/frames.ts",
+    "./retry": "./src/call-retry.ts",
+    "./types": "./src/original-call.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-tools-calls": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -1,0 +1,69 @@
+# Model test helpers
+
+A tool request may need a reviewed catalogue, an account and a requester before the test reaches
+the decision it cares about. These helpers prepare that state.
+
+## What it is responsible for
+
+Build repeatable model and tool scenarios and saved receipts. Keep each expected outcome in the test that
+describes the behaviour.
+
+## Main files
+
+- [Connection release](connection-release.ts) creates the assistant, calculates
+  expected receipt digests and revokes the selected user's grant. Tests cover
+  both current events and older revocations without a grantee kind.
+
+- [Consent checks](consent-waits.ts) pair a paused request with the access change it must detect.
+
+- [Gateway process](test-gateway.ts) starts a disposable gateway for the tests.
+  Models checks the binary and routes. The helper waits for the child to confirm
+  it opened its own port, even when another process answers the readiness checks.
+  The fixture owner must stop the child.
+- [Decision requests](test-decision.ts) open separate decision, command, settlement and tool
+  listeners. Use `restartPorts` to keep the decision and settlement addresses on restart.
+  The test supplies the budget actor and must close the listeners afterwards. Closing waits for
+  pending commands and reports handler failures to the test. The [in-memory helper](model-request.ts)
+  awaits the same commands directly. [Failure and shutdown tests](../decision-internal.test.ts)
+  check both paths.
+
+- [`mcp-dispatch-fixture.ts`](mcp-dispatch-fixture.ts) prepares a dispatch using a sample Codex request.
+- [chatgpt-grant.ts](chatgpt-grant.ts) checks the consent id in an encrypted test grant and
+  recreates the older file format without that id.
+- [chatgpt-issuer.ts](chatgpt-issuer.ts) signs test identities and simulates renewal.
+- [private-chat.ts](private-chat.ts) gives the server tests two ready computers, one linked
+  account and a shared budget. It replaces the HTTP socket so one decision service handles
+  signed linking and disconnection, plan choices and both members' model requests in memory.
+  It follows the proxy request through the generated gateway routes without a listener.
+  A managed chat can use a different company model and pause after a turn starts.
+- [`model-admission.ts`](model-admission.ts) supplies private and shared chats, a simulated
+  permission service and a log the budget actor can reload. Tests can request a fresh decision
+  without plan confirmation for the same turn or a new one. Two members can use separate
+  assistants with the same budget actor. It can record Stop or revoke model access during a write.
+  It can wait for a member to reconnect after recording permission to send and before
+  returning that permission. For managed calls it records the default provider, budget and turn binding.
+- [model-request.ts](model-request.ts) signs passes for the saved computer and turn and calls
+  the decision handler without a listener. It can replay the budget log and check the same
+  passes again after a restart. It sends only the body to the development model and collects
+  the reply events in memory. Managed tests keep the organisation's test key
+  in a separate temporary directory from the member's ChatGPT grant.
+- [`personal-requester.ts`](personal-requester.ts) sets up a caller for a personal tool.
+- [`catalogue-evidence.ts`](catalogue-evidence.ts) prepares evidence used in catalogue checks.
+- [`dispatch-receipts.ts`](dispatch-receipts.ts) prepares records of tool dispatch.
+
+## How it connects
+
+The [dispatch tests](../mcp-dispatch.test.ts) use these helpers and the [request
+examples](../fixtures/README.md). The [model implementation](../../src/README.md) owns the actual
+permission checks.
+
+See the [test guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Prepare the services described in the [models guide](../../README.md). Run this from the repository
+root.
+
+```sh
+nice -n 10 npm test -- libs/models/main/test/mcp-dispatch.test.ts
+```

@@ -1,3 +1,5 @@
+/** @file Prepare shared model settings and reject private service credentials or destinations. */
+
 export type PackageModels = { mode: 'stub' | 'provider'; qualification?: boolean; chatGptLinkSecret?: string };
 
 export function backupProviderMode(environment: NodeJS.ProcessEnv) {
@@ -8,9 +10,10 @@ export const qualificationUpstream = 'model-qualification:43003';
 
 type SecretData = { data?: Record<string, string> };
 
-export function modelRuntimeSettings(models: PackageModels | undefined) {
+/** Supply shared model defaults for installation and upgrades. Helm assigns private routes. */
+export function modelRuntimeSettings(models: PackageModels | undefined)
+{
   const settings: Record<string, string> = {
-    MODEL_DECISION_URL: 'http://server:43001',
     MODEL_STATE_DIR: '/var/lib/opencrane/models',
     MODEL_JWKS_FILE: '/run/opencrane/files/model-jwks.json',
     AGENTGATEWAY_BINARY: '/usr/local/bin/agentgateway',
@@ -34,6 +37,31 @@ export function modelRuntimeSettings(models: PackageModels | undefined) {
 }
 
 /**
+ * Reject private commands and the obsolete Approver URL when preparing a fresh install.
+ * Active installations can retain the old Secret for rollback. Helm hides that address.
+ */
+function checkPrivateCommands(data: Record<string, string>)
+{
+  rejectSharedKeyChecks(data);
+  const settings = ['GATEWAY_COMMAND_PORT', 'GATEWAY_COMMAND_URL', 'MODEL_DECISION_URL'];
+  for (const name of settings) {
+    if (Object.hasOwn(data, name))
+      throw new Error('Gateway commands must stay out of shared runtime Secrets');
+  }
+}
+
+/** Reject inherited role settings before a new install or an upgrade reuses shared Secrets. */
+export function rejectSharedKeyChecks(data: Record<string, string>)
+{
+  const prefix = 'GATEWAY_KEY_CHECK_';
+  for (const name of Object.keys(data))
+  {
+    if (name.startsWith(prefix))
+      throw new Error('Gateway key check settings must stay out of shared runtime Secrets');
+  }
+}
+
+/**
  * Keep ChatGPT settings out of shared runtime Secrets and check that the remaining values match
  * the selected provider mode.
  */
@@ -43,6 +71,17 @@ export function checkModelSecrets(name: string, stored: SecretData,
     return;
   }
   const data = stored.data ?? {};
+  checkPrivateCommands(data);
+
+  if (Object.hasOwn(data, 'GATEWAY_MAINTENANCE_PORT') || Object.hasOwn(data, 'GATEWAY_MAINTENANCE_URL'))
+    throw new Error('Memory preparation must stay out of shared runtime Secrets');
+
+  if (Object.hasOwn(data, 'TOOL_DISPATCH_PORT'))
+    throw new Error('Tool dispatch must stay out of shared runtime Secrets');
+
+  if (Object.hasOwn(data, 'BUDGET_SETTLEMENT_PORT') || Object.hasOwn(data, 'BUDGET_SETTLEMENT_URL'))
+    throw new Error('Budget settlement must stay out of shared runtime Secrets');
+
   if (Object.hasOwn(data, 'CHATGPT_LINK_CONFIG_FILE')) {
     throw new Error('ChatGPT linking configuration belongs only to the models container');
   }

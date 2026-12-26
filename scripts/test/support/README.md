@@ -6,16 +6,31 @@ A repository check needs a fixed starting commit to tell which files a proposed 
 
 Create a commit in a temporary test repository and return its identifier. The helper stages every
 file in the directory it receives, so pass only the disposable test repository.
+Keep the Server and Admin permission checks tied to the same examples of the original handlers.
 
 ## Main files
 
 - [`git-repository.mjs`](git-repository.mjs) uses a test author and disables signing for the temporary commit.
+- [`stream-repository.mjs`](stream-repository.mjs) creates a clean read ledger, runs the
+  real guard against a fixture revision and removes the temporary checkout.
+- [`chat-history.mjs`](chat-history.mjs) runs the [chat transfer checks](../../whole-stream-chat.test.mjs)
+  in the temporary repository. Each case supplies its own base and review commit.
+- [`command-handlers.mjs`](command-handlers.mjs) pairs the original Welcome and member removal
+  commands with their Protocol checks.
+- [`gateway-acknowledgement.mjs`](gateway-acknowledgement.mjs) identifies the original
+  gateway delivery declarations and the checked import used by the reader.
+- [`assistant-readers.mjs`](assistant-readers.mjs) keeps both assistant reads and the
+  HTTP handler in their original order and supplies examples of invalid moves.
+- [`permission-handlers.mjs`](permission-handlers.mjs) supplies sample tool handlers and
+  the operations that moved to Catalogue.
 
 ## How it connects
 
 The [README tests](../../check-folder-readmes.test.mjs) and [event read
 tests](../../check-whole-stream-reads.test.mjs) prepare the files and decide which findings to
-expect.
+expect. [Command tests](../../whole-stream-commands.test.mjs) check the exact reads and
+validation for Welcome and member removal. The [permission tests](../../check-permission-moves.test.mjs) also check the
+handlers that move from Server to Admin.
 
 See the [test guide](../README.md) for the wider context.
 
@@ -25,4 +40,8 @@ Run this from the repository root.
 
 ```sh
 nice -n 10 npm test -- scripts/check-folder-readmes.test.mjs
+nice -n 10 npm test -- scripts/check-permission-moves.test.mjs
+nice -n 10 npm test -- --maxWorkers=1 scripts/check-whole-stream-reads.test.mjs -t assistant
+nice -n 10 npm test -- --maxWorkers=1 scripts/whole-stream-commands.test.mjs
+nice -n 10 npm test -- --maxWorkers=1 scripts/whole-stream-chat.test.mjs
 ```

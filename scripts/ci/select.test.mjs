@@ -99,7 +99,7 @@ test('uses base rules and refuses renamed code or a broken diff', usesBaseRulesA
 function documentationCommands() {
   const path = new URL('../../.github/workflows/ci.yml', import.meta.url);
   const workflow = readFileSync(path, 'utf8');
-  const stepHeader = '- name: Check documentation\\n';
+  const stepHeader = '- name: Check documentation\\n +id: documentation\\n';
   const condition = " +if: needs\\.select\\.outputs\\.mode == 'docs'\\n";
   const environment = '(?: +env:\\n(?: +.*\\n)+)?';
   const commandBlock = ' +run: \\|\\n((?:          .*\\n)+)';
@@ -121,7 +121,9 @@ if (script === 'lint:readmes') {
   const result = spawnSync(process.execPath, [process.env.README_CHECKER], execution);
   process.exit(result.status ?? 1);
 }
-const otherChecks = ['lint:docs', 'lint:links', 'lint:changelog'];
+const otherChecks = [
+  'lint:docs', 'lint:guides', 'lint:workspaces', 'lint:links', 'lint:changelog', 'check:events',
+];
 if (!otherChecks.includes(script)) throw new Error('Unexpected documentation check: ' + script);
 `;
   try {
@@ -129,7 +131,9 @@ if (!otherChecks.includes(script)) throw new Error('Unexpected documentation che
     const executableOptions = { mode: 0o755 };
     mkdirSync(join(directory, 'bin'));
     mkdirSync(join(directory, 'libs/example'), directoryOptions);
-    mkdirSync(join(directory, 'scripts'), directoryOptions);
+    mkdirSync(join(directory, 'scripts/ci'), directoryOptions);
+    const runner = new URL('./quality.mjs', import.meta.url);
+    writeFileSync(join(directory, 'scripts/ci/quality.mjs'), readFileSync(runner));
     writeFileSync(join(directory, 'bin/npm'), npmFixture, executableOptions);
     writeFileSync(join(directory, 'scripts/readme-baseline.json'), '[]\n');
     writeFileSync(join(directory, 'libs/example/README.md'), '# Example\n\nAdded in #123.\n');
@@ -146,6 +150,11 @@ if (!otherChecks.includes(script)) throw new Error('Unexpected documentation che
     const result = spawnSync('bash', ['-e', '-c', documentationCommands()], execution);
 
     assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /lint:readmes.*FAIL/u);
+    assert.match(result.stdout, /lint:guides.*PASS/u);
+    assert.match(result.stdout, /lint:workspaces.*PASS/u);
+    assert.match(result.stdout, /lint:changelog.*PASS/u);
+    assert.match(result.stdout, /check:events.*PASS/u);
     assert.match(result.stderr, /Remove ticket or phase references from libs\/example\/README.md:3/u);
   } finally {
     const cleanup = { recursive: true, force: true };

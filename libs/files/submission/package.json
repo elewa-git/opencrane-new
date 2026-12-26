@@ -1,0 +1,39 @@
+{
+  "name": "@opencrane/files-submission",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check incoming files and record uploads, refusals and deliveries in the chat.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./assistant-file": "./src/assistant-file.ts",
+    "./commands": "./src/commands.ts",
+    "./format": "./src/types-worker.ts",
+    "./inspection-refusal": "./src/inspection-refusal.ts",
+    "./options": "./src/options.types.ts",
+    "./upload": "./src/upload.ts",
+    "./refusals": "./src/refusals.ts",
+    "./scanner": "./src/scanner.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "cfb": "1.2.2",
+    "fast-xml-parser": "5.11.2",
+    "file-type": "21.3.4",
+    "yauzl": "3.4.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/yauzl": "2.10.3"
+  }
+}

@@ -2,116 +2,74 @@
 
 ## What this is
 
-Queue and run background reactions to events.
-That work is called a [reaction](../../GLOSSARY.md#reaction-handler), such as
-creating an assistant after a member joins. A saved job list lets the workers
-continue after a restart and retry work that fails.
+Handlers delivers the work that follows a saved change.
+For example, when a person joins OpenCrane, a worker needs to apply their
+permissions. If they requested a personal assistant, another job can set it
+up. The person can close the page while those jobs run.
 
 ## Where it fits
 
-This is one of the packages that build everything from the
-[event log](../../GLOSSARY.md#event-log-event-store).
-[apps/ops](../../apps/ops/README.md), the background workers, starts the
-[dispatcher](../../GLOSSARY.md#dispatcher), which reads new events and puts jobs
-on the list. It resumes after a brief interruption while receiving an event or
-confirming its acknowledgement. Workers that update read tables use the same
-limits when an event read is interrupted.
-Most reactions live in other packages. `libs/authz` updates permissions,
-`libs/models` handles AI access and spending, and `apps/ops` manages assistants and computers.
-This package also sends saved nightly memory identifiers to the decision process.
-The list is stored in PostgreSQL using pg-boss, a job queue library.
+Handlers belongs to the [Record domain](../../docs/architecture/areas.md#record).
+[Ops](../../apps/ops/src/worker.ts) starts the dispatcher, which reads events
+from NATS JetStream. The [main package](main/README.md) selects the jobs,
+stores them in PostgreSQL and runs them in the worker process.
+
+[Events](../events/README.md) names the jobs that follow each kind of change.
+The library that owns a job decides what to do. For instance,
+[Authz](../authz/README.md) applies permissions and
+[Computers](../computers/README.md) claims a computer for an assistant.
 
 ```mermaid
 flowchart LR
-  parent["libs/<br/>shared libraries"] --> handlers["libs/handlers<br/>background job queue"]
-  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|uses bounded recovery and runs queued jobs| handlers
-  handlers -->|reports dispatch failure before lock cleanup| ops
-  nats["NATS JetStream<br/>event log"] -->|new events and redelivery| handlers
-  handlers -->|confirms saved work| nats
-  handlers -->|runs reactions and sends saved nightly identifiers| reactions["libs/models and libs/authz<br/>AI rules and permissions"]
-  handlers -.-> store["libs/event-store<br/>connection and record checks"]
-  handlers -.-> events["libs/events<br/>reaction subscriptions"]
-  handlers -->|stores jobs through its held connection; saves completion notes| pg["PostgreSQL<br/>database"]
+  ops["apps/ops<br/>worker process"] -.-> jobs["libs/handlers<br/>dispatch and retries"]
+  jobs -.-> events["libs/events<br/>job subscriptions"]
+  nats["NATS JetStream<br/>event log"] -->|delivers saved changes| jobs
+  jobs -->|stores jobs and results| pg["PostgreSQL<br/>job queue"]
+  jobs -->|runs permission updates| authz["libs/authz<br/>permission changes"]
+  jobs -->|runs computer claims| computers["libs/computers<br/>assistant computers"]
 ```
 
 ## What it is responsible for
 
-- Read new events and queue the reactions that subscribe to them.
-- Run related jobs in order, such as changes for one member. Let unrelated jobs
-  run alongside them in other queues, with one worker per queue by default.
-- Keep queued jobs safe across restarts, so none are lost.
-- Load settings for new queues before their pollers start. Stop startup if that read fails.
-- Keep dispatch working when reactions use the other database connections.
-- Keep a welcome completion's member identifier out of worker attempt logs.
-- Give a hosted image check time to scan bounded files and run its separate tools.
-- Retry failed work. Keep a job that exhausts its retries on the list and put a
-  copy on a separate failure list for operators.
-- Save completion in the same database step as a reaction's table changes,
-  so a repeated job does not apply those changes twice.
-- Let operators retry or deliberately cancel a failed job after checking its cause.
-- Add jobs for older events when a release introduces a new subscription.
-- Let workers restart with queued jobs when their subscriptions have not changed.
-- Resume pulling from the same event consumer after brief interruptions. Report
-  lasting dispatch failures before releasing the database lock so the local stack
-  stops saying the worker is ready.
-- Send a saved nightly scope and date to the decision process for checked preparation.
+The [jobs package](jobs/README.md) lets operators inspect or cancel a failed original.
+[Read recovery](recovery/README.md) retries an interrupted event read or acknowledgement.
+
+- Choose the jobs enabled for this installation and queue work for matching events.
+- Keep related changes in order while unrelated jobs continue.
+- Save completion with the job's database changes so retries can find the result.
+- Retain failed jobs for investigation when automatic retries run out.
 
 ## Processes it handles
 
-1. **A member joins.** The dispatcher reads the saved event and queues work to
-   update permissions, create an assistant when requested and allow the default
-   AI models. Each reaction checks the current saved state before acting.
-2. **A reaction fails.** Later jobs for the same item wait while unrelated jobs
-   continue. The failed job remains available for an operator to repair and retry.
-   Memory cleanup also records when cleanup is unavailable after retries run out.
-   On restart, the dispatcher retries those original cleanup jobs in order with the
-   normal retry allowance. A saved completion prevents the work from happening twice.
-3. **A release changes subscriptions.** Startup can check subscriptions before admitting members. The dispatcher reports a
-   change and waits for shutdown. The upgrade adds jobs for relevant older events only once
-   every other program using the database has stopped. Its preview also counts old events
-   for removed subscriptions, so the local stack can ask for manual maintenance when needed.
-   Completed work stays completed.
+1. **A member joins.** The dispatcher queues the jobs for `member.joined`.
+   The assistant creation job checks the member's choice. If an assistant is
+   created, the new event triggers a separate job to claim its computer.
+2. **A worker restarts.** The saved queue tells it what still needs attention.
+   When an event arrives again, a recorded completion can prevent duplicate work.
+3. **A job repeatedly fails.** Later work for the same item waits. An operator
+   can inspect the failure and retry the original job once the cause is fixed.
 
 ## How to run or test it
 
-The setup command waits up to five seconds for each NATS stream lookup or creation
-request. This gives a busy server time to create the event log before workers start.
-
-These commands run from the repository root. The test command fetches the required
-tools before running the tests. PostgreSQL tests also need `PG_TEST_URL`, a
-PostgreSQL admin connection whose role can create databases:
+Run from the repository root. The [dispatcher tests](main/test/dispatcher-handlers.test.ts)
+check job selection in memory without starting workers.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/handlers
-nice -n 10 npm test -- libs/handlers/test
+nice -n 10 npm run typecheck -w @opencrane/handlers
+nice -n 10 npx vitest run libs/handlers/main/test/dispatcher-handlers.test.ts
 ```
 
-Each reaction receives the saved event, a database transaction and the attempt’s
-cancellation signal and deadline. Gateway preparation uses these limits to stop work
-and release its database lock when the attempt expires. This example
-registers a reaction that only runs a harmless query. A real reaction changes
-its own tables through the same transaction. The name must come from the reaction
-list in `libs/events`:
+Find out whether the default worker configuration includes computer claims.
 
 ```ts
-import type { EventEnvelope } from '@opencrane/events';
-import { registerHandler } from '@opencrane/handlers';
-import type { Query } from '@opencrane/projections';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 
-async function checkEvent(event: EventEnvelope, transaction: Query): Promise<void> {
-  await transaction.query('SELECT $1::text', [event.id]);
-}
-
-const handler = registerHandler('claim-computer', checkEvent);
+const enabled = dispatcherHandlerNames({});
+const claimsComputers = enabled.includes('claim-computer');
 ```
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
-- [Event recovery checks](../../infra/package/README.md): restores an earlier event copy
-  after an interrupted subscription change, with reactions stopped.
-- [README.robot.md](README.robot.md): queue rules, settings, recovery and tests.
-- [Events](../events/README.md): the list of reaction names and event types.
-- [Projections](../projections/README.md): database helpers used by reactions.
-- [Why handlers run as queued jobs](../../docs/adr/0004-handler-runtime.md).
-- [Glossary](../../GLOSSARY.md): plain meanings of shared terms.
+- [Why jobs use a queue](../../docs/adr/0004-handler-runtime.md) explains delivery and retries.
+- [Event catalogue](../../docs/architecture/events.md) shows which jobs follow each change.
+- [Worker contracts](main/README.robot.md) describe recovery, upgrades and database settings.

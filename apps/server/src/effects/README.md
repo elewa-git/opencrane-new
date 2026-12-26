@@ -6,7 +6,8 @@ This folder lets owners and admins inspect AI and tool calls whose cost or deliv
 
 - Lists saved call records and returns the details of one call.
 - Recovers the original saved resolution after a reply is lost.
-- Checks current owner or admin access after loading records.
+- Ask [Models](../../../../libs/models/main/src/budgets/settlement/effect-access.ts)
+  to check owner or admin access after loading the requested records.
 - Accepts a resolution only from this website and the browser session that read the call.
 - Passes resolution checks and saving to the shared spending code.
 - Tells browsers and caches not to store spending replies.
@@ -41,5 +42,5 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/effect-change.test.ts
+nice -n 10 npm test -- apps/server/test/administration/effect-change.test.ts
 ```

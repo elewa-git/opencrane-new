@@ -2,9 +2,14 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { chmod, lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
+
+import { z } from 'zod';
+import { sessionSchema } from '@opencrane/auth/session';
+
 import { stackId, secondary, ports, localOrigin } from './identity.ts';
 import { preparePrivateDirectories } from './private-directories.ts';
-import { certificates } from '../../libs/event-store/src/certificates.ts';
+import { certificates } from '@opencrane/event-store/certificates';
+import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
 
 process.umask(0o077);
 export const root = resolve(import.meta.dirname, '../..');
@@ -24,6 +29,22 @@ export async function save(name: string, value: string) {
 export async function readEnv(name: string): Promise<Record<string, string>> {
   return Object.fromEntries((await readFile(`${directory}/${name}.env`, 'utf8')).trim().split('\n')
     .filter(Boolean).map((line) => { const index = line.indexOf('='); return [line.slice(0, index), line.slice(index + 1)]; }));
+}
+
+const ownerFields = { subject: sessionSchema.shape.sub };
+const ownerIdentity = z.object(ownerFields);
+const ownerSettings = { extraIdentities: z.array(ownerIdentity) };
+const developmentOwners = z.object(ownerSettings);
+
+/** Use the first configured identity and never fall back to a different person. */
+export async function readDevelopmentOwnerSubject(file: string): Promise<string>
+{
+  const contents = await readFile(file, 'utf8');
+  const settings = developmentOwners.safeParse(JSON.parse(contents));
+  const owner = settings.data?.extraIdentities[0];
+  if (!owner)
+    throw new Error('Development owner is missing or invalid');
+  return owner.subject;
 }
 
 export async function readOwnerEmail() {
@@ -74,6 +95,7 @@ async function privateSettings(fresh: boolean) {
     if (fresh) await writeEnv(role, settings);
   }
 }
+/** Write the settings needed by a fresh stack and keep an existing installation's settings. */
 export async function generate(origin: string) {
   if (await exists(`${directory}/settings.env`)) {
     await privateSettings(false);
@@ -81,7 +103,7 @@ export async function generate(origin: string) {
   }
   if (secondary) await preparePrivateDirectories(directory, true, process.env);
   // Give local certificates 30 days so a short-lived test issuer cannot expire during development.
-  await certificates(directory, 30);
+  await certificates(runOpenSsl, directory, 30);
   const secret = () => randomBytes(32).toString('hex');
   const passwords = { postgres: secret(), projection: secret(), server: secret(), dispatcher: secret(), openfga: secret() };
   await save('passwords.json', JSON.stringify(passwords));
@@ -93,7 +115,7 @@ export async function generate(origin: string) {
   await writeEnv('openfga', { OPENFGA_DATASTORE_ENGINE: 'postgres',
     OPENFGA_DATASTORE_URI: `postgres://openfga:${passwords.openfga}@postgres:5432/openfga?sslmode=disable` });
   const publicKeys = Object.fromEntries(await Promise.all(['command', 'projection', 'dispatcher', 'computer', 'gateway']
-    .map(async (role) => [`NATS_${role.toUpperCase()}_NKEY`, await readFile(`${directory}/${role}.pub`, 'utf8')])));
+    .map(async (role) => [`NATS_${role.toUpperCase()}_NKEY`, await readFile(`${directory}/${role}.pub`, 'utf8')] as const)));
   await writeEnv('nats', { ...publicKeys, NATS_LISTEN: '0.0.0.0:4222', NATS_STORE_DIR: '/data',
     NATS_CA_FILE: '/tls/ca.crt', NATS_CERT_FILE: '/tls/server.crt', NATS_KEY_FILE: '/tls/server.key' });
   const database = (role: keyof typeof passwords, db: string) => `postgres://${role}:${passwords[role]}@127.0.0.1:${ports['PG_PORT']}/${db}`;

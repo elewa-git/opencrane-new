@@ -1,0 +1,13 @@
+@if (diagram.imageUrl()) {
+  <figure><img [src]="diagram.imageUrl()" alt="Diagram" /></figure>
+} @else {
+  <section class="code-block" aria-label="Diagram source">
+    <div class="code-heading"><span>Mermaid</span>
+      <button type="button" (click)="clipboard.copy(code())">Copy code</button>
+    </div>
+    <pre><code>{{ code() }}</code></pre>
+    @if (clipboard.result(); as outcome) {
+      <span role="status">{{ outcome.text }}</span>
+    }
+  </section>
+}

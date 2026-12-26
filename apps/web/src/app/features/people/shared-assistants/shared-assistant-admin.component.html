@@ -1,0 +1,135 @@
+@let group = store.group();
+@let pending = store.pending();
+<nav aria-label="Breadcrumb"><a href="/org/people">People &amp; groups</a> ›
+  <a [href]="'/org/people/groups/' + groupId()">{{ group?.name ?? unnamedGroup }}</a> ›
+  <span aria-current="page">Shared assistant</span>
+</nav>
+<header class="admin-heading">
+  <div><h1 #heading tabindex="-1">Create a shared assistant</h1>
+    <p>Choose what the assistant can use and which group pays for its work.</p></div>
+  <button class="button secondary" type="button" (click)="store.refresh()"
+    [disabled]="store.loading() || pending?.stage === stages.Sending ||
+      pending?.stage === stages.Checking || store.accessChanged()"
+    [attr.aria-disabled]="store.refreshing()">{{ store.refreshing() ? 'Refreshing…' : 'Refresh' }}</button>
+</header>
+<div class="status-line" role="status" aria-live="polite">
+  @if (store.loading()) { <oc-shared-state [kind]="notices.Checking" message="Loading assistant choices…" /> }
+  @else if (store.accessChanged()) {
+    <oc-shared-state [kind]="notices.AccessChanged" [message]="accessChangedMessage"
+      [detail]="store.notice()" [showAction]="false" />
+  } @else if (store.failed()) {
+    <oc-shared-state [kind]="notices.Failed" [message]="store.loadMessage()"
+      detail="Reading again is safe. No assistant was created by this read."
+      [safeToRetry]="true" actionLabel="Try again" (action)="store.refresh()" />
+  } @else if (store.loadMessage()) {
+    <p>{{ store.loadMessage() }}</p>
+  }
+  @if (!store.failed() && store.notice()) {
+    <p>{{ store.notice() }}</p>
+    @if (pending) {
+      <p>Reference: <code>{{ pending.commandId }}</code></p>
+      <button type="button" class="button secondary" (click)="store.checkStatus()"
+        #statusButton [disabled]="pending.stage === stages.Sending ||
+          pending.stage === stages.Checking">
+        {{ pending.stage === stages.Checking ? 'Checking…' : 'Check status' }}</button>
+      @if (pending.stage === stages.Uncertain) {
+        <button type="button" class="button secondary" (click)="store.resendPending()">
+          Send the same request again</button>
+      }
+    }
+  }
+</div>
+@if (!store.loading() && !store.failed() && !store.accessChanged() && group) {
+  <section class="paper-card assistant-form">
+    <label for="assistant-name">Name <strong>Required</strong></label>
+    <input #nameField id="assistant-name" [attr.maxlength]="store.nameLimit" required [value]="store.name()"
+      aria-describedby="assistant-error" (input)="setName($event)" [disabled]="store.isBlocked()" />
+    <dl class="facts">
+      <div><dt>Owner group</dt><dd>{{ group.name }}</dd></div>
+      <div><dt>Paying group</dt><dd>
+        <label class="sr-only" for="assistant-payer">Paying group</label>
+        <select id="assistant-payer" [value]="store.selectedPayer()" (change)="setPayer($event)"
+          [disabled]="store.isBlocked()">
+          @for (payer of store.groups(); track payer.groupId) {
+            <option [value]="payer.groupId">{{ payer.name }}</option>
+          }
+        </select>
+      </dd></div>
+      <div><dt>Computer</dt><dd>One computer is created for this assistant.</dd></div>
+    </dl>
+    <fieldset [disabled]="store.isBlocked()">
+      <legend>Explicit grants</legend>
+      @if (store.grantChoices().length === 0) {
+        <p>This group has no active model or tool grants to choose from.</p>
+      } @else if (store.selectedGrants().length === 0) {
+        <p>No grants are selected. Select at least one grant to continue.</p>
+      }
+      @for (grant of store.grantChoices(); track grant.resourceType + grant.resourceId) {
+        <label class="grant-choice">
+          <input type="checkbox" [checked]="store.isGrantSelected(grant)"
+            (change)="toggleGrant($event, grant)" />
+          {{ grantLabel(grant) }}
+          <code>{{ grant.resourceId }}</code>
+        </label>
+      }
+      @if (store.models().length > 0) {
+        <p class="field-note">Choices use the current model list and this group’s grants.</p>
+      }
+    </fieldset>
+    <aside class="rule-note"><strong>Before you create it</strong>
+      <p>Selected tools and models also become available to people through this owner group.</p>
+      <p>Memory is not included. Desktop access is granted separately. Group membership alone
+        does not grant desktop access.</p>
+    </aside>
+    @if (store.error()) { <p id="assistant-error" class="field-error">{{ store.error() }}</p> }
+    <button #reviewButton class="button primary" type="button" (click)="store.openReview()"
+      [disabled]="store.isBlocked() || !store.proposedName() || store.selectedGrants().length === 0">
+      Review assistant</button>
+  </section>
+}
+@if (!store.loading() && store.hasAssistants()) {
+  <section class="assistant-list" aria-labelledby="existing-assistants-heading">
+    <h2 id="existing-assistants-heading">Assistants owned by {{ group?.name }}</h2>
+    @for (assistant of store.assistants(); track assistant.assistantId) {
+      @if (store.rowForGroup(assistant)) {
+        <article class="paper-card assistant-row">
+          <div><h3>{{ assistant.name ?? assistant.assistantId }}</h3>
+            <p>{{ stateLabel(assistant) }} · {{ assistant.busy ? 'Busy' : 'Not busy' }}</p>
+            <small>Paying group: {{ store.payerName(assistant.payingGroupId) }}</small>
+            @if (stateDetail(assistant)) { <p>{{ stateDetail(assistant) }}</p> }
+          </div>
+          <span>{{ assistant.status }}</span>
+        </article>
+      }
+    }
+  </section>
+}
+<oc-modal-sheet [open]="store.reviewOpen()" title="Review shared assistant"
+  [backLabel]="pending?.stage === stages.Sending ? sendingLabel : cancelLabel"
+  [dismissDisabled]="pending?.stage === stages.Sending"
+  [returnFocusTo]="reviewButton()?.nativeElement" (closed)="store.cancelReview()">
+  @if (group) {
+    <h2>{{ store.proposedName() }}</h2>
+    <dl class="facts">
+      <div><dt>Owner group</dt><dd>{{ group.name }}</dd></div>
+      <div><dt>Paying group</dt><dd>{{ store.payerName(store.selectedPayer()) }}</dd></div>
+      <div><dt>Fixed payer</dt><dd>New work in each private session stays with
+        this paying group.</dd></div>
+    </dl>
+    <h3>Selected access</h3>
+    <ul>@for (grant of store.selectedGrants(); track grant.resourceType + grant.resourceId) {
+      <li>{{ grantLabel(grant) }}
+        <code>{{ grant.resourceId }}</code></li>
+    }</ul>
+    <p>The owner group also gets person-level use of each selected resource.</p>
+    <p>People need membership in both the owner group and paying group to start work.</p>
+    <p>The assistant can use these resources. This does not give members desktop access.</p>
+  }
+  <div overlayFooter class="overlay-actions">
+    <button class="button primary" type="button" [disabled]="pending !== undefined"
+      (click)="store.create()">{{ pending?.stage === stages.Sending ? 'Creating…' : 'Create assistant' }}</button>
+    <p>@if (pending?.stage === stages.Sending) { Sending… this cannot be cancelled once sent. }</p>
+    <button class="button secondary" type="button" (click)="store.cancelReview()"
+      [disabled]="pending?.stage === stages.Sending">Cancel</button>
+  </div>
+</oc-modal-sheet>

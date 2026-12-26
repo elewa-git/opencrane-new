@@ -12,6 +12,8 @@ The website shows saved results; the server decides permissions and spending lim
 This package belongs to the browser app layer.
 [apps/server](../server/README.md) handles its requests, sign-in and live updates.
 [libs/protocol](../../libs/protocol/README.md) defines the messages they exchange.
+Its [identifier check](../../libs/protocol/record/ids/README.md) helps Web reject
+broken links and unusable references before sending a request.
 The browser uses the website's own address for server connections.
 
 ```mermaid
@@ -127,6 +129,8 @@ Use the [dev stack](../../infra/dev-stack/README.md) for the full product.
 ## Folders
 
 - [Website startup, styles and pages](src/README.md)
+- [State and store tests](state/README.md)
+- [Features by domain](src/app/features/README.md)
 - [Browser checks and test helpers](test/README.md)
 - [Public files and app logos](public/README.md)
 
@@ -135,7 +139,10 @@ Use the [dev stack](../../infra/dev-stack/README.md) for the full product.
 - [Application index](../README.md)
 - [README.robot.md](README.robot.md): routes, settings, folders, limits and tests.
 - [apps/server](../server/README.md): sessions, permissions and saved changes.
-- [Chat](src/app/chat/README.md): conversations, files and assistant work.
-- [People](src/app/people/README.md): members, groups and ownership.
+- [Chat](src/app/features/conversations/workspace/README.md): conversations, files and assistant work.
+- [People directory and membership](src/app/features/people/README.md)
+- [Accepting invitations](src/app/features/people/invitations/README.md)
+- [Shared assistants](src/app/features/people/shared-assistants/README.md)
+- [Ownership](src/app/features/people/ownership/README.md)
 - [Why desktop viewing checks access](../../docs/adr/0006-computer-disk-and-live-view.md).
 - [Glossary](../../GLOSSARY.md): shared words.

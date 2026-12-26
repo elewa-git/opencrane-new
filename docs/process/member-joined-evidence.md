@@ -20,7 +20,7 @@ projection update; the listener advances the row and checkpoint afterwards.
 | `npm run build -w apps/web` | PASS |
 | `npm run test -w apps/web` | PASS; 2 files, 27 tests |
 
-The [30 command tests](../../apps/server/test/member-joined.test.ts) prove:
+The [30 command tests](../../apps/server/test/people/invitations/member-joined.test.ts) prove:
 
 - Acceptance makes one conditional append, takes role/email from the invitation,
   reaches PostgreSQL through the real projection runner, survives a connection
@@ -39,7 +39,7 @@ The [30 command tests](../../apps/server/test/member-joined.test.ts) prove:
   unavailable results; the durable log remains unchanged. The connection adapter
   reaches the same real store.
 
-The added [process test](../../apps/server/test/main.test.ts) launches `main.ts`
+The added [process test](../../apps/server/test/process/startup/main.test.ts) launches `main.ts`
 under Node type stripping, calls the configured route over HTTP and verifies its
 durable append in real NATS. Existing auth, event-store and projection tests also
 passed in the root gate.

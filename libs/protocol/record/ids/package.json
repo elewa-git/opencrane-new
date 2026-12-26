@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/protocol-record-ids",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check record identifiers before a browser sends them to the silo.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/record-id.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0"
+  }
+}

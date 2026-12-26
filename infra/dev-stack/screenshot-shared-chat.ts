@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import type { APIResponse, Page } from 'playwright';
 import { z } from 'zod';
-import { childRequestStatusSchema } from '@opencrane/protocol';
-import type { memberAuthorisation } from '@opencrane/authz';
+import { childRequestStatusSchema } from '@opencrane/protocol/child-requests';
+import type { memberAuthorisation } from '@opencrane/authz/members';
 import { postJourneyCommand, readJourneyApi } from './browser-api.ts';
 import type { BudgetAssistant } from './budget-fixture.ts';
 

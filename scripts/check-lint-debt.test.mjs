@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -123,6 +123,23 @@ function refusesUnlistedOverride() {
 }
 test('finds new overrides in tracked scripts', refusesUnlistedOverride);
 
+function checksUnstagedMove()
+{
+  const oldFile = join(repository, 'scripts', 'old.mjs');
+  const newFile = join(repository, 'scripts', 'moved.mjs');
+  write('scripts/old.mjs', 'export const limit = 5;\n');
+  renameSync(oldFile, newFile);
+  const moved = runCheck();
+  expect(moved.status, moved.stderr).toBe(0);
+  writeFileSync(newFile, override);
+  const changed = runCheck();
+  expect(changed.status).toBe(1);
+  expect(changed.stderr).toContain('scripts/moved.mjs');
+  expect(changed.stderr).toContain('unlisted size exception');
+}
+
+test('checks a moved file before staging and skips its former path', checksUnstagedMove);
+
 function refusesUnlistedDisable() {
   write('libs/example/src/new.ts', '// eslint-disable-next-line max-params, complexity\n');
   const result = runCheck();
@@ -222,3 +239,36 @@ function refusesInlineSizeLimit(rule) {
 const protectedOverrides = ['max-params', 'max-lines-per-function', 'max-depth', 'complexity'];
 test.each(protectedOverrides)('cannot raise %s through an inline configuration',
   refusesInlineSizeLimit);
+
+function trackPackageCap() {
+  const original = { ...entry, file: 'libs/example/src/large.ts' };
+  const target = { ...entry, file: 'libs/example/main/src/large.ts' };
+  const list = 'scripts/lint-size-exceptions.json';
+  const source = override + '\nexport const value = 1;\n';
+  write(original.file, source);
+  json(list, [entry, original]);
+  git('commit', '--quiet', '-m', 'Original library');
+  const previous = git('rev-parse', 'HEAD');
+  write(target.file, source);
+  json(list, [entry, original, target]);
+  expect(runCheck(previous).stderr).toContain('new size exception');
+  git('rm', '--quiet', original.file);
+  json(list, [entry, target]);
+  const moved = runCheck(previous);
+  expect(moved.status, moved.stderr).toBe(0);
+  write(target.file, source.replace('520', '521'));
+  json(list, [entry, { ...target, max: 521 }]);
+  expect(runCheck(previous).stderr).toContain('rose from 520 to 521');
+}
+
+test('only transfers an existing size cap to its own main package', trackPackageCap);
+
+function refusesFixtureSourceOverride()
+{
+  write('tests/fixtures/example/src/listener.ts', override);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('unlisted size exception');
+}
+
+test('checks size limits inside shared fixture workspaces', refusesFixtureSourceOverride);

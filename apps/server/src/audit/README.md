@@ -14,6 +14,8 @@ flowchart LR
   Server["Server<br/>handles requests"] -->|asks for history| Audit["Audit<br/>safe history"]
   Audit -->|reads saved rows| History["PostgreSQL<br/>read tables"]
   Audit -.-> Members["Members<br/>current access"]
+  Audit -.-> Models["Models<br/>current charges"]
+  Audit -.-> People["libs/people<br/>membership progress"]
   Server -->|serves messages| Chat["Chat<br/>conversation work"]
   Server -->|serves details| Routines["Routines<br/>owner reads"]
 ```
@@ -31,7 +33,8 @@ flowchart LR
 - Groups saved routine due, skipped, missed, admission, Stop and send records by
   occurrence. A result is clear only after the saved finish proves settlement.
   The history shows a safe reference without instructions or connection details.
-- Checks the exact read-table and permission receipts for admissions, removals, role and ownership changes.
+- Uses [People](../../../../libs/people/README.md) to check the exact receipts for admissions,
+  removals, role changes and ownership changes.
 - Limits conversation history to the reader's own requests in a conversation they may read.
 - Loads the history before checking current access, so a slow read cannot return private information to someone removed during loading.
 - Checks access after failed loads too, so errors do not reveal protected records.
@@ -52,7 +55,7 @@ checks access again.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/audit-child-publication.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/audit/tasks/audit-child-publication.test.ts`
 for authorised history and private data checks.
 
 ## Where to read more

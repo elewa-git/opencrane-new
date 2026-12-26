@@ -1,0 +1,24 @@
+# Budget startup
+
+Start a writer only while this silo holds its database lease.
+
+## What it is responsible for
+
+Keep the lease from the first replay read through the final service shutdown.
+Leave all changes to spending and limits to the event writer.
+
+## Main files
+
+[main.ts](main.ts) starts one writer and gives the caller its locked connection.
+
+[settlement.ts](settlement.ts) listens for saved event references on a private port.
+
+## How it connects
+
+[Models](../../../libs/models/main/src/budgets/actor.ts) handles the money.
+The [private launcher](../../../infra/dev-stack/private-services.ts) chooses
+which services run while Budget holds the lease.
+
+## How to run or test it
+
+Run `nice -n 10 npm run typecheck -w apps/budget` from the repository root.

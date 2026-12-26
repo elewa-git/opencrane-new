@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/admin-requests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who is asking to manage model grants, tool grants and web destinations.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./src/permission-routes.ts",
+  "types": "./src/permission-routes.ts",
+  "exports": {
+    ".": "./src/permission-routes.ts",
+    "./operations": "./src/permission-routes.types.ts",
+    "./restore": "./src/restore.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "fastify": "5.12.6"
+  }
+}

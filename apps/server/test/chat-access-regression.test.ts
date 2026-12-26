@@ -1,7 +1,9 @@
 /* eslint max-lines: ["error", { max: 2706, skipBlankLines: true, skipComments: true }] */
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
-import { getEventDefinition, toolApprovalRequestedDataSchema } from '@opencrane/events';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 // Regression probes for turn activity during reads and long agent sessions.
 import { setTimeout as delay } from 'node:timers/promises';
 import { once } from 'node:events';
@@ -11,31 +13,44 @@ import { Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { WebSocket } from 'ws';
 import { expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { wireSubject, type AppendCommand, type AppendResult } from '@opencrane/event-store';
 import {
-  auditTrail, members, computers, conversations, files, pgDb, ProjectionRunner, connectMemberFeed,
-} from '@opencrane/projections';
+  wireSubject,
+  type AppendCommand,
+  type AppendResult,
+} from '@opencrane/event-store/contract';
+import { auditTrail } from '@opencrane/projections/audit';
+import { members } from '@opencrane/projections/members';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { files } from '@opencrane/projections/files';
+import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/models';
-import { chatMessageSchema, chatParticipantsSchema, chatFeedSchema } from '@opencrane/protocol';
-import type { ChatOptions } from '../src/chat/routes.ts';
+import { envelope } from '@opencrane/event-store/model-event';
+import {
+  chatMessageSchema,
+  chatParticipantsSchema,
+  chatFeedSchema,
+} from '@opencrane/protocol/chat';
+import type { ChatOptions } from '../src/chat/options.ts';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 
 import { Client } from 'minio/dist/esm/minio.mjs';
-import { ownConversation, fileCommand } from '../src/files/commands.ts';
-import { viewAccess, ViewAccessRefused } from '../src/computers/view-access.ts';
-import { chatCommand } from '../src/chat/commands.ts';
-import { completeChatWelcome } from './support/completed-welcome.ts';
-import { reviewedRemoval } from './support/reviewed-removal.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
-import { requireLegacyClosesProjected } from '../src/chat/participation.ts';
-import { conversationParticipationReader } from '../src/chat/access.ts';
-import * as chatAccess from '../src/chat/access.ts';
+import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
+import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
+import { chatCommand } from '@opencrane/conversations/commands';
+import { completeChatWelcome } from './support/onboarding/completed-welcome.ts';
+import { reviewedRemoval } from './support/people/reviewed-removal.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
+import { conversationParticipationReader } from '@opencrane/conversations/access';
+import * as chatAccess from '@opencrane/conversations/access';
 
 async function countedOpenFga(apiUrl: string) {
   let checks = 0;
@@ -93,7 +108,7 @@ async function fixture(countChecks = false) {
     throw new Error('Reads must not scan a file');
   }
   const app = buildServer(config, { chat: options, memberReads: options, files: { ...options, objects, scan: unusedScan } });
-  async function append(subject: string, type: string, data: unknown, iam = true) {
+  async function append(subject: string, type: string, data: EventPayload, iam = true) {
     const event = envelope('test', subject, type, data);
     let actorId = 'alice';
     if (type === 'member.joined') actorId = subject.slice('member-'.length);
@@ -245,7 +260,7 @@ async function readsApprovalsDuringToolProgress(type: string) {
     yield* originalRead(...args);
     if (args[0] !== 'member-alice' || injected) return;
     injected = true;
-    const data: Record<string, unknown> = { conversationId: 'tool-chat',
+    const data: Record<string, string> = { conversationId: 'tool-chat',
       turnId: 'tool-chat-turn', callId: 'call_1', serverId: 'fixture', toolName: 'write' };
     if (type === 'agent.native_consent_refused') {
       delete data['callId'];
@@ -913,7 +928,7 @@ const unchangedAccessEvents = [
   { subject: 'ownership-test', type: 'ownership.seeded', data: { ownerIds: ['alice'] } },
 ];
 
-type AccessEvent = { subject: string; type: string; data: unknown };
+type AccessEvent = { subject: string; type: string; data: EventPayload };
 it.each(unchangedAccessEvents)('keeps HTTP reads authorised during $type', readDuringActivity, 120_000);
 
 async function readDuringActivity(event: AccessEvent) {
@@ -1079,7 +1094,7 @@ async function manyConversations() {
       const conversationId = `session-${index}`;
       const owner = index < 30 ? 'alice' : 'bob';
 
-      let data: unknown = {
+      let data: EventPayload = {
         conversationId, createdBy: owner, mode: 'agent_session', assistantId: 'assistant',
       };
       if (index >= 120) {

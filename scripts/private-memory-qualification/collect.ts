@@ -2,11 +2,9 @@ import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import { personalRecallQualified } from '../../apps/server/src/chat/recall-qualification.ts';
+import { personalRecallQualified } from '@opencrane/tools-offers/recall-qualification';
+import { checks, qualifications } from '@opencrane/isolation/protection/qualification-checks';
 
-export const checks = ['privateTurns', 'nativeRecall', 'requesterIsolation', 'sessionIsolation',
-  'invalidation', 'unrelatedActivity', 'stopReconnect', 'replacementReload', 'persistence'];
-export const qualifications = ['P4-14', 'P4-15'];
 const digestSchema = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
 const bindingSchema = z.strictObject({
   sourceSha: z.string(), imageDigest: z.string(), environmentId: z.string(),

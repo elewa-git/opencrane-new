@@ -1,0 +1,566 @@
+{
+  "revision": "d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc",
+  "status": "OpenCrane structure v2. The domains, subdomains and event owners are the migration guide. Directories are proposed.",
+  "ownership": "The owner defines the event operation. Another domain can request it. The caller can supply that operation to avoid a reverse import.",
+  "areas": [
+    {
+      "name": "People and access",
+      "kind": "Business",
+      "subdomains": [
+        {
+          "name": "Membership",
+          "paths": [
+            "libs/people/main/src/membership/"
+          ]
+        },
+        {
+          "name": "Effective access",
+          "paths": [
+            "libs/people/main/src/effective-access/"
+          ]
+        },
+        {
+          "name": "Grants",
+          "paths": [
+            "libs/people/main/src/grants/",
+            "libs/authz/main/src/checks/decision-grants.ts"
+          ]
+        }
+      ],
+      "events": [
+        "grant.given",
+        "grant.revoked",
+        "member.command_refused",
+        "member.departure_cleanup_completed",
+        "member.invited",
+        "member.joined",
+        "member.ownership_confirmed",
+        "member.removed",
+        "member.role_changed",
+        "org.created",
+        "ownership.seeded",
+        "ownership.stepped_down",
+        "ownership.transferred",
+        "silo.owner_bootstrapped",
+        "team.created",
+        "team.member_added",
+        "team.member_removed"
+      ]
+    },
+    {
+      "name": "Conversations",
+      "kind": "Business",
+      "subdomains": [
+        {
+          "name": "Participation",
+          "paths": [
+            "libs/conversations/main/src/participation/"
+          ]
+        },
+        {
+          "name": "Session capabilities",
+          "paths": [
+            "libs/conversations/main/src/sessions/"
+          ]
+        },
+        {
+          "name": "Turns",
+          "paths": [
+            "apps/server/src/chat/commands/close-cleanup.ts",
+            "libs/conversations/main/src/turns/",
+            "libs/conversations/turns/"
+          ]
+        }
+      ],
+      "events": [
+        "agent.command_ran",
+        "agent.file_changed",
+        "agent.file_publication_started",
+        "agent.memory_context_recorded",
+        "agent.message_completed",
+        "agent.message_delta",
+        "agent.native_consent_refused",
+        "agent.native_request_refused",
+        "agent.output_lost",
+        "agent.private_exited",
+        "agent.reasoning_summarised",
+        "agent.tool_call_finished",
+        "agent.tool_call_started",
+        "agent.turn_completed",
+        "agent.turn_failed",
+        "agent.turn_started",
+        "agent.turn_stop_requested",
+        "conversation.archive_set",
+        "conversation.child_activated",
+        "conversation.child_requested",
+        "conversation.child_result_published",
+        "conversation.child_retry_requested",
+        "conversation.child_start_failed",
+        "conversation.closed",
+        "conversation.created",
+        "conversation.read_advanced",
+        "delegation.completed",
+        "delegation.started",
+        "message.posted",
+        "participant.added",
+        "participant.removed"
+      ]
+    },
+    {
+      "name": "Agents",
+      "kind": "Business",
+      "subdomains": [
+        {
+          "name": "Personal Agent",
+          "paths": [
+            "libs/agents/personal/"
+          ]
+        },
+        {
+          "name": "Shared Agent",
+          "paths": [
+            "libs/agents/shared/src/"
+          ]
+        },
+        {
+          "name": "Provider verification agent",
+          "paths": [
+            "libs/agents/verification/src/"
+          ]
+        }
+      ],
+      "events": [
+        "assistant.created",
+        "assistant.settings_changed",
+        "onboarding.completed",
+        "onboarding.persona_approved",
+        "onboarding.persona_revised",
+        "onboarding.survey_restarted",
+        "onboarding.survey_skipped",
+        "onboarding.survey_step_saved",
+        "onboarding.welcome_answer_recorded",
+        "onboarding.welcome_archive_set",
+        "onboarding.welcome_started"
+      ]
+    },
+    {
+      "name": "Computers",
+      "kind": "Business",
+      "subdomains": [
+        {
+          "name": "Lifecycle",
+          "paths": [
+            "libs/computers/lifecycle/src/"
+          ]
+        },
+        {
+          "name": "Viewing and control",
+          "paths": [
+            "libs/computers/viewing/src/"
+          ]
+        },
+        {
+          "name": "Network destinations",
+          "paths": [
+            "libs/computers/destinations/src/"
+          ]
+        }
+      ],
+      "events": [
+        "computer.claimed",
+        "computer.lost",
+        "computer.ready",
+        "computer.resumed",
+        "computer.retired",
+        "computer.suspended",
+        "computer.turn_closed",
+        "computer.turn_started",
+        "computer.view_refused",
+        "computer.view_started",
+        "computer.view_stopped",
+        "egress.destination_allowed",
+        "egress.destination_revoked",
+        "egress.domains_set",
+        "egress.observed",
+        "takeover.closure_unknown",
+        "takeover.ended",
+        "takeover.failed",
+        "takeover.paused",
+        "takeover.pausing",
+        "takeover.refused",
+        "takeover.renewed",
+        "takeover.requested",
+        "takeover.return_requested",
+        "takeover.started",
+        "toolset.changed"
+      ]
+    },
+    {
+      "name": "Tools and accounts",
+      "kind": "Business",
+      "subdomains": [
+        {
+          "name": "Tool catalogue",
+          "paths": [
+            "libs/tools/catalogue/src/",
+            "libs/tools/instances/main/src/commands.ts",
+            "libs/tools/instances/main/src/mcp-instance-observation.ts",
+            "libs/tools/instances/main/src/mcp-stop.ts",
+            "libs/tools/addons/src/addon-requests.ts",
+            "libs/tools/credentials/startup/src/hosted-registration-review.ts",
+            "apps/agent-gateway/src/discovery/install-worker.ts"
+          ]
+        },
+        {
+          "name": "Account selection",
+          "paths": [
+            "libs/tools/accounts/src/"
+          ]
+        },
+        {
+          "name": "Approval",
+          "paths": [
+            "libs/tools/main/src/approvals/",
+            "apps/server/src/routines/restrictions/routine-approval-expiry.ts"
+          ]
+        }
+      ],
+      "events": [
+        "addon.decided",
+        "addon.requested",
+        "approval.cancelled",
+        "approval.decided",
+        "approval.expired",
+        "approval.retry_requested",
+        "approval.used",
+        "connection.company_opt_in_set",
+        "connection.created",
+        "connection.disabled",
+        "connection.oauth_exchange_claimed",
+        "connection.oauth_started",
+        "connection.operation_closed",
+        "connection.refresh_started",
+        "connection.refreshed",
+        "connection.revoked",
+        "connection.selected",
+        "mcp.catalogue_checked",
+        "mcp.configuration_observed",
+        "mcp.dispatch_admitted",
+        "mcp.hosted_start_observed",
+        "mcp.image_check_requested",
+        "mcp.image_checked",
+        "mcp.image_scan_claimed",
+        "mcp.instance_observed",
+        "mcp.instance_start_requested",
+        "mcp.instance_stop_requested",
+        "mcp.oauth_configuration_recorded",
+        "mcp.server_discovered",
+        "mcp.server_published",
+        "mcp.server_registered",
+        "mcp.server_rejected",
+        "mcp.server_reviewed",
+        "mcp.server_unpublished",
+        "mcp.tool_mode_set",
+        "mcp.tools_changed",
+        "permission.tool_mode_set",
+        "tool.approval_requested",
+        "tool.dispatch_recorded",
+        "tool.dispatch_started"
+      ]
+    },
+    {
+      "name": "Models and spending",
+      "kind": "Business",
+      "subdomains": [
+        {
+          "name": "Model selection",
+          "paths": [
+            "libs/models/main/src/selection/",
+            "libs/models/pricing/src/"
+          ]
+        },
+        {
+          "name": "Call admission",
+          "paths": [
+            "libs/models/decision-audit/src/",
+            "libs/models/decision-request/src/",
+            "libs/models/main/src/admission/"
+          ]
+        },
+        {
+          "name": "Budget and settlement",
+          "paths": [
+            "libs/budgets/ceilings/src/",
+            "libs/budgets/choices/src/",
+            "libs/budgets/pages/src/",
+            "libs/budgets/replay/src/",
+            "libs/budgets/reservations/src/",
+            "libs/models/main/src/budgets/",
+            "libs/models/spending/cursors/src/"
+          ]
+        }
+      ],
+      "events": [
+        "budget.call_dispatch_admitted",
+        "budget.ceiling_set",
+        "budget.exhausted",
+        "budget.period_started",
+        "budget.reservation_expired",
+        "budget.reserved",
+        "budget.root_allowance_set",
+        "budget.root_stopped",
+        "budget.settled",
+        "decision.recorded",
+        "effect.observed",
+        "effect.resolved",
+        "effect.uncertain",
+        "model.personal_tools_requested",
+        "provider.created",
+        "provider.key_saved",
+        "provider.managed_calls_drain_set",
+        "provider.managed_calls_enabled",
+        "provider.model_binding_set",
+        "provider.models_selected",
+        "provider.retired",
+        "provider.verification_dispatched",
+        "provider.verification_recorded",
+        "provider.verification_requested",
+        "security.alert_raised"
+      ]
+    },
+    {
+      "name": "Memory",
+      "kind": "Business",
+      "subdomains": [
+        {
+          "name": "Recall",
+          "paths": [
+            "libs/memory/recall/src/"
+          ]
+        },
+        {
+          "name": "Changes",
+          "paths": [
+            "libs/memory/changes/src/"
+          ]
+        },
+        {
+          "name": "History",
+          "paths": [
+            "libs/memory/history/src/"
+          ]
+        }
+      ],
+      "events": [
+        "memory.cleanup_recorded",
+        "memory.consolidated",
+        "memory.corrected",
+        "memory.forgotten",
+        "memory.maintenance_bound",
+        "memory.maintenance_recorded",
+        "memory.written",
+        "scope.promoted",
+        "scope.promotion_requested"
+      ]
+    },
+    {
+      "name": "Files",
+      "kind": "Business",
+      "subdomains": [
+        {
+          "name": "Submission",
+          "paths": [
+            "libs/files/submission/src/"
+          ]
+        },
+        {
+          "name": "Storage",
+          "paths": [
+            "libs/files/storage/src/"
+          ]
+        },
+        {
+          "name": "Delivery",
+          "paths": [
+            "libs/files/delivery/src/"
+          ]
+        }
+      ],
+      "events": [
+        "file.delivered",
+        "file.rejected",
+        "file.uploaded"
+      ]
+    },
+    {
+      "name": "Routines",
+      "kind": "Business",
+      "subdomains": [
+        {
+          "name": "Schedule",
+          "paths": [
+            "libs/routines/schedule/src/",
+            "apps/ops/src/routines/occurrences/routine-due.ts",
+            "apps/ops/src/routines/occurrences/routine-missed.ts",
+            "apps/ops/src/routines/occurrences/routine-skip.ts",
+            "apps/server/src/routines/restrictions/routine-access-pause.ts",
+            "apps/server/src/routines/management/routine-admin-pause.ts",
+            "apps/server/src/routines/restrictions/routine-approval-stop.ts",
+            "apps/server/src/routines/restrictions/routine-assistant-pause.ts",
+            "apps/server/src/routines/management/routine-pause.ts",
+            "apps/server/src/routines/management/routine-reassign.ts",
+            "apps/server/src/routines/management/routine-retire.ts",
+            "apps/server/src/routines/management/routine-stop.ts",
+            "apps/server/src/routines/preparation/routine-activation.ts",
+            "apps/server/src/routines/delivery/routine-bridge.ts",
+            "apps/server/src/routines/delivery/routine-composition.ts",
+            "apps/server/src/routines/preparation/routine-computer.ts",
+            "apps/server/src/routines/delivery/routine-delivery-stop.ts",
+            "apps/server/src/routines/preparation/routine-input.ts",
+            "apps/server/src/routines/preparation/routine-root.ts",
+            "apps/server/src/routines/delivery/routine-sender.ts",
+            "apps/server/src/routines/recovery/routine-stop-budget.ts"
+          ]
+        },
+        {
+          "name": "Routine Agent",
+          "paths": [
+            "libs/routines/routine-agent/src/",
+            "apps/server/src/routines/preparation/routine-session.ts"
+          ]
+        },
+        {
+          "name": "Run history",
+          "paths": [
+            "libs/routines/run-history/src/",
+            "apps/server/src/routines/reads/routine-list.ts",
+            "apps/server/src/routines/reads/routine-read.ts",
+            "apps/server/src/routines/reads/routine-runs.ts",
+            "apps/server/src/routines/recovery/routine-finish.ts"
+          ]
+        }
+      ],
+      "events": [
+        "routine.created",
+        "routine.due",
+        "routine.occurrence_skipped",
+        "routine.occurrences_missed",
+        "routine.paused",
+        "routine.reassigned",
+        "routine.resumed",
+        "routine.retired",
+        "routine.run_activation_admitted",
+        "routine.run_finished",
+        "routine.run_send_authorised",
+        "routine.run_send_release_authorised",
+        "routine.run_stop_requested",
+        "routine.updated"
+      ]
+    },
+    {
+      "name": "Identity",
+      "kind": "Platform",
+      "subdomains": [
+        {
+          "name": "Member sessions",
+          "paths": [
+            "libs/auth/main/src/sessions/"
+          ]
+        },
+        {
+          "name": "Workload identity",
+          "paths": [
+            "libs/auth/main/src/workloads/"
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "name": "Permission",
+      "kind": "Platform",
+      "subdomains": [
+        {
+          "name": "Applied changes",
+          "paths": [
+            "libs/authz/main/src/applied/"
+          ]
+        },
+        {
+          "name": "Checks at use",
+          "paths": [
+            "libs/authz/main/src/checks/"
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "name": "Isolation",
+      "kind": "Platform",
+      "subdomains": [
+        {
+          "name": "Workload boundary",
+          "paths": [
+            "libs/isolation/main/src/workloads/",
+            "libs/isolation/main/src/protection/"
+          ]
+        },
+        {
+          "name": "Network enforcement",
+          "paths": [
+            "libs/isolation/main/src/network/"
+          ]
+        }
+      ],
+      "events": [
+        "gateway.configuration_observed",
+        "gateway.configuration_requested",
+        "gateway.observation_recorded"
+      ]
+    },
+    {
+      "name": "Record",
+      "kind": "Platform",
+      "subdomains": [
+        {
+          "name": "Append outcome",
+          "paths": [
+            "libs/event-store/main/src/",
+            "libs/events/main/src/"
+          ]
+        },
+        {
+          "name": "Projection and replay",
+          "paths": [
+            "libs/projections/main/src/",
+            "libs/handlers/main/src/"
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "name": "Secrets",
+      "kind": "Platform",
+      "subdomains": [
+        {
+          "name": "Credential custody",
+          "paths": [
+            "libs/secrets/main/src/custody/",
+            "libs/secrets/certificates/src/"
+          ]
+        },
+        {
+          "name": "Credential release",
+          "paths": [
+            "libs/tools/accounts/src/release/"
+          ]
+        }
+      ],
+      "events": [
+        "credential.released"
+      ]
+    }
+  ]
+}

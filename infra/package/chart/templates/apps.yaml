@@ -137,7 +137,14 @@ spec:
           image: {{ required "server pin" .Values.images.server | quote }}
           command: [node, --experimental-strip-types, apps/server/src/main.ts]
           env:
-            {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
+            {{- include "opencrane.runtimeEnvironment" . | nindent 12 }}
+            {{- if not .Values.pilotRestore.enabled }}
+            - name: GATEWAY_KEY_CHECK_URL
+              value: {{ printf "https://127.0.0.1:%s" (include "opencrane.keyCheckPort" .) | quote }}
+            {{- include "opencrane.keyCheckFiles" . | nindent 12 }}
+            {{- end }}
+            - name: GATEWAY_COMMAND_URL
+              value: {{ printf "http://127.0.0.1:%s" (include "opencrane.commandPort" .) | quote }}
             {{- if .Release.IsUpgrade }}
             - name: SCANNER_MANIFEST_DIGEST
               value: {{ printf "sha256:%s" .Values.scanner.approvedSha | quote }}
@@ -177,6 +184,11 @@ spec:
           volumeMounts:
             - { name: runtime, mountPath: /run/opencrane, readOnly: true }
             - { name: runtime-files, mountPath: /run/opencrane/files, readOnly: true }
+            {{- if not .Values.pilotRestore.enabled }}
+            - name: {{ include "opencrane.keyCheckClient" . }}
+              mountPath: /run/gateway-key-check
+              readOnly: true
+            {{- end }}
             {{- $keyMounts := dict "volumes" (list "personal-secrets" "memory-secrets")
               "readOnly" .Values.pilotRestore.enabled }}
             {{- include "opencrane.memberKeyMounts" $keyMounts | nindent 12 }}
@@ -219,6 +231,11 @@ spec:
         - name: models
           image: {{ .Values.images.server | quote }}
           command: [node, --experimental-strip-types, infra/dev-stack/secondary-models.ts]
+          args: [--report-gateway-exit]
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          {{- $maintenancePort := include "opencrane.maintenancePort" . }}
+          {{- $budgetPort := include "opencrane.budgetSettlementPort" . }}
           {{- if .Values.models.chatGptLinkSecret }}
           securityContext:
             runAsNonRoot: true
@@ -229,7 +246,13 @@ spec:
           envFrom:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
           env:
-            {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
+            {{- include "opencrane.runtimeEnvironment" . | nindent 12 }}
+            - { name: GATEWAY_KEY_CHECK_PORT, value: {{ include "opencrane.keyCheckPort" . | quote }} }
+            {{- include "opencrane.keyCheckFiles" . | nindent 12 }}
+            - { name: GATEWAY_COMMAND_PORT, value: {{ include "opencrane.commandPort" . | quote }} }
+            - { name: GATEWAY_MAINTENANCE_PORT, value: {{ $maintenancePort | quote }} }
+            - { name: TOOL_DISPATCH_PORT, value: "43006" }
+            - { name: BUDGET_SETTLEMENT_PORT, value: {{ $budgetPort | quote }} }
             - name: MEMORY_MCP_GENERATION
               valueFrom:
                 fieldRef: { fieldPath: metadata.uid }
@@ -255,6 +278,9 @@ spec:
           volumeMounts:
             - { name: runtime, mountPath: /run/opencrane, readOnly: true }
             - { name: runtime-files, mountPath: /run/opencrane/files, readOnly: true }
+            - name: {{ include "opencrane.keyCheckListener" . }}
+              mountPath: /run/gateway-key-check
+              readOnly: true
 {{- if eq (toString .Values.models.mode) "provider" }}
             - { name: provider-secrets, mountPath: /var/lib/opencrane/provider-secrets, readOnly: true }
 {{- end }}
@@ -266,7 +292,8 @@ spec:
             - { name: model-state, mountPath: /var/lib/opencrane/models }
           ports:
             - { containerPort: 43000, name: model-gateway }
-            - { containerPort: 43001, name: model-decision }
+            - { containerPort: {{ $budgetPort }}, name: budget-settle }
+            - { containerPort: {{ $maintenancePort }}, name: prepare-night }
           readinessProbe:
             httpGet: { path: /healthz/ready, port: 43002 }
             periodSeconds: 5
@@ -275,6 +302,10 @@ spec:
             limits: { cpu: 500m, memory: 512Mi }
         {{- end }}
       volumes:
+        {{- if not .Values.pilotRestore.enabled }}
+        {{- include "opencrane.keyCheckVolume" (include "opencrane.keyCheckClient" .) | nindent 8 }}
+        {{- include "opencrane.keyCheckVolume" (include "opencrane.keyCheckListener" .) | nindent 8 }}
+        {{- end }}
         {{- if .Values.exposure.public.enabled }}
         - name: bootstrap-token
           emptyDir: { medium: Memory }

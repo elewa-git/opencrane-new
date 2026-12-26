@@ -225,15 +225,20 @@ async function openPhoneSessionPanel(page) {
   await panel.waitFor();
 }
 
-async function installScreenshotRoute(page, fixture, firstMode) {
+/** Give repeated screenshots the same file id and position while testing lost replies. */
+async function installScreenshotRoute(page, fixture, firstMode)
+{
   let mode = firstMode;
   let fileId = screenshotFileId;
+  const sequence = fixture.rows().length + 1;
   let releaseHeld;
   let fileAppended = false;
   function holdScreenshotReply(resolve) {
     releaseHeld = resolve;
   }
-  async function answerScreenshot(route) {
+  /** Return the chosen save outcome independently of when its row reaches chat. */
+  async function answerScreenshot(route)
+  {
     const requestKey = route.request().headers()['idempotency-key'];
     keys.push(requestKey);
     if (mode === 'hold' || mode === 'hold-with-file') {
@@ -243,7 +248,7 @@ async function installScreenshotRoute(page, fixture, firstMode) {
       }
       await new Promise(holdScreenshotReply);
       await route.fulfill({ status: 201, contentType: 'application/json',
-        body: JSON.stringify({ status: 'appended', fileId }) });
+        body: JSON.stringify({ status: 'appended', fileId, sequence }) });
       return;
     }
     if (mode === 'unknown') {
@@ -260,7 +265,7 @@ async function installScreenshotRoute(page, fixture, firstMode) {
         fileAppended = true;
       }
       await route.fulfill({ status: 201, contentType: 'application/json',
-        body: JSON.stringify({ status: 'appended', fileId }) });
+        body: JSON.stringify({ status: 'appended', fileId, sequence }) });
       return;
     }
     if (mode === 'rejected') {

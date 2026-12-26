@@ -1,39 +1,42 @@
-import { liveViewPath } from './computers/view.ts';
-// Attaches a plain `ws` WebSocket server to Fastify's underlying HTTP
-// server. Use `ws` directly because the server only needs to attach its own
-// WebSocket routes to Fastify.
+/** @file Attach the authenticated WebSocket endpoint to the Server HTTP listener. */
+
 import type { IncomingMessage, Server as HttpServer } from 'node:http';
 import { URL } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { readSessionCookie, type SessionCookie } from '@opencrane/auth/session';
+import { chatSubscribeSchema } from '@opencrane/protocol/chat';
+import { chatContextSubscribeSchema } from '@opencrane/protocol/chat-context';
 import {
-  isOrganisationSession,
-  readSessionCookie,
-  type AuthConfig,
-  type SessionCookie,
-} from '@opencrane/auth';
-import {
-  subscribeSchema,
-  chatSubscribeSchema,
-  chatContextSubscribeSchema,
+  SocketCheckType,
   errorMessageSchema,
   eventValidationResultSchema,
   helloMessageSchema,
   validateEventMessageSchema,
-  type HelloEcho,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-connection-checks';
+import type { HelloEcho } from '@opencrane/protocol-connection-checks/types';
+import { messageJsonSchema } from '@opencrane/protocol-json';
+import { subscribeSchema } from '@opencrane/protocol-people-updates';
 
-import { contextSubscription } from './chat/context-live.ts';
-import { conversationSubscription } from './chat/realtime.ts';
+import { liveViewPath } from './computers/view.ts';
+import { contextSubscription } from './chat/live/context-live.ts';
+import { conversationSubscription } from './chat/live/realtime.ts';
 import { trackSessionSocket } from './auth/session-sockets.ts';
 import { memberSubscription, type RealtimeOptions } from './realtime.ts';
 
+/** Accept socket requests at this path and leave desktop viewing on its own route. */
 export const WEBSOCKET_PATH = '/ws';
 
-// `ws` hands message payloads back as a Buffer, an ArrayBuffer, or an array
-// of Buffers (for a fragmented message); none of those stringify safely
-// with the default `.toString()`, so convert them explicitly.
+const rateWindowMs = 1_000;
+const messagesPerWindow = 20;
+const maximumQueuedBytes = 64 * 1024;
+const retryLater = 1013;
+const subscriptionConflict = 1008;
+const internalError = 1011;
+
+/** Decode a single buffer or a fragmented frame with the same UTF-8 rules. */
 function toUtf8(raw: Buffer | ArrayBuffer | Buffer[]): string {
   if (Array.isArray(raw)) {
     return Buffer.concat(raw).toString('utf8');
@@ -44,11 +47,14 @@ function toUtf8(raw: Buffer | ArrayBuffer | Buffer[]): string {
   return Buffer.from(raw).toString('utf8');
 }
 
+/** Close a stale connection if its previous ping went unanswered. */
 function heartbeat(socket: WebSocket, intervalMs: number) {
   let alive = true;
+  /** Keep the connection open after the client answers. */
   function markAlive() {
     alive = true;
   }
+  /** Send the next ping only while the client still responds. */
   function checkAlive() {
     if (!alive || socket.readyState !== socket.OPEN) {
       socket.terminate();
@@ -60,12 +66,79 @@ function heartbeat(socket: WebSocket, intervalMs: number) {
   socket.on('pong', markAlive);
   const timer = setInterval(checkAlive, intervalMs);
   timer.unref();
+  /** Stop checking once the socket closes. */
   function stopHeartbeat() {
     clearInterval(timer);
   }
   socket.once('close', stopHeartbeat);
 }
 
+/** Keep the message count local to one connection and close a slow or busy socket. */
+function frameLimit(socket: WebSocket): () => boolean
+{
+  let windowStart = Date.now();
+  let messages = 0;
+
+  /** Charge the current frame to this socket before reading any of its bytes. */
+  function acceptsFrame(): boolean
+  {
+    if (socket.readyState !== socket.OPEN)
+      return false;
+    if (Date.now() - windowStart >= rateWindowMs) {
+      windowStart = Date.now();
+      messages = 0;
+    }
+    if (++messages > messagesPerWindow) {
+      socket.close(retryLater, 'rate limit');
+      return false;
+    }
+    if (socket.bufferedAmount > maximumQueuedBytes) {
+      socket.close(retryLater, 'slow consumer');
+      return false;
+    }
+    return true;
+  }
+
+  return acceptsFrame;
+}
+
+/** Report malformed input without returning its contents to the client. */
+function sendInputError(socket: WebSocket, message: string): void
+{
+  const error = { type: SocketCheckType.Error, message };
+  const reply = errorMessageSchema.parse(error);
+  socket.send(JSON.stringify(reply));
+}
+
+/** Reply to a greeting or ask the registry to check a complete event without saving it. */
+function checkMessage(socket: WebSocket, parsed: ReturnType<typeof messageJsonSchema.parse>): void
+{
+  const hello = helloMessageSchema.safeParse(parsed);
+  if (hello.success) {
+    const now = new Date();
+    const echo: HelloEcho = {
+      type: SocketCheckType.Greeting,
+      text: hello.data.text,
+      echoedAt: now.toISOString(),
+    };
+    socket.send(JSON.stringify(echo));
+    return;
+  }
+  const request = validateEventMessageSchema.safeParse(parsed);
+  if (!request.success) {
+    sendInputError(socket, 'expected a hello or validateEvent message');
+    return;
+  }
+  const outcome = parseEventByType(request.data.event);
+  const type = SocketCheckType.ValidationResult;
+  const result = outcome.success
+    ? { type, valid: true }
+    : { type, valid: false, reason: outcome.reason };
+  const reply = eventValidationResultSchema.parse(result);
+  socket.send(JSON.stringify(reply));
+}
+
+/** Register the HTTP upgrade and connection handlers for authenticated clients. */
 export function attachWebSocketServer(
   httpServer: HttpServer,
   logger: FastifyBaseLogger,
@@ -88,6 +161,7 @@ export function attachWebSocketServer(
   const wss = new WebSocketServer({
     noServer: true,
     maxPayload: 16 * 1024,
+    /** Require the configured origin and an active organisation session. */
     verifyClient: (info, callback) => {
       if (info.req.headers.origin !== allowedOrigin) {
         callback(false, 403, 'Forbidden');
@@ -120,6 +194,7 @@ export function attachWebSocketServer(
     wss.handleUpgrade(request, socket, head, client => wss.emit('connection', client, request));
   });
 
+  /** Attach subscriptions only after the session passes its second expiry check. */
   const connect = (socket: WebSocket, request: IncomingMessage) => {
     const selected = sessions.get(request);
     sessions.delete(request);
@@ -135,73 +210,73 @@ export function attachWebSocketServer(
     const context = contextSubscription(socket, session, authConfig, logger, realtime?.chat);
     let subscribed = false;
     heartbeat(socket, heartbeatIntervalMs);
-    let windowStart = Date.now();
-    let messages = 0;
-    socket.on('message', (raw: Buffer | ArrayBuffer | Buffer[]) => {
-      if (socket.readyState !== socket.OPEN) return;
-      if (Date.now() - windowStart >= 1000) { windowStart = Date.now(); messages = 0; }
-      if (++messages > 20) {
-        // Allow reconnecting after a burst without treating it as lost chat access.
-        socket.close(1013, 'rate limit');
-        return;
+    const acceptsFrame = frameLimit(socket);
+    /** End only this socket when its conversation subscription fails. */
+    function closeChat(): void
+    {
+      socket.close(internalError);
+    }
+
+    /** Let the client distinguish a failed members feed from a failed chat. */
+    function closeMembers(): void
+    {
+      socket.close(internalError, 'members unavailable');
+    }
+
+    /** Keep each socket bound to at most one live feed. */
+    function claimSubscription(): boolean
+    {
+      if (subscribed) {
+        socket.close(subscriptionConflict);
+        return false;
       }
-      if (socket.bufferedAmount > 64 * 1024) { socket.close(1013, 'slow consumer'); return; }
-      let parsed: unknown;
+      subscribed = true;
+      return true;
+    }
+
+    /** Apply the socket limits before decoding a request or starting its subscription. */
+    function receive(raw: Buffer | ArrayBuffer | Buffer[]): void
+    {
+      if (!acceptsFrame())
+        return;
+
+      let parsed: ReturnType<typeof messageJsonSchema.parse>;
       try {
-        parsed = JSON.parse(toUtf8(raw));
+        const text = toUtf8(raw);
+        parsed = messageJsonSchema.parse(JSON.parse(text));
       } catch {
-        socket.send(JSON.stringify(errorMessageSchema.parse({ type: 'error', message: 'invalid JSON' })));
+        sendInputError(socket, 'invalid JSON');
         return;
       }
 
       const personal = chatContextSubscribeSchema.safeParse(parsed);
       if (personal.success) {
-        if (subscribed) { socket.close(1008); return; }
-        subscribed = true;
-        context(personal.data.budget === true);
+        if (claimSubscription())
+          context(personal.data.budget === true);
         return;
       }
       const conversation = chatSubscribeSchema.safeParse(parsed);
       if (conversation.success) {
-        if (subscribed) { socket.close(1008); return; } subscribed = true;
-        void chat(conversation.data.conversationId, conversation.data.since, conversation.data.generation).catch(() => socket.close(1011)); return;
+        if (!claimSubscription())
+          return;
+        const { conversationId, since, generation } = conversation.data;
+        const opening = chat(conversationId, since, generation);
+        void opening.catch(closeChat);
+        return;
       }
       const subscription = subscribeSchema.safeParse(parsed);
       if (subscription.success) {
-        if (subscribed) { socket.close(1008); return; } subscribed = true;
-        void subscribe(subscription.data.since, subscription.data.generation).catch(() => socket.close(1011, 'members unavailable'));
+        if (!claimSubscription())
+          return;
+        const { since, generation } = subscription.data;
+        const opening = subscribe(since, generation);
+        void opening.catch(closeMembers);
         return;
       }
-      const hello = helloMessageSchema.safeParse(parsed);
-      if (hello.success) {
-        const echo: HelloEcho = {
-          type: 'hello',
-          text: hello.data.text,
-          echoedAt: new Date().toISOString(),
-        };
-        socket.send(JSON.stringify(echo));
-        return;
-      }
+      checkMessage(socket, parsed);
+    }
 
-      const validateEvent = validateEventMessageSchema.safeParse(parsed);
-      if (validateEvent.success) {
-        // @opencrane/events checks that `type` is registered and validates
-        // `data` with that event's schema, not the generic unknown schema.
-        const outcome = parseEventByType(validateEvent.data.event);
-        const reply = outcome.success
-          ? { type: 'eventValidationResult' as const, valid: true }
-          : { type: 'eventValidationResult' as const, valid: false, reason: outcome.reason };
-        socket.send(JSON.stringify(eventValidationResultSchema.parse(reply)));
-        return;
-      }
-
-      socket.send(
-        JSON.stringify(
-          errorMessageSchema.parse({ type: 'error', message: 'expected a hello or validateEvent message' }),
-        ),
-      );
-    });
-
+    socket.on('message', receive);
   };
 
   wss.on('connection', (socket: WebSocket, request) => {

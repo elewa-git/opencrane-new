@@ -37,12 +37,13 @@ const files = [
   'infra/package/pilot-member-keys.ts',
   'infra/package/pilot-memory-history.ts',
   'infra/package/memory-restore-check.ts',
-  'apps/ops/src/kubernetes.ts',
-  'apps/ops/src/kubernetes-field.ts',
+  'libs/isolation/main/src/workloads/kubernetes/kubernetes.ts',
+  'libs/isolation/main/src/workloads/kubernetes/kubernetes-field.ts',
   'infra/package/backup-bytes.ts',
   'infra/package/event-backup.ts',
   'infra/package/event-restore.ts',
   'infra/package/pilot-file-inventory.ts',
+  'infra/package/pilot-writers.ts',
   'infra/dev-stack/package-error.ts',
   'infra/dev-stack/package-review.ts',
   'infra/dev-stack/package-hosts.ts',
@@ -50,8 +51,9 @@ const files = [
   'infra/dev-stack/private-directories.ts',
   'infra/dev-stack/target.ts',
   'infra/package/journey-check.ts',
-  'libs/event-store/src/certificates.ts',
-  'libs/event-store/test/certificates.ts',
+  'apps/ops/src/provisioning/openssl.ts',
+  'libs/event-store/main/src/certificates.ts',
+  'libs/event-store/main/test/certificates.ts',
 ];
 
 async function checkImports(file: string) {

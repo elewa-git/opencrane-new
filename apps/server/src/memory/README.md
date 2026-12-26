@@ -9,6 +9,10 @@ This folder lets people review, save, correct and forget information the assista
   available sources.
 - Saves human facts, corrections and forget requests, with checks for lost replies.
 - Checks current access before reading private text or saving a change.
+- Matches each agent request to the [signed turn](../../../../libs/memory/main/README.robot.md#signed-tool-requests)
+  before checking current permissions.
+- Uses [Memory operations](../../../../libs/memory/main/src/operations.ts) to
+  report refusal reasons without logging private facts or tokens.
 - Checks the facts behind each Recall result, including links saved before a correction.
 - Records which facts an assistant loaded before returning their text.
 - Allows an assistant to save or correct a personal fact only when all loaded facts are recorded.
@@ -93,25 +97,33 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [reads.ts](reads.ts), [detail-sources.ts](detail-sources.ts), [message-source.ts](message-source.ts) | Serve scopes, fact lists, details and separately checked sources. |
-| [access.ts](access.ts), [admission.ts](admission.ts), [sources.ts](sources.ts) | Check scope permissions, share write places and validate supporting facts. |
-| [commands-routes.ts](commands-routes.ts), [commands.ts](commands.ts), [correct.ts](correct.ts), [forget.ts](forget.ts) | Save facts, corrections and forget requests, and recover original results. |
-| [command-history.ts](command-history.ts), [journal.ts](journal.ts) | Track unfinished writes so recovery keeps the right keys. |
-| [mcp.ts](mcp.ts), [remember-tool.ts](remember-tool.ts), [recall-delivery.ts](recall-delivery.ts), [recall-proof.ts](recall-proof.ts), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
-| [invalidation.ts](invalidation.ts), [access-loss.ts](access-loss.ts), [stop.ts](stop.ts) | Record withdrawn memory context and stop its matching connected turn. |
-| [initial-delivery.ts](initial-delivery.ts), [initial-access.ts](initial-access.ts) | Check deployment results and saved membership before recording initial personal references. |
-| [turn-preview.ts](turn-preview.ts), [maintenance.ts](maintenance.ts), [maintenance-preparation.ts](maintenance-preparation.ts), [maintenance-root.ts](maintenance-root.ts) | Preview private-turn memories and check one nightly allowance. |
+| [http-failure.ts](http-failure.ts) | Return the same safe response when a read or write loses access. |
+| [routes.ts](routes.ts) | Check access and request pages and source links from [Memory history](../../../../libs/memory/history/README.md). |
+| [Memory access](../../../../libs/memory/main/README.md), [Memory changes](../../../../libs/memory/changes/README.md) | Check scope permissions, share write places and validate supporting facts. |
+| [commands-routes.ts](commands-routes.ts) | Check the session, pass writes to [Memory changes](../../../../libs/memory/changes/src/README.md) and return the result. |
+| [Command recovery](../../../../libs/memory/changes/src/README.md) | Track unfinished writes so recovery keeps the right keys. |
+| [mcp.ts](mcp.ts), [mcp.types.ts](mcp.types.ts), [Agent writes](../../../../libs/memory/changes/src/agent/README.md), [Recall](../../../../libs/memory/recall/README.md) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
+| [Revision checks](../../../../libs/memory/changes/src/watch-revisions.ts) | Watch changes to the facts a private turn received. |
+| [Withdrawal](../../../../libs/memory/recall/src/withdrawal/README.md), [Private turns](turns/README.md) | Ask Recall to confirm the saved withdrawal. Send Stop to the matching computer. |
+| [Initial delivery](../../../../libs/memory/recall/src/initial/README.md) | Check membership and private keys before releasing personal facts for a turn. |
+| [Turn preview](../../../../libs/memory/recall/src/initial/preview.ts), [Nightly settings and allowance](../../../../libs/memory/changes/src/maintenance/README.md) | Preview private-turn memories and check one nightly allowance. |
 
 ## How it connects
 
 ```mermaid
 flowchart LR
   server["Server"] -->|handles checked memory and maintenance requests| memory["Memory"]
+  memory -->|reports timing and safe reasons| logs["Memory operations"]
+  memory -->|checks access to saved facts| rights["Memory access"]
   chat["Chat"] -->|supplies saved turn facts| memory
+  memory -.->|checks private keys| isolation["Isolation"]
   gateway["AI gateway"] -->|passes checked recall, remember, correct and forget calls| memory
   memory -->|clears withdrawn or stopped private replies| chat
   memory -->|checks access, facts, nightly records and allowance| models["Models library"]
-  memory -->|reads one permitted page of facts| database["PostgreSQL"]
+  memory -->|saves changes and checks revisions| changes["Memory changes"]
+  memory -->|prepares reads and checks withdrawal| recall["Memory Recall"]
+  memory -->|requests one authorised page| history["Memory history"]
+  history -->|reads saved facts| database["PostgreSQL"]
   memory -->|supplies initial input once| computer["Computer input renderer"]
 ```
 

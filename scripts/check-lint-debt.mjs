@@ -1,7 +1,8 @@
-import { execFileSync } from 'node:child_process';
+/** @file Prevent new size exceptions and extra suppressions in checked source. */
 import { existsSync, readFileSync } from 'node:fs';
 import tseslint from 'typescript-eslint';
-import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
+import { baseCommit, formerLibraryPath, readAtBase, mustNotRise } from './ci/baseline.mjs';
+import { workingTree } from './ci/quality-files.mjs';
 
 const listPath = 'scripts/lint-size-exceptions.json';
 const suppressionsPath = 'eslint-suppressions.json';
@@ -17,14 +18,10 @@ function parse(text) {
   return parsed.ast;
 }
 
-function trackedSources() {
-  const options = { encoding: 'utf8' };
-  const output = execFileSync('git', ['ls-files', '-z', '--', 'apps', 'libs', 'scripts'], options);
-  const files = output.split('\0');
-  function isSource(file) {
-    return /\.[cm]?[jt]sx?$/.test(file);
-  }
-  return files.filter(isSource);
+/** Select the JavaScript and TypeScript files that can carry lint directives. */
+function isSource(file)
+{
+  return /\.[cm]?[jt]sx?$/u.test(file);
 }
 
 function disabledRules(comment) {
@@ -84,10 +81,12 @@ function commentExceptions(file, comment) {
   return entries;
 }
 
-function findExceptions() {
+/** Check each current file once, including moves a developer has yet to stage. */
+function findExceptions()
+{
   const entries = [];
-  for (const file of trackedSources()) {
-    const source = readFileSync(file, 'utf8');
+  const roots = ['apps', 'libs', 'scripts', 'tests/events', 'tests/fixtures'];
+  for (const [file, source] of workingTree(isSource, roots)) {
     if (!source.includes('eslint')) {
       continue;
     }
@@ -172,10 +171,12 @@ function suppressionTotals(suppressions) {
   return totals;
 }
 
+/** Keep each file’s size limit when its library moves into the main package. */
 function compareEntries(before, after) {
   const problems = [];
   for (const entry of after) {
-    const previous = findEntry(before, entry);
+    const original = { ...entry, file: formerLibraryPath(entry.file) };
+    const previous = findEntry(before, entry) ?? findEntry(before, original);
     const label = `${entry.file}: ${entry.rule}`;
     if (!previous) {
       problems.push(`${label}: new size exception`);

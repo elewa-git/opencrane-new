@@ -2,3 +2,4 @@
 # Leave out dependency trees, Angular caches and generated build output.
 offline = true
 include_fragments = true
+exclude_path = ['(^|/)node_modules/']

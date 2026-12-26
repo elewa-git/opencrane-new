@@ -23,10 +23,5 @@
     "file": "infra/package/README.robot.md",
     "rule": "robot-length",
     "count": 1792
-  },
-  {
-    "file": "libs/models/README.robot.md",
-    "rule": "robot-length",
-    "count": 5189
   }
 ]

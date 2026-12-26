@@ -1,0 +1,187 @@
+/** @file Prove only the matching Server and Gateway certificates complete a personal key check. */
+import assert from 'node:assert/strict';
+import { X509Certificate } from 'node:crypto';
+import { once } from 'node:events';
+import { copyFile, mkdtemp, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
+import { connect, createServer, type TLSSocket } from 'node:tls';
+
+import { ensureApprovalCredentials, ensureKeyCheckCredentials } from './key-check-certificates.ts';
+
+type Credentials = Awaited<ReturnType<typeof ensureKeyCheckCredentials>>;
+const directoryName = 'gateway-key-check';
+
+/** Make the peers exchange a real authenticated reply using the provisioned files. */
+async function handshake(
+  identity: Credentials['gateway'], peer: Credentials['server'], subject: string,
+)
+{
+  function welcome(socket: TLSSocket)
+  {
+    assert.equal(socket.authorized, true);
+    assert.equal(socket.getPeerCertificate().subject.CN, subject);
+    socket.end('verified');
+  }
+
+  const options = {
+    ...identity, minVersion: 'TLSv1.3' as const, requestCert: true, rejectUnauthorized: true,
+  };
+  const listener = createServer(options, welcome);
+  listener.listen(0, '127.0.0.1');
+  await once(listener, 'listening');
+  const address = listener.address();
+  assert(address && typeof address !== 'string');
+  const clientOptions = { ...peer, ca: identity.ca, host: '127.0.0.1', port: address.port };
+  const client = connect(clientOptions);
+  try
+  {
+    const reply = Promise.withResolvers<string>();
+    function received(bytes: Buffer)
+    {
+      reply.resolve(bytes.toString());
+    }
+    function closed()
+    {
+      reply.reject(new Error('No authenticated reply'));
+    }
+    client.once('data', received);
+    client.once('error', reply.reject);
+    client.once('close', closed);
+    assert.equal(await reply.promise, 'verified');
+  }
+  finally
+  {
+    client.destroy();
+    const stopped = Promise.withResolvers<void>();
+    listener.once('close', stopped.resolve);
+    listener.close();
+    await stopped.promise;
+  }
+}
+
+async function checksRoleCredentials()
+{
+  const root = await mkdtemp(join(tmpdir(), 'key-check-roles-'));
+  try
+  {
+    const keys = await ensureKeyCheckCredentials(root);
+    const retry = await ensureKeyCheckCredentials(root);
+    assert(isDeepStrictEqual(retry, keys));
+    const client = new X509Certificate(keys.server.cert);
+    const gateway = new X509Certificate(keys.gateway.cert);
+    assert.equal(client.subject, 'CN=opencrane-server');
+    assert.equal(gateway.subject, 'CN=opencrane-agent-gateway');
+    assert.deepEqual(client.keyUsage, ['1.3.6.1.5.5.7.3.2']);
+    assert.deepEqual(gateway.keyUsage, ['1.3.6.1.5.5.7.3.1']);
+    assert.equal(gateway.checkIP('127.0.0.1'), '127.0.0.1');
+    assert.equal(gateway.checkHost('agent-gateway'), 'agent-gateway');
+    assert.equal(gateway.checkHost('unrelated'), undefined);
+    const path = join(root, directoryName);
+    const files = await readdir(path);
+    files.sort();
+    const expected = ['ca.crt', 'gateway.crt', 'gateway.key', 'server.crt', 'server.key'];
+    assert.deepEqual(files, expected);
+    for (const file of files)
+    {
+      const details = await stat(join(path, file));
+      assert.equal(details.mode & 0o777, 0o600);
+    }
+    await handshake(keys.gateway, keys.server, 'opencrane-server');
+    await assert.rejects(handshake(keys.gateway, keys.gateway, 'opencrane-server'));
+    const other = await ensureKeyCheckCredentials(path);
+    await assert.rejects(handshake(keys.gateway, other.server, 'opencrane-server'));
+  }
+  finally
+  {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test('keeps a role-specific client and server across independent restarts', checksRoleCredentials);
+
+async function rejectsInvalidFiles()
+{
+  const root = await mkdtemp(join(tmpdir(), 'key-check-invalid-'));
+  const path = join(root, directoryName);
+  try
+  {
+    await ensureKeyCheckCredentials(root);
+    const server = join(path, 'server.key');
+    const gateway = join(path, 'gateway.key');
+    const original = await ensureKeyCheckCredentials(root);
+    await copyFile(gateway, server);
+    await assert.rejects(ensureKeyCheckCredentials(root));
+    await writeFile(server, original.server.key);
+    await rm(gateway);
+    await assert.rejects(ensureKeyCheckCredentials(root));
+    const foreign = join(root, 'other-key');
+    await writeFile(foreign, original.gateway.key);
+    await symlink(foreign, gateway);
+    await assert.rejects(ensureKeyCheckCredentials(root));
+  }
+  finally
+  {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test('refuses replaced, missing or linked leaf files without reissuing', rejectsInvalidFiles);
+
+
+/** Keep the Gateway's client keys distinct from both roles on the candidate handoff. */
+async function checkApprovalRoles()
+{
+  const prefix = join(tmpdir(), 'approval-roles-');
+  const root = await mkdtemp(prefix);
+  try
+  {
+    const submission = await ensureKeyCheckCredentials(root);
+    const roles = await ensureApprovalCredentials(root);
+    const repeated = await ensureApprovalCredentials(root);
+    assert(isDeepStrictEqual(repeated, roles));
+    assert.equal(roles.gateway.ca.equals(submission.gateway.ca), false);
+    assert.equal(roles.gateway.key.equals(submission.gateway.key), false);
+    assert.equal(roles.gateway.key.equals(roles.approver.key), false);
+    const authority = new X509Certificate(roles.gateway.ca);
+    const gateway = new X509Certificate(roles.gateway.cert);
+    const approver = new X509Certificate(roles.approver.cert);
+    assert.equal(authority.subject, 'CN=opencrane-personal-approval');
+    assert.equal(gateway.subject, 'CN=opencrane-agent-gateway');
+    assert.equal(approver.subject, 'CN=opencrane-approver');
+    assert.equal(approver.checkIP('127.0.0.1'), '127.0.0.1');
+    assert.equal(approver.checkHost('approver'), 'approver');
+    assert.equal(approver.checkHost('agent-gateway'), undefined);
+    assert.deepEqual(gateway.keyUsage, ['1.3.6.1.5.5.7.3.2']);
+    assert.deepEqual(approver.keyUsage, ['1.3.6.1.5.5.7.3.1']);
+    const path = join(root, 'personal-key-approval');
+    const files = await readdir(path);
+    files.sort();
+    const expected = ['approver.crt', 'approver.key', 'ca.crt', 'gateway.crt', 'gateway.key'];
+    assert.deepEqual(files, expected);
+
+    const subject = 'opencrane-agent-gateway';
+    await handshake(roles.approver, roles.gateway, subject);
+    await assert.rejects(handshake(roles.approver, roles.approver, subject));
+    await assert.rejects(handshake(roles.approver, submission.server, subject));
+    await assert.rejects(handshake(roles.approver, submission.gateway, subject));
+    await assert.rejects(handshake(submission.gateway, roles.gateway, 'opencrane-server'));
+    const other = await ensureApprovalCredentials(path);
+    await assert.rejects(handshake(roles.approver, other.gateway, subject));
+
+    const previous = join(root, 'gateway-key-check', 'gateway.key');
+    await copyFile(previous, join(path, 'gateway.key'));
+    await assert.rejects(ensureApprovalCredentials(root));
+    const intact = await ensureKeyCheckCredentials(root);
+    assert(isDeepStrictEqual(intact, submission));
+  }
+  finally
+  {
+    const options = { recursive: true, force: true };
+    await rm(root, options);
+  }
+}
+
+test('isolates Gateway approval from candidate submission and other silos', checkApprovalRoles);

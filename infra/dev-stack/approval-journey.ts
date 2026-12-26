@@ -1,16 +1,21 @@
+/** @file Verify the approval journey against the decision and single use saved in the silo. */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Page } from 'playwright';
 import { z } from 'zod';
-import { computerCredentials, tokenIssuer } from '@opencrane/auth';
-import { grantStream, type memberAuthorisation } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { approvalUsedDataSchema, decisionRecordedDataSchema, type MessagePostedData }
-  from '@opencrane/events';
-import { history, providerTurnAdmission } from '@opencrane/models';
-import { connectProjectionDb } from '@opencrane/projections';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { grantStream, type memberAuthorisation } from '@opencrane/authz/members';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
+import { approvalUsedDataSchema } from '@opencrane/events-tools-approvals/decision';
+import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import { history } from '@opencrane/event-store/event-history';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { directory, readEnv } from './config.ts';
 import { approvalToolBody, issueApprovalComputer, prepareApprovalTool,
   type ApprovalJourneyIdentity } from './approval-tool.ts';

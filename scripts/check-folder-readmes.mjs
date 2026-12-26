@@ -1,11 +1,13 @@
+/** @file Check that every package and folder explains its role to a new reader. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, matchesGlob } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/readme-baseline.json';
 
-const packageGroups = new Set(['apps', 'libs', 'infra', 'tools']);
+const packageGroups = new Set(['apps', 'libs', 'infra', 'tools', 'tests']);
 const excludedFolders = new Set([
   'dist', 'coverage', 'node_modules', '.angular', 'out-tsc',
 ]);
@@ -43,10 +45,79 @@ function collectFolders(files) {
   return sortedFolders;
 }
 
-/** Apply the longer guide to each application, library, infrastructure package and tool. */
-function isPackage(folder) {
+/** Keep a full guide at the domain root and at each package below it. */
+function needsPackageGuide(folder, files) {
   const parts = folder.split('/');
-  return parts.length === 2 && packageGroups.has(parts[0]);
+  if (!packageGroups.has(parts[0]) || parts.length < 2) return false;
+  return parts.length === 2 || files.has(`${folder}/package.json`);
+}
+
+/** Leave manifests used as data inside a package's source or tests out of the workspace list. */
+function insidePackageContent(folder, files) {
+  const parts = folder.split('/');
+  for (let index = 3; index < parts.length; index++) {
+    if (!['src', 'test', 'tests'].includes(parts[index])) continue;
+    const parent = parts.slice(0, index).join('/');
+    if (files.has(`${parent}/package.json`)) return true;
+  }
+  return false;
+}
+
+/** Only domains and ancestors of library packages have to remain grouping folders. */
+function libraryFolders(folders, files) {
+  const groups = new Set();
+  const packages = [];
+  for (const folder of folders) {
+    if (!folder.startsWith('libs/')) continue;
+    if (dirname(folder) === 'libs') {
+      groups.add(folder);
+      continue;
+    }
+    if (!files.has(`${folder}/package.json`) || insidePackageContent(folder, files)) continue;
+    packages.push(folder);
+    for (let parent = dirname(folder); parent !== 'libs'; parent = dirname(parent)) {
+      groups.add(parent);
+    }
+  }
+  return { groups, packages };
+}
+
+/** Use the root workspace patterns so deeper packages cannot miss the repository checks. */
+function matchesWorkspace(folder, patterns) {
+  let included = false;
+  for (const pattern of patterns) {
+    const excluded = pattern.startsWith('!');
+    const glob = excluded ? pattern.slice(1) : pattern;
+    const relative = glob.replace(/^\.\//, '');
+    if (matchesGlob(folder, relative.replace(/\/$/, ''))) included = !excluded;
+  }
+  return included;
+}
+
+/** Check only files visible to Git, including new packages and local removals. */
+function checkLibraryWorkspaces(folders, files) {
+  const { groups, packages } = libraryFolders(folders, files);
+  const paths = new Set(folders);
+  const problems = [];
+  for (const folder of groups) {
+    if (files.has(`${folder}/package.json`)) {
+      problems.push(`${folder}/package.json belongs in a package below this grouping folder.`);
+    }
+    if (paths.has(`${folder}/src`)) {
+      problems.push(`${folder}/src belongs in a package below this grouping folder.`);
+    }
+  }
+  if (packages.length === 0) return problems;
+  const root = JSON.parse(readFileSync('package.json', 'utf8'));
+  const patterns = root.workspaces?.packages ?? root.workspaces ?? [];
+  for (const folder of packages) {
+    if (groups.has(folder)) continue;
+    if (!paths.has(`${folder}/src`)) problems.push(`Missing source folder: ${folder}/src`);
+    if (!matchesWorkspace(folder, patterns)) {
+      problems.push(`${folder} does not match the root workspaces in package.json.`);
+    }
+  }
+  return problems;
 }
 
 /** Keep durable guides readable without access to the issue tracker. */
@@ -63,7 +134,7 @@ function checkTicketReferences(readme) {
 }
 
 /** Accept a concise guide or an existing package guide for a group of related files. */
-function checkFolder(folder, files) {
+function checkFolder(folder, files, packageGuide) {
   const readme = `${folder}/README.md`;
   if (!files.has(readme)) return [`Missing README.md in folder: ${folder}`];
   const problems = checkTicketReferences(readme);
@@ -73,7 +144,7 @@ function checkFolder(folder, files) {
   for (const section of sections) {
     if (!section.lines.join('').trim()) problems.push(`${readme}: empty section ${section.heading}`);
   }
-  if (!isPackage(folder) && !checkHeadings(sections)) {
+  if (!packageGuide && !checkHeadings(sections)) {
     const opening = content.slice(content.indexOf('\n') + 1).split(/^ {0,3}##\s+/m)[0];
     if (!opening.trim() || !checkHeadings(sections, groupHeadings)) {
       problems.push(`${readme}: explain the purpose, then use ${groupHeadings.join(', ')}`);
@@ -92,7 +163,7 @@ const requiredHeadings = [
 ];
 
 /** Ignore example headings inside fenced code when deciding where a section ends. */
-function readSections(content) {
+export function readSections(content) {
   const sections = [];
   let fence;
   let diagram;
@@ -340,12 +411,13 @@ function validateBaseline(entries) {
 function main() {
   const files = workingFiles();
   const folders = collectFolders(files);
-  const problems = [];
+  const problems = checkLibraryWorkspaces(folders, files);
   const violations = [];
   for (const folder of folders) {
-    problems.push(...checkFolder(folder, files));
+    const packageGuide = needsPackageGuide(folder, files);
+    problems.push(...checkFolder(folder, files, packageGuide));
     const readme = `${folder}/README.md`;
-    if (isPackage(folder) && files.has(readme)) {
+    if (packageGuide && files.has(readme)) {
       violations.push(...checkPackage(readme));
     }
   }
@@ -371,4 +443,5 @@ function main() {
   console.log(`${folders.length} folder guides pass. README exceptions match the baseline.`);
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main();

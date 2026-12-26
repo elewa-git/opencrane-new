@@ -1,0 +1,29 @@
+# Spending tables
+
+Compare spending records after rebuilding them from the silo event log.
+This lets an operator check that an upgrade preserved each charge.
+
+## What it is responsible for
+
+Create indexes for spending by group, assistant and month. Keep individual reports
+separate from the latest outcome. Compare matching rows in a stable order so a
+different database scan order cannot cause a false difference.
+
+## Main files
+
+- [tables.ts](tables.ts) creates the call, report and current outcome tables.
+- [compare.ts](compare.ts) checks the saved version and reads matching rows in batches.
+
+## How it connects
+
+[Models](../../../../models/main/src/budgets/README.md) calculates costs and
+applies each saved event. It imports `@opencrane/projections/budgets/tables` to set up
+the live and temporary PostgreSQL tables. It uses `@opencrane/projections/budgets/compare`
+to check that both sets of rows agree.
+Only the event log can restore the original data. Comparing the tables sends no calls.
+
+## How to run or test it
+
+With the [test services](../../../../models/main/README.robot.md#run-and-test) running,
+use `nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts`.
+Check that late charges and conflicting reports survive a replay.

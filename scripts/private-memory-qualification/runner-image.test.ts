@@ -1,3 +1,4 @@
+/** @file Exercise the native helper in the image with the actual app listeners. */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -67,10 +68,14 @@ function checksLiveServices(): void {
     import { readProcessIdentity, checkLiveService } from
       '${directory}/private-processes.ts';
     const services = [];
+    const launch = {
+      serverDelivery: "import { startServerProtection } from " +
+        "'/app/apps/server/src/service-protection.ts'; await startServerProtection();",
+      bridge: "import { startBridgeProtection } from " +
+        "'/app/apps/computer/src/supervisor/service-protection.ts'; await startBridgeProtection();",
+    };
     async function start(name) {
-      const script = "import { startServiceProtection } from " +
-        "'${directory}/service-protection.ts';" +
-        "await startServiceProtection('" + name + "');" +
+      const script = launch[name] +
         "process.on('SIGUSR1', () => {" +
         "process.seteuid(1000); process.stdout.write('changed\\\\n'); });" +
         "process.stdout.write('ready\\\\n');" +
@@ -157,7 +162,7 @@ function measuresActualProcess(): void {
   const source = `import assert from 'node:assert/strict';
     import { createRequire } from 'node:module';
     import { spawnSync } from 'node:child_process';
-    import { runnerProtected } from '${directory}/runner-protection.ts';
+    import { runnerProtected } from '@opencrane/isolation/protection/runner';
     const require = createRequire(import.meta.url);
     const helper = require('${directory}/runner-protection.node');
     assert.equal(helper.check(), 'process_dumpable');
@@ -176,7 +181,7 @@ it('measures this process and refuses the unprotected process after exec', measu
 function refusesIdentityChange(): void {
   const source = `import assert from 'node:assert/strict';
     import { readFileSync } from 'node:fs';
-    import { runnerProtected } from '${directory}/runner-protection.ts';
+    import { runnerProtected } from '@opencrane/isolation/protection/runner';
     assert.equal(runnerProtected(), true);
     const privileged = readFileSync('/proc/sys/fs/suid_dumpable', 'utf8');
     let expected = 'process_dumpable';

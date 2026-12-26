@@ -1,3 +1,4 @@
+/** @file Run app, library and shared fixture checks in the same CI shards. */
 import { defineConfig } from 'vitest/config';
 import DurationSequencer from './scripts/ci/sequencer.mjs';
 
@@ -5,13 +6,16 @@ import DurationSequencer from './scripts/ci/sequencer.mjs';
 // so the ordinary CI shards run their real NATS and PostgreSQL checks.
 export default defineConfig({
   test: {
-    include: ['apps/**/*.test.ts', 'libs/**/*.test.ts', 'scripts/*.test.mjs',
+    include: ['apps/**/*.test.ts', 'libs/**/*.test.ts',
+      'tests/events/*/test/**/*.test.ts', 'tests/fixtures/**/*.test.ts', 'scripts/*.test.mjs',
       'infra/package/upgrade-recovery*.test.ts', 'infra/package/bootstrap.test.ts',
       'infra/package/backup-capture.test.ts', 'infra/package/scheduled-backup*.test.ts',
       'infra/package/package-forwarder.test.ts',
       'infra/package/pilot-restore*.test.ts', 'infra/package/pilot-member-keys.test.ts',
       'infra/package/provider-disclosure.test.ts'],
-    exclude: ['**/node_modules/**', '**/dist/**', 'spikes/**'],
+    // Angular's test runner supplies the browser and TestBed for both Web folders.
+    exclude: ['**/node_modules/**', '**/dist/**', 'spikes/**',
+      'apps/web/src/**/*.test.ts', 'apps/web/state/**/*.test.ts'],
     environment: 'node',
     coverage: { provider: 'v8' },
     sequence: { sequencer: DurationSequencer },

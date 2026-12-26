@@ -1,0 +1,49 @@
+{
+  "name": "@opencrane/authz",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./checks/authority": "./src/checks/authority.ts",
+    "./checks/catalogue-renewal": "./src/checks/catalogue-renewal.ts",
+    "./checks/decision-grants": "./src/checks/decision-grants.ts",
+    "./checks/mcp-position": "./src/checks/mcp-position.ts",
+    "./checks/member-state-types": "./src/checks/member-state-types.ts",
+    "./checks/turn-binding-check": "./src/checks/turn-binding-check.ts",
+    "./checks/turn-origin": "./src/checks/turn-origin.ts",
+    "./client": "./src/client.ts",
+    "./members": "./src/members.ts",
+    "./rebuild": "./src/rebuild.ts",
+    "./routines": "./src/routines.ts",
+    "./testing": "./test/services.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@openfga/sdk": "0.9.8",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/protocol": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@openfga/syntax-transformer": "0.2.2",
+    "pg": "8.16.3",
+    "@types/pg": "8.15.5"
+  },
+  "description": "Checks and updates who may use OpenCrane resources."
+}

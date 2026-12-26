@@ -1,0 +1,23 @@
+<fieldset [disabled]="disabled()">
+  <legend>Whose account does this tool server need?</legend>
+  <label><input type="radio" name="account-mode" [value]="ToolAccount.none"
+    [checked]="policy().accountMode === ToolAccount.none" (change)="choose(ToolAccount.none)" /> Needs no key</label>
+  <label><input type="radio" name="account-mode" [value]="ToolAccount.personal"
+    [checked]="policy().accountMode === ToolAccount.personal" (change)="choose(ToolAccount.personal)" />
+    Needs a personal key</label>
+  @if (policy().accountMode === ToolAccount.personal) {
+    <p>Each member connects their own key in My tools. Check the account before using it.
+      A changed account blocks the key.</p>
+    <label for="identity-tool">Read-only tool that returns the account
+      <select id="identity-tool" [value]="policy().identityTool ?? noIdentityTool"
+        (change)="identityChanged($event)" required>
+        <option [value]="noIdentityTool">Choose an identity tool</option>
+        @for (tool of identityTools(); track tool.name) {
+          <option [value]="tool.name">{{ tool.name }}</option>
+        }
+      </select>
+    </label>
+    <p>The tool must accept an empty object and return the account's stable identifier as
+      <code>structuredContent.subject</code>. Only this reviewed server receives the key.</p>
+  }
+</fieldset>

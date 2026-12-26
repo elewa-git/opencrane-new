@@ -53,7 +53,7 @@ Model and MCP measurements include HTTP admission, authority, reservation where
 applicable, and the durable decision audit. Destination measurements cover the
 shared authority check only.
 
-The [volume test](../../libs/models/test/authority-volume.test.ts) passed alone and
+The [volume test](../../libs/models/main/test/authority-volume.test.ts) passed alone and
 in the serial required-suite run. The table records the latter run on the shared
 host (load averages during work were roughly 17–27).
 These are local measurements, not a deployment latency promise.

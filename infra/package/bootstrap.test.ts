@@ -1,20 +1,49 @@
+/** @file Exercise the installer and owner setup against real streams and controlled services. */
+import { randomUUID } from 'node:crypto';
+import { request } from 'node:https';
+import { promisify } from 'node:util';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
-import { createRequire } from 'node:module';
-import { dirname, posix, resolve } from 'node:path';
+import { dirname, posix } from 'node:path';
 import ts from 'typescript';
-import { JetStreamApiError, jetstreamManager } from '@nats-io/jetstream';
+import { JetStreamApiError, jetstreamManager, type ConsumerInfo } from '@nats-io/jetstream';
 import { expect, it, vi } from 'vitest';
-import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
-import { provisionDispatcher } from '@opencrane/handlers';
-import { readToolPolicy } from '@opencrane/models';
+import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { openfga, permissionStore, until } from '@opencrane/authz/testing';
 import { clusterFixture, waitForClusterStream }
-  from '../../libs/event-store/test/cluster-fixture.ts';
+  from '../../libs/event-store/main/test/cluster-fixture.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
+import { parseEventByType } from '@opencrane/events/parse';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people/ownership/state';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { packageDatabaseRoles, grantPackageReads } from './package-database.ts';
+
+/** Restrict each setup program to the dependencies supplied for that test. */
+function fixtureLoader<Modules extends object>(modules: Modules)
+{
+  function isAvailable(name: string): name is keyof Modules & string
+  {
+    return Object.hasOwn(modules, name);
+  }
+
+  function requireModule(name: string)
+  {
+    if (!isAvailable(name))
+      throw new Error(`Missing setup fixture for ${name}`);
+
+    return modules[name];
+  }
+  return requireModule;
+}
 
 type Bootstrap = {
   provisionEvents(): Promise<void>;
@@ -49,8 +78,9 @@ async function streamInfo(connection: Awaited<ReturnType<typeof connectNats>>) {
 }
 
 type DelayedReply = { subject: string; occurrence: number; milliseconds: number };
+type MetadataReply = ReturnType<typeof metadataReport> | null;
 type ReadinessFixture = {
-  replies: unknown[];
+  replies: MetadataReply[];
   elapsed: number;
   failure?: Error;
   delayedReply?: DelayedReply;
@@ -141,13 +171,20 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
   async function advanceClock(milliseconds: number) {
     readiness!.elapsed += milliseconds;
   }
-  const replacements: Record<string, unknown> = {
+  const replacements = {
+    './package-database.ts': { packageDatabaseRoles, grantPackageReads },
+    'node:assert/strict': assert,
+    'node:https': { request },
+    'node:util': { promisify },
+    '@nats-io/jetstream': { JetStreamApiError },
+    '@opencrane/tools-catalogue/memory-policy': { installMemoryPolicy },
     'node:fs/promises': { mkdir: mkdirFixture, writeFile: writeFixture },
     'node:child_process': { execFile: executeFixture },
-    '@opencrane/event-store': { connectNats: connection, createEventStore, isEventStoreUnavailable },
-    '@opencrane/handlers': { provisionDispatcher },
-    '@opencrane/authz': {}, pg: { Pool },
-    ...(readiness ? { 'node:timers/promises': { setTimeout: advanceClock } } : {}),
+    '@opencrane/event-store/nats-connection': { connectNats: connection, isEventStoreUnavailable },
+    '@opencrane/event-store/jetstream': { createEventStore },
+    '@opencrane/handlers/dispatcher': { provisionDispatcher },
+    '@opencrane/authz/client': {}, pg: { Pool },
+    'node:timers/promises': { setTimeout: readiness ? advanceClock : delay },
   };
   const file = 'infra/package/bootstrap.ts';
   const source = await readFile(file, 'utf8');
@@ -156,10 +193,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
     `${body}\nexport { provisionEvents, provisionMemoryPolicy, bootstrapOwner, main };`,
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
   const exports = {} as Bootstrap;
-  const nativeRequire = createRequire(resolve(file));
-  function fixtureRequire(specifier: string) {
-    return replacements[specifier] ?? nativeRequire(specifier);
-  }
+  const fixtureRequire = fixtureLoader(replacements);
   runInNewContext(compiled.outputText, { exports, require: fixtureRequire,
     process: { env, execPath: process.execPath }, Buffer, console, Date: Clock, setTimeout });
   return { ...exports, files, actions, requests };
@@ -180,8 +214,7 @@ for (const replicas of ['1', '3']) {
       const accountReply = await connection.request('$JS.API.INFO');
       expect(accountReply.json<{ streams: number }>().streams).toBe(1);
       const consumerReply = await connection.request('$JS.API.CONSUMER.INFO.EVENTS.handler-dispatcher');
-      const consumer = consumerReply.json<{ config: { num_replicas?: number };
-        cluster?: { replicas?: unknown[] } }>();
+      const consumer = consumerReply.json<ConsumerInfo>();
       expect(consumer.config.num_replicas ?? 0).toBe(0);
       expect(consumer.cluster?.replicas?.length ?? 0).toBe(Number(replicas) - 1);
       const store = await createEventStore(connection);
@@ -422,7 +455,7 @@ it('bootstrap creates R3 when a placement refusal clears before the deadline',
 async function refusesPlacementAtTheOriginalDeadline() {
   const cluster = await bootstrapClusterFixture();
   try {
-    const replies: unknown[] = Array<null>(599).fill(null);
+    const replies: MetadataReply[] = Array<null>(599).fill(null);
     replies.push(metadataReport('peer-1', true));
     const readiness = { replies, elapsed: 0 };
     const placement = { failure: placementRefusal(), refusals: Infinity, attempts: 0 };
@@ -506,7 +539,7 @@ async function refusesLateSetupReply(testCase: typeof lateSetupReplies[number]) 
   try {
     // Keep real NATS replies independent of the injected bootstrap clock.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const replies: unknown[] = Array<null>(599).fill(null);
+    const replies: MetadataReply[] = Array<null>(599).fill(null);
     replies.push(metadataReport('peer-1', true));
     const delayedReply = { subject: testCase.subject, occurrence: testCase.occurrence,
       milliseconds: 1000 };
@@ -536,7 +569,7 @@ async function boundsEverySetupRequestByRemainingTime() {
   try {
     // Keep real NATS replies independent of the injected bootstrap clock.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const replies: unknown[] = Array<null>(599).fill(null);
+    const replies: MetadataReply[] = Array<null>(599).fill(null);
     replies.push(metadataReport('peer-1', true));
     const readiness = { replies, elapsed: 0, requestMilliseconds: 20 };
     const bootstrap = await bootstrapFixture({ ...clusterSettings(cluster),
@@ -566,7 +599,7 @@ async function refusesLatePlacementWithoutBackoff() {
   const cluster = await bootstrapClusterFixture();
   try {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const replies: unknown[] = Array<null>(599).fill(null);
+    const replies: MetadataReply[] = Array<null>(599).fill(null);
     replies.push(metadataReport('peer-1', true));
     const delayedReply = { subject: '$JS.API.STREAM.CREATE.EVENTS', occurrence: 1,
       milliseconds: 1000 };
@@ -642,7 +675,7 @@ async function waitsForDeletedSetupStreamToDisappear() {
         accountReads += 1;
         if (accountReads === 1) {
           const reply = await request(...args);
-          const account = reply.json<Record<string, unknown>>();
+          const account = reply.json<{ streams: number }>();
           const staleAccount = { ...account, streams: 1 };
           vi.spyOn(reply, 'json').mockReturnValue(staleAccount);
           return reply;
@@ -714,14 +747,20 @@ async function waitsForOwnershipPermission(): Promise<void> {
       async query() { return { rows: [{ member_id: memberId, status: 'joined', role: 'owner' }] }; }
       async end() { /* No database is used by this permission-readiness test. */ }
     }
-    const nativeRequire = createRequire(resolve('infra/dev-stack/owner-bootstrap.ts'));
-    function fixtureRequire(name: string): unknown {
-      if (name === './config.ts') return { readEnv, readOwnerEmail, root: '/fixture' };
-      if (name === 'node:fs/promises') return { readFile: readIdentity };
-      if (name === 'pg') return { Pool };
-      if (name === '@opencrane/event-store') return { connectEventStore: connectEvents };
-      return nativeRequire(name);
-    }
+    const replacements = {
+      './config.ts': { readEnv, readOwnerEmail, root: '/fixture' },
+      'node:assert/strict': assert,
+      'node:crypto': { randomUUID },
+      'node:fs/promises': { readFile: readIdentity },
+      pg: { Pool },
+      '@opencrane/event-store/jetstream': { connectEventStore: connectEvents },
+      '@opencrane/events/event-lookup': { getEventDefinition },
+      '@opencrane/events-people-membership': { memberInvitedDataSchema, memberJoinedDataSchema },
+      '@opencrane/events/parse': { parseEventByType },
+      '@opencrane/authz/members': { memberAuthorisation },
+      '@opencrane/people/ownership/state': { currentMembership, seedDevelopmentOwnership },
+    };
+    const fixtureRequire = fixtureLoader(replacements);
     let completed = false;
     function finished() { completed = true; }
     const environment = { process: { env: {} }, require: fixtureRequire, exports: {},

@@ -1,32 +1,40 @@
+/** @file Serve signed private Memory tool requests after checking the requesting turn. */
 import { memoryRecallTool as recallTool, memoryServerInfo as serverInfo } from '@opencrane/events/memory-recall';
-export { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
-export { rememberTool, correctTool, forgetTool } from '@opencrane/events/memory-recall';
-import { personalMemoryReadiness } from './package-readiness.ts';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { MemoryToolRefused, type MemoryContext, memoryRights,
-  parseMemoryRequest, verifyMemoryContext } from '@opencrane/models';
-import type { AuthConfig } from '@opencrane/auth';
-import { MemoryRefused, type MemoryOptions } from './access.ts';
-import { correct } from './correct.ts';
-import { forget } from './forget.ts';
-import { recallProof } from './recall-proof.ts';
-import { memoryPreparations } from './preparation.ts';
-import { checkAgentChange } from './agent-lineage.ts';
-import { readRecallContext, recordRecall } from './recall-delivery.ts';
-import { logMemoryToolRefusal, measureMemoryOperation } from './initial-refusal.ts';
-import { rememberToolResult } from './remember-tool.ts';
+import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
+import type { FastifyInstance, FastifyReply, FastifyRequest, RegisterOptions } from 'fastify';
+import { MemoryToolRefused, type MemoryContext, verifyMemoryContext }
+  from '@opencrane/memory/tool-context';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { MemoryRefused } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
+import { correct } from '@opencrane/memory-changes/correct';
+import { forget } from '@opencrane/memory-changes/forget';
+import { recallProof } from '@opencrane/memory-recall/proof';
+import { memoryPreparations } from '@opencrane/memory-recall/preparation';
+import { checkAgentChange } from '@opencrane/memory-changes/agent-lineage';
+import type { AgentChangeAdmission } from '@opencrane/memory-changes/agent-admission/types';
+import { readRecallContext, recordRecall } from '@opencrane/memory-recall/delivery';
+import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
+import { rememberToolResult } from '@opencrane/memory-changes/remember-tool';
+import type { ChangeReceipt } from '@opencrane/memory-changes/tool-receipts';
+import type { MemoryCallReply } from './mcp.types.ts';
 
 const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
 const toolList = { ...cache, tools: [recallTool] };
 const discovery = { ...cache, supportedVersions: ['2026-07-28'], capabilities: { tools: {} },
   _meta: { 'io.modelcontextprotocol/serverInfo': serverInfo } };
 
+/** Register the private Memory tool routes with a separate preparation step. */
 export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
   options?: MemoryOptions) {
   const preparations = options ? memoryPreparations(options, config.cookieSecret) : undefined;
   const consume = memoryContextConsumer(options?.dispatchGeneration);
   // Keep the original JSON number text for the gateway's signed body digest.
-  function register(instance: FastifyInstance, _options: unknown, done: () => void) {
+  /** Use a private parser so other routes retain the default JSON parser. */
+  function register(instance: FastifyInstance, _options: RegisterOptions, done: () => void)
+  {
     instance.removeContentTypeParser('application/json');
     const parserOptions = { parseAs: 'string' as const, bodyLimit: 16384 };
     instance.addContentTypeParser('application/json', parserOptions, keepBody);
@@ -34,6 +42,7 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
     instance.post('/mcp/memory/server/prepare', handle);
     done();
   }
+  /** Keep a refused tool call private even when a dependency throws a value other than an error. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     try {
@@ -49,7 +58,8 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
       return await execute(context, parsed);
     } catch (error) {
       const stage = request.url.endsWith('/prepare') ? 'prepare' : 'execute';
-      logMemoryToolRefusal(error, stage);
+      const refusalError = error instanceof Error ? error : undefined;
+      logMemoryToolRefusal(refusalError, stage);
       if (error instanceof MemoryToolRefused) {
         const refusal = { status: 'refused', reason: error.message };
         return reply.code(403).send(refusal);
@@ -83,17 +93,25 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
     }
     return { prepared, evidence, rights, deadline, readiness, memory, rows };
   }
-  async function execute(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>) {
+  /** Admit the original signed request before returning a tool list or a private result. */
+  async function execute(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>)
+  {
     const { prepared, evidence, rights, deadline, readiness, memory, rows } =
       await admit(context, parsed);
-    let result: unknown = discovery;
+    let result: typeof discovery | typeof toolList | MemoryCallReply = discovery;
     if (parsed.request.method === 'tools/list') {
       result = toolList;
     }
-    const change = await checkAgentChange(options!, context, evidence, parsed.input, config.cookieSecret,
-      rights.confirm, deadline, prepared && 'rows' in prepared ? prepared.rows : undefined);
+    const changeAdmission: AgentChangeAdmission = {
+      evidence,
+      confirmRights: rights.confirm,
+      deadline,
+      preparedRows: prepared && 'rows' in prepared ? prepared.rows : undefined,
+    };
+    const change = await checkAgentChange(options!, config.cookieSecret, context,
+      changeAdmission, parsed.input);
     if (change) {
-      const { operation, scopeId, memoryId, recallProof: _proof, ...command } = change.input;
+      const { scopeId, memoryId, recallProof: _proof, ...input } = change.input;
       function confirmReadiness() {
         try {
           readiness?.confirm();
@@ -110,8 +128,17 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
       const agent = { ...change, confirm, checkAccess: rights.writeAuthority!,
         conversation: context.conversation, turn: context.turn, requestId: context.requestId };
       const target = { scopeId, memoryId };
-      const save = operation === 'correct' ? correct : forget;
-      const receipt = await save(options!, context.requester, target, command, agent);
+      let receipt: ChangeReceipt;
+      if (input.operation === 'correct')
+      {
+        const { operation: _operation, ...correction } = input;
+        receipt = await correct(options!, context.requester, target, correction, agent);
+      }
+      else
+      {
+        const { operation: _operation, ...deletion } = input;
+        receipt = await forget(options!, context.requester, target, deletion, agent);
+      }
       // Withhold the receipt if access or the turn ended while the save reply was delayed.
       await confirm();
       result = { content: [], structuredContent: receipt };
@@ -138,8 +165,12 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
   void app.register(register);
 }
 
+/**
+ * Preserve the exact request body for the signature check, including its numeric spelling.
+ */
 function keepBody(_request: FastifyRequest, body: string | Buffer,
-  done: (error: Error | null, value?: unknown) => void) {
+  done: (error: Error | null, value?: string | Buffer) => void)
+{
   done(null, body);
 }
 

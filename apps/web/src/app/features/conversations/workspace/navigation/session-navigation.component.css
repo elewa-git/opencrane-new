@@ -1,0 +1,106 @@
+/* Copied from OpenCrane 1; commit 10abd0ef6. */
+@import '../elements/controls.css';
+@import '../elements/avatar.css';
+@import '../elements/state-mark.css';
+
+:host { display: contents; }
+.brand { display: flex; align-items: center; gap: 8px; height: 56px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid #e6eaeb; font-size: 15px; }
+.brand strong span { color: var(--oc-accent-dark); }
+.brand button { margin-left: auto; min-height: 32px; }
+kbd {
+  font: 10px var(--oc-font-mono);
+  border: 1px solid #dee3e4;
+  border-radius: 4px;
+  padding: 2px 5px;
+  color: var(--oc-ink-muted);
+  background: white;
+}
+.rail-content { padding: 14px 12px; overflow: auto; flex: 1; }
+.rail-content>button,.new-direct { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 7px 10px; text-align: left; border-radius: 9px; font-size: 14px; }
+.rail-content button:hover, .new-direct:hover { background: #e6efef; }
+.rail-content kbd { margin-left: auto; font-size: 9px; }
+.rail-content .new-session {
+  min-height: 44px;
+  margin-bottom: 6px;
+  color: white;
+  background: var(--oc-accent-dark);
+  font-weight: 600;
+}
+.rail-content .new-session:hover { background: #075f6c; }
+.new-session kbd { color: white; background: transparent; border-color: #84bcc2; }
+.new-direct oc-icon { color: var(--oc-accent-dark); }
+.new-direct { min-height: 44px; color: inherit; text-decoration: none; }
+:host(.desktop) h2 {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--oc-ink-muted);
+  padding: 14px 10px 4px;
+}
+.empty-rail { color: var(--oc-ink-muted); font-size: 11px; padding: 0 10px; }
+.session-row { animation: oc-deal 380ms var(--oc-ease-fold) calc(var(--row,0)*34ms) backwards; }
+.new-session:disabled {
+  cursor: default;
+  opacity: .55;
+}
+.session-row.active { background: #ddefef; box-shadow: inset 3px 0 var(--oc-accent-dark); font-weight: 600; }
+.slug { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.rail-content .archive { color: var(--oc-ink-muted); font-size: 11px; margin-top: 18px; }
+.rail-footer { border-top: 1px solid #d9dfe0; padding: 8px 16px; }
+.rail-footer a { gap: 8px; display: flex; align-items: center; min-height: 36px; color: #616a6c; font-size: 12px; text-decoration: none; }
+.rail-loading oc-grain-loader { margin: 8px 0; }
+@media(max-width:700px) {
+  .rail-card button { min-height: 44px; min-width: 44px; }
+}
+.row-status { color: var(--oc-ink-muted); font-size: 11px; margin-left: auto; white-space: nowrap; }
+
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid #d9dfe0;
+  padding: 12px 0 4px;
+}
+.current-user { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.account-link { display: block; margin-top: 4px; color: var(--oc-accent-dark); font-weight: 600; }
+.current-user:hover .account-link { text-decoration: underline; }
+.current-user strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.current-user small {
+  display: block;
+  font-size: 11px;
+  color: var(--oc-ink-muted);
+  margin-top: 2px;
+}
+.avatar.user { background: #ddefef; color: var(--oc-accent-dark); font-weight: 600; }
+.rail-card { padding: 16px 10px; margin: 8px 0; border-radius: 8px; background: #f3f6f6; font-size: 12px; }
+.rail-card strong {
+  display: block;
+  font-weight: 500;
+}
+.rail-card p {
+  color: var(--oc-ink-muted);
+  line-height: 1.5;
+  margin: 6px 0;
+}
+.rail-card button { background: white; border: 1px solid #d9dfe0; border-radius: 5px; padding: 6px 10px; margin-top: 4px; }
+.rail-empty { padding-top: 8px; }
+.offline-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #aa7429; margin-right: 4px; }
+@media (max-width: 700px) {
+  .rail-content > button { min-height: 44px; }
+  .rail-content h2 {
+    padding: 14px 10px 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--oc-ink-muted);
+  }
+  .rail-content .active { font-weight: 600; }
+  .rail-content .session-row.active {
+    background: var(--oc-surface-raised);
+    box-shadow: var(--oc-shadow-active-nav);
+  }
+}

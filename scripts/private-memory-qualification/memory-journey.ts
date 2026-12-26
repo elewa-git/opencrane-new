@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { EventStore } from '@opencrane/event-store';
-import { memoryContextRecordedEventSchema, memoryWrittenDataSchema, parseEventByType,
-  type MemoryContextRecord, type MemoryIdentity } from '@opencrane/events';
-import { history } from '@opencrane/models';
-import { memoryScopeId } from '@opencrane/projections';
-import { readChatFacts } from '../../apps/server/src/chat/chat-summary.ts';
-import { invalidateMemoryContext } from '../../apps/server/src/memory/invalidation.ts';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import {
+  memoryContextRecordedEventSchema,
+  type MemoryContextRecord,
+} from '@opencrane/events/memory-context';
+import { memoryWrittenDataSchema, type MemoryIdentity } from '@opencrane/events/memory';
+import { parseEventByType } from '@opencrane/events/parse';
+import { history } from '@opencrane/event-store/event-history';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 import { checkReplacementOutput } from './replacement-reload.ts';
-import { stopInvalidatedMemory } from '../../apps/server/src/memory/stop.ts';
+import { stopInvalidatedMemory } from '../../apps/server/src/memory/turns/stop.ts';
 
 export function memoryJourney(store: EventStore, silo: string, conversationId = 'chat',
   requesterId = 'alice', causeId = 'cause', encode?: (identity: MemoryIdentity) => object) {
@@ -222,14 +226,17 @@ export function memoryJourney(store: EventStore, silo: string, conversationId = 
 }
 
 // Record server sends only. These observations cannot prove that a native child cleared memory.
+/** Verify that only the original private turn can receive a saved Stop. */
 async function checkRecordedStops(store: EventStore, silo: string,
   saved: ReturnType<typeof memoryContextRecordedEventSchema.parse>,
   other: Pick<MemoryContextRecord, 'conversationId' | 'turnId' | 'requesterId' |
     'assistantId' | 'computerId' | 'generation' | 'threadId' | 'inputGeneration'>,
   replacement: typeof other) {
-  const frames: unknown[] = [];
+  const frames: string[] = [];
   let failSend = false;
-  function send(data: unknown) {
+  /** Record the exact text Server sends to the computer. */
+  function send(data: string)
+  {
     if (failSend) {
       throw new Error('fixture_send_failed');
     }
@@ -246,7 +253,9 @@ async function checkRecordedStops(store: EventStore, silo: string,
   const expectedStop = { type: 'stop', conversationId: saved.data.conversationId,
     turnId: saved.data.turnId, threadId: saved.data.threadId };
   const frame = JSON.stringify(expectedStop);
-  async function check(expected: 'sent' | 'ignored' | 'unavailable', event: unknown = saved) {
+  /** Require the expected outcome and frame count for each event. */
+  async function check(expected: 'sent' | 'ignored' | 'unavailable', event = saved)
+  {
     frames.length = 0;
     assert.equal(await stopInvalidatedMemory(options, event), expected);
     let expectedFrames: string[] = [];

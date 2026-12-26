@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/events-connections",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check saved tool accounts, profile choices and references to stored credentials.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./secret-reference": "./src/secret-reference.ts",
+    "./profiles": "./src/profiles.ts",
+    "./accounts": "./src/accounts.ts",
+    "./oauth": "./src/oauth.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

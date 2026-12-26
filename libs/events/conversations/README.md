@@ -1,0 +1,31 @@
+# Conversation events
+
+An assistant can send text, tool progress and the outcome of a turn to the
+same conversation. Each report needs a name that writers and readers agree on.
+
+## What it is responsible for
+
+Check the words in a conversation and name the reports from an agent’s Computer.
+[Conversations](../../conversations/README.md) checks the report and
+[Server](../../../apps/server/src/chat/reports/reports.ts) checks the turn before saving it.
+
+## Main files
+
+[Conversation checks](main/README.md) cover IDs, event names, subjects and preferences.
+[Membership](membership/README.md) checks creation, groups, shared children, participation and closure.
+[Child work](children/README.md) follows requests, failed attempts, retries and published results.
+[Conversation text](prose/README.md) checks the characters and length of saved text.
+[Computer reports](reports/README.md) names the accepted updates, labels and failure reasons.
+[Activity](activity/README.md) checks commands and native refusals. It describes how to
+record missing text or a private process exiting.
+[Assistant turns](turns/README.md) checks the fields in each turn, message and stop request.
+
+## How it connects
+
+The [registry](../main/src/registry.ts) associates a name with the fields
+the event store will accept. [Protocol](../../protocol/main/src/chat.ts)
+uses the same names to check rows sent to a browser.
+
+## How to run or test it
+
+Run the [report tests](reports/README.md#how-to-run-or-test-it) from the repository root.

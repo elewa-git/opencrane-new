@@ -2,7 +2,12 @@
 
 For people, read [README.md](README.md) first.
 
-Organisation settings → Integrations includes Web access. `web-domains.ts` uses the
+The [presentation choices](src/app/core/presentation.types.ts) read the
+[shared statuses](../../libs/protocol/status/README.robot.md) from
+`@opencrane/protocol-status`. Web also has local labels for work in progress.
+
+Organisation settings → Integrations includes Web access.
+The [domain list store](state/tools/access/web/web-domains.store.ts) uses the
 shared protocol schemas and the [server’s domain setting contract](../server/README.robot.md#organisation-web-domains).
 The blank list allows every domain; entries name exact domains. An uncertain save
 requires reloading the saved list before another edit. Refused admin access clears
@@ -68,7 +73,7 @@ The personal draft has three prompts. Selecting one edits the composer without s
 Browse apps opens My tools in a new tab. Account & budget opens the read-only account and live monthly
 euro balance. Account reads the signed-in identity, membership and welcome step from
 `GET /api/account` and displays the configured organisation name. See the
-[personal settings contracts](src/app/settings/README.robot.md).
+[personal settings contracts](src/app/features/account/README.robot.md).
 The meter only appears for a known positive limit and known balance. It measures the
 organisation’s monthly budget. A provider may enforce separate usage limits.
 
@@ -81,32 +86,42 @@ and Block as a saved choice. Allow always is offered only when the admin rule is
 Allow and the person's own choice requires Ask. The browser saves the personal
 choice before sending the ordinary approval or denial command. An unconfirmed
 save stops that second command. Both commands check access separately.
-It uses the [personal settings contracts](src/app/settings/README.robot.md)
-for assistant consent. Chat’s personal-connection notice handles `assistant_not_allowed`
+It uses the [personal settings contracts](src/app/features/account/README.robot.md)
+for assistant consent. A [store for each panel](state/tools/personal/credentials/key-assistants.store.ts)
+checks any outstanding selection before another save. [Tool permissions](state/tools/personal/tool-permissions.store.ts)
+keep the last saved revision for each personal mode.
+Chat’s personal-connection notice handles `assistant_not_allowed`
 with a plain refusal and a My tools link, without displaying account details.
 
-`/account/tools` lists the organisation's tools and the signed-in person's
-status. The shared add-on panel lets members request tools and read their own
-outcomes. Owners and admins decide open requests in Integrations. The
+[My tools](src/app/features/tools/personal/my-tools.component.ts) opens at
+`/account/tools`. Its [catalogue store](state/tools/personal/my-tools.store.ts)
+lists the organisation's tools and the signed-in person's
+status. The shared add-on panel uses a [store](state/tools/register/requests/addon-requests.store.ts)
+for each visit so members can request tools and read their own outcomes. Owners and admins decide open requests in Integrations. The
 [add-on API](../../docs/api/addon-requests.md) defines the saved fields and refusals.
-Connect opens that tool's personal account form. An unavailable previous OAuth account
+Connect opens that tool's [personal account form](src/app/features/tools/personal/README.md).
+The [key store](state/tools/personal/credentials/personal-key.store.ts) checks the original command
+after a lost reply without reading or sending the key again. The
+[sign-in store](state/tools/personal/oauth/personal-oauth.store.ts) checks the server and
+profile when the member returns from the provider. An unavailable previous OAuth account
 shows Needs your attention and Reconnect. Reconnect opens the same consent form;
 a successful return shows Connected again. OAuth settings show the required
 scopes before leaving for provider consent. The callback returns to Connected in
 My tools; reload checks the original completion and keeps the reviewed consent link.
 A refused start lets the person review permissions and start again. The
 [personal OAuth API](../../docs/api/personal-oauth.md) defines the route contract. A chat link with
-`?serverId=<id>` can open its connections directly. The page reads the person's
-bounded profiles for that tool and its safe profile detail before a local revoke.
+`?serverId=<id>` can open its connections directly. The [connection store](state/tools/personal/connections/tool-connections.store.ts)
+reads the person's bounded profiles for that tool and its safe profile detail before a local revoke.
 Unknown revoke replies retain their original change reference in session storage
-for read-only status checks after navigation. See `src/app/settings/README.robot.md` and the intercepted display receipt
+for read-only status checks after navigation. See `src/app/features/account/README.robot.md` and the intercepted display receipt
 under `docs/process/screen-p3-8-bearer/`.
 
 The organisation History screen reads paged records and a selected record's
 bounded evidence through the existing audit GET routes. It draws only links
 returned by those routes. A failed read keeps dated loaded rows; access refusal
 clears rows, detail and the organisation menu. The capture command is
-`npm run visual:screen-p4-27-history`. See `src/app/audit/README.robot.md`
+`npm run visual:screen-p4-27-history`. The [history store](state/record/audit.store.ts) owns both requests and the
+selected evidence. See `src/app/features/record/history/README.robot.md`
 for the filters and reply rules.
 Routine rows use the saved state for their list title. Details name each saved
 routine event without showing routine instructions or output. Overview routine
@@ -127,7 +142,7 @@ behaviour explanations moved out of the package overview.
 
 ## Upload refusal wording
 
-`chat/upload.ts` maps the upload response's fixed `reason` to plain UK English.
+`state/files/uploads/upload.ts` maps the upload response's fixed `reason` to plain UK English.
 It reads reasons only for HTTP 400 and 415. Unknown codes and damaged responses
 keep the existing status message; HTTP 413 and 429 keep their existing wording.
 Retry upload keeps the selected file and request key.
@@ -137,7 +152,14 @@ under `docs/process/uploads-reasons/`. This does not qualify a fresh installatio
 
 ## Browser behaviour
 
-The organisation overview reads ordered tasks from `GET /api/org/overview`.
+Use [the Protocol identifier check](../../libs/protocol/record/ids/README.robot.md)
+for record IDs read from invitation links, search parameters, form fields or the current
+tab. Validate a single ID after checking the expected path or number of parameters.
+An accepted ID says nothing about which records a member can read.
+
+The [organisation overview](src/app/features/organisation/overview/README.md)
+uses its [store](state/organisation/overview.store.ts) to read ordered tasks
+from `GET /api/org/overview`.
 It keeps the last page through refresh failure and clears it on access refusal.
 The intercepted screen capture is `npm run visual:p4-27-pr14`.
 
@@ -172,9 +194,11 @@ This keeps cold compilation outside their existing startup deadlines.
 The dev server excludes every `@opencrane/*` workspace package from Vite dependency
 pre-bundling. Angular builds those packages into the application from the current
 source, so an in-place update cannot reuse an old pre-bundled protocol schema.
-`test/dev-server-config.test.ts` checks the list against the workspace manifests.
+`test/dev-server-config.test.ts` checks the list against the npm workspace patterns
+in the [root manifest](../../package.json), including nested library packages.
 
-Personal and shared-assistant sessions derive turn outcomes in `chat-state.ts`.
+Personal and shared-assistant sessions derive turn outcomes in
+[conversation state](state/conversations/turns/chat-state.ts).
 The conversation feed keeps `agent.turn_stop_requested` followed by the bridge's
 `agent.turn_failed` report. A saved Stop request only gives a stopped outcome when
 the failure reason is `stop_interrupted`, or `bridge_interrupted` from an older bridge.
@@ -190,19 +214,24 @@ live and after reload.
 Only a derived `failed` turn gets that activity. Old feed rows need no migration
 or replay change. `agent.output_lost` without text keeps “Didn't complete · nothing
 was repeated”. Human group chats use the separate direct-chat view and start no
-agent turn. Regression coverage is in `chat-state.spec.ts`.
-`apps/server/test/recovery-stop.test.ts` uses the real journal, runner and report writer to
+agent turn. The [transcript tests](state/conversations/turns/chat-state.spec.ts) cover these cases.
+`apps/server/test/conversations/turns/recovery-stop.test.ts` uses the real journal, runner and report writer to
 check a saved Stop that never reaches the runner before restart. It checks the
 transcript both as the failure arrives and after loading the saved rows again.
 The Node test configuration includes the Node 22 promise types used by the report writer.
 
 This Angular app provides the organisation settings shell, MCP register and Memory panel.
+[The shared entry request](state/onboarding/entry.ts) to
 `/api/onboarding/entry` chooses the next page after ordinary sign-in, a
 confirmed invitation or a direct workspace visit. It returns only a destination.
 An invitation can finish before its membership read is ready, so the page waits
 for the workers without resending acceptance. It gives the membership worker up
 to ten seconds to apply the change.
-The app checks progress before drawing `/workspace` or any page under it, including
+The [application root](src/app/app.component.ts) asks the
+[navigation store](state/navigation/navigation.store.ts) to change the page
+key on `popstate`. Angular replaces the [current page](src/app/navigation/app-page.component.ts),
+ending its private reads and sockets. The [page store](state/navigation/workspace/app-page.store.ts) checks
+progress before drawing `/workspace` or any page under it, including
 on reload. A saved completion or skip keeps the address and its query as requested.
 When only `/welcome` remains, `/workspace/direct` also stays open so that someone waiting
 for a model can message a colleague. Survey and persona steps still take priority.
@@ -213,7 +242,7 @@ retry or queue. The saved chat's live connection still opens for reading.
 A later send uses a new command id.
 A 204 also keeps the page when welcome setup is off. On a 401 or 403, each page
 handles sign-in or access from its own requests. If the check fails, the app
-offers to check again before opening the workspace page. `app.spec.ts` covers
+offers to check again before opening the workspace page. `app.component.spec.ts` covers
 direct workspace visits.
 If the session expires, sign-in is offered again. If membership is refused, the page
 explains the lost access. `/welcome/survey` is a separate page without a chat composer. It reads
@@ -235,9 +264,8 @@ An unknown save uses only `GET /api/personal/changes/:commandId`. A 409 rereads
 progress while keeping typed answers in memory; 403 clears them. A failed initial
 read offers another try or an in-memory draft. Before saving that draft, the page
 reads progress again. If it finds saved steps, it shows them and requires the person
-to keep them or choose to edit step 1 and review later steps. The page checks
-`/auth/me` even when progress has saved answers. A 200 reply with
-`authenticated: false`, or a 401 or 403, clears those answers and any form values.
+to keep them or choose to edit step 1 and review later steps. The page checks `/auth/me` even with saved answers.
+A 200 reply with `authenticated: false`, or a 401 or 403, clears saved answers and form values.
 Late replies from that load cannot restore them.
 Step 3 saves direct, warm or formal tone, brief or detailed length, and a
 citations choice. The grouped controls use arrow keys to move and Space to select.
@@ -271,7 +299,8 @@ transcript and any open details. `npm run visual:screen-p3-5-facts` captures des
 screens with example server replies.
 `/org/integrations/:serverId/access/explanation?requester=&assistant=&tool=` sends
 the strict API query names `requesterId`, `assistantId` and `toolName` after checking
-the address. It parses the server reply with `toolAccessExplanationSchema`. A missing
+the address. The [explanation store](state/tools/access/tool-access-explanation.store.ts)
+parses the server reply with `toolAccessExplanationSchema`. A missing
 grant reply has no sources, profile or policy details. A failed refresh keeps dated
 rows dimmed. Any 401 or 403 clears them and cancels other reads. Name lookups are
 left for a later part; the page uses generic person and assistant names.
@@ -312,7 +341,8 @@ has changed the value again. The header and tooltip use the saved group title.
 The archived transcript line is a page notice, not a saved message or unread item.
 The assistant workspace header does not yet have this control.
 
-The direct/group transcript uses `read-marker.ts` after rendering caught-up messages in a
+Direct, group and assistant transcripts use the shared
+[read marker](state/conversations/history/read-marker.store.ts) after rendering caught-up messages in a
 visible tab, while the transcript is near the newest message. Only
 saved `message.posted` and `agent.message_completed` rows qualify. The command uses the
 current list row's `joinEventId` and saved read position; local rows and other streams do
@@ -333,7 +363,19 @@ request. Repeated events do not add duplicate rows.
 The direct/group connection effect watches history readiness before starting
 catch-up. This lets it subscribe when that read finishes even while an uncertain
 send keeps its existing notice on screen.
-The socket service, direct-chat and workspace specs exercise CloseEvent delivery,
+The [socket service](state/connection/websocket.store.ts) and
+[connection tests](state/connection/websocket.store.spec.ts) use the same
+[factory](state/connection/socket-factory.ts) as direct chat and the account card.
+[Conversation subscriptions](state/conversations/direct/updates/direct-update.ts) use the same
+request fields for assistant sessions and direct chats. Each screen chooses when to
+subscribe and passes its current conversation id, last visible position and generation.
+Only the current socket can emit live messages. Reject binary frames, invalid JSON
+and invalid `serverMessageSchema` data before delivery. The schema checks the complete
+chat row before an update reaches either chat. They use the checked row without
+mutating it. Malformed frames preserve the last accepted position and do not trigger
+a reconnect. HTTP history keeps its own `chatFeedSchema` check.
+
+The connection, direct-chat and workspace tests exercise CloseEvent delivery,
 replacement sockets, retained state and refusal after the reconnect wait. The
 direct-chat and workspace scenarios run at 390px and 1280px, with the width set
 before mounting each page. They also check a refused read during the wait at both widths.
@@ -346,8 +388,19 @@ content. Assistant-session read markers remain for the next part.
 `npm run visual:screen-p4-6-read` captures the two lock screens and an open
 group chat with a checked read body at two widths using intercepted API replies. The
 phone check measures each header action's full box and the lock notice after rendering.
-The Integrations register searches and filters that read. Its detail page reads the
-register first, then reads the matching server's tool policy. It shows a server row as soon
+The [audience store](state/tools/access/tool-audience.store.ts) checks the original
+permission change by ID after a lost reply. The
+[confirmation store](state/tools/publication/initial-review-confirmation.store.ts)
+checks the complete audience separately. Both use the
+[tool access checks](../../libs/protocol/tools/access/README.robot.md).
+Closing an editor cancels its own reads. A refusal clears protected details
+before notifying the containing page.
+
+The Integrations register searches and filters its saved rows. Both screens use the
+[register API](state/tools/register-api.ts) to fetch the list and check the
+[register contract](../../libs/protocol/tools/register/README.robot.md). Each store handles a
+refusal before reading the body and ignores results after the page closes. The
+[detail store](state/tools/details/integration-detail.store.ts) reads the register first, then reads the matching server's tool policy. It shows a server row as soon
 as the register read succeeds. A failed list refresh keeps the row, says that availability
 was not checked, and hides that message while another refresh is running. A 401 or 403
 clears the register and detail page before showing the shared access-lost message.
@@ -357,7 +410,10 @@ added, removed, schema-changed and details-changed rows. Missing or equal snapsh
 no counts and block review because the page cannot show a complete comparison. A hold
 alone does not mean tools changed: the banner and facts say so only when the saved
 snapshots have different catalogue digests. An unavailable check stays labelled as paused. A missing
-or invalid saved definition also blocks review. Each available full definition is shown
+or invalid saved definition also blocks review. The [field comparison](state/tools/comparison/tool-review-value.ts)
+ignores object key order and checks array order, including nested fields. A boolean
+schema and a missing field are distinct. The original catalogue digest and tool
+revision still decide whether a review is required. Each available full definition is shown
 in an expandable, escaped view beside the short comparison. Descriptions
 are limited to 300 characters; changed input fields show their types and limits, with at
 most ten fields and 180 characters of detail per field. Titles, annotations and metadata
@@ -390,6 +446,14 @@ old approvals.
 The check-start API and dated restored view are unavailable here. Run
 `npm run visual:screen-p3-7-drift` and `npm run visual:screen-p3-7-drift2` for
 intercepted desktop and phone captures.
+
+The [installation screens](src/app/features/tools/installation/README.md)
+own separate [stores](state/tools/README.md) for the selected source,
+registry search and package registration. `McpInstallStore` keeps an uncertain
+remote address in `sessionStorage` under `mcp-registration`. It follows the
+original address or an explicit server ID. `HostedInstallStore` follows the
+package command ID in memory, then the returned server ID. Its expiry timer
+ends when the screen closes.
 
 The register’s Add action opens `/org/integrations/new?source=catalogue`. Only submitting
 the name calls `GET /api/org/integrations/registry?search=…`. A result fills the editable
@@ -429,7 +493,11 @@ save again. A saved tool policy stays visible until the server replies with new 
 Connected state and access grants remain unavailable until the server provides those details.
 People & groups reads flat group rows from `/api/groups`, validates them through
 the shared protocol package and creates groups through the same-origin API.
-The local group page searches `/api/members` after a 250 ms pause with at most 100
+[GroupDetailStore](state/people/groups/group-detail.store.ts) holds one group's
+membership review, pending request and status. The screen keeps the opening
+button for keyboard focus. The separate
+[search store](state/people/groups/group-search.store.ts) lives for as long as its
+panel. It searches `/api/members` after a 250 ms pause with at most 100
 characters, an empty `after` cursor and a limit of 20. Show more follows `next` and
 removes repeated ids. The add command uses a new UUID once. A pending addition blocks
 other adds and removals. The page hides Check status and resend while an add POST is
@@ -438,10 +506,15 @@ A 404 offers an exact same-body resend, with one POST at a time. A confirmed
 addition rereads the group after both content and IAM are current. A denied
 search clears the group and late results; a temporary
 search failure keeps the group on screen.
+[PeopleStore](state/people/people.store.ts) lives for the directory visit.
+It holds group creation and the selected tab. Each visit to Members creates
+a fresh [MembersStore](state/people/members/search/members.store.ts) for search and paging.
 The default Members tab reads `/api/members?q=&after=&limit=20`. Search starts a new
 page, and `next` loads more rows. Directory and member detail reads retry only
 HTTP 425 with `{ status: 'access_applying' }`. They retry up to ten times, 500 ms apart,
-within ten seconds. Leaving the page cancels the read. On the first applying reply,
+within ten seconds. [Protocol](../../libs/protocol/people/members/README.robot.md#member-reads)
+checks this reply, change conflicts and removal receipts. Leaving the page
+cancels the read. On the first applying reply,
 the Members tab clears earlier rows, counts and invite access. It starts again at
 the first page and shows data only after a successful read. If either limit ends the
 wait while access is still being set up, the tab offers **Check access**.
@@ -449,7 +522,12 @@ A request generation
 drops older successful and ordinary failed search replies. Any live 401 or 403
 clears member and group rows, closes the tabs and stops later replies from showing
 names. Member rows are read-only in this part.
-Each member name links to `/org/people/members/<id>`. That page reads the member
+Each member name links to `/org/people/members/<id>`. The page creates one
+[MemberDetailStore](state/people/members/member-detail.store.ts) per visit. It holds
+both command IDs privately so a role change and a departure cannot overlap.
+The screen passes in the member ID and a callback that focuses the access
+notice. Leaving the page cancels the requests and any pending focus timer.
+The store reads the member
 first, then `/api/members/<id>/access` only for a full admin detail. A minimal
 header never triggers the access read. A refused read clears all detail, including
 late replies. A 404 from either read also clears the whole page. Temporary failure keeps
@@ -460,11 +538,16 @@ see [the receipt](../../docs/process/screen-p4-3-detail/receipt.md).
 The Members read also supplies `permissions.invite`. When true, People & groups shows
 Invite people. The drawer always requests `personalAssistant: provision`; it offers
 no assistant choice. Older saved invitations with `none` remain readable.
-The drawer checks the email with `/api/invitations/identity`, creates
+[InviteStore](state/people/invitations/invite.store.ts) owns the draft, the two IDs
+and status checks. [DialogFocusStore](state/people/dialogs/dialog-focus.store.ts)
+keeps the opening button separate from the request for each review.
+The drawer passes in permission to invite and handles focus
+and copying. The store checks the email with `/api/invitations/identity`, creates
 one invitation command and reads `/api/invitations/:memberId/command-changes/:commandId`
 for the link and exact expiry. A lost create reply keeps both random ids in memory and
 offers GET-only Check status on the Invitations tab. The tab's list remains unavailable.
-The operator sends the link. `/join/:memberId/:invitationId` checks the session
+The operator sends the link. The [invitation store](state/people/invitations/accept/invitation-join.store.ts)
+for `/join/:memberId/:invitationId` checks the session
 via `GET /auth/me` and returns to the same path after single sign-on. It posts
 the two IDs, display name and a command ID to `POST /members/join` only when the
 person presses Accept invitation. Both requests have a ten-second deadline.
@@ -473,7 +556,7 @@ and offers sign-in with the same invitation return path.
 After an uncertain reply the person can retry with the same display name and
 command ID. When the provider session is old, **Sign in again to accept**
 asks the provider for fresh authentication and returns to the invitation.
-A wrong account sees a sign-out action. `invitation-join.spec.ts` covers
+A wrong account sees a sign-out action. `invitation-join.component.spec.ts` covers
 these paths. Closing the invite drawer discards its draft.
 Access refusal clears it before reading the response body and late replies
 cannot restore it.
@@ -539,15 +622,30 @@ a pending removal blocks a role command. The pending command keeps Check status.
 `npm run visual:screen-p4-3-role` captures the role states with intercepted replies.
 `/org/states` renders the shared state vocabulary for development and visual checks,
 but is not a navigation destination. [F3 source receipt](../../docs/process/f3-org-shell/README.md).
-[proxy.conf.json](proxy.conf.json) forwards `/api`, `/auth` and `/ws` to port 8080.
-The register reads `/api/org/integrations`, leaving `/org/integrations` and the
+The [local proxy](dev/proxy.conf.json) forwards `/api`, `/auth` and `/ws` to port 8080.
+The [register store](state/tools/register/integration-register.store.ts) keeps the
+last successful read during a failed refresh. A refusal clears the rows,
+search text and timestamp before moving focus away from the list.
+The store reads `/api/org/integrations`, leaving `/org/integrations` and the
 other `/org/...` paths to Angular page navigation.
 Configure the provider callback and server `OIDC_REDIRECT_URI` for the browser origin,
 including `/auth/callback`. Local HTTP development requires local-only cookie settings
 as described in the [server README](../server/README.md).
 The browser uses same-origin auth and WebSocket URLs; no credentials are built into assets.
 
-`/workspace/direct` is the human-chat screen. It reads `/api/chat` for the current
+`/workspace/direct` opens the [human chat screen](src/app/features/conversations/direct/README.md).
+Its [page store](state/conversations/direct/page.store.ts)
+owns the selection, socket subscriptions and requests for one visit. The
+[history store](state/conversations/direct/history.store.ts) checks the selected chat
+and access after each read. A [list refresh](state/conversations/direct/rows.store.ts)
+cannot undo a later participant event. The screen handles the address, keyboard
+focus and scrolling. Leaving the page aborts outstanding identity and history
+requests. A late identity reply cannot start a directory read after sign-out.
+Each selection has a revision. After waiting for history or assistants, the
+page checks the revision, conversation id and access before starting a group
+review lookup or asking the screen to focus the composer.
+
+Direct chat reads `/api/chat` for the current
 member id, `/api/chat/colleagues` for joined-colleague search, `/api/chat/groups`
 for groups the member belongs to, and `/api/chat/groups/:groupId` for a current
 member snapshot and team position. It creates a direct conversation with
@@ -577,11 +675,29 @@ and focuses the unavailable notice. A missing or removed conversation link says 
 chat was not found and leaves the authorised chat list available. Selecting a listed chat
 opens it from that state. Late replies cannot restore cleared content.
 
+The [close review](state/conversations/controls/close-review.store.ts) stores
+`opencrane-pending-close` in this tab. It checks the saved conversation and
+command ids with a GET after a lost reply. Only a matching
+`conversation.closed` receipt confirms that lookup. Loss of access clears the
+pending request. The workspace and direct chat each own their review.
+
+A group member can ask a shared assistant to work on their own message.
+The [child review](state/conversations/direct/review/child-review.store.ts) checks
+the assistant list, signed review, payer group and status with Protocol.
+It withholds a payer name when the group reply is incomplete. The browser
+stores only the member, conversation, source message and request ids in
+`opencrane-child-request`. The same member can check that request after a
+lost reply. Changed access on a 409 `review_stale` requires a fresh review.
+
 The recipient picker shows up to three chips. When more people are selected, Review all
 opens a full-screen native dialog with every recipient. The dialog starts focus on its
 heading. Back to recipients closes it and returns focus to its opener. The chips wrap at
 phone width, and each remove button has a 44px target. Group choices load in pages of 50
-using the server's `next` cursor. A selection of more than three people cannot be sent
+using the server's `next` cursor. The [recipient store](state/conversations/direct/recipients/recipient-picker.store.ts)
+checks the live group choice before reading a reply and after checking the returned members.
+A stale reply or refusal cannot replace a newer selection. Closing the picker cancels both
+reads. The picker and composer count the sender once, allowing 96 individual recipients or
+97 members in a reviewed group. A selection of more than three people cannot be sent
 until the full audience has been opened for review. A group snapshot cannot be edited in
 place; choosing it again reads a fresh snapshot. A blank
 search says when no people match, and group-list failure leaves colleague selection
@@ -589,6 +705,15 @@ available. Choose an assistant opens the existing private-session picker. If peo
 are already selected, the picker refuses that choice and keeps the draft.
 
 ## Contract and verification
+
+Angular discovers both `*.spec.ts` and `*.test.ts` under `src/` and `state/`.
+Its test builder resolves patterns from `src/`, so the sibling folder uses
+`../state/` in `angular.json` and on the command line. Both TypeScript projects
+resolve paths from the Web folder. Keep tests out of the application build.
+The root Vitest runner covers Node tests in `apps/web/test/`. Angular supplies
+the browser and TestBed for [store tests](state/README.md).
+
+Run `nice -n 10 npm test -w apps/web -- --list-tests` to check discovery.
 
 The client validates the register response and incoming messages with
 [protocol](../../libs/protocol/README.md).
@@ -611,11 +736,17 @@ current socket; the shell does not explicitly disconnect it first. The server ch
 the session and Origin on every WebSocket upgrade.
 
 ```sh
-npm run typecheck -w apps/web
-npm run build -w apps/web
-npm run test -w apps/web
-npm test -- apps/web/test
+nice -n 10 npm run lint:web-types
+nice -n 10 npm run typecheck -w apps/web
+nice -n 10 npm run build -w apps/web
+nice -n 10 npm run test -w apps/web
+nice -n 10 npm test -- apps/web/test
 ```
+
+Root lint checks both explicit and inferred `any` and `unknown` in Web. It loads
+the Web compiler for the app, Angular tests, Node tests and live view fixtures.
+At a network boundary, pass the operation's validator to the reader and return
+its checked output. See the [onboarding reader](state/onboarding/requests/onboarding-reply.ts).
 
 The Angular suite covers components, messages and reconnect timing; the root suite
 checks theme contracts and drives Chromium through the dev proxy into the real server,
@@ -630,17 +761,24 @@ Dependencies are Angular, RxJS, tslib, the shared protocol schemas and self-host
 DM Sans/DM Mono font files from Fontsource (OFL-1.1). Playwright is build-time only.
 See the [repository architecture](../../README.md) and [plan](../../plan.md).
 
-`ChatSession.select` derives the composer default from the authorised row's
-`assistantKind` through `sessionDefaults` in `libs/protocol`. That helper calls the
+`ChatSessionStore.select` derives the composer default from the authorised row's
+`assistantKind` through [session defaults](../../libs/protocol/conversations/main/src/session-defaults.ts).
+That helper calls the
 shared event-library configuration with memory disabled. Personal sessions default
 to memory-free; shared assistant sessions default to restricted. Turn admission
 checks deployment qualification and the requested mode separately.
 
-The member picker lives at `/workspace/shared`. It lists only assistant rows with
-`canStartSession` and asks the member to confirm the assistant's fixed paying group.
+The member picker lives at `/workspace/shared`. Its
+[session store](state/conversations/shared/shared-session.store.ts) lists only
+non-retired assistants with `canStartSession`. The picker asks the member to confirm
+the assistant's fixed paying group.
 It creates a private session with `POST /api/conversations`, using one command id,
 conversation id, assistant id and the same payer id. After a lost reply, Check status
-reads that command's change route and never repeats the create. A confirmed session opens
+reads that command's change route and never repeats the create. Only a member's
+explicit retry can resend those same ids. The store checks a positive append position
+and matches the conversation id, command id and `conversation.created` type. Both
+content and access must be current. Closing the picker cancels pending reads
+and prevents late replies from opening a conversation. A confirmed session opens
 at `/workspace?conversation=<id>`. The transcript and payer id come from the authorised
 conversation list. The workspace checks the payer's name separately. A reader can
 watch a ready computer from the session. Uploads are unavailable for these sessions because this
@@ -650,6 +788,7 @@ computer provisioning. [P4-7 screen receipt](../../docs/process/p4-7-screens/rec
 
 ## Ownership
 
+The [ownership store](state/people/ownership/ownership.store.ts) for
 `/org/people/owners` reads `/api/ownership`. The response lists current owner member
 ids and display names, the ownership sequence, the viewer id and role, and whether the
 screen is ready. Owners can enter a known member id as a proposed successor. The API
@@ -660,7 +799,9 @@ The review shows the names returned by the owners read and the entered id.
 Transfer sends one command with action `transfer`, a fresh command id, the sequence
 from the read, and the successor id. Step-down sends one command with action `step_down`
 and the same sequence check. Confirmed events are `ownership.transferred` and
-`ownership.stepped_down`. Each pending change is one record kept separate from the review draft.
+`ownership.stepped_down`. [Protocol](../../libs/protocol/people/ownership/src/ownership.ts)
+checks the event data for that action. A malformed receipt leaves the original
+request unconfirmed. Each pending change is one record kept separate from the review draft.
 While a command is applying or its reply is unknown, the screen disables another
 ownership change. A 200 receipt is followed by read-only status and owner reads before
 the screen shows the confirmed owners. A lost reply says that the change may or may not
@@ -682,7 +823,30 @@ Admins can read the owner list but cannot start an ownership change.
 with reduced motion on and off. It checks overflow, live status count, target size and
 text contrast. The receipt records the visible differences from PPL-30 to PPL-35.
 
+## First owner
+
+The [claim screen](src/app/features/identity/claim/README.md) creates a
+[store](state/identity/claim.store.ts) for each visit to `/claim`. Its
+`GET /auth/me` uses `cache: no-store`. A signed-out reply offers sign-in
+with a return path of `/claim`. Invalid session data prevents submission.
+The page clears the token input before `POST /api/silo/claim`. A second
+submission during that request leaves the input untouched.
+Only HTTP 201 with `status: claimed` opens the success view. A refusal with
+`reason: no_session` restores sign-in. The page shows the general refusal message for
+any reason the browser does not recognise. An uncertain result never confirms ownership.
+The [page states](state/identity/claim.types.ts) belong to the current visit.
+The [store tests](state/identity/claim.store.spec.ts) check the exact message
+after a lost reply, a malformed reply or a conflicting HTTP status.
+
 ## Sign-in
+
+Each [sign-in card](src/app/features/identity/sign-in/README.md) owns a
+[SignInStore](state/identity/sign-in/sign-in.store.ts). Both this store and
+[BrowserSessionStore](state/identity/browser-session.store.ts) check only the
+`authenticated` flag through [Protocol](../../libs/protocol/identity/sessions/README.robot.md).
+On a readable but invalid reply, the card focuses single sign-on. A tab
+returning to private content instead ends delivery. A closed card ignores
+late session results and cancels the welcome request and any pending timer.
 
 `/` checks `/auth/me` and shows the SSO-first card or the current session with a
 native sign-out form. A signed-out reply focuses Continue with single sign-on.
@@ -707,7 +871,7 @@ The earlier live journey is recorded in [sign-in evidence](../../docs/process/si
 
 ## Chat workspace
 
-`assistant-markdown.*` renders assistant and member text through Angular templates,
+[Message formatting](src/app/features/conversations/markdown/README.md) renders assistant and member text through Angular templates,
 never HTML injection. Member messages use `inlineOnly`: headings, lists and quotes
 stay as typed, while code fences remain code and Mermaid stays source.
 `markdown-parser.ts` handles headings 1–6, flat ordered and unordered lists, quotes,
@@ -726,7 +890,7 @@ their pending-message navigation check also applies to internal message links.
 HTTP, JavaScript, data and unknown schemes stay text. Code spans and code blocks
 never produce links. HTML stays text. Links have visible keyboard focus and wrap.
 Closed Mermaid code blocks load the MIT-licensed Mermaid package only when needed.
-`mermaid-renderer.ts` creates one sandboxed iframe without same-origin access. The
+[The diagram renderer](src/app/features/conversations/markdown/diagrams/mermaid-renderer.ts) creates one sandboxed iframe without same-origin access. The
 iframe sits off-screen so SVG labels still have measurable sizes. It loads the bundled library and its fixed local script, then applies a second
 Content-Security-Policy that blocks all network loads before accepting source. The
 first policy already blocks images, connections, fonts and external stylesheets.
@@ -745,9 +909,11 @@ image tags and CSS URL functions are refused before rendering. The browser polic
 also blocks resource syntax that the input check does not recognise.
 The component refuses source over 50,000 characters before loading the renderer and
 rejects the library's maximum-text warning SVG. An unfinished fence stays as source.
-Each response must come from the renderer window and match its request number;
-late results cannot replace a newer diagram. Startup and drawing each have a
-15-second timeout. The reply shows successful SVG as an inert image; refusals,
+The frame accepts drawing requests only from its parent window. Its sandbox gives it
+an opaque origin, so each side posts with `*` and checks the sending window. The
+workspace ignores replies for a different drawing. A matching reply without a string
+image is a refusal. A late reply cannot replace a newer diagram. Startup and drawing
+each have a 15-second timeout. The reply shows successful SVG as an inert image; refusals,
 timeouts and drawing errors keep the original source with a copy button. The
 component does not log reply text or change saved events. `a2ui` keeps its existing
 unavailable placeholder. Citations keep opening the preview. Saved events and
@@ -766,7 +932,7 @@ The [Markdown receipt](../../docs/process/chat-markdown-1/receipt.md) records th
 diagrams at both widths with intercepted API replies. Its images are under
 `docs/process/chat-mermaid/`. `scripts/check-chat-mermaid.mjs` runs real Chromium
 regressions for network isolation, lazy loading, protected settings, one-time
-initialisation and limits. `apps/web/test/chat-browser.test.ts` runs it in browser CI.
+initialisation and limits. `apps/web/test/conversations/chat-browser.test.ts` runs it in browser CI.
 The component tests also cover successive deltas, warning results, stale success
 and failure, refused clipboard access, and drawing two replies again. The Chromium
 check covers a removed or stalled renderer, saved replies after reload, and returning
@@ -775,10 +941,10 @@ from another chat at 1280 and 390 pixels.
 Account also uses `chat-context` with `budget: true`. Its read-only monthly card
 receives only the signed-in member’s totals and per-model use. It clears amounts
 when the connection closes or access is refused. See the
-[settings contract](src/app/settings/README.robot.md).
+[settings contract](src/app/features/account/README.robot.md).
 
 After sign-in, choose **Open workspace** (`/workspace`). While the personal assistant
-id is absent, `PersonalAssignment` subscribes to `chat-context` on the authenticated
+id is absent, `PersonalAssignmentStore` subscribes to `chat-context` on the authenticated
 socket. It applies the signed-in member's assignment and closes that subscription
 when an assistant is available. The draft buttons and shortcuts wait for the member
 ID and the first successful session-list read. If that list read fails, retry keeps
@@ -810,7 +976,8 @@ progress.
 A budget stop row marks only its own turn. A turn that never started ends as stopped.
 The notice test supplies a fixed time before its first status read, so the reset
 boundary checks stay stable as calendar time passes.
-The notice reads saved stop details once when it appears, when the socket reconnects,
+The [notice store](state/models/spending/stops/budget-stop.store.ts) reads saved stop details
+once when it appears, when the socket reconnects,
 and when the first turn end report arrives. A queued stop has its own time, so an end
 report still refreshes a failed or earlier read. Check status only GETs the original
 conversation and turn. It keeps the reason visible while checking and after an unavailable
@@ -847,6 +1014,13 @@ attribution and the scope limits. The live dev-stack journey uses only the stub
 provider and includes streamed text, Stop and reload through the shipped UI.
 
 ## Tool policy
+
+[Policy state](state/tools/policy/tool-policy.store.ts) keeps drafts and the
+pending command for one visit. The [screen](src/app/features/tools/policy/rules/tool-policy.component.ts)
+reports input and restores focus. Each change needs a 200 reply and a
+[checked policy](../../libs/protocol/main/src/integrations.ts) before it
+can appear as saved. The [store tests](state/tools/policy/tool-policy.store.spec.ts)
+cover a lost save and a refusal from an earlier read.
 
 Tools & access lives at `/org/integrations/:serverId/tools`. Native radio groups offer
 Allow automatically, Ask and Block. Saves need the validation connection returned by
@@ -887,10 +1061,25 @@ clears the page only if that read also refuses access. A 404 create or key statu
 read offers Start over; it never starts a new command by itself. The person types
 a key again after choosing Start over. An unknown paid attempt has no Start over.
 
-`provider-page-state.ts` keeps list reads, pending commands and access checks.
-`provider-key-changes.ts` handles creation and write-only key saves. The screen
-handles verification and model selection. `provider-display.ts` formats server
-facts without turning unknown results into failures. Each open modal has its own
+[Models](state/models/providers/model-registry.store.ts) and
+[OpenAI in Spending](state/models/providers/org-openai-connection.store.ts)
+each create their own setup store. The [page store](state/models/providers/provider-page.store.ts)
+keeps list reads, pending commands and access checks together. Its
+[visit stores](state/models/providers/visit/README.md) own the writable signals.
+Screen controls retain read-only views throughout setup and recovery.
+[Key changes](state/models/providers/provider-key-changes.store.ts) handle
+creation and write-only key saves. Both screens use the same
+[verification code](state/models/providers/provider-checks.store.ts).
+[Controls](src/app/features/models/providers/elements/provider-controls.ts) handle focus
+and cancellation. Closing the screen during a paid test aborts the request.
+Neither screen repeats the paid test when the reply is lost.
+[Provider requests](state/models/providers/requests/provider-api.ts) check replies to reads,
+writes and status checks. The [request forms](state/models/providers/requests/provider-command.types.ts)
+keep the reviewed revision with the command id. A 401 response needs no
+body. A 403 response can name a binding refusal or a missing price.
+Any other 403 remains a refusal without a specific cause.
+[Display rules](state/models/providers/setup/provider-display.ts)
+format server facts without turning unknown results into failures. Each open modal has its own
 status region, and closing it returns focus to its own opening control.
 The visual fixture checks request bodies with the real verification schema and
 rejects a provider id in the body, just as the real route does. All priced-test
@@ -900,8 +1089,13 @@ The AI connections panel in Spending reuses the provider command flow for the
 organisation key. A model test needs fresh consent. The personal control uses
 the [member routes](../server/src/providers/README.robot.md#personal-chatgpt-link).
 Account shows just the personal control. Both pages name the current chat payer
-and display the [same plan usage](src/app/settings/README.robot.md). Refresh checks both
+and display the [same plan usage](src/app/features/account/README.robot.md). Refresh checks both
 idle connections and updates usage. A denied provider read clears the admin screen.
+
+The [Spending page](src/app/features/models/spending/README.md) creates a
+[store for one visit](state/models/spending/README.md). The page handles its
+connection controls. The store handles the budget, choice lookups and call
+reviews. A confirmed change in the budget can coexist with an unresolved call.
 
 `/org/spending` shows global daily and monthly limits, configured paying-group and
 assistant limits, reported charges and the amount left. Totals round up to whole
@@ -923,8 +1117,14 @@ A 401 or 403 still clears budget and effect data. The spending component tests
 cover correction and access loss; the server Chromium test uses the real HTTP
 route and models process for refusal and a corrected save.
 
-The chat restores approval cards from the authenticated approval endpoint above
-the composer. Cards with a turn id lose both decision actions when that turn has a
+The chat shows [approval cards](src/app/features/tools/approvals/README.md)
+above the composer. [Approval state](state/tools/approvals/README.md)
+matches the saved cards to the viewer's pending choices.
+Each visit owns a store. It polls every three seconds and gives a read
+fifteen seconds. A missing or malformed decision receipt leaves the choice
+locked until a status check. Closing the view invalidates outstanding reads
+and prevents a late personal permission receipt from triggering a decision.
+Cards with a turn id lose both decision actions when that turn has a
 budget stop. A card cancelled by that stop still shows its review and why it cannot
 continue. A separately recorded approval outcome stays visible as its own result.
 Enter cannot send a decision. Every participant sees the reviewed fields and
@@ -976,6 +1176,29 @@ turn and model requests and do not qualify a fresh installation. See the
 
 ## Memory reads
 
+[MemoryPanelStore](state/memory/memory-panel.store.ts) starts a visit for each
+change of requester, group, assistant or access. A denied visit clears private
+state and sends no request, including on initial render. Changing scope cancels
+pending reads and discards the draft, its source, the search and review targets.
+The component connects native controls and session inputs.
+A separate [focus store](state/dialogs/dialog-focus.store.ts) per
+dialog remembers the button to refocus. A confirmed removal moves focus
+after the rows update. A new visit cancels any pending focus change.
+
+[The shared reader](state/memory/requests/memory-panel-reads.ts) checks each successful
+response with the [Protocol validator](../../libs/protocol/memory/reads/src/reads.ts)
+for scopes, pages or details. Verify the scope id before accepting a page or
+cursor. Require the requested scope and fact ids on readable details, including
+after a correction. Reject a conflicting id on a removal notice. Never keep
+a label or link from a refused or unavailable source.
+
+[Protocol values](../../libs/protocol/memory/reads/src/read-values.ts)
+identify fact and scope kinds and whether the source is still readable.
+[ReadOutcome](state/memory/requests/memory-panel-reads.types.ts) describes what
+happened to a local request. A checked removal notice means the fact is
+missing. A failed request leaves its existence unresolved. Only a checked
+reply can supply fact text or a link.
+
 Memory scopes, fact lists and detail reads retry only HTTP 503 with
 `{status: "unavailable", reason: "permissions_applying"}`. They show
 “Setting up your memory...” during the wait. Reads back off from one second to
@@ -984,7 +1207,7 @@ The deadline also cancels a pending request or body read. Closing the panel,
 changing scope or losing access cancels the relevant retries. Refusals and other
 errors keep their messages without retrying. Writes keep their existing behaviour.
 
-`memory-panel.spec.ts` covers recovery, fact and detail waits, the deadline,
+`memory-panel.component.spec.ts` covers recovery, fact and detail waits, the deadline,
 cancellation and immediate refusals or outages. After a web build,
 `nice -n 10 node scripts/check-memory-scopes-applying.mjs` checks the setup message,
 its width and automatic recovery in Chromium at 390 and 1280 pixels. Pictures go
@@ -1006,6 +1229,12 @@ kind, revision, saved date and pin state. A rejected search is reported beside t
 field. A stale page cursor is discarded and the first page is read again. A requester
 change clears all store form state as well as read state before new scopes load.
 
+[MemoryForgetStore](state/memory/forget/memory-forget.store.ts) retains the reviewed
+scope, fact, revision and original command id. Require a matching acceptance
+for the next revision with `hidden: true` before removing text. Keep the
+focus target in the dialog. Ignore a late response after the dialog leaves
+the panel. A completed cleanup cannot revert to pending.
+
 The detail shows Forget only when its current reply has `canForget: true` and the selected
 scope is the person's own scope. The review uses `oc-modal-sheet` and contains no fact text.
 It sends one `POST /api/memory/:scopeId/facts/:memoryId/forget` with a fresh `mem_` command id
@@ -1017,14 +1246,16 @@ while another fact is selected. `cleanupStatus` controls the pending, forgotten 
 labels. Pending and unknown outcomes use `GET /api/memory/:scopeId/changes/:commandId`; they
 never POST again. Only one status read runs at a time, and a late pending reply cannot replace
 a final outcome. Conflict offers one fresh detail read. A 401, 403 or 404 clears protected
-state. Late replies after a scope or requester change are ignored. The command remains in component memory
+state. Late replies after a scope or requester change are ignored. The command remains in browser memory
 only. Group and assistant-notes forget and edit, unpin and store Undo have no controls here.
-`memory-panel-forget.spec.ts` covers the review, one POST, safe outcome and refusals.
+`memory-panel-forget.component.spec.ts` covers the review, one POST, safe outcome and refusals.
 `npm run visual:screen-p4-13-forget` captures both widths with intercepted replies;
 see [the receipt](../../docs/process/screen-p4-13-forget/receipt.md).
 
-Personal detail shows Edit only with `canCorrect: true`. The child editor keeps one target
-per component. Only text changes; kind, pin and expiry come from the detail revision.
+Personal detail shows Edit only with `canCorrect: true`. [MemoryEditStore](state/memory/edit/memory-edit.store.ts)
+keeps one target per visit. Confirm only the next revision of the reviewed
+fact in the selected scope. The component observes the visible window height
+to keep the buttons above the phone keyboard. Only text changes; kind, pin and expiry come from the detail revision.
 `storeValidation` checks the 4,096-byte limit and controls. Cancel/Escape send nothing.
 Save locks dismissal and sends one `/correct` POST. Its text-free receipt shows accepted
 revision, UTC time and old-revision cleanup status. Detail GETs repeat every 250 ms for
@@ -1034,7 +1265,7 @@ keeps the last detail and controls. If the wait expires, Refresh details starts 
 bounded GET-only wait. Edit and Forget stay visible but disabled until the saved revision
 is visible, including after a timeout. Forget also checks that wait in its click handler
 before taking the detail revision for its request. The server's revision check is unchanged.
-`memory-panel-edit.spec.ts` presses Forget during that wait and after it at 390 and
+`memory-panel-edit.component.spec.ts` presses Forget during that wait and after it at 390 and
 1280 pixels. It checks timeout recovery, the submitted revision and the hidden fact.
 Both editor revision labels and the saved date come from the same detail snapshot as the next Save command.
 A 409 or conflict status keeps the draft and offers one serial Refresh and review GET.
@@ -1050,18 +1281,24 @@ for another read. Refresh requires renewed `canCorrect: true`;
 false or absent rights never reopen editing. A receipt for another scope or fact stays unknown.
 401/403/404 use the existing access clearing. Scope/requester
 changes destroy the editor and ignore late replies. List announcements contain counts only.
-`memory-panel-edit.spec.ts` covers these guards. `npm run visual:screen-p4-13-edit` uses
+`memory-panel-edit.component.spec.ts` covers these guards. `npm run visual:screen-p4-13-edit` uses
 intercepted replies; see [the receipt](../../docs/process/screen-p4-13-edit/receipt.md).
 Part b remains: receipt cleanup re-check and wording for non-current `contentStatus`.
 Fresh-install qualification and real phone keyboard: NOT RUN.
 
-`LiveView.open` obtains admission and loads the viewer. `connectViewer` connects
-the socket and lease channel; `startViewer` attaches the desktop display.
+[LiveViewStore](state/computers/live-view/live-view.store.ts) requests
+admission when someone opens the dialog. Require both a non-empty ticket
+and a session id before loading noVNC. Discard late replies and late viewer
+loads if the conversation changes or the dialog closes. Use a new ticket
+on each manual retry. Keep the ticket out of error reports.
+The [lease channel](state/computers/live-view/README.md) checks each notice
+against [Protocol](../../libs/protocol/computers/viewing/README.robot.md)
+and passes only binary frames to the current desktop.
 Admission uses `POST /api/conversations/:id/view`; the viewer socket uses
 `/ws/conversations/:id/view`, through the existing frontend `/ws` proxy.
 
 The session panel and its phone overlay offer **Watch your computer** for a saved
-conversation. The self-contained `LiveView` component opens a native dialog with
+conversation. The `LiveViewComponent` opens a native dialog with
 fit/actual-size viewing and Connecting, Viewing, Disconnected and Access changed
 states. A participant with chat access can watch a ready computer. A refused
 request shows **Unavailable**. Losing chat access closes the connection and clears pixels.
@@ -1071,7 +1308,7 @@ All viewer buttons have 44px targets. The viewer uses only noVNC's OSI-licensed
 core and the authenticated proxy; it provides no control or clipboard path.
 
 `npm run build:live-view-test -w apps/web` builds a separate browser qualification
-host from `test/live-view-main.ts`; the k3d test serves it on `/live-view-test`.
+host from `test/pages/live-view-main.ts`; the k3d test serves it on `/live-view-test`.
 [Licence and live evidence](../../docs/process/live-view-evidence.md).
 
 The viewer's **Screenshot** button starts one capture and save request. It shows one
@@ -1114,7 +1351,8 @@ The last confirmed time is calculated from loaded Done turns in the browser.
 ## Shared assistant administration
 
 An organisation admin opens a group's shared assistant page from People & groups.
-The page reads the group, group list, assistant list and active model list before it
+The [administration store](state/people/shared-assistants/shared-assistant-admin.store.ts)
+reads the group, group list, assistant list and active model list before it
 offers a create. It offers the group's model and tool grants, and sends the selected
 paying group with the create command. A 401 or a refused read clears the protected
 group details. A 403 create refusal keeps the form and its typed values because the
@@ -1123,7 +1361,7 @@ A lost reply keeps the command and assistant ids. Check status only reads. If no
 record is found yet, the page can send the same request again with the same ids.
 A confirmed create clears the name and grants before the next create.
 
-`workspace.spec.ts` covers these states, partial lost output, default/private posts,
+`workspace-session.spec.ts` covers these states, partial lost output, default/private posts,
 personal posts, Enter, healthy refresh and two sends during one visit.
 The visual script captures both the choice and selected memory-free states at three
 widths with both motion settings, after finite animations finish. It checks 44px phone
@@ -1137,12 +1375,24 @@ A newer request cancels the previous search and ignores its late reply. Refresh
 uses the typed query. Search returns at most 20 people; the screen asks for a narrower
 query. Names already read are kept separately from the current search choices.
 
-`direct-chat-sending.ts` owns one pending record for create, permission checks and
+The [sending store](state/conversations/direct/sending/sending.store.ts) owns one pending
+record for creation, permission checks and
 sending. The record keeps the conversation, colleague, original text and stable
 create/message references. The composer and chat changes stay locked until a receipt
 confirms the message. Only that submitted text clears; a later edit stays in the box.
 The screen keeps separate in-memory drafts for each conversation or new recipient.
 Reload discards them. No message is called recorded without a 200 receipt.
+
+[Direct chat requests](state/conversations/direct/requests/chat-api.ts) check the HTTP status
+before reading a response body. A 401 or 403 means access changed. Other
+failures keep the original status. Successful reads use each operation's
+Protocol schema. Creation, messaging, closing, archiving, marking a message
+as read and changing participants all need a checked `appended` receipt with
+a positive sequence. A network error, invalid JSON or a failed schema check
+returns `unavailable`. The request helper never retries a command.
+While the same send is pending, the sending store can submit the original message
+id and text again after HTTP 425. It allows at most six attempts and never
+uses that loop for a lost response, malformed receipt or denial.
 
 HTTP 425 `access_applying` means a recorded participant is waiting for the creation
 permissions. History and first-page list reads retry 425 and 409 at 100 ms intervals,
@@ -1202,9 +1452,19 @@ can be replaced and restored. The model-registry spec checks replacement on an e
 
 ## Memory store and receipts
 
-The Memory panel posts facts to `/api/memory/:scopeId/facts`. It counts UTF-8 bytes
-and applies the server's text rules before enabling Store. Preference is available
-only in person memory. Trusted source references come only from an authorised fact
+[MemorySaveStore](state/memory/save/memory-save.store.ts) posts facts to
+`/api/memory/:scopeId/facts`. It checks both the write and the status reply with
+[the save validator](../../libs/protocol/memory/receipts/src/receipts.ts).
+A receipt for another scope leaves the command unconfirmed.
+Save, Edit and Forget use the [same outcomes](../../libs/protocol/memory/receipts/src/receipt-values.ts)
+as the validators. An accepted removal hides the fact before cleanup finishes.
+[Save and Edit](state/memory/memory-panel-store-input.ts) check drafts with
+the [save command's text validator](../../libs/protocol/memory/save/src/save.ts).
+The byte count drives the counter and distinguishes a length error from an
+unsupported character. The [draft tests](state/memory/save/memory-input.spec.ts)
+check that length takes priority over character errors and both precede
+audience checks. Only personal Memory accepts preferences.
+Trusted source references come only from an authorised fact
 detail read; the server checks them again. A saved receipt follows an accepted event.
 `memory_busy` waits for `Retry-After` before offering the same command again. If the
 reply may have been lost, Check status only reads
@@ -1217,7 +1477,7 @@ Invalid text shows the matching byte or character explanation beside the field a
 `aria-invalid`. Cancel while editing makes no request. Undo and Edit actions remain
 unavailable.
 
-`memory-panel.spec.ts` covers cancellation, UTF-8 byte limits, scope-limited
+`memory-panel.component.spec.ts` covers cancellation, UTF-8 byte limits, scope-limited
 preferences, saved and failed receipts, busy retries and status checks that never
 resend, access refusal, pending requester changes and validation feedback. Browser
 captures show the detail and invalid form at desktop and phone widths:
@@ -1245,16 +1505,22 @@ the closed connection.
 
 ## Model access editor
 
-Each active registry model and task route opens a shared drawer. It uses the
+The [editor](src/app/features/models/providers/access/model-access-editor.component.ts)
+uses one [store](state/models/providers/access/model-access.store.ts) per instance.
+Opening Access on the model table opens a drawer. Provider setup keeps one
+editor per selected model while the person changes steps. Each editor uses the
 [model grant API](../../docs/api/providers.md#changing-model-grants) and validates replies
-with the shared protocol schemas. One selected row produces one command. Only a proved
+with the shared protocol schemas. Each request selects its response validator
+before reading JSON. A write can return refusal details instead of a complete
+receipt. Only a receipt for the same command, model and operation starts
+the confirmation check. One selected row produces one command. Only a proved
 pre-append failure offers Try again, with identical bytes. Uncertain outcomes retain
 that command in memory across drawer closes and offer GET-only status checks.
-Before each POST, sessionStorage keeps one strict record per model with only modelId,
+Before each drawer POST, sessionStorage keeps one strict record per model with only modelId,
 commandId and operation (grant or revoke). Opening Access after reload reads this
 reference without a request body, reads access and checks the original command.
 Unknown replies, including 404 and 503, cannot offer another save. Bad entries are
-dropped; blocked storage does not interrupt the editor. Saved, conflict, no_effect
+dropped. Blocked storage does not interrupt the editor. Saved, conflict, no_effect
 and proved unavailable replies remove the record. Access loss clears every model record.
 Each check makes at most three status reads. Saved waits for content and IAM to be
 current and for a fresh grant list. Access refusal clears details and ignores late replies.
@@ -1270,8 +1536,9 @@ Configured uses and grant paging are absent from the API, so no Missing rows are
 `npm run visual:screen-p4-22-access` uses intercepted HTTP replies and the web build.
 
 Provider setup keeps one inline editor per selected model. Each editor reports its
-model, command, operation, grantee and phase to `ProviderSetupAccess`. Setup keeps
-these outcomes in memory only. Chosen assistants stay Missing until Saved. Done
+model, command, operation, grantee and phase to `ProviderSetupAccess`. The
+[setup store](state/models/providers/access/setup/provider-setup-access.store.ts) keeps
+the latest result per model, recipient kind and recipient id in memory only. Chosen assistants stay Missing until Saved. Done
 shows provider facts and confirmed grants; the enabled count waits for a current
 models_selected receipt at the same provider revision and counts the server's
 `enabledModels`, never the draft. A newer provider revision hides the count's tick.
@@ -1309,8 +1576,9 @@ The tools page stages initial modes in memory and reuses the detail page for ste
 After a review is saved, mode Save controls and exact review stay available
 until publication.
 The fresh policy must match the staged sequence, catalogue, connection and saved account mode.
-At review, `account-review.*` offers Needs no key or Needs a personal key. The latter
-requires an explicitly chosen read-only identity tool. `review-command.ts` includes
+At review, `account-review.component.*` offers Needs no key or Needs a personal key. The latter
+requires an explicitly chosen read-only identity tool.
+The [review command](state/tools/publication/review-command.ts) includes
 that choice in the saved review. The publication confirmation names the chosen mode.
 Definitions and declarations are escaped text. Allow and Ask require declared zero cost
 and approval details. The audience GET must return a complete, current list before
@@ -1358,14 +1626,15 @@ supports one member or assistant at a time. Group and bulk changes remain outsid
 
 ## Upload readiness
 
-`chat/file-drop.ts` accepts desktop file drops over the transcript and composer.
-Text and link drops do nothing. Document handlers prevent file drops elsewhere from
+[The drop target](src/app/features/files/file-drop.directive.ts) accepts desktop file drops over the transcript and composer.
+The [drop store](state/files/file-drop.store.ts) counts nested targets and clears the
+highlight on blur or resize. Text and link drops do nothing. Document handlers prevent file drops elsewhere from
 opening a browser page. Layouts up to 700 px keep Attach without a drop state.
 Disabled, queued and shared-assistant sessions do not accept drops.
 Direct and group chats have no Attach button, drop label or drop highlight.
 The composer uses the existing accent colours, a dashed outline and the polite
 label “Drop files to add them”. The Attach path remains available to keyboards.
-`UploadBatch` sends files in order through the existing `ChatSession.upload` flow.
+`UploadBatchStore` sends files in order through the existing `ChatSessionStore.upload` flow.
 A failed file keeps its request key for Retry upload while later files continue.
 Leaving the session discards files held for retry.
 The composer shows an upload chip for each selected file. Typing stays available.
@@ -1376,33 +1645,40 @@ and Files use the warning saved in `file.uploaded`. They match the full file pat
 including its id, so files with the same name can have different warnings.
 HTTP 422 still refuses malware. HTTP 503 still reports an unavailable upload.
 Send and Enter wait for the upload and workspace delivery; a refused chip does not
-hold other files. `UploadBatch` derives chip readiness and sendable file ids from
+hold other files. `UploadBatchStore` derives chip readiness and sendable file ids from
 `file.delivered`, in either order relative to the HTTP acknowledgement. Before delivery,
 the chip and Send both say Preparing files…. The saved message command keeps the
 ready file ids with its text.
 An uncertain message reply checks the same command id before resending. A confirmed
 send removes every chip and the earlier upload status line no longer appears.
-Retry and Remove reuse `ui/controls.css` for a minimum 44 × 44 pixel touch target at
+Retry and Remove reuse `elements/controls.css` for a minimum 44 × 44 pixel touch target at
 both widths. Remove also cancels the active upload. `npm run visual:chat` measures
 both controls, including cancellation, and checks named-file status, Retry and Send
 with multiple chips against an intercepted API.
 Composer and sent states were captured at 1280 and 390 px with intercepted
 replies in `docs/process/chat-attachments/`. The file-sharing journey records fresh-install checks separately from these intercepted captures.
-`file-drop.spec.ts` checks workspace drag events at the upload request boundary.
-The batch cases use Angular signals and run in `chat/upload-batch.spec.ts` with the
+[The drop tests](src/app/features/files/file-drop.directive.spec.ts) check workspace drag events at the upload request boundary.
+The batch cases use Angular signals and run in `state/files/uploads/upload-batch.store.spec.ts` with the
 other Angular tests.
-`composer.spec.ts` checks that chats without Attach have no drop controls.
-`workspace.spec.ts` supplies the dialog methods missing from the test browser and
-restores them after each test. Access-loss checks open the preview before clearing it.
+[The composer tests](src/app/features/conversations/elements/chat-composer.component.spec.ts)
+check that chats without Attach have no drop controls.
+Each workspace suite uses the [same browser setup](test/support/conversations/workspace/workspace-capture.ts)
+to install the missing dialog methods and restore them after every test. Access-loss checks open the preview before clearing it.
 `npm run visual:chat-drag-drop` builds the app and captures intercepted API screens.
 Images are in `docs/process/chat-drag-drop/`.
 
-`chat/upload.ts` keeps the upload promise pending after HTTP 201 until the file-list
+After HTTP 201 for a file or screenshot, [check the receipt](../../libs/protocol/record/receipts/src/append-receipt.ts)
+for `appended`, a positive sequence, a valid file id and any scan warning.
+A damaged receipt leaves the upload available to retry or the screenshot
+waiting for a file check. HTTP 422 still reports a rejected screenshot,
+even when the body is unreadable.
+
+`state/files/uploads/upload.ts` keeps the upload promise pending after HTTP 201 until the file-list
 GET succeeds. It reuses `fetchConversationRead`: HTTP 425 or 409 retries every
 100 ms for at most 50 attempts, within a ten-second request limit. Other failures
 return immediately. The upload's abort function cancels both the POST and these
-reads. `UploadBatch` then keeps the chip preparing until workspace delivery.
-The tests in `chat/upload.spec.ts` hold the file-list reply to check that accepting
+reads. `UploadBatchStore` then keeps the chip preparing until workspace delivery.
+The tests in `state/files/uploads/upload.spec.ts` hold the file-list reply to check that accepting
 the POST alone does not mark the upload ready.
 
 ## Website behaviour details retained during the guide update
@@ -1437,6 +1713,11 @@ checks again briefly before showing Ready. Leaving the page cancels those checks
 The Spending editor keeps the typed ceiling and payer when a chosen group or shared
 assistant is unavailable. A message beside the editor asks for another choice.
 Losing Owner or Admin access clears spending details and closes the editor.
+
+Each table owns one [store](state/models/providers/table/model-table.store.ts).
+A changed registry or provider list replaces all outstanding checks.
+A 401 or 403 clears the table and stops the other reads before notifying
+the provider page. Closing the editor rechecks only the last model it opened.
 
 Admins can grant or remove model access for one person, group or assistant at a time.
 The editor checks that each save has taken effect. An uncertain reply offers a status
@@ -1565,7 +1846,7 @@ assistant check open rather than guessing an answer.
   scopes, search facts, inspect source status and store a fact with a checked receipt.
 - Adapts the workspace and menus for phones and desktop screens.
 - Supports keyboard use in menus, dialogs and the chat workspace.
-- Not built yet: the organisation overview and Routines pages.
+- Show organisation tasks on Overview. Routines remains unavailable.
 - Not built yet: several personal settings pages, which show an unavailable message.
 
 Admins can stage modes for newly added tools, review their declared costs and approval
@@ -1652,7 +1933,9 @@ a saved message keeps the current subscription instead of opening it twice.
 
 ## How to run or test it
 
-Server recovery tests use the browser transcript through `test/chat-state.ts`.
+Server display and recovery tests use [conversation replay](test/conversations/replay-conversation.ts)
+to check the complete transcript and the latest visible turn after a stop.
+Only test code calls this helper. The browser builds the transcript from validated rows.
 
 ```sh
 npm run dev -w apps/web
@@ -1664,9 +1947,9 @@ Builds reuse compiled files locally and in CI. Browser fixture checks prepare a
 development build before starting their test servers.
 
 The desktop viewer first asks for access, then connects its socket and display.
-`src/app/live-view/viewer.ts` selects the noVNC constructor from the development or production
+`src/app/features/computers/live-view/viewer/novnc-constructor.ts` selects the noVNC constructor from the development or production
 CommonJS import shape. Its type declaration describes both shapes. The production
-browser regression builds `test/live-view-main.ts` and checks decoded RFB pixels at
+browser regression builds `test/pages/live-view-main.ts` and checks decoded RFB pixels at
 1280 and 390 pixels through the shared website proxy. The viewer clears the picture
 when permission expires or the session closes.
 
@@ -1688,7 +1971,8 @@ this cause. This adds no desktop control screen or action.
 ## Personal key notices
 
 `chatContextSchema.personalConnections` advertises the personal connection routes.
-`personal-connection-notice.ts` reads the current requester's missing connections for
+[The chat notice](src/app/features/tools/personal/notice/personal-connection-notice.component.ts)
+asks the [notice store](state/tools/personal/personal-connection-notice.store.ts) to read the current requester's missing connections for
 their personal assistant. Each notice links directly to My tools with the server id
 and a validated conversation id. A draft, attachment or queued message keeps chat open in
 its original tab. Only identifiers travel in the link.
@@ -1705,6 +1989,13 @@ The drawer retains the saved use times and cannot reuse a consumed approval.
 captures at 1280 and 390 pixels against the built app with ordinary browser fixtures.
 
 ## Assistant files
+
+The [preview store](state/files/preview/file-preview.store.ts) counts bytes as it reads.
+It cancels the stream above 20 MiB even without a length header. A retry or
+close cancels the old read and discards text, the read time and the local URL.
+The [dialog](src/app/features/files/preview/file-preview.component.ts) only
+embeds a PDF from a local blob URL. It never renders HTML. A 401 or 403
+offers an access check. A missing file has no retry action.
 
 Uploaded file records with a `turnId` supply file details without making a second card.
 The corresponding `agent.file_changed` event puts the card in the assistant's reply.
@@ -1731,8 +2022,8 @@ Fresh-install qualification remains NOT RUN.
 
 ## Volatile personal reply state
 
-`private-reply.ts` holds one private reply for
-an owned personal session. `WebSocketService.privateReceived` checks frames through
+[Private reply state](state/conversations/personal/private-reply.store.ts) holds one private reply for
+an owned personal session. `WebSocketStore.privateReceived` checks frames through
 `serverMessageSchema` and bypasses both the 20-frame cache and ordinary `received`.
 The first live server frame supplies thread, computer generation and input generation;
 HTTP history deliberately omits those fields. Later clearance must match all of them.
@@ -1744,8 +2035,8 @@ Stop, failure, closure, access loss, projection replacement, socket loss/replace
 navigation and destruction discard it. HTTP completions cannot restore it.
 `oc-sign-out` shares one native `POST /auth/logout` form with `text/plain` encoding
 between the sign-in screen, workspace rail footer and phone menu. It calls
-`BrowserSession.signOut()` before navigation, which broadcasts sign-out.
-`ChatSession` keeps the optional role from `chatContextSchema` in a signal and
+[`BrowserSessionStore.signOut()`](state/identity/browser-session.store.ts) before navigation, which broadcasts sign-out.
+`ChatSessionStore` keeps the optional role from `chatContextSchema` in a signal and
 clears it on access refusal. Settings links use `isOwnerOrAdmin`, shared with
 organisation navigation; a missing role hides them. Server access checks still
 decide whether a person may open organisation settings.
@@ -1753,12 +2044,12 @@ Other tabs disconnect and clear protected content immediately. Focus, pageshow a
 return to visible state check `/auth/me` with `cache: no-store`. New private replies
 are blocked during that read; clearance still discards existing text immediately. A refused, signed-out, failed or timed-out read ends delivery;
 a late successful read cannot undo a sign-out. The read has a five-second timeout.
-`private-reply-browser.test.ts` runs two real Chromium pages with intercepted HTTP and
+`test/conversations/private-reply-browser.test.ts` runs two real Chromium pages with intercepted HTTP and
 WebSocket replies, including a missed broadcast. It checks the rendered reply and
 connection state in a development build. Uploads
 reuse a connected socket so they do not discard an unrelated reply.
 
-The workspace renders this signal separately from saved rows, using `AssistantMarkdown`.
+The workspace renders this signal separately from saved rows, using `AssistantMarkdownComponent`.
 Clearance removes its DOM, citation labels and generic status. A cleared or lost personal
 reply shows “Reply unavailable”; output-loss metadata never hides a valid live reply.
 A turn start received during subscription catch-up cannot enable delivery.
@@ -1802,7 +2093,7 @@ those rows by server position. A socket
 `ready` frame says the server has finished replaying rows; the website announces
 catch-up only after both the frame and the history pages have been applied. A failed
 history read keeps already loaded messages and files. Its retry reads the same chat;
-it sends no message. The workspace uses the existing `ReadMarker` for assistant
+it sends no message. The workspace uses the existing `ReadMarkerStore` for assistant
 sessions. It sends the newest eligible rendered message only when the tab is visible,
 the transcript is near its end, and catch-up is complete. A changed join uses its own
 saved read position. A refused read or socket policy close clears the chat and pending
@@ -1812,26 +2103,27 @@ A socket resync keeps the checked transcript through a failed replacement read. 
 successful tail read replaces those rows.
 
 A shared chat reader may be outside the group that pays for the work.
-`PayingGroupName` clears the previous name before reading `GET /api/chat/groups/:id`.
+`PayingGroupNameStore` clears the previous name before reading `GET /api/chat/groups/:id`.
 A 403 here hides the group details. The label says **Paying group: Not available.**
 The transcript and live viewer keep their own access checks. A 401 still clears the chat.
-The session never displays the group id. `chat/navigation.spec.ts` checks these cases
+The session never displays the group id. [navigation tests](src/app/features/conversations/workspace/panel/navigation.spec.ts) checks these cases
 and verifies that a 401 or 403 on chat history still closes the viewer.
 The display receipt under `docs/process/screen-p4-6-catchup` records intercepted
 read failure, reconnect and unavailable-link screens at 1280 and 390 pixels.
 
 ## Assistant chat tail window
 
-`ChatSession` opens an assistant session with `?tail=50` for whole posted turns.
+`ChatSessionStore` opens an assistant session with `?tail=50` for whole posted turns.
 It resumes saved and
 socket updates from the returned feed position. A projection replacement also
 starts with a fresh tail. `Workspace` requests `?before=<position>&limit=50` near
 the top of the transcript. It keeps the prior scroll height and top offset so
 prepending a page leaves the visible message in place. An older-page failure keeps
 the loaded rows and offers a retry. Access refusal clears protected content.
-Each older read owns its scroll snapshot. A late reply from a previous chat cannot
+The [scroll store](state/conversations/workspace/transcript-scroll.store.ts)
+keeps a separate position for each older read. A late reply from a previous chat cannot
 clear the snapshot saved for the current chat.
-The page shows a small loading row during an older read. `workspace.spec.ts`
+The page shows a small loading row during an older read. `workspace-history.spec.ts`
 checks both 1280 px and 390 px.
 `npm run visual:chat-tail-window` saves tail and older-page pictures at both
 widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
@@ -1840,28 +2132,37 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 
 | Folder | What it contains |
 | --- | --- |
-| [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
-| [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
+| [src](src/) | Browser startup in `main.ts`, `csp.ts` and `bootstrap/startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
+| [test](test/) | `test/conversations/chat-browser.test.ts`, `test/conversations/chat-state.test.ts` and `theme.test.ts`; example pages in `test/pages/live-view-main.ts` and `test/pages/overlays-main.ts`; and the `test/conversations/replay-conversation.ts` helper for Server tests. |
+| [state/identity](state/identity/README.md) | Sign-in, returning tabs and the first owner's claim. |
+| [state/record](state/record/README.md) | History filters, selected evidence and refusal handling. |
+| [state/organisation](state/organisation/README.md) | Organisation tasks, permitted links and the phone menu. |
+| [state/navigation](state/navigation/README.md) | Page replacement, workspace entry and the current organisation menu. |
+| [state/onboarding](state/onboarding/README.md) | Entry after sign-in, survey progress, drafts, persona review, welcome chat and archive choices. |
+| [state/tools](state/tools/README.md) | Registry search and remote and package registration. |
+| [state/people](state/people/README.md) | Directory, invitation, member and group stores, requests and status checks. |
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
-| [audit](src/app/audit/README.md) | Organisation changes and conversation action history. |
-| [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
-| [claim](src/app/claim/README.md) | First-owner setup for a new installation. |
+| [History](src/app/features/record/history/README.md) | Organisation changes and conversation action history. |
+| [chat](src/app/features/conversations/workspace/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
+| [elements](src/app/elements/README.md) | Sign-out, chat setup, fact cards, branding and shared styles. |
+| [elements/dialogs](src/app/elements/dialogs/README.md) | Shared drawers, sheets, menus and focus handling. |
+| [elements/status](src/app/elements/status/README.md) | Messages, activity animations and examples. |
+| [claim](src/app/features/identity/claim/README.md) | First-owner setup for a new installation. |
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
-| [integrations](src/app/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
-| [live-view](src/app/live-view/README.md) | Read-only viewing of an assistant's computer. |
-| [mcp-install](src/app/mcp-install/README.md) | Registry search, remote tool-server registration and package safety checks. |
-| [memory](src/app/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
-| [models](src/app/models/README.md) | Provider setup, model choices and model permissions. |
-| [organisation](src/app/organisation/README.md) | Shared navigation for organisation settings. |
-| [people](src/app/people/README.md) | Members, groups, invitations, shared assistants and owners. |
-| [settings](src/app/settings/README.md) | Account identity, personal connections and settings navigation. |
-| [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
-| [sign-in](src/app/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
-| [spending](src/app/spending/README.md) | Budgets, charges and review of unresolved calls. |
-| [tool-policy](src/app/tool-policy/README.md) | Tool rules and initial person and assistant access. |
-| [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |
-| [ui/fold-loader](src/app/ui/fold-loader/README.md) | Folding-paper activity animation. |
-| [welcome](src/app/welcome/README.md) | Saved welcome-survey answers and progress. |
+| [features/agents/welcome](src/app/features/agents/welcome/README.md) | Survey steps, saved answers, private persona review and welcome chat. |
+| [features/people](src/app/features/people/README.md) | Directory, membership changes, invitations, shared assistants and ownership. |
+| [features/tools/elements](src/app/features/tools/elements/README.md) | Requests, progress steps and access messages. |
+| [features/tools/integrations](src/app/features/tools/integrations/README.md) | Tool-server lists, details, changed tools and publication. |
+| [live-view](src/app/features/computers/live-view/README.md) | Read-only viewing of an assistant's computer. |
+| [features/tools/installation](src/app/features/tools/installation/README.md) | Registry search, remote tool-server registration and package safety checks. |
+| [memory](src/app/features/memory/README.md) | Search, saving and forgetting of permitted memory facts. |
+| [Models and providers](src/app/features/models/providers/README.md) | Provider setup, model choices and model permissions. |
+| [organisation](src/app/features/organisation/README.md) | Shared navigation for organisation settings. |
+| [My tools](src/app/features/tools/personal/README.md) | The app catalogue, accounts and permissions. |
+| [account](src/app/features/account/README.md) | Account identity and settings navigation. |
+| [sign-in](src/app/features/identity/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
+| [spending](src/app/features/models/spending/README.md) | Budgets, charges and review of unresolved calls. |
+| [features/tools/policy](src/app/features/tools/policy/README.md) | Tool rules and initial person and assistant access. |
 | [public](public/README.md) | Files the browser loads directly. |
 | [public/chat](public/chat/README.md) | The paper background texture. |
 
@@ -1874,8 +2175,9 @@ A recorded reachability result that did not confirm access lets the owner run
 a new free check. An unfinished check still uses its original request id.
 When a connection is reachable, a model has answered, and a model is enabled,
 the owner can choose it as the default even after member chats are switched on.
-Only ready connections offer Pause new calls. `provider-chat.ts` reads the
-current chat default across connections and
+Only ready connections offer Pause new calls.
+Each provider row has a [chat store](state/models/providers/chat/provider-chat.store.ts).
+It reads the current chat default across connections and
 sends `select_chat_default` through the bindings route. A `null` default means the
 first choice uses binding position zero. Moving an existing choice uses its saved
 position and the current revision of the other connection. The drain and switch-on

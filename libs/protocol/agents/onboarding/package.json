@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/protocol-agents-onboarding",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the saved answers returned by the welcome survey.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./entry": "./src/entry.ts",
+    "./progress": "./src/progress.ts",
+    "./types": "./src/progress.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/protocol-agents-survey": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/protocol-identity-sessions": "0.1.0"
+  }
+}

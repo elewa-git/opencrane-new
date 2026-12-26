@@ -1,12 +1,14 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { serverEvent } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { parseEventByType, type EventEnvelope }
-  from '@opencrane/events';
-import { sha256Hex } from '@opencrane/events/digest';
-import { conversationKeys, onboardingKeyIdentity, readSurvey } from '@opencrane/projections';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { sha256Hex } from '@opencrane/events-digest';
+import { conversationKeys, onboardingKeyIdentity } from '@opencrane/projections/keys';
+import { readSurvey } from '@opencrane/projections/personal-settings';
 import { database } from '@opencrane/projections/testing';
 import { openMemberKeyArchive, restoreMemberKeys }
   from './pilot-member-keys.ts';
@@ -27,7 +29,7 @@ const answers = [
 const persona = 'Help Alice prepare a brief weekly report with sources.';
 const welcomeAnswer = 'Prepare the weekly report on Friday.';
 
-function personalEvent(type: string, data: unknown, id: string): EventEnvelope {
+function personalEvent(type: string, data: EventPayload, id: string): EventEnvelope {
   const fields = { id, commandId: id, type, silo, subject: `personal-${memberId}`,
     time: '2026-11-30T12:00:00Z', principal: { kind: 'human' as const, id: memberId }, data };
   const event = serverEvent(fields);

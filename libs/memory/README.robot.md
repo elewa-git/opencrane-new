@@ -1,0 +1,39 @@
+# Memory boundaries
+
+## Packages
+
+`@opencrane/memory` is the [shared scope and access package](main/README.robot.md).
+Its operations module reports timings and fixed reasons for refusals.
+Its [shared readers](main/README.robot.md#shared-readers) check saved revisions,
+access history and the facts recorded for a turn. Models, Conversations and
+the other Memory packages can use these readers without importing one another.
+It owns the access decision used by [Server](../../apps/server/src/memory/README.robot.md).
+[`@opencrane/memory-history`](history/README.robot.md) reads a page or detail
+after that check. It also checks the messages referenced by a fact.
+[`@opencrane/memory-changes`](changes/README.robot.md) checks write admission,
+sources and membership. It saves changes to facts and nightly settings, then
+checks saved events to recover interrupted commands. Server authenticates
+the request. [`@opencrane/memory-recall`](recall/README.robot.md) checks
+the references on a page and signs the returned revisions for this turn.
+The domain folder has no entry point of its own.
+
+[Ops](../../apps/ops/README.robot.md#verified-memory-key-cleanup) imports
+the [cleanup entry point](changes/README.robot.md#cleanup-after-a-change)
+for the correction and deletion jobs. Nightly checks use
+`@opencrane/memory/references` to check supporting revisions.
+Rebuilding a read table runs no jobs.
+
+## Data ownership
+
+Server owns the HTTP and computer connections. Saved events carry decisions and
+references. PostgreSQL holds the rebuilt view. Neither a row nor a saved scope id
+is sufficient evidence of permission. The [Web stores](../../apps/web/state/memory/README.md)
+discard protected data when the session changes. [History](history/README.robot.md) owns exact
+search. No package here enables semantic search or schedules maintenance.
+
+## Checks
+
+Run the [package checks](main/README.robot.md) for scope changes. For changes to
+the request or reply shape, check [Protocol](../protocol/memory/README.md)
+and the Web tests too. The [current workspace graph](../../docs/architecture/workspaces.md)
+lists direct package dependencies.

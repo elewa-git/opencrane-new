@@ -1,13 +1,18 @@
-import { recordIdSchema } from '@opencrane/events';
-import { personalConnectionRefusal, logPersonalConnectionFailure }
-  from './personal-connection-failure.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import {
+  ConnectionOperation,
+  logPersonalConnectionFailure,
+  personalConnectionRefusal,
+} from './personal-connection-failure.ts';
+import { PersonalConnectionReason } from './personal-connection.types.ts';
+import { integrationFailureSchema } from './integration-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { MemberAccessRefused } from '@opencrane/models';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { z } from 'zod';
-import { personalConnectionNeeds } from '../chat/personal-connection-needs.ts';
-import type { GroupOptions } from '../members/group-routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { personalConnectionNeeds } from '@opencrane/tools-accounts/personal/needs';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import { sessionFor } from '@opencrane/auth/request-session';
 
 const queryFields = { assistantId: recordIdSchema };
 const queryObject = z.object(queryFields);
@@ -23,22 +28,22 @@ export function registerPersonalConnectionNeeds(app: FastifyInstance, config: Au
     const session = sessionFor(request, config, new Date());
     if (!session) {
       reply.code(401);
-      const response = personalConnectionRefusal('no_session');
+      const response = personalConnectionRefusal(PersonalConnectionReason.NoSession);
       return reply.send(response);
     }
     if (!isOrganisationSession(config, session)) {
       reply.code(403);
-      const response = personalConnectionRefusal('wrong_organisation');
+      const response = personalConnectionRefusal(PersonalConnectionReason.WrongOrganisation);
       return reply.send(response);
     }
     if (options && options.silo !== options.binding.silo) {
       reply.code(403);
-      const response = personalConnectionRefusal('wrong_silo');
+      const response = personalConnectionRefusal(PersonalConnectionReason.WrongSilo);
       return reply.send(response);
     }
     if (!options) {
       reply.code(503);
-      const response = personalConnectionRefusal('unavailable', 'unavailable');
+      const response = personalConnectionRefusal(PersonalConnectionReason.Unavailable);
       return reply.send(response);
     }
     try {
@@ -53,17 +58,18 @@ export function registerPersonalConnectionNeeds(app: FastifyInstance, config: Au
     } catch (error) {
       if (error instanceof z.ZodError) {
         reply.code(400);
-        const response = personalConnectionRefusal('invalid_input');
+        const response = personalConnectionRefusal(PersonalConnectionReason.InvalidInput);
         return reply.send(response);
       }
       if (error instanceof MemberAccessRefused) {
         reply.code(403);
-        const response = personalConnectionRefusal('access_required');
+        const response = personalConnectionRefusal(PersonalConnectionReason.AccessRequired);
         return reply.send(response);
       }
-      logPersonalConnectionFailure(request, error, 'connection.needs');
+      const failure = integrationFailureSchema.parse(error);
+      logPersonalConnectionFailure(request, failure, ConnectionOperation.Needs);
       reply.code(503);
-      const response = personalConnectionRefusal('unavailable', 'unavailable');
+      const response = personalConnectionRefusal(PersonalConnectionReason.Unavailable);
       return reply.send(response);
     }
   }

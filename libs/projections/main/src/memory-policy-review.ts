@@ -1,0 +1,43 @@
+import { isMemoryPolicyInstallation, memoryRecallCatalogue, personalMemoryCatalogue }
+  from '@opencrane/events/memory-recall';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
+
+type Review = ReturnType<typeof mcpServerReviewedDataSchema.parse>;
+
+export function isMemoryInstallationReview(state: ToolPolicy, event: EventEnvelope,
+  review: Review): boolean {
+  if (!isMemoryPolicyInstallation(event) || review.reviewedBy !== 'installation') {
+    return false;
+  }
+  return isBundledMemoryPolicy(state, review);
+}
+
+function isBundledMemoryPolicy(state: ToolPolicy, review: Review): boolean {
+  if (state.serverId !== 'memory' || state.connectionId !== 'server' ||
+      state.accountMode !== 'none' || state.catalogue === null) {
+    return false;
+  }
+  // Keep old installation events replayable beside the current four-tool catalogue.
+  const catalogues = [memoryRecallCatalogue(), personalMemoryCatalogue()];
+  const declarations = state.catalogue.tools ?? [];
+  for (const catalogue of catalogues) {
+    if (declarations.length !== catalogue.tools.length
+      || review.tools.length !== catalogue.tools.length
+      || state.catalogue.schemaDigest !== catalogue.schemaDigest) {
+      continue;
+    }
+    function matches(tool: typeof catalogue.tools[number], index: number) {
+      const declaration = declarations[index];
+      const choice = review.tools[index];
+      return declaration !== undefined && toolReviewDigest(declaration) === toolReviewDigest(tool)
+        && choice?.name === tool.name && choice.mode === 'allow';
+    }
+    if (catalogue.tools.every(matches)) {
+      return true;
+    }
+  }
+  return false;
+}

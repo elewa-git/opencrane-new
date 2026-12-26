@@ -1,33 +1,34 @@
 # Website test helpers
 
-These helpers give Angular tests a workspace or dialog with a known starting
-state and let the test choose when a reply arrives.
+Use a real Angular screen with controlled requests, replies and browser behaviour.
+A scenario can check the page while someone is waiting and again after a reply arrives.
 
 ## What it is responsible for
 
-Mount the component with controlled network responses and timers. This lets
-a scenario check what someone sees while waiting and again after the response
-arrives.
+Keep fixtures with the feature they exercise. Shared browser helpers here can mount
+a component, control a timer or supply a reply without starting Server.
 
 ## Main files
 
-- [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket connections.
-- [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan tests, refusals and changes to chat access.
-- [workspace-message.ts](workspace-message.ts) supports message interactions.
-- [direct-chat-controls.ts](direct-chat-controls.ts) handles typing and selecting colleagues.
-- [dialog-fixture.ts](dialog-fixture.ts) sets up a dialog.
-- [deferred-reply.ts](deferred-reply.ts) and [controlled-timeout.ts](controlled-timeout.ts) control timing.
+- [Account and page fixtures](shell/README.md) supply a signed-in member and page responses.
+- [Onboarding](onboarding/README.md) covers completed survey steps and a first conversation.
+- [Conversation fixtures](conversations/README.md) check read positions, messages and uploads.
+  Choose [colleague chat](conversations/direct/README.md) for conversations between people or
+  [workspace](conversations/workspace/README.md) for assistant sessions.
+- [Models](models/README.md) covers connection setup and consent for priced tests.
+- [Tools](tools/README.md) covers installation, publication and personal access.
 
 ## How it connects
 
-The [website tests](../README.md) and the specs beside
-[chat](../../src/app/chat/README.md) choose the scenario and the assertions.
-Only the tests replace the browser's network calls.
+Import each helper directly. [Host elements](fixture-element.ts) and
+[dialogs](dialog-fixture.ts) provide browser checks shared across features.
+[Delayed responses](deferred-reply.ts) and [controlled timers](controlled-timeout.ts)
+let tests choose when work finishes. The [Web app](../../README.md) owns its real stores.
 
 ## How to run or test it
 
-From the repository root, run
+Run the component and store tests from the repository root.
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/chat/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false
 ```

@@ -352,7 +352,7 @@ The computer sets `agent.command_ran.activityLabel` from fixed program names and
 simple shapes: `ls`, `rg`/`grep`/`find`, `pdfinfo`/`pdftotext`, a
 `python`/`python3` script ending in `.py`, `dot`/`mmdc`, or
 `npm`/`pip`/`pip3 install`. These produce the fixed labels in
-`libs/events/src/command-activity-label.ts`. Other commands get `Ran a command`.
+`libs/events/conversations/reports/src/command-activity-label.ts`. Other commands get `Ran a command`.
 Arguments, environment, output, tokens and file names never enter this field.
 The computer may send a masked `preview` beside that label. The bridge keeps it
 in memory only; a restart before delivery leaves the label alone. The server
@@ -720,7 +720,7 @@ The final gateway check also refuses a paid call if another receipt reached
 the limit between the first decision and dispatch.
 
 `mcp.server_discovered.tools[].costCents` may be explicitly zero for a reviewed
-non-metered tool such as [the demo quote reader](../../apps/demo-mcp/src/tools.ts). An allowed
+non-metered tool such as [the demo quote reader](../../tests/fixtures/demo-mcp/src/tools.ts). An allowed
 tool with no declared cost is refused as `unknown_cost`. Discovery hints alone
 never establish price or access. Hosted provider tools with unknown prices
 remain disabled.

@@ -1,6 +1,6 @@
 import type { NatsConnection } from '@nats-io/transport-node';
 import { z } from 'zod';
-import type { storageClient } from '../../apps/server/src/files/storage.ts';
+import type { storageClient } from '@opencrane/files-storage';
 import { captureBounds } from './event-backup.ts';
 import { restoreEventBackup } from './event-restore.ts';
 import { checkObjectBackup, restoreObjectBackup } from './object-restore.ts';

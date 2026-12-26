@@ -1,3 +1,4 @@
+/** @file Run the shared demo tool server for a claimed development stack. */
 import assert from 'node:assert/strict';
 import { spawn, execFile } from 'node:child_process';
 import { readFile, writeFile, open } from 'node:fs/promises';
@@ -18,12 +19,12 @@ stageBLaunchSources(serverSource, modelsSource);
 const { readEnv } = await import('./config.ts');
 const settings = await readEnv('settings');
 assert.notEqual(settings['DEV_REAL_PROVIDER'], '1', 'Only the free model may run');
-const { createDemoServer } = await import('../../apps/demo-mcp/src/server.ts');
+const { createDemoServer } = await import('../../tests/fixtures/demo-mcp/src/server.ts');
 const accountsFile = process.env['DEMO_ACCOUNTS_FILE'];
 const oauthRedirect = process.env['LOCAL_OAUTH_REDIRECT_URI'];
 let credentials;
 if (accountsFile) {
-  const { demoAccountsSchema } = await import('../../apps/demo-mcp/src/credential-tools.ts');
+  const { demoAccountsSchema } = await import('../../tests/fixtures/demo-mcp/src/credential-tools.ts');
   const raw: unknown = JSON.parse(await readFile(accountsFile, 'utf8'));
   credentials = { accounts: demoAccountsSchema.parse(raw) };
 }

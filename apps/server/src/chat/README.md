@@ -7,16 +7,21 @@ Correct replaces one and Forget hides one. Every call checks the signed pass, cu
 grants, the member’s own assistant and any facts already loaded by the turn.
 Other reviewed tools can share the same bounded list.
 
+[Conversations](../../../../libs/conversations/main/src/turns/history/initial-reply.ts)
+checks the size of the initial message and the reply that gives the computer its pass.
 The [chat contracts](README.robot.md) explain initial personal loading and pass renewal.
 Renewal checks access and loaded facts again without resending initial input. Correct,
 Forget, removal and Stop can refuse renewal. The older isolated-thread Recall helper
-keeps its own discovery receipt and deployment checks; ordinary personal threads do not
-use that exchange.
+checks its [discovery receipt](../../../../libs/events/main/src/recall-receipt.ts)
+and deployment settings. Ordinary personal threads do not use that exchange.
 
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
-Personal messages require a completed welcome. An unfinished member gets a plain
-refusal before any assistant work starts.
-With a simulated provider a member can test a linked ChatGPT account in private chat,
+[Server](commands/personal-chat-setup.ts) checks that the member has finished their welcome.
+[Conversations](../../../../libs/conversations/main/src/sessions/personal-chat.ts)
+checks which models they may use and who can pay. An unfinished member gets
+a plain refusal before any assistant work starts.
+With a simulated provider a member can test a
+[linked ChatGPT account](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) in private chat,
 even at the organisation limit. After a successful test, they can choose the plan
 alongside the organisation's managed model. Each offer names both models and can
 include the member's current plan limits. The organisation pays for ordinary sends.
@@ -28,7 +33,8 @@ One message can name its author's scanned attachments. The command checks each f
 before saving the message. Keep the virus list warning visible on the saved file.
 Older messages still open without file references.
 
-Personal chats with Memory on save replies, command results and checked files.
+[Recall](../../../../libs/memory/recall/src/report-memory.ts) checks which
+reports Server can save. Personal chats with Memory on save replies, command results and checked files.
 They can read clean files attached to the current message. Replies and files remain
 readable after a reload. Their completed turns let the computer sleep again.
 Forget removes the saved fact from Memory so
@@ -44,11 +50,20 @@ connected yet.
 ## What it is responsible for
 
 - Creates direct, group and assistant conversations, and manages participants.
+- Asks [Conversations](../../../../libs/conversations/main/src/sessions/session-creation.ts)
+  to check the assistant and paying group on each creation request and retry.
 - Returns visible history, conversation lists and each person's archive and read choices.
 - Tells each authorised reader whether they may close a conversation.
 - Includes the assistant service's ready or waiting state in authorised chat history and live updates.
 - Starts assistant turns, delivers files and work, and checks reports before saving replies.
-- Handles a person stopping a reply, spending stops and tool approvals.
+- Handles a person stopping a reply and manages tool approvals.
+- Sends [spending stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
+  for unfinished turns before sending more work to the computer.
+- Checks [waiting calls](approvals/bridge-approvals.ts) independently. A slow approval cannot hold up
+  the others. A saved stop reaches the computer before the decision.
+- Uses [Tools](../../../../libs/tools/approvals/README.md) and a
+  [live reply](approvals/bridge-retained-call.ts) from the original computer to check whether a
+  call can be retried.
 - Shows saved Ask call status only to its requester. It checks saved non-dispatch
   proof against a private signal from the original computer before showing whether
   that call is still waiting.
@@ -105,7 +120,9 @@ a report returns the same confirmation; reconnecting restores only that status.
 Command hashes and text hidden on status reports remain refused. Rebuilt private
 context excludes every assistant reply from that turn, including replies saved before
 recall. Human messages remain saved. Completed private replies can reach an already
-connected reader once, through bounded server memory. The server records the last
+connected reader once, through bounded server memory.
+[Conversations](../../../../libs/conversations/main/src/turns/history/private-reply.ts)
+checks the saved turn and computer before Server releases the text. The server records the last
 access and memory events it checked. Before sending, it refuses later changes.
 Ordinary messages do not delay delivery. Browser support is still planned.
 
@@ -137,7 +154,7 @@ unknown unless the original turn, saved non-dispatch proof and live bridge signa
 all agree. Removed and foreign callers receive the same refusal for a saved or
 missing call, even when reading saved history fails. Reading it sends no work.
 
-**Side conversations.** A child chat is a side conversation started from another chat. A member can review their own group message, select people and an assistant, then save the request. Separate commands create the child and wait for permissions before copying only the reviewed source message as readable prose in the child. Repeats return the same saved records. The recovery worker reads unfinished requests from a table, checks the saved request and current access, and repairs missing creation, first input or activation after restart. Proven refusals are saved; temporary access outages remain queued. Only the requester can read status. The requester can retry a proven refusal with the original choices. An activated child can start its saved first input after the computer prepares a separate restricted thread. The models process checks the original request, access and remaining allowance before the computer receives a pass. The public child request still reports its saved stage; later messages do not start here.
+**Side conversations.** A child chat is a side conversation started from another chat. A member can review their own group message, select people and an assistant, then save the request. [Child routes](children/child-routes.ts) check the group and take its payer from the team assistant’s [creation record](../../../../libs/events/agents/main/src/assistant.ts). Separate commands create the child and wait for permissions before copying only the reviewed source message as readable prose in the child. Repeats return the same saved records. Server schedules recovery after a restart. Conversations checks the saved request and current access before creating the chat, saving its first input or activating it. It records confirmed refusals and leaves requests queued during an outage. Only the requester can read status. The requester can retry a proven refusal with the original choices. An activated child can start its saved first input after the computer prepares a separate restricted thread. The models process checks the original request, access and remaining allowance before the computer receives a pass. The public child request still reports its saved stage; later messages do not start here.
 
 The context builder for an existing usable shared child includes completed exchanges from that child, including replies to other people. It excludes parent history, private sessions, files and unfinished text; the first turn uses only the saved reviewed source. Child output must match the computer, assistant, conversation, turn, requester and thread admitted by the server. A thread is the agent's separate working session for that chat. Later replies are checked against the access mode saved when work began. Only the start report states that mode. The creator can invite someone only after acknowledging that shared history becomes visible, remove others, or let others leave. Inviting someone grants access only to the child. People can recover their own saved leave result without reopening it. A link to the parent appears only while the reader may still read the source message; otherwise it returns no parent details.
 
@@ -150,6 +167,7 @@ The server renews computer passes through authenticated Kubernetes management ac
 Saved routine Stop cancels the exact turn's waiting start acknowledgement. A restarted
 bridge recovers accepted starts once when it connects, only to stop them. It never
 repeats their input or rereads the computer history for each finished chat.
+Chat and routine wake requests use [Computers](../../../../libs/computers/README.md).
 Routine preparation can wake the recorded sleeping computer through this same bridge.
 It waits for the same computer generation to become ready and checks again after
 connecting. Other turns on the shared computer keep running.
@@ -162,23 +180,45 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [commands.ts](commands.ts), [groups.ts](groups.ts), [reads.ts](reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
-| [access.ts](access.ts), [participation.ts](participation.ts), [participants.ts](participants.ts), [private-session.ts](private-session.ts) | Check current access, latest joins and participant changes. |
-| [history.ts](history.ts), [display.ts](display.ts), [public-id.ts](public-id.ts), [realtime.ts](realtime.ts), [list-summary.ts](list-summary.ts), [list-cursor.ts](list-cursor.ts), [state.ts](state.ts) | Return visible messages, live updates, lists and personal choices. |
-| [bridge.ts](bridge.ts), [bridge-poll.ts](bridge-poll.ts), [bridge-conversation.ts](bridge-conversation.ts), [start.ts](start.ts) | Connect computers and deliver pending work with the message's files. |
-| [reports.ts](reports.ts), [chat-summary.ts](chat-summary.ts), [turns.ts](turns.ts), [turn-threads.ts](turn-threads.ts), [write-priority.ts](write-priority.ts) | Check and save reports and turns, with priority for stop requests. Keep the payer selected for a private message in offline tests. |
-| [turn-tools.ts](turn-tools.ts), [turn-credentials.ts](turn-credentials.ts), [private-context.ts](private-context.ts), [shared-context.ts](shared-context.ts), [memory-admission.ts](memory-admission.ts) | Prepare tools, passes, permitted earlier messages. |
-| [approvals.ts](approvals.ts), [bridge-approvals.ts](bridge-approvals.ts), [budget-stops.ts](budget-stops.ts), [budget-refusal.ts](budget-refusal.ts), [bridge-budget-stops.ts](bridge-budget-stops.ts) | Handle approval waits, spending notices and stop delivery. |
-| [child-routes.ts](child-routes.ts), [child-requests.ts](child-requests.ts), [child-recovery.ts](child-recovery.ts), [child-failure.ts](child-failure.ts), [child-hold.ts](child-hold.ts), [child-access.ts](child-access.ts), [origin.ts](origin.ts), [publications.ts](publications.ts) | Prepare side conversations, recover their requests and share reviewed text. |
-| [close.ts](close.ts), [close-cleanup.ts](close-cleanup.ts), [bridge-control.ts](bridge-control.ts), [bridge-pausing.ts](bridge-pausing.ts), [bridge-resume.ts](bridge-resume.ts) | Save closure, end work in closed chats and coordinate computer pausing and report recovery. |
+| [Turn delivery](turns/README.md) | Deliver pending turns, files and stop requests to a connected Computer. |
+| [Turn credentials](credentials/README.md) | Sign a Computer’s access only after checking the turn and its member again. |
+| [Computer connections](bridge/README.md) | Open the socket, recover missed reports and confirm transfers of control. |
+| [Computer reports](reports/README.md) | Check each report and its saved receipt before acknowledging delivery. |
+| [Budget stops](budgets/README.md) | Explain why a spending limit stopped work and pass the stop to the computer. |
+| [Public commands](commands/README.md) | Check ids and personal chat readiness, publish replies or stop work after closure. |
+| [Side conversations](children/README.md) | Check a group member’s request and finish a saved start after interruption. |
+| [History and live updates](live/README.md) | Read visible messages and keep the current chat up to date. |
+| [Tool approvals](approvals/README.md) | Check the saved request and relay the member's decision to the computer. |
+| [Routine hand-off](routines/README.md) | Recover a waiting computer and link the saved start to its original connection. |
+| [routes.ts](routes.ts), [commands.ts](../../../../libs/conversations/main/src/turns/messages/commands.ts), [groups.ts](../../../../libs/conversations/main/src/participation/groups.ts), [reads.ts](../../../../libs/conversations/main/src/turns/history/reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
+| [options.ts](options.ts), [access.ts](../../../../libs/conversations/main/src/participation/access.ts), [participation.ts](../../../../libs/conversations/main/src/participation/participation.ts), [participants.ts](../../../../libs/conversations/main/src/participation/participants.ts), [private-session.ts](../../../../libs/conversations/main/src/sessions/private-session.ts) | Check current access, latest joins and participant changes. |
+| [History route](live/history.ts), [visible rows](../../../../libs/conversations/main/src/turns/history/rows.ts), [public-history.ts](../../../../libs/conversations/main/src/turns/history/public-history.ts), [display.ts](../../../../libs/conversations/main/src/turns/messages/display.ts), [public-id.ts](../../../../libs/conversations/main/src/sessions/public-id.ts), [realtime.ts](live/realtime.ts), [list-summary.ts](../../../../libs/conversations/main/src/turns/history/list-summary.ts), [list-cursor.ts](../../../../libs/conversations/main/src/turns/history/list-cursor.ts), [state.ts](../../../../libs/conversations/main/src/turns/history/state.ts) | Return visible messages, live updates, lists and personal choices. |
+| [turn-credentials.types.ts](credentials/turn-credentials.types.ts) | Describe the pass and reply to the computer. |
+| [bridge.ts](bridge.ts), [bridge-poll.ts](turns/bridge-poll.ts), [bridge-conversation.ts](turns/bridge-conversation.ts), [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts), [start.ts](bridge/start.ts) | Connect computers and deliver pending work with the message's files. |
+| [reports.ts](reports/reports.ts), [connection details](reports/reports.types.ts), [chat-summary.ts](../../../../libs/conversations/main/src/turns/history/chat-summary.ts), [turns.ts](../../../../libs/computers/lifecycle/src/turns.ts), [admission.ts](../../../../libs/conversations/main/src/turns/admission.ts), [turn-threads.ts](../../../../libs/conversations/main/src/turns/turn-threads.ts), [write-priority.ts](../../../../libs/conversations/turns/src/write-priority.ts) | Check and save reports and turns, with priority for stop requests. Keep the payer selected for a private message in offline tests. |
+| [tool offers](../../../../libs/tools/offers/src/README.md), [turn-credentials.ts](credentials/turn-credentials.ts), [private-context.ts](../../../../libs/conversations/context/src/private-context.ts), [shared-context.ts](../../../../libs/conversations/context/src/shared-context.ts), [memory-admission.ts](../../../../libs/conversations/main/src/sessions/memory-admission.ts) | Prepare tools, passes, permitted earlier messages. |
+| [approvals.ts](approvals/approvals.ts), [bridge-approvals.ts](approvals/bridge-approvals.ts), [budget-stops.ts](budgets/budget-stops.ts), [budget-refusal.ts](../../../../libs/conversations/main/src/turns/budget-refusal.ts), [bridge-budget-stops.ts](budgets/bridge-budget-stops.ts) | List [requests](../../../../libs/tools/approvals/src/requests.ts) and check [waiting calls](../../../../libs/tools/approvals/src/waiting.ts) with Tools. Deliver spending notices and stops. |
+| [child-routes.ts](children/child-routes.ts), [child-requests.ts](../../../../libs/conversations/main/src/turns/children/child-requests.ts), [child-root.ts](../../../../libs/conversations/main/src/turns/children/child-root.ts), [child-recovery.ts](children/child-recovery.ts), [recover-child-requests.ts](../../../../libs/conversations/main/src/turns/children/recover-child-requests.ts), [child-failure.ts](../../../../libs/conversations/main/src/turns/children/child-failure.ts), [child-hold.ts](../../../../libs/conversations/main/src/turns/children/child-hold.ts), [child-access.ts](../../../../libs/conversations/main/src/turns/child-access.ts), [origin.ts](../../../../libs/conversations/main/src/turns/children/origin.ts), [Publication routes](commands/publications.ts) and [reviewed answers](../../../../libs/conversations/main/src/turns/children/publications.ts) | Prepare side conversations, recover their requests and share reviewed text. |
+| [close.ts](../../../../libs/conversations/main/src/participation/close.ts), [group-close-access.ts](../../../../libs/conversations/main/src/turns/group-close-access.ts), [close-cleanup.ts](commands/close-cleanup.ts), [closure history](../../../../libs/conversations/main/src/turns/history/closure-history.ts), [bridge-control.ts](bridge/bridge-control.ts), [Pause records](../../../../libs/computers/viewing/src/control/bridge-pausing.ts), [bridge-resume.ts](bridge/bridge-resume.ts) | Save closure, end work in closed chats and coordinate computer pausing and report recovery. |
 
 ## How it connects
 
+[Protocol](../../../../libs/protocol/conversations/list/README.md) checks list filters.
+[Conversations](../../../../libs/conversations/main/src/turns/history/list-cursor.ts)
+ties each subsequent page to the same member, filters and list revision.
+
+[Request checks](../../../../libs/conversations/commands/README.md) separate a
+plan choice from the submitted message. [Routes](routes.ts) supply the member
+and perform the final access check. A saved change returns its receipt. If
+the write fails, the reply includes only the [status](../../../../libs/event-store/receipts/README.md).
+
+[Conversations](../../../../libs/conversations/README.md) saves messages, checks access and chooses earlier exchanges for each turn.
 The [server](../../README.md) registers chat requests and live connections for the [website](../../../web/README.md). [Members](../members/README.md) checks membership; [assistants](../assistants/README.md) defines shared assistants. [Files](../files/README.md), [computers](../computers/README.md), [memory](../memory/README.md) and [providers](../providers/README.md) supply attachments, desktop access, remembered facts and model choices. [The assistant computer](../../../computer/README.md) runs the work. [Shared models code](../../../../libs/models/README.md) decides spending and tool access; [background workers](../../../ops/README.md) keep read tables and permissions current.
 
 ```mermaid
 flowchart LR
   reader[Signed-in member] -->|sends messages with files, closes groups and reads| chat[Chat]
+  chat -.->|members, turn input and closure checks| conversations[libs/conversations]
   chat -.->|shared session settings| events[libs/events]
   chat -->|checks welcome completion and saves events| store[Event store]
   chat -->|records turn endings and ends closed work| computer[Assistant computer]
@@ -205,5 +245,5 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/chat-http.test.ts
+nice -n 10 npm test -- apps/server/test/conversations/messages/chat-http.test.ts
 ```

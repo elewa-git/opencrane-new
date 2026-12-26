@@ -1,25 +1,32 @@
+/** @file Check that only the authorised worker can dispatch a due occurrence. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 
-import { createEventStore } from '@opencrane/event-store';
-import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { foldRoutine, handlerSubscriptions, routineMissedSchema, type EventEnvelope, type RoutineState } from '@opencrane/events';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import { createStore, type Binding } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { routineMissedSchema } from '@opencrane/events/routines';
+import { handlerSubscriptions } from '@opencrane/events/handlers';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
-import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
+import { routines } from '@opencrane/projections/routines';
 import { database } from '@opencrane/projections/testing';
 import { createLogger } from '@opencrane/observability';
 import { event } from '@opencrane/event-store/testing';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../server/test/support/duplicate-window.ts';
-import * as models from '@opencrane/models';
-import * as tools from '../../../libs/models/src/mcp-dispatch.ts';
-import { SandboxClient } from '../src/kubernetes.ts';
-import { withRoutineLeadership } from '../src/routine-leadership.ts';
-import { dispatchRoutineCandidates, scanRoutineCandidates } from '../src/routine-scan.ts';
-import { runRoutineScheduler } from '../src/routine-production.ts';
+  from '../../server/test/support/process/events/duplicate-window.ts';
+import * as gateway from '@opencrane/models/gateway';
+import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';
+import { dispatchRoutineCandidates, scanRoutineCandidates } from '../src/routines/dispatch/routine-scan.ts';
+import { runRoutineScheduler } from '../src/routines/dispatch/routine-production.ts';
 
 let storage: Awaited<ReturnType<typeof database>>;
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
@@ -55,7 +62,7 @@ async function setup() {
   const joined = joinedMember('alice');
   await save([joined]);
   forbidden.mockClear();
-  const startGatewaySpy = vi.spyOn(models, 'startGateway');
+  const startGatewaySpy = vi.spyOn(gateway, 'prepareGateway');
   startGatewaySpy.mockImplementation(forbidden);
   const mcpDispatchSpy = vi.spyOn(tools, 'mcpDispatch');
   mcpDispatchSpy.mockImplementation(forbidden);

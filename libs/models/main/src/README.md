@@ -1,0 +1,57 @@
+# Model and tool access
+
+Find the code that decides whether an assistant can make a call and who pays.
+
+## What it is responsible for
+
+Choose a model, check access before sending and account for usage afterwards.
+[People](../../../people/README.md) checks membership and access to shared side chats.
+[Secrets](../../../secrets/README.md) stores private credentials.
+
+## Main files
+
+- [Selection](selection/README.md) covers the task default, saved model choices and prices.
+- [Admission](admission/README.md) checks the actual request and the current turn.
+- [The private listener](../../../../apps/approver/src/main.ts) passes each gateway request
+  to [decision.ts](decision.ts). It verifies the turn, prepares any private context
+  and checks access before allowing a call. The [audit](../../decision-audit/README.md)
+  keeps the saved outcome and request ID together, even if the reply fails.
+- [decision-context.ts](decision-context.ts) checks who pays for this turn using the
+  [verified credentials](decision-context.types.ts).
+- [Approval checks](approval-invalidation.ts) use the [saved request and conversation](approval-invalidation.types.ts)
+  to decide whether consent still covers a tool call.
+- [Tool dispatch](mcp-dispatch.ts) checks the permit and passes remote responses to
+  [Tools](../../../tools/remote/README.md) before replying to the computer.
+- [Spending limits](budgets/README.md) covers reservations, stops and settlement.
+- [Key verification](bearer-identity.ts) and [sign-in settings](oauth-configuration.ts)
+  supply checks for [account changes](../../../tools/accounts/README.md).
+  Bind the [verified account](../../../events/connections/main/src/accounts.ts)
+  returned by Gateway to the administrator's reviewed tool and registered address.
+- [Account identity](connection-account.ts), [server status](connection-server.ts)
+  and [selection history](connection-selection.ts) support saved account checks in Tools.
+  The [selection options](connection-selection.types.ts) describe when to check a tool grant,
+  provider settings or a company account. [Connection positions](connection-positions.ts)
+  keep the final personal key check tied to the grants seen before address lookup.
+- [mcp.ts](mcp.ts) checks which tools an assistant may call.
+- [Tool requests](mcp.ts) check received messages and read saved permissions.
+  A local Memory read can check a thread and scope without making a tool call.
+- [Tool policy](tool-policy.ts) checks reviews and mode changes. The
+  [writer](hosted-tool-command.ts) checks current administrator access before
+  saving a policy change, a hosted registration or an image check request.
+- [Memory](../../../memory/main/src/memory-lineage.ts) checks whether a saved fact
+  and its sources are still usable.
+- [ChatGPT sign-in](chatgpt/README.md) explains account linking and simulated personal replies.
+
+## How it connects
+
+[Conversations](../../../conversations/main/src/turns/admission.ts) checks the turn.
+The [models process](../../../../apps/server/src/models-main.ts) runs the checks
+and starts the gateway. [Ops](../../../../apps/ops/src/worker.ts) sends saved
+reports for settlement. A missing report leaves the charge open for review.
+
+See the [detailed guide](README.robot.md) for personal accounts, company accounts and credential handling.
+
+## How to run or test it
+
+Run `nice -n 10 npm run typecheck -w libs/models/main` from the repository root.
+Use the [test guide](../test/README.md) for service fixtures.

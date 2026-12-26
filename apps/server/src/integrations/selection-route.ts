@@ -1,14 +1,17 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { changeConnectionSelection, MemberAccessRefused, SelectionInputInvalid,
-  SelectionConflict } from '@opencrane/models';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { changeConnectionSelection, SelectionInputInvalid,
+  SelectionConflict } from '@opencrane/models/connection-selection';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { z } from 'zod';
-import { connectionSelectionBodySchema as bodySchema } from '@opencrane/protocol';
-import type { GroupOptions } from '../members/group-routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import {
+  connectionSelectionBodySchema as bodySchema,
+} from '@opencrane/protocol/personal-connections';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { sameOrigin } from '../members/guard.ts';
-import { invalidBody } from './instance-routes.ts';
+import { invalidBody } from './integration-failure.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });

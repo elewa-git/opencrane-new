@@ -2,83 +2,147 @@
 
 ## What this is
 
-Shared message shapes for the OpenCrane browser app and back end. Both sides use the same schemas, written rules for what each message must contain, to check messages before using them. The package also defines the shapes for chat, computers, integrations, add-on requests, budgets, charges under review, personal ChatGPT links and limits, approvals, model access, organisation web domains and receipts for saved changes.
+Protocol defines the messages the website and the server exchange.
+When someone opens Account, for example, the website needs to tell the
+difference between having no groups and waiting for the group list to update.
+The same rules on both sides give each reply a clear meaning.
 
 ## Where it fits
 
-This shared library is used by the browser app (`apps/web`), the back end (`apps/server`), the [read-table](../../GLOSSARY.md#read-table-projection) library (`libs/projections`) and the models library (`libs/models`). It depends on Zod for checking data and reuses record ID checks from `libs/events`. It does not store [events](../../GLOSSARY.md#event) or decide who may act.
+[Conversation messages](conversations/README.md) include the
+[chat list checks](conversations/main/README.md) and
+[composer defaults](conversations/main/src/session-defaults.ts) for assistant sessions.
+[List sections](conversations/list/README.md) distinguish archived and recent conversations.
+[Transcript names](conversations/transcript/README.md) identify the saved changes
+Web uses to confirm commands or display a reply.
+Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
+[Connection checks](connection/checks/README.md) cover socket greetings,
+error replies and requests to validate an event. The
+[JSON validator](json/README.md) keeps extra details intact for the receiving message check.
+The [main package](main/README.md) publishes checks for messages across the
+product. [Messages about assistants](agents/README.md) include the four
+answers people can reopen during setup. [Shared assistants](agents/shared/README.md)
+checks the choices for a private session and the replies to a group administrator.
+[Memory messages](memory/README.md)
+include [save checks](memory/save/README.md) for new facts,
+[change checks](memory/changes/README.md) for corrections and removals,
+[read checks](memory/reads/README.md) for facts and links Web may show,
+and [receipt checks](memory/receipts/README.md) to confirm a change. These
+packages run in the caller’s memory. They need no separate service or database.
+[Server](../../apps/server/src/onboarding/account.ts) checks its Account reply
+before sending it. The [website](../../apps/web/state/account/account.store.ts)
+checks what arrived before it displays the result. Both use
+[Members](people/members/README.md) for the same fields as the directory.
+
+[Organisation](organisation/README.md) checks what an owner or administrator
+can see on the [overview](organisation/overview/README.md).
+[Identity sessions](identity/sessions/README.md) checks the sign-in flag,
+a suggested display name and the reply to a first-owner claim.
+[Ownership](people/ownership/README.md) checks later appointments and
+step-downs against the saved event fields. [Member updates](people/updates/README.md)
+checks the position and contents of live directory messages. [Desktop viewing](computers/viewing/README.md)
+checks a viewing ticket and how long Web may keep showing the picture.
+[Groups](people/groups/README.md) checks who belongs to a group and how to
+recognise a saved change before all permissions have updated.
+[Chat setup](models/chat-default/README.md) checks the default before managed calls start.
+[Model access](models/access/README.md) checks who can use a model and how its grants change.
+[Provider checks](models/provider-checks/README.md) verify the saved connection and revision.
+[Provider replies](models/providers/README.md) explain model usage and refused choices.
+[Model verification](models/verification/README.md) defines the paid request that tests a connection.
+[Model reports](models/README.md) use [spending contracts](models/spending/README.md)
+to separate public charges from the private work behind each call.
+[Budget contracts](models/budgets/README.md) check saved limits and explain stopped turns.
+[Call reviews](models/effects/README.md) check the evidence available for a disputed charge.
+[Member access](people/inventory/README.md) checks tool explanations and
+the information an administrator sees before removing someone.
+[Removal](people/removal/README.md) checks the command sent after that review.
+[Website settings](computers/destinations/README.md) check the organisation’s list of public hosts.
+[Computer inventory](computers/inventory/README.md) describes the list
+an owner or admin can request without opening a desktop.
+The [receipt package](record/receipts/README.md) checks the saved position returned to Web.
+[Record identifiers](record/ids/README.md) checks references from links, forms and storage.
+[Change history](record/history/README.md) checks filters and the public
+details a member can see for a recorded action.
+[Status](status/README.md) defines the results that a checked reply can show across
+account, group and tool screens.
+[Register](tools/register/README.md) checks the servers an administrator can see,
+their sources, tool counts and the reason for any refusal.
+[Tool access](tools/access/README.md) checks who may use a server before
+publication and when an admin edits permissions later.
+[Tool approvals](tools/approvals/README.md) describe the review a member sees
+and the decision that returns to Server.
+[Tool permissions](tools/permissions/README.md) check the personal choice and saved settings.
+[Tool requests](tools/requests/README.md) tie a tool call to the signed turn.
+[Tools](tools/README.md) covers [installation](tools/installation/README.md)
+and the [saved definitions](tools/definitions/README.md) an admin reviews
+before approving a tool. [Call status](tools/call-status/README.md)
+checks what a participant can see after a call was approved.
+
+The applications handle HTTP and live connections. The server checks access
+before sharing private information. [Events](../events/README.md) defines the
+separate records kept in the event log and supplies common checks for IDs.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>browser app"] -.->|chat replies and default modes, masked views, file ids, service readiness and private clearances| protocol["libs/protocol<br/>shared reply shapes"]
-  server["apps/server<br/>back end"] -.->|account details, chat context, model choices, personal limits, failed replies, budgets, calls and reconnect status| protocol
-  projections["libs/projections<br/>read tables"] -.->|safe history, family filters and personal tool choices| protocol
-  models["libs/models<br/>AI rules and spending"] -.->|approval cards, trial results, plan limits and tool choices| protocol
-  protocol -.-> zod["Zod<br/>data checks"]
-  protocol -.->|record ID checks| events["libs/events<br/>event definitions"]
+  web["apps/web<br/>browser app"] <-->|exchanges requests and replies| server["apps/server<br/>back end"]
+  web -.-> protocol["libs/protocol<br/>public message checks"]
+  server -.-> protocol
+  models["libs/models<br/>model access and spending"] -.-> protocol
+  views["libs/projections<br/>read tables"] -.-> protocol
+  protocol -.-> events["libs/events<br/>shared field checks"]
+  protocol -.-> onboarding["protocol/agents/onboarding<br/>welcome checks"]
 ```
 
 ## What it is responsible for
 
-- Define shared reply shapes and share the record ID checks used by the browser.
-- Name why a chat default choice was refused so the browser can show what to do.
-- Distinguish a trial from a tested plan. Include the chosen offer’s ID, the model for
-  each payer and any current personal usage reading.
-- Choose the default chat mode from whether its assistant is personal or shared.
-- Check the optional close permission in authorised conversation list rows.
-- Check the safe assistant service readiness field on chat history and live updates.
-- Reject unknown fields and invalid values before callers use a reply.
-- Keep saved results separate from current state and access decisions.
+- Define the fields and possible outcomes of requests, replies and live updates.
+- Check which kind of saved answer the welcome survey can display.
+- Check the current persona and recognise a confirmed approval.
+- Recognise a saved welcome question and a confirmed archive choice.
+- Distinguish a value that is missing or still updating from a confirmed empty result.
+- Check that a saved result contains the details a caller needs to recognise it.
+- Reject unexpected private fields in replies such as the Account details.
 
 ## Processes it handles
 
-The server returns a reply and the browser checks it against the same shape.
-Chat tool results use a separate display shape that excludes private adapter details.
-Completed private reply notifications carry existing chat text fields without a saved cursor.
-Both notifications are accepted by the socket message schema. Browsers deliver them
-without retaining them in their recent-message cache.
-A separate clearance carries only the matching chat, turn, thread and input identities.
-An effect detail can include an original resolution receipt, with integer euro cents.
-Older replies without that field still work. Parsing a receipt grants no access.
-
-### Account
-
-The browser checks the signed-in person's name, verified email, sign-in service,
-role and groups. It can show the other account details while groups are updating.
-An assistant assignment does not promise that a chat can start.
-The reply can direct the person to the welcome survey or to their saved persona.
-
-### Chat and tools
-
-Chat context can include a personal assistant and the member’s own monthly budget.
-Replies identify missing setup, permitted assistants, available tool choices and account
-status without disclosing credentials. Activity messages use fixed labels, with a neutral
-fallback for older records. The browser can also show a completed welcome and saved files.
-
-### Change history and approvals
-
-History can identify the affected person, a saved operation and which readers have applied
-it. A parent chat link requires read access. A personal memory link requires an owner check.
-Refusals omit private computer and turn details. An approval can show when takeover ended
-it. A recorded tool reply gives no permission to repeat the action. Retry status includes
-the attempts and their dates without disclosing tool arguments or results.
-
-### Spending and saved outcomes
-
-History can show who resolved a charge, when they decided and what amount they recorded.
-The current charge and any remaining hold have their own observation time. Amounts use
-integer euro cents. A missing amount differs from zero. A recorded resolution can remain
-pending while a hold remains, and a root allowance by itself records no charge.
+1. **A member opens Account.** A group list of `null` means the worker is
+   catching up. An empty list means the member currently has no groups.
+   The website can display the other account details in either case.
+2. **An unexpected reply arrives.** The Account check rejects an unknown role
+   or an extra private member ID. The website reports that loading failed
+   and leaves the unchecked data off the screen.
+3. **A person returns to the survey.** [Agent setup](../agents/personal/onboarding/README.md)
+   works out which answers still apply. The website uses Protocol to check the
+   fields in each one before filling in the form.
 
 ## How to run or test it
 
-Run `nice -n 10 npm run typecheck -w libs/protocol` from the repository root.
-Run `nice -n 10 npx vitest run libs/protocol/test/effects.test.ts` for effect reply checks.
-For example, `effectDetailResponseSchema.safeParse(reply)` checks an unknown detail reply.
+Run from the repository root. The [Account tests](people/members/test/account.test.ts)
+exercise accepted and refused replies without a browser or server.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/protocol-people-members
+nice -n 10 npx vitest run libs/protocol/people/members/test/account.test.ts libs/protocol/agents/onboarding/test/survey.test.ts
+```
+
+Check a reply while the member's assistant is being prepared and their groups
+are still updating. The result has `success` set to `true`.
+
+```ts
+import { accountResponseSchema } from '@opencrane/protocol-people-members';
+
+const account = accountResponseSchema.safeParse({
+  name: null, email: null, provider: 'Single sign-on',
+  role: 'member', groups: null, assistant: 'provisioning', next: 'survey',
+});
+```
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
-- [Package contracts](README.robot.md).
-- [Server](../../apps/server/README.md): the HTTP service.
-- [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
+- [Message contracts](main/README.robot.md) explain the available fields and limits.
+- [Survey](agents/survey/README.md) checks each answer and the request to change it.
+- [Welcome chat](agents/welcome/README.md) checks requests and saved welcome replies.
+- [Welcome setup](agents/onboarding/README.md) explains how Web restores answers.
+- [Persona review](agents/persona/README.md) checks revisions and approvals.
+- [Account definitions](people/members/src/members.ts) specify the details a browser may receive.
+- [The website settings guide](../../apps/web/src/app/features/account/README.md) explains how members use Account.

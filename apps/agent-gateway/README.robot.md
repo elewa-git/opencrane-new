@@ -1,0 +1,196 @@
+# Agent Gateway connections
+
+## Startup and ownership
+
+The [launcher](../../infra/dev-stack/private-services.ts) passes
+`createRelayListener` as the `createListener` field of the
+[relay host](../../libs/models/main/src/admission/egress-relay.types.ts).
+The [models process](../server/src/models-main.ts) passes this host to
+`startEgress` once [Budget](../budget/src/main.ts) holds the silo lease. There is no public route or
+separate Kubernetes Service for these sockets.
+
+## Personal key verification
+
+[The key listener](src/credentials/listener.ts) requires a client certificate from
+the installation’s dedicated CA with subject `CN=opencrane-server`.
+Only accept POST `/personal-keys/verify` with an explicit JSON length of 1–16,384 bytes.
+Use the [private contract](../../libs/tools/credentials/verification/README.robot.md).
+Close after one request. Do not send diagnostics or the key in a reply. The
+[role tests](test/credentials/verification.test.ts) use two independent issuers.
+
+[Gateway](src/credentials/identity.ts) removes the candidate, validates the
+remaining identifiers and sequence and rejects extra fields before asking
+[Approver](../approver/src/personal-key.ts) for the saved destination and tool.
+The [agent](../../libs/agents/personal/verification/README.robot.md) receives
+only the tool name. It requests that tool with empty arguments. Resolve the pinned
+address and confirm permission before building the bearer header. Start
+the two-second limit before confirmation. Pass it and the saved catalogue
+expiry to the [HTTPS client](../../libs/isolation/main/src/network/remote-https.ts).
+A late handshake cancels the send. After a timely send, the response still
+uses the original request timeout. Never retry.
+Reject more than 16,384 bytes, invalid UTF-8, ambiguous JSON, a different request
+id, a failed result, a malformed subject or an echo of the key. Record only
+[known failure labels](../../libs/tools/credentials/personal/src/diagnostic.ts)
+here. Return an empty failure response so Server cannot log the underlying reply.
+[Protocol tests](test/credentials/bearer-identity.test.ts) use a local HTTPS MCP.
+
+## Reference-only approval client
+
+The [test connection](src/credentials/approval.ts) uses the dedicated approval
+identity. Connect only to the configured loopback port. Check Approver's
+certificate before sending a reference. Verify the echoed nonce and look up
+the reviewed tool in this silo's saved registration. Compare the complete
+review digest before starting DNS. Return the fresh challenge on this same
+socket after the lookup. Require both matching nonces and the original catalogue
+expiry before releasing the pending send. A stalled or closed connection must
+abort the lookup. Never resume a failed exchange or fall back to a local check.
+
+[The protocol](../../libs/tools/credentials/verification/README.robot.md#reference-approval-between-separate-services)
+carries no credential or address. The [shared launcher](../../infra/dev-stack/private-services.ts)
+continues to inject the in-process check. The separate client is exercised only
+by the [exchange tests](../approver/test/approval-exchange.test.ts).
+
+## Signed service commands
+
+[The command listener](src/commands/listener.ts) binds to `127.0.0.1` using
+`GATEWAY_COMMAND_PORT`. Supply a distinct port per installation. Tests use
+temporary addresses. The launcher fails if a configured port is missing or
+already in use and closes the sockets it opened. Server receives
+`GATEWAY_COMMAND_URL`. Computers and browsers receive neither setting.
+
+The [command handler](../../libs/models/main/src/admission/gateway-commands.ts)
+accepts four operations. Each validates its own signed input and silo.
+
+| POST path | Authority and action |
+| --- | --- |
+| `/budgets` | Check the member and signed change before the writer can update the ceiling. |
+| `/providers/verify` | Check the reviewed revision. Only the verification agent may send the paid request with a permit. |
+| `/personal-plan` | Check the member and account command before linking or confirming a plan. |
+| `/child-start` | Verify the computer generation and look up the saved child request. |
+
+Keep credential release under `/authorize/providers/` on Approver. The
+[isolation tests](../../libs/models/main/test/decision-internal.test.ts)
+check both directions. The command listener drains accepted work before
+the launcher releases the writer lease.
+
+If a private handler fails before sending headers, the listener returns an empty
+503. After headers it interrupts the response. Log only the error name because
+a signed request can contain confidential data. Shutdown waits for accepted work.
+
+## Agent Memory preparation
+
+[The tool listener](src/tool-listener.ts) supplies Approver with a function
+that captures one [Memory destination](../../libs/tools/dispatch/README.robot.md).
+The current generation goes into the signed claims. A later route change cannot
+retarget this request. The [listener test](test/tool-listener.test.ts) changes
+the address after binding and checks that a 307 cannot forward the signed pass.
+
+## Nightly Memory preparation
+
+The [private launcher](../../infra/dev-stack/private-services.ts) gives
+[startMaintenance](src/maintenance-listener.ts) the installation's
+`GATEWAY_MAINTENANCE_PORT`. The [receiver](../../libs/memory/preparation/README.robot.md)
+accepts only `POST /maintenance/prepare`. The worker receives the corresponding
+`GATEWAY_MAINTENANCE_URL`. This listener cannot approve or dispatch tool calls.
+Shutdown stops new requests, interrupts incomplete uploads and waits for checks
+already running before Budget releases the lease.
+
+## Gateway process
+
+The [app entry point](src/main.ts) receives [gateway settings](../../libs/models/main/src/admission/gateway.types.ts).
+Before launch, [Models](../../libs/models/main/src/admission/gateway.ts) verifies
+the SHA-256 digest of the executable and writes the routes with mode `0600`.
+The app starts that file directly with `-f` and the configuration path.
+Only `PATH`, `NO_COLOR` and `RUST_LOG` enter the child environment.
+The child has no standard input. Models reads stdout for usage, filters stderr
+and waits for both the readiness endpoint and the request port.
+Shutdown drains the output before the budget leader releases its lease. A rejected
+usage record or a failed append makes `stop()` fail even after the last health check.
+
+## Catalogue installation
+
+For a hosted tool only [install-worker.ts](src/discovery/install-worker.ts) may import
+`reviewHostedRegistration` from `@opencrane/tools-credentials-startup/review`.
+Supply the original saved event. [Startup checks](../../libs/tools/credentials/startup/README.robot.md)
+record any refusal against that position without asking the tool for a description.
+
+[Start discovery](src/discovery/main.ts) with the tool listener. Use its silo,
+event store and remote transport. The Fastify instance accepts requests only
+through injection. It never listens on a port. The installation agent can read
+tool descriptions. The result requires review before publication. It grants
+no permission to run a tool. Closing the listener stops polling and waits for
+the active check before the leader releases its connection. A failed socket
+close still runs the installer shutdown. Concurrent callers wait on the same
+promise. The [shutdown rules](../../libs/models/lifecycle/README.robot.md)
+preserve both failures if neither resource closes cleanly.
+
+Failed reconciliation records an ordered list of fixed cause labels.
+It distinguishes event-store outages, invalid registrations and unconfirmed discovery
+appends without logging exception messages, stacks, credentials or tool arguments.
+Its expiring in-memory identity alone admits POST
+`/internal/mcp/:serverId`, bound to that registered server and limited to
+`server/discover` and `tools/list`. Computers have no such identity. This route
+selects its endpoint from events, strips caller headers and never invokes tools.
+Each run resumes after its last completed event position. A registration advances that
+position only after its discovery check finishes. A failed read or discovery keeps
+unfinished work pending.
+Restart reads from the beginning and reconciles unfinished registrations. Terminal
+evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds the register.
+[The history test](../server/test/tools/installation/install-worker-history.test.ts) checks 1,000 old catalogue checks across repeated
+runs and an interrupted read. Each old event is delivered once while the worker runs.
+
+## Catalogue refresh
+
+[The private launcher](../../infra/dev-stack/private-gateway.ts) supplies the
+[monitor](src/discovery/remote-catalogue-watch.ts) and the gateway process together.
+The monitor shares the lease connection for registration reads. It uses
+`@opencrane/tools-catalogue/monitor` for freshness decisions and calls the
+remote inventory client only for a matching registration. The bundled Memory
+policy stays local. Stop the timer and abort pending work on loss of leadership.
+See the [limits and failure cases](../../libs/tools/catalogue/README.robot.md#keeping-the-catalogue-current).
+
+Run [monitor tests](test/discovery/remote-catalogue-watch.test.ts) with the NATS binary
+and a disposable database at `PG_TEST_URL`. The tests supply the remote network.
+
+## Tool permits
+
+For remote calls, [the adapter](../../libs/tools/remote/src/exchange.ts)
+receives the approved bytes and destination. The credential broker supplies
+a personal key only after checking the saved release and current access.
+The adapter attaches it to the outgoing HTTPS request and filters the response.
+The [single-use test](../server/test/conversations/turns/tools/personal-key-dispatch.test.ts)
+checks that issuing a permit and replaying it cannot read another key.
+
+[startToolListener](src/tool-listener.ts) binds the loopback port assigned by
+[the launcher](../../infra/dev-stack/private-services.ts) through
+`TOOL_DISPATCH_PORT`. It fails if that port
+is occupied. Only tests ask the operating system to choose a port.
+It returns the address, a shutdown function and the three operations that
+Approver may use to check the installed catalogue, bind the policy and issue
+a permit. It keeps the receiver private. Only paths under `/dispatch/mcp/`
+reach [the permit check](../../libs/models/main/src/mcp-dispatch-request.ts).
+Other paths return `404`. Missing and invalid permits return `403`.
+Shutdown interrupts incomplete requests and releases the port.
+
+## Socket lifetime
+
+[createRelayListener](src/relay-listener.ts) uses Node's TCP server.
+`open()` binds port zero on `127.0.0.1`, waits for the listening event and
+returns the assigned address as `host:port`. It releases the reference that
+would keep Node alive. The caller owns shutdown even when binding fails.
+
+The [registry](../../libs/models/main/src/admission/egress-relay.ts) checks
+the permit, owns the accepted sockets and calls `close()` when the reservation
+ends. A refused bind consumes the permit. Never reuse its address for a retry.
+
+## Verification
+
+The [launch test](test/launch.test.ts) rejects an unexpected binary before any
+configuration is written. [Process tests](test/gateway-start.test.ts) check
+readiness, usage and which startup failures an operator can see.
+The [local test](test/relay-listener.test.ts) connects to the returned port,
+checks the local address and requires a new connection to fail after shutdown.
+[Relay tests](../../libs/models/main/test/egress-relay.test.ts) exercise
+expiry, revocation and repeated use. The [packaging check](../../infra/package/runtime-context.test.mjs)
+removes the listener from a copy of the runtime and expects the launcher import
+check to fail.

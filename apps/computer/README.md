@@ -24,12 +24,13 @@ The assistant names this gateway when explaining what it can do.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
+  ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>Codex, shell and read-only terminal"]
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
   computer -->|reports results and access refusals| server
-  computer -->|sends instructions and current tools| desktop["Codex, shell and terminal<br/>working tools and masked output"]
   computer -->|sends personal or company calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
+  computer -.-> protocol["libs/protocol/json<br/>message validation"]
+  computer -.-> isolation["libs/isolation<br/>process protection"]
   computer -.-> models["libs/models<br/>private caller checks"]
 ```
 
@@ -108,6 +109,7 @@ nice -n 10 npm run test:image -w apps/computer
 nice -n 10 npm run typecheck -w apps/computer
 ```
 
+The image tests use [Auth](../../libs/auth/main/README.md) to issue temporary passes.
 The build needs the Linux Codex downloads. It runs image checks and updates the saved
 computer image setting. [README.robot.md](README.robot.md#build-and-check) lists
 focused checks and the separate CI test image.

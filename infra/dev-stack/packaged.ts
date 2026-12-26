@@ -1,3 +1,4 @@
+/** @file Verify the target and coordinate Helm operations for the installation owned by this slot. */
 import type { PackageReview } from './package-review.ts';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -20,7 +21,10 @@ import { checkPublicSettings, type PublicPackageValues } from '../package/public
 import { checkNatsInputs } from '../package/check-nats-inputs.ts';
 import { requireFleetStandInProvider, requirePilotOperator } from './journey-guard.ts';
 
-import { checkChatGptSecret, checkModelSecrets, type PackageModels } from '../package/model-settings.ts';
+import { immutableSecret } from '../package/immutable-secret.ts';
+import type { KeyCheckRelease } from '../package/key-check-secrets.types.ts';
+import { checkChatGptSecret, checkModelSecrets, rejectSharedKeyChecks, type PackageModels }
+  from '../package/model-settings.ts';
 
 const execute = promisify(execFile);
 const namespace = `opencrane-package-${stackId}`;
@@ -34,7 +38,7 @@ const secretKeys: Record<string, string[]> = {
     'OIDC_CLIENT_SECRET_ENV_VAR',
     'OIDC_EXPECTED_ORG_ID', 'OPENFGA_API_URL', 'OPENFGA_STORE_ID', 'OPENFGA_MODEL_ID',
     'PROJECTION_DATABASE_URL', 'HANDLER_DATABASE_URL', 'OWNER_BOOTSTRAP_READY',
-    'MODEL_JWKS_FILE', 'MODEL_DECISION_URL', 'PACKAGE_OWNER_SUBJECT', 'DEV_OWNER_EMAIL',
+    'MODEL_JWKS_FILE', 'PACKAGE_OWNER_SUBJECT', 'DEV_OWNER_EMAIL',
     'MINIO_URL', 'MINIO_CREDENTIALS_FILE', 'SCANNER_URL', 'SCANNER_CA_FILE',
   ],
   runtimeFiles: [
@@ -88,6 +92,7 @@ type PackageValues = Parameters<typeof checkCnpgInstallation>[0] & PublicPackage
   pilotRestore?: { enabled: boolean; backupId: string };
   models?: PackageModels;
 };
+type ImmutablePackageSecret = ReturnType<typeof immutableSecret>;
 type SecretData = { data?: Record<string, string> };
 type ReleaseSecret = { metadata: { uid: string; labels?: Record<string, string> } };
 
@@ -508,21 +513,27 @@ export async function releaseCommand(owner: PackageOwner, args: string[], timeou
     timeoutMs);
 }
 
-type PilotUpgradeValues = {
+type PilotUpgradeValues = KeyCheckRelease & {
   chartVersion?: string;
   exposure?: { public?: { enabled?: boolean } };
   pilotRestore?: { enabled?: boolean };
   images?: Record<string, string>;
-  secrets?: { scanner?: string };
+  secrets?: { scanner?: string; runtime?: string; runtimeFiles?: string };
   scanner?: { approvedSha: string };
   models?: PackageModels;
 };
 
-export async function installedValues(owner: PackageOwner) {
-  const current = await releaseCommand(owner, ['get', 'values', owner.release, '-o', 'json']);
+/** Use the exact settings of a saved Helm revision when checking a possible rollback. */
+export async function installedValues(owner: PackageOwner, revision?: string)
+{
+  const args = ['get', 'values', owner.release, '-o', 'json'];
+  if (revision)
+    args.push('--revision', revision);
+  const current = await releaseCommand(owner, args);
   return JSON.parse(current) as PilotUpgradeValues;
 }
 
+/** Check the installed pilot, its pinned bootstrap image and both key check identities. */
 async function pilotUpgradeValues(owner: PackageOwner) {
   const values = await installedValues(owner);
   const reviewFile = resolve(root, 'infra/package/reviewed-images.json');
@@ -542,7 +553,9 @@ async function pilotUpgradeValues(owner: PackageOwner) {
   if (!scannerSecret || !/^[a-z0-9][a-z0-9.-]*$/u.test(scannerSecret)) {
     throw new Error('The pilot scanner Secret is missing');
   }
-  return { bootstrapImage, scannerSecret, serverImage: values.images?.['server'] };
+  await checkInheritedKeySettings(owner, values.secrets);
+  await verifyReleaseKeys(owner, values, true);
+  return { bootstrapImage, scannerSecret, serverImage: values.images?.['server'], values };
 }
 
 async function deployedRevision(owner: PackageOwner) {
@@ -574,6 +587,7 @@ async function recordHostPreflight(owner: PackageOwner, image: string) {
   await saveOwner(owner);
 }
 
+/** Keep the scanner credentials when the approved release changes its signatures. */
 async function prepareUpgradeScanner(owner: PackageOwner, previousName: string, approvals: string) {
   const { publishApprovedScanner } = await import('../package/publish-approved-images.mjs');
   const approval = await publishApprovedScanner(approvals);
@@ -587,7 +601,7 @@ async function prepareUpgradeScanner(owner: PackageOwner, previousName: string, 
     const contents = await readBoundedText(resolve(approval.destination, file));
     data[file] = Buffer.from(contents).toString('base64');
   }
-  const secret = { apiVersion: 'v1', kind: 'Secret', metadata: { name }, immutable: true, data };
+  const secret = immutableSecret(name, data);
   const foundText = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret', name,
     '--ignore-not-found', '-o', 'json']);
   if (foundText) {
@@ -596,13 +610,72 @@ async function prepareUpgradeScanner(owner: PackageOwner, previousName: string, 
       throw new Error('The new scanner Secret already exists with different settings');
     }
   } else {
-    await createUpgradeSecret(owner, secret);
+    await createImmutableSecret(owner, secret);
   }
   return { ...approval, name };
 }
 
-async function createUpgradeSecret(owner: PackageOwner, secret: unknown) {
-  const temporary = await mkdtemp(`${directory}/scanner-upgrade-`);
+/** Check the runtime Secrets that remain mounted across upgrades and rollbacks. */
+async function checkInheritedKeySettings(owner: PackageOwner, secrets: PilotUpgradeValues['secrets'])
+{
+  const { z } = await import('zod');
+  const stored = z.object({ data: z.record(z.string(), z.string()) });
+  for (const name of [secrets?.runtime, secrets?.runtimeFiles])
+  {
+    if (!name || !/^[a-z0-9][a-z0-9.-]*$/u.test(name))
+      throw new Error('The pilot runtime Secret is missing');
+    const text = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret', name, '-o', 'json']);
+    const secret = stored.parse(JSON.parse(text));
+    rejectSharedKeyChecks(secret.data);
+  }
+}
+
+/** Read only from the namespace bound to this checked release. */
+function readKeyCheckSecret(owner: PackageOwner)
+{
+  /** Distinguish an absent role from a failed Kubernetes read. */
+  function read(name: string)
+  {
+    const args = ['-n', namespace, 'get', 'secret', name, '--ignore-not-found', '-o', 'json'];
+    return ownedKubectl(owner, args);
+  }
+
+  return read;
+}
+
+/** Refuse expired or substituted credentials before selecting a Helm revision. */
+export async function verifyReleaseKeys(owner: PackageOwner, release: KeyCheckRelease,
+  keepRollbackHour: boolean)
+{
+  const { readPinnedKeyChecks, requireRollbackWindow } =
+    await import('../package/key-check-secrets.ts');
+  const read = readKeyCheckSecret(owner);
+  const keys = await readPinnedKeyChecks(read, release);
+  if (keys && keepRollbackHour)
+    requireRollbackWindow(keys.expiresAt);
+}
+
+/** Prepare new credentials only on installation or an explicitly approved application upgrade. */
+async function prepareKeyCheck(owner: PackageOwner, installed?: KeyCheckRelease)
+{
+  const { ensureKeyCheckSecrets, upgradeKeyCheckSecrets } =
+    await import('../package/key-check-secrets.ts');
+  const read = readKeyCheckSecret(owner);
+
+  /** Create with the same namespace and context checks used for scanner updates. */
+  function create(secret: ImmutablePackageSecret)
+  {
+    return createImmutableSecret(owner, secret);
+  }
+  if (installed)
+    return upgradeKeyCheckSecrets(directory, read, create, installed);
+  return ensureKeyCheckSecrets(directory, read, create);
+}
+
+/** Create a Secret without exposing its value or host directory on the command line. */
+async function createImmutableSecret(owner: PackageOwner, secret: ImmutablePackageSecret)
+{
+  const temporary = await mkdtemp(`${directory}/package-secret-`);
   try {
     await writeFile(resolve(temporary, 'secret.json'), JSON.stringify(secret), { mode: 0o600 });
     await packageConnectionArgs(owner);
@@ -614,11 +687,12 @@ async function createUpgradeSecret(owner: PackageOwner, secret: unknown) {
   }
 }
 
+/** Check the installed release and approvals before upgrading the pilot in place. */
 export async function upgradePackage() {
   requirePilotOperator();
   const { publishApprovedApplication } = await import('../package/publish-approved-images.mjs');
   const owner = await checkedRelease();
-  const { bootstrapImage, scannerSecret, serverImage } = await pilotUpgradeValues(owner);
+  const { bootstrapImage, scannerSecret, serverImage, values } = await pilotUpgradeValues(owner);
   const conditions = await bootstrapConditions(owner);
   if (!conditions.some(completed)) {
     throw new Error('The original setup Job must be complete');
@@ -638,17 +712,24 @@ export async function upgradePackage() {
   await recordHostPreflight(owner, approval.image);
   await checkLiveExposure(owner);
   const scanner = await prepareUpgradeScanner(owner, scannerSecret, approvals);
+  const keys = await prepareKeyCheck(owner, values);
   await applyPilotUpdate(owner, previous, [`images.server=${approval.image}`,
     `images.web=${approval.image}`, `images.scanner=${scanner.image}`,
     `scanner.approvedSha=${scanner.approvedSha}`, `secrets.scanner=${scanner.name}`,
-    `bootstrapImage=${bootstrapImage}`], revision);
+    `bootstrapImage=${bootstrapImage}`], revision, keys);
   console.log(`PASS applied application approval from GitHub run ${approval.runId}`);
 }
 
+/** Give both Helm update steps the same pair and keep the previous one for rollback. */
 async function applyPilotUpdate(owner: PackageOwner, previous: string, settings: string[],
-  sourceRevision: string) {
+  sourceRevision: string, keys?: KeyCheckRelease)
+{
   const { updatePilot } = await import('./pilot-update.ts');
-  await updatePilot(owner, previous, settings, sourceRevision);
+  if (keys?.keyCheckFingerprint)
+    settings.push(`keyCheckFingerprint=${keys.keyCheckFingerprint}`);
+  if (keys?.keyCheckRevision)
+    settings.push(`keyCheckRevision=${keys.keyCheckRevision}`);
+  await updatePilot(owner, previous, settings, sourceRevision, keys);
 }
 
 export async function rollbackPackage(revision: string) {
@@ -718,6 +799,7 @@ export async function configureComputerGateway(owner: PackageOwner) {
     '--type=merge', '-p', patch]);
 }
 
+/** Validate the target and reviewed settings before installing the package on its owner. */
 export async function installPackage(valuesFile: string) {
   const owner = await verifyPackageOwner();
   function checkedKubectl(args: string[], timeoutMs?: number, signal?: AbortSignal,
@@ -744,6 +826,12 @@ export async function installPackage(valuesFile: string) {
   const planned = computerPullNodes(await checkedKubectl(nodeArgs));
   const pullArguments = computerPullArguments(planned);
   const timeout = computerPullProcessTimeout(planned);
+  const keySettings: string[] = [];
+  if (!values.pilotRestore?.enabled)
+  {
+    const keys = await prepareKeyCheck(owner);
+    keySettings.push('--set-string', `keyCheckFingerprint=${keys.keyCheckFingerprint}`);
+  }
   // Save the identity before Helm runs so interrupted cleanup can recognise this install.
   owner.installId = randomUUID();
   await saveOwner(owner);
@@ -753,7 +841,7 @@ export async function installPackage(valuesFile: string) {
     await command('helm', ['install', release, chartDirectory,
       '--kube-context', owner.context, '--namespace', namespace, '--values', location.name,
       '--labels', `${installIdLabel}=${owner.installId}`,
-      '--wait=false', '--set', fleetSetting, ...pullArguments], timeout, location.directory);
+      '--wait=false', '--set', fleetSetting, ...keySettings, ...pullArguments], timeout, location.directory);
   } catch (error) {
     const releaseUid = await ownedReleaseSecretUid(owner);
     if (releaseUid) owner.releaseSecretUid = releaseUid;

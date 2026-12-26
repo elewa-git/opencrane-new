@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { serverEvent } from '@opencrane/event-store';
-import { parseEventByType } from '@opencrane/events';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import { parseEventByType } from '@opencrane/events/parse';
 import { database } from '@opencrane/projections/testing';
-import { readConversation, readPersonalToolPermissions } from '@opencrane/projections';
-import { envelope } from '@opencrane/models';
+import { readConversation } from '@opencrane/projections/conversations';
+import { readPersonalToolPermissions } from '@opencrane/projections/tool-permissions';
+import { envelope } from '@opencrane/event-store/model-event';
 import { replayPilotTables, checkPilotCheckpoints } from './pilot-restore-database.ts';
 
 async function replaysReadableContentWithoutEffects() {

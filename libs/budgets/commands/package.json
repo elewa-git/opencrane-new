@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/budgets-commands",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the reply to a signed spending limit change.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/command-reply.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/protocol-models-budgets": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

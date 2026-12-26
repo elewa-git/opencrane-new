@@ -32,6 +32,7 @@ function createRepository() {
   repository = mkdtempSync(join(tmpdir(), 'folder-readmes-'));
   const options = { cwd: repository, encoding: 'utf8' };
   execFileSync('git', ['init', '--quiet'], options);
+  writeFile('package.json', JSON.stringify({ workspaces: ['libs/*/*', 'libs/*/*/*'] }));
   writeFile('scripts/readme-baseline.json', '[]');
   for (const area of [...packageGroups, 'scripts']) writeFile(`${area}/README.md`, groupGuide);
 }
@@ -84,7 +85,7 @@ function reportsEveryMissingFolder() {
 
 test('names every folder missing its README, including parent folders', reportsEveryMissingFolder);
 
-const packageGroups = ['apps', 'libs', 'infra', 'tools'];
+const packageGroups = ['apps', 'libs', 'infra', 'tools', 'tests'];
 
 function requiresPackageReadme(group) {
   const files = { [`${group}/example/code.ts`]: '' };
@@ -98,6 +99,206 @@ function requiresPackageReadme(group) {
 
 test.each(packageGroups)('requires the package or tool README under %s', requiresPackageReadme);
 
+const nestedPackage = 'libs/example/personal/onboarding';
+const manifest = JSON.stringify({ description: 'Example package.' });
+
+/** Keep domain and package guides distinct from the folders grouping them. */
+function nestedFiles() {
+  return {
+    'libs/example/README.md': validReadme,
+    'libs/example/main/package.json': manifest,
+    'libs/example/main/README.md': validReadme,
+    'libs/example/main/src/README.md': groupGuide,
+    'libs/example/personal/README.md': groupGuide,
+    [`${nestedPackage}/package.json`]: manifest,
+    [`${nestedPackage}/README.md`]: validReadme,
+    [`${nestedPackage}/src/README.md`]: groupGuide,
+  };
+}
+
+function acceptsGroupedPackages() {
+  const files = nestedFiles();
+  files['.gitignore'] = 'libs/example/personal/package.json';
+  trackFiles(files);
+  writeFile('libs/example/personal/package.json', manifest);
+
+  const result = runCheck();
+
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('allows short guides between packages and ignores untracked build manifests',
+  acceptsGroupedPackages);
+
+function refusesLibraryGroupWorkspace(folder) {
+  trackFiles(nestedFiles());
+  writeFile(`${folder}/package.json`, manifest);
+  writeFile(`${folder}/src/README.md`, groupGuide);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`${folder}/package.json belongs in a package`);
+  expect(result.stderr).toContain(`${folder}/src belongs in a package`);
+}
+
+test.each(['libs/example', 'libs/example/personal'])(
+  'keeps source and manifests out of the grouping folder %s', refusesLibraryGroupWorkspace);
+
+function refusesStandaloneDomainSource() {
+  trackFiles({
+    'libs/example/README.md': validReadme,
+    'libs/example/src/README.md': groupGuide,
+  });
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('libs/example/src belongs in a package');
+}
+
+test('refuses a domain source root even before peers exist', refusesStandaloneDomainSource);
+
+function refusesDistantGroupSource() {
+  const files = nestedFiles();
+  const group = 'libs/example/teams';
+  const leaf = `${group}/personal/preferences`;
+  files['package.json'] = JSON.stringify({ workspaces: ['libs/**'] });
+  files[`${group}/README.md`] = groupGuide;
+  files[`${group}/src/README.md`] = groupGuide;
+  files[`${group}/personal/README.md`] = groupGuide;
+  files[`${leaf}/README.md`] = validReadme;
+  files[`${leaf}/package.json`] = manifest;
+  files[`${leaf}/src/README.md`] = groupGuide;
+  trackFiles(files);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`${group}/src belongs in a package`);
+  expect(result.stderr).not.toContain(leaf);
+}
+
+test('checks ancestors beyond a package’s immediate parent', refusesDistantGroupSource);
+
+function requiresLibrarySource() {
+  trackFiles(nestedFiles());
+  rmSync(join(repository, nestedPackage, 'src/README.md'));
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`Missing source folder: ${nestedPackage}/src`);
+}
+
+test('checks the working files for a source root at each library package', requiresLibrarySource);
+
+function checksWorkspaceMembership(workspaces) {
+  const files = nestedFiles();
+  files['package.json'] = JSON.stringify({ workspaces });
+  trackFiles(files);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`${nestedPackage} does not match the root workspaces`);
+  expect(result.stderr).not.toContain('libs/example/main');
+}
+
+test.each([
+  [['apps/*', 'libs/*/*']],
+  [['libs/**', '!libs/*/personal/*']],
+])('refuses a package outside the root workspace patterns %j', checksWorkspaceMembership);
+
+function acceptsDeclaredLibraryPackages() {
+  const files = nestedFiles();
+  files['package.json'] = JSON.stringify({ workspaces: ['./libs/*/main/', nestedPackage] });
+  files['libs/example/notes/README.md'] = groupGuide;
+  files['libs/example/main/test/README.md'] = groupGuide;
+  files['libs/example/main/test/fixture/README.md'] = validReadme;
+  files['libs/example/main/test/fixture/package.json'] = manifest;
+  files['apps/example/README.md'] = validReadme;
+  files['apps/example/package.json'] = manifest;
+  trackFiles(files);
+  const result = runCheck();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('accepts explicit workspaces and leaves test fixtures, other folders and apps alone',
+  acceptsDeclaredLibraryPackages);
+
+function refusesShortPackageGuides() {
+  const files = nestedFiles();
+  files['libs/example/README.md'] = groupGuide;
+  files['libs/example/main/README.md'] = groupGuide;
+  files[`${nestedPackage}/README.md`] = groupGuide;
+  trackFiles(files);
+
+  const result = runCheck();
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('libs/example/README.md: headings');
+  expect(result.stderr).toContain('libs/example/main/README.md: headings');
+  expect(result.stderr).toContain(`${nestedPackage}/README.md: headings`);
+}
+
+test('requires full guides for a domain without a manifest, main and its nested packages',
+  refusesShortPackageGuides);
+
+function checksEachPackageGuide() {
+  const files = nestedFiles();
+  files['libs/example/main/README.md'] = validReadme.replace('```mermaid', '```text');
+  files[`${nestedPackage}/README.md`] = summaryWithLines(11);
+  trackFiles(files);
+  const description = JSON.stringify({ description: 'Set up personal assistants.' });
+  writeFile(`${nestedPackage}/package.json`, description);
+
+  const result = runCheck();
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('libs/example/main/README.md: diagram');
+  expect(result.stderr).toContain(`${nestedPackage}/README.md: opening`);
+  expect(result.stderr).toContain(`${nestedPackage}/README.md: summary: 11`);
+  expect(result.stderr).not.toContain('libs/example/README.md: opening');
+}
+
+test('checks each package diagram, description and summary at its own depth',
+  checksEachPackageGuide);
+
+function checksNewManifest(group) {
+  const files = {
+    [`${group}/example/README.md`]: validReadme,
+    [`${group}/example/worker/README.md`]: groupGuide,
+  };
+  trackFiles(files);
+  writeFile(`${group}/example/worker/package.json`, manifest);
+
+  const result = runCheck();
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`${group}/example/worker/README.md: headings`);
+}
+
+test.each(packageGroups)('recognises new nested packages under %s before staging', checksNewManifest);
+
+function checksNestedGuideBaselines() {
+  const files = nestedFiles();
+  files[`${nestedPackage}/README.md`] = readmeWithLines(151);
+  files[`${nestedPackage}/README.robot.md`] = 'Detail.\n'.repeat(1501);
+  trackFiles(files);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`${nestedPackage}/README.md: length: 151`);
+  expect(result.stderr).toContain(`${nestedPackage}/README.robot.md: robot-length: 1501`);
+
+  writeBaseline([
+    { file: `${nestedPackage}/README.md`, rule: 'length', count: 151 },
+    { file: `${nestedPackage}/README.robot.md`, rule: 'robot-length', count: 1501 },
+  ]);
+  const base = commitBase(repository);
+  expect(runCheck(base).status).toBe(0);
+
+  writeFile(`${nestedPackage}/README.md`, readmeWithLines(152));
+  writeFile(`${nestedPackage}/README.robot.md`, 'Detail.\n'.repeat(1500));
+  const changed = runCheck(base);
+  expect(changed.status).toBe(1);
+  expect(changed.stderr).toContain(`${nestedPackage}/README.md: length rose from 151 to 152`);
+  expect(changed.stderr).toContain(`${nestedPackage}/README.robot.md: robot-length: remove`);
+}
+
+test('keeps both nested guide limits and their baseline exceptions tied to the exact file',
+  checksNestedGuideBaselines);
+
 const excludedFolders = [
   'dist', 'coverage', 'node_modules', '.angular', 'out-tsc',
 ];
@@ -106,8 +307,10 @@ function skipsExcludedFolder(folder) {
   const files = {
     'libs/example/README.md': validReadme,
     [`libs/example/${folder}/nested/file.ts`]: '',
-    'libs/example/src/README.md': groupGuide,
-    [`libs/example/src/${folder}/nested/file.ts`]: '',
+    'libs/example/main/README.md': validReadme,
+    'libs/example/main/package.json': manifest,
+    'libs/example/main/src/README.md': groupGuide,
+    [`libs/example/main/src/${folder}/nested/file.ts`]: '',
   };
   trackFiles(files);
 
@@ -260,14 +463,12 @@ function rejectsWrongHeadingOrder() {
 test('refuses a wrong package heading order', rejectsWrongHeadingOrder);
 
 function rejectsDifferentOpening() {
-  const files = {
-    'libs/example/README.md': validReadme,
-    'libs/example/package.json': JSON.stringify({ description: 'Another package.' }),
-  };
+  const files = nestedFiles();
+  files['libs/example/main/package.json'] = JSON.stringify({ description: 'Another package.' });
   trackFiles(files);
   const result = runCheck();
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain('libs/example/README.md: opening');
+  expect(result.stderr).toContain('libs/example/main/README.md: opening');
 }
 
 test('refuses an opening different from the package description', rejectsDifferentOpening);
@@ -402,10 +603,8 @@ test.each(['```', '~~~~'])(
 
 function allowsWrappedOpening() {
   const content = validReadme.replace('Example package.', '[Example](./README.md)\n`package`');
-  const files = {
-    'libs/example/README.md': content,
-    'libs/example/package.json': JSON.stringify({ description: 'Example package.' }),
-  };
+  const files = nestedFiles();
+  files['libs/example/main/README.md'] = content;
   trackFiles(files);
   const result = runCheck();
   expect(result.status, result.stderr).toBe(0);

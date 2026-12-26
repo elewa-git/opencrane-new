@@ -1,32 +1,48 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
-import { providerIdSchema, providerKeySchema } from '@opencrane/events';
-import { memberAuthorisation } from '@opencrane/authz';
+/** @file Serve provider settings and signed connection checks for organisation administrators. */
+import { providerSwitchOnCommandSchema } from '@opencrane/protocol-models-chat-default';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import { providerKeySchema } from '@opencrane/events-models-providers';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig, type tokenIssuer } from '@opencrane/auth';
-import { readProviders } from '@opencrane/projections';
-import { providerAuthority, providerCommand, providerReceipt,
-  providerDrainCommand, providerDrainStatus, providerSwitchOn, providerSwitchOnChange,
-  readActiveMember, MemberAccessRefused, providerBindingCommand, providerDependencies,
-  providerRetirementPreview,
-  ProviderRefused, ProviderUnpriced, ProviderConflict, ProviderChoiceRefused, AuthorityApplying,
-  providerHistory, providerSecretRef,
-  type ProviderSecrets, requestProviderVerification,
-  providerVerificationSchema, providerPermission, providerStatus } from '@opencrane/models';
-import type { GroupOptions } from '../members/group-routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { readProviders } from '@opencrane/projections/providers';
+import {
+  providerAuthority,
+  providerCommand,
+  ProviderRefused,
+  ProviderUnpriced,
+  ProviderConflict,
+  ProviderChoiceRefused,
+  providerHistory,
+  providerSecretRef,
+  providerPermission,
+} from '@opencrane/models/providers';
+import { readChange, commandBody, providerRow } from '@opencrane/models/provider-change';
+import { providerDrainCommand, providerDrainStatus } from '@opencrane/models/provider-drain';
+import { providerSwitchOn } from '@opencrane/models/provider-switch-on';
+import { providerBindingCommand, providerDependencies } from '@opencrane/models/provider-bindings';
+import { providerRetirementPreview } from '@opencrane/models/provider-retirement-preview';
+import { requestProviderVerification } from '@opencrane/models/provider-verification';
+import { verificationReply } from '@opencrane/protocol-models-provider-checks';
+import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
+import {
+  providerVerificationPath, providerVerificationSchema,
+} from '@opencrane/protocol-models-verification/request';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { type ProviderSecrets } from '@opencrane/secrets/provider-secrets';
+import type { ProviderVerificationOptions } from '@opencrane/models/chatgpt-verification.types';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import { sessionFor } from '@opencrane/auth/request-session';
 
-type ProviderTokens = Awaited<ReturnType<typeof tokenIssuer>>;
-export interface ProviderOptions extends GroupOptions {
+export interface ProviderOptions extends GroupOptions, ProviderVerificationOptions {
   secrets?: ProviderSecrets;
-  verification?: { decisionUrl: string;
-    tokens: Pick<ProviderTokens, 'providerVerification'> & Partial<Pick<ProviderTokens, 'chatGptLink'>> };
 }
-const id = providerIdSchema;
+const id = recordIdSchema;
 const parameters = z.object({ providerId: id.optional() }).strict();
 const providerParameters = z.object({ providerId: id }).strict();
 const changeParameters = z.object({ providerId: id, commandId: id }).strict();
-const commandBody = z.record(z.string(), z.unknown());
 const keyInput = z.object({ commandId: id, expectedRevision: z.int().positive(),
   key: z.string().min(1).max(4096).regex(/^[\x21-\x7e]+$/u) }).strict();
 
@@ -129,8 +145,12 @@ async function write(request: FastifyRequest, reply: FastifyReply,
   const receipt = await providerCommand(options.store, options.binding, memberId, body);
   return reply.send(receipt);
 }
+const verificationTimeoutMs = 20_000;
+
+/** Sign the reviewed provider command and keep paid tests on the private gateway. */
 async function verify(request: FastifyRequest, reply: FastifyReply,
-  options: ProviderOptions, memberId: string) {
+  options: ProviderOptions, memberId: string)
+{
   const { providerId } = providerParameters.parse(request.params);
   const body = commandBody.parse(request.body);
   if ('providerId' in body) {
@@ -138,7 +158,7 @@ async function verify(request: FastifyRequest, reply: FastifyReply,
   }
   const commandInput = { ...body, providerId };
   const raw = providerVerificationSchema.parse(commandInput);
-  if (raw.action === 'skip') {
+  if (raw.action === CheckAction.Skip) {
     const result = await requestProviderVerification(options.store, options.binding, memberId, raw);
     return reply.send(result.receipt);
   }
@@ -151,11 +171,15 @@ async function verify(request: FastifyRequest, reply: FastifyReply,
   const token = await options.verification.tokens.providerVerification(capability);
   const headers = { authorization: `Bearer ${token.value}`, 'content-type': 'application/json' };
   // Never follow a redirect: it would send the check token and the command to another server.
-  const command: RequestInit = { method: 'POST', headers, body: JSON.stringify(raw),
-    redirect: 'manual', signal: AbortSignal.timeout(20_000) };
-  const response = await fetch(`${options.verification.decisionUrl}/providers/verify`, command);
-  const result: unknown = await response.json();
-  return reply.code(response.status).send(result);
+  const command: RequestInit = {
+    method: 'POST', headers, body: JSON.stringify(raw),
+    redirect: 'manual', signal: AbortSignal.timeout(verificationTimeoutMs),
+  };
+  const target = options.verification.gatewayCommandUrl + providerVerificationPath;
+  const response = await fetch(target, command);
+  const result = await verificationReply(response, providerId, raw.expectedRevision);
+  reply.code(response.status);
+  return reply.send(result);
 }
 async function read(request: FastifyRequest, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
@@ -178,49 +202,6 @@ async function readStatus(request: FastifyRequest, reply: FastifyReply,
   const result = await readChange(options, input.providerId, input.commandId, deadline, memberId);
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   return reply.code(result.status === 'not_found' ? 404 : 200).send(result);
-}
-async function readChange(options: ProviderOptions, providerId: string,
-  commandId: string, deadline: number, memberId: string) {
-  const current = await providerHistory(options.store, options.silo, providerId, deadline);
-  function matches(row: (typeof current.rows)[number]) {
-    return row.event.commandId === commandId;
-  }
-  async function findSavedChange() {
-    const switched = await providerSwitchOnChange(
-      options.store, options.silo, providerId, commandId, deadline);
-    // Keep the original switch-on receipt when a later provider edit reuses its id.
-    return switched ?? current.rows.find(matches);
-  }
-  const row = await findSavedChange();
-  if (!row) {
-    return { status: 'not_found' as const };
-  }
-  if (row.event.type === 'provider.managed_calls_enabled') {
-    await providerPermission(options.binding, memberId, current.rows);
-  }
-  const checkpoint = await options.db.query<{ sequence: string }>(
-    'SELECT sequence FROM projection_checkpoints WHERE name = $1', ['providers']);
-  const appliedSequence = Number(checkpoint.rows[0]?.sequence ?? 0);
-  const content = appliedSequence >= row.sequence ? 'current' : 'applying';
-  let outcome: unknown;
-  for (const item of current.rows) {
-    const fact = commandBody.parse(item.event.data);
-    if (fact['attemptId'] === commandId) {
-      outcome = fact['outcome'] ?? 'outcome_unknown';
-    }
-  }
-  const position = row.sequence;
-  function isKeyAtAttempt(item: (typeof current.rows)[number]) {
-    return item.sequence <= position && item.event.type === 'provider.key_saved';
-  }
-  const keyAtAttempt = current.rows.findLast(isKeyAtAttempt);
-  const valid = Boolean(keyAtAttempt && current.state?.saved?.changeId === keyAtAttempt.event.id);
-  const auth = memberAuthorisation(options.binding);
-  const created = current.rows[0];
-  const applied = created ? await auth.applied(created.event.id) : false;
-  const iam = applied ? 'current' : 'applying';
-  return { ...providerReceipt(row), projection: { content, iam },
-    currentRevision: current.state?.revision, verificationValid: valid, outcome };
 }
 async function saveKey(options: ProviderOptions, memberId: string, params: unknown, raw: unknown) {
   const { providerId } = providerParameters.parse(params);
@@ -288,9 +269,6 @@ async function cleanProviderSecrets(options: ProviderOptions, providerId: string
     await options.secrets.remove(reference);
   }
 }
-function providerRow(state: Awaited<ReturnType<typeof readProviders>>[number]) {
-  return { ...state, status: providerStatus(state) };
-}
 async function bindings(request: FastifyRequest, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   const { providerId } = providerParameters.parse(request.params);
@@ -340,10 +318,13 @@ async function drain(request: FastifyRequest, reply: FastifyReply,
   return reply.send(status);
 }
 
+/** Check the saved positions after verifying the session, origin and route. */
 async function switchOn(request: FastifyRequest, reply: FastifyReply,
-  options: ProviderOptions, memberId: string) {
+  options: ProviderOptions, memberId: string)
+{
   const { providerId } = providerParameters.parse(request.params);
+  const command = providerSwitchOnCommandSchema.parse(request.body);
   const receipt = await providerSwitchOn(options.store, options.binding,
-    memberId, providerId, request.body);
+    memberId, providerId, command);
   return reply.send(receipt);
 }

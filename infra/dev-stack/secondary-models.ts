@@ -1,3 +1,6 @@
+/** @file Relay private service ports to the models process in Compose and the packaged Pod. */
+
+import { recordGatewayExit } from '../package/pilot-writers.ts';
 import { requireFleetStandInProvider } from './journey-guard.ts';
 import { requirePackageProviderDestination } from '../package/model-settings.ts';
 import { startConnectionCustodyBridge } from './connection-custody-bridge.ts';
@@ -14,7 +17,13 @@ const qualification = process.env['PACKAGE_PROVIDER_QUALIFICATION'] === '1';
 requirePackageProviderDestination(process.env);
 requireFleetStandInProvider(realProvider || (packagedProvider && !qualification));
 const localStandIn = !realProvider && !packagedProvider;
-const forwardedPorts = ['MODEL_DECISION_PORT', 'MODEL_READINESS_PORT'];
+const forwardedPorts = [
+  'BUDGET_SETTLEMENT_PORT', 'MODEL_READINESS_PORT', 'GATEWAY_MAINTENANCE_PORT',
+];
+// Only Compose needs to reach Server across network namespaces. The packaged
+// containers already share loopback. Never relay the Approver listener.
+if (process.argv.includes('--forward-gateway-commands'))
+  forwardedPorts.push('GATEWAY_COMMAND_PORT', 'GATEWAY_KEY_CHECK_PORT');
 if (localStandIn) {
   forwardedPorts.push('MODEL_STUB_PORT');
 }
@@ -36,10 +45,28 @@ for (const name of forwardedPorts) {
     servers.push(server);
   }
 }
-for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => {
-  for (const server of servers) server.close();
-  for (const socket of sockets) socket.destroy();
-});
+const reportExit = process.argv.includes('--report-gateway-exit');
+let terminating = false;
+
+/** Stop accepting private traffic before the writer releases its database session. */
+function closeRelays()
+{
+  for (const server of servers)
+    server.close();
+  for (const socket of sockets)
+    socket.destroy();
+}
+
+/** Only normal Pod termination can supply evidence for a scheduled backup. */
+function terminate()
+{
+  terminating = true;
+  closeRelays();
+}
+
+process.once('SIGTERM', terminate);
+process.once('SIGINT', closeRelays);
+
 const custodySocket = process.env['CONNECTION_CUSTODY_SOCKET'];
 if (custodySocket) {
   await startConnectionCustodyBridge(custodySocket, Number(process.env['CUSTODY_PROXY_PORT']));
@@ -52,4 +79,6 @@ if (localStandIn) {
   const { startModelStub } = await import('./model-stub.ts');
   startModelStub();
 }
-await import('../../apps/server/src/models-main.ts');
+await import('./private-services.ts');
+if (reportExit)
+  await recordGatewayExit('/dev/termination-log', terminating, process.exitCode);

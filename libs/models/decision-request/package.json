@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/models-decision-request",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check private decision requests before a route can use their contents.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/decision-request-body.ts",
+    "./signed-value": "./src/signed-value.validator.ts",
+    "./types": "./src/signed-value.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-json": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

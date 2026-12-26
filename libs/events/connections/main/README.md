@@ -1,0 +1,71 @@
+# Connection records
+
+## What this is
+
+Check saved tool accounts, profile choices and references to stored credentials.
+A member can have two accounts on the same tool server. Choosing one records
+the profile and its revision so a later request can check that exact choice.
+The record identifies the secret without containing the credential itself.
+
+## Where it fits
+
+These [connection events](../README.md) belong to the
+[Record domain](../../../../docs/architecture/areas.md#record).
+[Tools](../../../tools/accounts/README.md) supplies the change. The
+[registry](../../main/src/mcp-events.ts) checks its fields.
+[Projections](../../../projections/main/src/connection-profiles.ts)
+reads the record when rebuilding the list of available accounts.
+[Provider records](../../models/providers/src/providers.ts) use just
+the secret reference check. [Personal key verification](../../../models/main/src/bearer-identity.ts)
+checks the returned account identifier against the same rules as a saved activation.
+The checks run in memory.
+
+```mermaid
+flowchart LR
+  tools["Tools<br/>account changes"] -.-> profiles["Connections<br/>accounts and choices"]
+  events["Events<br/>validate and replay"] -.-> profiles
+  models["Models<br/>check account identity and selection"] -.-> profiles
+  views["Projections<br/>list saved profiles"] -.-> profiles
+  profiles -.-> ids["Fields<br/>record identifiers"]
+  profiles -.-> refs["Secret references<br/>check key names"]
+  providers["Providers<br/>save a key reference"] -.-> refs
+```
+
+## What it is responsible for
+
+- Check how [account records](src/accounts.ts) identify an owner and revision.
+- Keep [OAuth consent attempts](src/oauth.ts) separate from successful account changes.
+- Require a [profile choice](src/profiles.ts) to name a revision unless the member clears it.
+- Check the prefix and characters of a saved secret reference.
+- Leave key storage, retrieval and permission checks to the caller.
+
+## Processes it handles
+
+**Connect an account.** A service records a reference such as
+`secret:calendar-1`. An empty name or a name containing a space fails the check.
+
+**Replay a choice.** A worker reads a member's saved choice and matches it
+to the profile revision. The worker must check current access before use.
+
+## How to run or test it
+
+Run from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/events-connections
+nice -n 10 npx vitest run tests/events/registry/test/security-rules.test.ts
+nice -n 10 npx vitest run libs/models/main/test/connection-selection-fold.test.ts
+```
+
+Check a calendar account reference without fetching the key.
+
+```ts
+import { secretRefSchema } from '@opencrane/events-connections/secret-reference';
+
+const saved = secretRefSchema.parse('secret:calendar-1');
+```
+
+## Where to read more
+
+See the [record formats](README.robot.md), [source guide](src/README.md)
+and [event catalogue](../../../../docs/architecture/events.md).

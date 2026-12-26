@@ -6,7 +6,7 @@ import https from 'node:https';
 import { storageFixture } from './cnpg-backup-s3-fixture.ts';
 import tls from 'node:tls';
 import { mock } from 'node:test';
-import { issueCertificate } from '../../libs/event-store/test/certificates.ts';
+import { issueCertificate } from '../../libs/event-store/main/test/certificates.ts';
 
 export const backupHostname = 'backup-store.opencrane-package-1.svc';
 const connect = tls.connect;

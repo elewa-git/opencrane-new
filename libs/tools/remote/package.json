@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/tools-remote",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Send a permitted request to its approved MCP and check the response for private data.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./exchange": "./src/exchange.ts",
+    "./exchange.types": "./src/exchange.types.ts",
+    "./reply": "./src/reply.ts",
+    "./revision": "./src/revision.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "@opencrane/isolation": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
+    "@opencrane/tools-dispatch": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

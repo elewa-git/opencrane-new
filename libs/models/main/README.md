@@ -1,0 +1,143 @@
+# Models
+
+## What this is
+
+The AI access and spending library for OpenCrane.
+When a person sends a message, the assistant needs a model it may use and
+a budget that can pay for the reply. Models checks both before the provider
+receives a request. It also checks which tools and saved memories the assistant
+may use.
+
+## Where it fits
+
+This package supplies the [Models domain](../README.md) with the checks
+that decide whether an assistant can spend money or use a tool.
+[Conversations](../../conversations/main/src/turns/admission.ts) uses it
+to prepare chat turns. The [computer proxy](../../../apps/computer/src/gateway/proxy.ts)
+imports the [routing rules](src/selection/routing.ts) from `@opencrane/models/routing`.
+Use the [package exports](package.json) to load only the module you need. A caller
+that calculates a route does not need to load the budget writer or the gateway.
+The welcome flow in `libs/agents` uses the same identity
+for the member's personal assistant.
+
+The [private launcher](../../../infra/dev-stack/private-services.ts) runs
+[Approver](../../../apps/approver/README.md) alongside the
+[budget writer](../../../apps/budget/README.md). The
+[models process](../../../apps/server/src/models-main.ts) starts
+[AgentGateway](../../../GLOSSARY.md#agentgateway-ai-gateway), which asks that
+service for permission before forwarding an assistant's request.
+For a permitted connection to an outside site, the process supplies the
+[local listener](../../../apps/agent-gateway/src/README.md). Models stops
+forwarding traffic if the assistant loses access.
+[Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
+the writer to settle, meaning it replaces the amount held with the final charge.
+[Request checks](../decision-request/README.md) preserve the original text of each signed command.
+[Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
+[Spending limits](../../budgets/ceilings/README.md) checks each retry against the saved change.
+[Spending cursors](../spending/cursors/README.md) check the saved position before a page read.
+[Model usage](../../events/models/usage/README.md) checks the token counts on each report.
+
+NATS JetStream holds the events that decide what was allowed and charged.
+PostgreSQL holds read tables that workers can rebuild. [People](../../people/README.md)
+checks membership and access to shared side chats.
+[Secrets](../../secrets/README.md) keeps provider keys out of the event history.
+[Tool approval records](../../events/tools/approvals/README.md) tell the card reader
+what a member decided or why the approval was cancelled.
+[Tool credential records](../../events/tools/credentials/README.md) identify the request and account.
+[Memory](../../memory/main/README.md) checks whether facts already supplied
+to the assistant can still be used for this call. It also checks the signed
+request when Server receives a Memory tool call. Models checks current access.
+
+```mermaid
+flowchart LR
+  gateway["Agent Gateway<br/>agent requests"] -->|submits permission checks| approver["apps/approver<br/>private listener"]
+  approver -.-> models["libs/models/main<br/>permissions and spending"]
+  owner["apps/budget<br/>budget writer"] -.-> models
+  conversations["libs/conversations<br/>turn preparation"] -.-> models
+  models -.-> access["libs/authz and libs/people<br/>access and membership"]
+  models -.-> history["libs/budgets, libs/events, libs/event-store and libs/projections<br/>limits, receipts and usage"]
+  models -.-> secrets["libs/secrets<br/>provider credentials"]
+```
+
+## What it is responsible for
+
+- Choose a model for the task and check that its provider can receive the request.
+- Report [provider readiness and saved changes](src/selection/providers/provider-change.ts)
+  when an administrator opens settings or checks a lost reply.
+- Check current membership, model grants, permissions and the payer for the turn.
+- Ask [Authz](../../authz/main/src/checks/mcp-position.ts) to check for changes before
+  releasing a tool credential or sending a call.
+- Keep earlier [prices](../pricing/src/pricing.ts) for calls made before a model was retired.
+- Hold money before paid work, count reported usage once and show spending in euro cents.
+- Ask [Budgets](../../budgets/choices/README.md) whether a chosen group or assistant
+  can still receive a limit before allowing the change.
+- Tell [Server](../../../apps/server/src/chat/budgets/bridge-budget-stops.ts) which turns
+  still need a [saved spending stop](src/budgets/pending-budget-stops.ts).
+- Check [who may review or resolve a charge](src/budgets/settlement/effect-access.ts).
+- Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
+  Check that each new page belongs to the same report and filters.
+- Show [Admin](../../admin/permissions/src/models/access-routes.ts)
+  [where a grant came from](src/admission/access-projection.ts) and whether the
+  list has caught up. Report a refused change or a result that still needs checking.
+- Check the member’s [saved choice](src/tool-permissions.ts), reviewed tool,
+  one-use approvals and personal account before a call.
+- Supply [Tools](../../tools/approvals/README.md) with the saved approval and turn activity
+  when the member asks what happened to a call.
+- Check [operator settings](src/oauth-configuration.ts) before using a saved tool account.
+- Share [endpoint](src/connection-server.ts), [scope](src/oauth-configuration.ts)
+  and [renewal checks](src/oauth-refresh-fold.ts) with Tools.
+- Supply [Tools](../../tools/accounts/README.md) with checks for personal keys,
+  sign-in settings and saved account events.
+- Refuse a call that relies on a memory the assistant can no longer use.
+- Check permitted web destinations and record the outcome of each connection.
+- Send [signed plan requests](src/admission/chatgpt/plan-client.ts) from Server to the
+  models process. Keep offers and usage tied to the verified sign-in.
+- Check the saved tool list before [Tools](../../tools/catalogue/src/gateway/README.md)
+  delivers it. Check the running gateway’s confirmation again before a call.
+
+## Processes it handles
+
+1. **A member asks the assistant a question.** The server finds the model and payer.
+   The [decision service](src/decision.ts) checks the turn and asks the
+   [budget writer](src/budgets/actor.ts) to hold money before a paid call. If a limit
+   prevents the hold, the gateway cannot send the request.
+2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
+   records the report, including reports that arrive while the gateway stops.
+   A [background job](../../budgets/writer/src/settlement-handler.ts)
+   sends the event ID to [Budget](../../../apps/budget/README.md).
+   Budget checks the saved amount and charges once even if the job repeats.
+   An uncertain charge stays available for review.
+3. **An assistant needs a tool.** Models checks the reviewed definition, the
+   organisation's rules and the member's choice. If approval is needed, only
+   that call can use the answer, and only once.
+4. **A member tests a personal plan.** A simulated provider can test the linked
+   account in development. Live chat still uses the organisation's provider.
+
+## How to run or test it
+
+Run the first two commands from the repository root. For settlement tests,
+set `PG_TEST_URL` to a disposable PostgreSQL database and follow the
+[test service setup](README.robot.md#run-and-test).
+
+```sh
+nice -n 10 npm run typecheck -w libs/models/main
+nice -n 10 npx vitest run libs/models/main/test/routing.test.ts libs/models/main/test/model-request.test.ts
+nice -n 10 npx vitest run libs/models/main/test/reconcile.test.ts
+```
+
+To look up the model for a chat message without starting a paid call, use
+
+```ts
+import { modelForTask } from '@opencrane/models/routing';
+
+const model = modelForTask('chat_turn');
+```
+
+## Where to read more
+
+- [Models and spending](../../../docs/architecture/areas.md#models-and-spending) maps the domain.
+- [Application responsibilities](../../../ARCHITECTURE.md#application-responsibilities) explains the planned separation of Decisions.
+- [Why requests pass through AgentGateway](../../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
+- [Why JetStream keeps the event log](../../../docs/adr/0001-event-store-nats-jetstream.md) explains replay.
+- [Source guide](src/README.md) traces selection, access checks and charges.
+- [Contracts and settings](README.robot.md) cover prices, checks and tests.

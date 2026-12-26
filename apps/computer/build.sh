@@ -45,7 +45,7 @@ if [ -z "${COMPUTER_PUSH_REGISTRY:-}" ]; then
     printf '%s\n' 'The k3d registry is not attached to the k3d-ocn network.' >&2
     exit 1
   fi
-  node test/registry-forwarder.mjs "$registry_ip" 5000 15001 &
+  node test/qualification/image/registry-forwarder.mjs "$registry_ip" 5000 15001 &
   forwarder_pid=$!
   ready=0
   for attempt in $(seq 1 100); do
@@ -72,18 +72,35 @@ run docker build --build-context project=../.. --build-arg COMPUTER_BASE="$compu
 run docker run --rm --network none \
   -v "$PWD/test:/app/test:ro" \
   --entrypoint node ocn-computer-runtime \
-  --experimental-strip-types /app/test/codex-mcp-wire.mjs > .state/codex-mcp-wire.json
+  --experimental-strip-types /app/test/qualification/codex/codex-mcp-wire.mjs > .state/codex-mcp-wire.json
 run docker run --rm -i \
   -v "$PWD/src:/expected/src:ro" \
-  -v "$PWD/../../libs/models/src/routing.ts:/expected/routing.ts:ro" \
-  -v "$PWD/../../libs/events/src/tool-call.ts:/expected/tool-call.ts:ro" \
-  -v "$PWD/../../libs/events/src/command-activity-label.ts:/expected/command-activity-label.ts:ro" \
+  -v "$PWD/../../libs/isolation/main/src/protection:/expected/protection:ro" \
+  -v "$PWD/../../libs/models/main/src/selection/routing.ts:/expected/routing.ts:ro" \
+  -v "$PWD/../../libs/events/agents/main/src/kinds.ts:/expected/events-agents/kinds.ts:ro" \
+  -v "$PWD/../../libs/events/computers/control/src/stop-proof.ts:/expected/events-computers-control/stop-proof.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/turns/src/fields.ts:/expected/events-conversations-turns/fields.ts:ro" \
+  -v "$PWD/../../libs/events/tools/catalogue/src/modes.ts:/expected/events-tools-catalogue/modes.ts:ro" \
+  -v "$PWD/../../libs/protocol/tools/call-status/src/frames.ts:/expected/protocol-tools-call-status/frames.ts:ro" \
+  -v "$PWD/../../libs/events/digest/src/digest.ts:/expected/events-digest/digest.ts:ro" \
+  -v "$PWD/../../libs/events/fields/src/fields.ts:/expected/events-fields/fields.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/reports/src/computer-report-type.ts:/expected/computer-report-type.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/reports/src/native.ts:/expected/events-conversations-reports/native.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/reports/src/bridge-failure-reason.ts:/expected/events-conversations-reports/bridge-failure-reason.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/reports/src/command-activity-label.ts:/expected/events-conversations-reports/command-activity-label.ts:ro" \
+  -v "$PWD/../../libs/protocol/json/src/message-json.ts:/expected/message-json.ts:ro" \
+  -v "$PWD/../../libs/events/tools/calls/src/tool-call.ts:/expected/events-tools-calls/tool-call.ts:ro" \
+  -v "$PWD/../../libs/events/memory/text/src/memory-text.ts:/expected/events-memory-text/memory-text.ts:ro" \
+  -v "$PWD/../../libs/events/files/src/file-delivery.ts:/expected/events-files/file-delivery.ts:ro" \
+  -v "$PWD/../../libs/events/main/src/recall-receipt.ts:/expected/recall-receipt.ts:ro" \
+  -v "$PWD/../../libs/events/main/src/memory-server-id.ts:/expected/memory-server-id.ts:ro" \
+  -v "$PWD/../../libs/events/main/src/session-configuration.types.ts:/expected/session-configuration.types.ts:ro" \
   --entrypoint /usr/bin/python3 ocn-computer-runtime - < test/contents.py
 run .state/syft scan docker:ocn-computer-runtime -o syft-json=.state/sbom.syft.json -o spdx-json=.state/sbom.spdx.json
 run docker run --rm -i --entrypoint /usr/bin/python3 ocn-computer-runtime - notices < collect-licences.py > .state/licence-evidence.json
-run docker run --rm -i --entrypoint /usr/bin/python3 ocn-computer-runtime -c "$(cat test/notice-completeness.py)" < .state/licence-evidence.json
+run docker run --rm -i --entrypoint /usr/bin/python3 ocn-computer-runtime -c "$(cat test/qualification/image/notice-completeness.py)" < .state/licence-evidence.json
 run python3 check-licences.py .state/sbom.syft.json .state/osi.json .state/licences.json .state/licence-evidence.json
-run node --experimental-strip-types test/private-capabilities.mjs
+run node --experimental-strip-types test/qualification/image/private-capabilities.mjs
 # Qualify the tracked manifest before moving the release tag.
 docker tag ocn-computer-runtime "$push_registry"/opencrane/computer:qualification
 run docker push "$push_registry"/opencrane/computer:qualification
@@ -97,9 +114,9 @@ template = json.loads(path.read_text())
 template['spec']['podTemplate']['spec']['containers'][0]['image'] = Path('.state/image.txt').read_text().strip()
 path.write_text(json.dumps(template, indent=2) + '\n')
 PYTHON
-run env COMPUTER_TEST_IMAGE=ocn-computer-runtime node --experimental-strip-types test/exec-host.mjs
+run env COMPUTER_TEST_IMAGE=ocn-computer-runtime node --experimental-strip-types test/qualification/image/exec-host.mjs
 run node test/run.mjs
-run node test/private-turns.mjs
+run node test/qualification/private/private-turns.mjs
 docker tag ocn-computer-runtime "$push_registry"/opencrane/computer:p2-1
 run docker push "$push_registry"/opencrane/computer:p2-1
 docker inspect ocn-computer-runtime --format '{{.Size}}' > .state/image-size.txt

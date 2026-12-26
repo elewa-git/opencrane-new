@@ -1,0 +1,62 @@
+{
+  "name": "@opencrane/people",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Manage invitations, group access, roles and departures for people in OpenCrane.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./admission": "./src/membership/admission.ts",
+    "./departure": "./src/membership/departure/cleanup.ts",
+    "./group-options": "./src/membership/groups/options.ts",
+    "./groups": "./src/membership/groups/groups.ts",
+    "./initial-joins": "./src/effective-access/initial-joins.ts",
+    "./inventory": "./src/membership/inventory/inventory.ts",
+    "./invitation-access": "./src/membership/invitations/invitation-access.ts",
+    "./invitations": "./src/membership/invitations/invitations.ts",
+    "./join": "./src/membership/invitations/join.ts",
+    "./member-authority": "./src/effective-access/member-authority.ts",
+    "./member-permissions": "./src/effective-access/member-authority.types.ts",
+    "./member-refusal": "./src/membership/guard.ts",
+    "./membership-progress": "./src/membership/membership-progress.ts",
+    "./ownership": "./src/membership/ownership/commands.ts",
+    "./ownership/confirmation": "./src/membership/ownership/ownership-confirmation.ts",
+    "./ownership/state": "./src/membership/ownership/ownership.ts",
+    "./paying-group": "./src/membership/paying-group.ts",
+    "./personal-assistant-id": "./src/membership/personal-assistant-id.ts",
+    "./read-counts": "./src/membership/inventory/read-counts.ts",
+    "./refusals": "./src/membership/refusals.ts",
+    "./removal": "./src/membership/removal.ts",
+    "./roles": "./src/membership/roles.ts",
+    "./shared-admission": "./src/effective-access/shared-admission-access.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-people-groups": "0.1.0",
+    "@opencrane/protocol-people-inventory": "0.1.0",
+    "@opencrane/protocol-people-members": "0.1.0",
+    "@opencrane/protocol-people-removal": "0.1.0",
+    "@opencrane/protocol-record-history": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "fastify": "5.12.6"
+  }
+}

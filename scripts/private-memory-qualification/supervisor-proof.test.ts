@@ -1,17 +1,18 @@
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { runInContainer } from './container-process.ts';
+import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
 import { proveComputerSupervisor } from './supervisor-proof.ts';
 
 vi.mock('node:child_process', { spy: true });
-vi.mock('./container-process.ts', { spy: true });
+vi.mock('../../apps/server/src/qualification/container-process.ts', { spy: true });
 
 const containerId = 'a'.repeat(64);
 const installationId = `sha256:${'b'.repeat(64)}`;
 const image = `sha256:${'c'.repeat(64)}`;
 let pid = 4321;
-let response: Record<string, unknown> = {};
+let response: Record<string, string | number | boolean> = {};
 let inspectionReads = 0;
 
 function inspect(): string {
@@ -19,13 +20,18 @@ function inspect(): string {
     State: { Running: true, StartedAt: '2026-11-08T00:00:00Z', Pid: pid },
     HostConfig: { ReadonlyRootfs: true }, Mounts: [] }]);
 }
-function answer(_container: string, _args: string[], input = ''): Promise<unknown> {
-  const parsed: unknown = JSON.parse(input);
-  const request = z.record(z.string(), z.unknown()).parse(parsed);
+function answer<Reply>(
+  _container: string, _args: string[], input: string, validator: z.ZodType<Reply>,
+): Promise<Reply>
+{
+  const fields = z.record(z.string(), z.string());
+  const request = fields.parse(JSON.parse(input));
   if (response['result'] === 'swap_not_disabled') {
-    return Promise.resolve({ ...request, result: 'swap_not_disabled' });
+    const payload = { ...request, result: 'swap_not_disabled' };
+    return Promise.resolve(validator.parse(payload));
   }
-  return Promise.resolve({ ...request, result: true, pid: 1, startTime: '123', ...response });
+  const payload = { ...request, result: true, pid: 1, startTime: '123', ...response };
+  return Promise.resolve(validator.parse(payload));
 }
 function inspectReplacement(): string {
   inspectionReads += 1;
@@ -81,3 +87,12 @@ async function refusesUnprotectedComputer(): Promise<void> {
     .toBe('swap_not_disabled');
 }
 it('forwards only the fixed protection category', refusesUnprotectedComputer);
+
+async function refusesChildAsSupervisor()
+{
+  response = { pid: 42 };
+  const result = await proveComputerSupervisor(containerId, installationId);
+  assert.equal(result, 'private_process_unreadable');
+}
+
+it('refuses a child process as proof of the supervisor', refusesChildAsSupervisor);

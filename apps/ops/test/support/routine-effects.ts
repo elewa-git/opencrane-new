@@ -1,8 +1,8 @@
 import { mock } from 'node:test';
-import { EventStore } from '@opencrane/event-store';
-import { HandlerRuntime } from '@opencrane/handlers';
-import { SandboxClient } from '../../src/kubernetes.ts';
-import * as auth from '@opencrane/auth';
+import { EventStore } from '@opencrane/event-store/jetstream';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import * as auth from '@opencrane/auth/tokens';
 
 function forbiddenEffect(): never {
   console.error('Forbidden routine replay effect');
@@ -16,4 +16,4 @@ mock.method(SandboxClient.prototype, 'mode', forbiddenEffect);
 mock.method(SandboxClient.prototype, 'credentials', forbiddenEffect);
 mock.method(globalThis, 'fetch', forbiddenEffect);
 const authExports = { ...auth, tokenIssuer: forbiddenEffect };
-mock.module('@opencrane/auth', { namedExports: authExports });
+mock.module('@opencrane/auth/tokens', { namedExports: authExports });

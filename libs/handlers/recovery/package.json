@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/handlers-recovery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keep a worker running when its connection to the event log briefly fails.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/jetstream-recovery.ts",
+    "./types": "./src/jetstream-recovery.types.ts",
+    "./event-input": "./src/event-input.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  }
+}

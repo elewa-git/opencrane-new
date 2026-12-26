@@ -1,0 +1,39 @@
+# Private gateway tests
+
+A computer with a permit must reach the relay only while the port is open.
+
+## What it is responsible for
+
+Check the actual socket the private launcher gives to Models. The
+[Models tests](../../../libs/models/main/test/egress-relay.test.ts) check
+single use, loss of access, expiry and failed startup.
+
+## Main files
+
+[Personal verification](credentials/README.md) checks the private listener with real service certificates.
+
+[Private HTTP](private-http.test.ts) checks that shutdown waits for a saved night to finish.
+A failed handler must send an empty error reply or interrupt a partial response.
+[Installation](discovery/README.md) checks that the listener also owns discovery and stops polling.
+[Launch checks](launch.test.ts) prevent an unreviewed binary from receiving
+a configuration file. [Startup checks](gateway-start.test.ts) exercise both
+ports, keep provider details out of errors and simulate a failed final usage write.
+[The listener test](relay-listener.test.ts) opens a local connection,
+checks where the listener accepted it and tries again after shutdown.
+[The tool test](tool-listener.test.ts) checks that the gateway refuses a call
+without a permit and keeps the signing keys and approval routes off this port.
+It also checks that a second listener cannot use that port until the first one closes.
+
+## How it connects
+
+The [listener](../src/relay-listener.ts) uses a temporary TCP
+port on the local machine. This test needs no external provider or credentials.
+
+## How to run or test it
+
+Run from the repository root on a host that permits local TCP connections.
+Startup checks also need the [gateway binary](../../../spikes/s0-2-gateway/scripts/fetch-tools.sh).
+
+```sh
+nice -n 10 npx vitest run apps/agent-gateway/test
+```

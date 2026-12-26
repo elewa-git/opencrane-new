@@ -1,95 +1,76 @@
-# libs/projections
+# Projections
 
 ## What this is
 
-Build and read rebuildable PostgreSQL tables from events.
-A [read table](../../GLOSSARY.md#read-table-projection) is a copy arranged so
-screens can load data quickly. This library builds tables for people, chats,
-files, computers, tools, personal tool choices, add-on requests, spending and memory.
-The saved event log remains the record of what happened.
+Projections turns saved changes into tables that people can browse and search.
+Opening the member directory should not require reading every invitation,
+role change and departure again. A projection keeps a current view of those
+changes and records how far it has read.
 
 ## Where it fits
 
-This library belongs to the event core.
-[apps/ops](../../apps/ops/README.md) runs its workers;
-[apps/server](../../apps/server/README.md) reads its tables.
-It reads saved events, checks their definitions and stores the results in PostgreSQL.
-Callers check access before returning private data.
+Projections belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Its [main package](main/README.md) provides the table definitions, the worker
+that applies changes and the queries that read them.
+
+[Ops](../../apps/ops/src/worker.ts) runs the worker. It reads the event log
+in NATS JetStream through [Event Store](../event-store/README.md) and updates
+PostgreSQL. The log is the source of truth. Operators can rebuild the tables
+by reading those events again. [Server](../../apps/server/README.md) checks
+current access before returning private data from a table.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.->|resumes live reads and updates tables| projections["libs/projections<br/>read tables"]
-  server["apps/server<br/>back end"] -.->|reads facts and checks their sources| projections
-  models["libs/models<br/>AI access rules"] -.->|prove saved decision records| projections
-  projections -.-> store["libs/event-store<br/>saved event log"]
-  projections -.->|checks event and built-in Memory definitions| events["libs/events<br/>event definitions"]
-  projections -->|reads and writes tables through small connection pools| pg["PostgreSQL<br/>content database"]
+  ops["apps/ops<br/>background workers"] -.-> projections["libs/projections<br/>read table updates"]
+  server["apps/server<br/>member requests"] -.-> projections
+  models["libs/models<br/>model and spending checks"] -.-> projections
+  projections -.-> store["libs/event-store<br/>ordered event reads"]
+  store -->|reads saved changes| nats["NATS JetStream<br/>event log"]
+  projections -->|updates and reads tables| db["PostgreSQL<br/>content and progress"]
+  projections -.-> events["libs/events<br/>record definitions"]
 ```
 
 ## What it is responsible for
 
-- Turn saved events into tables and keep each worker's saved position with its changes.
-- Share the database through two-connection pools, unless a caller supplies its own limit.
-- Keep membership, participation and grant history, and index saved chat records with coverage counts for call checks.
-- Keep chat messages, activity, files and each person's private list choices.
-  Keep checks used to share files out of the message list, including rows saved by older workers.
-- Keep tool reviews, publication records and provider choices separate from permission to act.
-  Accept installation review only for the exact built-in Memory tool definitions.
-- Keep spending records as integer euro cents.
-- Build a safe organisation history without copying private text or credentials.
-- Project readable conversations and keep memory keys separate from searchable text.
-- Index words and full hyphenated identifiers in saved facts. Count the links to earlier facts so
-  Recall can detect an incomplete set after a rebuild.
-- Hide forgotten memory facts and dependent copies before opening their text.
-- Rebuild tables without sending messages, changing permissions or starting work.
-
-Not built yet:
-
-- Run the optional private tool-instance worker in the normal stack.
+- Build searchable views of members, conversations, files, spending and other saved changes.
+- Commit table changes and the worker's position together.
+- Give callers the information needed to tell whether a table has caught up.
+- Rebuild a view without sending messages, changing permissions or starting assistant work.
 
 ## Processes it handles
 
-1. **A change is saved.** A worker reads the event and updates the matching tables.
-   The table changes and worker position commit together, so a failed update leaves
-   the event available to try again. Live workers can resume an interrupted read.
-   A missing event stops the worker. A manual rebuild stops on either problem.
-2. **A person opens a chat.** The server reads the newest visible messages and can
-   request older pages. The tables preserve participation and closing records;
-   the server checks current access before returning them.
-3. **A memory fact is forgotten.** The worker hides it and its dependent copies from
-   search. Rebuilding checks those saved deletion records before decrypting any text.
-4. **An operator rebuilds data.** Replay reads saved events and restores the tables.
-   Conversation, memory and routine rebuilds require readers and workers to stop first.
-   Rebuilding never repeats outside actions.
+1. **An invited person joins.** The worker applies the saved membership event.
+   The next directory read can show the person as a member instead of an invitee.
+2. **An update fails.** PostgreSQL discards the unfinished changes and keeps
+   the last confirmed position. The worker can start from that position again.
+   A missing event stops progress so the worker cannot silently skip a change.
+3. **An operator rebuilds the directory.** The worker replays saved events to
+   recreate the member tables. [Handlers](../handlers/README.md) manages jobs
+   such as setting up an assistant separately.
 
 ## How to run or test it
 
-Run these commands from the repository root. Focused tests need the local NATS test server;
-[README.robot.md](README.robot.md#test-dependencies) explains database setup.
+Run from the repository root. The [runner tests](main/test/runner.test.ts) use
+a local [NATS test server](../../scripts/fetch-nats.sh) and PGlite, an embedded
+PostgreSQL database. With `PG_TEST_URL` set, they also run against a PostgreSQL
+server where the test user can create and remove disposable databases.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/projections
-sh scripts/fetch-nats.sh
-nice -n 10 npx vitest run libs/projections/test --maxWorkers=2
+nice -n 10 npm run typecheck -w @opencrane/projections
+nice -n 10 npx vitest run libs/projections/main/test/runner.test.ts
 ```
 
-With an initialised `ProjectionRunner` named `runner`, fill the member tables:
+Preview the words used to find a saved fact. This in-memory check returns
+`workshop` and `booking` without opening a database.
 
 ```ts
-import { members } from '@opencrane/projections';
+import { memorySearchTerms } from '@opencrane/projections/memory';
 
-await runner.initialise(members);
-await runner.run(members);
+const terms = memorySearchTerms('Workshop booking');
 ```
-
-The [complete example](README.robot.md) shows how to connect and close the services.
-The connection helper also accepts a pool size for callers that run more work at once.
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
-- [README.robot.md](README.robot.md): table contracts, settings, recovery and tests.
-- [Event store](../event-store/README.md): saved events used to build tables.
-- [Background workers](../../apps/ops/README.md): running workers and replay commands.
-- [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
-- [Glossary](../../GLOSSARY.md): plain meanings of shared terms.
+- [Worker code](main/src/runner.ts) shows where progress is saved.
+- [PostgreSQL example](main/README.robot.md#postgresql-runner-example) shows how to update member tables.
+- [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains replay.

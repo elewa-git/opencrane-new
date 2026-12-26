@@ -1,18 +1,21 @@
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
-import { history, memoryReferences } from '@opencrane/models';
-import { memoryErasureHistory, selectMaintenanceInputs,
-  shouldReplaceMemoryRevision } from '@opencrane/projections';
-import type { MaintenanceFact } from '@opencrane/projections';
+import { memoryReferences } from '@opencrane/memory/references';
+import { history } from '@opencrane/event-store/event-history';
+import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
+import { selectMaintenanceInputs } from '@opencrane/projections/memory-maintenance';
+import { shouldReplaceMemoryRevision } from '@opencrane/projections/memory-revision';
+import type { MaintenanceFact } from '@opencrane/projections/memory-maintenance';
 import {
   memoryMaintenanceBoundDataSchema,
   memoryMaintenanceRecordedDataSchema,
   memoryValueEventSchema,
   memoryForgottenDataSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { Query } from '@opencrane/projections';
+} from '@opencrane/events/memory';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { Query } from '@opencrane/projections/db';
 import { createLogger } from '@opencrane/observability';
 
 const logger = createLogger('nightly-memory');

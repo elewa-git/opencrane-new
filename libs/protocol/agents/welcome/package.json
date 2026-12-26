@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/protocol-agents-welcome",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the saved welcome question and the result of a reply or archive choice.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/welcome.ts",
+    "./choices": "./src/choices.types.ts",
+    "./commands": "./src/welcome-commands.ts",
+    "./types": "./src/commands.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-agents-onboarding": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/protocol-agents-onboarding": "0.1.0",
+    "@opencrane/protocol-agents-survey": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

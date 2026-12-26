@@ -1,0 +1,306 @@
+import { fixtureElement } from '../../fixture-element';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
+import type { ChatRow } from '@opencrane/protocol/chat';
+import type { ServerMessage } from '@opencrane/protocol/messages';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
+import { readWorkspacePost } from './workspace-command.validator';
+import type { CaptureWorkspace, WorkspacePost } from './workspace-capture.types';
+import { TestBed } from '@angular/core/testing';
+import { WorkspaceComponent } from '../../../../src/app/features/conversations/workspace/workspace.component';
+import { dialogFixture } from '../../dialog-fixture';
+import { RANDOM_SOURCE, SOCKET_FACTORY } from '../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../state/connection/websocket.types';
+import { appendedChatResponse, savedFileReceipt } from '../workspace-message';
+
+/** Restore the page, dialogs, timers and request mocks after every workspace example. */
+function installWorkspaceBrowser()
+{
+  const originalViewportWidth = globalThis.innerWidth;
+  const dialogs = dialogFixture();
+
+  beforeEach(dialogs.install);
+
+  afterEach(() => {
+    vi.useRealTimers();
+    TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    dialogs.restore();
+    history.replaceState({}, '', '/');
+    Object.defineProperty(globalThis, 'innerWidth', {
+      configurable: true, value: originalViewportWidth,
+    });
+  });
+}
+
+async function createCaptureWorkspace(
+  initialRows: ChatRow[] = [],
+  approvalCards: ApprovalCard[] | ((path: string) => ApprovalCard[]) = [],
+  assistantKind?: 'team',
+  computerState = 'ready',
+  listPlacement?: 'recent-page-two' | 'archived' | 'missing' | 'changed-twice'
+    | 'denied-page-two',
+  dispatcherReady = true,
+  readMetadata = false,
+  requestedId = 'chat',
+  listDeniedStatus: 401 | 403 = 403,
+): Promise<CaptureWorkspace> {
+  history.replaceState({}, '', `/workspace?conversation=${requestedId}`);
+  const rows = [...initialRows];
+  const calls: string[] = [];
+  const postBodies: WorkspacePost[] = [];
+  let replyStatus = 201;
+  let denyMessages = false;
+  let messageStatus = 200;
+  let messageRecorded = false;
+  let stopResponse: Promise<Response> | undefined;
+  const initialConversation = { conversationId: 'chat', assistantId: 'assistant', assistantKind,
+    payingGroupId: assistantKind === 'team' ? 'opaque-sales' : undefined,
+    createdBy: 'me', createdAt: '2026-10-03T10:00:00Z', status: 'open', mode: 'agent_session',
+    title: 'Private client notes',
+    joinEventId: readMetadata ? 'join-chat' : undefined,
+    throughPosition: readMetadata ? 0 : undefined };
+  const conversations = [initialConversation];
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    const path = input instanceof Request ? input.url : String(input);
+    const pathname = new URL(path, location.origin).pathname;
+    calls.push(`${init?.method ?? 'GET'} ${path}`);
+    let posted: WorkspacePost | undefined;
+    // Screenshot requests send their command id as a header and no JSON body.
+    if (init?.method === 'POST' && typeof init.body === 'string')
+    {
+      posted = readWorkspacePost(pathname, init.body);
+      postBodies.push(posted);
+    }
+    if (pathname === '/auth/me') {
+      return Promise.resolve(new Response('{"authenticated":true,"user":{"name":"Alex"}}'));
+    }
+    if (pathname === '/api/chat') {
+      return Promise.resolve(new Response('{"memberId":"me","assistantId":"assistant"}'));
+    }
+    if (pathname === '/api/chat/groups/opaque-sales') {
+      return Promise.resolve(new Response(JSON.stringify({
+        groupId: 'opaque-sales', name: 'Sales team', position: 1, members: [],
+      })));
+    }
+    if (pathname.endsWith('/approvals')) {
+      const currentCards = typeof approvalCards === 'function'
+        ? approvalCards(path)
+        : approvalCards;
+      return Promise.resolve(new Response(JSON.stringify({ cards: currentCards, csrf: 'fixture' })));
+    }
+    if (pathname === '/api/conversations' && init?.method !== 'POST') {
+      if (listPlacement) {
+        if (listPlacement === 'denied-page-two') {
+          const cursor = new URL(path, location.origin).searchParams.get('cursor');
+          if (cursor) return Promise.resolve(new Response('{}', { status: listDeniedStatus }));
+          return Promise.resolve(new Response(JSON.stringify({
+            rows: conversations, nextCursor: 'next',
+          })));
+        }
+        if (listPlacement === 'changed-twice' && path.includes('?')) {
+          return Promise.resolve(new Response('{"status":"list_changed"}', { status: 409 }));
+        }
+        const query = new URL(path, location.origin).searchParams;
+        const section = query.get('section');
+        const cursor = query.get('cursor');
+        const found = listPlacement === 'archived' ? section === 'archived'
+          : section === 'recent' && cursor === 'next';
+        const nextCursor = listPlacement === 'recent-page-two'
+          && section === 'recent' && !cursor ? 'next' : null;
+        return Promise.resolve(new Response(JSON.stringify({
+          rows: found ? conversations : [], nextCursor,
+        })));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ rows: conversations })));
+    }
+    if (posted && 'conversationId' in posted)
+    {
+      const conversation = { ...initialConversation, conversationId: posted.conversationId };
+      conversations.push(conversation);
+      return Promise.resolve(appendedChatResponse(1));
+    }
+    if (pathname.endsWith('/state') && init?.method === 'POST') {
+      return Promise.resolve(appendedChatResponse(2));
+    }
+    if (pathname.endsWith('/screenshots')) {
+      if (replyStatus === 0) return Promise.reject(new TypeError('Network lost'));
+      if (replyStatus === 201 && !rows.some(row => row['type'] === 'file.uploaded')) {
+        rows.push(screenshotRow(rows.length + 1));
+      }
+      if (replyStatus === 422) rows.push(rejectedRow(rows.length + 1));
+      const body = replyStatus === 201
+        ? savedFileReceipt('screen', rows.length)
+        : replyStatus === 422 ? { status: 'infected', fileId: 'rejected-screen' } : {};
+      return Promise.resolve(new Response(JSON.stringify(body), { status: replyStatus }));
+    }
+    if (pathname.includes('/changes/')) {
+      if (messageRecorded) {
+        return Promise.resolve(new Response(JSON.stringify({ status: 'appended',
+          commandId: pathname.split('/').at(-1) })));
+      }
+      return Promise.resolve(new Response('{}', { status: 404 }));
+    }
+    if (pathname.endsWith('/messages')) {
+      if (denyMessages) return Promise.resolve(new Response('{}', { status: 403 }));
+      if (posted && 'stopTurnId' in posted && stopResponse)
+      {
+        return stopResponse;
+      }
+      if (messageStatus === 0) {
+        return Promise.reject(new TypeError('Network lost'));
+      }
+      if (messageStatus !== 200) {
+        return Promise.resolve(new Response('{}', { status: messageStatus }));
+      }
+      if (init?.method === 'POST')
+        return Promise.resolve(appendedChatResponse(rows.length + 1));
+      const since = Number(new URL(path, location.origin).searchParams.get('since') ?? 0);
+      const query = new URL(path, location.origin).searchParams;
+      const tail = Number(query.get('tail'));
+      const before = Number(query.get('before'));
+      const limit = Number(query.get('limit'));
+      let visibleRows = rows.filter(row => Number(row['position']) > since);
+      if (tail) visibleRows = newestPostedTurns(rows, tail);
+      if (before) visibleRows = rows.filter(row => Number(row['position']) < before).slice(-limit);
+      const oldest = Number(visibleRows[0]?.['position']);
+      const cursor = oldest > 1 ? oldest : null;
+      return Promise.resolve(new Response(JSON.stringify({ rows: visibleRows,
+        position: rows.length, generation: 1, computerState, dispatcherReady,
+        before: cursor })));
+    }
+    if (pathname.endsWith('/files/view')) {
+      return Promise.resolve(new Response('<svg/>', {
+        headers: { 'content-type': 'image/svg+xml' },
+      }));
+    }
+    return Promise.resolve(new Response('{}'));
+  });
+  const socket: SocketLike = {
+    readyState: 1, onopen: null, onclose: null, onerror: null, onmessage: null,
+    send: vi.fn(), close: vi.fn(),
+  };
+  const socketFactory = vi.fn(() => socket);
+  TestBed.configureTestingModule({ providers: [
+    { provide: SOCKET_FACTORY, useValue: socketFactory },
+    { provide: RANDOM_SOURCE, useValue: () => 0 },
+  ] });
+  const fixture = TestBed.createComponent(WorkspaceComponent);
+  await fixture.whenStable();
+  const expectedSelection = listPlacement === 'missing' || listPlacement === 'changed-twice'
+    || listPlacement === 'denied-page-two'
+    ? '' : 'chat';
+  await vi.waitFor(() => expect(fixture.componentInstance['chat'].selected())
+    .toBe(expectedSelection));
+  await vi.waitFor(() => expect(fixture.componentInstance['chat'].loading()).toBe(false));
+  fixture.detectChanges();
+  const root = fixtureElement(fixture);
+  return {
+    fixture, root, calls, postBodies, rows, socket, socketFactory,
+    setReply(status) { replyStatus = status; },
+    denyFeedRead() { denyMessages = true; },
+    confirmPendingMessage() { messageRecorded = true; },
+    setMessageStatus(status) { messageStatus = status; },
+    setStopResponse(response) { stopResponse = response; },
+  };
+}
+
+function newestPostedTurns(rows: ChatRow[], limit: number): ChatRow[] {
+  const newest: ChatRow[] = [];
+  let postCount = 0;
+  for (let index = rows.length - 1; index >= 0; index -= 1) {
+    const row = rows[index]!;
+    if (postCount === limit) break;
+    newest.push(row);
+    if (row['type'] === 'message.posted') postCount += 1;
+  }
+  newest.reverse();
+  return newest;
+}
+
+function screenshotRow(position: number): ChatRow {
+  return { id: `screen-${position}`, position, type: 'file.uploaded',
+    time: '2026-10-02T10:42:00Z', data: {
+      conversationId: 'chat', fileId: 'screen', uploadedBy: 'me', name: 'screen.png',
+      size: 421888, mime: 'image/png', screenshot: {
+        computerId: 'computer', generation: 4, capturedAt: '2026-10-02T10:42:00Z',
+        width: 1440, height: 900,
+      },
+    } };
+}
+
+function rejectedRow(position: number): ChatRow {
+  return { id: `rejected-${position}`, position, type: 'file.rejected',
+    time: '2026-10-02T10:42:00Z', data: {
+      conversationId: 'chat', fileId: 'rejected-screen', uploadedBy: 'me',
+      name: 'screen.png', size: 421888, sha256: 'hash', reason: 'infected',
+      screenshot: { computerId: 'computer', generation: 4,
+        capturedAt: '2026-10-02T10:42:00Z', width: 1440, height: 900 },
+    } };
+}
+
+function politeStatusText(root: HTMLElement): string {
+  const statuses = root.querySelectorAll('[role="status"][aria-live="polite"]');
+  const messages: string[] = [];
+  for (const status of statuses) messages.push(status.textContent ?? '');
+  return messages.join(' ');
+}
+
+function toolRows(): ChatRow[] {
+  return [
+    { id: 'message', position: 1, type: 'message.posted',
+      time: '2026-10-04T10:00:00Z', data: { text: 'Run the command', authorId: 'me' } },
+    { id: 'command', position: 2, type: 'agent.command_ran',
+      time: '2026-10-04T10:01:00Z', data: { turnId: 'message', exitCode: 1 } },
+  ];
+}
+
+function runningToolRows(): [ChatRow, ChatRow] {
+  return [
+    { id: 'message', position: 1, type: 'message.posted',
+      time: '2026-10-04T10:00:00Z', data: { text: 'Read the order', authorId: 'me' } },
+    { id: 'started', position: 2, type: 'agent.tool_call_started',
+      time: '2026-10-04T10:01:00Z', data: { turnId: 'message', callId: 'tool-call-1',
+        serverId: 'fixture-erp', toolName: 'read_order' } },
+  ];
+}
+
+function sendConversationRow(
+  socket: SocketLike,
+  row: ChatRow,
+  conversationId = 'chat',
+): void {
+  const position = Number(row['position']);
+  const message: ServerMessage = {
+    version: 1,
+    topic: 'conversation',
+    conversationId,
+    type: 'event',
+    position,
+    generation: 1,
+    row,
+  };
+  socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(message) }));
+}
+
+function sendConversationReady(
+  socket: SocketLike,
+  conversationId = 'chat',
+  position = 2,
+): void {
+  const message: ServerMessage = {
+    version: 1,
+    topic: 'conversation',
+    conversationId,
+    type: 'ready',
+    position,
+    generation: 1,
+    computerState: 'ready',
+  };
+  socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(message) }));
+}
+
+export {
+  installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, screenshotRow,
+  politeStatusText, toolRows, runningToolRows, sendConversationReady,
+};

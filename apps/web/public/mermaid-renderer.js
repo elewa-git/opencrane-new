@@ -23,26 +23,36 @@ policy.content = "default-src 'none'; script-src 'none'; style-src 'unsafe-inlin
   + "base-uri 'none'; form-action 'none'";
 document.head.append(policy);
 
-/** @param {MessageEvent<unknown>} event */
-function receiveDiagram(event) {
-  const request = event.data;
-  if (event.source !== parent || typeof request !== 'object' || request === null
-    || !('id' in request) || typeof request.id !== 'number' || !Number.isSafeInteger(request.id)
-    || !('code' in request) || typeof request.code !== 'string') {
+/**
+ * Check the parent window before reading the diagram number and source.
+ * @param {Event} event
+ */
+function receiveDiagram(event)
+{
+  if (!('source' in event) || event.source !== parent || !('data' in event))
     return;
-  }
-  void drawDiagram(request.id, request.code);
+  if (typeof event.data !== 'object' || event.data === null)
+    return;
+  if (!('id' in event.data) || typeof event.data.id !== 'number' ||
+      !Number.isSafeInteger(event.data.id))
+    return;
+  if (!('code' in event.data) || typeof event.data.code !== 'string')
+    return;
+  void drawDiagram(event.data.id, event.data.code);
 }
 
 /**
+ * Send back only the request number on refusal to keep private reply text out of errors.
  * @param {number} id
  * @param {string} code
  */
-async function drawDiagram(id, code) {
+async function drawDiagram(id, code)
+{
   try {
     // Refuse resource shapes early. The browser policy also blocks syntax we do not recognise.
     const resourceSyntax = /\b(?:img|icon)\s*:|<\s*(?:img|image)\b|url\s*\(/i;
-    if (code.length > 50_000 || resourceSyntax.test(code)) {
+    if (code.length > 50_000 || resourceSyntax.test(code))
+    {
       throw new Error('Unsupported diagram');
     }
     const result = await mermaid.render(`reply-diagram-${String(id)}`, code);

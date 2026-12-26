@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/events-conversations-activity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check what a Computer reports about commands and private replies.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./command-activity": "./src/command-activity.ts",
+    "./private": "./src/private-reports.ts",
+    "./native-request": "./src/native-request.ts",
+    "./tool-activity": "./src/tool-activity.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

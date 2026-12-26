@@ -1,0 +1,10 @@
+import type { MemoryToolReply } from '@opencrane/memory/tool-reply';
+import type { ChangeReceipt, RememberReply } from '@opencrane/memory-changes/tool-receipts';
+import type { listFacts } from '@opencrane/memory-history';
+import type { recallProof } from '@opencrane/memory-recall/proof';
+
+type FactPage = Awaited<ReturnType<typeof listFacts>>['page'];
+type RecalledFacts = FactPage & { recallProof: ReturnType<typeof recallProof> };
+
+/** Only recalled facts include the proof needed to refer to them in a later write. */
+export type MemoryCallReply = RememberReply | MemoryToolReply<ChangeReceipt | RecalledFacts>;

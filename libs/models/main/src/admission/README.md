@@ -1,0 +1,77 @@
+# Model admission
+
+Before a computer can make a model call, check its turn token and read the
+saved facts that identify the conversation and payer.
+
+## What it is responsible for
+
+[Authz](../../../../authz/main/src/checks/turn-binding-check.ts) compares the turn with
+its saved start and the current computer. The checks use the records supplied by Models.
+Keep the original deadline while checking event positions. If a conversation
+needs a longer read, refuse the attempt while one background read catches up.
+
+An assistant that needs the web also needs a pass for one destination.
+Check permission again before making the connection and while it stays open.
+
+## Main files
+
+- [The private listener](../../../../../apps/approver/src/main.ts) accepts requests on this machine
+  and closes open connections on shutdown.
+- [Private routes](decision-internal.ts) send saved events to the budget actor.
+- [Tool requests](../mcp-dispatch-request.ts) consume the permit for one call.
+- [Refusals](decision-refusal.ts) choose which reasons are safe to send to the gateway.
+- [Child starts](decision-child-start.ts) take the computer identity from a signed pass.
+  [The request and reply](decision-operations.types.ts) share the fields of a recorded chat turn.
+- [Delegated work](descendant-admission.ts) checks the original turn, access and
+  spending allowance. A saved start alone cannot authorise a call.
+- [Turn allocations](turn-allocation.ts) match the saved admission to the payer,
+  turn and recorded budget allowance. Authz checks the origin and any later changes.
+- [Gateway commands](gateway-commands.ts) check signed service requests on the private command port.
+- [Signed commands](../../../decision-request/src/signed-value.validator.ts) keep the original fields until the
+  budget or provider service has checked the signature.
+- [Request checks](../../../decision-request/README.md) reject oversized or unreadable input.
+- [private-callers.ts](private-callers.ts) keeps a private turn tied to its computer thread.
+- [Grant lists](access-projection.ts) show where each permission came from and
+  whether the tables include the latest changes.
+- [Grant errors](access-change-errors.ts) distinguish a conflict from an uncertain change.
+- [Provider checks](providers/README.md) check readiness and the payer for each turn.
+- [Personal ChatGPT plans](chatgpt/README.md) check the account, offer and provider reply.
+- [decision-conversation.ts](decision-conversation.ts) checks indexed positions against the log.
+- [decision-conversation-catchup.ts](decision-conversation-catchup.ts) shares a pending read.
+- [decision-summary.ts](decision-summary.ts) retains payer facts without keeping message text.
+- [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
+- [Gateway settings](gateway-generation.ts) keep the reviewed routes together.
+- [Gateway checks](gateway-admission.ts) reject a call when the live routes have changed.
+- [Publication](../publication.ts) identifies the reviewed list. [Tool policy](../tool-policy.ts)
+  tells Tools which actions the administrator allowed.
+- [Gateway settings](gateway.types.ts) describe which routes the process loads and
+  where it records usage. [gateway.ts](gateway.ts) verifies the binary before
+  [Agent Gateway](../../../../../apps/agent-gateway/src/main.ts) starts it and reads its reports.
+  The last read rejects a truncated report so the writer can flag a failed shutdown.
+- [model-request.ts](model-request.ts) checks the model, output limit and tool requests.
+- [egress-capability.ts](egress-capability.ts) issues a pass for the requested destination.
+- [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.
+- [egress-admission.ts](egress-admission.ts) checks permission before opening a connection.
+- [egress-history.ts](egress-history.ts) reads changes since the previous access check.
+- [egress-relay.ts](egress-relay.ts) closes the connection when permission ends.
+  The [app listener](../../../../../apps/agent-gateway/src/README.md) reserves
+  the local port until the permit expires.
+- [egress-receipt.ts](egress-receipt.ts) records the outcome for one connection.
+- [egress-startup.ts](egress-startup.ts) recovers unfinished receipts after a restart.
+
+## How it connects
+
+The [private launcher](../../../../../infra/dev-stack/private-services.ts) connects the
+[budget leader](../../../../../apps/server/src/models-main.ts) to the gateway
+and [private listener](../../../../../apps/approver/src/main.ts). The [request handler](../decision.ts)
+checks the caller and the turn. PostgreSQL [read tables](../../../../projections/README.md)
+point to events. The [event store](../../../../event-store/README.md) supplies
+the records to check. If permission ends, an open web connection closes too.
+
+See the [detailed guide](README.robot.md) for turn access, Memory, child requests and web connections.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run libs/models/main/test/decision-conversation-catchup.test.ts`
+from the repository root. For web access, use the [Models test services](../../README.robot.md#run-and-test)
+and run `nice -n 10 npx vitest run libs/models/main/test/egress-admission.test.ts`.

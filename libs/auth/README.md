@@ -2,98 +2,74 @@
 
 ## What this is
 
-Sign-in and short-lived [access passes](../../GLOSSARY.md#access-token) for people
-and [computers](../../GLOSSARY.md#computer). This library checks sign-in with
-[Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) and keeps the person's session
-in a protected browser cookie. It also makes passes for each assistant's computer
-and for each reply in a chat, so those requests can be checked.
-It signs a separate short-lived pass for linking a member’s ChatGPT account.
-It can also make scanner passes tied to a trusted service and its silo, and check
-short-lived storage credentials shared by the package and upload server.
+Auth establishes who is making a request to OpenCrane.
+A person signs in through their organisation. An assistant's computer uses a
+short-lived pass that identifies the computer or the work it is doing.
+The server needs to recognise both before it can act on their behalf.
 
 ## Where it fits
 
-This shared library is used by [apps/server](../../apps/server/README.md), the back
-end, [apps/ops](../../apps/ops/README.md), the background workers, and
-[libs/models](../models/README.md), the AI access library.
-It checks identity; [libs/authz](../authz/README.md) decides what a signed-in person
-may do. It reads saved computer records to check computer and chat passes.
-It uses the shared session settings when signing a chat pass.
+Auth implements the [Identity domain](../../docs/architecture/areas.md#identity).
+The [main package](main/README.md) handles sign-in, browser sessions and passes.
+The [workload keys package](workloads/README.md) defines the signature algorithm
+for those passes. Both packages run inside their callers. [Server](../../apps/server/README.md) uses it to
+check the response from [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service),
+the sign-in service. [Ops](../../apps/ops/src/worker.ts) issues computer passes.
+
+[People](../people/README.md) connects an account to the current membership.
+[Authz](../authz/README.md) checks what that member may do.
+[Models](../models/README.md) uses Auth to check the passes presented for a call.
 
 ```mermaid
 flowchart LR
-  package["infra/package<br/>packaged installation"] -->|checks storage credentials| auth["libs/auth<br/>sign-in and service passes"]
-  server["apps/server<br/>back end"] -.->|reads the public sign-in label and checks sign-in and passes| auth
-  ops["apps/ops<br/>background workers"] -.-> auth
-  models["libs/models<br/>AI access and spending"] -.-> auth
-  auth -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
-  auth -.->|reads computer control, closure and turn choices| store["libs/event-store<br/>saved event log"]
-  auth -.->|reads session settings| events["libs/events<br/>event formats and session settings"]
+  server["apps/server<br/>browser requests"] -.-> auth["libs/auth<br/>identity and sessions"]
+  ops["apps/ops<br/>computer setup"] -.-> auth
+  models["libs/models<br/>model call checks"] -.-> auth
+  auth -.-> keys["Workload keys<br/>token signatures"]
+  auth -->|checks sign-in responses| login["Zitadel<br/>organisation sign-in"]
+  auth -.-> store["libs/event-store<br/>saved computer activity"]
+  server -.-> people["libs/people<br/>current membership"]
+  server -.-> permission["libs/authz<br/>resource permissions"]
 ```
 
 ## What it is responsible for
 
-- Give Account the public sign-in service name that the operator chose.
-- Send a person to Zitadel and check its sign-in response, including the signed
-  email and whether Zitadel verified it.
-- Keep personal tool sign-in handoffs, signed-in sessions and sign-ins in progress in encrypted cookies.
-- Check that the person belongs to this [silo](../../GLOSSARY.md#silo)'s organisation
-  and has signed in recently enough for a sensitive action.
-- Keep return links on the same website and end the Zitadel browser session at sign-out.
-- [Verify signed commands](src/command-capability.ts) for spending limits, provider checks
-  and personal ChatGPT links. Models checks what the member may do.
-- Sign and check brief passes for computers, chat turns and memory calls. A chat
-  turn is one message and the assistant's reply. Check work passes against the saved
-  computer state and the matching turn. Mark a personal plan choice without sharing the account reference.
-- Stop new AI work while a person is taking control of an assistant's computer,
-  using saved records alone. Sign separate stop requests that cannot authorise AI calls.
-- Read the saved writer lease and closure separately from computer readiness.
-  Keep an unproved end's requested reason separate from a proved end reason.
-- Make one-minute passes for a computer to reach an approved outside service.
-  The gateway issues them to the trusted bridge for supervised web requests.
-- Check the shape and expiry of short-lived storage credentials before use.
-- Make scanner passes for a configured server or image worker, and check the
-  service, silo, purpose and request. Scanner connections do not use them yet.
+- Verify the sign-in response and keep the session in a protected browser cookie.
+- Keep the return journey on the same website after sign-in.
+- Check when the person last signed in before a sensitive action.
+- Issue and check short-lived passes for a computer and each chat turn.
 
 ## Processes it handles
 
-1. **A person signs in.** The server gets a sign-in link and sends the browser to
-   Zitadel. The library checks the response and prepares a protected session cookie.
-   On HTTPS, the browser restricts this cookie to the whole website at that host.
-2. **A person signs out.** The server clears the cookie and sends the browser to
-   Zitadel to end its session.
-3. **A person confirms a sensitive action.** If their sign-in is too old, the
-   server asks them to sign in again before continuing.
-4. **An assistant replies.** A worker gives a ready computer its pass. The server
-   gives each chat turn a separate pass.
-   The models process checks both before allowing an AI call.
-5. **A service prepares a scan.** The library can give a configured server a pass
-   for an upload, or an image worker a pass for an image. A checker needs only the
-   public keys and the trusted service settings. Each pass lasts two minutes.
+1. **A person opens a link while signed out.** Server remembers a local return
+   path and sends the browser to Zitadel. After a successful sign-in the person
+   can return to that page. A link to a different website falls back to the home page.
+2. **A member confirms a sensitive change.** An older sign-in may still be valid
+   for browsing. Server can ask the person to sign in again before continuing.
+3. **An assistant starts a reply.** The computer presents its own pass and a
+   separate pass for the turn. The models process checks them against the saved
+   computer activity before considering the call.
 
 ## How to run or test it
 
-Sign-in tests use the same patched Fastify HTTP server as the back end.
-Tests can build signed-in request headers with `sessionCookie` from
-`@opencrane/auth/testing`, using named overrides for the person's details.
+Run from the repository root. The [return path tests](main/test/return-to.test.ts)
+run locally without a sign-in service.
 
 ```sh
-nice -n 10 npm test -- libs/auth
-nice -n 10 npm run typecheck -w libs/auth
+nice -n 10 npm run typecheck -w @opencrane/auth
+nice -n 10 npx vitest run libs/auth/main/test/return-to.test.ts
 ```
 
-A small example checks that a return link stays on this website:
+A return path on the current site remains usable. Here the result is `/workspace`.
 
 ```ts
-import { sanitizeReturnTo } from '@opencrane/auth';
+import { sanitizeReturnTo } from '@opencrane/auth/return-to';
 
-const returnPath = sanitizeReturnTo('https://outside.example/');
+const returnPath = sanitizeReturnTo('/workspace');
 ```
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
-- [README.robot.md](README.robot.md): settings, pass contents, security rules and detailed tests.
-- [The server](../../apps/server/README.md) uses the sign-in flow and cookie.
-- [Permissions](../authz/README.md): what a signed-in person may do.
-- [The glossary](../../GLOSSARY.md#access-token) explains access passes.
+- [Session and pass contracts](main/README.robot.md) describe settings and expiry.
+- [The access pass guide](../../GLOSSARY.md#access-token) explains how a service identifies a caller.
+- [The permission guide](../authz/README.md) describes how a signed-in request is authorised.

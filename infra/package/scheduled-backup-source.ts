@@ -1,3 +1,4 @@
+/** @file Stop the installed writers and verify a single backup point before resuming each service. */
 import { pilotDatabaseDetailsSchema } from './pilot-backup-contract.ts';
 import { execFile } from 'node:child_process';
 import { copyFile, readFile, rm, writeFile } from 'node:fs/promises';
@@ -6,7 +7,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { Client, Pool } from 'pg';
 import { packageDatabaseConnection, readPackageCheckpoints } from './scheduled-backup-checkpoints.ts';
-import { connectNats } from '@opencrane/event-store';
+import { connectNats } from '@opencrane/event-store/nats-connection';
+import { eventWriters, gatewayWriter, permissionSetter } from './pilot-writers.ts';
+import { observeWriterShutdown } from './writer-shutdown.ts';
 import { pilotProjectionNames } from './pilot-projections.ts';
 import { hashBackupBytes } from './backup-bytes.ts';
 import { z } from 'zod';
@@ -21,9 +24,10 @@ import {
 import type { BackupPoint, BackupSource, ScheduledBackupOptions } from './scheduled-backup.ts';
 
 const execute = promisify(execFile);
-const deploymentSchema = z.object({ spec: z.object({ replicas: z.literal(1) }) });
-const podsSchema = z.object({ items: z.array(z.unknown()) });
-const admission = ['server', 'worker-dispatcher'];
+const replicaCount = z.int();
+const activeDeployment = z.object({ replicas: replicaCount.positive() });
+const deploymentSchema = z.object({ spec: activeDeployment });
+const podsSchema = z.object({ items: z.array(z.json()) });
 const readers = ['worker-members', 'worker-mcp-catalogue', 'worker-computers',
   'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit', 'worker-routines',
   'openfga'];
@@ -74,7 +78,8 @@ class PilotBackupSource implements BackupSource {
     const result = await execute('kubectl', args, { timeout: this.remaining(), maxBuffer: 134217728 });
     return result.stdout;
   }
-  async podsGone(names: string[]) {
+  /** Wait for terminating Pods as well as the requested replica counts. */
+  async podsGone(names: readonly string[]) {
     while (true) {
       const selector = `app in (${names.join(',')})`;
       const pods = podsSchema.parse(JSON.parse(await this.kube(['get', 'pods', '-l', selector, '-o', 'json'])));
@@ -83,13 +88,17 @@ class PilotBackupSource implements BackupSource {
       this.remaining();
     }
   }
-  async stop(names: string[]) {
+  /** Pause each deployment only if its observed replica count is still current. */
+  async stop(names: readonly string[]) {
     for (const name of names) {
       const deployment = deploymentSchema.parse(
         JSON.parse(await this.kube(['get', 'deployment', name, '-o', 'json'])));
+      const replicas = deployment.spec.replicas;
+      if (name !== permissionSetter && replicas !== 1)
+        throw new Error('Unexpected replica count for a single writer');
       // Record before scaling so handled failures also restore an interrupted scale request.
-      this.saved.set(name, deployment.spec.replicas);
-      await this.kube(['scale', `deployment/${name}`, '--replicas=0', '--current-replicas=1']);
+      this.saved.set(name, replicas);
+      await this.kube(['scale', `deployment/${name}`, '--replicas=0', `--current-replicas=${replicas}`]);
     }
     await this.podsGone(names);
   }
@@ -100,8 +109,11 @@ class PilotBackupSource implements BackupSource {
   checkpoints() {
     return readPackageCheckpoints();
   }
+  /** Stop writers and let projections reach the last saved event before taking the backup. */
   async pause() {
-    await this.stop(admission);
+    const confirmExit = await observeWriterShutdown(this.kube.bind(this), gatewayWriter);
+    await this.stop(eventWriters);
+    await confirmExit();
     this.info = await this.eventInfo();
     let positions = await this.checkpoints();
     const sequence = this.info.state.last_seq;

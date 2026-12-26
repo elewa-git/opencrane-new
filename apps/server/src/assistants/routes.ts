@@ -1,18 +1,17 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { z } from 'zod';
-import { assistantCreatedDataSchema } from '@opencrane/events';
-import { creationEvent, sharedAssistantRead } from '../chat/private-session.ts';
-import { authorityFence, AuthorityApplying, history, PayingGroupRefused, groupMembership } from '@opencrane/models';
-import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections';
-import type { ChatOptions } from '../chat/routes.ts';
-import { sessionFor } from '../members/routes.ts';
-import { readActiveMember, GroupConflict, GroupRefused } from '../members/groups.ts';
-import { createSharedAssistant } from './commands.ts';
-
-const turnDetails = z.object({ turnId: z.string() });
+import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections/computers';
+import type { ChatOptions } from '../chat/options.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
+import { readActiveMember, GroupRefused } from '@opencrane/people/member-authority';
+import { GroupConflict } from '@opencrane/people/groups';
+import { change, visibleAssistant } from '@opencrane/agents-shared/reads';
+import { createSharedAssistant } from '@opencrane/agents-shared';
 
 export function registerAssistantRoutes(
   app: FastifyInstance, config: AuthConfig, options?: ChatOptions,
@@ -80,71 +79,4 @@ async function readAssistants(reply: FastifyReply, options: ChatOptions, memberI
     if (row) rows.push(row);
   }
   return reply.send({ rows });
-}
-
-async function visibleAssistant(options: ChatOptions, memberId: string,
-  computer: ReturnType<typeof mapComputerRows>[number], admin: boolean) {
-  const created = await creationEvent(options.store, options.silo,
-    `assistant-${computer.assistantId}`, 'assistant.created');
-  if (!admin) {
-    try {
-      await sharedAssistantRead(options, memberId, computer.assistantId, created);
-    } catch (error) {
-      if (error instanceof GroupRefused || error instanceof PayingGroupRefused) return;
-      throw error;
-    }
-  }
-  const details = assistantCreatedDataSchema.parse(created.data);
-  let canStartSession = false;
-  if (details.payingGroupId) {
-    try {
-      for (const groupId of new Set([details.ownerId, details.payingGroupId])) {
-        await groupMembership(options.store, options.silo, memberId, groupId, options.binding);
-      }
-      canStartSession = true;
-    } catch (error) {
-      if (!(error instanceof PayingGroupRefused) && !(error instanceof GroupRefused)) throw error;
-    }
-  }
-  const row = await assistantRow(options, computer, created.data);
-  return { ...row, canStartSession };
-}
-
-async function assistantRow(options: ChatOptions,
-  computer: ReturnType<typeof mapComputerRows>[number], data: unknown) {
-  const details = assistantCreatedDataSchema.parse(data);
-  const lifecycle = await history(options.store, `computer-${computer.assistantId}`, options.silo);
-  return { ...computer, name: details.name, grants: details.grants,
-    payingGroupId: details.payingGroupId, busy: isBusy(lifecycle) };
-}
-
-async function change(options: ChatOptions, assistantId: string,
-  commandId: string) {
-  const events = await history(options.store, `assistant-${assistantId}`, options.silo);
-  function matchesCommand(row: typeof events[number]) {
-    return row.event.commandId === commandId;
-  }
-  const row = events.find(matchesCommand);
-  if (!row) return { status: 'not_found' as const };
-  const checkpoint = await options.db.query<{ sequence: string }>(
-    'SELECT sequence FROM projection_checkpoints WHERE name = $1', ['computers']);
-  const applied = await memberAuthorisation(options.binding).applied(row.event.id);
-  const content = Number(checkpoint.rows[0]?.sequence ?? 0) >= row.sequence ? 'current' : 'applying';
-  const iam = applied ? 'current' : 'applying';
-  return { status: 'appended' as const, assistantId, sequence: row.sequence,
-    changeId: row.event.id, projection: { content, iam } };
-}
-
-function isBusy(rows: Awaited<ReturnType<typeof history>>) {
-  const active = new Set<string>();
-  for (const row of rows) {
-    if (['computer.lost', 'computer.retired', 'computer.claimed'].includes(row.event.type)) {
-      active.clear();
-    }
-    if (!row.event.type.startsWith('computer.turn_')) continue;
-    const data = turnDetails.parse(row.event.data);
-    if (row.event.type === 'computer.turn_started') active.add(data.turnId);
-    if (row.event.type === 'computer.turn_closed') active.delete(data.turnId);
-  }
-  return active.size > 0;
 }

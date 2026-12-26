@@ -107,9 +107,60 @@
 {{- if hasKey (.Values.runtimeSettings | default dict) "CHATGPT_LINK_CONFIG_FILE" -}}
 {{- fail "ChatGPT configuration must stay out of shared runtime settings" -}}
 {{- end -}}
+{{- $settings := .Values.runtimeSettings | default dict -}}
+{{- range $name := keys $settings -}}
+{{- if hasPrefix "GATEWAY_KEY_CHECK_" $name -}}
+{{- fail "Gateway key check settings must stay out of shared runtime settings" -}}
+{{- end -}}
+{{- end -}}
+{{- if or (hasKey $settings "GATEWAY_COMMAND_PORT") (hasKey $settings "GATEWAY_COMMAND_URL") -}}
+{{- fail "Gateway commands must stay out of shared runtime settings" -}}
+{{- end -}}
+{{- if hasKey $settings "MODEL_DECISION_URL" -}}
+{{- if not (and .Release.IsUpgrade (eq (toString $settings.MODEL_DECISION_URL) "http://server:43001")) -}}
+{{- fail "An Approver address cannot be shared with Server or the workers" -}}
+{{- end -}}
+{{- end -}}
+{{- if or (hasKey $settings "GATEWAY_MAINTENANCE_PORT") (hasKey $settings "GATEWAY_MAINTENANCE_URL") -}}
+{{- fail "Memory preparation must stay out of shared runtime settings" -}}
+{{- end -}}
+{{- if hasKey $settings "TOOL_DISPATCH_PORT" -}}
+{{- fail "Tool dispatch must stay out of shared runtime settings" -}}
+{{- end -}}
+{{- if or (hasKey $settings "BUDGET_SETTLEMENT_PORT") (hasKey $settings "BUDGET_SETTLEMENT_URL") -}}
+{{- fail "Budget settlement must stay out of shared runtime settings" -}}
+{{- end -}}
 {{- $link := .Values.models.chatGptLinkSecret -}}
 {{- if and (hasKey .Values.models "chatGptLinkSecret") (not (kindIs "string" $link)) -}}
 {{- fail "ChatGPT link requires a Kubernetes Secret name" -}}
+{{- end -}}
+{{- $shared := list "package-sign-in" "model-qualification" "pilot-backup-key"
+    .Values.exposure.public.tlsSecret .Values.natsCluster.routeCASecret
+    .Values.postgres.superuserSecret .Values.postgres.applicationSecret -}}
+{{- range $store := list .Values.postgres.backup .Values.postgres.recovery -}}
+{{- with $store -}}
+{{- $shared = concat $shared (list .endpointCA.name .s3Credentials.accessKeyId.name
+    .s3Credentials.secretAccessKey.name .s3Credentials.sessionToken.name) -}}
+{{- end -}}
+{{- end -}}
+{{- $references := concat $shared (values .Values.secrets) .Values.natsCluster.peerCertificateSecrets -}}
+{{- if hasKey .Values "keyCheckRevision" -}}
+{{- if not (and (kindIs "string" .Values.keyCheckRevision)
+                (regexMatch "^[a-f0-9]{24}$" .Values.keyCheckRevision)
+                (hasKey .Values "keyCheckFingerprint")) -}}
+{{- fail "Invalid key check revision" -}}
+{{- end -}}
+{{- end -}}
+{{- if hasKey .Values "keyCheckFingerprint" -}}
+{{- if not (and (kindIs "string" .Values.keyCheckFingerprint)
+                (regexMatch "^[a-f0-9]{64}$" .Values.keyCheckFingerprint)) -}}
+{{- fail "Invalid key check fingerprint" -}}
+{{- end -}}
+{{- end -}}
+{{- range $reference := prepend $references $link -}}
+{{- if regexMatch "^gateway-key-check-(server|agent-gateway)(-[a-f0-9]{24})?$" (toString $reference) -}}
+{{- fail "Gateway key checks require dedicated Secrets" -}}
+{{- end -}}
 {{- end -}}
 {{- if $link -}}
 {{- if not .Values.exposure.public.enabled -}}
@@ -122,14 +173,7 @@
 {{- if or (gt (len $link) 253) (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $link)) -}}
 {{- fail "ChatGPT link requires a Kubernetes Secret name" -}}
 {{- end -}}
-{{- $reserved := list "package-sign-in" "model-qualification" "pilot-backup-key"
-    .Values.exposure.public.tlsSecret .Values.natsCluster.routeCASecret
-    .Values.postgres.superuserSecret .Values.postgres.applicationSecret -}}
-{{- with .Values.postgres.backup -}}
-{{- $reserved = concat $reserved (list .endpointCA.name .s3Credentials.accessKeyId.name
-    .s3Credentials.secretAccessKey.name .s3Credentials.sessionToken.name) -}}
-{{- end -}}
-{{- if has $link (concat $reserved (values .Values.secrets) .Values.natsCluster.peerCertificateSecrets) -}}
+{{- if has $link $references -}}
 {{- fail "ChatGPT link requires a dedicated Secret" -}}
 {{- end -}}
 {{- end -}}

@@ -1,43 +1,41 @@
-# Browser connections
+# Browser helpers
 
-This folder keeps the website's live connection to the server running. It lets chat pages receive new messages as they arrive and tells them when access has ended.
+Pages use these helpers to show the organisation name, offer settings links
+and move between screens.
 
 ## What it is responsible for
 
-- Checks incoming messages against the shared message rules before passing them to pages.
-- Sends private replies and their clearance straight to current listeners, outside the recent-message cache.
-- Reconnects after a dropped connection, with varied waits so browsers do not all retry together.
-- Shares sign-out between tabs and checks the session when a tab returns. Blocks new private replies during that check.
-- Stops reconnecting after an access-related closure and tells open chats to clear their content.
-- Reads the public organisation name supplied by the installation.
-- Supplies replaceable browser navigation and connection helpers for checks.
-- Gives People and conversation reads a shared way to wait and cancel while the
-  server applies saved changes.
+Read public installation details and change the browser address. Keep these
+browser operations out of the decisions about people and conversations.
 
 ## Main files
 
-| File | What it does |
-| --- | --- |
-| `browser-session.ts` | Shares sign-out and checks whether a returning tab still has a session. |
-| `websocket.service.ts` | Manages the live connection, recent messages and connection status. |
-| `socket-factory.ts` | Supplies browser connections, page addresses and random retry timing. |
-| `organisation-name.ts` | Reads and trims the public organisation name. |
-| `navigate.ts` | Supplies normal browser navigation and chat links that change pages without reloading. |
-| `read-retry.ts` | Spaces read attempts and stops them when the page leaves or time runs out. |
+- [Chat setup choices](chat/README.md) give the browser the service and account issues
+  that can prevent a member starting chat.
+- [Presentation states](presentation.types.ts) name messages that screens and
+  stores share without loading a whole component.
+- [Copy text](clipboard.ts) passes a button request to the browser. The caller handles
+  permission failure and decides whether to offer keyboard selection.
+- [Organisation menu](organisation-menu.ts) uses the
+  [member roles](../../../../../libs/protocol/people/updates/README.md)
+  to decide who sees setup links.
+  Server checks permission again when someone follows a link.
+- [Organisation name](organisation-name.ts) reads the public name supplied by the installation.
+- [Navigation](navigate.ts) supplies browser navigation and links that change the chat address
+  without reloading.
 
 ## How it connects
 
-[Chat](../chat/README.md) uses the live connection; [sign-in](../sign-in/README.md)
-uses navigation. The connection reaches [the server](../../../../server/README.md)
-at `/ws` and uses [shared message rules](../../../../../libs/protocol/README.md).
-There is no saved queue of outgoing messages here.
-
-Browse [all website pages and shared controls](../README.md).
+[Invitations](../features/people/elements/invite/invite-panel.component.ts) and
+[code in messages](../features/conversations/markdown/README.md) use the same clipboard.
+[Sign-in](../features/identity/sign-in/README.md) uses navigation.
+[Connection state](../../../state/connection/README.md) handles live updates
+and lets a page cancel a delayed read.
 
 ## How to run or test it
 
-From the repository root, run
+Run the [sign-in tests](../features/identity/sign-in/sign-in.component.spec.ts) from the repository root.
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/core/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/identity/sign-in/*.spec.ts'
 ```

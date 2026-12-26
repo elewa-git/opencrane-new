@@ -1,0 +1,312 @@
+<div class="survey-page">
+  <header class="survey-header">
+    <a href="/workspace">‹ Back to workspace</a>
+    <span>Welcome to OpenCrane</span>
+  </header>
+  <main class="survey-layout">
+    <nav class="steps" aria-label="Survey steps">
+      <p>Welcome survey</p>
+      <ol>
+        <li [class.active]="survey.currentStep() === SurveyStep.Name">1 <span>Name</span></li>
+        <li [class.active]="survey.currentStep() === SurveyStep.Work">2 <span>Your work</span></li>
+        <li [class.active]="survey.currentStep() === SurveyStep.Style">3 <span>Style</span></li>
+        <li [class.active]="survey.currentStep() === SurveyStep.Tasks">4 <span>Tasks</span></li>
+      </ol>
+    </nav>
+    <section class="card" aria-labelledby="survey-title">
+      <span class="ear" aria-hidden="true"></span>
+      <h1 id="survey-title">Welcome survey</h1>
+      <p class="step-count">Step {{ survey.currentStep() }} of 4 · {{ survey.stepLabel() }}</p>
+      <div class="step-bar" aria-hidden="true">
+        <span [class.done]="survey.currentStep() > SurveyStep.Name" [class.active]="survey.currentStep() === SurveyStep.Name"></span>
+        <span [class.done]="survey.currentStep() > SurveyStep.Work" [class.active]="survey.currentStep() === SurveyStep.Work"></span>
+        <span [class.done]="survey.currentStep() > SurveyStep.Style" [class.active]="survey.currentStep() === SurveyStep.Style"></span>
+        <span [class.active]="survey.currentStep() === SurveyStep.Tasks"></span>
+      </div>
+      @if (survey.canSkip()) {
+        <div class="skip">
+          <button type="button" (click)="survey.skip()" aria-describedby="skip-hint">Skip welcome setup</button>
+          <p id="skip-hint">You can message colleagues now. Finish welcome before using your personal assistant.</p>
+        </div>
+      }
+      <p class="sr-only" role="status" aria-live="polite">{{ survey.announcement() }}</p>
+      @if (survey.state() === SurveyState.Loading) {
+        <oc-shared-state [kind]="SurveyNotice.Checking" message="Checking your progress" [showAction]="false" />
+      } @else if (survey.state() === SurveyState.ReadFailed) {
+        <oc-shared-state [kind]="SurveyNotice.Failed" message="Your progress could not be loaded"
+          detail="Your answers may already be saved. Check again before continuing."
+          [showAction]="false" />
+        <button type="button" (click)="survey.tryLoadingAgain()">Try loading again</button>
+        <button type="button" (click)="survey.startAgain()">Start again</button>
+      } @else if (survey.state() === SurveyState.SignedOut) {
+        <oc-shared-state [kind]="SurveyNotice.Access" message="Your session has expired" [showAction]="false" />
+        <a class="button-link" href="/">Sign in again</a>
+      } @else if (survey.state() === SurveyState.Refused) {
+        <oc-shared-state [kind]="SurveyNotice.Access" message="Your access has changed"
+          detail="Your survey details were cleared." [showAction]="false" />
+        <a class="button-link" href="/welcome/survey">Reload</a>
+      } @else {
+        @if (survey.savedTime(); as time) {
+          <div class="saved"><span aria-hidden="true">✓</span>
+            <div><strong>{{ survey.progress()?.survey?.steps?.length === 2 ? 'Steps 1–2 saved' :
+              'Step ' + survey.progress()?.survey?.steps?.length + ' saved' }}</strong>
+              <p>Saved <time [attr.datetime]="time">{{ survey.formattedTime() }}</time></p></div>
+          </div>
+        }
+        @if (survey.currentStep() === SurveyStep.Name) {
+          @if (survey.state() === SurveyState.Recovered) {
+            <h2 #stepHeading tabindex="-1">We found your saved progress</h2>
+            <p>Your saved answers are still here:</p>
+            <ol class="recovered-steps">
+              @for (savedStep of survey.progress()?.survey?.steps; track $index) {
+                <li>Step {{ savedStep.answers.step }} saved
+                  @if (savedStep.answers.step === SurveyStep.Name) { · Name: {{ survey.recoveredName() }} }
+                </li>
+              }
+            </ol>
+            <p>Editing step 1 means later steps need review.</p>
+            <button class="primary" type="button" (click)="survey.keepSavedProgress()">
+              Keep saved progress
+            </button>
+            <button type="button" (click)="survey.editRecoveredStep()">
+              Edit step 1 and review later steps
+            </button>
+          } @else {
+            <h2 #stepHeading tabindex="-1">What should I call you?</h2>
+            <p class="hint">This answer shapes your welcome. You can set a separate account name later.</p>
+            @if ((survey.progress()?.survey?.steps?.length ?? 0) > 1) {
+              <p class="hint">Changing step 1 clears later saved answers. You can review them again.</p>
+            }
+            <form (submit)="continue($event)" novalidate>
+              <label for="survey-name">Name <small>Required</small></label>
+              <input id="survey-name" type="text" autocomplete="nickname" [value]="survey.nameDraft.name()"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [attr.aria-invalid]="survey.nameDraft.nameError() ? 'true' : null"
+                [attr.aria-describedby]="survey.nameDraft.nameError() ? 'name-error' : null"
+                (input)="changeName($event)" />
+              @if (survey.nameDraft.nameError()) { <p class="field-error" id="name-error">{{ survey.nameDraft.nameError() }}</p> }
+              <label for="survey-pronouns">Pronouns <small>Optional</small></label>
+              <input id="survey-pronouns" type="text" [value]="survey.nameDraft.pronouns()"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [attr.aria-invalid]="survey.nameDraft.pronounsError() ? 'true' : null"
+                [attr.aria-describedby]="survey.nameDraft.pronounsError() ? 'pronouns-error' : null"
+                (input)="changePronouns($event)" />
+              @if (survey.nameDraft.pronounsError()) {
+                <p class="field-error" id="pronouns-error">{{ survey.nameDraft.pronounsError() }}</p>
+              }
+              @if (survey.state() === SurveyState.Saving) {
+                <oc-shared-state [kind]="SurveyNotice.Checking" [message]="'Saving your ' + survey.saveSubject()" [showAction]="false" />
+              } @else if (survey.state() === SurveyState.Unconfirmed) {
+                <oc-shared-state [kind]="SurveyNotice.Unconfirmed" message="Save status unknown"
+                  [detail]="'Your ' + survey.saveSubject() + ' may have been saved. Check before doing anything else.'"
+                  (action)="survey.checkStatus()" />
+              } @else if (survey.state() === SurveyState.Failed || survey.state() === SurveyState.Unavailable) {
+                <oc-shared-state [kind]="SurveyNotice.Failed" message="Nothing was saved"
+                  [safeToRetry]="true" (action)="survey.retry()" />
+              } @else if (survey.state() === SurveyState.Applying) {
+                <oc-shared-state [kind]="SurveyNotice.Waiting" message="Access is still being set up"
+                  detail="Nothing was saved. Please try again shortly." [showAction]="false" />
+                <button type="button" (click)="survey.retry()">Try again</button>
+              } @else if (survey.state() === SurveyState.Conflict) {
+                <oc-shared-state [kind]="SurveyNotice.Failed" message="Progress changed on another device"
+                  detail="Review your answer against the latest progress before saving."
+                  [showAction]="false" />
+                <button type="button" (click)="survey.review()">Review answer</button>
+              }
+              @if (survey.state() === SurveyState.Ready) {
+                <button class="primary" type="submit">Continue</button>
+                <button class="text-button" type="button" (click)="survey.nameDraft.skipPronouns()">Skip pronouns</button>
+              }
+            </form>
+          }
+        } @else if (survey.currentStep() === SurveyStep.Work) {
+          <h2 #stepHeading tabindex="-1">What do you do here?</h2>
+          <p class="hint">Describe your work in your own words.</p>
+          @if ((survey.progress()?.survey?.steps?.length ?? 0) > 2) {
+            <p class="hint">Changing step 2 clears later saved answers. You can review them again.</p>
+          }
+          <form (submit)="continue($event)" novalidate>
+            <label for="survey-work">Your work <small>Required</small></label>
+            <textarea id="survey-work" rows="5" [value]="survey.work.description()"
+              [disabled]="survey.state() !== SurveyState.Ready || survey.work.groupsState() !== GroupStatus.Ready"
+              [attr.aria-invalid]="survey.work.error() ? 'true' : null"
+              [attr.aria-describedby]="survey.work.error() ? 'work-error' : null"
+              (input)="changeWork($event)"></textarea>
+            @if (survey.work.error()) { <p class="field-error" id="work-error">{{ survey.work.error() }}</p> }
+            <h3>Current group context</h3>
+            @if (survey.work.groupsState() === GroupStatus.Loading) {
+              <oc-shared-state [kind]="SurveyNotice.Checking" message="Checking your current groups"
+                [showAction]="false" />
+            } @else if (survey.work.groupsState() === GroupStatus.Failed) {
+              <oc-shared-state [kind]="SurveyNotice.Failed" message="Your groups could not be loaded"
+                detail="Check your current groups before continuing." [showAction]="false" />
+              <button type="button" (click)="survey.tryGroupsAgain()">Try again</button>
+            } @else if (survey.work.groups().length === 0 && !survey.work.hasMoreGroups()) {
+              <p>You are not in any groups.</p>
+            } @else if (survey.work.groups().length > 0) {
+              <ul class="group-list">
+                @for (group of survey.work.groups(); track group.groupId) {
+                  <li><span aria-hidden="true">🔒</span> {{ group.name }}</li>
+                }
+              </ul>
+            }
+            @if (survey.work.groupsState() === GroupStatus.Ready && survey.work.hasMoreGroups()) {
+              <p class="hint">Only the first 16 groups are used.</p>
+            }
+            <p class="hint">Your organisation manages these groups. Your answers won’t change who has access.</p>
+            @if (survey.work.currentGroupsChanged()) {
+              <p class="hint">Your current groups differ from your saved groups. Continuing will
+                replace the saved group list.</p>
+            }
+            @if (survey.work.confirmation()) {
+              <p role="alert">Please confirm this change before saving it.</p>
+            }
+            @if (survey.state() === SurveyState.Saving) {
+              <oc-shared-state [kind]="SurveyNotice.Checking" [message]="'Saving your ' + survey.saveSubject()" [showAction]="false" />
+            } @else if (survey.state() === SurveyState.Unconfirmed) {
+              <oc-shared-state [kind]="SurveyNotice.Unconfirmed" message="Save status unknown"
+                [detail]="'Your ' + survey.saveSubject() + ' may have been saved. Check before doing anything else.'"
+                (action)="survey.checkStatus()" />
+            } @else if (survey.state() === SurveyState.Failed || survey.state() === SurveyState.Unavailable) {
+              <oc-shared-state [kind]="SurveyNotice.Failed" message="Nothing was saved"
+                [safeToRetry]="true" (action)="survey.retry()" />
+            } @else if (survey.state() === SurveyState.Applying) {
+              <oc-shared-state [kind]="SurveyNotice.Waiting" message="Access is still being set up"
+                [showAction]="false" />
+              <button type="button" (click)="survey.retry()">Try again</button>
+            } @else if (survey.state() === SurveyState.Conflict) {
+              <oc-shared-state [kind]="SurveyNotice.Failed" message="Progress changed on another device"
+                detail="Review your answer against the latest progress before saving."
+                [showAction]="false" />
+              <button type="button" (click)="survey.review()">Review answer</button>
+            }
+            @if (survey.state() === SurveyState.Ready && survey.work.groupsState() === GroupStatus.Ready) {
+              <button class="primary" type="submit">
+                @if (survey.work.confirmation() && (survey.progress()?.survey?.steps?.length ?? 0) > 2) {
+                  Save and review later steps
+                } @else if (survey.work.confirmation()) {
+                  Replace saved groups
+                } @else {
+                  Continue
+                }
+              </button>
+            }
+            @if (survey.state() !== SurveyState.Saving && survey.state() !== SurveyState.Unconfirmed) {
+              <button type="button" (click)="survey.back()">Back</button>
+            }
+          </form>
+        } @else if (survey.currentStep() === SurveyStep.Style) {
+          <h2 #stepHeading tabindex="-1">How should I work with you?</h2>
+          @if ((survey.progress()?.survey?.steps?.length ?? 0) > 3) {
+            <p class="hint">Changing your style clears your saved tasks after the save is confirmed.</p>
+          }
+          <form (submit)="continue($event)">
+            <span class="choice-label" id="tone-label">Tone</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="tone-label">
+              <button type="button" role="radio" data-value="direct"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [attr.aria-checked]="survey.choices.tone() === SurveyTone.Direct" (keydown)="moveChoice($event)"
+                (click)="survey.choices.chooseTone(SurveyTone.Direct)">Direct</button>
+              <button type="button" role="radio" data-value="warm"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [attr.aria-checked]="survey.choices.tone() === SurveyTone.Warm" (keydown)="moveChoice($event)"
+                (click)="survey.choices.chooseTone(SurveyTone.Warm)">Warm</button>
+              <button type="button" role="radio" data-value="formal"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [attr.aria-checked]="survey.choices.tone() === SurveyTone.Formal" (keydown)="moveChoice($event)"
+                (click)="survey.choices.chooseTone(SurveyTone.Formal)">Formal</button>
+            </div>
+            <span class="choice-label" id="length-label">Length</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="length-label">
+              <button type="button" role="radio" data-value="brief"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [attr.aria-checked]="survey.choices.length() === ReplyLength.Brief" (keydown)="moveChoice($event)"
+                (click)="survey.choices.chooseLength(ReplyLength.Brief)">Brief</button>
+              <button type="button" role="radio" data-value="detailed"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [attr.aria-checked]="survey.choices.length() === ReplyLength.Detailed" (keydown)="moveChoice($event)"
+                (click)="survey.choices.chooseLength(ReplyLength.Detailed)">Detailed</button>
+            </div>
+            <label class="choice-card" [class.selected]="survey.choices.citations()">
+              <input type="checkbox" [checked]="survey.choices.citations()"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                (change)="survey.choices.toggleCitations()" /> Cite sources
+            </label>
+            @if (survey.choices.laterAnswersConfirmation()) {
+              <p role="alert">Save this style and review your tasks again?</p>
+            }
+            @if (survey.state() === SurveyState.Ready) {
+              <button class="primary" type="submit">
+                {{ survey.choices.laterAnswersConfirmation() ? 'Save and review tasks' : 'Continue' }}
+              </button>
+            }
+            @if (survey.state() !== SurveyState.Saving && survey.state() !== SurveyState.Unconfirmed) {
+              <button type="button" (click)="survey.back()">Back</button>
+            }
+          </form>
+        } @else if (survey.canReview()) {
+          <h2 #stepHeading tabindex="-1">Your survey is saved</h2>
+          <p>Your answers are ready to shape a private persona.</p>
+          <a class="button-link primary" href="/welcome/persona">Review saved persona</a>
+          <button type="button" (click)="survey.editTasks()">Edit tasks</button>
+          <button type="button" (click)="survey.back()">Back</button>
+        } @else {
+          <h2 #stepHeading tabindex="-1">What would you like help with?</h2>
+          <form (submit)="continue($event)" novalidate>
+            <div class="task-grid" role="group" aria-label="Tasks you would like help with">
+              <button type="button" class="choice-card" [class.selected]="survey.choices.tasks().includes(SuggestedTask.Draft)"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [attr.aria-pressed]="survey.choices.tasks().includes(SuggestedTask.Draft)"
+                (click)="survey.choices.toggleTask(SuggestedTask.Draft)">Draft documents</button>
+              <button type="button" class="choice-card"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [class.selected]="survey.choices.tasks().includes(SuggestedTask.Compare)"
+                [attr.aria-pressed]="survey.choices.tasks().includes(SuggestedTask.Compare)"
+                (click)="survey.choices.toggleTask(SuggestedTask.Compare)">Compare supplier proposals</button>
+              <button type="button" class="choice-card" [class.selected]="survey.choices.tasks().includes(SuggestedTask.Summarise)"
+                [disabled]="survey.state() !== SurveyState.Ready"
+                [attr.aria-pressed]="survey.choices.tasks().includes(SuggestedTask.Summarise)"
+                (click)="survey.choices.toggleTask(SuggestedTask.Summarise)">Summarise meetings</button>
+            </div>
+            <label for="survey-own-task">Your own task <small>Optional</small></label>
+            <textarea id="survey-own-task" rows="1" placeholder="e.g. Track delivery slots"
+              [disabled]="survey.state() !== SurveyState.Ready"
+              [value]="survey.choices.ownTask()" [attr.aria-invalid]="survey.choices.ownTaskError() ? 'true' : null"
+              [attr.aria-describedby]="survey.choices.ownTaskError() ? 'own-task-error' : null"
+              (input)="changeOwnTask($event)"></textarea>
+            @if (survey.choices.ownTaskError()) { <p class="field-error" id="own-task-error">{{ survey.choices.ownTaskError() }}</p> }
+            <p class="task-note">Choices shape your assistant's persona only. They don't join groups,
+              enable tools or install skills.</p>
+            @if (survey.state() === SurveyState.Ready) {
+              <button class="primary" type="submit">Review persona</button>
+            }
+            @if (survey.state() !== SurveyState.Saving && survey.state() !== SurveyState.Unconfirmed) {
+              <button type="button" (click)="survey.back()">Back</button>
+            }
+          </form>
+        }
+        @if (survey.currentStep() > SurveyStep.Work) {
+          @if (survey.state() === SurveyState.Saving) {
+            <oc-shared-state [kind]="SurveyNotice.Checking" [message]="'Saving your ' + survey.saveSubject()" [showAction]="false" />
+          } @else if (survey.state() === SurveyState.Unconfirmed) {
+            <oc-shared-state [kind]="SurveyNotice.Unconfirmed" message="Save status unknown"
+              [detail]="'Your ' + survey.saveSubject() + ' may have been saved. Check before doing anything else.'"
+              (action)="survey.checkStatus()" />
+          } @else if (survey.state() === SurveyState.Failed || survey.state() === SurveyState.Unavailable) {
+            <oc-shared-state [kind]="SurveyNotice.Failed" message="Nothing was saved"
+              [safeToRetry]="true" (action)="survey.retry()" />
+          } @else if (survey.state() === SurveyState.Applying) {
+            <oc-shared-state [kind]="SurveyNotice.Waiting" message="Access is still being set up"
+              [showAction]="false" />
+            <button type="button" (click)="survey.retry()">Try again</button>
+          } @else if (survey.state() === SurveyState.Conflict) {
+            <oc-shared-state [kind]="SurveyNotice.Failed" message="Progress changed on another device"
+              detail="Review your answer against the latest progress before saving."
+              [showAction]="false" />
+            <button type="button" (click)="survey.review()">Review answer</button>
+          }
+        }
+      }
+    </section>
+  </main>
+</div>

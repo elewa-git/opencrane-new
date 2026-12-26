@@ -1,7 +1,10 @@
+/** @file Export current Memory deletions only while all services that can write events are stopped. */
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { connectNats, createEventStore } from '@opencrane/event-store';
+import { connectNats } from '@opencrane/event-store/nats-connection';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import { eventWriters } from './pilot-writers.ts';
 import { captureMemberKeys, currentMemoryArchiveIdentity, pilotBackupKeyFile,
   pilotKeyDirectories } from './pilot-member-keys.ts';
 import { captureMemoryHistory, checkCurrentMemoryHistory } from './pilot-memory-history.ts';
@@ -11,20 +14,21 @@ const zeroReplicas = z.literal(0);
 const stoppedSpec = z.object({ replicas: zeroReplicas });
 const stoppedDeployment = z.object({ spec: stoppedSpec });
 const deploymentList = z.array(stoppedDeployment);
-const twoStoppedDeployments = deploymentList.length(2);
-const deployments = z.object({ items: twoStoppedDeployments });
+const stoppedWriters = deploymentList.length(eventWriters.length);
+const deployments = z.object({ items: stoppedWriters });
 const pod = z.unknown();
 const podList = z.array(pod);
 const noPods = podList.length(0);
 const stoppedPods = z.object({ items: noPods });
 
+/** Refuse to export Memory while a writer can still change the source, even during shutdown. */
 async function requireStoppedSource(deadline: number) {
-  const stopped = await restoreKube(['get', 'deployments', 'server', 'worker-dispatcher',
+  const stopped = await restoreKube(['get', 'deployments', ...eventWriters,
     '-o', 'json'], deadline);
   deployments.parse(JSON.parse(stopped));
   // Refuse any remaining writer Pod: zero replicas can leave a terminating Pod running.
   const pods = await restoreKube(['get', 'pods', '-l',
-    'app in (server,worker-dispatcher)', '-o', 'json'], deadline);
+    `app in (${eventWriters.join(',')})`, '-o', 'json'], deadline);
   stoppedPods.parse(JSON.parse(pods));
 }
 

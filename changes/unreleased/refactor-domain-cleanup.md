@@ -1,0 +1,97 @@
+- Save and rotate personal MCP keys on Server. A verification agent requests
+  the approved identity tool through Agent Gateway. Check access before sending
+  the key and again before recording the account. Keep the key out of events
+  and logs. Give each installation a private, mutually authenticated connection.
+- Send signed budget, provider, personal plan and child start commands to
+  Agent Gateway on a private port for each installation. Approver returns
+  404 for those commands. Keep tool permits, settlement and Memory on
+  their own listeners.
+- Use a dedicated verification agent for a paid model test. It sends the fixed
+  question through Agent Gateway with the signed command and budget reservation.
+  A connection check still only lists models.
+- Inspect large text uploads without holding a second copy of every character.
+  The size limit and the checks for unsafe characters stay the same.
+- Route nightly Memory preparation through a private Agent Gateway port.
+  Only the dispatcher receives its address. Approver refuses this request.
+- Run the catalogue installation agent inside Agent Gateway. Server records
+  registrations and shows their status. The private route for reading tool
+  descriptions no longer listens on the web server.
+- Keep whole-stream read limits when source files move. Check renamed readers
+  and the source of every application.
+- Block new HTTP requests in Angular component files. Stores own new calls.
+- Check event writers against the domain map and prevent new exceptions.
+- Give Admin API its own private Service and replica count. Pause every replica
+  during backup and leave writes stopped throughout recovery. Verify that
+  a retry returns the same saved change and a demotion takes effect before
+  the role lookup catches up. Installed traffic still goes to Server.
+- Read full event histories through Event Store. Preserve the original order,
+  deadlines and checks that events belong to the same silo.
+- Use the Isolation library for network checks and Kubernetes computer operations.
+- Keep existing provider key and credential storage together in the Secrets library.
+- Give each library a domain guide. Server and Ops import only the assistant
+  operations they need. Remove the forwarding package and both Agents indexes.
+- Show existing problems and new failures separately in CI. Check library
+  size, app folders, forwarded exports, process ownership, typed replies,
+  domain values, Angular state, documentation and the saved dependency graph.
+- Start file inspection and the private network listener in Server. Ignore
+  late worker messages after shutdown and prevent reuse of a failed permit.
+- Run supervised private Memory checks from Server. Validate the reply to
+  each challenge and keep incomplete or changed installations unqualified.
+- Give model usage, Computer report names and Memory read replies separate
+  packages. Check every Protocol package and its tests as it joins the repository.
+- Check nested workspaces in CI and show their application dependencies in
+  the [workspace map](../../docs/architecture/workspaces.md).
+- Check invitations, role changes, ownership and removals in People. Use
+  Conversations to check access to a private chat or a group conversation.
+- Put desktop access, connections and temporary control in Computers.
+  Keep the switch for taking control off.
+- Keep survey, persona review and welcome chat requests in Web stores.
+  Use one progress reader and check each reply through Protocol.
+- Check tool inventories and stop hosted tools through the Tools catalogue.
+- Keep tool installation, review and publication requests in Web stores.
+  Check each saved receipt against the request in Protocol.
+- Show Open when a session status has no label, including a name inherited
+  from a JavaScript object.
+- Check explicit and inferred types in Web and Protocol during repository lint.
+- Use the same personal assistant ID for onboarding, grant checks and
+  computer startup. People derives it from the silo and member.
+- Keep retired model prices available for late receipts while limiting new
+  requests to active models.
+- Check chat replies before clearing a draft. Look up the original command
+  if the reply is lost or malformed. Reject malformed saved tool fields before
+  showing a comparison for approval.
+- Keep an upload or screenshot unconfirmed if its receipt lacks a valid file
+  ID or saved position, or gives an invalid scan warning. Reuse the same
+  request ID when retrying.
+- Stop provider setup if a saved position or change receipt is invalid. Check
+  the original command when a write reply is lost to avoid repeating paid work.
+- Check for a viewing ticket and session id before opening a computer view.
+  Ignore late replies after switching chats and validate each permission
+  notice before passing image bytes to the viewer.
+- Keep an approval unconfirmed when the reply lacks a saved decision. Stop
+  pending approvals if the person leaves while saving a permission choice.
+- Keep text from a mismatched Memory page or detail out of the current
+  panel. Drop links when access to the source conversation is refused.
+- Check the original edit or removal request if a Memory receipt names the
+  wrong revision. Keep completed cleanup visible when an older reply arrives.
+- Keep a Memory save open for a status check if the receipt belongs to
+  another scope. A status check never resends the draft.
+- Wait for access before loading Memory, including when switching people
+  while access is still denied.
+- Close the review when a fact is hidden. Return keyboard focus to the next
+  fact or the Memory heading so the cleanup status is reachable.
+- Keep private survey answers out of persona and welcome summaries. Reject
+  repeated or missing steps before opening the next screen.
+- Return the original survey receipt when a saved answer has the same
+  fields in a different order. A changed answer still raises a conflict.
+- Keep the original decision when a recovered model request cannot return
+  its reply. A failed reply no longer records a second decision under a new ID.
+- Send approved tool calls to Agent Gateway on a separate private port.
+  Approver can grant permission and cannot use the permit to send a call.
+- Pin the Computer image tested on a fresh and resumed gVisor Pod. The release
+  includes the reviewed notices for all 409 installed components.
+- Send saved payment and Computer loss references to Budget on a separate
+  private port. Configure the dispatcher with `BUDGET_SETTLEMENT_URL`.
+  Approver now returns 404 for both settlement routes.
+- Check private turns on the selected local test cluster, including interruption,
+  reconnection and recovery after Pod replacement.

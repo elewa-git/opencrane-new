@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { envelope as modelsEnvelope } from '@opencrane/models';
+import { envelope as modelsEnvelope } from '@opencrane/event-store/model-event';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const base = 'ed3662d8530338cde94d557713264f1ebf1057ae';

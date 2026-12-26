@@ -11,13 +11,15 @@ import { pilotBackupFixture } from './pilot-restore-fixture.ts';
 import { lockPackageTestRoles, unlockPackageTestRoles }
   from './pilot-restore-postgres-fixture.ts';
 
-const held = ['server', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
+const podResource = 'pods';
+const held = ['server', 'admin-api', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
   'worker-computers', 'worker-conversations', 'worker-files', 'worker-budgets',
   'worker-audit', 'backup-catalogue'];
 const stateSchema = z.object({ account: z.string(), identityReads: z.int(),
   writer: z.string().nullable(), pod: z.string().nullable(), readOnly: z.boolean(),
   reader: z.boolean(), models: z.boolean(), opened: z.boolean() });
 
+/** Track writer replicas and account identity while a test restores an isolated pilot. */
 async function kubernetesFixture(directory: string) {
   const kubeFile = join(directory, 'kube.json');
   await writeFile(kubeFile, JSON.stringify({ account: 'original-account', identityReads: 0,
@@ -28,6 +30,7 @@ async function kubernetesFixture(directory: string) {
   }
   let beforeIdentity: (() => Promise<void>) | undefined;
   let beforeIsolation: (() => Promise<void>) | undefined;
+  /** Simulate the Kubernetes changes that determine when the restored target can reopen. */
   async function kube(args: string[]) {
     if (args[0] === 'scale' && args[1] === 'deployment/server') {
       const opened = args.includes('--replicas=1');
@@ -55,6 +58,8 @@ async function kubernetesFixture(directory: string) {
       const saved = await state();
       const items = [];
       for (const name of held) {
+        if (!args.includes(name))
+          continue;
         const env = [{ name: 'PILOT_RESTORE_READ_ONLY', value: String(saved.readOnly) },
           { name: 'NATS_NKEY_SEED_FILE', value: saved.reader
             ? '/run/opencrane/files/projection.seed' : '/run/opencrane/files/command.seed' }];
@@ -65,9 +70,14 @@ async function kubernetesFixture(directory: string) {
       }
       return JSON.stringify({ items });
     }
-    if (args[1] === 'pods') {
+    if (args[1] === podResource)
+    {
       const saved = await state();
-      const items = saved.pod ? [{ metadata: { name: saved.pod, uid: 'writer-pod' } }] : [];
+      const selector = args[3];
+      if (!saved.pod || !selector?.includes(saved.pod))
+        return JSON.stringify({ items: [] });
+      const metadata = { name: saved.pod, uid: 'writer-pod' };
+      const items = [{ metadata }];
       return JSON.stringify({ items });
     }
     throw new Error('Unexpected Kubernetes read');

@@ -64,6 +64,12 @@ flowchart LR
 
 ## Back up and restore
 
+Before taking a snapshot the Job checks that the original Gateway finished saving
+usage and stopped cleanly. A missing acknowledgement fails the backup. Check that
+services restarted and inspect the failed Job and any outstanding charges before
+another attempt. A forced Pod deletion can lose usage. A later backup cannot
+reconstruct it. See the [shutdown checks](README.robot.md#scheduled-pilot-backup).
+
 The operator checks the nightly backup in the catalogue and keeps a verified
 copy away from this box. The backup encryption key stays in the operator's
 secret store. A recovery drill uses an empty installation and checks that a
@@ -90,6 +96,47 @@ A later rollback uses the saved live slot, even after a recovery drill.
 After the update, check that a member
 can sign in and open a saved chat and upload. Check that the next scheduled
 backup uses the new image and can be restored into an empty installation.
+
+## Renew the private key check certificates
+
+Server and Agent Gateway authenticate each other before checking a personal tool key.
+Their certificates last one year. The operator schedules an approved application
+upgrade during the last 30 days, with more than an hour left for rollback. A restart
+or scanner refresh keeps the same identities.
+
+Use the live installation's recorded connection file, context and slot.
+Check both expiry dates before planning the update and again afterwards.
+This prints dates from the public certificates mounted in each container.
+
+```sh
+(
+  set -eu
+  export KUBECONFIG="${SOURCE_KUBECONFIG:?Set the live connection file}"
+  case "${DEV_STACK_ID:?Set the live slot}" in 1|2) ;; *) exit 2 ;; esac
+  for service in server models
+  do
+    kubectl --context "${SOURCE_CONTEXT:?Set the live context}" \
+      -n "opencrane-package-$DEV_STACK_ID" exec deployment/server -c "$service" -- \
+      openssl x509 -in /run/gateway-key-check/tls.crt -noout -enddate
+  done
+)
+```
+
+Follow [the approved upgrade steps](README.robot.md#update-the-running-pilot)
+from the owning worktree. The command needs a new approved application image,
+a verified backup and a saved scanner approval valid for another hour. It checks
+the existing certificates and private keys before changing the release. During the
+renewal window it stages two new immutable Secrets. Both Helm steps select that
+same pair. Check personal tool setup with an authorised account after restart.
+
+If an upgrade stops during staging, repeat the approved upgrade from the same slot.
+Keep the slot's public fingerprint file so the installer can recognise its pending
+pair. Once activated, both services use their Kubernetes Secrets independently.
+The old Secrets stay available for rollback while the certificates are valid. Leave
+all versions intact. If a certificate has expired, a role is missing or the saved
+scanner approval cannot cover rollback, keep the live installation intact. Plan
+recovery from a verified backup with the operator. Read-only recovery has no
+personal key check listener.
 
 ## Refresh the upload scanner
 

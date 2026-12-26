@@ -1,8 +1,13 @@
+import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { runInContainer } from './container-process.ts';
+import { z } from 'zod';
+import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
+
+// The fixture commands return different JSON objects. Individual cases check every field.
+const fixtureReply = z.record(z.string(), z.json());
 
 let containerId: string;
 const image = 'node:22.23.1-bookworm-slim';
@@ -74,7 +79,7 @@ function assertNoRunningJourney(): void {
 async function cancelledJourney(source: string): Promise<void> {
   let failed = false;
   try {
-    await runInContainer(containerId, ['/usr/local/bin/node', '--eval', source]);
+    await runInContainer(containerId, ['/usr/local/bin/node', '--eval', source], '', fixtureReply);
   } catch {
     failed = true;
   }
@@ -96,11 +101,12 @@ it.each(['stdout', 'stderr'])(
 );
 
 async function cancelsCollectorExit(signal: NodeJS.Signals): Promise<void> {
-  const moduleUrl = new URL('./container-process.ts', import.meta.url).href;
+  const moduleUrl = new URL('../../apps/server/src/qualification/container-process.ts', import.meta.url).href;
   const source = `
+    import { z } from 'zod';
     import { runInContainer } from ${JSON.stringify(moduleUrl)};
     await runInContainer(${JSON.stringify(containerId)},
-      ['/usr/local/bin/node', '--eval', ${JSON.stringify(journey)}]);
+      ['/usr/local/bin/node', '--eval', ${JSON.stringify(journey)}], '', z.json());
   `;
   const options = { stdio: 'ignore' as const };
   const collector = spawn(process.execPath, ['--experimental-strip-types',
@@ -108,15 +114,15 @@ async function cancelsCollectorExit(signal: NodeJS.Signals): Promise<void> {
   try {
     await waitForDescendants();
     const retry = "require('node:fs').writeFileSync('/run/retry-started', 'started');";
-    await expect(runInContainer(containerId, ['/usr/local/bin/node', '--eval', retry]))
-      .rejects.toThrow();
+    const command = ['/usr/local/bin/node', '--eval', retry];
+    await assert.rejects(runInContainer(containerId, command, '', fixtureReply));
     docker(['exec', containerId, 'test', '!', '-e', '/run/retry-started']);
     const exited = once(collector, 'exit');
     collector.kill(signal);
     await exited;
     await assertNoJourney();
     const result = await runInContainer(containerId, ['/usr/local/bin/node', '--eval',
-      'process.stdout.write(JSON.stringify({ complete: true }));']);
+      'process.stdout.write(JSON.stringify({ complete: true }));'], '', fixtureReply);
     expect(result).toEqual({ complete: true });
   } finally {
     collector.kill('SIGKILL');
@@ -133,7 +139,7 @@ async function cleansUpSuccessfulJourney(): Promise<void> {
       process.exit(0);
     }, 1000);
   `;
-  const result = await runInContainer(containerId, ['/usr/local/bin/node', '--eval', complete]);
+  const result = await runInContainer(containerId, ['/usr/local/bin/node', '--eval', complete], '', fixtureReply);
   expect(result).toEqual({ result: 'PASS' });
   assertNoRunningJourney();
   docker(['exec', containerId, 'test', '-f', '/run/fixture-grandchild']);
@@ -148,7 +154,7 @@ async function preservesHostRefusal(): Promise<void> {
     }, 1000);
   `;
   const args = ['/usr/local/bin/node', '--eval', refusal];
-  const result = await runInContainer(containerId, args);
+  const result = await runInContainer(containerId, args, '', fixtureReply);
   const expected = { result: 'FAIL', reason: 'host_refused' };
   expect(result).toEqual(expected);
   assertNoRunningJourney();
@@ -160,7 +166,8 @@ it('returns a host refusal only after stopping leftover children', preservesHost
 async function refusesOtherFailedOutput(output: string): Promise<void> {
   const source = `process.stdout.write(${JSON.stringify(output)}); process.exit(1);`;
   const args = ['/usr/local/bin/node', '--eval', source];
-  await expect(runInContainer(containerId, args)).rejects.toThrow('container_process_failed');
+  const response = runInContainer(containerId, args, '', fixtureReply);
+  await assert.rejects(response, { message: 'container_process_failed' });
   assertNoRunningJourney();
 }
 const failedOutputs = [
@@ -183,7 +190,8 @@ async function forwardsProtectionFailure(protectionFailure: string): Promise<voi
   const output = JSON.stringify(refusal);
   const source = `process.stdout.write(${JSON.stringify(output)}); process.exit(1);`;
   const args = ['/usr/local/bin/node', '--eval', source];
-  expect(await runInContainer(containerId, args)).toEqual(refusal);
+  const response = await runInContainer(containerId, args, '', fixtureReply);
+  assert.deepEqual(response, refusal);
   assertNoRunningJourney();
   docker(['exec', containerId, 'test', '!', '-e', '/run/opencrane-memory-qualification.lock']);
 }
@@ -200,9 +208,22 @@ async function forwardsIncompleteProcessRefusal(protectionFailure: string): Prom
   const output = JSON.stringify(refusal);
   const source = `process.stdout.write(${JSON.stringify(output)}); process.exit(1);`;
   const args = ['/usr/local/bin/node', '--eval', source];
-  expect(await runInContainer(containerId, args)).toEqual(refusal);
+  const response = await runInContainer(containerId, args, '', fixtureReply);
+  assert.deepEqual(response, refusal);
   assertNoRunningJourney();
 }
 it.each(['private_process_missing', 'private_process_unreadable',
   'private_process_identity_changed'])(
   'forwards the incomplete %s refusal after cleanup', forwardsIncompleteProcessRefusal, 30_000);
+
+async function checksReplyBeforeReturning()
+{
+  const success = z.strictObject({ complete: z.literal(true) });
+  const source = 'process.stdout.write(JSON.stringify({ complete: true, unexpected: true }));';
+  const args = ['/usr/local/bin/node', '--eval', source];
+  const response = runInContainer(containerId, args, '', success);
+  await assert.rejects(response, { name: 'ZodError' });
+  assertNoRunningJourney();
+}
+
+it('rejects valid JSON with fields outside the requested reply', checksReplyBeforeReturning, 30000);

@@ -170,7 +170,7 @@ export function hostedFixture(environment = { MCP_HOSTED_K3D: '1', DEV_STACK_ID:
   function skipIf() {
     return describe;
   }
-  const sourcePath = new URL('../../../apps/ops/test/mcp-hosted-k3d.test.ts', import.meta.url);
+  const sourcePath = new URL('../../../apps/ops/test/tools/cluster/mcp-hosted-k3d.test.ts', import.meta.url);
   const original = readFileSync(sourcePath, 'utf8');
   const withoutImports = original.replace(/^import[\s\S]*?;\n/gmu, '');
   const guardPath = new URL('../journey-guard.ts', import.meta.url);

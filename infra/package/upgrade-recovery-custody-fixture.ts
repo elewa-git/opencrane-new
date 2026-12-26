@@ -3,8 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import type { MemoryIdentity } from '@opencrane/events';
-import * as projections from '@opencrane/projections';
+import type { MemoryIdentity } from '@opencrane/events/memory';
+import * as projections from '@opencrane/projections/memory-keys';
 
 type Nats = Awaited<ReturnType<typeof natsFixture>>;
 const memoryKeys = projections.memoryKeys;

@@ -1,3 +1,5 @@
+/** @file Choose a reusable Computer test image only when its recorded build inputs still match. */
+
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
@@ -14,6 +16,7 @@ const buildInputs = [
 ];
 const digestPattern = /^sha256:[0-9a-f]{64}$/u;
 
+/** Hash the paths and contents of the files that determine the Computer base image. */
 export function buildInputsHash() {
   const hash = createHash('sha256');
   for (const path of buildInputs) {
@@ -26,6 +29,10 @@ export function buildInputsHash() {
   return `sha256:${hash.digest('hex')}`;
 }
 
+/**
+ * Return the pinned image or an empty string to request a local build.
+ * Empty pins or changed inputs require a build. Malformed pins raise an error.
+ */
 export function baseImage(digest, recordedInputsHash) {
   const value = digest.trim();
   if (value === '') return '';
@@ -41,6 +48,7 @@ export function baseImage(digest, recordedInputsHash) {
   return `${imageName}@${value}`;
 }
 
+/** Check the build label on the inspected Linux image before CI reuses it. */
 export function imageMatchesInputs(imageJson) {
   const image = JSON.parse(imageJson);
   const platformImage = image['linux/amd64'] ?? image;

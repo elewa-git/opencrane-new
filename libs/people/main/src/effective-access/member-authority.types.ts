@@ -1,0 +1,43 @@
+import type { authorityFence } from '@opencrane/authz/checks/authority';
+import type { memberAuthorisation } from '@opencrane/authz/members';
+
+import type { currentMembership } from '../membership/ownership/ownership.ts';
+
+/** Keep the permission names and response status in step with Authz. */
+type MemberCheck = ReturnType<typeof memberAuthorisation>['check'];
+
+/**
+ * Send these exact relation names to OpenFGA through Authz.
+ * An owner can meet the admin requirement without a separate owner check.
+ */
+export const RequiredMemberPermission = {
+  /** Require active membership before using the silo. */
+  Member: 'member',
+  /** Require administrative access before managing the silo. */
+  Admin: 'admin',
+} as const satisfies Record<string, Parameters<MemberCheck>[1]>;
+
+/** Limit the caller to the two permissions that People checks for a member. */
+export type RequiredMemberPermission =
+  typeof RequiredMemberPermission[keyof typeof RequiredMemberPermission];
+
+/** Treat a failed permission service as an outage instead of refusing a member. */
+export const unavailableMemberCheck =
+  'unavailable' as const satisfies Awaited<ReturnType<MemberCheck>>['status'];
+
+/** Keep the saved role, stream positions and membership changes together. */
+export type RecordedMembership = Awaited<ReturnType<typeof currentMembership>>;
+
+/** Report whether the permission service has applied one saved change. */
+export type AppliedMembershipFact = (eventId: string, eventType: string) => Promise<boolean>;
+
+/** Carry the caller's existing deadline and membership evidence into a write check. */
+export interface ActiveMemberOptions
+{
+  /** Require this permission as well as the matching saved role. */
+  requiredRole: RequiredMemberPermission;
+  /** Reuse the original access check so no extra time is granted. */
+  fresh?: Awaited<ReturnType<typeof authorityFence>>;
+  /** Recheck these saved stream positions if the caller already read the membership. */
+  membership?: RecordedMembership;
+}

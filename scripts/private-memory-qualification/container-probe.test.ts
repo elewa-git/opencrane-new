@@ -1,13 +1,13 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { probeContainer } from './container-probe.ts';
-import { runnerProtected } from './runner-protection.ts';
+import { runnerProtected } from '@opencrane/isolation/protection/runner';
 import { probePrivateProcessInventory } from './private-processes.ts';
 import { runJourney } from './journey.ts';
 import { proveCanaryHelper, readCanaryHelperBinding } from './canary-helper-proof.ts';
 
 vi.mock('node:fs', { spy: true });
-vi.mock('./runner-protection.ts', { spy: true });
+vi.mock('@opencrane/isolation/protection/runner', { spy: true });
 vi.mock('./private-processes.ts', { spy: true });
 vi.mock('./canary-helper-proof.ts', { spy: true });
 let files: Map<string, string>;

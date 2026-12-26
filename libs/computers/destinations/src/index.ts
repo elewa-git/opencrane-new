@@ -1,0 +1,76 @@
+/** @file Check current administrator access before reading or changing the allowed websites. */
+import { serverEvent } from '@opencrane/event-store/server-event';
+import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
+import {
+  egressDomainsCommandSchema,
+  egressDomainsStateSchema,
+} from '@opencrane/protocol-computers-destinations';
+import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
+import { ProviderConflict } from '@opencrane/models/providers';
+import { activeMember, readActiveMember } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
+import type { EgressDomainsCommand, EgressOptions } from './destinations.types.ts';
+
+/** Refuse a permission check from a different customer installation. */
+function requireSilo(options: EgressOptions) {
+  if (options.silo !== options.binding.silo) {
+    throw new Error('Wrong silo');
+  }
+}
+
+/** Show the last saved list only to a current owner or admin. */
+export async function readDomains(options: EgressOptions, memberId: string) {
+  requireSilo(options);
+  await readActiveMember(options.store, options.binding, memberId, 'admin');
+  const policy = await readEgressDomains(options.store, options.silo, performance.now() + 10_000);
+  return egressDomainsStateSchema.parse({ domains: policy.domains, sequence: policy.sequence });
+}
+
+/** Check the saved revision and current admin rights before changing web access. */
+export async function setDomains(options: EgressOptions, memberId: string,
+  value: EgressDomainsCommand)
+{
+  requireSilo(options);
+  const input = egressDomainsCommandSchema.parse(value);
+  await readActiveMember(options.store, options.binding, memberId, 'admin');
+  const deadline = performance.now() + 10_000;
+  const current = await readEgressDomains(options.store, options.silo, deadline);
+  // Check admin access before replay, then accept only the same caller and saved fields.
+  if (current.saved?.event.commandId === input.commandId) {
+    const saved = current.saved.event;
+    const original = egressDomainsDataSchema.parse(saved.data);
+    if (saved.principal?.id !== memberId || original.expectedSequence !== input.expectedSequence ||
+        original.domains.length !== input.domains.length) {
+      throw new ProviderConflict('Conflict');
+    }
+    for (let index = 0; index < input.domains.length; index++) {
+      if (original.domains[index] !== input.domains[index]) {
+        throw new ProviderConflict('Conflict');
+      }
+    }
+    return egressDomainsStateSchema.parse({ domains: current.domains, sequence: current.sequence });
+  }
+  if (current.sequence !== input.expectedSequence) {
+    throw new ProviderConflict('Conflict');
+  }
+  // Read saved settings first so slow history reads cannot use up the short final access check.
+  const membership = await currentMembership(options.store, options.silo, memberId,
+    undefined, deadline);
+  const fresh = await ownershipWriteAccess(options.store, membership.positions);
+  await activeMember(options.store, options.binding, memberId,
+    { requiredRole: 'admin', fresh, membership });
+  const data = { domains: input.domains, expectedSequence: input.expectedSequence,
+    changedBy: memberId };
+  const event = serverEvent({ subject: egressPolicySubject(options.silo), silo: options.silo,
+    type: 'egress.domains_set', commandId: input.commandId, data,
+    principal: { kind: 'human', id: memberId } });
+  // Recheck access during the append so losing admin rights cannot save a new setting.
+  const command = { event, expectedSequence: input.expectedSequence,
+    checkAccess: fresh, deadline: fresh.deadline, historyChecked: true as const };
+  const result = await options.store.append(command);
+  if (result.status !== 'appended') {
+    throw new ProviderConflict('Conflict');
+  }
+  return { domains: input.domains, sequence: result.sequence };
+}

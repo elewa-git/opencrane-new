@@ -2,69 +2,74 @@
 
 ## What this is
 
-Shared logs and optional traces for OpenCrane services and background work.
-It gives services the same log format and removes sensitive fields and private
-ids from selected web addresses. It also hides private database error text.
-Traces are timing records that help explain how long each step of a request took.
+Observability helps operators follow a request and find where it slowed down or failed.
+A member might see a saved change before a background job finishes. An operator
+can use the job's name, timing and outcome to investigate without asking for
+the member's message.
 
 ## Where it fits
 
-This shared library is used by the back end, background workers and libraries
-that process saved changes. It writes logs to the program's console output,
-where the hosting system collects them. Only the server currently starts tracing,
-which sends timing records to a collector when one is configured.
+This shared library supports the [business and platform domains](../../docs/architecture/areas.md).
+Its [main package](main/README.md) runs inside the services and workers that use it.
+It writes structured logs to the process output. The hosting system collects them.
+
+[Server](../../apps/server/src/main.ts) can also send traces to a configured
+OpenTelemetry collector. A trace shows the timing of related steps.
+[Ops](../../apps/ops/src/worker.ts) uses the same logging tools.
+[Event Store](../event-store/README.md) holds the record of which changes took effect.
 
 ```mermaid
 flowchart LR
-  parent["libs/<br/>shared libraries"] --> obs["libs/observability<br/>safe logs and traces"]
-  server["apps/server<br/>back end"] -.-> obs
+  server["apps/server<br/>member requests"] -.-> obs["libs/observability<br/>logs and timing"]
   ops["apps/ops<br/>background workers"] -.-> obs
-  handlers["libs/handlers<br/>background jobs"] -.-> obs
-  projections["libs/projections<br/>read tables"] -.-> obs
-  obs -->|writes logs| output["Console output<br/>collected by hosting"]
-  obs -->|sends timing records| collector["Trace collector<br/>optional service"]
+  handlers["libs/handlers<br/>job delivery"] -.-> obs
+  views["libs/projections<br/>read table updates"] -.-> obs
+  obs -->|writes structured logs| output["Process output<br/>service logs"]
+  server -->|exports configured traces| collector["OpenTelemetry collector<br/>request timings"]
 ```
 
 ## What it is responsible for
 
-- Write consistent, safe logs, with a shared test helper for inspecting the output.
-- Hide member and conversation ids in selected web addresses, such as a
-  conversation's history page.
-- Carry safe request ids into later work so related log lines can be found together.
-- Record when an event handler starts, finishes or fails, and how long it takes.
-  A [handler](../../GLOSSARY.md#reaction-handler) runs work after a saved change.
-- Start optional timing records using OpenTelemetry, a standard tracing toolkit.
-- Send any waiting timing records before shutting down, and say if that fails.
+- Carry a request ID through related work inside one process.
+- Record how long a job took and whether it finished or failed.
+- Hide sensitive fields and remove private details from selected addresses and errors.
+- Check failures before Server logs a problem sending its final traces.
 
 ## Processes it handles
 
-1. **A service starts.** It creates a logger. The server also starts tracing when
-   a collector address is configured; the background workers do not start it yet.
-2. **A request or job runs.** Log lines carry safe identifiers for the work. The
-   handler helper records its duration and result, then passes failures back to the
-   caller to decide what happens next.
-3. **The server shuts down.** It sends any waiting timing records. If sending
-   fails, it reports the error and still shuts down.
+1. **A request crosses several functions.** The server supplies a request ID.
+   Each log line in that work can carry the ID, so an operator can follow the
+   request while other people are using the service.
+2. **A background job fails.** Observability records the failure and returns
+   the error to the caller. [Handlers](../handlers/README.md) manages retries.
+3. **Tracing is off.** Services still write logs. An operator can investigate a
+   failed job even when there is no collector.
 
 ## How to run or test it
 
+Run from the repository root. The [logger tests](main/test/logger.test.ts)
+inspect the actual output in memory, without a collector.
+
 ```sh
-nice -n 10 npm test -- libs/observability
-nice -n 10 npm run typecheck -w libs/observability
+nice -n 10 npm run typecheck -w @opencrane/observability
+nice -n 10 npx vitest run libs/observability/main/test/logger.test.ts
 ```
 
-A small example writes a startup log line:
+Attach a request ID to a log line without including the request body.
 
 ```ts
 import { createLogger } from '@opencrane/observability';
+import { runWithContext } from '@opencrane/observability/context';
 
-const logger = createLogger('example');
-logger.info({ operation: 'startup' }, 'ready');
+const log = createLogger('server');
+function recordStart() {
+  log.info({ operation: 'chat.list' }, 'Loading conversations');
+}
+runWithContext({ requestId: 'example-1' }, recordStart);
 ```
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
-- [README.robot.md](README.robot.md): redaction rules, settings, shutdown behaviour and tests.
-- [The background workers](../../apps/ops/README.md) and [event handlers](../handlers/README.md) use these logs.
-- [The glossary](../../GLOSSARY.md) explains shared system terms.
+- [Logging and tracing settings](main/README.robot.md) explain filtering and shutdown.
+- [Handler logging](main/src/handler-log.ts) records one attempt at a job.
+- [Projections](../projections/README.md) explains how workers update read tables.

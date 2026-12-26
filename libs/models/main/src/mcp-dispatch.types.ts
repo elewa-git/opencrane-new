@@ -1,0 +1,131 @@
+/** @file Bind a single-use permit to the exact request, route, budget and access decision. */
+import type { ServerResponse } from 'node:http';
+
+import type { z } from 'zod';
+
+import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
+import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { MemoryDispatch } from '@opencrane/memory/tool-context';
+import type { ApprovedTool, RemoteTarget } from '@opencrane/tools-remote/exchange.types';
+import type { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
+
+import type { ModelCall } from '@opencrane/budgets-replay/types';
+import type { mcpPolicy } from './mcp.ts';
+import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
+
+/** Bind an approved request to its tool server and connection. */
+export type Route = z.infer<typeof mcpDispatchRouteSchema> & {
+  /** Use the reviewed HTTPS destination for a remote call. Local routes use the upstream address. */
+  locator?: string;
+};
+
+/** Recheck current access just before sending a permitted call. */
+export interface McpAccessCheck {
+  /** Refuse the call if the access decision is no longer valid. */
+  (): Promise<void>;
+  /** Prepare the access check within the remaining time before dispatch. */
+  prepare?: (deadline: number) => Promise<void>;
+}
+
+/** Keep Memory pass signing separate from the tool request body. */
+export interface MemorySend {
+  /** Identify the Memory operation covered by the signed pass. */
+  method: string;
+  /** Sign the checked Memory details up to the supplied expiry time. */
+  sign: (dispatch: MemoryDispatch, expiresAt: number) => Promise<string>;
+}
+
+/** Associate the tool call with the decision that allowed the spend. */
+export interface BudgetBinding {
+  /** Refuse the call if the recorded turn no longer has the same admission. */
+  confirmTurnOrigin: () => Promise<void>;
+  /** Identify the root call when several actions share a budget. */
+  rootId?: string;
+  /** Carry the model call responsible for the spend. */
+  modelCall: ModelCall;
+  /** Identify the recorded approval for this call. */
+  decisionId: string;
+  /** Keep the time the call was admitted, in milliseconds. */
+  admittedAt: number;
+}
+
+/** Allow one attempt to send the approved bytes while access is still valid. */
+export interface Permit extends ApprovedTool {
+  /** Require the gateway to have acknowledged this published configuration. */
+  gatewayBinding?: NonNullable<Awaited<ReturnType<typeof mcpPolicy>>['gatewayBinding']>;
+  /** Identify the approved spend and the check that must precede it. */
+  budget: BudgetBinding;
+  /** Sign a short-lived pass only when the destination requires Memory access. */
+  memory?: MemorySend;
+  /** Carry the dispatch details checked before issuing a Memory pass. */
+  memoryBinding: MemoryDispatch;
+  /** Match the attempt to its saved decision and subsequent observation. */
+  requestId: string;
+  /** Limit use to the installation that issued the permit. */
+  silo: string;
+  /** Send only to the destination selected during approval. */
+  route: Route;
+  /** Pin the access policy used for the decision. */
+  policyRevision: number;
+  /** Identify the administrator review when one is required. */
+  reviewRevision: number | undefined;
+  /** Detect a new publication between approval and dispatch. */
+  catalogueSequence: number;
+  /** Require the receiving service to run the reviewed version. */
+  toolRevision: string;
+  /** Refuse a changed request body even when its identifier matches. */
+  bodyDigest: string;
+  /** Refuse the permit at or after this time in Unix milliseconds. */
+  expiresAt: number;
+  /** Finish the final access check before this monotonic time in milliseconds. */
+  accessDeadline: number;
+  /** Check access again immediately before the request leaves the gateway. */
+  confirmAccess: McpAccessCheck;
+  /** Limit credential release to the approved personal account. */
+  release?: PersonalCredentialRelease;
+  /** Prepare the selected credential only when the call needs one. */
+  prepareCredential?: () => Promise<void>;
+}
+
+/** Supply the routes and checks installed by the gateway for this silo. */
+export interface McpDispatchOptions {
+  /** Choose a destination from the configured tool routes. */
+  routes: Route[];
+  /** Apply the configured network checks when contacting remote services. */
+  remoteNetwork?: RemoteNetwork;
+  /** Read the last publication acknowledged by this gateway, if available. */
+  acknowledged?: () => GatewayAcknowledgement | null;
+  /** Stop dispatch if this process has lost the right to write. */
+  requireLeader: () => Promise<void>;
+  /** Reject a call if its catalogue is no longer available. */
+  requireCatalogue?: (serverId: string) => void;
+  /** Release personal credentials through the configured account handler. */
+  credentialDispatch?: PersonalCredentialDispatch;
+}
+
+/** Keep the outstanding permits for one silo together. */
+export interface PermitConsumer {
+  /** Remove the permit on the first attempt, including a refused attempt. */
+  pending: Map<string, Permit>;
+  /** Require a permit from this installation. */
+  silo: string;
+}
+
+/** Carry the approved request through the final personal credential check. */
+export interface PersonalDispatchRequest {
+  /** Identify the single call whose permit has already been consumed. */
+  permit: Permit;
+  /** Use the checked remote address if the tool runs outside this silo. */
+  target: RemoteTarget | undefined;
+  /** Send the same bytes that the permit covered. */
+  body: string;
+  /** Return the result to the waiting gateway. */
+  res: ServerResponse;
+  /** Stop work at this monotonic deadline in milliseconds. */
+  deadline: number;
+  /** Release a credential only if the silo has configured personal accounts. */
+  dispatch: PersonalCredentialDispatch | undefined;
+  /** Apply the installed network checks when contacting the server. */
+  network: RemoteNetwork;
+}

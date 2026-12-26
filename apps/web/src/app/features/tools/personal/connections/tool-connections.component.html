@@ -1,0 +1,123 @@
+<section aria-label="Saved connections">
+  <p class="sr-only" aria-live="polite">{{ store.announcement() }}</p>
+
+  @if (store.loadState() === ToolListState.Access) {
+    <div role="status" class="notice">Access changed. Connection details were cleared.</div>
+  } @else {
+    @if (canConnect()) {
+      @if (!store.showKeyForm() || store.rows().length) {
+        <button type="button" (click)="store.toggleKeyForm()"
+          [attr.aria-expanded]="store.showKeyForm()">
+          {{ store.showKeyForm() ? 'Hide connection form' : 'Connect an account or choose a key' }}
+        </button>
+      }
+      @if (store.showKeyForm()) {
+        <oc-personal-key [serverId]="serverId()" [profile]="store.detail()"
+          (profileSaved)="store.connectionSaved($event)" (changed)="store.connectionChanged()" />
+      }
+    }
+    @if (store.loadState() === ToolListState.Loading && store.rows().length === 0) {
+      <p role="status">Loading your connections…</p>
+    }
+    @if (store.loadState() === ToolListState.Failed) {
+      <div class="notice" role="status">
+        @if (store.rows().length) {
+          We couldn't refresh the list. Showing the last loaded connections.
+        } @else {
+          We couldn't load your connections.
+        }
+      </div>
+    }
+    @if (store.rows().length || store.loadState() === ToolListState.Failed || (store.loadState() === ToolListState.Ready && !store.showKeyForm())) {
+      <div class="controls">
+        @if (store.rows().length) {
+          <label for="tools-search">Find a profile</label>
+          <input id="tools-search" type="search" [value]="store.search()"
+            (input)="searchChanged($event)" autocomplete="off" />
+        }
+        <button type="button" data-action="refresh" (click)="store.refresh()"
+          [disabled]="store.loadState() === ToolListState.Loading">Refresh</button>
+      </div>
+    }
+    @if (store.loadState() === ToolListState.Ready && store.rows().length === 0 && !store.showKeyForm()) {
+      <div class="notice">No saved connections for this integration.</div>
+    } @else if (store.rows().length && store.visibleRows().length === 0) {
+      <div class="notice">No matches. Try another profile name.</div>
+    }
+    <ul class="profiles">
+      @for (row of store.visibleRows(); track row.profileId) {
+        <li>
+          <button type="button" class="profile" (click)="store.openDetail(row)">
+            <span class="profile-name">Profile {{ row.profileId }}</span>
+            <span>{{ store.status(row) }}</span>
+            @if (row.selected) {
+              <span>Selected · Selection does not grant access</span>
+            }
+            <span class="open">Open details ›</span>
+          </button>
+          @if (canConnect() && row.status !== ProfileStatus.unavailable && !row.adminBlocked) {
+            <oc-key-assistants [serverId]="serverId()" [profileId]="row.profileId"
+              [profileRevision]="row.profileRevision" [selected]="row.selected" [refreshVersion]="store.choicesVersion()"
+              (changed)="store.refresh()" />
+          }
+        </li>
+      }
+    </ul>
+    @if (store.next()) {
+      <button type="button" data-action="more" (click)="store.more()"
+        [disabled]="store.loadState() === ToolListState.Loading">Load more</button>
+    }
+
+    @if (store.detailLoading()) {
+      <p role="status">Loading profile details…</p>
+    }
+    @if (store.detail(); as profile) {
+      <section class="detail" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">Profile {{ profile.profileId }}</h2>
+        <dl>
+          <dt>Status</dt><dd>{{ store.status(profile) }}</dd>
+          <dt>Saved version</dt><dd>{{ profile.profileRevision }}</dd>
+          <dt>Tool access</dt><dd>Requires a selected account and current permissions</dd>
+        </dl>
+        <p>Connecting an account does not change your organisation’s tool permissions.</p>
+        @if (profile.status !== ProfileStatus.unavailable && !profile.adminBlocked &&
+             !store.pendingReference()) {
+          <button #reviewOpener type="button" class="danger-outline" (click)="reviewRevoke()">
+            Revoke this connection
+          </button>
+        }
+      </section>
+    }
+    @if (store.outcome()) {
+      <p class="notice" role="status">{{ store.outcome() }}</p>
+    }
+    @if (store.pendingReference()) {
+      <div class="notice">
+        <p>Original change: <code>{{ store.pendingReference() }}</code></p>
+        <button type="button" (click)="store.checkStatus()" [disabled]="store.submitting()">
+          Check status
+        </button>
+      </div>
+    }
+  }
+</section>
+
+<dialog #review class="review" (cancel)="cancelReview()">
+  <h2 #reviewHeading tabindex="-1">Revoke this connection?</h2>
+  @if (store.detail(); as profile) {
+    <p>{{ name() }} · Profile {{ profile.profileId }}</p>
+  }
+  <ul>
+    <li>Your assistant will stop using this personal connection.</li>
+    <li>Pending approvals for this account will end.</li>
+    <li>No company or other person's account will replace it automatically.</li>
+    <li>The provider's token is not deleted there. Revoke it there too if needed.</li>
+    <li>External work already sent may still finish.</li>
+  </ul>
+  <div class="review-actions">
+    <button type="button" class="danger" (click)="store.revoke()" [disabled]="store.submitting()">
+      Revoke my connection
+    </button>
+    <button type="button" (click)="cancelReview()">Cancel</button>
+  </div>
+</dialog>

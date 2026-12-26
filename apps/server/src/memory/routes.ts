@@ -1,19 +1,24 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { AuthorityApplying, history, memoryReferences, readActiveMember,
-  MemberAccessRefused, PayingGroupRefused } from '@opencrane/models';
-import { memoryKeys } from '@opencrane/projections';
-import { sessionFor } from '../members/routes.ts';
-import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused,
-  type MemoryOptions } from './access.ts';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { memoryReferences } from '@opencrane/memory/references';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import { history } from '@opencrane/event-store/event-history';
+import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { isMemoryDenial, memoryFailureSchema, memoryHttpFailure } from './http-failure.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
+import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused }
+  from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { detailFact, listFacts, memorySnapshot, readInput, readParams,
-  scopeInput, limits, MemoryConflict } from './reads.ts';
+  scopeInput, limits } from '@opencrane/memory-history';
 
-import { maintenanceDetail, maintenanceStatus } from './maintenance.ts';
-import { previewParams, turnMemoryPreview } from './turn-preview.ts';
+import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-changes/maintenance';
+import { previewParams, turnMemoryPreview } from '@opencrane/memory-recall/preview';
 
+/** Register private scope, fact, turn and maintenance reads with one session check. */
 export function registerMemoryReads(app: FastifyInstance, config: AuthConfig,
   options?: MemoryOptions) {
   app.get('/api/memory/scopes', handle);
@@ -23,6 +28,7 @@ export function registerMemoryReads(app: FastifyInstance, config: AuthConfig,
   app.get('/api/memory/:scopeId/maintenance/:runId', handle);
   app.get('/api/memory/:scopeId/facts/:memoryId', handle);
 
+  /** Keep private pages out of caches and verify the session before reading a scope. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -56,20 +62,9 @@ export function registerMemoryReads(app: FastifyInstance, config: AuthConfig,
         reply.code(503);
         return reply.send(applying);
       }
-      let status = 503;
-      if (error instanceof z.ZodError) {
-        status = 422;
-      }
-      if (error instanceof MemoryConflict) {
-        status = 409;
-      }
-      if (isRefused(error)) {
-        status = 404;
-      }
-      if (status === 503) {
-        return reply.code(status).send({ status: 'unavailable', reason: 'memory_unavailable' });
-      }
-      return reply.code(status).send({ status: 'refused' });
+      const cause = memoryFailureSchema.parse(error);
+      const failure = memoryHttpFailure(cause);
+      return reply.code(failure.statusCode).send(failure.body);
     }
   }
 }
@@ -78,55 +73,57 @@ const maintenancePageQuery = z.strictObject({ cursor: z.string().max(2000).optio
 const maintenanceDetailQuery = z.strictObject({});
 const maintenanceRunParams = z.object({ runId: z.string().regex(/^[a-f0-9]{64}$/u) });
 
-async function readMaintenance(request: FastifyRequest, options: MemoryOptions,
-  requester: string, secret: string) {
+/** Only reveal a saved run or a malformed request after confirming current read access. */
+async function readMaintenance(
+  request: FastifyRequest,
+  options: MemoryOptions,
+  requester: string,
+  secret: string,
+)
+{
   const params = readParams.strip().parse(request.params);
   const deadline = performance.now() + 2_000;
   const scope = await resolveScope(options, requester, params.scopeId, deadline);
-  let loading: Promise<unknown> = Promise.resolve();
-  let validationError: Error | undefined;
-  if (request.routeOptions.url?.endsWith('/maintenance/:runId')) {
-    const query = maintenanceDetailQuery.safeParse(request.query);
-    if (!query.success) {
-      validationError = query.error;
-    } else {
+
+  /** Use the scope deadline for either a saved run or the current page. */
+  async function load()
+  {
+    if (request.routeOptions.url?.endsWith('/maintenance/:runId'))
+    {
+      maintenanceDetailQuery.parse(request.query);
       const detail = maintenanceRunParams.safeParse(request.params);
-      if (!detail.success) {
-        validationError = new MemoryRefused();
-      } else {
-        loading = maintenanceDetail(options, scope, detail.data.runId, secret, deadline);
-      }
+      if (!detail.success)
+        throw new MemoryRefused();
+
+      return maintenanceDetail(options, scope, detail.data.runId, secret, deadline);
     }
-  } else {
-    const query = maintenancePageQuery.safeParse(request.query);
-    if (!query.success) {
-      validationError = query.error;
-    } else {
-      loading = maintenanceStatus(options, scope, requester, secret, deadline, query.data.cursor);
-    }
+
+    const query = maintenancePageQuery.parse(request.query);
+    return maintenanceStatus(options, scope, requester, secret, deadline, query.cursor);
   }
-  const [loaded] = await Promise.allSettled([loading]);
-  // Check access after loading, including failed loads, so removal wins over a slow read.
+
+  try
+  {
+    return await load();
+  }
+  finally
+  {
+    // Check after a failed load too. Revoked access takes priority over a query error.
+    await confirmMaintenanceAccess(options, requester, scope);
+  }
+}
+
+/** Check saved membership and the latest grants after the database has answered. */
+async function confirmMaintenanceAccess(options: MemoryOptions, requester: string, scope: Scope)
+{
   const checks = memoryAccessChecks(options, requester);
   await readActiveMember(options.store, options.binding, requester, 'member', checks.applied);
   const access = await scopeAccess(options, requester, scope, false, checks);
-  if (!access.canRead) {
+  if (!access.canRead)
     throw new MemoryRefused();
-  }
-  if (validationError) {
-    throw validationError;
-  }
-  if (loaded.status === 'rejected') {
-    throw loaded.reason;
-  }
-  return loaded.value;
 }
 
-function isRefused(error: unknown) {
-  return error instanceof MemoryRefused || error instanceof MemberAccessRefused ||
-    error instanceof PayingGroupRefused;
-}
-
+/** Propagate an outage so the list cannot silently omit an available scope. */
 async function discoverScopes(request: FastifyRequest, options: MemoryOptions, requester: string,
   checks: ReturnType<typeof memoryAccessChecks>) {
   const input = scopeInput.parse(request.query);
@@ -144,7 +141,7 @@ async function discoverScopes(request: FastifyRequest, options: MemoryOptions, r
       await memorySnapshot(options, scope);
       scopes.push(access);
     } catch (error) {
-      if (!isRefused(error)) {
+      if (!(error instanceof Error && isMemoryDenial(error))) {
         throw error;
       }
     }

@@ -1,0 +1,57 @@
+# Browser message tests
+
+These tests catch mismatches between messages the server sends and messages the browser accepts.
+
+## What it is responsible for
+
+Check required fields, reject malformed messages and keep older saved replies readable when
+optional fields appear.
+
+## Main files
+
+- [Socket messages](messages.test.ts) check the request and reply lists.
+  [Connection checks](../../connection/checks/test/README.md) cover individual greetings and event checks.
+- [Message fields](message-fields.test.ts) check extra JSON fields from newer servers.
+  The socket must keep every event key for the registry to check.
+- [Add-on requests](addon-requests.test.ts) check trimmed text and reject
+  internal details in a reply.
+- [File receipts](../../record/receipts/test/file-upload-receipt.test.ts) check the saved position and
+  file id before the browser can confirm a save.
+- [Child review](child-review.test.ts) checks that the reply includes the
+  approved amount and distinguishes changed access from another conflict.
+- [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes, grant states
+  and the recipient choices shared with the model editor.
+- [`tool-publication.test.ts`](tool-publication.test.ts) checks receipt fields and publication intent.
+- [`personal-key.test.ts`](personal-key.test.ts) checks key receipts and saved consent details.
+- [`key-assistants.test.ts`](key-assistants.test.ts) checks assistant lists and selection receipts.
+- [`personal-profiles.test.ts`](personal-profiles.test.ts) checks account lists and revocation results.
+- [Chat default tests](../../models/chat-default/test/README.md) check the reviewed positions before managed calls start.
+- [Provider refusals](../../models/providers/test/README.md) distinguish missing prices from denied choices.
+- [Tool access tests](../../tools/access/test/README.md) check audience limits and permission receipts.
+- [Shared assistant tests](../../agents/shared/test/README.md) check choices and results.
+- [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
+- [Budget limits and saved stops](../../models/budgets/test/README.md) check which payers need a name,
+  how the reply labels a stop and which call amounts may appear.
+- [`member-budget.test.ts`](member-budget.test.ts) checks context messages with and without a private budget.
+- [`approvals.test.ts`](../../tools/approvals/test/approvals.test.ts) covers approval messages.
+- [Call review examples](../../models/effects/test/README.md) check receipts and evidence.
+- [`conversation-list.test.ts`](conversation-list.test.ts) checks the reply for an expired list cursor.
+- [`chat-update.test.ts`](chat-update.test.ts) checks the four chat update names
+  and the extra turn id required for a budget stop.
+- [`realtime.test.ts`](realtime.test.ts) checks that the shared socket accepts
+  [member updates](../../people/updates/README.md) in both directions.
+
+## How it connects
+
+These checks exercise the [implementation](../src/README.md). The [model
+tests](../../../models/main/test/README.md) check actual spending decisions.
+
+See the [protocol guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 npm test -- libs/protocol/main/test/member-budget.test.ts
+```

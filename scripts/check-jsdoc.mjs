@@ -1,10 +1,28 @@
+/** @file Check why code exists and count undocumented functions for gradual backfilling. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import ts from 'typescript';
-import { baseCommit } from './ci/baseline.mjs';
 
-const roots = ['apps', 'libs', 'infra', 'tools', 'scripts'];
+import ts from 'typescript';
+
+import { baseCommit, formerLibraryPath, qualityBase } from './ci/baseline.mjs';
+import { priorTree, regressions, reportFindings, workingTree } from './ci/quality-files.mjs';
+import { hasSummary, moduleOmissions } from './jsdoc-modules.mjs';
+
+const roots = ['apps', 'libs', 'infra', 'tools', 'scripts', 'tests/fixtures'];
 const printer = ts.createPrinter({ removeComments: true });
+
+/** Check these reviewed modules in full, including their unchanged public values. */
+const reviewedModules = [
+  'apps/web/state/tools/comparison/tool-changes.ts',
+  'apps/web/state/tools/comparison/tool-changes.types.ts',
+  'apps/web/state/tools/policy/tool-policy-choices.ts',
+  'apps/web/state/tools/policy/tool-policy.types.ts',
+  'apps/web/state/tools/comparison/tool-review-value.ts',
+  'libs/protocol/tools/definitions/src/tool-definition.ts',
+  'libs/protocol/tools/definitions/src/tool-definition.types.ts',
+  'libs/observability/main/src',
+  'tests/fixtures/demo-mcp/src',
+];
 
 /** Preserve unusual file names and fail if Git cannot read the requested revision. */
 function git(...args) {
@@ -12,24 +30,34 @@ function git(...args) {
 }
 
 /** Include new local files before staging and ignore files removed from the working tree. */
-function sourceFiles(base) {
+function sourceFiles(base, selectedRoots = roots)
+{
   const paths = base
-    ? git('diff', '--name-only', '--no-renames', '-z', base, '--', ...roots)
-    : git('ls-files', '-z', '--', ...roots);
-  const added = git('ls-files', '--others', '--exclude-standard', '-z', '--', ...roots);
+    ? git('diff', '--name-only', '--no-renames', '-z', base, '--', ...selectedRoots)
+    : git('ls-files', '-z', '--', ...selectedRoots);
+  const added = git('ls-files', '--others', '--exclude-standard', '-z', '--', ...selectedRoots);
   const files = new Set((paths + added).split('\0'));
   const selected = [...files].filter(isSource);
   return selected.sort();
 }
 
 /** Skip declarations and build output because they have no implementation to explain here. */
-function isSource(file) {
+function isSourcePath(file)
+{
   return /\.[cm]?[jt]sx?$/.test(file) && !/\.d\.[cm]?ts$/.test(file) &&
-    !/\/(node_modules|dist|coverage|\.angular|out-tsc)\//.test(file) && existsSync(file);
+    !/\/(node_modules|dist|coverage|\.angular|out-tsc)\//.test(file);
 }
 
-/** Keep tests and their fixtures in the census but outside the documentation requirement. */
-function isTest(file) {
+/** Keep deleted worktree paths out of the current inventory. */
+function isSource(file)
+{
+  return isSourcePath(file) && existsSync(file);
+}
+
+/** Check shared fixture source like an app while counting its tests separately. */
+function isTest(path)
+{
+  const file = path.replace(/^tests\/fixtures\//, '');
   return /\/(tests?|__tests__|fixtures|__fixtures__|__snapshots__)\//.test(file) ||
     /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
 }
@@ -60,6 +88,82 @@ function functionName(node, parent) {
   if (ts.isExportAssignment(parent)) return 'default';
 }
 
+/** Compare only deployed app and library source, including the Web state stores. */
+function isProductModule(file)
+{
+  const product = /^(?:apps\/[^/]+\/src|apps\/web\/state|libs\/.+\/src)\//.test(file);
+  return product && isSourcePath(file) && !isTest(file);
+}
+
+/** Print the current line numbers so editors can take a reader straight to each omission. */
+function reportModules(failures, count)
+{
+  if (failures.length)
+  {
+    console.error('Start each module with /** @file ... */ and document each public declaration.');
+    for (const issue of failures)
+      console.error(issue.path + ':' + issue.line + ' ' + issue.detail);
+    console.error('Missing ' + failures.length + ' descriptions in the selected modules.');
+    process.exitCode = 1;
+  }
+  else if (count)
+    console.log('Checked file introductions, public declarations and members in ' + count + ' modules.');
+}
+
+/** Require all descriptions in selected files, including unchanged declarations. */
+function checkModules(paths)
+{
+  const failures = [];
+  let count = 0;
+  for (const file of sourceFiles(undefined, paths))
+  {
+    if (isTest(file))
+      continue;
+    failures.push(...moduleOmissions(file, readFileSync(file, 'utf8')));
+    count++;
+  }
+  reportModules(failures, count);
+  return count;
+}
+
+/** Compare each module with its own prior declarations, keeping one allowance per missing site. */
+function checkProductModules(base)
+{
+  const current = workingTree(isProductModule);
+  const previous = base ? priorTree(base, isProductModule) : new Map();
+  const findings = [];
+  const failures = [];
+  for (const [path, code] of current)
+  {
+    const after = moduleOmissions(path, code);
+    findings.push(...after);
+    const original = previous.get(path) ?? previous.get(formerLibraryPath(path));
+    if (original === code)
+      continue;
+    const before = original ? moduleOmissions(path, original) : [];
+    failures.push(...regressions(before, after));
+  }
+  reportFindings('File and public declaration JSDoc', findings, failures);
+  reportModules(failures, current.size);
+}
+
+/** Fail an incomplete path request without falling back to checking unrelated files. */
+function checkRequestedModules(paths)
+{
+  if (!paths.length || !paths.every(existsSync))
+  {
+    console.error('Pass existing module files or folders after --modules.');
+    process.exitCode = 1;
+    return;
+  }
+  const count = checkModules(paths);
+  if (!count)
+  {
+    console.error('No production JavaScript or TypeScript files found in the selected paths.');
+    process.exitCode = 1;
+  }
+}
+
 /** Require a summary above the implementation or its binding. Tags alone give no purpose. */
 function hasPurpose(node, name) {
   const binding = outerExpression(node);
@@ -68,10 +172,8 @@ function hasPurpose(node, name) {
       declaration.parent.declarations.length > 1) return false;
   for (const doc of ts.getJSDocCommentsAndTags(binding)) {
     if (!ts.isJSDoc(doc)) continue;
-    const text = ts.getTextOfJSDocComment(doc.comment)?.trim();
-    if (!text || /^(?:todo|fixme|tbd|placeholder)\b/i.test(text)) continue;
-    const words = text.match(/[\p{L}\p{N}]+/gu);
-    if (words?.length > 1 && words.join('').toLowerCase() !== name.toLowerCase()) return true;
+    if (hasSummary(doc.comment, name))
+      return true;
   }
   return false;
 }
@@ -122,7 +224,8 @@ function check(base) {
     if (isTest(file)) continue;
     const current = omissions(file, readFileSync(file, 'utf8'));
     if (!current.size) continue;
-    const before = previous.has(file) ? omissions(file, git('show', base + ':' + file)) : new Map();
+    const path = previous.has(file) ? file : formerLibraryPath(file);
+    const before = previous.has(path) ? omissions(path, git('show', base + ':' + path)) : new Map();
     for (const [key, entries] of current) {
       failures.push(...entries.slice(before.get(key)?.length ?? 0));
     }
@@ -181,5 +284,18 @@ function localBase() {
   return git('rev-list', '--max-count=1', '--all') ? 'HEAD' : undefined;
 }
 
-if (process.argv.includes('--audit')) audit();
-else check(process.argv.includes('--all') ? undefined : localBase());
+if (process.argv.includes('--audit'))
+  audit();
+else if (process.argv.includes('--all'))
+  check(undefined);
+else if (process.argv[2] === '--modules-all')
+  checkProductModules(undefined);
+else if (process.argv[2] === '--modules')
+  checkRequestedModules(process.argv.slice(3));
+else
+{
+  const base = localBase();
+  check(base);
+  checkModules(reviewedModules);
+  checkProductModules(base ? qualityBase() : undefined);
+}

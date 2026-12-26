@@ -6,9 +6,9 @@ PR 250 was confirmed merged at that commit before the branch was created.
 
 ## Captures
 
-The [tool request fixture](../../libs/models/test/fixtures/codex-0.159.2-tools-call.json)
+The [tool request fixture](../../libs/models/main/test/fixtures/codex-0.159.2-tools-call.json)
 comes from the saved Codex 0.159.2 traffic. The bearer presence marker was removed.
-The [full model follow-up](../../libs/models/test/fixtures/codex-0.159.2-follow-up.json)
+The [full model follow-up](../../libs/models/main/test/fixtures/codex-0.159.2-follow-up.json)
 was captured with local model and tool stubs in a disposable computer container.
 The container used `--network none` and reported `codex-cli 0.159.2`.
 Its image id was `sha256:5cfe0d46972df36f2a2b3d2a6b09b78c10944ba8f6233b687a9501ed1dc58e1c`.

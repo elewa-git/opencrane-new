@@ -1,0 +1,84 @@
+# Model and tool access tests
+
+These tests follow calls from the first permission check through tool use and the eventual usage
+report.
+
+## What it is responsible for
+
+Exercise personal and shared access separately. Check that a late report counts once, that
+concurrent calls can finish and that the next paid call stops at the limit.
+
+## Main files
+
+- [Settlement](reconcile.test.ts) checks the last report after a graceful stop, replay and a lost file.
+- [Tool follow-ups](gateway-follow-up.test.ts) send a captured Codex request through the gateway.
+  Invalid tool results must stop before a second upstream call or budget reservation.
+- [Approval checks](approval-turn.test.ts) distinguish an ended turn from a new
+  message that makes an earlier tool approval stale.
+- [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
+  cannot hold the private service open.
+- [Spending positions](../../spending/cursors/test/spending-position.test.ts) reject saved pages from a different report and invalid positions.
+- [`current-admission.test.ts`](current-admission.test.ts) compares roles across long and short histories.
+- [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
+- [Personal plan commands](personal-plan-route.test.ts) check the signed member and saved
+  membership. Invalid replies block a send. Bad usage alone leaves an offer available.
+- [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
+- [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
+  confirmation and the requester's model access. It checks Stop and competing payment decisions.
+  Disconnecting during renewal stops a pending send. Signing in again also stops it after
+  the budget log records permission to send, even if both tokens and their expiry match.
+  The new link survives a restart and the organisation cannot pay for that turn.
+  A single-use rotation can outlast the turn's access check. The expired check blocks the
+  send and a fresh operation finds the renewed grant. Removing the member blocks the save.
+  Tests change membership or advance the clock during the final grant read. They also
+  simulate time spent checking Memory references after the final permission check. Tests
+  set the event store’s clock ahead of and behind the process clock. A send can start just
+  before the deadline, and a disconnect can finish while the reply is pending.
+  Older encrypted grants still work after a restart and keep their consent across renewals.
+  After a lost reply and a restart, the same turn cannot switch to organisation payment or
+  send again. A signed request returns the development model's answer and identifies the
+  personal payer. A turn bound to a managed provider refuses the personal request.
+  The organisation needs its own key and budget to authorise that turn. A second member
+  cannot start another paid call once reported spending reaches the monthly limit.
+  After a provider returns HTTP 429, only a confirmed limit gives the member a Manage usage
+  link. The tests check that private errors stay out of replies and logs and that a restart
+  cannot turn the refusal into an organisation charge.
+- [`model-request.test.ts`](model-request.test.ts) checks which local tool calls are allowed
+  and how a personal request carries a tool result without changing the organisation's output limit.
+- [Gateway ports](ports.test.ts) confirm that a new process cannot use another test’s
+  readiness reply to claim a listener it failed to open.
+- [Gateway delivery](gateway-delivery.test.ts) uses the local child process to
+  check replacement, observation and replay across Tools and Models.
+- [The Tools renderer](../../../tools/catalogue/test/gateway-renderer.test.ts) checks the personal route, headers
+  and usage reporting at startup and after a catalogue change.
+- [Failed decisions](decision-error.test.ts) check private reasons against safe gateway replies.
+- [Internal routes](decision-internal.test.ts) check saved event references and safe refusals.
+  They also check rejected commands and draining pending replies before shutdown.
+- [Personal key verification](bearer-identity.test.ts) checks the tool review
+  and the account metadata. [Gateway tests](../../../../apps/agent-gateway/test/credentials/README.md)
+  check the request and reply.
+- [Private requests](../../decision-request/test/README.md) check the byte limit, encoding and ambiguous keys.
+- [Dispatch evidence](../../../tools/dispatch/test/observation.test.ts) distinguishes an unsent request from an uncertain reply.
+- [Memory policy](memory-policy.test.ts) compares a local read with a received
+  Recall and checks that the policy lookup makes no HTTP request.
+- [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
+- [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
+- [support](support/README.md) builds reusable scenarios for these tests.
+
+## How it connects
+
+These checks exercise the [implementation](../src/README.md). Use the [protocol
+tests](../../../protocol/main/test/README.md) for browser message formats. Check the package guide for
+integration service requirements.
+
+See the [models guide](../README.md) for the wider context.
+
+See the [detailed guide](README.robot.md) for test dependencies, timing and verification records.
+
+## How to run or test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 npm test -- libs/models/main/test/post-event.test.ts
+```

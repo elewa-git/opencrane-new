@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-tools-permissions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check a member’s choice for one tool and the saved choices shown in settings.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tool-permissions.ts",
+    "./types": "./src/tool-permissions.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-tools-permissions": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

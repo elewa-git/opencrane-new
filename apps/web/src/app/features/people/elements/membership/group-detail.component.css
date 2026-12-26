@@ -1,0 +1,23 @@
+@import '../people.css';
+
+.group-summary { display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; }
+.group-summary .button { display: inline-flex; min-height: 44px; align-items: center;
+  border: 1px solid var(--oc-accent-dark); border-radius: var(--oc-radius-button);
+  background: var(--oc-accent); color: var(--oc-ink); padding: 8px 14px;
+  font-weight: 650; text-decoration: none; }
+.members-section { margin-top: 16px; }
+.members { list-style: none; padding: 0; margin: 0; }
+.members li { padding: 12px 0; border-top: 1px solid var(--oc-border-row);
+  overflow-wrap: anywhere; }
+.members li { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center; gap: 6px 16px; }
+.members li strong, .members li small, .members li span { grid-column: 1; }
+.members li span { display: block; color: var(--oc-ink-admin-muted); }
+.members strong { overflow-wrap: anywhere; }
+.remove-button { min-height: 44px; grid-column: 2 !important; grid-row: 1 / span 3; }
+
+@media (max-width: 700px) {
+  .group-summary .button { width: 100%; justify-content: center; }
+  .remove-button { width: 100%; grid-column: 1 / -1 !important; grid-row: auto; }
+}

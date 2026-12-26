@@ -1,8 +1,11 @@
+/** @file Start and stop the local silo and keep each service on the ports assigned to its stack. */
+
 import { prepareConnectionCustody, prepareConnectionCustodyFile } from './connection-custody-setup.ts';
 import './stack-entry.ts';
 import { fleetProviderRefusal, requireAutomatedJourney, requireFleetStandInProvider,
   runsCoreAtStartup } from './journey-guard.ts';
 import { issueMinioLease } from './minio-tokens.ts';
+import { ensureKeyCheckCredentials, keyCheckFiles } from './key-check-certificates.ts';
 import { memoryGatewayGeneration } from './memory-generation.ts';
 import { Client } from 'minio';
 import { execFile, spawn } from 'node:child_process';
@@ -14,14 +17,16 @@ import { setPriority } from 'node:os';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Pool } from 'pg';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { stackId, secondary, project, namespace, ports as defaultPorts, localOrigin } from './identity.ts';
 import { checkPorts } from './ports.ts';
 import { modelFirewall } from './model-network.ts';
-import { createStore } from '@opencrane/authz';
-import { connectEventStore } from '@opencrane/event-store';
-import { envelope, installMemoryPolicy, managedProviderCallsEnabled } from '@opencrane/models';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { createStore } from '@opencrane/authz/client';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
+import { envelope } from '@opencrane/event-store/model-event';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { base, directory, exists, generate, readEnv, root, save, writeEnv, prepareDirectory, authEnv } from './config.ts';
 import { checkProviderMode, modelsEnvironment, startupCeilings } from './models-environment.ts';
 import { scannerReady, scannerSettings } from './scanner-settings.ts';
@@ -143,13 +148,14 @@ async function rollbackOwnerStart(startup: OwnerStartup, previousMode: string | 
   if (failures.length) throw new AggregateError(failures, 'Owner startup cleanup incomplete');
 }
 
+/** Track every process started for the owner so an interrupted setup can release it. */
 async function startOwnerReal(fresh: boolean) {
   let previousMode: string | undefined;
   if (await exists(`${directory}/settings.env`)) {
     previousMode = (await readEnv('settings'))['DEV_REAL_PROVIDER'];
   }
   const startup: OwnerStartup = {
-    abort: new AbortController(), processes: new Map(), containers: new Set(),
+    abort: new AbortController(), processes: new Map<number, string | undefined>(), containers: new Set(),
     namespaces: new Set(), serveStarted: false,
   };
   function interrupt() {
@@ -199,6 +205,8 @@ async function run(command: string, args: string[],
     disposeProgress?.();
   }
 }
+
+/** Remember which services this startup owns so a failure leaves earlier containers alone. */
 async function compose(...args: string[]) {
   if (ownerStartup && args[0] === 'up') {
     const current = await compose('ps', '--services', '--status', 'running');
@@ -213,6 +221,11 @@ async function compose(...args: string[]) {
   }
   const composeEnvironment = { ...base, DEV_STACK_ROOT: root,
     DEV_STACK_UID: String(process.getuid!()), DEV_STACK_GID: String(process.getgid!()),
+    // Older settings can lack private ports when Compose first stops the previous stack.
+    GATEWAY_KEY_CHECK_PORT: defaultPorts['GATEWAY_KEY_CHECK_PORT']!,
+    GATEWAY_COMMAND_PORT: defaultPorts['GATEWAY_COMMAND_PORT']!,
+    GATEWAY_MAINTENANCE_PORT: defaultPorts['GATEWAY_MAINTENANCE_PORT']!,
+    BUDGET_SETTLEMENT_PORT: defaultPorts['BUDGET_SETTLEMENT_PORT']!,
     SCANNER_PORT: defaultPorts['SCANNER_PORT']! };
   return run('docker', ['compose', '--project-name', project,
     '--env-file', `${directory}/settings.env`, '-f', 'infra/dev-stack/compose.yaml',
@@ -262,7 +275,8 @@ type StackOwner = {
   pid?: number;
   processStart?: string;
 };
-function ownerField(line: string) {
+/** Keep the owner file's key and value paired when building the lookup by name. */
+function ownerField(line: string): [string, string] {
   const separator = line.indexOf('=');
   return [line.slice(0, separator), line.slice(separator + 1)];
 }
@@ -557,6 +571,7 @@ export type ModelsStartupOptions = {
   gatewayBinary: string;
 };
 
+/** Give the private services their separate ports, credentials and event store settings. */
 async function prepareModelsSettings(options: ModelsStartupOptions) {
   const { settings, custody, binding, approvalRoute, approvalRevision, gatewayBinary } = options;
   const memoryGateway = await prepareMemoryGateway(settings['SERVER_PORT']!);
@@ -579,6 +594,12 @@ async function prepareModelsSettings(options: ModelsStartupOptions) {
     MODEL_UPSTREAM: `127.0.0.1:${settings['MODEL_STUB_PORT']}`,
     AGENTGATEWAY_BINARY: gatewayBinary,
     MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!,
+    GATEWAY_KEY_CHECK_PORT: settings['GATEWAY_KEY_CHECK_PORT']!,
+    ...keyCheckFiles(directory).gateway,
+    GATEWAY_COMMAND_PORT: settings['GATEWAY_COMMAND_PORT']!,
+    TOOL_DISPATCH_PORT: settings['TOOL_DISPATCH_PORT']!,
+    GATEWAY_MAINTENANCE_PORT: settings['GATEWAY_MAINTENANCE_PORT']!,
+    BUDGET_SETTLEMENT_PORT: settings['BUDGET_SETTLEMENT_PORT']!,
     MODEL_GATEWAY_PORT: settings['MODEL_GATEWAY_PORT']!,
     MODEL_READINESS_PORT: settings['MODEL_READINESS_PORT']!,
     MODEL_STUB_PORT: settings['MODEL_STUB_PORT']!,
@@ -586,6 +607,7 @@ async function prepareModelsSettings(options: ModelsStartupOptions) {
   return { memoryGateway, modelSettings };
 }
 
+/** Prepare the installation and start its services in the order their dependencies become ready. */
 async function up(fresh: boolean) {
   const settingsPresent = await exists(`${directory}/settings.env`);
   const firstStart = fresh || !settingsPresent;
@@ -622,10 +644,14 @@ async function up(fresh: boolean) {
     if (secondary) await writeEnv('models', {});
   }
   const settings = { ...defaultPorts, ...await readEnv('settings') };
+  await ensureKeyCheckCredentials(directory);
   const custodyNamespace = `${namespace}-connections`;
   const custodyFile = await prepareConnectionCustodyFile({ namespace: custodyNamespace, directory,
     port: settings['CUSTODY_PROXY_PORT'] ?? defaultPorts['CUSTODY_PROXY_PORT']!, save });
+  // Registration, upgrades and the live worker must agree on which reactions are enabled.
   const configuredDispatcher = { ...await readEnv('dispatcher'),
+    GATEWAY_MAINTENANCE_URL: `http://127.0.0.1:${settings['GATEWAY_MAINTENANCE_PORT']}`,
+    BUDGET_SETTLEMENT_URL: `http://127.0.0.1:${settings['BUDGET_SETTLEMENT_PORT']}`,
     CONNECTION_CUSTODY_FILE: custodyFile };
   await writeEnv('dispatcher', configuredDispatcher);
   const scanner = await scannerSettings(process.env, directory, settings['SCANNER_PORT']);
@@ -654,7 +680,6 @@ async function up(fresh: boolean) {
       ...base, ...dispatcherSettings, ...projectionSettings,
       DATABASE_URL: dispatcherSettings['DATABASE_URL']!,
       SILO_ID: settings['SILO_ID']!,
-      MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`,
     };
     async function executeUpgrade(flag: string) {
       return run(process.execPath,
@@ -676,8 +701,7 @@ async function up(fresh: boolean) {
   await run('npm', ['run', 'provision'], { ...base, ...await readEnv('command') });
   if (secondary) {
     const { preparePrivateDispatcher } = await import('./private-dispatcher.ts');
-    const dispatcherSettings = { ...await readEnv('dispatcher'), SILO_ID: settings['SILO_ID']!,
-      MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}` };
+    const dispatcherSettings = { ...await readEnv('dispatcher'), SILO_ID: settings['SILO_ID']! };
     await preparePrivateDispatcher(dispatcherSettings);
   }
   if (secondary && !real) {
@@ -765,6 +789,7 @@ async function up(fresh: boolean) {
   const modelsStartup = { settings, custody, binding, approvalRoute,
     approvalRevision, gatewayBinary };
   const { memoryGateway, modelSettings } = await prepareModelsSettings(modelsStartup);
+  /** Wait for gateway readiness before allowing the rest of the stack to use the private services. */
   async function startModels() {
     const models = modelsEnvironment(modelSettings, directory, managed, real);
     if (secondary) {
@@ -777,7 +802,7 @@ async function up(fresh: boolean) {
         MODEL_STUB_PAUSE_ON_STOP: '1', NODE_OPTIONS: '--max-old-space-size=256' });
       await compose('up', '-d', 'models');
     } else {
-      await start('models', ['--experimental-strip-types', 'apps/server/src/models-main.ts'], models);
+      await start('models', ['--experimental-strip-types', 'infra/dev-stack/private-services.ts'], models);
     }
     function ready() {
       return healthy(`http://127.0.0.1:${settings['MODEL_READINESS_PORT']}/healthz/ready`);
@@ -791,7 +816,7 @@ async function up(fresh: boolean) {
     { ...await readEnv('dispatcher'), ...ownerMemorySettings, ...binding, ...custody,
       DEV_DISPATCHER_READY_FILE: `${directory}/dispatcher-ready`,
       DEV_JETSTREAM_RECOVERY_FILE: dispatcherRecoveryFile,
-      MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`, ...prefixed(await readEnv('command'), 'COMMAND_'),
+      ...prefixed(await readEnv('command'), 'COMMAND_'),
       CONTENT_DATABASE_URL: (await readEnv('server'))['DATABASE_URL']!,
       KUBECONFIG: computer.kubeconfig, KUBE_NAMESPACE: computer.namespace,
       TOKEN_SIGNING_KEY_FILE: `${directory}/token-signing-key.pem`, TOKEN_ISSUER: `${settings['ORIGIN']}/`,
@@ -834,7 +859,9 @@ async function up(fresh: boolean) {
       MEMORY_MCP_GENERATION: memoryGateway['MEMORY_MCP_GENERATION']!,
       ...scanner,
       ...(tokenBootstrap ? { BOOTSTRAP_TOKEN_FILE: `${directory}/bootstrap-token.json` } : {}),
-      MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`,
+      GATEWAY_KEY_CHECK_URL: `https://127.0.0.1:${settings['GATEWAY_KEY_CHECK_PORT']}`,
+      ...keyCheckFiles(directory).server,
+      GATEWAY_COMMAND_URL: `http://127.0.0.1:${settings['GATEWAY_COMMAND_PORT']}`,
       MINIO_URL: `http://127.0.0.1:${settings['MINIO_PORT']}`, MINIO_CREDENTIALS_FILE: `${directory}/minio-lease.json`, CLAMD_PORT: settings['CLAMD_PORT'] ?? '43310',
       ...ownerMemorySettings,
       DEV_DISPATCHER_READY_FILE: `${directory}/dispatcher-ready`,

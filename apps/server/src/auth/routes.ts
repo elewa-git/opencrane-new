@@ -1,4 +1,4 @@
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { closeSessionSockets } from './session-sockets.ts';
 // The four browser-facing auth routes: start a login, finish it, log out,
 // and report who (if anyone) is signed in. All the OIDC and cookie logic
@@ -7,31 +7,23 @@ import { closeSessionSockets } from './session-sockets.ts';
 // Log only fixed reasons through request.log. The logger removes `code` and
 // `state` from callback URLs, and does not record headers or cookies. Do not log
 // errors, because the identity provider's reply may contain credentials.
-import { requireMemberSession } from '../members/guard.ts';
-import { onboardingDestination } from '../onboarding/entry.ts';
+import { requireMemberSession } from '@opencrane/conversations/member-session';
+import { onboardingDestination } from '@opencrane/agents-personal-onboarding/entry';
 import type { OnboardingOptions } from '../onboarding/options.ts';
 import { URL } from 'node:url';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
-  buildLoginRedirect,
-  buildLogoutUrl,
-  clearCookie,
-  completeLogin,
-  cookieValues,
-  decodeFlow,
-  encodeFlow,
-  encodeSession,
-  FlowInvalidError,
-  FLOW_MAX_AGE_SECONDS,
-  isOrganisationSession,
-  OidcLoginError,
-  readSessionCookie,
-  sanitizeReturnTo,
-  serializeCookie,
-  type AuthConfig,
-  type SessionData,
-  type CookieAttributes,
-} from '@opencrane/auth';
+  buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError,
+} from '@opencrane/auth/oidc-client';
+import {
+  clearCookie, cookieValues, serializeCookie, type CookieAttributes,
+} from '@opencrane/auth/cookies';
+import {
+  decodeFlow, encodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS,
+} from '@opencrane/auth/flow';
+import { encodeSession, readSessionCookie, type SessionData } from '@opencrane/auth/session';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { sanitizeReturnTo } from '@opencrane/auth/return-to';
 import { z } from 'zod';
 
 function cookieAttrs(config: AuthConfig): Pick<CookieAttributes, 'httpOnly' | 'secure' | 'path'> {

@@ -1,0 +1,109 @@
+<!-- Copied from OpenCrane 1; commit 10abd0ef6. -->
+<form class="composer" [class.disabled]="!!reason()"
+  [class.file-drag]="fileDrag() && !reason() && !teamSession() && !directMode()"
+  (submit)="$event.preventDefault(); submit(messageField.value)">
+  @if (!reason() && !teamSession() && !directMode()) {
+    <span class="drop-label" role="status" aria-live="polite">
+      @if (fileDrag()) { Drop files to add them }
+    </span>
+  }
+  <input #upload type="file" multiple hidden aria-label="Choose files" (change)="choose($event)">
+  @if (reason()) {
+    <div id="composer-reason" class="disabled-field"><oc-icon name="closed" /><span>{{ reason() }}</span></div>
+  }
+  <label class="sr-only" for="message">{{ directMode() ? 'Message' : 'Message your agent' }}</label>
+  <textarea #messageField id="message" rows="1" maxlength="32000" [placeholder]="placeholder()"
+    [value]="draft()" [disabled]="!!reason()"
+    [class.show-draft]="showLockedDraft() && !!draft()"
+    [readOnly]="queued() || (directMode() && busy())"
+    [attr.aria-describedby]="reason() ? 'composer-reason' : null"
+    (input)="change($event)" (keydown)="keydown($event, messageField.value)"></textarea>
+  @if (attachments().length) {
+    <ul class="attachment-chips" aria-label="Attachments">
+      @for (chip of attachments(); track chip.key) {
+        <li class="attachment-chip upload-status" [class.refused]="chip.state === uploadStage.Failed"
+          [class.outdated]="chip.scanWarning === outdatedScanWarning">
+          <span class="attachment-name">{{ chip.name }}</span>
+          <span role="status" aria-live="polite">
+            @if (chip.state === uploadStage.Queued) { Waiting to upload… }
+            @else if (chip.state === uploadStage.Uploading) { {{ chip.progress }}% · Uploading… }
+            @else if (chip.state === uploadStage.Scanning) { Scanning… }
+            @else if (chip.state === uploadStage.Preparing) { Preparing files… }
+            @else if (chip.state === uploadStage.Ready) { Ready }
+            @else { {{ chip.error }} }
+          </span>
+          @if (chip.state === uploadStage.Uploading || chip.state === uploadStage.Scanning) {
+            <progress max="100" [value]="chip.progress" [attr.aria-label]="chip.name + ' upload progress'"></progress>
+          }
+          @if (chip.state === uploadStage.Failed) {
+            <button type="button" [disabled]="queued() || busy() || uploadsInProgress()"
+              (click)="attachmentRetried.emit(chip.key)">Retry upload</button>
+          }
+          <button type="button" [disabled]="queued() || busy()"
+            [attr.aria-label]="'Remove ' + chip.name"
+            (click)="attachmentRemoved.emit(chip.key)">Remove</button>
+          @if (chip.scanWarning === outdatedScanWarning) {
+            <span class="scan-warning" role="status">Virus protection is out of date. Ask an admin to update it.</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @if (!reason()) {
+    <div class="toolbar">
+      @if (!teamSession() && !directMode()) {
+        <button id="attach-toggle" type="button" aria-label="Attach" aria-controls="attach-menu"
+          [class.selected]="attachmentMenu.open()" [attr.aria-expanded]="attachmentMenu.open()"
+          (click)="attachmentMenu.toggle()"><oc-icon name="plus" /></button>
+      }
+      @if (teamSession()) {
+        <div class="mode-choice" role="group" aria-label="Turn memory mode">
+          <button type="button" [attr.aria-pressed]="!memoryFree()" [disabled]="busy() || queued()"
+            (click)="privateSelected.emit()">Private</button>
+          <button type="button" [attr.aria-pressed]="memoryFree()" [disabled]="busy() || queued()"
+            [attr.aria-label]="memoryFree() ? 'Memory-free selected' : 'Start a fresh memory-free turn'"
+            (click)="memoryFreeSelected.emit()">
+            <span class="desktop-mode-label">
+              {{ memoryFree() ? 'Memory-free selected' : 'Start a fresh memory-free turn' }}
+            </span>
+            <span class="mobile-mode-label">Memory-free</span>
+          </button>
+        </div>
+      } @else if (!directMode()) {
+        <span class="mode"><oc-icon name="agent" /> Agent session</span>
+      }
+      <span class="spacer"></span><span class="hint"><kbd>↵</kbd> send · <kbd>⇧↵</kbd> newline @if (working() && !stopping()) { · <kbd>esc</kbd> stop reply }</span>
+      @if (!directMode() && working() && !stopping()) {
+        <button type="button" class="stop" [disabled]="busy()" (click)="stopped.emit()"><oc-icon name="stop" /> Stop</button>
+      } @else if (stopping()) {
+        <span class="mode" aria-hidden="true">Stopping…</span>
+      } @else {
+        <button type="submit" class="send" [class.waiting]="!!waitingForFiles()"
+          [disabled]="(!draft().trim() && !hasReadyFile()) || busy() || !!waitingForFiles()"
+          [attr.aria-label]="waitingForFiles() || (queued() ? 'Retry queued message' : 'Send message')">
+          <oc-icon name="send" />
+          @if (waitingForFiles()) { <span class="send-wait-label">{{ waitingForFiles() }}</span> }
+          @else { <span class="sr-only">{{ queued() ? 'Retry' : 'Send' }}</span> }
+        </button>
+      }
+    </div>
+  }
+  @if (attachmentMenu.open() && !reason() && !teamSession() && !directMode()) {
+    <div id="attach-menu" class="attach-menu" aria-label="Attach menu" (keydown.escape)="closeAttach()">
+      <button type="button" [disabled]="busy() || queued() || !!waitingForFiles()"
+        (click)="upload.click()"><oc-icon name="upload" /> Upload from computer</button>
+      <button type="button" (click)="attachmentMenu.explainUnavailable()">
+        <oc-icon name="folder" /> Workspace files <small>Coming soon</small>
+      </button>
+      <span class="mobile-mode"><oc-icon name="agent" /> Agent session</span>
+      <p>Documents, text and images · up to 20 MiB. Scanned before saving.</p>
+    </div>
+  }
+</form>
+@if (attachmentMenu.unavailable()) {
+  <p class="notice" role="status">Workspace file attachments are not available yet.</p>
+}
+
+@if (teamSession() && (busy() || queued())) {
+  <p class="notice">Retry or discard the queued message first.</p>
+}

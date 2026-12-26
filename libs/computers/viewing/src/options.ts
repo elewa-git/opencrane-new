@@ -1,0 +1,26 @@
+/** @file Describe the permission and stream access required to view a desktop. */
+import type { Duplex } from 'node:stream';
+import type { ParticipationOptions } from '@opencrane/people/group-options';
+import type { connectMemberFeed } from '@opencrane/projections/postgres';
+
+import type { ViewOutcome, ViewStage } from './view-timing.ts';
+
+/** Allow the caller to shorten the time available for a desktop access check. */
+export interface ViewAccessOptions extends ParticipationOptions {
+  deadline?: number;
+}
+
+/** Report only the time spent resolving the current Computer Pod. */
+export type DesktopTiming = (
+  stage: typeof ViewStage.Pod,
+  outcome: typeof ViewOutcome.Started | typeof ViewOutcome.Succeeded | typeof ViewOutcome.Failed,
+  durationMs: number,
+) => void;
+
+export interface LiveViewOptions extends ViewAccessOptions {
+  feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
+  open(
+    computer: { computerId: string; generation: number; podUid?: string | undefined },
+    observe?: DesktopTiming,
+  ): Promise<Duplex>;
+}

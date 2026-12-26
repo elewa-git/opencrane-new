@@ -1,21 +1,48 @@
 import type { OnboardingOptions } from './options.ts';
-import { onboardingDestination } from './entry.ts';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
-import { surveyAnswersSchema } from '@opencrane/events';
-import { isAuthorityChanged, AuthorityApplying } from '@opencrane/models';
-import { onboardingKeyIdentity } from '@opencrane/projections';
-import { chatAccess, isChatRefused, ChatAccessApplying } from '../chat/access.ts';
-import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
-import { surveyCommand, SurveyConflict, SurveyUnknown } from './commands.ts';
-import { surveyHistory, savedCommand, decryptAnswers, decryptPersona,
-  personaEvent, personaReceipt, surveyReceipt, canSkipSurvey } from './history.ts';
-import { welcomeAssistantAssigned, welcomeCommand, welcomeReceipt,
-  welcomeRequiredStep } from './welcome.ts';
-import { welcomeScripts } from './script.ts';
-import { welcomeArchiveCommand, WelcomeNotFound } from './archive.ts';
-import { welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema } from '@opencrane/events';
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
+import { onboardingKeyIdentity } from '@opencrane/projections/keys';
+import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
+import { ParticipationApplying as ChatAccessApplying }
+  from '@opencrane/conversations/participation';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
+import { onboardingDestination } from '@opencrane/agents-personal-onboarding/entry';
+import {
+  surveyCommand,
+  SurveyConflict,
+  SurveyUnknown,
+} from '@opencrane/agents-personal-onboarding/survey/commands';
+import {
+  surveyHistory,
+  savedCommand,
+  decryptAnswers,
+  decryptPersona,
+  personaEvent,
+  personaReceipt,
+  surveyReceipt,
+  canSkipSurvey,
+} from '@opencrane/agents-personal-onboarding/survey/history';
+import {
+  welcomeAssistantAssigned,
+  welcomeCommand,
+  welcomeReceipt,
+  welcomeRequiredStep,
+} from '@opencrane/agents-personal-onboarding/welcome/welcome';
+import { welcomeScripts } from '@opencrane/agents-personal-onboarding/welcome/script';
+import {
+  welcomeArchiveCommand,
+  WelcomeNotFound,
+} from '@opencrane/agents-personal-onboarding/welcome/archive';
+import {
+  welcomeStartedDataSchema,
+  welcomeAnswerRecordedDataSchema,
+} from '@opencrane/events-agents-onboarding';
 
 const parameters = z.strictObject({ commandId: idSchema });
 const revisionParameters = z.strictObject({ revisionId: idSchema });
@@ -96,9 +123,13 @@ function writeOnboardingRoute(request: FastifyRequest, options: OnboardingOption
 }
 
 type History = Awaited<ReturnType<typeof surveyHistory>>;
-function readProgress(options: OnboardingOptions, memberId: string, history: History) {
-  function readStep(row: typeof history.steps[number]) {
-    const answers = surveyAnswersSchema.parse(decryptAnswers(options, memberId, row.event));
+/** Return only current steps after the route has rechecked membership. */
+function readProgress(options: OnboardingOptions, memberId: string, history: History)
+{
+  /** Keep the checked answer with its original save receipt. */
+  function readStep(row: typeof history.steps[number])
+  {
+    const answers = decryptAnswers(options, memberId, row.event);
     return { ...surveyReceipt(row), answers };
   }
   const steps = history.steps.map(readStep);
@@ -136,6 +167,7 @@ async function readWelcomeAssignment(request: FastifyRequest, options: Onboardin
   if (request.routeOptions.url !== '/api/onboarding/welcome' || history.welcome) return null;
   return welcomeAssistantAssigned(options, memberId);
 }
+/** Look up a saved change or a persona revision before serving the general progress view. */
 async function readSpecial(request: FastifyRequest, options: OnboardingOptions,
   memberId: string, history: History) {
   const path = request.routeOptions.url;
@@ -143,15 +175,15 @@ async function readSpecial(request: FastifyRequest, options: OnboardingOptions,
     const { commandId } = parameters.parse(request.params);
     const saved = await savedCommand(options, memberId, commandId, history);
     if (!saved) return { status: 'unknown' };
-    if (saved.row.event.type === 'onboarding.persona_revised' ||
-        saved.row.event.type === 'onboarding.persona_approved') {
+    if (saved.row.event.type === OnboardingEventType.PersonaRevised ||
+        saved.row.event.type === OnboardingEventType.PersonaApproved) {
       return personaReceipt(saved.row);
     }
-    if (saved.row.event.type === 'onboarding.welcome_started' ||
-        saved.row.event.type === 'onboarding.welcome_answer_recorded') {
+    if (saved.row.event.type === OnboardingEventType.WelcomeStarted ||
+        saved.row.event.type === OnboardingEventType.WelcomeAnswerRecorded) {
       return welcomeReceipt(saved.row);
     }
-    if (saved.row.event.type === 'onboarding.welcome_archive_set') {
+    if (saved.row.event.type === OnboardingEventType.WelcomeArchiveSet) {
       return surveyReceipt(saved.row);
     }
     return surveyReceipt(saved.row);

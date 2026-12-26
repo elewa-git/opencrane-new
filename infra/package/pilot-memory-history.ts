@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { memoryForgottenEventSchema, memoryValueEventSchema } from '@opencrane/events';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { memoryForgottenEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
 import { authenticateMemoryRevisions, checkMemoryRevisionKeys } from './memory-restore-check.ts';
 
 const memoryEvent = z.union([memoryForgottenEventSchema, memoryValueEventSchema]);

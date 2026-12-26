@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { wireSubject } from '@opencrane/event-store';
-import { readEvents, type EventSource, type Query } from '@opencrane/projections';
+import { wireSubject } from '@opencrane/event-store/contract';
+import { readEvents, type EventSource } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import type { RecoveryState } from './upgrade-recovery-check.ts';
 
 /** Collect private comparison data while the fixture's writers and reactions are stopped. */

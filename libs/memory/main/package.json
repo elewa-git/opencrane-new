@@ -1,0 +1,39 @@
+{
+  "name": "@opencrane/memory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who may read or change saved facts in a silo and which revisions are still usable.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./src/access.ts",
+  "types": "./src/access.ts",
+  "exports": {
+    ".": "./src/access.ts",
+    "./operations": "./src/operations.ts",
+    "./tool-reply": "./src/tool-reply.types.ts",
+    "./access-history": "./src/memory-history.ts",
+    "./timing": "./src/memory-timing.ts",
+    "./references": "./src/memory-lineage.ts",
+    "./tool-context": "./src/tool-context.ts",
+    "./turn-context": "./src/memory-context-fold.ts",
+    "./access/types": "./src/access.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  }
+}

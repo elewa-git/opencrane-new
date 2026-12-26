@@ -8,11 +8,33 @@
     "build:image": "sh build.sh",
     "test:image": "node test/run.mjs"
   },
+  "devDependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/tools-offers": "0.1.0"
+  },
   "dependencies": {
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/events-memory-text": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-tools-call-status": "0.1.0",
     "@secretlint/core": "13.1.0",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
-    "ws": "8.23.1"
+    "ws": "8.23.1",
+    "zod": "4.6.6"
   }
 }

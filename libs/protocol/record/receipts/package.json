@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-record-receipts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the saved position of a change and the file id of a completed upload.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/append-receipt.ts",
+    "./progress": "./src/progress.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-files": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

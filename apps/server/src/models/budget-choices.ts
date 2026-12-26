@@ -1,20 +1,18 @@
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
-import { MemberAccessRefused, readActiveMember, readBudget, readBudgetResource } from '@opencrane/models';
-import { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from '@opencrane/protocol';
-import { readModelAccessCandidates, QueryDeadlineExceeded, type Query } from '@opencrane/projections';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { loadPage } from '@opencrane/budgets-choices';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import {
+  budgetChoicesQuerySchema, budgetChoicesResponseSchema,
+} from '@opencrane/protocol-models-budgets';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { z } from 'zod';
 import type { IntegrationOptions } from '../integrations/routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 
-type ChoiceQuery = z.infer<typeof budgetChoicesQuerySchema>;
-type Page = z.infer<typeof budgetChoicesResponseSchema>;
-type ReadOptions = IntegrationOptions & { store: EventStore; modelDb: Query };
-
+/** Serve the groups and assistants an administrator may choose for a spending limit. */
 export function registerBudgetChoices(app: FastifyInstance, config: AuthConfig,
   options?: IntegrationOptions) {
   app.get('/api/org/models/scope-choices', handle);
+  /** Check current access even if the list failed to load. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -45,91 +43,4 @@ export function registerBudgetChoices(app: FastifyInstance, config: AuthConfig,
       return reply.code(503).send({ status: 'unavailable' });
     }
   }
-}
-
-async function loadPage(options: ReadOptions, query: ChoiceQuery): Promise<Page> {
-  const deadline = performance.now() + 10_000;
-  const bounded = { ...options, modelDb: queryBeforeDeadline(options.modelDb, deadline) };
-  const position = await options.store.head(undefined, deadline);
-  const status = await loadStatus(bounded.modelDb, query.kind, position);
-  const candidates = await selectCandidates(bounded, query);
-  const caps = await loadCaps(bounded, deadline);
-  const rows = await buildRows(bounded, query.kind, candidates.selected, caps, deadline);
-  if (performance.now() >= deadline) throw new Error('Choices read expired');
-  return { status, rows, next: candidates.next };
-}
-
-function queryBeforeDeadline(database: Query, deadline: number): Query {
-  const readOptions = { deadline };
-  async function query<Row extends Record<string, unknown>>(sql: string, parameters?: unknown[]) {
-    if (performance.now() >= deadline) throw new Error('Choices read expired');
-    return database.query<Row>(sql, parameters, readOptions);
-  }
-  return { query };
-}
-
-async function loadStatus(database: Query, kind: ChoiceQuery['kind'], position: number) {
-  const required = kind === 'paying_group' ? ['groups'] : ['groups', 'model-access'];
-  const checkpoints = await database.query<{ name: string; sequence: string }>(
-    'SELECT name, sequence FROM projection_checkpoints WHERE name = ANY($1::text[])',
-    [required]);
-  function caughtUp(name: string) {
-    function matches(row: { name: string; sequence: string }) {
-      return row.name === name && Number(row.sequence) >= position;
-    }
-    return checkpoints.rows.some(matches);
-  }
-  return required.every(caughtUp) ? 'current' : 'applying';
-}
-
-async function selectCandidates(options: ReadOptions, query: ChoiceQuery) {
-  const kind = query.kind === 'paying_group' ? 'team' : 'assistant';
-  const candidates = await readModelAccessCandidates(options.modelDb, options.silo,
-    kind, query.after, query.limit);
-  const selected = candidates.slice(0, query.limit);
-  let next: string | null = null;
-  if (candidates.length > query.limit) next = selected.at(-1)?.id ?? null;
-  return { selected, next };
-}
-
-type Caps = Awaited<ReturnType<typeof loadCaps>>;
-function capFor(caps: Caps, kind: ChoiceQuery['kind'], id: string): Page['rows'][number]['cap'] {
-  if (!caps) return { status: 'unavailable' };
-  function matches(cap: NonNullable<Caps>[number]) {
-    return cap.scope === kind && cap.scopeId === id;
-  }
-  const saved = caps.find(matches);
-  if (!saved) return { status: 'not_configured' };
-  return { status: 'set', ceilingCents: saved.ceilingCents };
-}
-
-async function buildRows(options: ReadOptions, kind: ChoiceQuery['kind'],
-  candidates: { id: string }[], caps: Caps, deadline: number) {
-  const rows: Page['rows'] = [];
-  try {
-    for (const candidate of candidates) {
-      const resource = await readBudgetResource(options.store, options.silo,
-        kind, candidate.id, deadline);
-      if (!resource) continue;
-      const cap = capFor(caps, kind, candidate.id);
-      const row = { ...resource, cap };
-      rows.push(row);
-    }
-  } catch (cause) {
-    // Treat corrupt resource history as unavailable, separately from caller access.
-    throw new Error('Choices unavailable', { cause });
-  }
-  return rows;
-}
-
-async function loadCaps(options: ReadOptions, deadline: number) {
-  try {
-    const position = await options.store.head(`budget-${options.silo}`, deadline);
-    const budget = await readBudget(options.modelDb, options.silo);
-    if (budget.sequence >= position) return budget.ceilings;
-  } catch (error) {
-    if (error instanceof QueryDeadlineExceeded) throw error;
-    // Keep a failed or incomplete cap read distinct from a confirmed absence.
-  }
-  return undefined;
 }

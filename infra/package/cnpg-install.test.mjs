@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, resolve } from 'node:path';
 import { test } from 'node:test';
 import { parseAllDocuments } from 'yaml';
-import { certificates, issueCertificate } from '../../libs/event-store/test/certificates.ts';
+import { certificates, issueCertificate } from '../../libs/event-store/main/test/certificates.ts';
 import { prepareNatsFixture } from './nats-install-fixture.mjs';
 import { applicationApprovalFixture } from './application-approval-fixture.mjs';
 import { scannerApprovalFixture } from '../clamav/approval-fixture.mjs';
@@ -36,7 +36,7 @@ function validFixture() {
     NATS_URL: 'tls://nats:4222', DATABASE_URL: database('server', 'projections'),
     PROJECTION_DATABASE_URL: database('projection', 'projections'),
     HANDLER_DATABASE_URL: database('dispatcher', 'handlers'),
-    OPENFGA_API_URL: 'http://openfga:8080', MODEL_DECISION_URL: 'http://server:43000',
+    OPENFGA_API_URL: 'http://openfga:8080',
     MODEL_UPSTREAM: '127.0.0.1:43003', OIDC_CLIENT_SECRET_ENV_VAR: 'CLIENT_SECRET',
     MINIO_URL: 'http://objects:9000', MINIO_CREDENTIALS_FILE: '/run/storage/lease.json',
     SCANNER_URL: 'https://scanner:8443/scan/upload',
@@ -147,8 +147,11 @@ function checkFixtureArguments(calls, fixture, privateDirectory, renders) {
         `${call.program} arguments must not include the private values directory`);
     }
     if (call.program === 'openssl') {
-      for (const argument of call.args) {
-        assert.ok(!isAbsolute(argument), 'OpenSSL arguments must use relative filenames');
+      for (const [index, argument] of call.args.entries()) {
+        if (call.args[index - 1] === '-subj')
+          assert.match(argument, /^\/CN=opencrane-(server|agent-gateway|key-check)$/u);
+        else
+          assert.ok(!isAbsolute(argument), 'OpenSSL arguments must use relative filenames');
       }
     }
     if (call.program === 'helm') {
@@ -179,6 +182,20 @@ async function checkSuccessfulInstall(directory, fixture, calls, result) {
   assert.deepEqual(helmCommands, expectedHelm);
   if (fixture.expectModelFleetMarker) {
     await checkModelFleetMarker(directory, calls);
+  }
+  const writes = [];
+  for (const [index, call] of calls.entries()) {
+    if (call.args.includes('secret.json') && call.args.includes('create'))
+      writes.push(index);
+    if (call.program === 'helm' && call.args[0] === 'install') {
+      const expected = fixture.values.pilotRestore?.enabled ? 0 : 2;
+      assert.equal(writes.length, expected, 'Provision both private TLS roles before Helm');
+      function pinned(argument)
+      {
+        return /^keyCheckFingerprint=[0-9a-f]{64}$/u.test(argument);
+      }
+      assert.equal(call.args.some(pinned), !fixture.values.pilotRestore?.enabled);
+    }
   }
   checkBootstrapOrder(calls, fixture.values.pilotRestore?.enabled === true);
   if (fixture.values.pilotRestore?.enabled) {

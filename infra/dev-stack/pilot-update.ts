@@ -1,3 +1,5 @@
+/** @file Replace the installed application images while the services that write events are stopped. */
+import type { KeyCheckRelease } from '../package/key-check-secrets.types.ts';
 import { ComputerImagePullRefused } from './package-error.ts';
 import { warmUpPackage } from './package-warm-up.ts';
 import { computerPullArguments, computerPullNodes, computerPullProcessTimeout, type NodeIdentity }
@@ -7,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { createLogger } from '@opencrane/observability';
+import { eventWriters } from '../package/pilot-writers.ts';
 import { publishComputerImage } from '../package/publish-approved-images.mjs';
 import { directory, root } from './config.ts';
 import { readBoundedJson, readBoundedText } from './bounded-input.ts';
@@ -16,7 +19,7 @@ import { modelRuntimeSettings } from '../package/model-settings.ts';
 import { checkComputerImages, recordComputers, refreshComputers, replaceComputerTemplates,
   type SavedComputer } from './pilot-computers.ts';
 import { command, configureComputerGateway, installedValues, ownedKubectl,
-  releaseCommand, waitForPilot, type PackageOwner } from './packaged.ts';
+  releaseCommand, verifyReleaseKeys, waitForPilot, type PackageOwner } from './packaged.ts';
 
 type UpdateRecord = {
   id: string;
@@ -125,10 +128,13 @@ async function checkPilotHealth(owner: PackageOwner) {
     '--', 'node', '--input-type=module', '-e', script]);
 }
 
+/** Verify the target, scanner and key identities before restoring the recorded release. */
 async function restoreRelease(owner: PackageOwner, record: UpdateRecord) {
   await checkRecordedTarget(owner, record);
   await requireIdleBackup(owner, record.id);
   await checkScanner(owner, record.revision);
+  const rollback = await installedValues(owner, record.revision);
+  await verifyReleaseKeys(owner, rollback, false);
   await releaseCommand(owner, ['rollback', owner.release, record.revision, '--history-max', '0',
     '--wait=false'], 180_000);
   await configureComputerGateway(owner);
@@ -156,6 +162,7 @@ export async function requireUpdateSource(revision: string) {
   }
 }
 
+/** Pause writers and save the old Computer images for rollback before replacing the templates. */
 async function applyUpdateImages(owner: PackageOwner, record: UpdateRecord,
   args: string[], image: string) {
   const nodes = await ownedKubectl(owner, ['get', 'nodes', '-o', 'json']);
@@ -165,7 +172,7 @@ async function applyUpdateImages(owner: PackageOwner, record: UpdateRecord,
   const upgradeArguments = [...args, ...pullArguments];
   await releaseCommand(owner, [...upgradeArguments, '--set', 'pilotUpdatePaused=true'], timeout);
   await ownedKubectl(owner, ['-n', owner.namespace, 'wait', '--for=delete', 'pod',
-    '-l', 'app in (server,worker-dispatcher,worker-computers)', '--timeout=60s'], 70_000);
+    '-l', `app in (${eventWriters.join(',')},worker-computers)`, '--timeout=60s'], 70_000);
   // Wait until writers have stopped before recording the final computer list.
   // Save their original images before replacing templates so rollback can restore them.
   await refreshComputers(owner, record.computers);
@@ -180,8 +187,10 @@ async function applyUpdateImages(owner: PackageOwner, record: UpdateRecord,
   return planned;
 }
 
+/** Check the old and new identities again after the build, before pausing any writers. */
 export async function updatePilot(owner: PackageOwner, previous: string, settings: string[],
-  sourceRevision: string) {
+  sourceRevision: string, keys?: KeyCheckRelease)
+{
   await requireUpdateSource(sourceRevision);
   await requireIdleBackup(owner);
   const record = await recordUpdate(owner, previous, sourceRevision);
@@ -202,6 +211,9 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
     await requireUpdateSource(sourceRevision);
     // Override old Secret defaults in every process with the settings from fresh preparation.
     const values = await installedValues(owner);
+    await verifyReleaseKeys(owner, values, true);
+    if (keys)
+      await verifyReleaseKeys(owner, keys, true);
     const runtimeSettings = modelRuntimeSettings(values.models);
     // Keep the original release Secret and the completed bootstrap Job for rollback.
     const chart = resolve(root, 'infra/package/chart');

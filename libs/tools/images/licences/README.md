@@ -1,0 +1,64 @@
+# Licences in a hosted tool image
+
+## What this is
+
+Check the packages and notices inside a signed tool image. An operator
+must review every package, including files deleted by a later layer.
+
+## Where it fits
+
+The [local reader](../inputs/README.md) supplies the image, operator review
+and scanner paths. [Publisher verification](../verification/README.md)
+checks the signature on the exact files that the licence checker inspects.
+[Ops](../../../../apps/ops/src/dispatcher/images/checks.ts) starts Syft and the Python policy checker.
+The [private worker](../../../../infra/clamav/image-worker.mjs) collects
+the results and asks the [Ops writer](../../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
+to save the decision.
+
+```mermaid
+flowchart LR
+  inputs["Image reader"] -->|supplies approved files| licences["Licence check"]
+  licences -->|checks the copied image| publisher["Publisher verification"]
+  licences -->|requests an inventory| ops["Ops"]
+  ops -->|starts| syft["Local Syft binary"]
+  ops -->|runs the review| policy["Computer licence policy"]
+```
+
+## What it is responsible for
+
+Compare the bytes of every layer against the operator's review. Run the checked
+copy of Syft, a tool that lists installed packages. Apply the
+[Computer licence policy](../../../../apps/computer/check-licences.py)
+to the notices and package list. Keep the private report on this machine.
+
+## Processes it handles
+
+The checker works in a private directory. It can share the verified inventory
+with the vulnerability checker before it removes the temporary files.
+A rejected licence and an unavailable scanner produce different results.
+Neither result permits a new tool to start.
+
+## How to run or test it
+
+Pass the existing image reader and the operator's local tool settings.
+The caller must supply current publisher trust separately from the request.
+
+```ts
+import { inspectHostedLicences } from '@opencrane/tools-images-licences';
+
+const licence = await inspectHostedLicences(request, trust, read, tools);
+```
+
+Run from the repository root. The policy test uses Python 3. The
+[inventory checks](../inputs/test/README.md) also use Cosign and Syft.
+
+```sh
+nice -n 10 npm run typecheck -w libs/tools/images/licences
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/images/licences/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/images/inputs/test/hosted-licences.test.ts
+```
+
+## Where to read more
+
+See [hosted images](../README.md), the [checker](src/README.md),
+[examples](test/README.md) and [exact review rules](README.robot.md).

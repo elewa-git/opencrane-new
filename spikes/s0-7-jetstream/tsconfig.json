@@ -8,6 +8,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
+    "rootDir": "../..",
     "outDir": "dist",
     "declaration": false,
     "noEmit": true,

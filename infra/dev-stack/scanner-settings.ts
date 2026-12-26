@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { chmod, readFile, rm, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
-import { scanFile } from '../../apps/server/src/files/scanner.ts';
+import { scanFile } from '@opencrane/files-submission/scanner';
 
 const refusal = 'Authenticated scanner settings are required before startup';
 const exec = promisify(execFile);

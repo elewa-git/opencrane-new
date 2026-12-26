@@ -1,10 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
-import { LoadedMemoryRefused, privateCallers } from '@opencrane/models';
-import { preparePersonalRecallLoad, recallReceipt } from './personal-memory-tools.ts';
-import type { turnCommand } from './turns.ts';
-import type { TurnDelivery } from './turn-tools.ts';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { privateCallers } from '@opencrane/models/private-callers';
+import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
+import { preparePersonalRecallLoad } from './personal-memory-tools.ts';
+import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
+import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 
 type Input = Parameters<typeof preparePersonalRecallLoad>[0];
 type Options = Pick<Input, 'store' | 'silo'> & Partial<Pick<Input, 'binding'>>;
@@ -16,6 +18,7 @@ type Pending = { receipt: Receipt; delivery: TurnDelivery; started: boolean;
 const message = z.object({ type: z.string(),
   turnId: z.string() });
 
+/** Tie pending private tool requests to this Computer connection and revoke them on close. */
 export function recallBridge(options: Options, computer: Computer, socket: WebSocket,
   deliveries: Map<string, TurnDelivery>) {
   const pending = new Map<string, Pending>();
@@ -42,6 +45,7 @@ export function recallBridge(options: Options, computer: Computer, socket: WebSo
       throw new LoadedMemoryRefused({ cause });
     }
   }
+  /** Handle Memory replies and leave terminal reports for the turn handler after cleanup. */
   function receive(value: unknown) {
     const parsed = message.safeParse(value);
     if (!parsed.success) {
@@ -52,11 +56,11 @@ export function recallBridge(options: Options, computer: Computer, socket: WebSo
       ended(turnId);
       return false;
     }
-    if (type === 'recall_refused') {
+    if (type === RecallMessage.Refused) {
       ended(turnId);
       return true;
     }
-    if (type === 'recall_loaded') {
+    if (type === RecallMessage.Loaded) {
       const active = pending.get(turnId);
       if (!active?.reply) {
         throw new LoadedMemoryRefused();
@@ -65,7 +69,7 @@ export function recallBridge(options: Options, computer: Computer, socket: WebSo
       delete active.reply;
       return true;
     }
-    if (type !== 'recall_pending') {
+    if (type !== RecallMessage.Pending) {
       return false;
     }
     const receipt = recallReceipt.parse(value);

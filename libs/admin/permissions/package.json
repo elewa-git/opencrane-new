@@ -1,0 +1,40 @@
+{
+  "name": "@opencrane/admin-permissions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check current admin access before showing or changing grants and web destinations.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./src/models/access-routes.ts",
+  "types": "./src/models/access-routes.ts",
+  "exports": {
+    "./settings": "./src/models/access-routes.ts",
+    "./tool-changes": "./src/integrations/access-changes.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/admin-requests": "0.1.0",
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/computers-destinations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-computers-destinations": "0.1.0",
+    "@opencrane/protocol-models-access": "0.1.0",
+    "@opencrane/tools-catalogue": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "fastify": "5.12.6"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@opencrane/events-tools-approval-requests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check which tool call a member is being asked to approve.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/approval-request.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

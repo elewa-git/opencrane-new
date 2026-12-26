@@ -1,0 +1,496 @@
+Current file,Plan,Proposed destinations,Responsibility,Recorded whole-stream reads,Migration note
+apps/ops/src/computer-activity.ts,Move,libs/computers/lifecycle/src/,Computers / Lifecycle,0,Decide whether computer activity allows a pause.
+apps/ops/src/departure-cleanup.ts,Move,libs/people/main/src/membership/departure/,People and access / Membership,1,Coordinate departure and verify completion. Let the dispatcher supply the computer suspension operation.
+apps/ops/src/dispatcher-database.ts,Move,apps/dispatcher/src/,App wiring,0,Create and close the dispatcher pools. Keep separate limits for work in progress and short queries.
+apps/ops/src/dispatcher-handlers.ts,Move,libs/handlers/main/src/dispatcher/,Record / Projection and replay,0,Give live dispatch and handler upgrades the same list of enabled handlers.
+apps/ops/src/event-input.ts,Move,libs/handlers/recovery/src/,Record / Projection and replay,0,Share the event input failure classification between the live runner and the computer watcher.
+apps/ops/src/gateway-configuration.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,1,Keep policy and publication together. Review enforcement separately.
+apps/ops/src/hosted-image-check.ts,Split,libs/tools/catalogue/src/hosted/ + libs/handlers/main/src/recovery/,Tools and accounts / Tool catalogue + Record / Projection and replay,1,Select pending hosted image checks in Tools. Reuse missing job recovery in Handlers.
+apps/ops/src/hosted-image-inputs.ts,Split,apps/dispatcher/src/ + libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,1,Load settings at startup in Dispatcher. Tools prepares the inputs for a hosted image check.
+apps/ops/src/jobs.ts,Split,apps/ops/src/ + libs/handlers/main/src/jobs/,Record / Projection and replay,0,Keep operator flags and output in Ops. Move failed job queries and cancellation to Handlers.
+apps/ops/src/kubernetes-field.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
+apps/ops/src/kubernetes.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
+apps/ops/src/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/lifecycle/src/ + libs/event-store/main/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,Separate agent creation from computer claims and lifecycle. Use bounded reads and retire the old shared history function.
+apps/ops/src/mcp-kubernetes.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
+apps/ops/src/mcp-stop.ts,Move,libs/tools/catalogue/src/instances/,Tools and accounts / Tool catalogue,1,Decide when to stop a tool instance. Supply the workload operation from Isolation.
+apps/ops/src/memory-cleanup.ts,Move,libs/memory/changes/src/cleanup/,Memory / Changes,1,Recover cleanup in the original order. Keep failed jobs distinct from missing jobs.
+apps/ops/src/migrate-budget-default.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
+apps/ops/src/migrate-model-grants.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
+apps/ops/src/nightly-memory.ts,Split,apps/dispatcher/src/ + libs/memory/changes/src/maintenance/,Memory / Changes,2,Keep the schedule trigger and installation settings in Dispatcher. Memory selects work for the intended date.
+apps/ops/src/ops.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
+apps/ops/src/personal-keys.ts,Move,libs/secrets/main/src/custody/personal/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+apps/ops/src/projection-reader.ts,Move,apps/projector/src/,App wiring,0,Wire the projection runner to the existing recovery policy in Handlers. Keep table writes in Projections.
+apps/ops/src/replay.ts,Keep,apps/ops/src/,App wiring,replay 1,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
+apps/ops/src/routine-due.ts,Move,libs/routines/schedule/src/,Routines / Schedule,1,"Keep the due, missed and skipped outcomes separate. Share occurrence timing and slot calculation."
+apps/ops/src/routine-leadership.ts,Move,apps/dispatcher/src/routines/,App wiring,0,Wire the existing scheduler and leadership lease. Preserve its disabled status.
+apps/ops/src/routine-missed.ts,Move,libs/routines/schedule/src/,Routines / Schedule,1,"Keep the due, missed and skipped outcomes separate. Share occurrence timing and slot calculation."
+apps/ops/src/routine-production.ts,Move,apps/dispatcher/src/routines/,App wiring,0,Wire the existing scheduler and leadership lease. Preserve its disabled status.
+apps/ops/src/routine-scan.ts,Move,libs/routines/schedule/src/,Routines / Schedule,1,"Keep the due, missed and skipped outcomes separate. Share occurrence timing and slot calculation."
+apps/ops/src/routine-skip.ts,Move,libs/routines/schedule/src/,Routines / Schedule,1,"Keep the due, missed and skipped outcomes separate. Share occurrence timing and slot calculation."
+apps/ops/src/upgrade-handlers.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
+apps/ops/src/welcome-recovery.ts,Split,libs/agents/personal/onboarding/src/welcome/ + libs/handlers/main/src/recovery/,Agents / Personal Agent + Record / Projection and replay,0,Recognise unfinished welcomes in Agents. Restore missing jobs through Handlers.
+apps/ops/src/worker.ts,Split,apps/projector/src/ + apps/dispatcher/src/,App wiring,0,Separate live table updates from dispatch and recovery. Each process owns its own readiness and shutdown.
+apps/server/src/assistants/commands.ts,Move,libs/agents/shared/src/,Agents / Shared Agent,4,Create and configure shared agents. Replace dependencies on server types with checked group facts before moving the command.
+apps/server/src/assistants/routes.ts,Split,apps/server/src/assistants/ + libs/agents/shared/src/ + libs/projections/main/src/checkpoints/,Agents / Shared Agent + Record / Projection and replay,2,Keep HTTP handling in Server. Agents supplies shared agent facts. Projections checks whether a content change is applied.
+apps/server/src/audit/accounting-progress.ts,Move,libs/models/main/src/budgets/accounting/,Models and spending / Budget and settlement,0,Report the accounting position used by change history.
+apps/server/src/audit/membership-progress.ts,Move,libs/people/main/src/membership/,People and access / Membership,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/audit/routes.ts,Keep,apps/server/src/audit/,App wiring,0,"Keep the HTTP query, response and coordination of the separate progress checks."
+apps/server/src/auth/routes.ts,Keep,apps/server/src/auth/,App wiring,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/auth/session-sockets.ts,Keep,apps/server/src/auth/,App wiring,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/bootstrap-token.ts,Split,apps/ops/src/ + libs/auth/main/src/sessions/bootstrap/,Identity / Member sessions,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/chat/access.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/chat/approvals.ts,Split,apps/server/src/chat/ + libs/tools/main/src/approvals/,Tools and accounts / Approval,1,Keep the HTTP and computer messages. Tools supplies approval status and the original call outcome.
+apps/server/src/chat/bridge-approvals.ts,Split,apps/server/src/chat/ + libs/tools/main/src/approvals/,Tools and accounts / Approval,2,Keep the HTTP and computer messages. Tools supplies approval status and the original call outcome.
+apps/server/src/chat/bridge-budget-stops.ts,Split,apps/server/src/chat/ + libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,Keep HTTP and socket messages in Server. Models supplies saved budget stops.
+apps/server/src/chat/bridge-control.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
+apps/server/src/chat/bridge-conversation.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/ + libs/computers/lifecycle/src/,Conversations / Turns + Computers / Lifecycle,0,Keep transport in Server. Start turns through Conversations and resume the computer through Computers.
+apps/server/src/chat/bridge-deadline.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
+apps/server/src/chat/bridge-opening.ts,Keep,apps/server/src/chat/,App wiring,0,Open the computer connection using the workload client from Isolation.
+apps/server/src/chat/bridge-pause-time.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
+apps/server/src/chat/bridge-pausing.ts,Split,apps/server/src/chat/ + libs/computers/viewing/src/control/,Computers / Viewing and control,0,Keep control messages on the socket. Computers records the outcome of a pause request.
+apps/server/src/chat/bridge-poll.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/ + libs/computers/lifecycle/src/,Conversations / Turns + Computers / Lifecycle,1,Keep the polling loop in Server. Read turn and lifecycle facts through the owner of each.
+apps/server/src/chat/bridge-report-kind.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Identify the kind of turn report and its saved facts.
+apps/server/src/chat/bridge-resume.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
+apps/server/src/chat/bridge-retained-call.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
+apps/server/src/chat/bridge-turn-admission.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/,Conversations / Turns,0,Keep computer communication and polling in Server. Move the turn and report facts into Conversations.
+apps/server/src/chat/bridge.ts,Keep,apps/server/src/chat/,App wiring,0,Keep computer sockets in Server and obtain the workload client from Isolation.
+apps/server/src/chat/budget-refusal.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Record and reconcile spending refusals.
+apps/server/src/chat/budget-stops.ts,Split,apps/server/src/chat/ + libs/models/main/src/budgets/,Models and spending / Budget and settlement,2,Keep HTTP and socket messages in Server. Models supplies saved budget stops.
+apps/server/src/chat/chat-summary.ts,Move,libs/conversations/main/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
+apps/server/src/chat/child-access.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/chat/child-activation.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,0,"Keep child request, activation, recovery and origin decisions together."
+apps/server/src/chat/child-failure.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,0,"Keep child request, activation, recovery and origin decisions together."
+apps/server/src/chat/child-hold.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,1,"Keep child request, activation, recovery and origin decisions together."
+apps/server/src/chat/child-recovery.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/children/,Conversations / Turns,0,Keep HTTP and background wiring in Server. Move the publication and request recovery decisions.
+apps/server/src/chat/child-requests.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,0,"Keep child request, activation, recovery and origin decisions together."
+apps/server/src/chat/child-root.ts,Split,libs/conversations/main/src/turns/children/ + libs/models/main/src/budgets/,Conversations / Turns + Models and spending / Budget and settlement,0,Separate preparation for a child turn from its spending allowance.
+apps/server/src/chat/child-routes.ts,Keep,apps/server/src/chat/,App wiring,3,Keep HTTP route registration and mapping to typed requests in Server.
+apps/server/src/chat/child-start-client.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
+apps/server/src/chat/child-start.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,0,Start a checked child turn from the decision process without importing the HTTP server.
+apps/server/src/chat/child-turn.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,0,"Keep child request, activation, recovery and origin decisions together."
+apps/server/src/chat/close-cleanup.ts,Split,libs/conversations/main/src/turns/ + libs/computers/lifecycle/src/,Conversations / Turns + Computers / Lifecycle,2,After closure use bounded computer and conversation facts to recover terminal turns.
+apps/server/src/chat/close.ts,Move,libs/conversations/main/src/participation/,Conversations / Participation,0,"Manage participation, participant lists and closing a conversation."
+apps/server/src/chat/commands.ts,Move,libs/conversations/main/src/turns/messages/,Conversations / Turns,2,"Handle creation, messages, saved changes and their ordering."
+apps/server/src/chat/context-live.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
+apps/server/src/chat/context.ts,Move,libs/conversations/main/src/sessions/,Conversations / Session capabilities,0,Build session context from checked agent and model facts.
+apps/server/src/chat/dispatcher-status.ts,Keep,apps/server/src/chat/,App wiring,0,Keep the development readiness check with the application that uses it.
+apps/server/src/chat/display.ts,Split,libs/conversations/main/src/turns/messages/ + libs/protocol/main/src/conversations/,Conversations / Turns + Protocol,0,Keep message presentation contracts browser compatible. Build display data from saved facts.
+apps/server/src/chat/group-close-access.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/chat/groups.ts,Move,libs/conversations/main/src/participation/,Conversations / Participation,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/chat/history.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/history/,Conversations / Turns,0,Keep HTTP response construction and socket subscriptions in Server. Use shared conversation history operations.
+apps/server/src/chat/list-cursor.ts,Move,libs/conversations/main/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
+apps/server/src/chat/list-summary.ts,Move,libs/conversations/main/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
+apps/server/src/chat/list-welcome.ts,Split,libs/conversations/main/src/turns/history/ + libs/agents/personal/onboarding/src/welcome/,Conversations / Turns + Agents / Personal Agent,0,Use the welcome archive choice when composing conversation history.
+apps/server/src/chat/memory-admission.ts,Move,libs/memory/recall/src/,Memory / Recall,0,Keep decisions about loading and reporting recalled facts together.
+apps/server/src/chat/origin.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,1,"Keep child request, activation, recovery and origin decisions together."
+apps/server/src/chat/participants.ts,Move,libs/conversations/main/src/participation/,Conversations / Participation,0,"Manage participation, participant lists and closing a conversation."
+apps/server/src/chat/participation.ts,Move,libs/conversations/main/src/participation/,Conversations / Participation,0,"Manage participation, participant lists and closing a conversation."
+apps/server/src/chat/personal-chat-setup.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/sessions/,Conversations / Session capabilities,0,Keep Fastify logging at the route. Prepare the session from the supplied model and plan status.
+apps/server/src/chat/personal-connection-needs.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,0,Determine whether a tool needs an account and prepare its selected connection.
+apps/server/src/chat/personal-memory-tools.ts,Split,apps/server/src/chat/ + libs/memory/recall/src/,Memory / Recall,0,Keep socket transfer and installation checks outside Memory. Move recall preparation and receipts to Memory.
+apps/server/src/chat/prepare-oauth-tool-servers.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,0,Determine whether a tool needs an account and prepare its selected connection.
+apps/server/src/chat/private-context.ts,Move,libs/conversations/main/src/sessions/,Conversations / Session capabilities,0,Build session context from checked agent and model facts.
+apps/server/src/chat/private-output.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/history/,Conversations / Turns,1,Keep HTTP response construction and socket subscriptions in Server. Use shared conversation history operations.
+apps/server/src/chat/private-session.ts,Move,libs/conversations/main/src/sessions/,Conversations / Session capabilities,0,Build session context from checked agent and model facts.
+apps/server/src/chat/public-id.ts,Move,libs/conversations/main/src/sessions/,Conversations / Session capabilities,0,Identify which conversation IDs represent public sessions.
+apps/server/src/chat/publications.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/children/,Conversations / Turns,0,Keep HTTP and background wiring in Server. Move the publication and request recovery decisions.
+apps/server/src/chat/reads.ts,Split,libs/conversations/main/src/turns/history/ + libs/people/main/src/membership/inventory/,Conversations / Turns + People and access / Membership,0,Separate the colleague search from saved message lookups.
+apps/server/src/chat/realtime.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
+apps/server/src/chat/recall-bridge.ts,Split,apps/server/src/chat/ + libs/memory/recall/src/,Memory / Recall,0,Keep socket transfer and installation checks outside Memory. Move recall preparation and receipts to Memory.
+apps/server/src/chat/recall-qualification.ts,Move,libs/tools/offers/src/,Tools and accounts / Tool offers,0,Check the installed test results before offering the private Memory tools.
+apps/server/src/chat/report-memory.ts,Move,libs/memory/recall/src/,Memory / Recall,0,Keep decisions about loading and reporting recalled facts together.
+apps/server/src/chat/reports.ts,Split,libs/conversations/main/src/turns/ + apps/server/src/chat/,Conversations / Turns,1,Move agentSessionData and ReportRejected with saved turn facts. Coordinate file publication in Server.
+apps/server/src/chat/routes.ts,Keep,apps/server/src/chat/,App wiring,0,Keep HTTP route registration and mapping to typed requests in Server.
+apps/server/src/chat/routine-start.ts,Keep,apps/server/src/chat/,App wiring,0,Track pending starts and acknowledge them on the active computer socket.
+apps/server/src/chat/routine-thread.ts,Keep,apps/server/src/chat/,App wiring,0,Send preparation and cancellation messages on the existing computer socket.
+apps/server/src/chat/routine-wake.ts,Split,apps/server/src/chat/ + libs/routines/schedule/src/execution/ + libs/computers/lifecycle/src/,Routines / Schedule + Computers / Lifecycle,0,Coordinate the existing wake request using the occurrence and the Computers resume operation.
+apps/server/src/chat/session-auth.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/chat/session-creation.ts,Split,libs/conversations/main/src/sessions/ + libs/agents/shared/src/,Conversations / Session capabilities + Agents / Shared Agent,0,Use the agent creation facts from Agents. Keep session configuration in Conversations.
+apps/server/src/chat/shared-context.ts,Move,libs/conversations/main/src/sessions/,Conversations / Session capabilities,0,Build session context from checked agent and model facts.
+apps/server/src/chat/start.ts,Keep,apps/server/src/chat/,App wiring,0,Start the computer connections using the workload client from Isolation.
+apps/server/src/chat/state.ts,Split,libs/conversations/main/src/turns/history/ + libs/projections/main/src/checkpoints/,Conversations / Turns + Record / Projection and replay,0,Handle conversation preferences and use one applied content check for receipts.
+apps/server/src/chat/turn-authority.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/chat/turn-credentials.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/chat/turn-threads.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,"Own turn identity, execution mode and start outcomes. Receive checked facts from the calling app."
+apps/server/src/chat/turn-tool-readers.ts,Split,libs/conversations/main/src/turns/ + libs/tools/offers/src/,Conversations / Turns + Tools and accounts / Tool offers,0,Supply the turn with checked tool and account facts.
+apps/server/src/chat/turn-tools.ts,Split,libs/conversations/main/src/turns/ + libs/tools/offers/src/,Conversations / Turns + Tools and accounts / Tool offers,0,Build the turn offer from reviewed tool facts. Keep account and tool selection with Tools.
+apps/server/src/chat/turns.ts,Split,libs/conversations/main/src/turns/ + libs/computers/lifecycle/src/,Conversations / Turns + Computers / Lifecycle,0,Conversations decides turn eligibility. Computers owns the matching computer start and close facts.
+apps/server/src/chat/welcome-required.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,Determine whether the saved welcome allows the personal chat journey.
+apps/server/src/chat/write-priority.ts,Move,libs/conversations/main/src/turns/messages/,Conversations / Turns,0,Order competing writes for a conversation.
+apps/server/src/computers/capture.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
+apps/server/src/computers/desktop.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
+apps/server/src/computers/rfb.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
+apps/server/src/computers/routes.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
+apps/server/src/computers/screenshots.ts,Split,apps/server/src/computers/ + libs/computers/viewing/src/ + libs/files/submission/src/,Computers / Viewing and control + Files / Submission,0,Server coordinates capture and upload. Computers supplies the screenshot and Files records it.
+apps/server/src/computers/stop-executor.ts,Move,libs/computers/viewing/src/control/,Computers / Viewing and control,0,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/takeover-desktop-access.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/computers/takeover-refusals.ts,Move,libs/computers/viewing/src/control/,Computers / Viewing and control,1,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/takeover-routes.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
+apps/server/src/computers/takeover.ts,Move,libs/computers/viewing/src/control/,Computers / Viewing and control,1,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/view-access.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/computers/view-delivery.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
+apps/server/src/computers/view-lease.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,Keep the viewer lease timing and observations with the computer view.
+apps/server/src/computers/view-session.ts,Split,apps/server/src/computers/ + libs/computers/viewing/src/,Computers / Viewing and control,0,Extract LiveViewOptions. Leave HTTP handling in the app.
+apps/server/src/computers/view-sessions.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
+apps/server/src/computers/view-timing.ts,Split,apps/server/src/computers/ + libs/computers/viewing/src/,Computers / Viewing and control,0,Keep request logging with Fastify. Use viewer timing facts from Computers.
+apps/server/src/computers/view.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
+apps/server/src/computers/writer-lease.ts,Move,libs/computers/viewing/src/control/,Computers / Viewing and control,0,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/effects/routes.ts,Split,apps/server/src/effects/ + libs/models/main/src/budgets/settlement/,Models and spending / Budget and settlement,0,Keep effect routes. Share settlement evidence and resolution operations with accounting.
+apps/server/src/egress/domains.ts,Split,libs/admin/permissions/src/egress/ + libs/computers/destinations/src/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/files/artifacts.ts,Split,apps/server/src/files/ + libs/files/submission/src/,Files / Submission,0,Keep WebSocket retrieval in Server. Pass the bytes to the same submission operation as browser uploads.
+apps/server/src/files/commands.ts,Move,libs/files/submission/src/,Files / Submission,1,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
+apps/server/src/files/delivery.ts,Keep,apps/server/src/files/,App wiring,0,Keep socket transfer and acknowledgement in the process that owns the connection.
+apps/server/src/files/inspection-refusal.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
+apps/server/src/files/list.ts,Move,libs/files/delivery/src/,Files / Delivery,0,Check that the list is ready to serve before delivery.
+apps/server/src/files/refusals.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
+apps/server/src/files/routes.ts,Split,apps/server/src/files/ + libs/files/submission/src/,Files / Submission,0,"Keep Fastify and body handling. Extract findPreviousUpload, uploadIdentity and uploadFile for all three callers."
+apps/server/src/files/scanner.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
+apps/server/src/files/storage.ts,Move,libs/files/storage/src/,Files / Storage,0,Move the storage client with its public types. Update backup and restore consumers.
+apps/server/src/files/types-worker.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
+apps/server/src/files/types.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
+apps/server/src/integrations/access-changes.ts,Split,apps/server/src/integrations/ + libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,4,"Keep Fastify handling in Server. Own the tool policy, its explanation and related change records."
+apps/server/src/integrations/access-explanation.ts,Move,libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,1,"Own the tool policy, its explanation and related change records."
+apps/server/src/integrations/access-reads.ts,Split,apps/server/src/integrations/ + libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,1,"Keep Fastify handling in Server. Own the tool policy, its explanation and related change records."
+apps/server/src/integrations/addon-requests.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/company-opt-in-read.ts,Split,apps/server/src/integrations/ + libs/tools/accounts/src/company/,Tools and accounts / Account selection,2,Keep Fastify handling in Server. Own the organisation opt-in choice and receipt.
+apps/server/src/integrations/company-opt-in-write.ts,Split,apps/server/src/integrations/ + libs/tools/accounts/src/company/,Tools and accounts / Account selection,0,Keep Fastify handling in Server. Own the organisation opt-in choice and receipt.
+apps/server/src/integrations/explanation-routes.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/facts.ts,Split,apps/server/src/integrations/ + libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,1,Keep the endpoint in Server. Tools supplies the latest integration facts and change history.
+apps/server/src/integrations/hosted-capture.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,1,Record evidence for a hosted tool start.
+apps/server/src/integrations/install-worker.ts,Move,apps/agent-gateway/src/discovery/install-worker.ts,Tools and accounts / Tool catalogue,2,Agent Gateway reads registrations from the event log. Server keeps registration and status routes.
+apps/server/src/integrations/instance-routes.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/instance-worker.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/inventory.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,"Share tool discovery, registration and catalogue facts across install and refresh."
+apps/server/src/integrations/my-tools.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/personal-connection-failure.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/personal-connection-setup.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,0,Read the available profiles and the setup method for a personal connection.
+apps/server/src/integrations/personal-key-routes.ts,Keep,apps/server/src/integrations/,App wiring,1,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/personal-needs-route.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/personal-oauth-actions.ts,Split,apps/server/src/integrations/ + libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,Keep the browser redirect and session handling in Server. Tools owns the account flow.
+apps/server/src/integrations/personal-oauth-context.ts,Split,apps/server/src/integrations/ + libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,Keep the browser redirect and session handling in Server. Tools owns the account flow.
+apps/server/src/integrations/personal-oauth-routes.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/profile-disable-route.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/profile-list-route.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/profile-list.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,1,Read the available profiles and the setup method for a personal connection.
+apps/server/src/integrations/profile-request.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/profile-revoke-route.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/profile-routes.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/registration.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,2,"Share tool discovery, registration and catalogue facts across install and refresh."
+apps/server/src/integrations/registry-search.ts,Split,apps/server/src/integrations/ + libs/tools/registry/src/,Tools and accounts / Tool catalogue,0,Keep the endpoint in Server. Share catalogue search and result selection through Tools.
+apps/server/src/integrations/remote-catalogue-watch.ts,Split,apps/decisions/src/ + libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,Wire the watch in Decisions. Keep refresh and catalogue decisions with Tools.
+apps/server/src/integrations/remote.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,"Share tool discovery, registration and catalogue facts across install and refresh."
+apps/server/src/integrations/routes.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/selection-route.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/integrations/startup-credentials.ts,Keep,apps/server/src/integrations/,App wiring,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/integrations/tool-permissions.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
+apps/server/src/logging.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
+apps/server/src/main.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
+apps/server/src/members/admission.ts,Move,libs/people/main/src/membership/,People and access / Membership,3,Preserve behaviour. Review the access checks separately.
+apps/server/src/members/bootstrap.ts,Split,apps/server/src/members/ + libs/people/main/src/membership/ownership/,People and access / Membership,1,Keep the first owner endpoint. Move ownership decisions alongside ownership history.
+apps/server/src/members/group-routes.ts,Split,apps/server/src/members/ + libs/people/main/src/membership/,People and access / Membership,1,Extract GroupOptions. Leave HTTP handling in the app.
+apps/server/src/members/groups.ts,Move,libs/people/main/src/membership/groups/,People and access / Membership,2,Preserve behaviour. Review the access checks separately.
+apps/server/src/members/guard.ts,Move,libs/people/main/src/membership/,People and access / Membership,0,Pass the session from Server. Review the guard separately.
+apps/server/src/members/inventory-routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
+apps/server/src/members/inventory.ts,Move,libs/people/main/src/membership/inventory/,People and access / Membership,0,Supply member inventory and counts from approved reads.
+apps/server/src/members/invitation-access.ts,Move,libs/people/main/src/membership/,People and access / Membership,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/members/invitation-email.ts,Split,apps/server/src/members/ + libs/people/main/src/membership/invitations/,People and access / Membership,0,Separate email delivery and request handling from the invitation rules.
+apps/server/src/members/invitation-routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
+apps/server/src/members/invitations.ts,Move,libs/people/main/src/membership/invitations/,People and access / Membership,1,Record invitations and joining. Keep the existing access checks in their current order.
+apps/server/src/members/join.ts,Move,libs/people/main/src/membership/invitations/,People and access / Membership,4,Record invitations and joining. Keep the existing access checks in their current order.
+apps/server/src/members/ownership-routes.ts,Keep,apps/server/src/members/,App wiring,2,"Keep the existing member, group and ownership endpoints and translate route failures."
+apps/server/src/members/ownership.ts,Move,libs/people/main/src/membership/ownership/,People and access / Membership,2,Handle ownership changes alongside saved ownership facts.
+apps/server/src/members/read-counts.ts,Move,libs/people/main/src/membership/inventory/,People and access / Membership,1,Supply member inventory and counts from approved reads.
+apps/server/src/members/read-failure.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
+apps/server/src/members/read-routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
+apps/server/src/members/refusals.ts,Move,libs/people/main/src/membership/,People and access / Membership,1,Extract refusal values. Leave HTTP handling in the app.
+apps/server/src/members/removal.ts,Move,libs/people/main/src/membership/,People and access / Membership,4,Handle role changes and departure. Review any embedded membership checks separately.
+apps/server/src/members/retained-content.ts,Split,libs/people/main/src/membership/inventory/ + libs/projections/main/src/inventory/,People and access / Membership + Record / Projection and replay,0,People owns the retained content answer. Projections supplies the indexed facts.
+apps/server/src/members/role-routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
+apps/server/src/members/roles.ts,Move,libs/people/main/src/membership/,People and access / Membership,4,Handle role changes and departure. Review any embedded membership checks separately.
+apps/server/src/members/routes.ts,Keep,apps/server/src/members/,App wiring,0,"Keep the existing member, group and ownership endpoints and translate route failures."
+apps/server/src/memory/access-loss.ts,Move,libs/memory/changes/src/,Memory / Changes,1,Preserve behaviour. Review the access checks separately.
+apps/server/src/memory/access.ts,Move,libs/memory/changes/src/,Memory / Changes,2,Preserve behaviour. Review the access checks separately.
+apps/server/src/memory/admission.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/agent-lineage.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/bridge.ts,Keep,apps/server/src/memory/,App wiring,0,"Keep HTTP and tool request handling, installation checks and computer transport in Server."
+apps/server/src/memory/change-authority.ts,Move,libs/memory/changes/src/,Memory / Changes,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/memory/changes.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/command-history.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/commands-routes.ts,Keep,apps/server/src/memory/,App wiring,0,"Keep HTTP and tool request handling, installation checks and computer transport in Server."
+apps/server/src/memory/commands.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/correct.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/detail-sources.ts,Move,libs/memory/history/src/,Memory / History,0,Read saved facts and resolve their source status.
+apps/server/src/memory/forget.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/initial-access.ts,Move,libs/memory/changes/src/,Memory / Changes,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/memory/initial-delivery.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/initial-refusal.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/invalidation.ts,Move,libs/memory/recall/src/,Memory / Recall,1,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/journal.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/maintenance-preparation.ts,Move,libs/memory/changes/src/maintenance/,Memory / Changes,2,Share preparation for a nightly memory run across process entry points.
+apps/server/src/memory/maintenance-root.ts,Split,libs/memory/changes/src/maintenance/ + libs/models/main/src/budgets/,Memory / Changes + Models and spending / Budget and settlement,1,Separate preparation of a maintenance run from its budget allocation.
+apps/server/src/memory/maintenance.ts,Move,libs/memory/changes/src/maintenance/,Memory / Changes,1,"Own maintenance scheduling facts, preparation and maintenance runs."
+apps/server/src/memory/mcp.ts,Keep,apps/server/src/memory/,App wiring,0,"Keep HTTP and tool request handling, installation checks and computer transport in Server."
+apps/server/src/memory/message-source.ts,Move,libs/memory/history/src/,Memory / History,0,Read saved facts and resolve their source status.
+apps/server/src/memory/package-readiness.ts,Move,libs/isolation/main/src/workloads/,Isolation / Workload boundary,0,Extract deployment readiness. Leave HTTP handling in the app.
+apps/server/src/memory/preparation.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/reads.ts,Move,libs/memory/history/src/,Memory / History,0,Read saved facts and resolve their source status.
+apps/server/src/memory/recall-delivery.ts,Move,libs/memory/recall/src/,Memory / Recall,1,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/recall-proof.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/recall-references.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/remember-tool.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/routes.ts,Keep,apps/server/src/memory/,App wiring,1,"Keep HTTP and tool request handling, installation checks and computer transport in Server."
+apps/server/src/memory/sources.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/stop.ts,Split,apps/server/src/memory/ + libs/memory/recall/src/,Memory / Recall,0,Keep socket communication in Server. Memory determines when an invalidated context requires a stop.
+apps/server/src/memory/turn-preview.ts,Move,libs/memory/recall/src/,Memory / Recall,1,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/models-main.ts,Split,apps/decisions/src/ + apps/agent-gateway/src/ + apps/budget/src/,App wiring,0,Give Decisions and Agent Gateway separate lifetimes. Only Budget holds the writer lease.
+apps/server/src/models-memory.ts,Move,apps/decisions/src/,App wiring,0,Load deployment settings and wire provider and memory destinations at process start.
+apps/server/src/models-route.ts,Move,apps/decisions/src/,App wiring,0,Load deployment settings and wire provider and memory destinations at process start.
+apps/server/src/models/access-changes.ts,Split,apps/server/src/models/ + libs/models/main/src/admission/,Models and spending / Call admission,6,Keep Fastify handling in Server. Manage model-specific grant changes and change status.
+apps/server/src/models/access-routes.ts,Split,apps/server/src/models/ + libs/models/main/src/admission/,Models and spending / Call admission,0,Extract ModelAccessOptions. Leave HTTP handling in the app.
+apps/server/src/models/budget-choices.ts,Split,apps/server/src/models/ + libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,Keep HTTP handling and delegate spending limit choices to Models.
+apps/server/src/models/current-effects.ts,Split,apps/server/src/models/ + libs/models/main/src/budgets/accounting/,Models and spending / Budget and settlement,0,Keep response mapping. Share page positions and filters where equivalent. Preserve distinct results during a rebuild.
+apps/server/src/models/spending-effects.ts,Split,apps/server/src/models/ + libs/models/main/src/budgets/accounting/,Models and spending / Budget and settlement,0,Keep response mapping. Share page positions and filters where equivalent. Preserve distinct results during a rebuild.
+apps/server/src/models/spending.ts,Split,apps/server/src/models/ + libs/models/main/src/budgets/accounting/,Models and spending / Budget and settlement,0,Keep response mapping. Share page positions and filters where equivalent. Preserve distinct results during a rebuild.
+apps/server/src/onboarding/account.ts,Keep,apps/server/src/onboarding/,App wiring,0,"Compose the account response from People, Agents, Tools and Models. Keep request wiring here."
+apps/server/src/onboarding/approved-persona.ts,Move,libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Read the approved persona for a personal agent turn.
+apps/server/src/onboarding/archive.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
+apps/server/src/onboarding/commands.ts,Split,libs/agents/personal/onboarding/src/survey/ + libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Separate survey changes from persona revision and approval commands.
+apps/server/src/onboarding/entry.ts,Move,libs/agents/personal/onboarding/src/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
+apps/server/src/onboarding/history.ts,Move,libs/agents/personal/onboarding/src/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
+apps/server/src/onboarding/options.ts,Move,libs/agents/personal/,Agents / Personal Agent,0,Extract OnboardingOptions. Leave HTTP handling in the app.
+apps/server/src/onboarding/persona.ts,Move,libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Prepare the reviewed persona and read the approved revision for a turn.
+apps/server/src/onboarding/routes.ts,Split,apps/server/src/onboarding/ + libs/agents/personal/onboarding/src/ + libs/protocol/agents/onboarding/src/,Agents / Personal Agent + Protocol,0,Keep HTTP routes. Share the response contract and move progress and required step decisions to Agents.
+apps/server/src/onboarding/script.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
+apps/server/src/onboarding/welcome.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,1,"Own the script, saved answers, confirmation and archive choice."
+apps/server/src/overview/routes.ts,Keep,apps/server/src/overview/,App wiring,0,Compose an organisation overview from the answers of its contributors.
+apps/server/src/overview/rows.ts,Keep,apps/server/src/overview/,App wiring,0,Compose an organisation overview from the answers of its contributors.
+apps/server/src/providers/personal-plan.ts,Split,apps/server/src/providers/ + libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,Keep the browser callback and HTTP endpoints. Let Models handle the personal plan offer and confirmation.
+apps/server/src/providers/routes.ts,Split,apps/server/src/providers/ + libs/models/main/src/selection/providers/ + libs/projections/main/src/checkpoints/,Models and spending / Model selection + Record / Projection and replay,0,Keep the HTTP endpoints. Move provider facts to Models and share the applied content check.
+apps/server/src/realtime.ts,Keep,apps/server/src/,App wiring,0,Keep browser socket registration and subscription wiring in Server.
+apps/server/src/routine-access-pause.ts,Move,libs/routines/schedule/src/management/,Routines / Schedule,1,Keep the two automatic pause reasons distinct. Share run and revision matching.
+apps/server/src/routine-activation.ts,Move,libs/routines/schedule/src/execution/,Routines / Schedule,1,"Check the selected occurrence and apply its activation, completion or stop."
+apps/server/src/routine-admin-pause.ts,Move,libs/routines/schedule/src/management/,Routines / Schedule,0,Keep per-action rules and share revision comparisons. Do not activate disabled paths.
+apps/server/src/routine-approval-expiry.ts,Split,libs/routines/schedule/src/execution/ + libs/tools/main/src/approvals/,Routines / Schedule + Tools and accounts / Approval,2,Keep run transitions in Routines and approval status with Tools.
+apps/server/src/routine-approval-stop.ts,Split,libs/routines/schedule/src/execution/ + libs/tools/main/src/approvals/,Routines / Schedule + Tools and accounts / Approval,2,Keep run transitions in Routines and approval status with Tools.
+apps/server/src/routine-assistant-pause.ts,Move,libs/routines/schedule/src/management/,Routines / Schedule,1,Keep the two automatic pause reasons distinct. Share run and revision matching.
+apps/server/src/routine-bridge.ts,Split,apps/server/src/chat/ + libs/routines/schedule/src/execution/,Routines / Schedule,1,Keep socket delivery in Server. Extract affectedRoutineOccurrence for use by the lifecycle job.
+apps/server/src/routine-company-preflight.ts,Split,libs/routines/routine-agent/src/ + libs/tools/accounts/src/company/,Routines / Routine Agent + Tools and accounts / Account selection,4,Obtain the selected company account from Tools and check its suitability for this run.
+apps/server/src/routine-composition.ts,Move,libs/routines/schedule/src/execution/,Routines / Schedule,0,Keep budget binding in app wiring. Wait for Routines to reopen.
+apps/server/src/routine-computer.ts,Split,libs/routines/schedule/src/execution/ + libs/computers/lifecycle/src/,Routines / Schedule + Computers / Lifecycle,0,Routines selects the requested work and Computers prepares the assigned computer.
+apps/server/src/routine-delivery-owner.ts,Move,apps/budget/src/routines/,App wiring,0,Wire current leadership and stop recovery in the decisions process. Preserve disabled delivery.
+apps/server/src/routine-delivery-stop.ts,Move,libs/routines/schedule/src/execution/,Routines / Schedule,1,"Check the selected occurrence and apply its activation, completion or stop."
+apps/server/src/routine-finish.ts,Move,libs/routines/run-history/src/,Routines / Run history,1,Record the outcome of a finished run.
+apps/server/src/routine-input.ts,Move,libs/routines/schedule/src/execution/,Routines / Schedule,0,Prepare and load the input for an occurrence.
+apps/server/src/routine-lifecycle.ts,Move,apps/budget/src/routines/,App wiring,1,Wire current leadership and stop recovery in the decisions process. Preserve disabled delivery.
+apps/server/src/routine-list.ts,Move,libs/routines/run-history/src/,Routines / Run history,0,"Own the list, metadata and past runs a caller may see."
+apps/server/src/routine-pause.ts,Move,libs/routines/schedule/src/management/,Routines / Schedule,0,Keep per-action rules and share revision comparisons. Do not activate disabled paths.
+apps/server/src/routine-read.ts,Move,libs/routines/run-history/src/,Routines / Run history,0,"Own the list, metadata and past runs a caller may see."
+apps/server/src/routine-reassign.ts,Move,libs/routines/schedule/src/management/,Routines / Schedule,2,Keep per-action rules and share revision comparisons. Do not activate disabled paths.
+apps/server/src/routine-retire.ts,Move,libs/routines/schedule/src/management/,Routines / Schedule,0,Keep per-action rules and share revision comparisons. Do not activate disabled paths.
+apps/server/src/routine-root.ts,Split,libs/routines/schedule/src/execution/ + libs/models/main/src/budgets/,Routines / Schedule + Models and spending / Budget and settlement,0,Separate run facts from budget allocation and the effect of stopping spend.
+apps/server/src/routine-routes.ts,Keep,apps/server/src/,App wiring,0,Keep public routine read routes on the HTTP server.
+apps/server/src/routine-runs.ts,Move,libs/routines/run-history/src/,Routines / Run history,0,"Own the list, metadata and past runs a caller may see."
+apps/server/src/routine-sender.ts,Split,apps/server/src/chat/ + libs/routines/schedule/src/execution/,Routines / Schedule,0,Keep socket delivery in Server and interpret saved activation evidence in Routines. Preserve the current disabled setting.
+apps/server/src/routine-session.ts,Split,libs/routines/routine-agent/src/ + libs/agents/shared/src/,Routines / Routine Agent + Agents / Shared Agent,2,Have Agents supply agent settings. Routines decides whether the run still qualifies.
+apps/server/src/routine-stop-budget.ts,Split,libs/routines/schedule/src/execution/ + libs/models/main/src/budgets/,Routines / Schedule + Models and spending / Budget and settlement,0,Separate run facts from budget allocation and the effect of stopping spend.
+apps/server/src/routine-stop.ts,Move,libs/routines/schedule/src/management/,Routines / Schedule,0,Keep per-action rules and share revision comparisons. Do not activate disabled paths.
+apps/server/src/routine-success.ts,Move,libs/routines/run-history/src/,Routines / Run history,1,Check the saved evidence for a completed run.
+apps/server/src/server.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
+apps/server/src/shutdown.ts,Keep,apps/server/src/,App wiring,0,"Keep the Fastify entry point, route registration, request logging and shutdown in Server."
+apps/server/src/websocket.ts,Keep,apps/server/src/,App wiring,0,Keep browser socket registration and subscription wiring in Server.
+libs/computers/lifecycle/src/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/lifecycle/src/ + libs/event-store/main/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,The whole file moved from apps/ops/src/lifecycle.ts. The same ten reads moved with it. Separate personal assistant creation and the shared history reader from computer lifecycle work.
+libs/models/main/src/admission/descendant-admission.ts,Split,libs/conversations/main/src/turns/children/,Conversations / Turns,2,The whole file moved from libs/models/src/descendant-admission.ts with the same two reads. Move the delegation.started writer to Conversations once Models can check a saved start without importing Conversations.
+libs/models/src/accounting.ts,Split,libs/models/main/src/budgets/accounting/ + libs/projections/main/src/budgets/,Models and spending / Budget and settlement + Record / Projection and replay,0,Keep the accounting rules with Models. Separate table IO and rebuild mechanics from how costs are calculated.
+libs/models/src/actor.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,9,Keep the single budget writer in Models. Retire the unrelated envelope and history exports as their callers move.
+libs/models/src/addon-requests.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,"Handle add-on requests, publication checks and catalogue observation."
+libs/models/src/address-policy.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/append-checked-state.ts,Move,libs/event-store/main/src/,Record / Append outcome,0,Reuse conditional append primitives. Keep caller-specific confirmation and deadlines explicit.
+libs/models/src/approval-cancellation.ts,Move,libs/tools/main/src/approvals/,Tools and accounts / Approval,2,"Own approval decisions, cancellation, receipts and the original tool call status."
+libs/models/src/approval-invalidation.ts,Split,libs/tools/main/src/approvals/ + libs/conversations/main/src/turns/,Tools and accounts / Approval + Conversations / Turns,0,Use turn closure from Conversations when deciding approval expiry or cancellation.
+libs/models/src/approval-record.ts,Move,libs/tools/main/src/approvals/,Tools and accounts / Approval,0,Read the approval record and preserve its time.
+libs/models/src/approvals.ts,Move,libs/tools/main/src/approvals/,Tools and accounts / Approval,5,"Own approval decisions, cancellation, receipts and the original tool call status."
+libs/models/src/authority.ts,Move,libs/authz/main/src/checks/,Permission / Checks at use,1,Use the shared renewal check in Authz and preserve its timing and deadline.
+libs/models/src/bearer-connections.ts,Move,libs/tools/accounts/src/personal/,Tools and accounts / Account selection,4,"Keep personal tool account identity, selection, consent and saved changes together."
+libs/models/src/bearer-identity.ts,Move,libs/tools/accounts/src/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
+libs/models/src/budget-change.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,1,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/budget-config.ts,Split,apps/budget/src/ + libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,Keep internal HTTP parsing and replies in Decisions. Check the budget choice in Models.
+libs/models/src/budget-migration.ts,Split,libs/models/main/src/budgets/ + libs/event-store/main/src/,Models and spending / Budget and settlement + Record / Append outcome,1,"Keep the budget migration. Give event construction a Record owner and preserve source, principal and command identity."
+libs/models/src/budget-read.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/budget-refusal.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/budget-resource.ts,Split,libs/models/main/src/budgets/ + libs/agents/shared/src/,Models and spending / Budget and settlement + Agents / Shared Agent,0,Keep the budget resource decision in Models and obtain the agent settings from Agents.
+libs/models/src/budget-scope.ts,Split,apps/budget/src/ + libs/models/main/src/budgets/,Models and spending / Budget and settlement,1,Keep internal HTTP parsing and replies in Decisions. Check the budget choice in Models.
+libs/models/src/budget-stop-handler.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,4,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/budget-turn.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/budget-writer.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/call-retry.ts,Split,apps/decisions/src/http/ + libs/models/main/src/admission/,Models and spending / Call admission,1,Keep the HTTP refusal in Decisions. Models decides whether to grant the call.
+libs/models/src/catalogue-authority.ts,Split,libs/tools/catalogue/src/ + libs/authz/main/src/checks/,Tools and accounts / Tool catalogue + Permission / Checks at use,0,Separate renewal validation from timed Memory preparation. Keep the same policy summary.
+libs/models/src/ceiling-command.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,1,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/ceiling-receipt-recovery.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/chatgpt/credentials.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/chatgpt/diagnostics.ts,Group,libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,"Handle personal model plan offers, provider replies and usage separately from tool accounts."
+libs/models/src/chatgpt/link.ts,Group,libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,"Handle personal model plan offers, provider replies and usage separately from tool accounts."
+libs/models/src/chatgpt/plan.ts,Group,libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,"Handle personal model plan offers, provider replies and usage separately from tool accounts."
+libs/models/src/chatgpt/provider.ts,Group,libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,"Handle personal model plan offers, provider replies and usage separately from tool accounts."
+libs/models/src/chatgpt/renewal.ts,Group,libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,"Handle personal model plan offers, provider replies and usage separately from tool accounts."
+libs/models/src/chatgpt/responses.ts,Group,libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,"Handle personal model plan offers, provider replies and usage separately from tool accounts."
+libs/models/src/chatgpt/route.ts,Split,apps/decisions/src/chatgpt/ + libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,Keep private HTTP routing in Decisions and plan-specific behaviour in Models.
+libs/models/src/chatgpt/stand-in.ts,Move,apps/decisions/src/chatgpt/,App wiring,0,Keep simulated HTTP replies within the existing process and preserve when they can run.
+libs/models/src/chatgpt/steps.ts,Group,libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,"Handle personal model plan offers, provider replies and usage separately from tool accounts."
+libs/models/src/chatgpt/usage.ts,Group,libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,"Handle personal model plan offers, provider replies and usage separately from tool accounts."
+libs/models/src/company-bearer.ts,Move,libs/tools/accounts/src/company/,Tools and accounts / Account selection,4,"Own company account choices, connection records and opt-in rules."
+libs/models/src/company-oauth.ts,Move,libs/tools/accounts/src/company/,Tools and accounts / Account selection,4,"Own company account choices, connection records and opt-in rules."
+libs/models/src/company-opt-in.ts,Move,libs/tools/accounts/src/company/,Tools and accounts / Account selection,3,"Own company account choices, connection records and opt-in rules."
+libs/models/src/company-profile-reader.ts,Move,libs/tools/accounts/src/company/,Tools and accounts / Account selection,0,"Own company account choices, connection records and opt-in rules."
+libs/models/src/company-selection.ts,Move,libs/tools/accounts/src/company/,Tools and accounts / Account selection,3,"Own company account choices, connection records and opt-in rules."
+libs/models/src/connection-account.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,0,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-admin-disable-change-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,2,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-append.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,0,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-change-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,1,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-cleanup.ts,Split,libs/tools/accounts/src/ + libs/secrets/main/src/custody/,Tools and accounts / Account selection + Secrets / Credential custody,1,Choose the connection to reconcile in Tools. Secrets handles the stored material.
+libs/models/src/connection-custody-digest.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-custody-file.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-custody-response.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-custody-stage.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-custody.NOTICE,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-custody.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-profile-admin-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,3,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-profile-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,3,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-reconciliation.ts,Split,libs/tools/accounts/src/ + libs/secrets/main/src/custody/,Tools and accounts / Account selection + Secrets / Credential custody,2,Choose the connection to reconcile in Tools. Secrets handles the stored material.
+libs/models/src/connection-scan.ts,Split,libs/tools/accounts/src/ + libs/secrets/main/src/custody/,Tools and accounts / Account selection + Secrets / Credential custody,0,Choose the connection to reconcile in Tools. Secrets handles the stored material.
+libs/models/src/connection-selection-change-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,1,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-selection.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,8,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-server.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,0,"Own connection profiles, selections, saved choices and account reconciliation."
+libs/models/src/connection-stage-journal.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-stage-lock.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-stage-material.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/conversation.ts,Move,libs/conversations/main/src/participation/,Conversations / Participation,0,Supply participation and conversation history positions.
+libs/models/src/credential-broker.ts,Move,libs/tools/accounts/src/release/,Tools and accounts / Account selection + Secrets / Credential release,1,Resolve the selected account in Tools. Keep storage in Secrets. Review each move.
+libs/models/src/credential-patterns.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/credential-release.ts,Move,libs/tools/accounts/src/release/,Tools and accounts / Account selection + Secrets / Credential release,2,Resolve the selected account in Tools. Keep storage in Secrets. Review each move.
+libs/models/src/current-effects.ts,Split,libs/models/main/src/budgets/accounting/ + libs/projections/main/src/budgets/,Models and spending / Budget and settlement + Record / Projection and replay,0,Keep the accounting rules with Models. Separate table IO and rebuild mechanics from how costs are calculated.
+libs/models/src/decision-activity.ts,Split,libs/conversations/main/src/turns/ + libs/tools/main/src/approvals/ + libs/models/main/src/admission/,Conversations / Turns + Tools and accounts / Approval + Models and spending / Call admission,0,Separate active turn facts from approval activity and provider admission.
+libs/models/src/decision-child-start.ts,Move,apps/decisions/src/http/,App wiring,0,"Own the internal request body, route selection and response mapping in Decisions."
+libs/models/src/decision-context.ts,Split,apps/decisions/src/ + libs/models/main/src/admission/ + libs/tools/catalogue/src/dispatch/ + libs/memory/recall/src/,Models and spending / Call admission + Tools and accounts / Tool catalogue + Memory / Recall,0,Move the HTTP listener and cross-domain orchestration to Decisions. Each domain supplies its own decision.
+libs/models/src/decision-conversation-catchup.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/decision-conversation.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/decision-grants.ts,Move,libs/authz/main/src/checks/,People and access / Grants + Permission / Checks at use,0,Keep grant reconstruction with its inferred DecisionGrants type. People owns changes to grants.
+libs/models/src/decision-maintenance.ts,Move,apps/decisions/src/http/,App wiring,0,"Own the internal request body, route selection and response mapping in Decisions."
+libs/models/src/decision-provider.ts,Group,libs/models/main/src/admission/providers/,Models and spending / Call admission,0,Keep provider availability and model admission in Models. Do not move credential handling with them.
+libs/models/src/decision-refusal.ts,Move,apps/decisions/src/http/,App wiring,0,Keep HTTP refusal mapping in Decisions. Supply the diagnostic function to the tool caller so Tools never imports Decisions.
+libs/models/src/decision-request-body.ts,Split,apps/decisions/src/http/ + libs/models/main/src/admission/,Models and spending / Call admission,0,Keep one request size limit for model admission and ChatGPT responses. Move the HTTP reader only once all its callers can follow.
+libs/models/src/decision-summary.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/decision-turn-token.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/decision.ts,Split,apps/decisions/src/ + libs/models/main/src/admission/ + libs/tools/catalogue/src/dispatch/ + libs/memory/recall/src/,Models and spending / Call admission + Tools and accounts / Tool catalogue + Memory / Recall,0,Move the HTTP listener and cross-domain orchestration to Decisions. Each domain supplies its own decision.
+libs/models/src/descendant-admission.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,2,Decide which child request or delegated turn belongs to the active conversation.
+libs/models/src/egress-admission.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/egress-capability.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/egress-client-hello.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/egress-domains.ts,Move,libs/computers/destinations/src/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/egress-gateway.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/egress-guard.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/egress-history.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/egress-receipt.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,1,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/egress-relay.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/egress-startup.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/event-history.ts,Move,libs/event-store/main/src/,Record / Append outcome,2,Move history unchanged including conversation closure and ordering.
+libs/models/src/gateway-admission.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,Keep policy and publication together. Review enforcement separately.
+libs/models/src/gateway-configuration-worker.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,1,Keep policy and publication together. Review enforcement separately.
+libs/models/src/gateway-delivery.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,2,Keep policy and publication together. Review enforcement separately.
+libs/models/src/gateway-generation.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,3,Keep policy and publication together. Review enforcement separately.
+libs/models/src/gateway-renderer.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,Keep policy and publication together. Review enforcement separately.
+libs/models/src/gateway.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,1,Keep admission and its supporting facts independent of the calling app.
+libs/models/src/grants.ts,Split,libs/models/main/src/admission/ + libs/people/main/src/grants/,Models and spending / Call admission + People and access / Grants,3,Keep model-specific grant creation with Models. Supply recorded grants from People.
+libs/models/src/hosted-admission.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,1,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
+libs/models/src/hosted-cosign.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,0,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
+libs/models/src/hosted-licences.py,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,0,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
+libs/models/src/hosted-licences.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,0,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
+libs/models/src/hosted-registration.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,2,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
+libs/models/src/hosted-verification.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,0,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
+libs/models/src/hosted-vulnerabilities.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,0,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
+libs/models/src/image-admission-writer.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,0,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
+libs/models/src/image-scan-evidence.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,0,"Keep hosted registry, image checks, helper programs and evidence together. Update the image worker import."
+libs/models/src/index.ts,Keep,libs/models/main/src/,Models and spending,0,Keep only the public Models and spending operations. Update all callers and subpath exports with each extraction.
+libs/models/src/loaded-memory.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
+libs/models/src/mcp-catalogue-watch.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,"Handle add-on requests, publication checks and catalogue observation."
+libs/models/src/mcp-dispatch-contract.ts,Split,libs/tools/catalogue/src/dispatch/ + libs/memory/recall/src/,Tools and accounts / Tool catalogue + Memory / Recall,0,Separate ordinary tool calls from the memory request and dispatch contract. Compose the two at the caller.
+libs/models/src/mcp-dispatch-request.ts,Split,apps/decisions/src/http/ + libs/tools/catalogue/src/dispatch/,Tools and accounts / Tool catalogue,0,Decisions handles the private policy request and response. Tools owns the tool dispatch decision. Agent Gateway forwards permitted calls.
+libs/models/src/mcp-dispatch.ts,Split,apps/decisions/src/ + libs/tools/catalogue/src/dispatch/,Tools and accounts / Tool catalogue,0,Use Tools for policy and account decisions. Only an agent initiates an MCP call through Agent Gateway. Keep MCP transport out of Decisions.
+libs/models/src/mcp-instance-observation.ts,Move,libs/tools/catalogue/src/instances/,Tools and accounts / Tool catalogue,0,Track requested and observed tool instances.
+libs/models/src/mcp-instance.ts,Move,libs/tools/catalogue/src/instances/,Tools and accounts / Tool catalogue,1,Track requested and observed tool instances.
+libs/models/src/mcp-position.ts,Move,libs/tools/catalogue/src/dispatch/,Tools and accounts / Tool catalogue,0,Handle tool dispatch requests and the recorded position.
+libs/models/src/mcp.ts,Split,libs/tools/catalogue/src/dispatch/ + libs/memory/recall/src/,Tools and accounts / Tool catalogue + Memory / Recall,1,Separate ordinary tool calls from the memory request and dispatch contract. Compose the two at the caller.
+libs/models/src/member-authority.ts,Move,libs/people/main/src/effective-access/,People and access / Effective access,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/member-budget.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/memory-context-fold.ts,Split,libs/memory/recall/src/ + libs/conversations/main/src/turns/,Memory / Recall + Conversations / Turns,0,Share the meaning of a withdrawal in Memory. Conversations owns the evidence recorded for a turn.
+libs/models/src/memory-context.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
+libs/models/src/memory-history.ts,Move,libs/memory/history/src/,Memory / History,0,Read the saved memory history for an authorised scope.
+libs/models/src/memory-lineage.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
+libs/models/src/memory-policy.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,Keep policy and publication together. Review enforcement separately.
+libs/models/src/memory-preparation.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
+libs/models/src/memory-prepare-request.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
+libs/models/src/memory-timing.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
+libs/models/src/model-request.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Prepare the model request for the selected provider.
+libs/models/src/native-call-check.ts,Split,libs/conversations/main/src/turns/children/ + libs/models/main/src/admission/,Conversations / Turns + Models and spending / Call admission,0,Separate child turn checks from reserving a model call.
+libs/models/src/oauth-attempt.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-callback.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,2,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-configuration-change.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,1,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-configuration-file.ts,Move,libs/tools/accounts/src/release/,Tools and accounts / Account selection + Secrets / Credential release,0,Resolve the selected account in Tools. Keep storage in Secrets. Review each move.
+libs/models/src/oauth-confirmation.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,2,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-exchange.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-failure.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-identity.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-policy.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-redirect.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-refresh-fold.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-refresh-runtime.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-refresh-save.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,2,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-refresh-worker.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-refresh.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,4,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-retained-access.ts,Move,libs/tools/accounts/src/release/,Tools and accounts / Account selection + Secrets / Credential release,0,Resolve the selected account in Tools. Keep storage in Secrets. Review each move.
+libs/models/src/oauth-revoke-material.ts,Move,libs/tools/accounts/src/release/,Tools and accounts / Account selection + Secrets / Credential release,0,Resolve the selected account in Tools. Keep storage in Secrets. Review each move.
+libs/models/src/oauth-revoke-worker.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-revoke.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,1,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-selection.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-start.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,2,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/oauth-worker.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,1,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."
+libs/models/src/original-call-status.ts,Move,libs/tools/main/src/approvals/,Tools and accounts / Approval,1,"Own approval decisions, cancellation, receipts and the original tool call status."
+libs/models/src/ownership-confirmation.ts,Move,libs/people/main/src/membership/ownership/,People and access / Membership,1,"Own the original organisation, succession and ownership confirmation. Leave membership checks for their separate review."
+libs/models/src/ownership.ts,Split,libs/people/main/src/membership/ownership/ + libs/authz/main/src/checks/,People and access / Membership + Permission / Checks at use,5,Move memberStateTypes to Authz.
+libs/models/src/paying-group.ts,Move,libs/people/main/src/membership/,People and access / Membership,2,Keep both membership checks together. The budget still belongs to Models.
+libs/models/src/personal-account.ts,Move,libs/tools/accounts/src/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
+libs/models/src/personal-assistant-id.ts,Move,libs/agents/personal/,Agents / Personal Agent,0,Derive the same personal agent identity for assignment and provisioning.
+libs/models/src/personal-key-consent.ts,Move,libs/tools/accounts/src/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
+libs/models/src/personal-key-save.ts,Move,libs/tools/accounts/src/personal/,Tools and accounts / Account selection,0,"Keep personal tool account identity, selection, consent and saved changes together."
+libs/models/src/personal-mcp-dispatch.ts,Split,libs/tools/accounts/src/personal/ + libs/tools/accounts/src/release/,Tools and accounts / Account selection + Secrets / Credential release,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/personal-tool-context.ts,Move,libs/tools/accounts/src/personal/,Tools and accounts / Account selection,2,"Keep personal tool account identity, selection, consent and saved changes together."
+libs/models/src/private-callers.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/provider-bindings.ts,Group,libs/models/main/src/selection/providers/,Models and spending / Model selection,4,"Provider catalogue, model binding and retirement decisions stay with Models."
+libs/models/src/provider-drain.ts,Group,libs/models/main/src/admission/providers/,Models and spending / Call admission,1,"Handle provider readiness, switching, verification and per-turn admission."
+libs/models/src/provider-gateway.ts,Split,libs/models/main/src/admission/providers/ + libs/isolation/main/src/network/,Models and spending / Call admission + Isolation / Network enforcement,0,Separate the provider route description from gateway configuration.
+libs/models/src/provider-retirement-preview.ts,Group,libs/models/main/src/selection/providers/,Models and spending / Model selection,1,"Provider catalogue, model binding and retirement decisions stay with Models."
+libs/models/src/provider-routine-presence.ts,Move,libs/projections/main/src/,Record / Projection and replay,0,Share the provider usage fact with member inventory and Models.
+libs/models/src/provider-secrets.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/provider-switch-on.ts,Group,libs/models/main/src/admission/providers/,Models and spending / Call admission,0,"Handle provider readiness, switching, verification and per-turn admission."
+libs/models/src/provider-turns.ts,Group,libs/models/main/src/admission/providers/,Models and spending / Call admission,0,Determine provider readiness and payment options for a turn.
+libs/models/src/provider-verification.ts,Group,libs/models/main/src/admission/providers/,Models and spending / Call admission,4,"Handle provider readiness, switching, verification and per-turn admission."
+libs/models/src/providers.ts,Group,libs/models/main/src/selection/providers/,Models and spending / Model selection,1,"Provider catalogue, model binding and retirement decisions stay with Models."
+libs/models/src/publication.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,"Handle add-on requests, publication checks and catalogue observation."
+libs/models/src/rebuild.ts,Split,libs/models/main/src/budgets/accounting/ + libs/projections/main/src/budgets/,Models and spending / Budget and settlement + Record / Projection and replay,0,Keep the accounting rules with Models. Separate table IO and rebuild mechanics from how costs are calculated.
+libs/models/src/reconciliation.ts,Group,libs/models/main/src/budgets/settlement/,Models and spending / Budget and settlement,5,Resolve uncertain costs and charge for a reported call only once.
+libs/models/src/remote-https.ts,Move,libs/tools/catalogue/src/remote/,Tools and accounts / Tool catalogue,0,Own communication with remote tool servers.
+libs/models/src/root-budget.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,2,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
+libs/models/src/root-stop-evidence.ts,Split,libs/models/main/src/budgets/ + libs/routines/run-history/src/,Models and spending / Budget and settlement + Routines / Run history,2,Keep saveRootStop with Models. Obtain routine removal and stop facts from Routines through the caller.
+libs/models/src/routine-approval-evidence.ts,Split,libs/routines/run-history/src/ + libs/tools/main/src/approvals/,Routines / Run history + Tools and accounts / Approval,3,Use the actual approval outcome for the scheduled occurrence.
+libs/models/src/routine-company-release.ts,Split,libs/routines/routine-agent/src/ + libs/tools/accounts/src/company/,Routines / Routine Agent + Tools and accounts / Account selection,5,Separate eligibility for an occurrence from the selected tool account.
+libs/models/src/routine-dispatch.ts,Move,libs/routines/schedule/src/execution/,Routines / Schedule,0,Prepare dispatch for a scheduled run. Preserve the existing activation state.
+libs/models/src/routing.ts,Group,libs/models/main/src/selection/,Models and spending / Model selection,0,Keep the computer's small routing entry point stable while moving the implementation under model selection.
+libs/models/src/settlement-amount.ts,Group,libs/models/main/src/budgets/settlement/,Models and spending / Budget and settlement,0,Resolve uncertain costs and charge for a reported call only once.
+libs/models/src/settlement-handler.ts,Group,libs/models/main/src/budgets/settlement/,Models and spending / Budget and settlement,0,Resolve uncertain costs and charge for a reported call only once.
+libs/models/src/shared-admission-access.ts,Move,libs/people/main/src/effective-access/,People and access / Effective access,1,Preserve behaviour. Review the access checks separately.
+libs/models/src/state.ts,Split,libs/models/main/src/budgets/ + libs/models/main/src/selection/ + libs/events/main/src/,Models and spending / Budget and settlement + Models and spending / Model selection + Record / Append outcome,0,Move data to Events. Keep pricing and the model catalogue in Models.
+libs/models/src/tool-authority.ts,Move,libs/tools/catalogue/src/dispatch/,Tools and accounts / Tool catalogue,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/tool-dispatch.ts,Move,libs/tools/catalogue/src/dispatch/,Tools and accounts / Tool catalogue,2,Record the tool dispatch and its result. Models still settles any reported charge.
+libs/models/src/tool-permissions.ts,Move,libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,0,Own published tool choices and the per-tool rules.
+libs/models/src/tool-policy.ts,Move,libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,4,Own published tool choices and the per-tool rules.
+libs/models/src/turn-binding-check.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/welcome-completion.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,2,Complete the saved answer using the same script and step identity as the server.

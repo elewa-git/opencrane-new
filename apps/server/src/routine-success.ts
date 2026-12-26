@@ -1,8 +1,14 @@
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { agentToolCallFinishedDataSchema, companyCredentialReleaseSchema,
-  decisionRecordedDataSchema, parseEventByType, toolDispatchRecordedDataSchema } from '@opencrane/events';
-import { history } from '@opencrane/models';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { companyCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
+import { agentToolCallFinishedDataSchema }
+  from '@opencrane/events-conversations-activity/tool-activity';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
+import { parseEventByType } from '@opencrane/events/parse';
+import { history } from '@opencrane/event-store/event-history';
 
 const reference = z.strictObject({ eventId: z.string().min(1), position: z.int().positive() });
 export const successEvidenceSchema = z.strictObject({
@@ -15,7 +21,6 @@ type Root = { rootId: string; requesterId: string; assistantId: string;
 type Definition = { connectionId: string; profileId: string; profileRevision: number;
   connectionRevision: number; companyAccountId: string; ownerId: string };
 type Decision = z.infer<typeof decisionRecordedDataSchema>;
-type Release = z.infer<typeof companyCredentialReleaseSchema>;
 
 async function read(store: EventStore, subject: string, silo: string, deadline: number) {
   const rows = await history(store, subject, silo, deadline);

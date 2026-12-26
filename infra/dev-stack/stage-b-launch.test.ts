@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
-import type { startDecision } from '@opencrane/models';
+import type { DispatchOptions } from '@opencrane/models/decision-types';
 import { checkStageBApproval } from './stage-b-evidence.ts';
 import { approvalEvidence } from './test/stage-b-evidence.ts';
 
@@ -39,8 +39,8 @@ async function preserveProductionWiring() {
   const server = await readFile(new URL('apps/server/src/main.ts', root), 'utf8');
   const models = await readFile(new URL('apps/server/src/models-main.ts', root), 'utf8');
   const sources = stageBLaunchSources(server, models);
-  const restoredDiscovery = sources.server.replace('discovery: stageBNetwork', 'discovery: {}');
-  const restoredKeys = restoredDiscovery.replaceAll('db: modelDb.db, network: stageBNetwork',
+  assert.doesNotMatch(sources.server, /\bdiscovery\s*:/u);
+  const restoredKeys = sources.server.replaceAll('db: modelDb.db, network: stageBNetwork',
     'db: modelDb.db');
   const restoredRefresh = restoredKeys.replace('custody: connectionCustody, network: stageBNetwork,',
     'custody: connectionCustody,');
@@ -80,7 +80,7 @@ async function suppliesDispatchNetwork() {
   const context = { stageBNetwork, acknowledged, mcpRoutes: [], requireDispatchLeader,
     watch, childStart };
   const options = runInNewContext(`(${declaration[1]})`, context) as
-    NonNullable<Parameters<typeof startDecision>[5]>;
+    DispatchOptions;
   assert.equal(options.remoteNetwork, stageBNetwork);
 }
 test('the complete models entrypoint supplies the dispatch service transport',
@@ -149,7 +149,7 @@ async function refuseMissingInjection() {
   const server = await readFile(new URL('apps/server/src/main.ts', root), 'utf8');
   const models = await readFile(new URL('apps/server/src/models-main.ts', root), 'utf8');
   const cases = [
-    [server.replace('discovery: {}', 'discovery: unavailable'), models],
+    [server + '\ndiscovery : unavailable', models],
     [server, models.replace('silo, requireDispatchLeader);', 'silo, unavailable);')],
     [server, models.replace('{ acknowledged, routes:', '{ routes:')],
     [server + '\ndiscovery: {}', models],

@@ -1,7 +1,10 @@
-import { checkMemberKeyFiles } from '../../libs/projections/src/member-key-custody.ts';
+/** @file Prepare private provider and member key directories before a packaged service starts. */
+
 import { chmod, chown, lstat, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { checkMemberKeyFiles } from '@opencrane/projections/member-key-custody';
 
+/** Restore owner-only access after a volume remount. Refuse links and unexpected file types. */
 async function makePrivate(path, directory, refusal) {
   const details = await lstat(path);
   if (details.isSymbolicLink() || details.isDirectory() !== directory ||
@@ -14,6 +17,7 @@ async function makePrivate(path, directory, refusal) {
   await chmod(path, directory ? 0o700 : 0o600);
 }
 
+/** Create a private keys directory without taking ownership of the volume root. */
 async function prepareKeys(root, refusal) {
   const directory = join(root, 'keys');
   const directoryOptions = { recursive: true, mode: 0o700 };
@@ -23,6 +27,7 @@ async function prepareKeys(root, refusal) {
   return directory;
 }
 
+/** Verify every member key before starting a process that relies on the mounted volume. */
 async function prepareMemberKeys(root) {
   const refusal = 'Key custody must use a private directory and owner-only files';
   const directory = await prepareKeys(root, refusal);

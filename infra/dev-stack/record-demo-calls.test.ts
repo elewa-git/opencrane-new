@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
-import { createDemoServer } from '../../apps/demo-mcp/src/server.ts';
+import { createDemoServer } from '../../tests/fixtures/demo-mcp/src/server.ts';
 import { recordDemoCalls } from './record-demo-calls.ts';
 
 async function recordsExactRequestBytes() {

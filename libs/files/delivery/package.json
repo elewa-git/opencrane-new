@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/files-delivery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "List the files a member can see and match each request to its saved upload.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/list.ts",
+    "./list/types": "./src/list.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/files-submission": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  }
+}

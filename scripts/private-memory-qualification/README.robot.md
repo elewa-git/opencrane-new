@@ -2,6 +2,13 @@
 
 For people, read [README.md](README.md) first.
 
+Use `@opencrane/isolation/protection/deployment` for the shared target, measurement
+and protected result reader. [Server](../../apps/server/src/qualification/reader.ts)
+runs the same bounded Docker inspections during collection and admission. The
+[command tests](inspection.test.ts) check the local socket, argument list, time
+and output limits and rejection of malformed replies. The collector writes the
+result in `deployment.ts`.
+
 ## Local qualification image build
 
 `build-images.mjs --id <slot> --revision <commit> --computer-only` builds only the
@@ -73,7 +80,18 @@ then return only the same fields plus `observedAt` (epoch milliseconds),
 `result` and `complete`. PASS requires complete=true; PARTIAL and NOT RUN require
 complete=false. Extra, stale or mismatched results refuse. Partial and missing journeys
 are recorded but cannot qualify. Every process has a two-minute timeout and a combined stdout/stderr
-limit of 64 KiB. The collector injects `supervisor.mjs` into each Docker exec. This
+limit of 64 KiB.
+
+[The service check](bridge-proof.ts) selects a fixed inspector using
+[Isolation's role names](../../libs/isolation/main/src/protection/service-protection.types.ts).
+Import both `ProtectionRole` and `ServiceRole` from `@opencrane/isolation/protection/roles`.
+It reads the running container before and after each challenge. A proxy check
+also requires the expected image digest. The [shared proof check](process-reply.ts) compares each of the four request fields
+before accepting a process ID and start time or a fixed refusal. The supervisor
+must report PID 1. Bridge and proxy PIDs must be safe integers above 1.
+Reject extra fields and keep the separate check for container replacement.
+The collector uses the [Server launcher](../../apps/server/src/qualification/container-process.ts)
+to inject [supervisor.mjs](../../apps/server/src/qualification/supervisor.mjs) into each Docker exec. This
 supervisor starts the fixed command in a new Linux process group and keeps stdin
 open as a connection to the collector. EOF, including collector SIGTERM or SIGKILL,
 cancels the group. The supervisor also enforces the timeout and output limit inside
@@ -96,7 +114,8 @@ Only validated metadata is hashed into `receiptDigests`; no memory text is hashe
 All child output and errors stay in process memory. A strict runner response containing
 `result: FAIL`, `reason: host_refused` and an optional `protectionFailure` stops
 collection. The collector returns and saves that category and its fixed message.
-`protection-failure.ts` owns the allowlist and messages. Container failures distinguish
+[Isolation](../../libs/isolation/main/README.robot.md#process-protection) owns
+the failure codes and messages in `@opencrane/isolation/protection/failure`. Container failures distinguish
 unreadable swap controls, non-zero swap, unproved memory limits or crash kernel settings,
 failed core-limit measurement, non-zero core limits, failed dumpability measurement,
 failed dump protection, a dumpable process, changed identity and an unavailable helper.
@@ -130,6 +149,12 @@ This reader requires local Docker access on the deployment host; no HTTP route e
 Delivery and production admission remain disabled.
 
 ## Image-owned host probe
+
+The `runner-protection` build stage includes the
+[Server](../../apps/server/src/service-protection.ts) and
+[Computer](../../apps/computer/src/supervisor/service-protection.ts) listener modules.
+The native image tests open the real application sockets. Only the compiled
+helper is copied from that stage into the runtime image.
 
 The computer image starts its root supervisor as PID 1. Its root entrypoint saves
 the Linux start time in a mode-0600 launch record and starts the existing native
@@ -398,8 +423,8 @@ dependencies, authority checks or admission changes are introduced.
 
 ## Native process assertions
 
-P4-15 PR 5l, Part of #97, adds `native-checks.ts` to `privateTurns`. Host refusal
-still happens first. The runner generates two fresh child identities and homes,
+The driver and Computer share the ordered tool list in [persistence-tools.types.ts](persistence-tools.types.ts).
+The `privateTurns` runner calls [native-checks.ts](native-checks.ts) after checking the host. The runner generates two fresh child identities and homes,
 independently of the receipt challenge, and starts both Codex processes before making
 metadata requests. The helper reuses the production launcher,
 configuration and JSON-RPC connection. It never resumes a thread or sends model input.

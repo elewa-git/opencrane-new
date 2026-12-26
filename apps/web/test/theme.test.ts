@@ -2,15 +2,15 @@
 // (jsdom) never loads the global stylesheet, so this file runs under the
 // root vitest instead, where it can read the files from disk.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 function readCss(path: string): string {
   return readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
 const globalCss = readCss('../src/styles.css');
-const shellCss = readCss('../src/app/organisation/organisation-shell.css');
-const registerCss = readCss('../src/app/integrations/integration-register.css');
+const shellCss = readCss('../src/app/features/organisation/shell/organisation-shell.component.css');
+const registerCss = readCss('../src/app/features/tools/integrations/integration-register.component.css');
 
 const tokens = new Map<string, string>();
 for (const [, name, value] of globalCss.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
@@ -70,16 +70,20 @@ describe('state text contrast', () => {
   });
 });
 
-it('uses the accessible state text colour for checking, actions and the specimen', () => {
-  const stateCss = readCss('../src/app/shared-state/shared-state.css');
-  const specimenCss = readCss('../src/app/shared-state/state-specimen.css');
-  expect(stateCss).toMatch(/\[data-glyph-name='spinner'\]\s*\{[^}]*var\(--oc-accent-dark\)/u);
-  expect(stateCss).toMatch(/\.state-action\s*\{[^}]*var\(--oc-accent-dark\)/u);
-  expect(specimenCss).toMatch(/\.interaction\s*\{[^}]*var\(--oc-accent-dark\)/u);
-});
+function checkNoticeContrast()
+{
+  const stateCss = readCss('../src/app/elements/status/shared-state.component.css');
+  const specimenCss = readCss('../src/app/features/organisation/states/state-specimen.component.css');
+  assert.match(stateCss, /\[data-glyph-name='spinner'\]\s*\{[^}]*var\(--oc-accent-dark\)/u);
+  assert.match(stateCss, /\.state-action\s*\{[^}]*var\(--oc-accent-dark\)/u);
+  assert.match(specimenCss, /\.interaction\s*\{[^}]*var\(--oc-accent-dark\)/u);
+}
+
+it('uses the accessible state text colour for checking, actions and the specimen',
+  checkNoticeContrast);
 
 it('keeps paused text readable and uses amber only for its glyph', () => {
-  const stateCss = readCss('../src/app/shared-state/shared-state.css');
+  const stateCss = readCss('../src/app/elements/status/shared-state.component.css');
   const pausedText = luminance('#8a5d1f');
   const white = luminance('#ffffff');
   const raised = luminance('#f6f8f8');

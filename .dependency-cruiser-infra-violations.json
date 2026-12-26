@@ -1,0 +1,552 @@
+[
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/browser-group-chat.ts",
+    "to": "infra/dev-stack/browser-phase4.ts",
+    "unresolvedTo": "./browser-phase4.ts",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/dev-stack/browser-phase4.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/browser-group-chat.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/package-warm-up.ts",
+    "to": "infra/dev-stack/packaged.ts",
+    "unresolvedTo": "./packaged.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/dev-stack/packaged.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/package-warm-up.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/package-warm-up.ts",
+    "to": "infra/dev-stack/pilot-update-backup.ts",
+    "unresolvedTo": "./pilot-update-backup.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/dev-stack/pilot-update-backup.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/packaged.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/package-warm-up.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/packaged.ts",
+    "to": "infra/dev-stack/pilot-update-scanner.ts",
+    "unresolvedTo": "./pilot-update-scanner.ts",
+    "dependencyTypes": [
+      "local",
+      "dynamic-import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/dev-stack/pilot-update-scanner.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/packaged.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/packaged.ts",
+    "to": "infra/dev-stack/pilot-update.ts",
+    "unresolvedTo": "./pilot-update.ts",
+    "dependencyTypes": [
+      "local",
+      "dynamic-import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/dev-stack/pilot-update.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/packaged.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/packaged.ts",
+    "to": "infra/package/prepare-nats-routes.ts",
+    "unresolvedTo": "../package/prepare-nats-routes.ts",
+    "dependencyTypes": [
+      "local",
+      "dynamic-import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/package/prepare-nats-routes.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/packaged.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/pilot-computers.ts",
+    "to": "infra/dev-stack/packaged.ts",
+    "unresolvedTo": "./packaged.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/dev-stack/packaged.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/pilot-update.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/pilot-computers.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/pilot-update.ts",
+    "to": "infra/dev-stack/package-warm-up.ts",
+    "unresolvedTo": "./package-warm-up.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/dev-stack/package-warm-up.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/packaged.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/pilot-update.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/pilot-update.ts",
+    "to": "infra/dev-stack/pilot-update-backup.ts",
+    "unresolvedTo": "./pilot-update-backup.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/dev-stack/pilot-update-backup.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/packaged.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/pilot-update.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/dev-stack/pilot-update.ts",
+    "to": "infra/dev-stack/pilot-update-scanner.ts",
+    "unresolvedTo": "./pilot-update-scanner.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/dev-stack/pilot-update-scanner.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/packaged.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/dev-stack/pilot-update.ts",
+        "dependencyTypes": [
+          "local",
+          "dynamic-import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/package/pilot-backup-contract.ts",
+    "to": "infra/package/pilot-restore.ts",
+    "unresolvedTo": "./pilot-restore.ts",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/package/pilot-restore.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/package/pilot-backup-contract.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "infra/package/upgrade-recovery-files-fixture.ts",
+    "to": "infra/package/upgrade-recovery-files-reads.ts",
+    "unresolvedTo": "./upgrade-recovery-files-reads.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cycles"
+    },
+    "cycle": [
+      {
+        "name": "infra/package/upgrade-recovery-files-reads.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "infra/package/upgrade-recovery-files-fixture.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "dependency",
+    "from": "infra/clamav/upstream/clamscan.ts",
+    "to": "./scanner.types",
+    "unresolvedTo": "./scanner.types",
+    "dependencyTypes": [
+      "unknown"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-unresolved"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "infra/clamav/upstream/clamscan.ts",
+    "to": "@opencrane/contracts",
+    "unresolvedTo": "@opencrane/contracts",
+    "dependencyTypes": [
+      "unknown"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-unresolved"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "scripts/private-memory-qualification/native-process-proof.ts",
+    "to": "./runner-protection.node",
+    "unresolvedTo": "./runner-protection.node",
+    "dependencyTypes": [
+      "unknown"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-unresolved"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "scripts/private-memory-qualification/private-processes.ts",
+    "to": "./runner-protection.node",
+    "unresolvedTo": "./runner-protection.node",
+    "dependencyTypes": [
+      "unknown"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-unresolved"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "infra/dev-stack/cnpg-backup-tls-fixture.ts",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "public-entry-only-libs-event-store"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "infra/dev-stack/cnpg-backup.test.ts",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "public-entry-only-libs-event-store"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "infra/package/bootstrap.test.ts",
+    "to": "libs/event-store/main/test/cluster-fixture.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/cluster-fixture.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "public-entry-only-libs-event-store"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "infra/package/chart-render.test.mjs",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "public-entry-only-libs-event-store"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "infra/package/cnpg-install.test.mjs",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "public-entry-only-libs-event-store"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "infra/package/nats-install-fixture.mjs",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "public-entry-only-libs-event-store"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "infra/package/prepare-nats-routes.test.mjs",
+    "to": "libs/event-store/main/test/certificates.ts",
+    "unresolvedTo": "../../libs/event-store/main/test/certificates.ts",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "public-entry-only-libs-event-store"
+    }
+  }
+]

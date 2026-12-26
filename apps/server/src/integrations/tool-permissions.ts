@@ -1,24 +1,33 @@
-import type { AuthConfig } from '@opencrane/auth';
-import { MemberAccessRefused, requirePersonalConnectionAccess, setPersonalToolChoice }
-  from '@opencrane/models';
-import { readPersonalToolPermissions } from '@opencrane/projections';
-import { personalToolPermissionsSchema, recordIdSchema }
-  from '@opencrane/protocol';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { readPersonalToolPermissions } from '@opencrane/projections/tool-permissions';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { personalToolChoiceSchema, personalToolPermissionsSchema }
+  from '@opencrane/protocol-tools-permissions';
+import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { requireMember, MemberRefusal } from '../members/guard.ts';
-import type { GroupOptions } from '../members/group-routes.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import type { IntegrationOptions } from './routes.ts';
-import { invalidBody } from './instance-routes.ts';
-import { personalConnectionRefusal, logPersonalConnectionFailure }
-  from './personal-connection-failure.ts';
+import {
+  ConnectionOperation,
+  logPersonalConnectionFailure,
+  personalConnectionRefusal,
+} from './personal-connection-failure.ts';
+import { PersonalConnectionReason } from './personal-connection.types.ts';
+import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
 
 const parameters = z.strictObject({ serverId: recordIdSchema });
 const emptyQuery = z.strictObject({});
-const unavailable = personalConnectionRefusal('unavailable', 'unavailable');
-const accessRequired = personalConnectionRefusal('access_required');
-const invalidInput = personalConnectionRefusal('invalid_input');
+const unavailable = personalConnectionRefusal(PersonalConnectionReason.Unavailable);
+const accessRequired = personalConnectionRefusal(PersonalConnectionReason.AccessRequired);
+const invalidInput = personalConnectionRefusal(PersonalConnectionReason.InvalidInput);
 
+/** Let members review or change their own permissions for a tool server. */
 export function registerToolPermissions(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: IntegrationOptions['catalogue']) {
   const url = '/api/my/tools/:serverId/permissions';
@@ -26,6 +35,7 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
   const postOptions = { bodyLimit: 4096, errorHandler: invalidBody };
   app.post(url, postOptions, handler);
 
+  /** Check membership and request details before loading permissions or saving a choice. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     try {
       const write = request.method === 'POST';
@@ -34,15 +44,18 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
       const { memberId, options: available } = context;
       const { serverId } = parameters.parse(request.params);
       emptyQuery.parse(request.query);
-      if (write) {
+      if (write)
+      {
+        const command = personalToolChoiceSchema.parse(request.body);
         const result = await setPersonalToolChoice(available.store, available.binding,
-          memberId, serverId, request.body);
+          memberId, serverId, command);
         if (result.status === 'conflict') {
           reply.code(409);
           return reply.send(result);
         }
         if (result.status === 'unavailable') {
-          logPersonalConnectionFailure(request, result.cause, 'connection.save');
+          const failure = integrationFailureSchema.parse(result.cause);
+          logPersonalConnectionFailure(request, failure, ConnectionOperation.Save);
         }
         if (result.status !== 'appended') {
           reply.code(503);
@@ -57,9 +70,10 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
       }
       const policy = await catalogue.tools(available.silo, serverId);
       const saved = await readPersonalToolPermissions(available.db, available.silo, memberId, serverId);
-      const rows = [];
+      const rows: PersonalToolPermission[] = [];
       for (const tool of policy?.tools ?? []) {
-        function matchesTool(choice: { toolName: string }) {
+        /** Find this tool’s saved choice before falling back to its default permission. */
+        function matchesTool(choice: Pick<PersonalToolPermission, 'toolName'>) {
           return choice.toolName === tool.name;
         }
         const choice = saved.find(matchesTool);
@@ -83,7 +97,8 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
         reply.code(400);
         return reply.send(invalidInput);
       }
-      logPersonalConnectionFailure(request, error, 'connection.list');
+      const failure = integrationFailureSchema.parse(error);
+      logPersonalConnectionFailure(request, failure, ConnectionOperation.List);
       reply.code(503);
       return reply.send(unavailable);
     }

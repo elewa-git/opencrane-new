@@ -1,0 +1,31 @@
+{
+  "name": "@opencrane/observability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared logs and optional traces for OpenCrane services and background work.",
+  "main": "./src/logger.ts",
+  "types": "./src/logger.ts",
+  "exports": {
+    ".": "./src/logger.ts",
+    "./context": "./src/context.ts",
+    "./handler-log": "./src/handler-log.ts",
+    "./logger.types": "./src/logger.types.ts",
+    "./service-logger.types": "./src/service-logger.types.ts",
+    "./redact": "./src/redact.ts",
+    "./sanitize": "./src/sanitize.ts",
+    "./testing": "./test/memory-sink.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.9.1",
+    "pino": "10.3.1",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opentelemetry/context-async-hooks": "2.11.0",
+    "@opentelemetry/sdk-trace-base": "2.11.0"
+  }
+}

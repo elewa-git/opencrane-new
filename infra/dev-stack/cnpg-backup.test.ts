@@ -8,7 +8,7 @@ import { test, before, after, mock } from 'node:test';
 import tls from 'node:tls';
 import { Client } from 'minio';
 import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';
-import { certificates, issueCertificate } from '../../libs/event-store/test/certificates.ts';
+import { certificates, issueCertificate } from '../../libs/event-store/main/test/certificates.ts';
 
 import { attempts, backupHostname, datedLeaf, mapServiceDNS, peer }
   from './cnpg-backup-tls-fixture.ts';
@@ -116,9 +116,11 @@ function fixture() {
   const service = object('Service', 'backup-store', 'Namespace', namespace, 'namespace-uid');
   const trust = object('Secret', 'backup-trust', 'Service', 'backup-store', 'backup-store-uid');
   const identity = object('Secret', 'backup-identity', 'Service', 'backup-store', 'backup-store-uid');
-  const annotations = { 'opencrane.dev/backup-destination': backup.destinationPath };
+  const annotations: Record<string, string | undefined> = {
+    'opencrane.dev/backup-destination': backup.destinationPath,
+  };
   const identityMetadata = { ...identity.metadata, annotations };
-  const objects: Record<string, any> = {
+  const objects = {
     namespace: { apiVersion: 'v1', kind: 'Namespace',
       metadata: { name: namespace, uid: 'namespace-uid', resourceVersion: '1' } },
     'backup-store': { ...service, spec: { type: 'ClusterIP', clusterIP: '10.43.0.8',
@@ -129,6 +131,8 @@ function fixture() {
       SESSION_TOKEN: encoded(issuedToken),
     } },
   };
+  // Keep precise shapes for fixed fixtures and expose only common fields to dynamic lookups.
+  const resources: Record<string, { metadata: { uid: string; resourceVersion: string } }> = objects;
   const reads: string[] = [];
   async function kubectl(args: string[]) {
     const kind = args[args.indexOf('get') + 1];
@@ -136,9 +140,9 @@ function fixture() {
     assert.equal(args[args.indexOf('-n') + 1], namespace);
     const key = kind === 'namespace' ? 'namespace' : name;
     reads.push(key);
-    return JSON.stringify(objects[key]);
+    return JSON.stringify(resources[key]);
   }
-  return { backup, objects, reads, kubectl };
+  return { backup, objects, resources, reads, kubectl };
 }
 function bindingFor(input: ReturnType<typeof fixture>) {
   const candidate = input.backup.endpointURL;
@@ -147,7 +151,7 @@ function bindingFor(input: ReturnType<typeof fixture>) {
   const references = [input.backup.s3Credentials.accessKeyId,
     input.backup.s3Credentials.secretAccessKey, input.backup.s3Credentials.sessionToken];
   function identity(reference: { name: string; key: string }) {
-    const object = input.objects[reference.name] ?? input.objects['backup-identity'];
+    const object = input.resources[reference.name] ?? input.objects['backup-identity'];
     const metadata = object.metadata;
     return `${metadata.uid}:${metadata.resourceVersion}:${reference.name}:${reference.key}`;
   }
@@ -230,13 +234,29 @@ const objectFaults = [
   ['metadata.ownerReferences.0.kind', 'ConfigMap'],
   ['metadata.ownerReferences.0.apiVersion', 'foreign/v1'],
 ] as const;
-function replace(object: any, path: string, value: unknown) {
-  const parts = path.split('.');
-  const last = parts.pop()!;
-  for (const part of parts) object = object[part];
-  object[last] = value;
+/** Faults can target a named metadata field or an array element such as a service port. */
+function _requireContainer(value: unknown): asserts value is Record<string, unknown>
+{
+  assert.ok(value !== null && typeof value === 'object', 'Expected a fixture object or array');
 }
-for (const name of ['backup-store', 'backup-trust', 'backup-identity']) {
+
+/** Require the parent to exist. A fault may add a field such as an external service address. */
+function replace(object: unknown, path: string, value: unknown)
+{
+  const parts = path.split('.');
+  const last = parts.pop();
+  assert.ok(last);
+  let parent = object;
+  for (const part of parts)
+  {
+    _requireContainer(parent);
+    assert.ok(Object.hasOwn(parent, part));
+    parent = parent[part];
+  }
+  _requireContainer(parent);
+  parent[last] = value;
+}
+for (const name of ['backup-store', 'backup-trust', 'backup-identity'] as const) {
   for (const [path, value] of objectFaults) {
     async function refusesObject() {
       const input = fixture();
@@ -245,7 +265,7 @@ for (const name of ['backup-store', 'backup-trust', 'backup-identity']) {
     }
     test(`${name} refuses ${path} mismatch`, refusesObject);
   }
-  for (const field of ['uid', 'resourceVersion']) {
+  for (const field of ['uid', 'resourceVersion'] as const) {
     async function refusesReplacement() {
       const input = fixture();
       async function changed(args: string[]) {
@@ -261,12 +281,13 @@ for (const [name, key] of [
   ['backup-trust', 'ca.crt'], ['backup-identity', 'ACCESS_KEY_ID'],
   ['backup-identity', 'ACCESS_SECRET_KEY'],
   ['backup-identity', 'SESSION_TOKEN'],
-]) {
+] as const) {
   for (const value of [undefined, '', 7, '%%%=', 'Zg', '/w==', encoded('\u0000'),
     encoded('has space'), encoded('x'.repeat(65_537))]) {
     async function refusesEntry() {
       const input = fixture();
-      input.objects[name!].data[key!] = value;
+      const data: Record<string, unknown> = input.objects[name].data;
+      data[key] = value;
       await refused(checkWithIdentity(input, input.kubectl));
     }
     test(`${key} refuses missing, empty or invalid entry ${typeof value}:${String(value).length}`,
@@ -290,10 +311,10 @@ for (const [path, value] of [
   ['spec.type', 'ExternalName'], ['spec.clusterIP', 'None'], ['spec.ports', []],
   ['spec.ports.0.protocol', 'UDP'], ['spec.selector', {}],
   ['spec.externalName', 'foreign.example'], ['spec.externalIPs', ['203.0.113.1']],
-]) {
+] as const) {
   async function refusesService() {
     const input = fixture();
-    replace(input.objects['backup-store'], path as string, value);
+    replace(input.objects['backup-store'], path, value);
     await refused(checkWithIdentity(input, input.kubectl));
   }
   test(`Service refuses ${path}`, refusesService);
@@ -402,7 +423,7 @@ async function refusesSignature() {
 }
 test('CA refuses a validly encoded certificate with a wrong signature', refusesSignature);
 
-for (const field of ['uid', 'resourceVersion']) {
+for (const field of ['uid', 'resourceVersion'] as const) {
   async function refusesNamespaceChange() {
     const input = fixture();
     async function changed(args: string[]) {
@@ -416,7 +437,9 @@ for (const field of ['uid', 'resourceVersion']) {
 
 function atPeer(input: ReturnType<typeof fixture>, port: number) {
   input.backup.endpointURL = `https://${backupHostname}:${port}`;
-  input.objects['backup-store'].spec.ports[0].port = port;
+  const [servicePort] = input.objects['backup-store'].spec.ports;
+  assert.ok(servicePort);
+  servicePort.port = port;
 }
 for (const name of ['wrong hostname', 'expired', 'future', 'plaintext', 'stalled', 'unavailable']) {
   async function refusesPeer() {
@@ -471,8 +494,8 @@ async function foreignCA() {
 }
 test('TLS refuses a foreign CA even with the matching SAN', foreignCA);
 
-for (const name of ['namespace', 'backup-store', 'backup-trust']) {
-  for (const field of ['uid', 'resourceVersion']) {
+for (const name of ['namespace', 'backup-store', 'backup-trust'] as const) {
+  for (const field of ['uid', 'resourceVersion'] as const) {
     async function changesDuringHandshake() {
       const input = fixture();
       let handshakes = 0;
@@ -593,7 +616,9 @@ async function sharedDeadline(context: import('node:test').TestContext) {
   function checked(options: tls.ConnectionOptions & { signal?: AbortSignal }) {
     assert.equal(options.signal, limitsSignal);
     assert.equal(options.ca, ca);
-    assert.equal(options.port, input.objects['backup-store'].spec.ports[0].port);
+    const [servicePort] = input.objects['backup-store'].spec.ports;
+    assert.ok(servicePort);
+    assert.equal(options.port, servicePort.port);
     return mapped(options);
   }
   context.mock.method(tls, 'connect', checked);
@@ -929,8 +954,8 @@ for (const destination of ['s3://user:private@database-backups/local-check',
   test(`storage refuses an invalid destination of length ${destination.length}`, refusesDestination);
 }
 
-for (const name of ['backup-store', 'backup-trust', 'backup-identity']) {
-  for (const field of ['uid', 'resourceVersion']) {
+for (const name of ['backup-store', 'backup-trust', 'backup-identity'] as const) {
+  for (const field of ['uid', 'resourceVersion'] as const) {
     async function replacesAfterProbe() {
       const input = fixture();
       const listener = await peer(directory);
@@ -1089,14 +1114,19 @@ async function callerMadeRecordRefusesBeforeWrite() {
 }
 test('a caller-made success record refuses before marker writes', callerMadeRecordRefusesBeforeWrite);
 
-function separateToken(input: ReturnType<typeof fixture>) {
-  const token = structuredClone(input.objects['backup-identity']);
-  token.metadata.name = 'backup-session';
-  token.metadata.uid = 'backup-session-uid';
-  token.data = { SESSION_TOKEN: encoded(issuedToken) };
-  input.objects['backup-session'] = token;
-  delete input.objects['backup-identity'].data.SESSION_TOKEN;
-  input.backup.s3Credentials.sessionToken = { name: 'backup-session', key: 'SESSION_TOKEN' };
+/** Move the session token into its own Secret so that a test can change it independently. */
+function separateToken(input: ReturnType<typeof fixture>)
+{
+  const identity = input.objects['backup-identity'];
+  const copy = structuredClone(identity);
+  copy.metadata.name = 'backup-session';
+  copy.metadata.uid = 'backup-session-uid';
+  const token = { ...copy, data: { SESSION_TOKEN: encoded(issuedToken) } };
+  input.resources[token.metadata.name] = token;
+  const data: Partial<typeof identity.data> = identity.data;
+  delete data.SESSION_TOKEN;
+  input.backup.s3Credentials.sessionToken = { name: token.metadata.name, key: 'SESSION_TOKEN' };
+  return token;
 }
 
 async function separateTokenPasses() {
@@ -1121,7 +1151,7 @@ test('an independently owned token Secret passes and is rechecked', separateToke
 
 async function separateTokenChangeRefuses() {
   const input = fixture();
-  separateToken(input);
+  const token = separateToken(input);
   const listener = await peer(directory);
   atPeer(input, listener.port);
   let deletes = 0;
@@ -1129,7 +1159,7 @@ async function separateTokenChangeRefuses() {
     if (method !== 'DELETE') return;
     deletes += 1;
     if (deletes === 2) {
-      input.objects['backup-session'].metadata.resourceVersion = '2';
+      token.metadata.resourceVersion = '2';
     }
   }
   listener.storage.state.onRequest = change;
@@ -1145,12 +1175,14 @@ test('a changed separate token Secret refuses after marker cleanup', separateTok
 for (const field of ['annotation', 'owner'] as const) {
   async function separateTokenBoundaryRefuses() {
     const input = fixture();
-    separateToken(input);
+    const token = separateToken(input);
     if (field === 'annotation') {
-      input.objects['backup-session'].metadata.annotations['opencrane.dev/backup-destination'] =
+      token.metadata.annotations['opencrane.dev/backup-destination'] =
         's3://other-bucket/cnpg';
     } else {
-      input.objects['backup-session'].metadata.ownerReferences[0].uid = 'foreign-service';
+      const [owner] = token.metadata.ownerReferences;
+      assert.ok(owner);
+      owner.uid = 'foreign-service';
     }
     const before = matching.storage.requests.length;
     await refused(checkWithIdentity(input), field === 'annotation' ? scopeRefusal : refusal);

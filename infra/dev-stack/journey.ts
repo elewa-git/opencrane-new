@@ -13,14 +13,21 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import type { Request as BrowserRequest } from 'playwright';
-import { encodeSession, loadAuthConfig } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
-import { connectEventStore } from '@opencrane/event-store';
-import { getEventDefinition, parseEventByType } from '@opencrane/events';
-import { connectProjectionDb, memoryScopeId, readEvents } from '@opencrane/projections';
-import { history as modelHistory, models } from '@opencrane/models';
-import { integrationsResponseSchema, realtimeMessageSchema, type IntegrationRow,
-  type RealtimeMessage } from '@opencrane/protocol';
+import { encodeSession } from '@opencrane/auth/session';
+import { loadAuthConfig } from '@opencrane/auth/config';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { readEvents } from '@opencrane/projections/runner';
+import { models } from '@opencrane/models-pricing';
+import { history as modelHistory } from '@opencrane/event-store/event-history';
+import { integrationsResponseSchema } from '@opencrane/protocol-tools-register';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
+import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
+import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 import { journeyTool, reviewJourneyTools } from './journey-tool-policy.ts';
 import { journeyIntegrationRegistration } from './journey-integration-fixture.ts';
 import { browserChatJourney } from './browser-chat.ts';
@@ -36,9 +43,9 @@ import { prepareOwnershipJourney, restoreOwnershipJourney } from './ownership-fi
 import { chatJourney } from './chat-journey.ts';
 import { browserSessions } from './browser-signin.ts';
 import { namespace, secondary, stackId } from './identity.ts';
-import { base, directory, readEnv, root, authEnv } from './config.ts';
-import { SandboxClient } from '../../apps/ops/src/kubernetes.ts';
-import { suspendComputer, type ComputerState } from '../../apps/ops/src/lifecycle.ts';
+import { base, directory, readDevelopmentOwnerSubject, readEnv, root, authEnv } from './config.ts';
+import { SandboxClient } from '../../apps/ops/src/worker/sandbox.ts';
+import { suspendComputer, type ComputerState } from '@opencrane/computers-lifecycle';
 
 const settings = await readEnv('settings');
 requireJourneyProviderMode(settings);
@@ -146,13 +153,10 @@ async function runPhase4Journey() {
 /** Use the people from the earlier direct chat to check the ownership handover. */
 async function runOwnershipJourney(exchange: DirectExchange) {
   assert(secondary && browser);
-  const contents = await readFile(`${root}/infra/dev-stack/zitadel.json`, 'utf8');
-  const setup = JSON.parse(contents) as { extraIdentities: Array<{ subject: string }> };
-  const identity = setup.extraIdentities[0];
-  assert(identity, 'The separate development owner must exist');
+  const subject = await readDevelopmentOwnerSubject(`${root}/infra/dev-stack/zitadel.json`);
   const now = Math.floor(Date.now() / 1000);
   // Use a short-lived fixture session only to prepare and restore the owner test accounts.
-  const session = { sub: identity.subject, orgId: config.expectedOrgId!,
+  const session = { sub: subject, orgId: config.expectedOrgId!,
     roles: [], authTime: now, exp: now + 300 };
   const cookie = `${config.cookieName}=${encodeSession(config, session)}`;
   const context = await browser.browser.newContext({ extraHTTPHeaders: { cookie } });

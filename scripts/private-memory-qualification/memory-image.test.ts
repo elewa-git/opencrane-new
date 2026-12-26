@@ -4,7 +4,8 @@ import { dirname } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { conversationCreatedDataSchema, memoryContextRecordedEventSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 
 const execute = promisify(execFile);
 const imageTag = `private-memory-image-test:${randomUUID()}`;
@@ -51,7 +52,7 @@ async function executesMemoryCheck(
     const siloId = `sha256:${hash.digest('hex')}`;
     const source = `
       import { checkMemory } from './scripts/private-memory-qualification/memory-checks.ts';
-      import { memoryAdmission } from './apps/server/src/chat/memory-admission.ts';
+      import { memoryAdmission } from '@opencrane/conversations/memory-admission';
       import assert from 'node:assert/strict';
       import { mkdirSync } from 'node:fs';
       mkdirSync('/run/memory-keys', { mode: 0o700 });

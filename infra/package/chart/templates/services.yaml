@@ -41,7 +41,33 @@ spec:
   ports:
     - { name: http, port: 8080, targetPort: 8080 }
     - { name: model, port: 43000, targetPort: 43000 }
-    - { name: decision, port: 43001, targetPort: 43001 }
+    {{- $budgetPort := include "opencrane.budgetSettlementPort" . }}
+    - { name: budget-settle, port: {{ $budgetPort }}, targetPort: {{ $budgetPort }} }
+    {{- $maintenancePort := include "opencrane.maintenancePort" . }}
+    - { name: prepare-night, port: {{ $maintenancePort }}, targetPort: {{ $maintenancePort }} }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: server
+spec:
+  podSelector:
+    matchLabels: { app: server }
+  policyTypes: [Ingress]
+  ingress:
+    # Keep the API, gateway, readiness probe and local model fixture reachable.
+    - ports:
+        - { protocol: TCP, port: 8080 }
+        - { protocol: TCP, port: 43000 }
+        - { protocol: TCP, port: 43002 }
+        - { protocol: TCP, port: 43003 }
+    # Only the dispatcher in this namespace delivers recorded effects, lost Computers and saved nights.
+    - from:
+        - podSelector:
+            matchLabels: { app: worker-dispatcher }
+      ports:
+        - { protocol: TCP, port: {{ $budgetPort }} }
+        - { protocol: TCP, port: {{ $maintenancePort }} }
 ---
 apiVersion: v1
 kind: Service

@@ -19,7 +19,7 @@ This folder holds the rice-paper image used in the website's backgrounds. The te
 The [public folder](../README.md) is copied into the website build.
 [Shared website styles](../../src/styles.css) load `/chat/rice-paper.jpg` and repeat
 it as a background. The browser requests the image when those styles apply;
-[chat code](../../src/app/chat/README.md) does not import it directly.
+[chat code](../../src/app/features/conversations/workspace/README.md) does not import it directly.
 The folder contains no uploaded files, screenshots or conversation data.
 
 ## How to run or test it

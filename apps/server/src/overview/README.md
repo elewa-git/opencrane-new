@@ -21,6 +21,8 @@ settlement evidence can show a dated clear result.
 ```mermaid
 flowchart LR
   Server["Server<br/>handles requests"] -->|asks for rows| Overview["Overview<br/>safe attention"]
+  Overview -.-> Choices["Protocol Organisation<br/>priorities and actions"]
+  Overview -.-> Page["Admin Overview<br/>task order and cursor"]
   Overview -->|reads| People["People<br/>member state"]
   Overview -->|reads| Providers["Providers<br/>model checks"]
   Overview -->|reads| Integrations["Integrations<br/>tool state"]
@@ -31,8 +33,8 @@ flowchart LR
 
 ## What it is responsible for
 
-- Reads small pages of saved organisation facts.
-- Orders rows by urgency and recorded event time.
+- Reads the [saved fields](routes.types.ts) needed for each task in small pages.
+- Uses [Admin Overview](../../../../libs/admin/overview/README.md) to order the rows.
 - Asks for a fresh first page if a changed result moves rows between pages.
 - Checks current owner or admin access before sending rows.
 - Shows gaps when a source is late or unavailable.
@@ -44,7 +46,7 @@ and sends safe links to the owning pages. The read starts no work.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/org-overview.test.ts` for row rules.
+Run `nice -n 10 npx vitest run apps/server/test/administration/org-overview.test.ts` for row rules.
 The [server guide](../../README.md) explains how to run the service.
 
 ## Where to read more

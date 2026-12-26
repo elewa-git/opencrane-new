@@ -1,7 +1,7 @@
 # Personal model sign-in and usage
 
 Account and Spending now support linking a personal ChatGPT account behind
-[approved hosted configuration](../../../libs/models/README.robot.md#chatgpt-account-linking).
+[approved hosted configuration](../../../libs/models/main/README.robot.md#chatgpt-account-linking).
 Admins can also connect an organisation OpenAI key on Spending. Linking leaves
 the current chat payer unchanged. On a fresh development installation, a
 simulated provider supplied a reply, renewed the grant and reported limits
@@ -107,8 +107,8 @@ unknown count distinct from zero. Reading the page must never use a reset.
   receipt. The [app-server example](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server)
   hands a credential to a child process, which would cross this boundary here.
 - **Inference.** Keep the authenticated computer proxy. Its current request path sets
-  `max_output_tokens` in [proxy.ts](../../../apps/computer/src/proxy.ts).
-  The [organisation reservation](../../../libs/models/src/state.ts) uses this bound.
+  `max_output_tokens` in [proxy.ts](../../../apps/computer/src/gateway/proxy.ts).
+  The [organisation reservation](../../../libs/budgets/replay/src/state.ts) uses this bound.
   The [plan API](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
   requires streaming without storage and rejects that field. Give an eligible personal
   request its own provider serialisation in models. Preserve model permissions,

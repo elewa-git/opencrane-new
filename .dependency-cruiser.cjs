@@ -1,60 +1,471 @@
-// Only current packages and adapters belong here; spikes and infra qualify separately.
-const libraries = ['libs/events', 'libs/auth', 'libs/observability', 'libs/protocol', 'libs/event-store', 'libs/projections', 'libs/handlers', 'libs/authz', 'libs/models'];
-const angularSpecPath = '^apps/web/src/.*\\.spec\\.ts$';
-const publicEntrypoints = {
-  'libs/observability': '^libs/observability/(src/index|test/memory-sink)\\.ts$',
-  'libs/events': '^libs/events/src/(index|ids|digest|memory-text|memory-recall|tool-call|' +
-    'command-activity-label|lossless-json|mcp-catalogue|routine-schedule|' +
-    'session-configuration|bridge-failure-reason)\\.ts$',
-  'libs/projections': '^libs/projections/(src/index|test/database)\\.ts$',
-  'libs/models': '^libs/models/(src/(index|routing|private-callers)|test/(fixture|members|support/remote-mcp))\\.ts$',
-  'libs/event-store': '^libs/event-store/(src/index|test/testing)\\.ts$',
-  'libs/authz': '^libs/authz/(src/index|test/services)\\.ts$',
-  'libs/auth': '^libs/auth/(src/index|test/testing)\\.ts$',
-};
-/** Keep package internals private while allowing each declared cross-package import. */
-function libraryEntrypointRule(path) {
-  const entrypoints = publicEntrypoints[path] ?? `^${path}/src/index\\.ts$`;
+/** @file Enforce which apps and libraries can import each service, package and protected operation. */
+
+const { existsSync, readdirSync, readFileSync } = process.getBuiltinModule('node:fs');
+
+// Keep the order in docs/architecture/dependencies.md. Each library may use earlier ones.
+const libraries = [
+  'secrets/certificates',
+  'events', 'conversations/turns', 'observability', 'protocol', 'event-store', 'auth',
+  'projections', 'handlers', 'authz',
+  'isolation', 'people', 'secrets', 'memory/main',
+  'tools/dispatch', 'tools/remote',
+  'models/pricing', 'models/decision-request', 'models/decision-audit', 'budgets', 'models',
+  'conversations', 'agents', 'computers', 'files', 'tools', 'admin',
+  'memory', 'routines',
+];
+
+const ignoredDirectories = new Set([
+  'src', 'test', 'node_modules', 'dist', 'out-tsc', 'coverage', '.angular',
+]);
+
+/** A domain can still be one flat package until its workspaces move together. */
+function workspaceRoots(path, depth) {
+  const roots = [];
+  for (const entry of readdirSync(path, { withFileTypes: true })) {
+    if (entry.isDirectory() && !ignoredDirectories.has(entry.name)) {
+      roots.push(...workspaceRoots(path + '/' + entry.name, depth + 1));
+    }
+  }
+  if (depth === 0 && roots.length && existsSync(path + '/src')) {
+    throw new Error(`Move ${path}/src into its own workspace alongside the other packages.`);
+  }
+  if (existsSync(path + '/package.json')) {
+    roots.push(path);
+  } else if (existsSync(path + '/src')) {
+    throw new Error(`Missing ${path}/package.json for ${path}/src.`);
+  }
+  return roots;
+}
+
+const workspaces = [];
+for (const entry of readdirSync('libs', { withFileTypes: true })) {
+  if (!entry.isDirectory()) {
+    continue;
+  }
+  if (!libraries.includes(entry.name)) {
+    throw new Error(`Add ${entry.name} to the library order before importing it.`);
+  }
+  workspaces.push(...workspaceRoots('libs/' + entry.name, 0));
+}
+
+/** Package paths and export targets must match literally, including file extensions. */
+function literal(path) {
+  return path.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
+/** Allow test fixtures to exercise other layers without changing the production order. */
+function libraryOrderRule(name, index) {
+  const allowed = libraries.slice(0, index + 1);
+  const roots = ['libs/' + name];
+  for (const root of workspaces) {
+    if (root.startsWith('libs/' + name + '/')) {
+      roots.push(literal(root));
+    }
+  }
   return {
-    name: `public-entry-only-${path.replace('/', '-')}`,
+    name: `library-order-${name.replaceAll('/', '-')}`,
     severity: 'error',
-    from: { pathNot: `^${path}/` },
-    to: { path: `^${path}/`, pathNot: entrypoints },
+    from: { path: `^(${roots.join('|')})/src/` },
+    to: { path: '^libs/', pathNot: `^libs/(${allowed.join('|')})/` },
   };
 }
+
+// Keep existing restrictions on these named exports even when a package moves to main.
+const restrictedExports = new Set([
+  'libs/models/src/image-admission-writer.ts',
+  'libs/models/test/support/private-chat.ts',
+  'libs/models/test/gateway-delivery-fixture.ts',
+]);
+
+/** Only explicit exports can be used across package boundaries. */
+function entrypoints(root) {
+  const manifest = JSON.parse(readFileSync(root + '/package.json', 'utf8'));
+  const entries = [];
+  for (const target of Object.values(manifest.exports)) {
+    if (typeof target !== 'string' || !target.startsWith('./') || target.includes('*')) {
+      throw new Error(`List exact public files in ${root}/package.json.`);
+    }
+    const file = target.slice(2);
+    if (!restrictedExports.has(root.replace(/^(libs\/[^/]+)\/main$/u, '$1') + '/' + file)) {
+      entries.push(literal(file));
+    }
+  }
+  return `^${literal(root)}/(${entries.join('|')})$`;
+}
+
+/** Do not treat a package's nested neighbours as its own files. */
+function libraryEntrypointRule(root) {
+  const children = [];
+  for (const other of workspaces) {
+    if (other.startsWith(root + '/')) {
+      children.push(literal(other.slice(root.length + 1)));
+    }
+  }
+  const excludeChildren = children.length ? `(?!(${children.join('|')})/)` : '';
+  const path = `^${literal(root)}/${excludeChildren}`;
+  const name = root.replace(/^(libs\/[^/]+)\/main$/u, '$1').replaceAll('/', '-');
+  return {
+    name: `public-entry-only-${name}`,
+    severity: 'error',
+    from: { pathNot: path },
+    to: { path, pathNot: entrypoints(root) },
+  };
+}
+
+const angularSpecPath = '^apps/web/(src|state)/.*\\.(spec|test)\\.ts$';
+const libraryPackages = workspaces.map(literal);
+const librarySource = `^(${libraryPackages.join('|')})/src$`;
+const productRoot = `^(apps/[^/]+|${libraryPackages.join('|')})`;
+const adapterSource = '/src/|^apps/web/state/';
+const productSource = productRoot + '/src/|^apps/web/state/';
+const runner = '^libs/isolation/(main/)?src/protection/runner-protection\\.ts$';
+
+/** Restrict a published path even when another module in the same package tries to import it. */
+function _restrictedEntry(name, target, importers)
+{
+  const allowed = importers.map(literal);
+  return {
+    name,
+    severity: 'error',
+    from: { pathNot: '^(' + allowed.join('|') + ')$' },
+    to: { path: '^' + literal(target) + '$' },
+  };
+}
+
+// Keep the short-lived MinIO keys inside the storage client, readiness probe and pilot tools.
+const storageLease = _restrictedEntry('storage-lease-only-in-client-readiness-and-pilot-storage',
+  'libs/auth/main/src/storage-lease.ts', [
+    'libs/files/storage/src/storage.ts',
+    'infra/package/object-lease-ready.mjs',
+    'infra/package/pilot-storage.ts',
+  ]);
+
+// Keep private test operations with their existing callers when using direct package paths.
+const accountHint = _restrictedEntry('account-hint-only-in-needs-and-proof',
+  'libs/tools/accounts/src/personal-connection-hint.ts', [
+    'libs/tools/accounts/src/personal-connection-needs.ts',
+    'apps/server/test/connections/profiles/personal-connection-setup.test.ts',
+  ]);
+
+const companyPreparation = _restrictedEntry('company-oauth-only-in-custody-tests',
+  'libs/tools/accounts/src/company/company-oauth.ts', [
+    'libs/models/main/test/connection-custody.test.ts',
+  ]);
+
+const accountMaintenance = _restrictedEntry('account-maintenance-only-in-cleanup-and-proof',
+  'libs/tools/accounts/src/connection-reconciliation.ts', [
+    'libs/tools/accounts/src/connection-cleanup.ts',
+    'libs/tools/accounts/src/connection-scan.ts',
+    'libs/models/main/test/connection-custody.test.ts',
+    'libs/models/main/test/bearer-connections.test.ts',
+  ]);
+
+// Only the image walk may send package contents to the private scanner.
+const imageParts = _restrictedEntry('image-part-client-only-in-walk',
+  'libs/tools/images/malware/src/image-client.ts', [
+    'apps/ops/src/dispatcher/images/image-walk.ts',
+    'scripts/clamav-image-client.test.mjs',
+  ]);
+
+// Only the worker may request a walk. The admission check verifies the object it issued.
+const imageWalk = _restrictedEntry('image-walk-only-in-worker-and-proof',
+  'apps/ops/src/dispatcher/images/image-walk.ts', [
+    'infra/clamav/image-worker.mjs',
+    'apps/ops/src/dispatcher/images/image-admission-writer.ts',
+    'apps/ops/test/tools/hosted-admission-proof.test.ts',
+    'scripts/hosted-image-worker-guards.test.mjs',
+    'scripts/hosted-image-walk.test.mjs',
+  ]);
+
+// Only the scanner can record a checked image. Keep its existing proof and guard tests.
+const imageWriter = _restrictedEntry('hosted-image-writer-only-in-scanner',
+  'apps/ops/src/dispatcher/images/image-admission-writer.ts', [
+    'infra/clamav/image-worker.mjs',
+    'apps/ops/test/tools/hosted-admission.test.ts',
+    'apps/ops/test/tools/hosted-admission-proof.test.ts',
+    'scripts/hosted-image-worker-guards.test.mjs',
+  ]);
+
+// Keep image claims and receipt preparation with the worker and its trusted writer.
+const imageScan = _restrictedEntry('hosted-image-scan-only-in-worker-and-writer',
+  'libs/tools/catalogue/src/hosted/image-scan.ts', [
+    'infra/clamav/image-worker.mjs',
+    'apps/ops/src/dispatcher/images/image-admission-writer.ts',
+    'apps/ops/test/tools/hosted-admission.test.ts',
+    'scripts/hosted-image-worker-guards.test.mjs',
+  ]);
+
+// Restrict the writer to the original policy commands and the two hosted commands.
+const hostedCommand = _restrictedEntry('hosted-command-only-in-registration-and-admission',
+  'libs/models/main/src/hosted-tool-command.ts', [
+    'libs/models/main/src/tool-policy.ts',
+    'libs/tools/catalogue/src/hosted/hosted-registration.ts',
+    'libs/tools/catalogue/src/hosted/hosted-request.ts',
+  ]);
+
+// Raw image history is private to the reader, the retry command and the verified scanner.
+const hostedAdmission = _restrictedEntry('hosted-admission-only-in-catalogue-callers',
+  'libs/tools/catalogue/src/hosted/hosted-admission.ts', [
+    'libs/tools/catalogue/src/hosted/hosted-image-reader.ts',
+    'libs/tools/catalogue/src/hosted/hosted-request.ts',
+    'libs/tools/catalogue/src/hosted/image-scan.ts',
+  ]);
+
+// Only the installation worker checks the original registration before recording a refusal.
+const registrationReview = _restrictedEntry('hosted-registration-review-only-in-install-worker',
+  'libs/tools/credentials/startup/src/hosted-registration-review.ts', [
+    'apps/agent-gateway/src/discovery/install-worker.ts',
+  ]);
+
+// Only the chat route checks the member's history before listing requests.
+const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route',
+  'libs/tools/approvals/src/requests.ts', [
+    'apps/server/src/chat/approvals/approvals.ts',
+  ]);
+
+// Keep the destination list behind the original settings route and its direct test.
+const domainHandler = 'libs/admin/permissions/src/egress/domains.ts';
+const computerDestinations = _restrictedEntry('destinations-only-in-settings-route-and-test',
+  'libs/computers/destinations/src/index.ts', [
+    domainHandler,
+    'apps/server/test/tools/access/egress-domains.test.ts',
+  ]);
+
+// Only the destination implementation and its settings handler need the installation contract.
+const destinationTypes = _restrictedEntry('destination-types-only-in-settings',
+  'libs/computers/destinations/src/destinations.types.ts', [
+    domainHandler,
+    'libs/computers/destinations/src/index.ts',
+  ]);
+
+// Keep pause receipts and failures with the signed bridge and its independent deadline watcher.
+const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline',
+  'libs/computers/viewing/src/control/bridge-pausing.ts', [
+    'apps/server/src/chat/bridge/bridge-control.ts',
+    'apps/server/src/chat/bridge/bridge-deadline.ts',
+    'apps/server/test/computers/control/bridge/bridge-control.test.ts',
+    'apps/server/test/computers/control/bridge/bridge-gate.test.ts',
+    'apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
+    'apps/server/test/conversations/bridge/bridge-pausing.test.ts',
+  ]);
+
+// Only existing bridge callers can check or clear a request's remaining time.
+const pauseObservations = _restrictedEntry('pause-observations-only-in-bridge',
+  'libs/computers/viewing/src/control/pause-observation.ts', [
+    'apps/server/src/chat/bridge/bridge-control.ts',
+    'apps/server/src/chat/bridge/bridge-deadline.ts',
+    'apps/server/src/chat/turns/bridge-poll.ts',
+    'apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
+  ]);
+
+// Expose the absolute deadline only to the writer and the two public observation functions.
+const pauseDeadline = _restrictedEntry('pause-deadline-only-in-viewing',
+  'libs/computers/viewing/src/control/bridge-pause-time.ts', [
+    'libs/computers/viewing/src/control/bridge-pausing.ts',
+    'libs/computers/viewing/src/control/pause-observation.ts',
+  ]);
+
+// Require the authenticated chat route before reviewing or publishing child results.
+const childPublication = _restrictedEntry('child-publication-only-in-checked-route',
+  'libs/conversations/main/src/turns/children/publications.ts', [
+    'apps/server/src/chat/commands/publications.ts',
+  ]);
+
+// Only the history route checks current participation after reading a page.
+const historyRows = _restrictedEntry('history-rows-only-in-checked-route',
+  'libs/conversations/main/src/turns/history/rows.ts', [
+    'apps/server/src/chat/live/history.ts',
+  ]);
+
+// Keep the payment choice in setup. A send can only ask for a fresh permission check.
+const personalModels = _restrictedEntry('personal-models-only-in-setup-and-plan-check',
+  'libs/conversations/main/src/sessions/personal-chat.ts', [
+    'apps/server/src/chat/commands/personal-chat-setup.ts',
+    'libs/conversations/main/src/sessions/plan-access.ts',
+  ]);
+const planAccess = _restrictedEntry('plan-access-only-in-chat-route',
+  'libs/conversations/main/src/sessions/plan-access.ts', [
+    'apps/server/src/chat/routes.ts',
+  ]);
+
+// Only the bridge can prepare a reply with a signed pass after all access checks.
+const initialReply = _restrictedEntry('initial-reply-only-in-turn-credentials',
+  'libs/conversations/main/src/turns/history/initial-reply.ts', [
+    'apps/server/src/chat/credentials/turn-credentials.ts',
+  ]);
+
+// Only the existing cleanup worker decides whether a closed conversation still needs a Stop.
+const closureHistory = _restrictedEntry('closure-history-only-in-closed-chat-recovery',
+  'libs/conversations/main/src/turns/history/closure-history.ts', [
+    'apps/server/src/chat/commands/close-cleanup.ts',
+  ]);
+
+// Keep the message, selected files and original Stop decision with the bridge.
+const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
+  'libs/conversations/main/src/turns/messages/bridge-input.ts', [
+    'apps/server/src/chat/turns/bridge-conversation.ts',
+    'apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts',
+    'apps/server/test/conversations/shared/shared-assistant.test.ts',
+    'apps/server/test/conversations/turns/tools/turn-tools.test.ts',
+  ]);
+
+// Only the authenticated route and two direct tests submit a personal tool choice.
+const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route-and-tests',
+  'libs/tools/catalogue/src/policy/tool-permissions.ts', [
+    'apps/server/src/integrations/tool-permissions.ts',
+    'apps/server/test/tools/approvals/approval-tool-choices.test.ts',
+    'libs/models/main/test/personal-tool-execution.test.ts',
+  ]);
+
+// Only the authenticated route may pass a checked viewer's role to the explanation reader.
+const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route',
+  'libs/tools/catalogue/src/policy/tool-explanation.ts', [
+    'apps/server/src/integrations/explanation-routes.ts',
+  ]);
+
+// A saved tool run becomes visible only through member checks or the registered worker.
+const instanceHistory = _restrictedEntry('instance-history-only-in-checked-operations',
+  'libs/tools/instances/main/src/mcp-instance.ts', [
+    'libs/tools/instances/main/src/commands.ts',
+    'libs/tools/instances/main/src/mcp-instance-observation.ts',
+  ]);
+
+// Only the checked member inventory and the single-tool viewer can read grants and policy.
+const explanationHistory = _restrictedEntry('tool-history-only-in-checked-explanations',
+  'libs/tools/catalogue/src/policy/access-explanation.ts', [
+    'libs/tools/catalogue/src/policy/member-availability.ts',
+    'libs/tools/catalogue/src/policy/tool-explanation.ts',
+  ]);
+
+// Limit registration to the Admin listener, the current Server host and its route test.
+const settingsRoute = 'libs/admin/permissions/src/models/access-routes.ts';
+const adminSettings = _restrictedEntry('admin-settings-only-at-checked-entry-points',
+  settingsRoute, [
+    'apps/admin-api/src/permission-setter/listener.ts',
+    'apps/server/src/server.ts',
+    'apps/server/test/tools/access/permission-routes.test.ts',
+  ]);
+
+const permissionRoutes = _restrictedEntry('permission-routes-only-in-admin-settings-and-test',
+  'libs/admin/requests/src/permission-routes.ts', [
+    settingsRoute,
+    'libs/admin/requests/test/permission-calls.test.ts',
+  ]);
+
+// Keep the session and browser origin checks in front of every permission handler.
+const toolReads = 'libs/admin/permissions/src/integrations/access-reads.ts';
+const toolChanges = 'libs/admin/permissions/src/integrations/access-changes.ts';
+const domainSettings = _restrictedEntry('egress-domains-only-in-admin-settings',
+  domainHandler, [settingsRoute]);
+const modelGrants = _restrictedEntry('model-grants-only-in-admin-settings',
+  'libs/admin/permissions/src/models/access-changes.ts', [settingsRoute]);
+const toolGrantReads = _restrictedEntry('tool-grant-reads-only-in-admin-settings',
+  toolReads, [settingsRoute]);
+
+// Only the browser route and the personal credential fixture supply an authenticated caller.
+const toolGrantHandler = _restrictedEntry('tool-grant-handler-only-in-settings-and-fixture',
+  toolChanges, [settingsRoute, 'apps/server/test/support/connections/personal-key.ts']);
+
+// Keep target checks and the conditional append behind the original grant route.
+const catalogueChanges = _restrictedEntry('catalogue-grant-changes-only-in-route',
+  'libs/tools/catalogue/src/policy/access-changes.ts', [toolChanges]);
+
+const catalogueAccess = _restrictedEntry('catalogue-access-only-in-routes-and-facts',
+  'libs/tools/catalogue/src/policy/access-reads.ts', [
+    toolReads,
+    'libs/tools/catalogue/src/facts.ts',
+  ]);
+
+const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
+  'libs/tools/catalogue/src/facts.ts', [
+    'apps/server/src/integrations/facts.ts',
+  ]);
+
 module.exports = {
   forbidden: [
+    storageLease,
+    accountHint,
+    companyPreparation,
+    accountMaintenance,
+    imageParts,
+    imageWalk,
+    imageWriter,
+    imageScan,
+    hostedCommand,
+    hostedAdmission,
+    registrationReview,
+    approvalRequests,
+    computerDestinations,
+    destinationTypes,
+    pauseWrites,
+    pauseObservations,
+    pauseDeadline,
+    historyRows,
+    childPublication,
+    bridgeInput,
+    initialReply,
+    closureHistory,
+    personalModels,
+    planAccess,
+    personalToolChoice,
+    toolExplanation,
+    instanceHistory,
+    explanationHistory,
+    adminSettings,
+    permissionRoutes,
+    domainSettings,
+    modelGrants,
+    toolGrantReads,
+    toolGrantHandler,
+    catalogueChanges,
+    catalogueAccess,
+    catalogueFacts,
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
+    { name: 'model-process-does-not-load-public-routes', severity: 'error',
+      from: { path: '^apps/server/src/models-main\\.ts$' },
+      to: { path: '^apps/server/src/.*routes\\.ts$', reachable: true } },
+    { name: 'approver-does-not-load-admin-routines-or-server', severity: 'error',
+      from: { path: '^apps/approver/src/' },
+      to: { path: '^(libs/(admin|routines)|apps/server/src)/', reachable: true } },
+    { name: 'no-library-cycles', severity: 'error', scope: 'folder',
+      from: { path: librarySource },
+      to: { path: librarySource, circular: true } },
+    ...libraries.map(libraryOrderRule),
     { name: 'no-unresolved', severity: 'error',
-      from: { pathNot: '^scripts/private-memory-qualification/runner-protection\\.ts$' },
+      from: { pathNot: runner },
       to: { couldNotResolve: true } },
     // The image build compiles this addon; every other import here must still resolve.
     { name: 'runner-protection-imports-resolve', severity: 'error',
-      from: { path: '^scripts/private-memory-qualification/runner-protection\\.ts$' },
+      from: { path: runner },
       to: { couldNotResolve: true, pathNot: '^\\./runner-protection\\.node$' } },
     { name: 'libraries-do-not-import-apps', severity: 'error', from: { path: '^libs/' }, to: { path: '^apps/' } },
+    { name: 'shared-fixtures-do-not-import-apps', severity: 'error',
+      from: { path: '^tests/fixtures/' }, to: { path: '^apps/' } },
+    { name: 'registry-tests-only-import-events', severity: 'error',
+      from: { path: '^tests/events/' },
+      to: { path: '^(apps/|libs/(?!events/)|tests/(?!events/))' } },
     { name: 'events-are-independent', severity: 'error', from: { path: '^libs/events/' }, to: { path: '^(apps/|libs/(?!events/))' } },
     { name: 'web-only-uses-browser-contracts', severity: 'error', from: { path: '^apps/web/' }, to: { path: '^libs/(?!protocol/)' } },
     { name: 'apps-do-not-import-other-apps', severity: 'error',
       from: { path: '^apps/([^/]+)/' },
       to: { path: '^apps/[^/]+/', pathNot: '^apps/$1/' } },
     { name: 'product-source-does-not-import-scripts', severity: 'error',
-      from: { path: '^(apps|libs)/[^/]+/src/' },
+      from: { path: productSource },
       to: { path: '^scripts/' } },
     { name: 'runtime-does-not-import-tests', severity: 'error',
-      from: { path: '^(apps|libs)/[^/]+/src/', pathNot: angularSpecPath },
-      to: { path: `/tests?/|${angularSpecPath}` } },
-    ...libraries.map(libraryEntrypointRule),
-    { name: 'nats-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/(event-store/src/(jetstream|nats-connection|certificates)|handlers/src/dispatcher)\\.ts$' }, to: { path: 'node_modules/@nats-io/' } },
-    { name: 'openfga-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/authz/src/client\\.ts$' }, to: { path: 'node_modules/@openfga/sdk/' } },
-    { name: 'queue-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/handlers/src/queue\\.ts$' }, to: { path: 'node_modules/pg-boss/' } },
-    { name: 'postgres-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/projections/src/(pg|pglite)\\.ts$' }, to: { path: 'node_modules/(pg/|@electric-sql/pglite/)' } },
-    { name: 'oidc-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/auth/src/oidc-client\\.ts$' }, to: { path: 'node_modules/openid-client/' } },
-    { name: 'telemetry-sdk-in-adapter', severity: 'error', from: { path: '/src/', pathNot: '^libs/observability/src/telemetry\\.ts$' }, to: { path: 'node_modules/@opentelemetry/(sdk-|exporter-)' } },
+      from: { path: productSource, pathNot: angularSpecPath },
+      to: { path: `(?:^|/)tests?/|${angularSpecPath}` } },
+    ...workspaces.map(libraryEntrypointRule),
+    { name: 'nats-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/(event-store/(main/)?src/(jetstream|nats-connection|certificates)|handlers/(main/)?src/dispatcher)\\.ts$' }, to: { path: 'node_modules/@nats-io/' } },
+    { name: 'openfga-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/authz/(main/)?src/client\\.ts$' }, to: { path: 'node_modules/@openfga/sdk/' } },
+    { name: 'queue-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/handlers/(main/)?src/queue\\.ts$' }, to: { path: 'node_modules/pg-boss/' } },
+    { name: 'postgres-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/projections/(main/)?src/(pg|pglite)\\.ts$' }, to: { path: 'node_modules/(pg/|@electric-sql/pglite/)' } },
+    { name: 'oidc-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/auth/(main/)?src/oidc-client\\.ts$' }, to: { path: 'node_modules/openid-client/' } },
+    { name: 'telemetry-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^apps/server/src/telemetry/telemetry\\.ts$' }, to: { path: 'node_modules/@opentelemetry/(sdk-|exporter-)' } },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '^(spikes|infra)/|^(apps|libs)/[^/]+/(dist|out-tsc|coverage|\\.angular)/' },
+    exclude: { path: `^spikes/|${productRoot}/(dist|out-tsc|coverage|\\.angular)/` },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.base.json' },
     enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'types', 'node', 'default'] },

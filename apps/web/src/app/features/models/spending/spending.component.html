@@ -1,0 +1,98 @@
+<header class="refresh-actions">
+  <div>
+    <h1>AI &amp; spending</h1>
+    <p>Manage your organisation’s AI costs and link your own ChatGPT plan.</p>
+  </div>
+  @if (!store.accessLost()) {
+    <button type="button" class="refresh" (click)="refreshReads()" title="Refresh spending">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-6v6h-6" />
+      </svg>
+      <span>Refresh</span>
+    </button>
+  }
+</header>
+@if (!store.accessLost()) {
+  <div role="status" aria-live="polite" class="page-status"
+    [class.sr-only]="store.pageStatus() === completed">{{ store.pageStatus() }}</div>
+}
+@if (store.accessLost()) {
+  <section class="access-state">
+    <oc-shared-state kind="access_changed" message="Spending needs the Owner or Admin role."
+      [showAction]="false" />
+    <a href="/account">My ChatGPT subscription</a>
+    <a href="/workspace">Back to workspace</a>
+  </section>
+} @else {
+  @for (notice of store.pendingNotices(); track notice.permitId) {
+    <aside class="notice">
+      <p>{{ notice.noticeMessage }}</p>
+      <button type="button" (click)="store.checkPageStatus(notice.permitId)">Check status</button>
+    </aside>
+  }
+  @if (((store.effectsState() === reads.Failed || store.effectsState() === reads.Unavailable) && store.effectsLoadedAt())
+    || ((store.limits.budgetState() === reads.Failed || store.limits.budgetState() === reads.Unavailable) && store.limits.budgetLoadedAt())) {
+    <div class="stale"><p>Showing the last spending details we could load.</p></div>
+  }
+  @if (store.limits.budget()) {
+    <section class="connections" aria-labelledby="connections-heading">
+      <h2 id="connections-heading">AI connections</h2>
+      <oc-org-openai-connection (accessRefused)="store.clearProtectedData()"
+        (spendingChanged)="store.refreshSpending()" />
+      <oc-chatgpt-connection returnTo="spending" />
+    </section>
+  }
+  <section aria-label="Budget service">
+    @if ((store.limits.budgetState() === reads.Unavailable || store.limits.budgetState() === reads.Failed) && !store.limits.budget()) {
+      <oc-shared-state kind="failed" message="Budget service unavailable" [showAction]="false" />
+    } @else if (store.limits.budgetState() === reads.Loading && !store.limits.budget()) {
+      <p>Loading budget…</p>
+      <div class="money-cards skeletons" aria-hidden="true">
+        <oc-grain-loader height="180px" /><oc-grain-loader height="180px" />
+      </div>
+    }
+    @if (store.limits.budget(); as currentBudget) {
+      <oc-budget-limit-editor [budget]="currentBudget" [loadState]="store.limits.budgetState()"
+        [saveState]="store.limits.budgetSaveState()" [evidenceAt]="store.limits.budgetLoadedAt()"
+        [changeReference]="store.limits.changeReference()" (saveRequested)="store.limits.saveBudget($event)"
+        (accessRefused)="store.clearProtectedData()" (checkStatus)="store.limits.loadBudget()">
+        <section class="money-cards" aria-label="Current budgets">
+          <oc-money-card label="This month" [reached]="currentBudget.monthlyLimitReached" [settledCents]="currentBudget.monthCents"
+            [ceilingCents]="currentBudget.ceilingCents"
+            [period]="store.limits.period()" />
+          <oc-money-card label="Today" [reached]="currentBudget.dailyLimitReached" [settledCents]="currentBudget.todayCents"
+            [ceilingCents]="currentBudget.dailyCeilingCents" period="Resets at midnight UTC" />
+          @for (ceiling of currentBudget.ceilings; track ceiling.scope + ':' + ceiling.scopeId) {
+            <oc-money-card [label]="(ceiling.scope === scopes.PayingGroup ? 'Paying group · ' : 'Assistant · ') + ceiling.scopeId"
+              [settledCents]="ceiling.monthCents" [reached]="ceiling.monthlyLimitReached"
+              [ceilingCents]="ceiling.ceilingCents" [period]="store.limits.period()" />
+          }
+        </section>
+        <details>
+          <summary>How spending works</summary>
+          <p>New paid calls pause when reported costs reach a limit. The display rounds up to the next cent.
+            Limits use the exact cost.</p>
+          <p>New personal work uses <strong>{{ currentBudget.defaultPayingGroupId
+            || 'no default group' }}</strong>. For shared work, choose a group to pay.</p>
+        </details>
+      </oc-budget-limit-editor>
+    }
+  </section>
+  <section aria-label="Spend evidence">
+    @if ((store.effectsState() === reads.Unavailable || store.effectsState() === reads.Failed) && !store.effectsLoadedAt()) {
+      <oc-shared-state kind="failed" message="Spend evidence unavailable" [showAction]="false" />
+    }
+    <oc-held-effects-list [effects]="heldEffects(store.effects())"
+      [waitingCount]="waitingCount(store.effects())"
+      [loadState]="store.effectsState()" [hasLoaded]="!!store.effectsLoadedAt()"
+      (checkStatus)="store.openEffect($event)" (retry)="store.loadEffects()" />
+  </section>
+  @if (store.activePermitId()) {
+    <oc-effect-resolution-drawer [permitId]="store.activePermitId()!" [listEffect]="store.drawerListEffect()"
+      [effect]="store.drawerEffect()" [readState]="store.drawerReadState()" [message]="store.drawerMessage()"
+      [submitState]="store.drawerSubmitState()" [opener]="store.returnFocusTo()"
+      (refresh)="store.readDetail(store.activePermitId()!, true)" (resolve)="store.sendResolution($event)"
+      (dismissed)="store.closeDrawer()" />
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/protocol-people-updates",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check live member updates and requests to resume the directory feed.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/realtime.ts",
+    "./types": "./src/realtime.types.ts",
+    "./values": "./src/member-feed.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-people-membership": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

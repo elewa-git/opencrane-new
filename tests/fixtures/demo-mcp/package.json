@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/demo-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "A tool server for synthetic demo quotes with optional credential checks.",
+  "scripts": {
+    "start": "node --experimental-strip-types src/main.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "fastify": "5.12.6",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/tools-discovery": "0.1.0"
+  }
+}

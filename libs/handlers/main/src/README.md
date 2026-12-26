@@ -1,0 +1,35 @@
+# Background job implementation
+
+A saved change can trigger work that must survive a process restart. These modules dispatch events
+to jobs and track the outcome of each attempt.
+
+## What it is responsible for
+
+Register reactions, enqueue work in PostgreSQL through pg-boss and resume processing after
+interruptions.
+
+## Main files
+
+- [Dispatcher settings](dispatcher/README.md) select enabled reactions for startup and upgrades.
+- The [jobs package](../../jobs/README.md) supplies the short report for subscription upgrades.
+- [Read recovery](../../recovery/README.md) identifies interruptions that workers can retry.
+- [Registration](registration.ts) binds one reaction to its event handler.
+- [Nightly Memory](../../../memory/preparation/src/handler.ts) sends the saved night to Agent Gateway.
+- [`dispatcher.ts`](dispatcher.ts) routes incoming events to registered work.
+- [`queue.ts`](queue.ts) connects the workers to the job queue.
+- [`job-key.ts`](job-key.ts) identifies jobs so repeated deliveries can be recognised.
+
+## How it connects
+
+The [operations process](../../../../apps/ops/README.md) starts the workers. The [model
+library](../../../models/README.md) owns the decisions its jobs make about AI access.
+
+See the [handlers guide](../README.md) for the wider context.
+
+## How to run or test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w libs/handlers/main
+```

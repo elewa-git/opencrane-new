@@ -7,8 +7,8 @@ import { connect } from 'node:net';
 import { EventEmitter, once } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { spawn } from 'node:child_process';
-import { tokenIssuer } from '@opencrane/auth';
-import { sharedCertificates } from '../libs/event-store/test/certificates.ts';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScanOperation } from '../infra/clamav/scan.mjs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 

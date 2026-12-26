@@ -1,11 +1,15 @@
-// ESLint flat config for the whole workspace.
-// Plain recommended + type-checked rules everywhere, and the stricter
-// type-checked rule set only on libs/events/src, where the ruleset is cheap
-// to run (a small, dependency-free library) and most valuable (it is the
-// shared contract every other package relies on).
+/** @file Check workspace code and apply the strictest type rules to all event contracts. */
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+
+/** Keep the same source rules for a test service when it leaves the product workspaces. */
+const sourceFiles = [
+  'apps/*/src/**/*.ts',
+  'apps/web/state/**/*.ts',
+  'libs/**/src/**/*.ts',
+  'tests/fixtures/*/src/**/*.ts',
+];
 
 const recordIdRestriction = {
   selector: 'Literal[regex.pattern="^[\\\\w-]{1,200}$"][regex.flags="u"], ' +
@@ -65,13 +69,12 @@ export default tseslint.config(
     },
   },
   {
-    // The event envelope and registry are the contract every package reads,
-    // so hold this one small library to the stricter type-checked rules.
-    files: ['libs/events/src/**/*.ts'],
+    // A contract keeps these checks when its domain becomes a separate package.
+    files: ['libs/events/**/src/**/*.ts'],
     extends: [...tseslint.configs.strictTypeChecked],
   },
   {
-    files: ['apps/*/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    files: sourceFiles,
     ignores: ['**/*.spec.ts'],
     rules: {
       'max-params': ['error', 5],
@@ -82,40 +85,39 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/*/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    files: sourceFiles,
     rules: {
       'no-restricted-syntax': ['error', recordIdRestriction, serverSourceRestriction],
     },
   },
   {
-    files: ['libs/events/src/ids.ts'],
+    files: ['libs/events/fields/src/ids.ts'],
     rules: { 'no-restricted-syntax': ['error', serverSourceRestriction] },
   },
   {
-    files: ['libs/event-store/src/server-event.ts'],
+    files: ['libs/event-store/main/src/server-event.ts'],
     rules: { 'no-restricted-syntax': ['error', recordIdRestriction] },
   },
   {
-    files: ['apps/*/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    files: sourceFiles,
     ignores: ['**/*.test.ts', '**/*.spec.ts'],
     rules: {
       'no-restricted-imports': ['error', {
         paths: [{
           name: 'node:crypto',
           importNames: ['createHash'],
-          message: 'Import sha256Hex or sha256HexOfJson from @opencrane/events/digest.',
+          message: 'Import sha256Hex or sha256HexOfJson from @opencrane/events-digest.',
         }],
       }],
     },
   },
   {
     files: [
-      'libs/events/src/digest.ts', // Own the shared Node SHA-256 hex implementation.
-      'libs/models/src/connection-custody.ts', // Feed conditional identity parts into one hash.
-      'libs/models/src/oauth-attempt.ts', // Encode the OAuth challenge as base64url.
-      'apps/computer/src/bridge-socket.ts', // Compare raw digest bytes in constant time.
+      'libs/events/digest/src/digest.ts', // Own the shared Node SHA-256 hex implementation.
+      'libs/secrets/main/src/custody/connection-custody.ts', // Feed conditional identity parts into one hash.
+      'libs/tools/accounts/src/oauth/oauth-attempt.ts', // Encode the OAuth challenge as base64url.
+      'apps/computer/src/bridge/bridge-socket.ts', // Compare raw digest bytes in constant time.
       'apps/server/src/members/bootstrap.ts', // Compare raw digest bytes in constant time.
-      'apps/server/src/overview/rows.ts', // Hash progress and ordered rows with separate updates.
     ],
     rules: { 'no-restricted-imports': 'off' },
   },
@@ -126,7 +128,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/server/src/**/*.ts', 'libs/*/src/**/*.ts'],
+    files: ['apps/server/src/**/*.ts', 'libs/**/src/**/*.ts'],
     rules: { 'no-console': 'error' },
   },
   {
@@ -141,7 +143,8 @@ export default tseslint.config(
     // Plain Node scripts and root config files: none of these belong to a
     // package tsconfig, so they get no type-aware rules.
     files: [
-      'scripts/**/*.mjs', 'docs/process/**/*.mjs', 'apps/computer/test/*.mjs',
+      'scripts/**/*.mjs', 'docs/process/**/*.mjs', 'apps/computer/test/**/*.mjs',
+      'apps/server/src/qualification/supervisor.mjs',
       '*.mjs', '*.cjs', 'vitest.config.ts',
     ],
     extends: [tseslint.configs.disableTypeChecked],

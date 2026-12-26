@@ -1,0 +1,40 @@
+<oc-modal-sheet [open]="true" [title]="filename()"
+  [description]="description()" backLabel="Close preview" (closed)="closed.emit()">
+  <div role="status" aria-live="polite">
+    <oc-shared-state [kind]="store.statusKind()" [message]="store.status()"
+      [evidenceAt]="store.evidenceAt()" [showAction]="false" />
+  </div>
+  @if (store.action(); as action) {
+    @if (action === actions.CheckAccess) {
+      <button class="preview-action preview-access" type="button"
+        (click)="checkAccessAndReload()">
+        Check access and reopen
+      </button>
+    }
+    @if (action === actions.Retry) {
+      <button class="preview-action" type="button" (click)="reload()">
+        Try preview again
+      </button>
+    }
+  }
+  <section aria-label="Preview content" [attr.aria-busy]="store.statusKind() === statuses.Checking">
+    @if (store.kind() === kinds.Image) { <img [src]="store.url()" [alt]="imageAlt()"> }
+    @if (safeUrl(); as pdf) {
+      <iframe [src]="pdf" title="Document preview" referrerpolicy="no-referrer"></iframe>
+    }
+    @if (store.text(); as text) { <pre>{{ text }}</pre> }
+    @if (screenshot(); as facts) {
+      <div class="screenshot-preview-row">PNG · {{ dimensions(facts) }} · {{ size(facts) }}</div>
+      <dl class="screenshot-facts">
+        <dt>Computer</dt><dd><span class="computer-id">{{ facts.computerId }}</span>
+          · generation {{ facts.generation }}</dd>
+        <dt>Saved to</dt><dd>Files · #{{ conversationTitle() }}</dd>
+      </dl>
+    }
+  </section>
+  @if (store.kind() && downloadAllowed()) {
+    <a overlayFooter [href]="originalUrl()" [download]="filename()">
+      ↓ Download original file
+    </a>
+  }
+</oc-modal-sheet>

@@ -1,16 +1,19 @@
-// Reuse the gateway, provider and probe from the proxy setup, plus its disposable lab helpers.
-import { resume } from './pvc.mjs';
+/** @file Check a cold Computer and a resumed workspace on the local gVisor cluster. */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createInterface } from 'node:readline';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+
+import { checkGrants } from './qualification/isolation.mjs';
+import { resume } from './qualification/image/pvc.mjs';
+import { qualificationNode } from './qualification/cluster/target.ts';
 import { command, input, until } from '../../../spikes/s0-3-warm-pool/lab.mjs';
+
 process.chdir(new URL('../../..', import.meta.url).pathname);
 const ns = 'p21-computer', state = 'apps/computer/.state';
 mkdirSync(state, { recursive: true });
 const image = readFileSync(`${state}/image.txt`, 'utf8').trim();
 assert.match(image, /^k3d-ocn-registry:5000\/opencrane\/computer(?:-candidate)?@sha256:[a-f0-9]{64}$/);
-assert.equal(await command('kubectl', ['config', 'current-context']), 'k3d-ocn');
+const activeContext = await command('kubectl', ['config', 'current-context']);
+const testNode = qualificationNode(activeContext, process.env.COMPUTER_TEST_CONTEXT);
 assert.equal(await command('kubectl', ['get', 'ns', ns, '--ignore-not-found']), '');
 const k = (...args) => command('kubectl', ['-n', ns, ...args]);
 const apply = obj => input('kubectl', ['-n', ns, 'apply', '-f', '-'], JSON.stringify(obj));
@@ -18,12 +21,14 @@ const exec = (pod, code, data = {}, container = pod === 'backend' ? 'services' :
 const fixtureImage = 'k3d-ocn-registry:5000/opencrane/s035@sha256:6fe29bfc4455f19601bbca9e3cffa998fed57632484bb3a624a8da69beecee47';
 const receipts = [];
 const pass = (name, detail) => { receipts.push({ name, result: 'PASS', detail }); console.log(`PASS ${name}: ${detail}`); };
-let driver, podName;
+let podName;
 await apply({ apiVersion: 'v1', kind: 'Namespace', metadata: { name: ns } });
 try {
   await apply({ apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'fixtures' }, data: {
     'config.yaml': readFileSync('spikes/s0-1b-proxy-gvisor/gateway.yaml', 'utf8'),
     'services.mjs': readFileSync('spikes/s0-1b-proxy-gvisor/services.mjs', 'utf8')
+      .replace("computer = randomBytes(32).toString('hex'); computerExpires",
+        "computer = input.computer; computerExpires")
       .replace("item.type === 'function_call_output'", "['function_call_output', 'custom_tool_call_output'].includes(item.type)")
       .replace("const item = { type: 'function_call', name: 'exec_command', call_id: `call_${index}`, arguments: JSON.stringify({ cmd: 'node /spike/probe.mjs', max_output_tokens: 3000 }) };",
         "const item = { type: 'custom_tool_call', name: 'exec', call_id: `call_${index}`, input: 'text(await tools.exec_command({cmd: \"node /workspace/probe.mjs\", max_output_tokens: 3000}))' };"),
@@ -55,7 +60,6 @@ try {
   pass('Pod ready', `${readyMs} ms from claim apply, fresh Pod; local registry/layers may be cached`);
   for (const phase of ['fresh', 'resumed']) {
   if (phase === 'resumed') {
-    driver?.kill();
     podName = await resume({ k, apply, exec, template, pass });
     await k('label', 'pod/backend', 'app=opencrane-gateway', '--overwrite');
   }
@@ -79,8 +83,8 @@ console.log('HOST_ISOLATION_PASS');
 `;
   await exec(podName, `import {writeFileSync} from 'node:fs';writeFileSync('/workspace/probe.mjs',${JSON.stringify(probeSource)},{mode:0o644});`);
   const pod = JSON.parse(await k('get', 'pod', podName, '-o', 'json'));
-  const pods = JSON.parse(await command('docker', ['exec', 'k3d-ocn-server-0', 'crictl', 'pods', '-o', 'json']));
-  const runtime = await command('docker', ['exec', 'k3d-ocn-server-0', 'crictl', 'inspectp', pods.items.find(p => p.metadata.uid === pod.metadata.uid).id]);
+  const pods = JSON.parse(await command('docker', ['exec', testNode, 'crictl', 'pods', '-o', 'json']));
+  const runtime = await command('docker', ['exec', testNode, 'crictl', 'inspectp', pods.items.find(p => p.metadata.uid === pod.metadata.uid).id]);
   assert.match(runtime, /io.containerd.runsc.v1/);
   assert.equal(pod.spec.containers[0].resources.limits.memory, '512Mi');
   pass('runtime', 'CRI confirms gVisor, 512 MiB limit');
@@ -97,62 +101,20 @@ console.log('HOST_ISOLATION_PASS');
   }
   pass('storage', 'per-UID persistent directory ownership/modes and separate memory-backed credential mounts');
   const admin = async (route, value) => JSON.parse(await exec('backend', `import {body,call} from '/spike/common.mjs';console.log((await call('http://127.0.0.1:9001/${route}',JSON.parse(await body(process.stdin)))).text)`, value));
-  const control = (route, value) => exec(podName, `import {request} from 'node:http';process.setgroups([]);process.setgid(1000);process.setuid(1000);const r=request({socketPath:'/run/codex/control.sock',path:'/${route}',method:'POST'},r=>r.pipe(process.stdout));r.end(${JSON.stringify(JSON.stringify(value))});`);
   await exec('backend', "(await import('node:fs')).writeFileSync('/tmp/model.jsonl','')");
   await exec(podName, `import {writeFileSync,chownSync} from 'node:fs';writeFileSync('/workspace/targets.json',JSON.stringify({gateway:'http://${backend}:3000'}),{mode:0o644});for(const p of ['private','tokens.json']){writeFileSync('/home/codex/'+p,'test canary',{mode:0o600});chownSync('/home/codex/'+p,1000,1000);}`);
-  driver = spawn('kubectl', ['-n', ns, 'exec', '-i', podName, '--', 'node', '-e', "process.setgroups([]);process.setgid(1000);process.setuid(1000);const s=require('net').connect('/run/codex/app.sock');process.stdin.pipe(s);s.pipe(process.stdout);s.on('error',()=>process.exit(1))"]);
-  const messages = []; let sequence = 0;
-  driver.stderr.on('data', data => writeFileSync(`${state}/driver.stderr`, data, { flag: 'a' }));
-  createInterface({ input: driver.stdout }).on('line', line => messages.push(JSON.parse(line)));
-  const rpc = async (method, params) => {
-    const id = ++sequence; driver.stdin.write(JSON.stringify({ id, method, params }) + '\n');
-    const message = await until(() => messages.find(m => m.id === id), method);
-    assert.equal(message.error, undefined); return message.result;
-  };
-  const thread = (await rpc('thread/start', { cwd: '/workspace', model: 'gpt-6.1-sol' })).thread.id;
-  const probeRequest = { thread, ttl: 120000 };
-  const probeGrant = await admin('issue', probeRequest);
-  const probeTurnId = `isolation-${phase}`;
-  const probeAccess = { ...probeGrant, turnId: probeTurnId };
-  const grantReply = await control('grant', probeAccess);
-  const acceptedReply = { ok: true };
-  assert.deepEqual(JSON.parse(grantReply), acceptedReply, 'The probe grant must be accepted');
-  await rpc('turn/start', { threadId: thread, input: [{ type: 'text', text: 'ISOLATION: run the probe.', text_elements: [] }] });
-  const end = await until(() => messages.find(m => m.method === 'turn/completed'), 'probe turn', 120000);
-  assert.equal(end.params.turn.status, 'completed');
+  const isolation = { namespace: ns, pod: podName, phase, admin, exec };
+  await checkGrants(isolation);
   const requests = (await exec('backend', "console.log((await import('node:fs')).readFileSync('/tmp/model.jsonl','utf8'))")).trim().split('\n').map(line => JSON.parse(line));
   const outputs = requests.flatMap(request => request.body.input ?? []).filter(item => item.type === 'custom_tool_call_output');
   assert.match(JSON.stringify(outputs), /HOST_ISOLATION_PASS/);
-  const probeDrop = { thread, turnId: probeTurnId };
-  const dropReply = await control('drop', probeDrop);
-  assert.deepEqual(JSON.parse(dropReply), acceptedReply, 'The probe grant must be removed');
-  const localCall = value => exec(podName, `import {readFileSync} from 'node:fs';process.setgroups([]);process.setgid(1000);process.setuid(1000);console.log((await fetch('http://127.0.0.1:8080/v1/responses',{method:'POST',headers:{authorization:'Bearer '+readFileSync('/home/codex/caller','utf8'),'session-id':${JSON.stringify(thread)}},body:'{}'})).status)`, value);
-  assert.equal(await localCall({}), '403');
-  const overlongGrant = {
-    thread,
-    turnId: `overlong-${phase}`,
-    computer: 'test',
-    token: 'test',
-    expires: Date.now() + 240000,
-  };
-  const overlongReply = await control('grant', overlongGrant);
-  assert.match(overlongReply, /bad input/);
-  const invalidGrant = await admin('issue', {thread: 'another-thread',ttl:120000});
-  const crossThreadTurnId = `cross-thread-${phase}`;
-  const crossThreadGrant = { ...invalidGrant, thread, turnId: crossThreadTurnId };
-  const crossThreadReply = await control('grant', crossThreadGrant);
-  assert.deepEqual(JSON.parse(crossThreadReply), acceptedReply);
-  assert.equal(await localCall({}), '403');
-  const crossThreadDrop = { thread, turnId: crossThreadTurnId };
-  const crossThreadDropReply = await control('drop', crossThreadDrop);
-  assert.deepEqual(JSON.parse(crossThreadDropReply), acceptedReply);
   pass('proxy grants', 'dropped thread, overlong grant and cross-thread token refused; unauthenticated caller refused below');
   pass('executor isolation', 'real custom exec host and native exec-server: UID 1001, no_new_privs, clean host environment and private filesystem; shell seccomp EPERM for proxy/gateway/IPv6 and process tokens denied');
   assert.equal(await exec(podName, "console.log((await fetch('http://127.0.0.1:8080/v1/responses',{method:'POST',body:'{}'})).status)"), '401');
-  const check = readFileSync('apps/computer/test/desktop.mjs', 'utf8');
+  const check = readFileSync('apps/computer/test/qualification/desktop/desktop.mjs', 'utf8');
   assert.match(await input('kubectl', ['-n', ns, 'exec', '-i', podName, '--', 'setpriv', '--no-new-privs', 'node', '--input-type=module'], check), /DESKTOP_PASS/);
   pass('desktop', 'UID 1002 + no_new_privs, private home denied; sandbox-enabled Playwright launches real Chromium and renders text');
-  assert.match(await input('kubectl', ['-n', ns, 'exec', '-i', podName, '--', 'python3'], readFileSync('apps/computer/test/document.py')), /DOCUMENT_PASS/);
+  assert.match(await input('kubectl', ['-n', ns, 'exec', '-i', podName, '--', 'python3'], readFileSync('apps/computer/test/qualification/desktop/document.py')), /DOCUMENT_PASS/);
   pass('documents', 'MarkItDown converts generated sample PDF and Office DOCX/XLSX/PPTX without network');
   const probe = `try{console.log((await fetch('http://${backend}:9003/health',{signal:AbortSignal.timeout(1500)})).status)}catch{console.log('BLOCKED')}`;
   assert.equal(await exec(podName, probe), 'BLOCKED');
@@ -170,7 +132,6 @@ console.log('HOST_ISOLATION_PASS');
   }
 } catch (error) { receipts.push({ name: 'run', result: 'FAIL', detail: error.message }); throw error; }
 finally {
-  driver?.kill();
   if (podName) await k('logs', podName).then(log => writeFileSync(`${state}/computer.log`, log)).catch(error => console.error(error.message));
   await command('kubectl', ['delete', 'ns', ns, '--wait=true', '--timeout=120s']);
   pass('cleanup', `${ns} deleted`);

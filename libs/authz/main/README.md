@@ -1,0 +1,137 @@
+# Authz (permissions)
+
+## What this is
+
+Checks and updates who may use OpenCrane resources.
+[Auth](../../auth/README.md) identifies the caller. This package checks
+whether that caller may act, for example whether a member may use a
+particular assistant.
+
+## Where it fits
+
+[Authz](../README.md) implements the [permission checks](../../../docs/architecture/areas.md#permission)
+used by [Server](../../../apps/server/src/chat/commands/personal-chat-setup.ts) and
+[Models](../../models/main/src/native-call-check.ts). A saved change to
+membership can affect access before background work finishes. The checks
+use the event history and the record of changes already applied to
+[OpenFGA](../../../GLOSSARY.md#openfga-permissions-service).
+
+[Ops](../../../apps/ops/src/worker.ts) runs the
+[permission update](src/members.ts) as a background job. It copies changes
+from the event log into OpenFGA. Operators can rebuild the permission
+records from that history.
+[Server recovery tests](../../../apps/server/test/conversations/children/recovery/child-recovery.test.ts)
+use the [OpenFGA client](src/client.ts) to check what happens while a saved
+change is still waiting for permission updates.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>chat requests"] -.->|checks assistant access| authz["libs/authz/main<br/>permission checks and updates"]
+  models["libs/models<br/>AI access rules"] -.->|checks active turns| authz
+  ops["apps/ops<br/>background workers"] -.->|runs permission updates| authz
+  authz -->|checks and updates permissions| fga["OpenFGA<br/>permission service"]
+  authz -.-> store["libs/event-store<br/>saved access changes"]
+  authz -.-> events["libs/events<br/>event definitions"]
+  authz -.-> handlers["libs/handlers<br/>job registration"]
+```
+
+## What it is responsible for
+
+- Match a signed turn to the recorded request and the computer that started it.
+- Check that a scheduled turn still has the same owner, payer and permission to run.
+- Check the latest model grants for a person, assistant or team. Read earlier
+  references using the [original conversion](../../events/grants/src/legacy-identifier.ts).
+- Recheck catalogue renewals before a pending tool request can proceed.
+- Let another call to the same tool server start without overlooking a change to
+  its [access rules](src/checks/mcp-position.ts).
+- Recheck access when a write or a turn starts.
+- Identify membership changes that can affect a pending access check.
+- Turn saved membership, ownership, conversation, group and access changes into
+  permission records.
+- Answer whether a person, assistant or group may use a resource. The desktop viewer
+  asks whether the person can read the chat.
+- Grant ownership only after the member record confirms the appointment.
+- Give the people named in a side conversation, a child chat started from another
+  chat, access to it. Keep its creator's permission to manage participants separate.
+- Refuse access when OpenFGA cannot give a reliable answer.
+- Let connection checks distinguish a permission-service outage from a missing
+  applied change. Keep existing yes-or-no receipt checks available to other callers.
+- Keep delayed or repeated events from restoring access that was removed.
+- Rebuild permissions in a fresh OpenFGA store from the saved history.
+- Give routine owners management permission and current admins metadata access only.
+  Retired routines keep permitted metadata readers, but cannot be managed.
+  Retirement reads the saved owner even when earlier permission jobs arrive late.
+
+## Processes it handles
+
+1. **A person's access changes.** A worker passes the saved
+   [event](../../../GLOSSARY.md#event) to this library.
+   It updates OpenFGA and records which event it applied, so a repeated job cannot
+   apply the change twice.
+2. **A protected request arrives.** The server or models process asks whether the
+   person, assistant or group has access. The request proceeds only when OpenFGA
+   confirms it and the caller's other access checks pass.
+3. **A routine is checked.** Saved ownership and membership must agree with permission
+   records and their receipts. Admin metadata access gives no private instructions,
+   management or execution rights.
+   Repeated completion records must match the original run. They keep its first outcome,
+   even after another run finishes. Routine claims use the same history check.
+   Failed history still checks read permission. Non-readers receive a refusal;
+   permitted readers receive unavailable. Incomplete history never grants access.
+   A completed membership read that shows removal keeps its refusal, even when
+   ownership history is unavailable.
+   The result distinguishes failed history from an unavailable permissions service,
+   so retirement can report broken records only to permitted readers.
+   A writer can load history first, then check permissions within its short write limit.
+   It must refuse if the saved access records have changed before append.
+4. **A person rejoins a chat.** Their permission to read is restored. In ordinary
+   chats, rejoining restores messages from the new join. In shared child chats,
+   an explicit invitation releases the whole shared history.
+5. **An operator rebuilds permissions.** The library reads the event history into
+   a new OpenFGA store. Readers and workers switch to it together before resuming.
+
+## How to run or test it
+
+Tests can create a store and its permission handler together with `permissionStore`
+from `@opencrane/authz/testing`.
+
+```sh
+nice -n 10 npm test -- libs/authz
+nice -n 10 npm run typecheck -w libs/authz/main
+```
+
+The tests start their own services and use an exact Linux amd64 OpenFGA image.
+Docker must be running.
+The [technical notes](README.robot.md#real-service-tests-and-licences) list what they need.
+The [dependency audit notes](../../../docs/process/npm-audit.md) record security
+updates for the OpenFGA client used by this library.
+
+This example checks whether a person is an admin. The store and model ids
+come from the existing OpenFGA setup:
+
+```ts
+import { memberAuthorisation } from '@opencrane/authz/members';
+
+const storeId = 'existing-store-id';
+const authorizationModelId = 'existing-model-id';
+const authorisation = memberAuthorisation({
+  silo: 'acme',
+  apiUrl: 'http://127.0.0.1:8080',
+  storeId,
+  authorizationModelId,
+});
+const decision = await authorisation.check('alice', 'admin');
+```
+
+## Folders
+
+| Folder | What it does |
+| --- | --- |
+| [model](model/README.md) | Describes who may use each kind of OpenCrane resource. |
+
+## Where to read more
+
+- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../../README.md).
+- [README.robot.md](README.robot.md): permission rules, retries, rebuilding and test setup.
+- [The models library](../../models/README.md) uses these checks for AI calls and tool rules.
+- [The glossary](../../../GLOSSARY.md#openfga-permissions-service) explains OpenFGA.

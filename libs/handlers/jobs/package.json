@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/handlers-jobs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "List and cancel failed jobs without touching diagnostic copies.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/jobs.ts",
+    "./types": "./src/jobs.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -1,28 +1,35 @@
-import { checkDispatchScopeReads, loadedChanges, seedMemoryChange, writeLoadedMemoryChange,
-  type LoadedChange, type MemoryChangeWriter } from './support/memory-dispatch-changes.ts';
+import { checkDispatchScopeReads, seedMemoryChange, writeLoadedMemoryChange } from './support/memory/dispatch/memory-dispatch-changes.ts';
+import { loadedChanges, type LoadedChange, type MemoryChangeWriter } from './support/memory/dispatch/memory-dispatch-changes.types.ts';
 /* eslint max-lines: ["error", { max: 1889, skipBlankLines: true, skipComments: true }] */
-import { invalidateMemoryContext } from '../src/memory/invalidation.ts';
+import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 import { once } from 'node:events';
 import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { envelope } from '@opencrane/models';
+import { envelope } from '@opencrane/event-store/model-event';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { history, ingestUsage, memoryHistory, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor } from '@opencrane/models';
-import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
+import { ingestUsage } from '@opencrane/models/gateway';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { startTestDecision } from '@opencrane/models/testing/decision';
+import { memoryHistory } from '@opencrane/memory/access-history';
+import { history } from '@opencrane/event-store/event-history';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
 import { buildServer } from '../src/server.ts';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
-import { memoryContextRecordedEventSchema } from '@opencrane/events';
-import * as decisionAccess from '../../../libs/models/src/decision-activity.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import * as decisionAccess from '../../../libs/models/main/src/decision-activity.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 let setup: Awaited<ReturnType<typeof fixture>>;
 let app: ReturnType<typeof buildServer>;
@@ -169,7 +176,7 @@ function dispatchMemory(permit: string, body: unknown) {
   const requestHeaders = { 'content-type': 'application/json',
     'x-opencrane-mcp-permit': permit };
   const request = { method: 'POST', headers: requestHeaders, body: JSON.stringify(body) };
-  return fetch(`${setup.options.decisionUrl}/dispatch${route}`, request);
+  return fetch(`${setup.options.dispatchUrl}/dispatch${route}`, request);
 }
 
 const dispatchChanges = ['block', 'hold', 'generation', 'catalogue'] as const;
@@ -905,8 +912,8 @@ async function refusesAfterColdReplay() {
   const actor = new BudgetActor(coldStore, 'test');
   await actor.start();
   const identity = { ...setup.identity, memory: setup.tokens };
-  const decision = await startDecision(actor, identity, setup.binding, 0,
-    undefined, setup.dispatchOptions);
+  const decision = await startTestDecision(actor, identity, setup.binding,
+    { dispatchOptions: setup.dispatchOptions });
   try {
     const request = { method: 'POST', headers: setup.headers, body: JSON.stringify({
       model: 'gpt-6-luna', input: 'Hello', stream: true, max_output_tokens: 128 }) };
@@ -918,7 +925,7 @@ async function refusesAfterColdReplay() {
     const dispatchHeaders = { 'x-opencrane-mcp-permit': pending };
     const dispatchRequest = { method: 'POST', headers: dispatchHeaders,
       body: JSON.stringify(recallCall('pending')) };
-    const replay = await fetch(`${decision.url}/dispatch${route}`, dispatchRequest);
+    const replay = await fetch(`${decision.dispatchUrl}/dispatch${route}`, dispatchRequest);
     expect(replay.status).toBe(403);
     expect(setup.actor.state.reservations).toHaveLength(0);
     expect(setup.received()).toBe(0);

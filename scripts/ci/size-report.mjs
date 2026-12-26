@@ -1,30 +1,50 @@
+/** @file Summarise package sizes and recent changes without making line counts a CI requirement. */
+
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path/posix';
 import { pathToFileURL } from 'node:url';
 import { baseCommit } from './baseline.mjs';
 
 const categories = ['source', 'tests', 'evidence', 'other'];
 const weekSeconds = 7 * 24 * 60 * 60;
 
+/**
+ * Use the first source or test folder below a library domain. Historical
+ * changes can refer to packages whose manifests have since moved.
+ */
+function contentRoot(path) {
+  const [area, , ...parts] = path.split('/');
+  parts.pop();
+  if (path.startsWith('apps/web/state/')) return 'src';
+  if (area === 'apps') return parts[0];
+  for (const folder of parts) {
+    if (folder === 'src' || folder === 'test') return folder;
+  }
+}
+
+/** Use the same categories for tracked files, recent commits and pull requests. */
 export function classify(path) {
   if (path.startsWith('docs/process/')) {
     return 'evidence';
   }
-  if (!/^(apps|libs)\/[^/]+\//u.test(path)) {
+  if (!/^(apps|libs|tests\/events)\/[^/]+\//u.test(path)) {
     return 'other';
   }
   if (/\.(test|spec)\.ts$/u.test(path)) {
     return 'tests';
   }
-  if (/^(apps|libs)\/[^/]+\/test\//u.test(path)) {
+  const folder = contentRoot(path);
+  if (folder === 'test') {
     return 'tests';
   }
-  if (/^(apps|libs)\/[^/]+\/src\/.*\.(ts|html|css)$/u.test(path)) {
+  if (folder === 'src' && /\.(ts|html|css)$/u.test(path)) {
     return 'source';
   }
   return 'other';
 }
 
+/** Read line counts and paths from Git output, skipping binary files with no line counts. */
 export function parseNumstat(text) {
   const changes = [];
   for (const line of text.split('\n')) {
@@ -42,6 +62,7 @@ export function parseNumstat(text) {
   return changes;
 }
 
+/** Show test lines per source line to one decimal place, or n/a for packages with no source. */
 export function ratio(counts) {
   if (counts.source === 0) {
     return 'n/a';
@@ -49,6 +70,7 @@ export function ratio(counts) {
   return (counts.tests / counts.source).toFixed(1);
 }
 
+/** Start a separate count of additions and deletions for each kind of file. */
 function emptyChanges() {
   const counts = {};
   for (const category of categories) {
@@ -57,6 +79,7 @@ function emptyChanges() {
   return counts;
 }
 
+/** Add each file’s changes to the supplied totals using its path at the time of the change. */
 function addChanges(counts, changes) {
   for (const change of changes) {
     const category = classify(change.path);
@@ -65,6 +88,10 @@ function addChanges(counts, changes) {
   }
 }
 
+/**
+ * Group commits by age in seconds and return the most recent week first.
+ * Include a change exactly seven days old in that week only.
+ */
 export function weeklyChanges(text, now) {
   const weeks = [emptyChanges(), emptyChanges()];
   for (const commit of text.split(/^@(?=\d+\n)/mu)) {
@@ -81,18 +108,30 @@ export function weeklyChanges(text, now) {
   return weeks;
 }
 
+/** Keep non-ASCII paths readable and allow for large Git reports. */
 function git(args) {
   const options = { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 };
   return execFileSync('git', ['-c', 'core.quotepath=false', ...args], options);
 }
 
+/** Count each file once under its nearest tracked package manifest. */
+function owningPackage(path, packages) {
+  let folder = dirname(path);
+  while (folder !== '.') {
+    const counts = packages.get(folder);
+    if (counts) return counts;
+    folder = dirname(folder);
+  }
+}
+
+/** Keep app rows at their existing depth and include nested library packages. */
 function packageCounts(paths) {
   const packages = new Map();
   for (const path of paths) {
-    if (!/^(apps|libs)\/[^/]+\/package.json$/u.test(path)) {
+    if (!/^(apps\/[^/]+|libs\/.+|tests\/events\/[^/]+)\/package\.json$/u.test(path)) {
       continue;
     }
-    const name = path.slice(0, -'/package.json'.length);
+    const name = dirname(path);
     const counts = { name, source: 0, tests: 0 };
     packages.set(name, counts);
   }
@@ -101,9 +140,7 @@ function packageCounts(paths) {
     if (category !== 'source' && category !== 'tests') {
       continue;
     }
-    const segments = path.split('/');
-    const name = `${segments[0]}/${segments[1]}`;
-    const counts = packages.get(name);
+    const counts = owningPackage(path, packages);
     if (!counts) {
       continue;
     }
@@ -118,6 +155,10 @@ function packageCounts(paths) {
   return Array.from(packages.values());
 }
 
+/**
+ * Count files in the checkout and compare the last two weeks of main history.
+ * Include the pull request diff when the caller supplies both revisions.
+ */
 function collectReport(now, base, head) {
   const trackedFiles = git(['ls-files', '-z']);
   const paths = trackedFiles.split('\0');
@@ -141,6 +182,7 @@ function collectReport(now, base, head) {
   return { packages, total, main, now, weeks: weeklyChanges(history, now), pullRequest };
 }
 
+/** Render one period’s additions and deletions in the same order as the other tables. */
 function changeTable(label, counts) {
   const lines = [`### ${label}`, '', '| Category | Added | Deleted |', '| --- | ---: | ---: |'];
   for (const category of categories) {
@@ -149,6 +191,7 @@ function changeTable(label, counts) {
   return lines.join('\n');
 }
 
+/** Format the job summary and include the original counts as JSON for automated readers. */
 function formatReport(report) {
   const lines = ['## Test size', '', '| Package | Source lines | Test lines | Test/source |',
     '| --- | ---: | ---: | ---: |'];
@@ -169,6 +212,7 @@ function formatReport(report) {
   return lines.join('\n');
 }
 
+/** Print the report and log collection or summary errors without failing the checks job. */
 function run() {
   let output;
   try {

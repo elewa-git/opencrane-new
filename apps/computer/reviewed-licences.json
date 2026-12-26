@@ -2733,6 +2733,22 @@
       },
       "bundled": []
     },
+    "npm:@opencrane/isolation@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/isolation/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/isolation/LICENSE",
+        "reason": "The process protection modules and native helper are OpenCrane code under the repository AGPL-3.0-or-later licence. They use the existing Node and Linux APIs."
+      },
+      "bundled": []
+    },
     "npm:@opencrane/models@0.1.0": {
       "detected": [
         "AGPL-3.0-or-later"
@@ -2761,7 +2777,199 @@
           "AGPL-3.0-or-later"
         ],
         "source": "/app/libs/events/LICENSE",
-        "reason": "The tool report text check is OpenCrane code under the repository AGPL-3.0-or-later licence. The image copies only this file and no third-party code from the package."
+        "reason": "OpenCrane supplies the conversation, digest, Memory and tool report checks under the repository AGPL-3.0-or-later licence. These files contain no bundled third-party code."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-fields@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-fields/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-fields/LICENSE",
+        "reason": "OpenCrane supplies the record identifier check under the repository AGPL-3.0-or-later licence. Zod is installed and reviewed separately."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-conversations-reports@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-conversations-reports/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-conversations-reports/LICENSE",
+        "reason": "OpenCrane supplies the Computer report names under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-agents@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-agents/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-agents/LICENSE",
+        "reason": "OpenCrane supplies the assistant kinds under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-computers-control@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-computers-control/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-computers-control/LICENSE",
+        "reason": "OpenCrane supplies the supervisor stop and desktop readiness choices under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-conversations-turns@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-conversations-turns/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-conversations-turns/LICENSE",
+        "reason": "OpenCrane supplies the turn execution modes and sharing rules under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-digest@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-digest/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-digest/LICENSE",
+        "reason": "OpenCrane supplies the digest helpers used by the Computer under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-files@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-files/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-files/LICENSE",
+        "reason": "OpenCrane supplies file delivery outcomes and attachment types under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-memory-text@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-memory-text/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-memory-text/LICENSE",
+        "reason": "OpenCrane supplies the size and character checks for personal Memory text under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-tools-calls@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-tools-calls/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-tools-calls/LICENSE",
+        "reason": "OpenCrane supplies the tool call identifier check under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-tools-catalogue@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-tools-catalogue/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-tools-catalogue/LICENSE",
+        "reason": "OpenCrane supplies the tool approval modes under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/protocol-tools-call-status@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/protocol-tools-call-status/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/protocol-tools-call-status/LICENSE",
+        "reason": "OpenCrane supplies the tool approval messages under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/protocol-json@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/protocol-json/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/protocol-json/LICENSE",
+        "reason": "OpenCrane supplies the JSON message validator under the repository AGPL-3.0-or-later licence. Zod is installed and reviewed separately."
       },
       "bundled": []
     }

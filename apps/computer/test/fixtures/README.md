@@ -26,5 +26,5 @@ for running a session and reading the output belongs in [support](../support/REA
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/native-requests.test.ts
+nice -n 10 npx vitest run apps/computer/test/approvals/native-requests.test.ts
 ```

@@ -4,7 +4,7 @@ import { createServer, type Server } from 'node:http';
 import { test } from 'node:test';
 import { request, type Page } from 'playwright';
 import { assertAuditMoney, assertPublishedAudit, readSuccessfulTurnAudit } from './browser-audit.ts';
-import type { AuditRow } from '@opencrane/protocol';
+import type { AuditRow } from '@opencrane/protocol-record-history/types';
 
 async function checksAdminMoney() {
   const memberRow: AuditRow = { id: 'call', requestId: 'request', permitId: 'permit',

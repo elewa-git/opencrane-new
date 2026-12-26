@@ -1,0 +1,39 @@
+# Provider admission
+
+Check the selected provider before allowing an assistant to make a paid call.
+
+## What it is responsible for
+
+Keep a queued turn with its original payer. Pause new work before switching on
+managed calls. Refuse the change while earlier spending remains unsettled.
+
+## Main files
+
+- [provider-routes.ts](provider-routes.ts) checks signed requests to test a connection.
+- [provider-permission.ts](provider-permission.ts) matches the signed command and spending permit to the gateway request.
+- [provider-gateway.ts](provider-gateway.ts) builds the routes for signed connection checks.
+- [provider-verification.ts](provider-verification.ts) tests whether the connection and model work.
+  [Verification types](provider-verification.types.ts) distinguish a skipped test from an unsent or paid attempt.
+  The [verification agent](../../../../../agents/verification/README.md) sends the paid request.
+  Both use the [same contract](../../../../../protocol/models/verification/README.md).
+- [provider-drain.ts](provider-drain.ts) pauses new work before switch-on.
+- [provider-switch-on.ts](provider-switch-on.ts) checks open work and unsettled spending.
+- [provider-turns.ts](provider-turns.ts) finds the payer and provider choice for a turn.
+- [decision-provider.ts](decision-provider.ts) checks the connection again before a call.
+
+## How it connects
+
+The [provider routes](../../../../../../apps/server/src/providers/routes.ts) handle
+the admin's switch-on request.
+[Conversations](../../../../../conversations/main/src/turns/admission.ts)
+uses the saved [provider choices](../../selection/providers/README.md) to prepare
+each turn. The [decision service](../../decision.ts) checks the call before using
+a provider key from [Secrets](../../../../../secrets/README.md).
+
+See the [detailed guide](README.robot.md) for provider readiness, draining and activation.
+
+## How to run or test it
+
+Start the [Models test services](../../../README.robot.md#run-and-test) and run
+`nice -n 10 npx vitest run apps/server/test/models/access/provider-switch-on.test.ts`
+from the repository root.

@@ -1,22 +1,29 @@
-import { sha256Hex } from '@opencrane/events/digest';
-import { approvalFixture } from './support/approval-fixture.ts';
+/** @file Verify who can issue, use and cancel approvals and what the audit history retains. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { sha256Hex } from '@opencrane/events-digest';
+import { approvalFixture } from './support/approvals/approval-fixture.ts';
 import { substituteStoredContent } from '@opencrane/event-store/testing';
 /* eslint max-lines: ["error", { max: 1686, skipBlankLines: true, skipComments: true }] */
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { readFile, mkdir } from 'node:fs/promises';
-import { extname, resolve } from 'node:path';
+import { checkBrowserApprovals } from './support/approvals/approval-browser.ts';
 import { z } from 'zod';
-import { parseEventByType, toolDispatchRecordedDataSchema } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 
 
-import { chatFeedSchema, originalCallStatusSchema } from '@opencrane/protocol';
-import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
-import { envelope, history, readApproval, readToolPolicy, decideApproval,
-  ingestUsage } from '@opencrane/models';
+import { chatFeedSchema } from '@opencrane/protocol/chat';
+import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
+import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { readApproval, decideApproval } from '@opencrane/models/approvals';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { ingestUsage } from '@opencrane/models/gateway';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 import { expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 async function exactReviewFixture() {
   const setup = await approvalFixture();
@@ -322,71 +329,10 @@ it('refuses hidden or ambiguous arguments and does not use an approval for chang
   } finally { await f.close(); }
 }, 40_000);
 
-it.runIf(process.env['APPROVAL_BROWSER'] === '1')('sizes every control including step-up at 390px, decides the real gateway card and restores terminal states', async () => {
-  const { chromium } = await import('playwright');
-  const { members, computers, conversations } = await import('@opencrane/projections');
-  const browser = await chromium.launch();
-  try {
-    for (const [width, stepUp] of [[390, true], [1280, false], [390, false]] as const) {
-      const f = await approvalFixture(stepUp);
-      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
-      try {
-        for (const projection of [members, computers, conversations]) { await f.runner.initialise(projection); await f.runner.run(projection); }
-        const root = resolve('apps/web/dist/web/browser');
-        f.app.get('/*', async (req, reply) => {
-          const path = req.url === '/workspace?conversation=conversation' ? '/index.html' : req.url;
-          if (!/^\/[\w./-]+$/u.test(path) || path.includes('..')) return reply.code(404).send();
-          return reply.type(({ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' } as Record<string, string>)[extname(path)] ?? 'application/octet-stream').send(await readFile(root + path));
-        });
-        const origin = await f.app.listen({ host: '127.0.0.1', port: 0 });
-        f.config.redirectUri = origin + '/auth/callback';
-        await page.context().addCookies([{ name: f.config.cookieName, value: f.headers().cookie.slice(f.config.cookieName.length + 1), url: origin }]);
-        await f.call();
-        await page.goto(`${origin}/workspace?conversation=conversation`);
-        await page.getByRole('button', { name: 'Approve', exact: true }).waitFor();
-        await page.evaluate('document.fonts.ready');
-        expect(await page.locator('.approval-ledger').innerText()).toContain('9007199254740993');
-        expect(await page.evaluate<boolean>("document.querySelector('.approval').scrollWidth <= document.querySelector('.approval').clientWidth")).toBe(true);
-        expect(await page.getByRole('link', { name: 'Sign in again' }).count()).toBe(stepUp ? 1 : 0);
-        const controls = await page.locator('.approval button, .approval a[href]').all();
-        expect(controls).toHaveLength(stepUp ? 3 : 2);
-        for (const control of controls) {
-          const box = (await control.boundingBox())!;
-          expect(box.width, await control.innerText()).toBeGreaterThanOrEqual(44);
-          expect(box.height, await control.innerText()).toBeGreaterThanOrEqual(44);
-        }
-        if (width === 390) expect((await page.locator('.approve').boundingBox())!.width).toBeGreaterThan(280);
-        if (stepUp) continue;
-        await mkdir('docs/design/chat/comparison/p3-2', { recursive: true });
-        await page.screenshot({ path: `docs/design/chat/comparison/p3-2/requested-${width}.png`, fullPage: true });
-        await page.reload(); await page.getByRole('button', { name: 'Approve', exact: true }).waitFor();
-        await page.route('**/api/conversations/conversation/approvals', route => route.request().method() === 'POST' ? route.abort('connectionfailed') : route.continue());
-        await page.getByRole('button', { name: 'Approve', exact: true }).click();
-        await page.getByText('Outcome unknown — check status.', { exact: true }).waitFor();
-        expect(await page.locator('.approve').isDisabled()).toBe(true);
-        await page.unroute('**/api/conversations/conversation/approvals');
-        await page.getByRole('button', { name: 'Check status', exact: true }).click();
-        await page.getByText('Failed — safe to retry', { exact: true }).waitFor();
-        let release: (() => void) | undefined;
-        const gate = new Promise<void>(resolve => { release = resolve; });
-        await page.route('**/api/conversations/conversation/approvals', async route => { if (route.request().method() === 'POST') await gate; await route.continue(); });
-        await page.getByRole('button', { name: 'Approve', exact: true }).click();
-        await page.getByText('Submitting…', { exact: true }).waitFor();
-        release!();
-
-        await page.locator('.approval.terminal').waitFor();
-        expect(await page.locator('.approval.terminal').innerText()).toContain('Approved');
-        await page.waitForFunction("document.activeElement?.classList.contains('terminal')");
-        await page.unroute('**/api/conversations/conversation/approvals');
-        await page.reload(); await page.locator('.approval.terminal').waitFor();
-        expect(await page.locator('.approve').count()).toBe(0);
-        expect((await f.call()).status).toBe(200); expect((await f.call()).status).toBe(403); expect(f.received()).toBe(1);
-        await page.reload(); await page.getByRole('region', { name: 'Outcome unknown · approval used' }).waitFor();
-        await page.screenshot({ path: `docs/design/chat/comparison/p3-2/used-${width}.png`, fullPage: true });
-      } finally { await page.close(); await f.close(); }
-    }
-  } finally { await browser.close(); }
-}, 120_000);
+it.runIf(process.env['APPROVAL_BROWSER'] === '1')(
+  'sizes every control including step-up at 390px, decides the real gateway card and restores terminal states',
+  checkBrowserApprovals, 120_000,
+);
 
 it('fences changed authority before consumption, leaving no upstream effect or consumed approval', async () => {
   const f = await approvalFixture();
@@ -1606,7 +1552,7 @@ const recordedCancellations = [
     'mcp-fixture', 'unpublished'],
 ] as const;
 
-async function recordsCancellationCause(type: string, data: object, subject: string,
+async function recordsCancellationCause(type: string, data: EventPayload, subject: string,
   cancelReason: string) {
   const setup = await approvalFixture();
   try {

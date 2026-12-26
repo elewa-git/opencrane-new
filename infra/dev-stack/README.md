@@ -16,9 +16,14 @@ the request body. The saved approval use identifies the gateway’s decision.
 
 ## Where it fits
 
-This package belongs to infrastructure. Docker Compose runs the local services;
-[infra/devbox](../devbox/README.md) prepares Kubernetes for assistant computers.
-The launcher starts the apps with their service connections and private settings.
+Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares Kubernetes.
+The launcher supplies private settings. Server sends signed commands to Gateway
+over loopback and uses mutual TLS for personal MCP keys. Approver checks permission
+in the Gateway process. Tests use [separate certificates](key-check-certificates.ts)
+to check the identities of Gateway and Approver.
+[Gateway startup and catalogue checks](private-gateway.ts) share the budget leader's lifetime.
+Tests use [Isolation](../../libs/isolation/README.md) to check computers in Kubernetes
+and [Computers](../../libs/computers/README.md) to measure wake time after a pause.
 A private socket lets the models container call the host server’s Memory tools.
 [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) provides test sign-in.
 
@@ -30,6 +35,7 @@ flowchart LR
   stack -->|starts apps and connects personal Memory tools| apps["Server, website and workers<br/>OpenCrane apps"]
   stack -->|prepares test sign-in| zitadel["Zitadel<br/>sign-in service"]
   stack -->|checks tool calls and personal consent through TLS| demo["Demo tool server<br/>synthetic effects"]
+  stack -.-> isolation["libs/isolation and libs/computers<br/>computer checks and wake tests"]
   stack -.->|reuses website proxy handling| package
   stack -->|installs, shares runtime defaults, checks rollback and restores releases| package["infra/package<br/>Helm install"]
 ```
@@ -46,7 +52,8 @@ flowchart LR
 - Publish the built-in personal Memory tool policy before the apps accept personal chats.
 - Use the free model to recall a walking destination, look up an invoice number
   or remember a personal fact through real tool calls.
-- Apply safe background subscription changes while services are stopped.
+- Check the [enabled jobs](../../libs/handlers/README.md) before starting the apps.
+  Apply safe background subscription changes while services are stopped.
 - Run browser journeys for chat links, files and viewing, and keep screenshots and measurements.
   The free file-sharing example creates a slide deck and checks sharing a file on request.
 - Check model grants through the admin screens, a member's reply and the refusal after removal.
@@ -55,15 +62,14 @@ flowchart LR
   local host-risk exception. Back up before operator updates, return failed updates to the
   saved images while their scanner approval is valid, and let the operator resume an
   interrupted rollback. Refuse fleet maintenance and updates whose installed scanner
-  approval cannot support rollback. Use the same generated runtime defaults for fresh installs
-  and updates. Wait for read tables
-  and event delivery, run one backup, warm sign-in and check computer images before
-  a package install or update reports ready. Updates copy temporary volumes
+  approval cannot support rollback. Use the same defaults for installs and updates.
+  Wait for read tables and event delivery, run a backup, warm sign-in and check
+  computer images before reporting ready. The packaged Gateway reports a clean
+  stop only after saving its last usage records. Updates copy temporary volumes
   and mounts from the installed computer template and keep each member's home.
   They check running computers are ready and restore the previous template on failure.
-- Provide guarded demo checks, a local browser consent provider and a daily fresh-stack check.
-  Generate separate test credentials for local consent and refuse credentials copied
-  in part into the public account label.
+- Guard demo checks and test a fresh stack daily. The local consent provider uses
+  separate test credentials and rejects labels containing parts of a credential.
 - Schedule scanner updates for a running package on the host.
 
 Not built yet:
@@ -73,13 +79,18 @@ Not built yet:
 
 ## Processes it handles
 
+The [private launcher](private-services.ts) starts [Budget](../../apps/budget/README.md),
+[Agent Gateway](../../apps/agent-gateway/README.md) and Approver in the models process.
+
 1. **A developer claims a stack.** A claim reserves one of two spare copies.
    Each copy has its own ports, data and private keys. Cleanup removes only that copy.
 
 1. **A fresh stack starts.** Startup prepares services, sign-in and the free AI
    provider and the built-in personal Memory tool policy, then starts the apps.
-   It waits for competing writes while it sets
-   up ownership, then checks owner permissions and website readiness before
+   [Provider setup](provider-setup.ts) checks each saved change through
+   [Protocol](../../libs/protocol/models/chat-default/src/setup.ts). A missing reply
+   triggers a lookup of the original command so setup cannot repeat a paid test.
+   It waits for ownership changes to finish, then checks owner permissions and website readiness before
    running the core browser journey by default. The chat check gives the assistant
    time to start its reply. A focused approval run can start
    the services first and run its browser checks after the demo is ready. The status
@@ -122,12 +133,10 @@ infra/dev-stack/status.sh
 infra/dev-stack/down.sh
 ```
 
-`claim.sh --id 1` checks only slot 1 when the other slot needs to stay available.
-
 A fresh start replaces that stack's data and credentials. Always stop the claimed
 stack when finished, including after a failure.
 [README.robot.md](README.robot.md#starting-and-stopping-the-stack) explains readiness,
-restart behaviour and focused tests. Type checks run with
+restart behaviour and the [wake timing check](README.robot.md#computer-wake-timing). Type checks run with
 `nice -n 10 npm run typecheck:dev-stack`.
 
 ## Where to read more

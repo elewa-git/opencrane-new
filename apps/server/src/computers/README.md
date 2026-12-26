@@ -28,27 +28,41 @@ The server checks that requester's access again after reading the computer. A cl
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts) | Lists computers for organisation admins. |
-| [view.ts](view.ts), [view-access.ts](view-access.ts) | Opens desktop views and checks current rights. |
-| [view-session.ts](view-session.ts), [view-sessions.ts](view-sessions.ts), [view-lease.ts](view-lease.ts) | Track opening places, sessions and short access-check lifetimes. |
-| [desktop.ts](desktop.ts), [rfb.ts](rfb.ts), [view-delivery.ts](view-delivery.ts), [view-timing.ts](view-timing.ts) | Carry read-only desktop pictures, limit waiting data and record timings. |
-| [screenshots.ts](screenshots.ts), [capture.ts](capture.ts) | Capture one desktop picture and submit it as a file. |
-| [takeover-routes.ts](takeover-routes.ts), [takeover.ts](takeover.ts), [stop-executor.ts](stop-executor.ts) | Read or request control preparation and ask the supervisor to stop work. |
-| [takeover-refusals.ts](takeover-refusals.ts) | Saves refused attempts and recovers their original result on retry. |
-| [writer-lease.ts](writer-lease.ts) | Saves the writer lease and Return, and checks one local writer slot. |
+| [sandbox.ts](sandbox.ts) | Runs Kubernetes commands to check the Pod and deliver a short-lived credential for chat. |
+| [view.ts](view.ts), [viewer sessions](viewing/README.md), [view-access.ts](../../../../libs/computers/viewing/src/view-access.ts) | Opens desktop views and checks current rights. |
+| [view-session.ts](viewing/view-session.ts), [view-sessions.ts](viewing/view-sessions.ts), [view-lease.ts](../../../../libs/computers/viewing/src/view-lease.ts) | Track opening places, sessions and short access-check lifetimes. |
+| [desktop.ts](desktop/desktop.ts), [rfb.ts](../../../../libs/computers/viewing/src/rfb.ts), [view-delivery.ts](viewing/view-delivery.ts), [view-timing.ts](viewing/view-timing.ts) | Carry read-only desktop pictures, limit waiting data and log timings from the viewing lease. |
+| [screenshots.ts](screenshots.ts), [capture.ts](../../../../libs/computers/viewing/src/capture.ts) | Capture one desktop picture and submit it as a file. |
+| [takeover-routes.ts](takeover-routes.ts), [takeover.ts](../../../../libs/computers/viewing/src/control/takeover.ts), [stop-executor.ts](desktop/stop-executor.ts) | Read or request control preparation and ask the supervisor to stop work. |
+| [takeover-refusals.ts](../../../../libs/computers/viewing/src/control/takeover-refusals.ts) | Saves refused attempts and recovers their original result on retry. |
+| [writer-lease.ts](../../../../libs/computers/viewing/src/control/writer-lease.ts) | Saves the writer lease and Return, and checks one local writer slot. |
 
 ## How it connects
 
+[Desktop event checks](../../../../libs/events/computers/viewing/src/views.ts) define
+the reasons the proxy records when it refuses a view or closes a session.
+
 The [server](../../README.md) registers these requests. [Chat](../chat/README.md)
-checks who can read a conversation and delivers pause requests. The
+delivers pause requests. [Server commands](desktop/README.md) open streams and
+ask the supervisor to stop work. The
 [assistant computer](../../../computer/README.md) supplies desktop pictures over
-the private Kubernetes connection. [Files](../files/README.md) scans and saves
+the private Kubernetes connection. The [Computers library](../../../../libs/computers/README.md)
+checks conversation access and computer identity, handles desktop messages
+and captures screenshots. It also reports [when permission expires](../../../../libs/computers/viewing/src/view-lease.ts).
+[Isolation](../../../../libs/isolation/main/src/workloads/kubernetes/README.md)
+prepares the commands and checks Pod ownership. Server opens the command and
+passes the credential through standard input, outside the command arguments.
+[Desktop delivery](viewing/view-delivery.ts) sends a [pause notice](../../../../libs/protocol/computers/viewing/README.md)
+once when access lapses and waits for a new deadline before passing on pictures.
+Server logs the result without recording the ticket or picture. [Files](../files/README.md) scans and saves
 screenshots.
 
 ```mermaid
 flowchart LR
   server[Server] --> computers[Desktop views and capture]
-  chat[Chat] -->|checks access| computers
+  chat[Chat] -->|delivers pause requests| computers
   assistant[Assistant computer] -->|sends desktop pictures| computers
+  computers -.->|checks access and desktop messages| library[Computers library]
   computers -->|saves screenshots| files[Files]
 ```
 
@@ -63,5 +77,5 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/live-view.test.ts
+nice -n 10 npm test -- apps/server/test/computers/viewing/live-view.test.ts
 ```

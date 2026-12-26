@@ -1,42 +1,93 @@
+/** @file Check which saved registrations reach the scanner and how the queue recovers a lost job. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
-import { handlerSubscriptions, hostedImageCheckedSchema, type EventEnvelope }
-  from '@opencrane/events';
-import { inspectHostedLicences, inspectHostedVulnerabilities, readHostedAdmission,
-  verifyHostedImage } from '@opencrane/models';
+import { handlerSubscriptions } from '@opencrane/events/handlers';
+import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
+import { inspectHostedLicences } from '@opencrane/tools-images-licences';
+import { verifyHostedImage } from '@opencrane/tools-images-verification';
+import { inspectHostedVulnerabilities } from '@opencrane/tools-images-vulnerabilities';
 import { databases, until } from '@opencrane/authz/testing';
-import { connectProjectionDb } from '@opencrane/projections';
-import { HandlerRuntime, dispatch, provisionDispatcher } from '@opencrane/handlers';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
-  from '../src/hosted-image-check.ts';
-import { trustedHostedImageInputs } from '../src/hosted-image-inputs.ts';
-import { sharedCertificates } from '../../../libs/event-store/test/certificates.ts';
+  from '@opencrane/tools-catalogue/hosted-image-check';
+import type { Inputs, Scan, ScanResult } from '@opencrane/tools-images-contracts/scan';
+import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
+import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';
+import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../../../infra/clamav/service.mjs';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 
 const digest = 'a'.repeat(64);
 const serverId = 'saved-image';
 const silo = 'test';
-async function mockIndependentTools(importOriginal: () => Promise<typeof import('@opencrane/models')>) {
+async function mockLicences(
+  importOriginal: () => Promise<typeof import('@opencrane/tools-images-licences')>,
+)
+{
   const original = await importOriginal();
-  return { ...original, verifyHostedImage: vi.fn(), inspectHostedLicences: vi.fn(),
-    inspectHostedVulnerabilities: vi.fn() };
+  const replacement = vi.fn<typeof original.inspectHostedLicences>();
+  return { ...original, inspectHostedLicences: replacement };
 }
-vi.mock('@opencrane/models', mockIndependentTools);
+vi.mock('@opencrane/tools-images-licences', mockLicences);
+
+async function mockVerification(
+  importOriginal: () => Promise<typeof import('@opencrane/tools-images-verification')>,
+)
+{
+  const original = await importOriginal();
+  const replacement = vi.fn<typeof original.verifyHostedImage>();
+  return { ...original, verifyHostedImage: replacement };
+}
+vi.mock('@opencrane/tools-images-verification', mockVerification);
+
+async function mockVulnerabilities(
+  importOriginal: () => Promise<typeof import('@opencrane/tools-images-vulnerabilities')>,
+)
+{
+  const original = await importOriginal();
+  const replacement = vi.fn<typeof original.inspectHostedVulnerabilities>();
+  return { ...original, inspectHostedVulnerabilities: replacement };
+}
+vi.mock('@opencrane/tools-images-vulnerabilities', mockVulnerabilities);
+
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 function unusedQuery() { return Promise.resolve({ rows: [] }); }
 const transaction = { query: unusedQuery };
-function empty() { return Promise.resolve({}); }
-function inputs() {
-  return Promise.resolve({ prepareImage: empty, readSettings: empty,
-    readIndependentChecks: empty });
+// Keep the worker reply independent of the handler's expected status.
+const savedReply = 'appended';
+const savedScan = { status: savedReply } as const;
+
+function savedResult()
+{
+  const run = vi.fn<Scan>();
+  run.mockResolvedValue(savedScan);
+  return run;
+}
+
+function unexpectedInput(): never
+{
+  throw new Error('The queue test must not open private image files');
+}
+
+function inputs()
+{
+  const readers = {
+    prepareImage: unexpectedInput,
+    readSettings: unexpectedInput,
+    readIndependentChecks: unexpectedInput,
+  };
+  return Promise.resolve(readers);
 }
 
 async function setup() {
@@ -64,7 +115,7 @@ async function saveRegistration(imageDigest = digest) {
 
 async function callsCheckedWriterOnlyForSavedAttempt() {
   const saved = await saveRegistration();
-  const run = vi.fn().mockResolvedValue({ status: 'appended' });
+  const run = savedResult();
   const handler = hostedImageCheckHandler(fixture.store, silo, run, inputs);
   expect(handlerSubscriptions['check-hosted-image']).toEqual([
     'mcp.server_registered', 'mcp.image_check_requested',
@@ -89,7 +140,7 @@ it('delivers the saved attempt to the checked writer and refuses changed jobs',
 
 async function missingTrustedCustodyNeverClaims() {
   const saved = await saveRegistration();
-  const run = vi.fn().mockResolvedValue({ status: 'appended' });
+  const run = savedResult();
   async function readInputs(event: EventEnvelope) {
     return trustedHostedImageInputs(fixture.store, silo, event);
   }
@@ -114,7 +165,7 @@ async function savedAttemptQueuesOneJob() {
   const db = connectProjectionDb(storage.queue.options.connectionString!, failed);
   const logger = createLogger('image-dispatch-test', { level: 'silent' });
   const handler = hostedImageCheckHandler(fixture.store, silo,
-    vi.fn().mockResolvedValue({ status: 'appended' }), inputs);
+    savedResult(), inputs);
   const runtime = new HandlerRuntime({ db: db.db, logger, silo, handlers: [handler] });
   await provisionDispatcher(fixture.connection);
   await runtime.start();
@@ -147,7 +198,7 @@ async function recoversQueueLossFromEvents() {
   function failed() { throw new Error('Fixture database unavailable'); }
   const db = connectProjectionDb(storage.queue.options.connectionString!, failed);
   const logger = createLogger('image-job-test', { level: 'silent' });
-  const run = vi.fn().mockResolvedValue({ status: 'appended' });
+  const run = savedResult();
   const handler = hostedImageCheckHandler(fixture.store, silo, run, inputs);
   const runtime = new HandlerRuntime({ db: db.db, logger, silo, handlers: [handler] });
   await runtime.start();
@@ -239,15 +290,16 @@ async function failedCheckReachesQueuedWriter(failedCheck: 'signature' | 'licenc
     vulnerability.mockResolvedValue({ verdict: 'fail', reasonCode: 'vulnerability_refused',
       receipt });
   }
-  const delivered = vi.fn<(checks: unknown) => void>();
+  type CheckResult = Awaited<ReturnType<Inputs['readIndependentChecks']>>;
+  const delivered = vi.fn<(checks: CheckResult) => void>();
   async function scan(_store: typeof fixture.store, _silo: string, _serverId: string,
-    _attemptId: number, _prepareImage: unknown, _readSettings: unknown,
-    readIndependentChecks: (attempt: unknown) => Promise<unknown>) {
-    const attempt = { silo, serverId, attemptId: 1, imageDigest: digest,
+    _attemptId: number, _prepareImage: Inputs['prepareImage'], _readSettings: Inputs['readSettings'],
+    readIndependentChecks: Inputs['readIndependentChecks']): Promise<ScanResult> {
+    const attempt: Attempt = { silo, serverId, attemptId: 1, imageDigest: digest,
       platform: 'linux/amd64' };
     const checks = await readIndependentChecks(attempt);
     delivered(checks);
-    return { status: 'appended' };
+    return savedScan;
   }
   async function readInputs(event: EventEnvelope) {
     return trustedHostedImageInputs(fixture.store, silo, event);
@@ -346,7 +398,7 @@ async function grypeReceiptCannotChangeOutcome(caseName: 'unavailable' | 'missin
   }
   try {
     const adapter = await trustedHostedImageInputs(fixture.store, silo, registration);
-    const attempt = { silo, serverId, attemptId: 1, imageDigest: digest,
+    const attempt: Attempt = { silo, serverId, attemptId: 1, imageDigest: digest,
       platform: 'linux/amd64' };
     const checks = await adapter.readIndependentChecks(attempt);
     expect(checks).toBeUndefined();
@@ -589,7 +641,7 @@ async function queuedRealRefusal(refusedCheck: QueuedOutcome) {
         refusedCheck === 'forged-receipt') {
       // Check the adapter too: the writer can independently refuse an invalid receipt.
       const adapter = await trustedHostedImageInputs(fixture.store, silo, registration);
-      const attempt = { silo, serverId, attemptId: 1,
+      const attempt: Attempt = { silo, serverId, attemptId: 1,
         imageDigest: bundle.imageDigest, platform: 'linux/amd64' };
       expect(await adapter.readIndependentChecks(attempt)).toBeUndefined();
     }

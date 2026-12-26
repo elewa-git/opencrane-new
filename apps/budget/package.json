@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/budget",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keep one active budget writer for each silo.",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/budgets-writer": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/event-store": "0.1.0"
+  }
+}

@@ -1,56 +1,59 @@
-import { pendingRoutineStarts } from './routine-start.ts';
-import { createRoutineWake } from './routine-wake.ts';
-import { openBridge, openBridgeSocket, requireWakeLive,
-  type BridgeInput, type WakeControl } from './bridge-opening.ts';
+/** @file Connect Server to assistant computers and resume delivery after a disconnection. */
+
+import { pendingRoutineStarts } from './routines/routine-start.ts';
+import { createRoutineWake } from './routines/routine-wake.ts';
+import { openBridge, openBridgeSocket, requireWakeLive } from './bridge/bridge-opening.ts';
 import { recallBridge } from './recall-bridge.ts';
-import { privateOutput } from './private-output.ts';
-import { pullArtifact, type ArtifactPublication } from '../files/artifacts.ts';
-import { routineBridge } from '../routine-bridge.ts';
-import { memoryBridge } from '../memory/bridge.ts';
-import { releaseTurnCredentials, sendAcknowledgement } from './turn-credentials.ts';
-import { prepareRoutineThread } from './routine-thread.ts';
-import { admitBridgeTurn, checkedReportStage } from './bridge-turn-admission.ts';
-import { sha256Hex } from '@opencrane/events/digest';
-import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events';
+import { privateOutput } from './live/private-output.ts';
+import { pullArtifact } from '../files/artifacts.ts';
+import { routineBridge } from '../routines/delivery/routine-bridge.ts';
+import { memoryBridge } from '../memory/turns/bridge.ts';
+import type { ReportAcknowledgement } from './credentials/turn-credentials.types.ts';
+import { releaseTurnCredentials, sendAcknowledgement } from './credentials/turn-credentials.ts';
+import { prepareRoutineThread } from './routines/routine-thread.ts';
+import { admitBridgeTurn, checkedReportStage } from './turns/bridge-turn-admission.ts';
+import { sha256Hex } from '@opencrane/events-digest';
+import { FileFrame } from '@opencrane/events-files/delivery';
+import { FileEventType } from '@opencrane/events-files/names';
+import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
 import { sendFile } from '../files/delivery.ts';
-import { ownConversation, fileCommand } from '../files/commands.ts';
+import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket, type RawData } from 'ws';
-import { readComputerControl, type tokenIssuer } from '@opencrane/auth';
-import { readBeforeDeadline } from '@opencrane/event-store';
-import type { WatchOptions, AgentSession } from './bridge-conversation.ts';
-import type { TurnDelivery } from './turn-tools.ts';
-import { assistantProcessor, groupSessions } from './bridge-poll.ts';
-import { listOpenConversations } from '@opencrane/projections';
-import { createLogger, type Logger } from '@opencrane/observability';
+import type { tokenIssuer } from '@opencrane/auth/tokens';
+import { readComputerControl } from '@opencrane/auth/computer-summary';
+import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
+import type { WatchOptions } from './turns/bridge-conversation.types.ts';
+import type { AgentSession, ChatRows } from '@opencrane/conversations/bridge-input/types';
+import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
+import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';
+import { listOpenConversations } from '@opencrane/projections/conversations';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
+import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { z } from 'zod';
-import { SandboxClient } from '../../../ops/src/kubernetes.ts';
-import { bridgeControl } from './bridge-control.ts';
-import { turnCommand } from './turns.ts';
-import { chatHistory } from './commands.ts';
-import { recordBridgeReports, canCombineReports, ReportRejected, turnStatus } from './reports.ts';
-import { bridgeApprovals } from './bridge-approvals.ts';
-import { bridgeRetainedCalls } from './bridge-retained-call.ts';
-import { isRoutineStartReport, needsPrivateExit } from './bridge-report-kind.ts';
-import { resumeBridgeReports } from './bridge-resume.ts';
-import type { ChatOptions } from './routes.ts';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { bridgeControl } from './bridge/bridge-control.ts';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
+import { chatHistory } from '@opencrane/conversations/commands';
+import { recordBridgeReports, canCombineReports, turnStatus } from './reports/reports.ts';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
+import { acknowledgementFrame } from '@opencrane/conversations-frames';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
+import { bridgeApprovals } from './approvals/bridge-approvals.ts';
+import { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
+import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
+import { resumeBridgeReports } from './bridge/bridge-resume.ts';
+import type { ChatOptions } from './options.ts';
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import {
+  ReportResult, type BridgeInput, type BridgeOptions, type ReportBatch,
+  type ReportQueue, type WakeControl, type ReportDelivery,
+} from './reports/reports.types.ts';
 
-type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
-  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string } &
-  { childStartUrl?: string } &
-  Pick<Parameters<typeof bridgeControl>[0], 'stopExecution'>;
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
-type ReportOptions = BridgeOptions & { routineStart: RoutineStart;
-  starts: ReturnType<typeof pendingRoutineStarts>;
-  recall: ReturnType<typeof recallBridge>;
-  output: ReturnType<typeof privateOutput>; memory: ReturnType<typeof memoryBridge>;
-  routines: ReturnType<typeof routineBridge>;
-  retained: ReturnType<typeof bridgeRetainedCalls> };
-type ReportBatch = { values: unknown[]; sequences: number[]; textLength: number;
-  bytes: number; started: boolean };
-type ReportQueue = { pending: Promise<void>; count: number; bytes: number;
-  last?: ReportBatch };
-const receiptData = z.object({ type: z.enum(['artifact_chunk', 'file_received', 'routine_prepared',
+type ReportOptions = BridgeOptions & ReportDelivery & { routineStart: RoutineStart };
+const receiptData = z.object({ type: z.enum(['artifact_chunk', FileFrame.Received, 'routine_prepared',
   'routine_prepare_refused']) });
 const reportDetails = z.object({
   sequence: z.int(), previousSequence: z.int().optional(), conversationId: z.string(),
@@ -62,12 +65,12 @@ const reportDetails = z.object({
 });
 
 type Conversation = Awaited<ReturnType<typeof listOpenConversations>>[number];
-type ChatRows = Awaited<ReturnType<typeof chatHistory>>;
 type Upload = z.infer<typeof fileUploadedDataSchema>;
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 
-function combineQueuedReport(batch: ReportBatch | undefined, value: unknown,
+/** Combine compatible reports only while their batch is waiting to be saved. */
+function combineQueuedReport(batch: ReportBatch | undefined, value: ComputerFrame,
   report: z.infer<typeof reportDetails>, bytes: number) {
   if (!batch || batch.started) return false;
   if (!canCombineReports(batch.values.at(-1), value, batch.textLength)) return false;
@@ -78,6 +81,7 @@ function combineQueuedReport(batch: ReportBatch | undefined, value: unknown,
   return true;
 }
 
+/** Save the computer's report before releasing private output or acknowledging the batch. */
 async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   tokens: Tokens | undefined, socket: WebSocket,
   report: z.infer<typeof reportDetails>, batch: ReportBatch) {
@@ -88,49 +92,55 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
     readArtifact: pullArtifact.bind(undefined, socket), routineStart: options.routineStart };
   const childStage = await checkedReportStage(options, report);
   const result = await recordBridgeReports(options.store, context, batch.values);
-  await options.output.release(report.sequence, result === 'recorded');
+  await options.output.release(report.sequence, result === ReportResult.Recorded);
   // Keep computer suspend protection until the private process is confirmed gone.
   const waitForPrivateExit = await needsPrivateExit(options.store, options.silo, report);
-  const acknowledgement: {
-    type: string; sequence: number; token?: string; expiresAt?: number;
-    model?: string; refused?: string; retryable?: boolean;
-    context?: unknown; initialInput?: string;
-  } = { type: 'ack', sequence: report.sequence };
+  const acknowledgement: ReportAcknowledgement = {
+    type: acknowledgementFrame, sequence: report.sequence,
+  };
   let initialReleased = false;
+  /** Acknowledge the batch once the computer may start with its initial credentials. */
   function releaseInitial(reply: object) {
     initialReleased = true;
     sendAcknowledgement(socket, batch.sequences, reply);
   }
   if (report.type.startsWith('agent.turn_') && !waitForPrivateExit) {
     const status = turnStatus(report.type);
-    const binding = await admitBridgeTurn(options, input, context, report, status,
-      result === 'duplicate', childStage, tokens, acknowledgement);
-    if (status === 'started' && binding) {
-      if (result !== 'duplicate') {
+    const replay = result === ReportResult.Duplicate;
+    const attempt = { context, report, status, replay, stage: childStage };
+    const binding = await admitBridgeTurn(options, input, attempt, tokens, acknowledgement);
+    if (status === TurnStatus.Started && binding) {
+      if (!replay) {
         await options.routines.accept(binding);
         await options.memory.accept(report, binding);
       }
-      const delivery = { ...report, replay: result === 'duplicate' };
-      await releaseTurnCredentials(options, context, tokens, delivery, binding, acknowledgement,
-        releaseInitial);
+      const delivery = { ...report, replay };
+      const credentialDelivery = {
+        report: delivery, binding,
+        acknowledgement, deliverInitial: releaseInitial,
+      };
+      await releaseTurnCredentials(options, context, tokens, credentialDelivery);
     } else if (status !== 'started') {
       options.routines.ended(report.turnId);
     }
   }
   if (waitForPrivateExit) options.routines.ended(report.turnId);
   if (isRoutineStartReport(report)) {
-    await routineDelivery(acknowledgement, result === 'duplicate', batch.sequences);
+    await routineDelivery(acknowledgement, result === ReportResult.Duplicate, batch.sequences);
   } else if (!initialReleased) {
     sendAcknowledgement(socket, batch.sequences, acknowledgement);
   }
 }
 
+/** Check the file, its owner and current control before sending and recording delivery. */
 async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: WebSocket,
   delivered: Set<string>, file: Upload, bytes: Buffer, checkControl?: () => Promise<boolean>) {
   if (delivered.has(file.fileId)) return;
   const rows = await chatHistory(options.store, options.silo, file.conversationId);
+  /** Skip a file already delivered to this computer, including after a restart. */
   function wasDelivered(row: ChatRows[number]) {
-    if (row.event.type !== 'file.delivered') return false;
+    if (row.event.type !== FileEventType.Delivered)
+      return false;
     const delivery = fileDeliveredDataSchema.parse(row.event.data);
     return delivery.fileId === file.fileId && delivery.computerId === input.computerId;
   }
@@ -157,27 +167,20 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
     computerId: input.computerId, sha256: file.sha256, outcome };
   const id = `file-delivered-${file.fileId}-${input.computerId}`;
   const command = { silo: options.silo, memberId: file.uploadedBy, eventId: id,
-    type: 'file.delivered' as const, value: data };
+    type: FileEventType.Delivered, value: data };
   const result = await fileCommand(options.store, command);
   if (result.status !== 'appended') throw new Error('File acknowledgement unavailable');
   delivered.add(file.fileId);
 }
 
+/** Deliver receipts immediately and save reports in order for each conversation. */
 function reportReceiver(options: ReportOptions, input: BridgeInput,
   tokens: Tokens | undefined, socket: WebSocket, refuse: (reason: string) => void,
   approvals: ReturnType<typeof bridgeApprovals>, control: ReturnType<typeof bridgeControl>) {
-  function reportFailure(error: unknown) {
-    if (error instanceof ReportRejected) {
-      refuse(error.message);
-    } else if (error instanceof z.ZodError) {
-      refuse('Invalid report');
-    } else {
-      socket.close(1011, 'Report persistence unavailable');
-    }
-  }
   let legacyPending = Promise.resolve();
   const queues = new Map<string, ReportQueue>();
-  function receiveReceipt(value: unknown) {
+  /** Let each operation check the complete message before accepting its receipt. */
+  function receiveReceipt(value: ComputerFrame) {
     if (options.retained.receive(value)) return true;
     if (options.recall.receive(value)) {
       return true;
@@ -189,6 +192,22 @@ function reportReceiver(options: ReportOptions, input: BridgeInput,
     if (receiptData.safeParse(value).success) return true;
     return approvals.receive(value);
   }
+  /** Close the connection on storage failure so the computer can replay unacknowledged reports. */
+  async function handleReport(persisting: Promise<void>)
+  {
+    try {
+      await persisting;
+    } catch (error) {
+      if (error instanceof ReportRejected)
+        refuse(error.message);
+      else if (error instanceof z.ZodError)
+        refuse('Invalid report');
+      else
+        socket.close(1011, 'Report persistence unavailable');
+    }
+  }
+
+  /** Keep the original byte count even when a private message becomes a loss report. */
   function receiveReport(raw: RawData) {
     try {
       const { value, bytes } = options.output.capture(raw);
@@ -210,10 +229,12 @@ function reportReceiver(options: ReportOptions, input: BridgeInput,
         textLength: report.text?.length ?? 0, bytes: bytes.length, started: false };
       queue.last = batch;
       const previous = report.previousSequence === undefined ? legacyPending : Promise.resolve();
+      /** Save this batch after the preceding reports for the same conversation. */
       async function persistReport() {
         batch.started = true;
         await acknowledgeReport(options, input, tokens, socket, report, batch);
       }
+      /** Release the bytes and queue slots held by this batch even on failure. */
       function finishReport() {
         queue.count -= batch.values.length;
         queue.bytes -= batch.bytes;
@@ -221,16 +242,18 @@ function reportReceiver(options: ReportOptions, input: BridgeInput,
       }
       const waiting = Promise.all([queue.pending, previous]);
       const persisting = waiting.then(persistReport);
-      const handled = persisting.catch(reportFailure);
+      const handled = handleReport(persisting);
       queue.pending = handled.finally(finishReport);
       if (report.previousSequence === undefined) legacyPending = queue.pending;
     } catch {
       refuse('Invalid report');
     }
   }
+  /** Return the last pending write for this conversation. */
   function pendingReport(queue: ReportQueue) {
     return queue.pending;
   }
+  /** Wait for all accepted reports, including those queued before disconnection. */
   function settled() {
     const active = [...queues.values()];
     const pending = active.map(pendingReport);
@@ -239,23 +262,30 @@ function reportReceiver(options: ReportOptions, input: BridgeInput,
   return { receiveReport, settled };
 }
 
+/**
+ * Connect Server to one computer and resume saved reports before sending new work.
+ * Terminate the socket if resuming fails. Call settled after closing it to drain pending work.
+ */
 export async function connectBridge(options: BridgeOptions, input: BridgeInput, tokens?: Tokens,
   wakeControl?: WakeControl) {
   requireWakeLive(wakeControl);
   const opening = await openBridgeSocket(input, wakeControl);
   const socket = opening.socket;
+  /** End a failed transfer so the computer can reconnect and check delivery. */
   function terminateSocket() {
     socket.terminate();
   }
   let rejection: string | undefined;
+  /** Keep the refusal reason for the caller before closing the connection. */
   function refuse(reason: string) {
     rejection = reason;
     socket.close(1008, reason);
   }
   const sentStops = new Map<string, number>();
   const control = bridgeControl(options, input, tokens, socket, refuse);
-  const approvals = bridgeApprovals(options.store, options.silo, input.assistantId, socket,
+  const approvals = bridgeApprovals(options, input.assistantId, socket,
     sentStops, control.beforeApproval);
+  /** Distinguish a refused connection from a close after the control receipt. */
   function closed(code: number) {
     if (code === 1008 && !control.receipt) rejection ??= 'Bridge gate refused';
   }
@@ -276,6 +306,7 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
   socket.on('message', reports.receiveReport);
   try {
     requireWakeLive(wakeControl);
+    /** Resume missed reports under the same deadline as the request to wake this computer. */
     function resumeReports() {
       return resumeBridgeReports(options, input, socket, control, routines.recover, wakeControl);
     }
@@ -292,7 +323,9 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
   opening.stopWatching();
   const delivered = new Set<string>();
   let transfers = Promise.resolve();
+  /** Queue one file after earlier transfers and return its own delivery result. */
   function deliver(file: Upload, bytes: Buffer, checkControl?: () => Promise<boolean>) {
+    /** Recheck access and delivery when this file reaches the front of the queue. */
     async function transferFile() {
       await deliverFile(options, input, socket, delivered, file, bytes, checkControl);
     }
@@ -300,6 +333,7 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
     transfers = work.catch(terminateSocket);
     return work;
   }
+  /** Wait for pending reports, approval checks and control changes before shutdown. */
   async function settled() {
     const reportsDone = reports.settled();
     await approvals.settled();
@@ -313,12 +347,13 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
     bindRoutineStart: starts.bind, computerId: input.computerId, assistantId: input.assistantId,
     generation: input.generation,
     prepareRoutineThread: prepareRoutineThread.bind(undefined, socket),
+    /** Tell the watcher why the connection closed after a refusal. */
     get rejection() { return rejection; },
     settled,
   };
 }
 
-// Keep one socket per computer. Resume saved messages after a server restart.
+/** Keep one socket per computer and resume saved messages after a server restart. */
 export async function watchBridges(options: WatchOptions, tokens: Tokens,
   kube: SandboxClient, proxyUrl: string, signal: AbortSignal,
   logger: Logger = createLogger('bridge')) {
@@ -331,6 +366,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
   const refused = new Set<string>();
   type Link = Awaited<ReturnType<typeof connectBridge>> & { connectionId: number };
   const links = new Map<string, Link>();
+  /** Read a retained call only through the matching assistant and connected computer. */
   async function readRetainedCall(approvalId: string, assistantId: string,
     computerId: string) {
     const link = links.get(computerId);
@@ -339,6 +375,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
     return link.retainedCall(approvalId);
   }
   options.installRetainedCall?.(readRetainedCall);
+  /** Disconnect computers so they can cancel private work before the watcher stops. */
   function closeConnections() {
     // Let computers cancel private work before shutdown waits for unfinished reads.
     for (const link of links.values()) link.socket.terminate();
@@ -348,6 +385,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
   const connectionIds = new Map<string, number>();
   let lastConnectionId = 0;
   const opening = new Map<string, Promise<Awaited<ReturnType<typeof connectBridge>>>>();
+  /** Share an open connection or a pending attempt for the same computer. */
   async function connection(computerId: string, assistantId: string,
     wakeSignal?: AbortSignal, wakeDeadline = Infinity) {
     if (signal.aborted) throw new Error('Bridge watcher stopped');
@@ -358,15 +396,18 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
       let connecting = opening.get(computerId);
       if (!connecting) {
         const computer = { computerId, assistantId };
+        /** Let a later request try again once this connection attempt has finished. */
         function finishOpening() {
           opening.delete(computerId);
         }
-        const opened = openBridge(options, tokens, kube, proxyUrl, computer, refused, logger,
-          connectBridge, wakeControl);
+        const target = { options, tokens, kube, proxyUrl, computer, refused, logger,
+          connect: connectBridge };
+        const opened = openBridge(target, wakeControl);
         connecting = opened.finally(finishOpening);
         opening.set(computerId, connecting);
       }
       const openingConnection = connecting;
+      /** Reuse the pending connection while observing the deadline of this wake request. */
       function waitForConnection() {
         return openingConnection;
       }
@@ -387,9 +428,11 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
       link = remembered;
       links.set(computerId, remembered);
       connectionIds.set(assistantId, remembered.connectionId);
+      /** Drain reports from the closed socket and leave any newer connection in place. */
       function forgetConnection() {
         const reports = remembered.settled();
         settlingReports.add(reports);
+        /** Remove a completed batch from the work still due at shutdown. */
         function forgetSettledReports() {
           settlingReports.delete(reports);
         }
@@ -405,9 +448,11 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
     }
     return link;
   }
+  /** Identify the current connection so a late result cannot replace a newer one. */
   function connectionId(assistantId: string) {
     return connectionIds.get(assistantId);
   }
+  /** Look up an open link without waking an assistant or starting work during shutdown. */
   function connected(assistantId: string) {
     if (signal.aborted) return undefined;
     for (const link of links.values()) {
@@ -421,6 +466,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
   const processor = assistantProcessor(options, tokens, refused, connection, connectionId,
     logger, connected);
   const controls = processor.watchControls(signal);
+  /** Refresh the list of active chats as new events reach the conversation table. */
   async function refreshConversations(head: number) {
     // Reuse the chat list during delivery until events or projection catch-up change it.
     if (processing && head === listedHead && !tableBehind) return;
@@ -448,6 +494,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
           // Keep Stops and approval checks moving while a file waits for its receipt.
           groups.forEach(processor.pollStops);
         } else {
+          /** Run the assistants in parallel and request another pass when work remains. */
           async function processConversations() {
             try {
               const passes = groups.map(processor.processAssistant);
@@ -465,7 +512,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
         }
       } catch (error) {
         if (signal.aborted) break;
-        const details = { err: error };
+        const details = { err: logCauseSchema.parse(error) };
         logger.error(details, 'Bridge poll failed; retrying next poll');
         pending = true;
         await delay(250, undefined, { signal });
@@ -488,14 +535,17 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
   }
 }
 
+/** Keep chats served by an assistant and exclude conversations between people. */
 function isAgentSession(conversation: Conversation): conversation is AgentSession {
   return conversation.mode === 'agent_session';
 }
 
+/** Wait for one computer to finish handling its accepted messages. */
 function settledBridge(link: Awaited<ReturnType<typeof connectBridge>>) {
   return link.settled();
 }
 
+/** Discard delivery records for conversations that are no longer open. */
 function forgetMissingTurns(links: Map<string, Awaited<ReturnType<typeof connectBridge>>>,
   sessions: AgentSession[]) {
   const conversationIds = new Set<string>();
@@ -507,6 +557,7 @@ function forgetMissingTurns(links: Map<string, Awaited<ReturnType<typeof connect
   }
 }
 
+/** Check whether the conversation table has reached the last observed event position. */
 async function conversationTableBehind(db: ChatOptions['db'], head: number) {
   // Keep polling until the table includes conversations created before this pass.
   const checkpoint = await db.query<{ sequence: string }>(

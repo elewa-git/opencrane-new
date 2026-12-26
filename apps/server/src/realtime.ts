@@ -1,35 +1,58 @@
+/** @file Send ordered directory changes while the member retains current admin access. */
 import { setImmediate as yieldIo } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
-import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
-import type { Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/models';
-import type { connectMemberFeed } from '@opencrane/projections';
-import type { RealtimeMessage } from '@opencrane/protocol';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
+import type { Binding } from '@opencrane/authz/client';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import type { connectMemberFeed } from '@opencrane/projections/postgres';
+import { MemberFeed } from '@opencrane/protocol-people-updates/values';
+import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 
-import type { ChatOptions } from './chat/routes.ts';
-export interface RealtimeOptions {
+import type { ChatOptions } from './chat/options.ts';
+
+/** Supply the member projection, its access checks and optional conversation settings. */
+export interface RealtimeOptions
+{
+  /** Enable conversation subscriptions when chat is configured. */
   chat?: ChatOptions;
+  /** Read the current access events or refuse delivery when the store is absent. */
   store?: EventStore | undefined;
+  /** Find the signed-in member and read ordered directory updates. */
   feed: Awaited<ReturnType<typeof connectMemberFeed>>;
+  /** Restrict reads and permission checks to this organisation. */
   binding: Binding;
 }
 
-// Each socket listens to one topic. Add support for several topics if the server
-// needs them.
-export function memberSubscription(socket: WebSocket, session: SessionData, config: AuthConfig, logger: FastifyBaseLogger, options?: RealtimeOptions) {
+/** Accept one directory subscription and release its listener and timer when the socket closes. */
+export function memberSubscription(
+  socket: WebSocket,
+  session: SessionData,
+  config: AuthConfig,
+  logger: FastifyBaseLogger,
+  options?: RealtimeOptions,
+)
+{
   let position = 0, generation = 0;
   let active = false, running = false, dirty = false, subscribed = false, ready = false;
+  /** Send one checked reply on the current socket. */
   const send = (message: RealtimeMessage) => socket.send(JSON.stringify(message));
-  const envelope = () => ({ version: 1 as const, topic: 'members' as const, position, generation });
+  /** Capture the current position and generation for the next directory reply. */
+  function envelope()
+  {
+    return { version: MemberFeed.Version, topic: MemberFeed.Topic, position, generation };
+  }
   let memberId: string | undefined;
   let checking = false;
   let leaseUntil = 0;
+  /** Confirm the current role and permission before another batch can leave. */
   async function allowed() {
     if (!options?.store || !isOrganisationSession(config, session)
       || session.exp * 1000 <= Date.now()) return false;
     const deadline = performance.now() + 1500;
+    /** Stop delivery if the access check takes too long. */
     function expire() {
       active = false;
       socket.close(1013, 'members access unavailable');
@@ -49,6 +72,7 @@ export function memberSubscription(socket: WebSocket, session: SessionData, conf
       clearTimeout(watchdog);
     }
   }
+  /** Check continued access while a directory read may still be waiting. */
   async function pollAccess() {
     if (!active || checking) return;
     checking = true;
@@ -61,28 +85,33 @@ export function memberSubscription(socket: WebSocket, session: SessionData, conf
       checking = false;
     }
   }
+  /** End the subscription after notifying a connected reader that access has ended. */
   function refuse() {
     active = false;
     if (socket.readyState !== socket.OPEN) return;
-    send({ ...envelope(), type: 'refused' });
+    send({ ...envelope(), type: MemberFeed.Refused });
     socket.close(1008, 'subscription refused');
   }
+  /** Ask a slow reader to resume from the last change it received. */
   function slow() {
     active = false;
     logger.info({ operation: 'members.backpressure', position }, 'member subscriber needs resync');
     // Do not advance past a dropped delta. The durable projection keeps every state.
-    send({ ...envelope(), type: 'resync' });
+    send({ ...envelope(), type: MemberFeed.Resync });
     socket.close(1013, 'resume from last received position');
   }
+  /** Send a new generation and reset the position after a repaired replay. */
   function reload(nextGeneration: number) {
     active = false;
     generation = nextGeneration;
     position = 0;
-    send({ ...envelope(), type: 'resync' });
+    send({ ...envelope(), type: MemberFeed.Resync });
     socket.close(1013, 'restart from position 0');
   }
+  /** Stop sending when the socket closes or the last access check expires. */
   const connected = () => active && socket.readyState === socket.OPEN
     && performance.now() < leaseUntil;
+  /** Read ordered changes, recheck access and report when the reader has caught up. */
   async function drain() {
     if (!options || running || !active) return;
     running = true;
@@ -96,16 +125,21 @@ export function memberSubscription(socket: WebSocket, session: SessionData, conf
         if (!connected()) return;
         for (const row of rows) {
           if (socket.bufferedAmount > 64 * 1024) { slow(); return; }
-          send({ ...envelope(), type: 'member', ...row });
+          send({ ...envelope(), type: MemberFeed.Changed, ...row });
           position = row.position;
           await yieldIo();
           if (!connected()) return;
         }
         if (rows.length === 100) dirty = true;
       } while (dirty && active);
-      if (active && !ready) { send({ ...envelope(), type: 'ready' }); ready = true; }
+      if (active && !ready)
+      {
+        send({ ...envelope(), type: MemberFeed.Ready });
+        ready = true;
+      }
     } finally { running = false; }
   }
+  /** Schedule a read and stop delivery if the projection becomes unavailable. */
   function wake() {
     dirty = true;
     void drain().catch(() => {
@@ -116,6 +150,7 @@ export function memberSubscription(socket: WebSocket, session: SessionData, conf
   }
   const unlisten = options?.feed.listen(wake);
   // Keep access checks running while a content read waits for PostgreSQL.
+  /** Refresh permission and look for changes even without a database notice. */
   function poll() {
     void pollAccess();
     wake();

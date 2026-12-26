@@ -1,37 +1,50 @@
 /* eslint max-lines: ["error", { max: 3874, skipBlankLines: true, skipComments: true }] */
 import { afterEach, beforeEach, expect, it, vi, type TestContext } from 'vitest';
-import { createHash, randomUUID } from 'node:crypto';
 import * as crypto from 'node:crypto';
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { memoryFixtureDirectory, memoryFixtureKeys } from './support/memory-directory.ts';
+import { memoryFixtureDirectory, memoryFixtureKeys } from './support/memory/facts/memory-directory.ts';
 import { request, type IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
-import { proxy } from '../../computer/test/server.ts';
-import type { MemoryIdentity } from '@opencrane/events';
-import { encodeSession } from '@opencrane/auth';
-import { EventStore } from '@opencrane/event-store';
+import { localTestProxy } from '../../computer/test/support/bridge/local-proxy.ts';
+import type { MemoryIdentity } from '@opencrane/events/memory';
+import { encodeSession } from '@opencrane/auth/session';
+import { EventStore } from '@opencrane/event-store/jetstream';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
-import { catalogueEvidence, fixture, reviewCatalogue,
-  toolEvidence } from '@opencrane/models/testing';
-import { envelope, history, memoryRights, parseMemoryRequest, readToolPolicy, startDecision,
-  verifyMemoryContext, readActiveMember, MemberAccessRefused } from '@opencrane/models';
-import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
-import { readChatFacts } from '../src/chat/chat-summary.ts';
-import { limits, listFacts } from '../src/memory/reads.ts';
-import { memoryContextRecordedEventSchema, memoryCleanupRecordedEventSchema } from '@opencrane/events';
-import { checkRecallProof } from '../src/memory/recall-proof.ts';
+import { grantStream } from '@opencrane/authz/members';
+import { catalogueEvidence, fixture, reviewCatalogue } from '@opencrane/models/testing';
+import {
+  correctTool,
+  forgetTool,
+  memoryCatalogue,
+  recallTool,
+  rememberTool,
+} from './support/memory/catalogue.ts';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { startTestDecision } from '@opencrane/models/testing/decision';
+import { verifyMemoryContext } from '@opencrane/memory/tool-context';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { limits, listFacts } from '@opencrane/memory-history';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryCleanupRecordedEventSchema } from '@opencrane/events/memory';
+import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
-import * as memoryPreparation from '../../../libs/models/src/memory-prepare-request.ts';
-import * as correctionCommands from '../src/memory/correct.ts';
-import * as commandHistory from '../src/memory/command-history.ts';
-import * as forgetCommands from '../src/memory/forget.ts';
-import { checkInvoiceRecall, invoiceRecallFixtureText } from './support/memory-search.ts';
-import { memoryClock } from './support/memory-clock.ts';
-import { timeMemoryPath } from './support/memory-path-timing.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import * as memoryPreparation from '../../../libs/models/main/src/memory-prepare-request.ts';
+import * as correctionCommands from '@opencrane/memory-changes/correct';
+import * as commandHistory from '@opencrane/memory-changes/command-history';
+import * as forgetCommands from '@opencrane/memory-changes/forget';
+import { checkInvoiceRecall, invoiceRecallFixtureText } from './support/memory/facts/memory-search.ts';
+import { memoryClock } from './support/memory/timing/memory-clock.ts';
+import { timeMemoryPath } from './support/memory/timing/memory-path-timing.ts';
 
 declare module 'vitest' {
   interface TaskMeta {
@@ -63,25 +76,6 @@ let capability = '';
 let keys: ReturnType<typeof memoryKeys>;
 const scopeId = memoryScopeId('test', 'person', 'alice');
 const route = '/mcp/memory/server';
-const recallReview = { action: 'Read saved memory', consequence: 'Saved facts are returned.',
-  targetArgument: 'scopeId', fields: ['scopeId', 'query'], stepUp: false };
-const rememberReview = { action: 'Save memory', consequence: 'A new personal fact is saved.',
-  targetArgument: 'scopeId', fields: ['scopeId', 'text', 'dependsOn'], stepUp: false };
-const recallDeclaration = { name: 'recall', reviewed: true, costCents: 0,
-  review: recallReview };
-const rememberDeclaration = { name: 'remember', reviewed: true, costCents: 0,
-  review: rememberReview };
-const recallTool = toolEvidence(recallDeclaration);
-const rememberTool = toolEvidence(rememberDeclaration);
-const changeReview = { action: 'Change saved memory', consequence: 'A fact is replaced or forgotten.',
-  targetArgument: 'memoryId', fields: ['memoryId', 'expectedRevision'], stepUp: false };
-const forgetDeclaration = { name: 'forget', reviewed: true, costCents: 0,
-  review: changeReview };
-const correctDeclaration = { name: 'correct', reviewed: true, costCents: 0,
-  review: changeReview };
-const forgetTool = toolEvidence(forgetDeclaration);
-const correctTool = toolEvidence(correctDeclaration);
-const memoryCatalogue = catalogueEvidence([recallTool, rememberTool, forgetTool, correctTool]);
 const metadata = { threadId: 'thread', callId: 'memory-call',
   'io.modelcontextprotocol/protocolVersion': '2026-07-28',
   'io.modelcontextprotocol/clientCapabilities': {} };
@@ -622,7 +616,7 @@ async function isolatedBackend(target: typeof setup) {
 
 async function memoryBinding(target: typeof setup) {
   const policy = await readToolPolicy(target.nats.store, 'test', 'memory');
-  const hash = createHash('sha256');
+  const hash = crypto.createHash('sha256');
   hash.update(crypto.randomUUID());
   return { permitDigest: hash.digest('hex'), backendGeneration: 'memory-instance',
     schemaDigest: memoryCatalogue.schemaDigest, policyRevision: policy.policyRevision };
@@ -1081,7 +1075,7 @@ it.each(revokedGrants)('refuses a pending backend $resourceType revoke for $gran
 
 it('refuses when signing or verification is unavailable without reading facts',
   async function unavailableKeys() {
-    const noSigner = await startDecision(setup.actor, setup.identity, setup.binding);
+    const noSigner = await startTestDecision(setup.actor, setup.identity, setup.binding);
     const token = await signedRecall(setup);
     const database = vi.spyOn(setup.db, 'query');
     try {
@@ -1163,26 +1157,33 @@ async function changesDuringAdmission(change: string) {
 it.each(admissionChanges)('rechecks changes during backend admission: %s',
   changesDuringAdmission);
 
-async function controlProxy(socketPath: string, path: string, input: unknown) {
-  function send(resolve: (status: number | undefined) => void, reject: (error: Error) => void) {
-    function accept(response: IncomingMessage) {
+async function controlProxy(socketPath: string, path: string, input: z.core.util.JSONType)
+{
+  function send(resolve: (status: number | undefined) => void, reject: (error: Error) => void)
+  {
+    function accept(response: IncomingMessage)
+    {
       response.resume();
-      function ended() { resolve(response.statusCode); }
+      function ended()
+      {
+        resolve(response.statusCode);
+      }
       response.once('end', ended);
     }
     const outgoing = request({ socketPath, path, method: 'POST' }, accept);
     outgoing.once('error', reject);
     outgoing.end(JSON.stringify(input));
   }
-  expect(await new Promise(send)).toBe(200);
+  const status = expect(await new Promise<number | undefined>(send));
+  status.toBe(200);
 }
 
 it('recalls through the thread proxy, real gateway and backend with replaced credentials',
   async function completePath() {
     const directory = memoryFixtureDirectory(setup);
     const controlSocket = `${directory}/memory-control.sock`;
-    const options = { callerPath: `${directory}/memory-caller`, controlSocket, port: 0 };
-    const local = await proxy(`http://127.0.0.1:${setup.options.port}`, options);
+    const gateway = `http://127.0.0.1:${setup.options.port}`;
+    const local = await localTestProxy(gateway, `${directory}/memory-caller`, controlSocket);
     try {
       const loadKey = 'a'.repeat(32);
       const toolKey = 'oc_0123456789';
@@ -1252,7 +1253,7 @@ async function recalledRemember(commandId: string, query = 'deliver') {
   // Choose an original test fact. Earlier tests deliberately erase sources of derived facts.
   const fact = page.facts.find(independentFact)!;
   const dependency = { scopeId, memoryId: fact.memoryId, revision: fact.revision };
-  const argumentsValue = { scopeId, commandId, text: 'Derived deliveries fact', kind: 'fact',
+  const argumentsValue = { scopeId, commandId, text: 'Derived deliveries fact', kind: 'fact' as const,
     pinned: false, expiresAt: null, sources: [], dependsOn: [dependency],
     recallProof: page.recallProof };
   return { ...call, params: { ...call.params, name: 'remember', arguments: argumentsValue } };
@@ -1459,7 +1460,7 @@ async function refusesRevocationWhileReadingAdmission() {
   }
   const agent = { deadline, conversation: context.conversation, turn: context.turn,
     requestId: context.requestId, confirm: confirmWrite, checkAccess: rights.writeAuthority! };
-  const { remember } = await import('../src/memory/commands.ts');
+  const { remember } = await import('@opencrane/memory-changes/commands');
   const { scopeId: _scope, recallProof: _proof, ...command } = body.params.arguments;
   const head = vi.spyOn(setup.nats.store, 'head').mockImplementation(readHead);
   const reads = vi.spyOn(setup.nats.store, 'readStream').mockImplementation(readStream);
@@ -1506,7 +1507,7 @@ async function admittedRemember(body: Awaited<ReturnType<typeof recalledRemember
       binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
     const agent = { deadline, conversation: context.conversation, turn: context.turn,
       requestId: context.requestId, confirm: rights.confirm, checkAccess: rights.writeAuthority! };
-    const { remember: commandRemember } = await import('../src/memory/commands.ts');
+    const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
     const { scopeId: _scope, recallProof: _proof, ...command } = body.params.arguments;
     const receipt = await commandRemember(memory, 'alice', rights.scope, command, agent);
     response = { result: { structuredContent: receipt } };
@@ -1529,7 +1530,7 @@ it('keeps admitted personal commands separate from human commands',
     const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
     const options = { silo: 'test', store: setup.nats.store, db: setup.db,
       binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
-    const { remember } = await import('../src/memory/commands.ts');
+    const { remember } = await import('@opencrane/memory-changes/commands');
     const human = await remember(options, 'alice', scope, humanInput);
     const first = await admittedRemember(body);
     expect(first.statusCode, first.body).toBe(200);
@@ -1681,7 +1682,7 @@ async function refusesChangedWrite(change: string) {
   const originalLock = setup.db.lock!.bind(setup.db);
   let revoked: Awaited<ReturnType<typeof setup.append>> | undefined;
   async function changedLock<Result>(name: string,
-    work: (db: import('@opencrane/projections').Db) => Promise<Result>,
+    work: (db: import('@opencrane/projections/db').Db) => Promise<Result>,
     options?: { timeoutMs: number }) {
     if (change === 'expiry') {
       await pause(2100);
@@ -1749,7 +1750,7 @@ it('recovers an agent command after a saved append loses its reply', async funct
   } finally {
     append.mockRestore();
   }
-  const { reconcileCommands } = await import('../src/memory/commands.ts');
+  const { reconcileCommands } = await import('@opencrane/memory-changes/commands');
   const options = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   await pause(2100);
@@ -1888,7 +1889,7 @@ async function refusesSharedScope(scopeKind: 'group' | 'assistant_notes') {
     const fact = page.facts[0]!;
     const dependency = { scopeId: selectedId, ...fact };
     const argumentsValue = { scopeId: selectedId, commandId: `shared-${scopeKind}`,
-      text: 'Derived shared fact', kind: 'fact', pinned: false, expiresAt: null,
+      text: 'Derived shared fact', kind: 'fact' as const, pinned: false, expiresAt: null,
       sources: [], dependsOn: [dependency], recallProof: page.recallProof };
     const writeBody = { ...call, params: { ...call.params, name: 'remember',
       arguments: argumentsValue } };
@@ -1916,7 +1917,7 @@ async function refusesSharedScope(scopeKind: 'group' | 'assistant_notes') {
       const denied = z.object({ error: z.string() }).parse(await decision.json());
       expect(denied.error).toBe('agent_person_scope_only');
       expect(await target.nats.store.head(`scope-${selectedId}`)).toBe(before);
-      const { remember: commandRemember } = await import('../src/memory/commands.ts');
+      const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
       const agent = { deadline: performance.now() + 2000, conversation: 'conversation',
         turn: 'turn', requestId: claims.requestId, confirm: confirmAgent, checkAccess: confirmAgent };
       const scope = { scopeId: selectedId, scopeKind, ownerId };
@@ -1935,7 +1936,7 @@ it.each(['group', 'assistant_notes'] as const)(
 
 async function otherPerson() {
   const body = await recalledRemember('other-person-command');
-  const { remember: commandRemember } = await import('../src/memory/commands.ts');
+  const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   const scope = { scopeId: memoryScopeId('test', 'person', 'bob'),
@@ -1964,7 +1965,7 @@ async function expiredDependency() {
     memoryId: identity.memoryId, revision: 1, kind: 'fact', pinned: false,
     expiresAt: new Date(expires).toISOString(), sources: [], dependsOn: [],
     ...keys.encrypt(identity, 'Short-lived fact') });
-  const { remember: commandRemember } = await import('../src/memory/commands.ts');
+  const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
@@ -1994,7 +1995,7 @@ async function preparationTurn(body: Awaited<ReturnType<typeof recalledRemember>
     assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
     turnId: turn, threadId: thread, requesterId: 'alice', task: 'chat_turn',
     payingGroupId: 'personal-default', executionMode: 'restricted' });
-  const { recallProof } = await import('../src/memory/recall-proof.ts');
+  const { recallProof } = await import('@opencrane/memory-recall/proof');
   const changedMetadata = { ...metadata, threadId: thread };
   const changedBody = { ...body, params: { ...body.params, _meta: changedMetadata } };
   const overrides = { turn, thread };
@@ -2051,7 +2052,7 @@ async function refusesPreparedWrite(change: 'dependency' | 'turn') {
     for (const [command] of append.mock.calls) {
       expect(z.object({ type: z.string() }).parse(command.event).type).not.toBe('memory.written');
     }
-    const hash = createHash('sha256');
+    const hash = crypto.createHash('sha256');
     hash.update(JSON.stringify(['test', 'agent', 'alice', scopeId, body.params.arguments.commandId]));
     const memoryId = hash.digest('hex');
     const identity = { silo: 'test', scopeId, scopeKind: 'person' as const,
@@ -2085,15 +2086,15 @@ async function recoveryCleanup(stage: 'prepared' | 'unknown' | 'legacy') {
   const receipt = rememberedSchema.parse(response.json()).result.structuredContent;
   expect(receipt.outcome).toBe('unknown');
   const directory = memoryFixtureDirectory(setup);
-  const { commandJournal } = await import('../src/memory/journal.ts');
-  const { reconcileCommands } = await import('../src/memory/commands.ts');
+  const { commandJournal } = await import('@opencrane/memory-changes/journal');
+  const { reconcileCommands } = await import('@opencrane/memory-changes/commands');
   const journal = commandJournal(directory, receipt.memoryId);
   const entry = journal.read()!;
   const identity = entry.identity;
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: directory };
   if (stage === 'legacy') {
-    const hash = createHash('sha256');
+    const hash = crypto.createHash('sha256');
     hash.update(JSON.stringify(['test', 'human', 'alice', scopeId, entry.commandId]));
     const humanId = hash.digest('hex');
     const legacy = { ...entry, identity: { ...identity, memoryId: humanId }, stage: 'prepared' };
@@ -2333,7 +2334,7 @@ async function firstProofGeneration() {
   const context = await verifyMemoryContext(token, setup.identity, parsed);
   checkRecallProof(testAuthConfig().cookieSecret, context, body.params.arguments.recallProof,
     body.params.arguments.dependsOn, data.inputGeneration);
-  const { recallProof } = await import('../src/memory/recall-proof.ts');
+  const { recallProof } = await import('@opencrane/memory-recall/proof');
   body.params.arguments.recallProof = recallProof(testAuthConfig().cookieSecret, context,
     body.params.arguments.dependsOn, 'another-input');
   await refusesWithoutFact(body);
@@ -2410,7 +2411,7 @@ it.each(['loaded', 'invalidated', 'closed'])(
   'refuses %s after reading evidence using only new conversation rows', racesLoadedContext);
 
 async function seedEvidence(data: unknown) {
-  const id = randomUUID();
+  const id = crypto.randomUUID();
   const event = memoryContextRecordedEventSchema.parse({ id, commandId: id,
     type: 'agent.memory_context_recorded', subject: 'conversation-conversation', silo: 'test',
     source: 'opencrane-server', time: new Date().toISOString(),
@@ -2498,7 +2499,7 @@ async function loadChangeFacts(revision: number, recordLoaded = true) {
   const token = await preparationToken(setup, claims);
   const parsed = parseMemoryRequest(JSON.stringify(call), headers);
   const context = await verifyMemoryContext(token, setup.identity, parsed);
-  const { recallProof } = await import('../src/memory/recall-proof.ts');
+  const { recallProof } = await import('@opencrane/memory-recall/proof');
   return recallProof(testAuthConfig().cookieSecret, context, [additions[0]!], data.inputGeneration);
 }
 async function changeRequest(operation: 'correct' | 'forget', checkControl = true, revision = 1,
@@ -2635,7 +2636,7 @@ async function preparedChangeClaims(request: ChangeRequest, overrides = {}) {
     computer: 'computer', generation: 1, conversation: 'conversation', turn: 'turn',
     thread: 'thread', operation: request.body.params.name,
     scopes: [request.body.params.arguments['scopeId']], contentAccess: 'private',
-    bodyDigest: parsed.bodyDigest, callId: metadata.callId, requestId: randomUUID(),
+    bodyDigest: parsed.bodyDigest, callId: metadata.callId, requestId: crypto.randomUUID(),
     contextPosition: 0, dispatch };
   const fields = await prepareSignedMemory(setup, claims, request.body, request.requestHeaders);
   return { ...claims, ...fields, ...overrides };
@@ -2861,7 +2862,7 @@ async function changedTargetProof(change: string) {
     memoryId = 'fact_20';
     input['memoryId'] = memoryId;
   }
-  const { recallProof } = await import('../src/memory/recall-proof.ts');
+  const { recallProof } = await import('@opencrane/memory-recall/proof');
   input['recallProof'] = recallProof(testAuthConfig().cookieSecret, context,
     [{ memoryId, revision }], generation);
   await refusedChange(request);
@@ -3160,7 +3161,7 @@ async function invalidChangePreparation(operation: 'correct' | 'forget',
     delete claims['preparationId'];
   }
   if (change === 'mismatched') {
-    claims['requestId'] = randomUUID();
+    claims['requestId'] = crypto.randomUUID();
   }
   if (change === 'expired') {
     await pause(30_100);
@@ -3316,7 +3317,7 @@ function correctionStatus(namespace = 'agent-changes', commandId = 'change') {
 async function savedAgentCorrection(lostReply: boolean) {
   memoryClock();
   const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
-  const { remember } = await import('../src/memory/commands.ts');
+  const { remember } = await import('@opencrane/memory-changes/commands');
   await remember(correctionOptions(), 'alice', scope, { commandId: 'change', text: 'Human fact',
     kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn: [] });
   expect((await correctionStatus()).json()).toEqual({ outcome: 'unknown' });
@@ -3356,7 +3357,7 @@ async function savedAgentCorrection(lostReply: boolean) {
   await setup.runner.run(projection);
   expect((await correctionStatus('changes')).json()).toMatchObject({ outcome: 'saved', revision: 1 });
   expect(status.body).not.toMatch(/canary|ciphertext|keyId|recallProof/u);
-  const { detailFact } = await import('../src/memory/reads.ts');
+  const { detailFact } = await import('@opencrane/memory-history');
   const detail = await detailFact(correctionOptions(), 'alice', scope, 'fact_21');
   expect(detail).toMatchObject({ fact: { revision: 2, text: 'Replacement private canary' } });
   await setup.runner.rebuild(projection);
@@ -3366,7 +3367,7 @@ async function savedAgentCorrection(lostReply: boolean) {
   const next = await setup.call(headers, call, route);
   expect(next.status).toBe(403);
   expect(await setup.nats.store.head(`scope-${scopeId}`)).toBe(saved.sequence);
-  const { correct } = await import('../src/memory/correct.ts');
+  const { correct } = await import('@opencrane/memory-changes/correct');
   await correct(correctionOptions(), 'alice', { scopeId, memoryId: 'fact_21' }, {
     commandId: 'human-correction', expectedRevision: 2, text: 'Later replacement',
     kind: 'fact', pinned: false, expiresAt: null });
@@ -3435,7 +3436,7 @@ async function racedCorrection(changed: boolean) {
   let initialReads = 0;
   async function readCommand(...args: Parameters<typeof originalHistory>) {
     const state = await originalHistory(...args);
-    if (args[6] !== 'agent' || initialReads >= 2) {
+    if (args[1].principalKind !== 'agent' || initialReads >= 2) {
       return state;
     }
     initialReads += 1;
@@ -3866,7 +3867,7 @@ it.each([false, true])(
   removedBeforeCorrectionPublication);
 
 async function recordCleanup(changeId: string, outcome: 'unavailable' | 'completed') {
-  const id = randomUUID();
+  const id = crypto.randomUUID();
   const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
     changeId, outcome, ...(outcome === 'unavailable' ? { failureCode: 'retry_exhausted' } : {}) };
   const event = memoryCleanupRecordedEventSchema.parse({ id, commandId: id,
@@ -3880,7 +3881,7 @@ async function recordCleanup(changeId: string, outcome: 'unavailable' | 'complet
 async function savedAgentForget(lostReply: boolean) {
   const request = await changeRequest('forget', false);
   const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
-  const { remember } = await import('../src/memory/commands.ts');
+  const { remember } = await import('@opencrane/memory-changes/commands');
   await remember(correctionOptions(), 'alice', scope, { commandId: 'change', text: 'Human fact',
     kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn: [] });
   expect((await correctionStatus()).json()).toEqual({ outcome: 'unknown' });
@@ -3926,7 +3927,7 @@ async function savedAgentForget(lostReply: boolean) {
   expect(status.body).not.toMatch(/canary|ciphertext|keyId|recallProof|forgottenAt/u);
   await setup.runner.run(projection);
   expect((await correctionStatus('changes')).json()).toMatchObject({ outcome: 'saved', revision: 1 });
-  const { readAgentChange } = await import('../src/memory/forget.ts');
+  const { readAgentChange } = await import('@opencrane/memory-changes/forget');
   const decrypts = vi.spyOn(crypto, 'createDecipheriv');
   const writes = vi.spyOn(setup.nats.store, 'append');
   await readAgentChange(correctionOptions(), 'alice', scope, 'change');
@@ -3935,7 +3936,7 @@ async function savedAgentForget(lostReply: boolean) {
   decrypts.mockRestore();
   writes.mockRestore();
   expect(readdirSync(memoryFixtureDirectory(setup))).toEqual(files);
-  const { detailFact } = await import('../src/memory/reads.ts');
+  const { detailFact } = await import('@opencrane/memory-history');
   function replayDecrypt(identity: MemoryIdentity, value: { ciphertext: string; keyId: string }) {
     expect(['fact_21', 'fact_22']).not.toContain(identity.memoryId);
     return keys.decrypt(identity, value);
@@ -3953,7 +3954,7 @@ async function savedAgentForget(lostReply: boolean) {
   const retry = await setup.call(request.requestHeaders, request.body, route);
   expect(retry.status).toBe(403);
   expect(await setup.nats.store.head(`scope-${scopeId}`)).toBe(saved.sequence);
-  const { memoryChanges } = await import('../src/memory/changes.ts');
+  const { memoryChanges } = await import('@opencrane/memory-changes/watch-revisions');
   const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
   const detect = memoryChanges(correctionOptions());
   await detect(chat.memoryContext!);

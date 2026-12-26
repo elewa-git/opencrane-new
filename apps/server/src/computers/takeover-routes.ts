@@ -1,11 +1,13 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { sessionFor } from '../members/routes.ts';
-import { isChatRefused, ChatRefused, type ChatOptions } from '../chat/access.ts';
-import { controlStatus, requestControl, ControlConflict, RequesterOnly } from './takeover.ts';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { sessionFor } from '@opencrane/auth/request-session';
+import { isChatRefused, ChatRefused } from '@opencrane/conversations/access';
+import type { ChatOptions } from '../chat/options.ts';
+import { controlStatus, requestControl } from '@opencrane/computers-viewing/control';
+import { ControlConflict, RequesterOnly } from '@opencrane/computers-viewing/control-errors';
 
 const id = recordIdSchema;
 const params = z.object({ conversationId: id });

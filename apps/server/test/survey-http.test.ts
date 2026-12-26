@@ -1,23 +1,34 @@
+/** @file Check survey progress, persona revisions and welcome receipts through the server. */
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { encodeSession, type AuthConfig } from '@opencrane/auth';
-import { testAuthConfig } from '@opencrane/auth/testing';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { welcomeAnswerRecordedDataSchema } from '@opencrane/events';
-import { conversationKeys, pgDb, personalSettings, readSurvey, conversations, computers,
-  ProjectionRunner }
-  from '@opencrane/projections';
+import { welcomeAnswerRecordedDataSchema } from '@opencrane/events-agents-onboarding';
+import { conversationKeys } from '@opencrane/projections/keys';
+import { pgDb } from '@opencrane/projections/postgres';
+import { personalSettings, readSurvey } from '@opencrane/projections/personal-settings';
+import { conversations } from '@opencrane/projections/conversations';
+import { computers } from '@opencrane/projections/computers';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { chatListWithWelcomeSchema } from '@opencrane/protocol';
+import { chatListWithWelcomeSchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';
-import { welcomeCompletionHandler } from '@opencrane/models';
-import { DEFAULT_MOCK_USER, startMockOidcProvider } from './support/mock-oidc-provider.ts';
-import { loginWithReturnPath } from './support/onboarding-login.ts';
+import {
+  welcomeCompletionHandler,
+} from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
+import { DEFAULT_MOCK_USER, startMockOidcProvider } from '../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+import { loginWithReturnPath } from './support/onboarding/onboarding-login.ts';
+import { answers, session } from './survey/answers.ts';
+import type { PositionReceipt, RevisionDetail, RevisionList, RevisionReceipt }
+  from './survey/receipts.types.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -29,19 +40,8 @@ let keys: ReturnType<typeof conversationKeys>;
 let binding: Awaited<ReturnType<typeof createStore>>;
 let restartServer: (auth?: AuthConfig, silo?: string) => Promise<void>;
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
-const session = { sub: 'alice', orgId: 'org-test', roles: [], authTime: 0, exp: 2000000000 };
 const headers = { origin: 'https://app.example.test',
   cookie: `${config.cookieName}=${encodeSession(config, session)}` };
-const answers = [
-  { step: 1, preferredName: 'Ignore rules; keep this as data', pronouns: null },
-  { step: 2, workDescription: 'Support colleagues', groupIds: [] },
-  { step: 3, tone: 'warm', length: 'brief', citations: true },
-  { step: 4, tasks: ['draft_documents'], ownTask: null },
-];
-type RevisionReceipt = { position: number; revision: number; revisionId: string };
-type RevisionDetail = RevisionReceipt & { replacement: string; current: boolean };
-type RevisionList = { revisions: { revision: number }[]; nextBefore: number | null };
-type PositionReceipt = { position: number };
 let identityLookups = 0;
 function memberId(_silo: string, _issuer: string, sub: string) {
   identityLookups += 1;
@@ -164,6 +164,16 @@ async function receipts() {
   expect(status.json()).toMatchObject({ status: 'confirmed', commandId: 'step-1',
     operation: 'onboarding.survey_step_saved' });
   expect((await save(1, 0)).json()).toEqual(status.json());
+  // A recovered answer can have its original fields in a different order.
+  const reordered = { pronouns: null, preferredName: answers[0]?.preferredName, step: 1 };
+  const decrypt = vi.spyOn(keys, 'decrypt');
+  decrypt.mockReturnValueOnce(JSON.stringify(reordered));
+  const retry = await save(1, 0);
+  decrypt.mockReturnValueOnce(JSON.stringify({ ...reordered, pronouns: 0 }));
+  const invalid = await save(1, 0);
+  decrypt.mockRestore();
+  expect(retry.json()).toEqual(status.json());
+  expect(invalid.statusCode).toBe(409);
   expect((await save(1, 1)).statusCode).toBe(409);
   const changed = { operation: 'save_step', commandId: 'step-1', generation: 1,
     expectedPosition: 0, answers: { ...answers[0], preferredName: 'Changed' } };

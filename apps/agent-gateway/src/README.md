@@ -1,0 +1,48 @@
+# Private gateway connections
+
+When an assistant has permission to visit an outside site, its computer
+needs a local route to that one destination.
+
+## What it is responsible for
+
+Start the reviewed gateway program and return control to the budget leader
+when both ports accept traffic. For a permitted connection to an outside site,
+open a private TCP port on the loopback address. Local processes can reach
+that port. A process on another machine cannot. The port carries one
+permitted connection and stays reserved until the permit expires.
+
+## Main files
+
+[Personal verification](credentials/README.md) accepts one member key over a dedicated TLS connection.
+
+[main.ts](main.ts) starts the process after Models verifies the executable.
+[Commands](commands/README.md) accepts signed requests from Server on a separate port.
+[private-http.ts](private-http.ts) opens a loopback socket and waits for accepted work at shutdown.
+[maintenance-listener.ts](maintenance-listener.ts) accepts saved night references
+from the dispatcher. It waits for active writes before releasing the writer lease.
+[tool-listener.ts](tool-listener.ts) accepts tool permits on a private HTTP port.
+It also binds the installed Memory route before Approver signs the preparation.
+[Discovery](discovery/README.md) checks registered tool descriptions on a separate,
+in-memory route that no browser or Computer can reach.
+It refuses permission requests and does not serve signing keys.
+[The listener](relay-listener.ts) asks the operating system for a free port.
+It returns the address only after the port opens. On shutdown it releases the port.
+
+[Catalogue refresh](discovery/remote-catalogue-watch.ts) checks the approved tool lists
+under the same lease as the gateway process.
+
+## How it connects
+
+[The current private launcher](../../../infra/dev-stack/private-services.ts) supplies the listener to
+[Models](../../../libs/models/main/src/admission/egress-relay.ts).
+Models checks the permit and passes the incoming connection to
+[Isolation](../../../libs/isolation/README.md) for destination checks.
+The public HTTP server never opens a connection on an assistant's behalf here.
+
+## How to run or test it
+
+Run the [local connection test](../test/relay-listener.test.ts) from the root.
+
+```sh
+nice -n 10 npx vitest run apps/agent-gateway/test
+```

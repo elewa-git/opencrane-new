@@ -1,12 +1,22 @@
+/** @file Check that a demo tool call used the approved request and produced one saved effect. */
 import { z } from 'zod';
-import { isToolPolicyAvailable } from '@opencrane/projections';
-import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
-import { gatewayObservationSchema, eventEnvelopeSchema, toolApprovalRequestedDataSchema,
-  approvalDecidedDataSchema, approvalUsedDataSchema, decisionRecordedDataSchema,
-  toolDispatchRecordedDataSchema } from '@opencrane/events';
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { modelAccessChangeSchema, modelAccessCommandSchema, toolPolicySchema }
-  from '@opencrane/protocol';
+import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
+import { validateMcpCatalogue } from '@opencrane/events-tools-revisions';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
+import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
+import {
+  approvalDecidedDataSchema,
+  approvalUsedDataSchema,
+} from '@opencrane/events-tools-approvals/decision';
+import { losslessJson } from '@opencrane/events-json';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import {
+  modelAccessChangeSchema,
+  modelAccessCommandSchema,
+} from '@opencrane/protocol-models-access';
 
 const modelIdField = { modelId: true } as const;
 const receiptWithoutModel = modelAccessChangeSchema.omit(modelIdField);

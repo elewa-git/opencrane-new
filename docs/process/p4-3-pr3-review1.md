@@ -81,8 +81,8 @@ database and container after each run.
 
 ```sh
 nice -n 10 npx vitest run \
-  apps/server/test/member-joined.test.ts apps/server/test/auth-flow.test.ts \
-  apps/server/test/bootstrap-claim.test.ts apps/server/test/ownership.test.ts \
+  apps/server/test/people/invitations/member-joined.test.ts apps/server/test/auth-flow.test.ts \
+  apps/server/test/bootstrap-claim.test.ts apps/server/test/people/ownership/ownership.test.ts \
   libs/auth/test/oidc-client.test.ts libs/auth/test/session.test.ts
 nice -n 10 node --experimental-strip-types --test infra/dev-stack/zitadel-setup.test.ts
 ```

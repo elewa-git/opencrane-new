@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { WebSocketServer } from 'ws';
-import { shutdownTelemetry } from '@opencrane/observability';
+import { shutdownTelemetry } from './telemetry/telemetry.ts';
 
 export function installShutdown(app: FastifyInstance, sockets: WebSocketServer, graceMs: number, closeResources: () => Promise<void>) {
   let closing = false;

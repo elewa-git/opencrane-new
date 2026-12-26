@@ -11,17 +11,28 @@ and reported usage. The request handlers stay grouped by the work people do.
 
 ## Main files
 
+- [Telemetry](telemetry/README.md) starts optional tracing and flushes it on shutdown.
+
 - [main.ts](main.ts) starts the service and [server.ts](server.ts) registers HTTP routes.
+- [Private Memory checks](qualification/README.md) run a supervised check inside
+  the selected container before Isolation accepts the saved installation result.
+- [service-protection.ts](service-protection.ts) opens a local socket so the collector
+  can check the process that delivers private data.
 - [websocket.ts](websocket.ts) and [realtime.ts](realtime.ts) handle live connections.
-- [models-main.ts](models-main.ts) starts the model and spending process.
+- [models-main.ts](models-main.ts) runs the private services while
+  [Budget](../../budget/src/main.ts) holds the writer lease. The
+  [private launcher](../../../infra/dev-stack/private-services.ts) supplies
+  [Approver](../../approver/src/main.ts), which accepts permission requests.
+  The [gateway listener](../../agent-gateway/src/README.md) opens one private port per permitted
+  connection to an outside site.
 - [models-route.ts](models-route.ts) keeps personal account setup separate from organisation payment.
-- [routine-routes.ts](routine-routes.ts) registers routine reads.
+- [Routines](routines/README.md) exposes read routes and checks changes to saved work.
 
 | If the request concerns… | Follow these handlers |
 | --- | --- |
 | Joining or returning | [Sign-in](auth/README.md), [membership](members/README.md), [onboarding](onboarding/README.md) |
 | A conversation | [Assistants](assistants/README.md), [chat](chat/README.md), [memory](memory/README.md) |
-| The working environment | [Computers](computers/README.md), [files](files/README.md), [network access](egress/README.md) |
+| The working environment | [Computers](computers/README.md), [files](files/README.md), [network access](../../../libs/admin/permissions/src/egress/README.md) |
 | Tools and model calls | [Integrations](integrations/README.md), [providers](providers/README.md), [models](models/README.md), [call reviews](effects/README.md) |
 | Organisation activity | [Overview](overview/README.md), [change history](audit/README.md) |
 

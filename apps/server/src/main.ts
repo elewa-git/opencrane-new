@@ -1,33 +1,44 @@
+/** @file Start the public server after setting up local protection for private delivery. */
 import type { OnboardingOptions } from './onboarding/options.ts';
-import { approvedPersonaReader } from './onboarding/approved-persona.ts';
-import { seedOwnership, providerSecrets, oauthConfigurationFromFile, connectionCustodyFromFile,
-  personalOAuthRefresh } from '@opencrane/models';
-import { tokenIssuer } from '@opencrane/auth';
-import { desktopConnection } from './computers/desktop.ts';
-import { storageClient } from './files/storage.ts';
-import { scanFile } from './files/scanner.ts';
+import {
+  approvedPersonaReader,
+} from '@opencrane/agents-personal-onboarding/persona/approved-persona';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
+import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
+import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
+import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
+import { seedOwnership } from '@opencrane/people/ownership/state';
+import { providerSecrets } from '@opencrane/secrets/provider-secrets';
+import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { desktopConnection } from './computers/desktop/desktop.ts';
+import { storageClient } from '@opencrane/files-storage';
+import { scanFile } from '@opencrane/files-submission/scanner';
 import type { FileOptions } from './files/routes.ts';
 // Entry point: starts the Fastify server and attaches the WebSocket
 // server to its underlying HTTP server. Run with:
 //   node --experimental-strip-types src/main.ts
-import { requireLegacyClosesProjected } from './chat/participation.ts';
-import { conversationKeys } from '@opencrane/projections';
-import { startChildRecovery } from './chat/child-recovery.ts';
-import { startBridges } from './chat/start.ts';
-import type { ChatOptions } from './chat/routes.ts';
-import { dispatcherReady } from './chat/dispatcher-status.ts';
-import { loadAuthConfig } from '@opencrane/auth';
-import { connectEventStore } from '@opencrane/event-store';
-import { connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
-  memoryProjectionDatabaseUrl } from '@opencrane/projections';
+import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
+import { conversationKeys } from '@opencrane/projections/keys';
+import { startChildRecovery } from './chat/children/child-recovery.ts';
+import { startBridges } from './chat/bridge/start.ts';
+import type { ChatOptions } from './chat/options.ts';
+import { dispatcherReady } from './chat/live/dispatcher-status.ts';
+import { loadAuthConfig } from '@opencrane/auth/config';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import {
+  connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
+} from '@opencrane/projections/postgres';
+import { memoryProjectionDatabaseUrl } from '@opencrane/projections/memory-database';
 import { installShutdown } from './shutdown.ts';
 import type { RealtimeOptions } from './realtime.ts';
-import { createLogger, startTelemetry } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import { startTelemetry } from './telemetry/telemetry.ts';
 import { buildProductionServer } from './server.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from './websocket.ts';
-import { startServiceProtection } from '../../../scripts/private-memory-qualification/service-protection.ts';
+import { startServerProtection } from './service-protection.ts';
 
-await startServiceProtection('serverDelivery');
+await startServerProtection();
 
 // A no-op unless an exporter is configured. The process owns shutdown.
 startTelemetry({ serviceName: 'opencrane-server' });
@@ -103,31 +114,45 @@ if (chat && process.env['MINIO_CREDENTIALS_FILE']) {
   }
   files = { ...chat, objects, scan };
 }
-const budgetDecisionUrl = process.env['MODEL_DECISION_URL'] ?? (process.env['NODE_ENV'] === 'development' ? 'http://127.0.0.1:43001' : undefined);
+const gatewayCommandUrl = process.env['GATEWAY_COMMAND_URL'];
 const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
 const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
-let preparePersonalOAuth: ReturnType<typeof personalOAuthRefresh> | undefined;
+const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;
+const keySettings = connectionCustody && verifyPersonalKey && modelDb ? {
+  personalKeys: { custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey },
+} : {};
+const oauthSettings = connectionCustody && modelDb ? {
+  personalOAuth: { custody: connectionCustody, db: modelDb.db },
+} : {};
+let preparePersonalOAuth: PreparePersonalOAuth | undefined;
 if (chat && modelDb && connectionCustody && oauthFile) {
   const refreshOptions = { store: chat.store, binding: chat.binding, db: modelDb.db,
     custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
   preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
 }
+const childCommands = gatewayCommandUrl ? { gatewayCommandUrl } : {};
 const bridgeOptions = chat ? Object.assign(chat, {
   ...(preparePersonalOAuth ? { preparePersonalOAuth } : {}),
   ...(onboarding ? { readApprovedPersona: approvedPersonaReader(onboarding) } : {}),
   ...(files ? { objects: files.objects, files } : {}),
   ...(catalogue ? { catalogue } : {}),
   ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-  ...(budgetDecisionUrl ? { childStartUrl: budgetDecisionUrl } : {}) }) : undefined;
+  ...childCommands }) : undefined;
 const closeBridges = bridgeOptions && !readOnly ? await startBridges(bridgeOptions,
   process.env['KUBECONFIG']!, process.env['KUBE_NAMESPACE']!,
   process.env['TOKEN_SIGNING_KEY_FILE']!, process.env['TOKEN_ISSUER']!) : undefined;
-const budget = budgetDecisionUrl && process.env['TOKEN_SIGNING_KEY_FILE'] && process.env['TOKEN_ISSUER'] ? {
-  decisionUrl: budgetDecisionUrl,
+const commands = gatewayCommandUrl && process.env['TOKEN_SIGNING_KEY_FILE'] && process.env['TOKEN_ISSUER'] ? {
+  gatewayCommandUrl,
   tokens: await tokenIssuer({ privateKeyPath: process.env['TOKEN_SIGNING_KEY_FILE'], issuer: process.env['TOKEN_ISSUER'] }),
 } : undefined;
-if (chat && budget) chat.planVerification = budget;
+if (chat && commands)
+  chat.planVerification = commands;
+const providerCommands = commands ? { verification: commands } : {};
+const budgetCommands = commands ? { budget: commands } : {};
+const memoryIdentity = commands ? {
+  identity: { jwks: commands.tokens.jwks, issuer: process.env['TOKEN_ISSUER']! },
+} : {};
 const membership = events && silo ? {
   silo,
   store: events.store,
@@ -147,15 +172,15 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
     ...(process.env['PROVIDER_SECRETS_DIR'] ? {
       secrets: providerSecrets(process.env['PROVIDER_SECRETS_DIR']) } : {}),
-    ...(budget ? { verification: budget } : {}),
+    ...providerCommands,
   } } : {}),
   ...(realtime && events && modelDb ? { groups: { silo: realtime.binding.silo, store: events.store, db: modelDb.db, feed: realtime.feed, binding: realtime.binding } } : {}),
   ...(realtime && events && modelDb ? { memberReads: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
     feed: realtime.feed, binding: realtime.binding,
     ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-    ...(connectionCustody ? { personalKeys: { custody: connectionCustody, db: modelDb.db },
-      personalOAuth: { custody: connectionCustody, db: modelDb.db } } : {}),
+    ...keySettings,
+    ...oauthSettings,
   } } : {}),
   ...(realtime && events && modelDb ? { invitationEmail: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
@@ -173,8 +198,7 @@ const app = buildProductionServer(authConfig, {
     ...(process.env['MEMORY_MCP_GENERATION'] ?
       { dispatchGeneration: process.env['MEMORY_MCP_GENERATION'] } : {}),
     ...(chat ? { chat } : {}),
-    ...(budget ? { identity: { jwks: budget.tokens.jwks,
-      issuer: process.env['TOKEN_ISSUER']! } } : {}),
+    ...memoryIdentity,
   } } : {}),
   ...(realtime && events && modelDb ? { ownership: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
@@ -186,7 +210,7 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
   } } : {}),
   ...(realtime && catalogue ? { integrations: { silo: realtime.binding.silo, feed: realtime.feed,
-    catalogue, discovery: {}, ...(budget ? { budget } : {}), ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
+    catalogue, ...budgetCommands, ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
   ...(realtime && computers && events ? { computers: { store: events.store, silo: realtime.binding.silo, feed: realtime.feed,
     computers, binding: realtime.binding } } : {}),
 });

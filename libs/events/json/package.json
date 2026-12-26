@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-json",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read tool requests without changing the spelling of their numbers.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/lossless-json.ts",
+    "./types": "./src/lossless-json.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

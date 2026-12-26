@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { test, vi } from 'vitest';
-import { scanHostedImage, scanHostedImageAttempt, checkImagePartCoverage, malwareReceipt }
-  from '../infra/clamav/image-walk.mjs';
-import { hasAuthenticatedImageEvidence }
-  from '../libs/models/src/image-scan-evidence.ts';
+import {
+  scanHostedImage, scanHostedImageAttempt, checkImagePartCoverage, malwareReceipt,
+  hasAuthenticatedImageEvidence,
+} from '../apps/ops/src/dispatcher/images/image-walk.ts';
 
 function createCleanupState() {
   return { active: false };
@@ -31,7 +31,7 @@ async function mockFileSystem(importOriginal) {
 vi.mock('node:fs/promises', mockFileSystem);
 
 const execute = promisify(execFile);
-const walker = fileURLToPath(new URL('../infra/clamav/image-walk.py', import.meta.url));
+const walker = fileURLToPath(new URL('../apps/ops/src/dispatcher/images/image-walk.py', import.meta.url));
 
 const eicar = Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*');
 const scanner = { imageDigest: `sha256:${'a'.repeat(64)}`,
@@ -286,6 +286,63 @@ test('clean complete coverage is bound to the exact image and scanner', async ()
   await assert.rejects(result.validate({ ...image, platform: 'linux/arm64' }, scanner));
   await assert.rejects(result.validate(image, { ...scanner, imageDigest: `sha256:${'c'.repeat(64)}` }));
 });
+
+// Leave identity checks entirely to the walk so this fixture cannot hide a regression.
+async function cleanPart()
+{
+  function cleanVerdict()
+  {
+    return 'clean';
+  }
+  return cleanVerdict;
+}
+
+async function recheckOrderedScannerFields()
+{
+  const image = fixture([[{ name: 'one', bytes: Buffer.from('one') }]]);
+  const settings = { ...scanner, silo: image.silo };
+  const result = await scanHostedImage(image, settings, cleanPart);
+  assert.equal(result.verdict, 'clean');
+  assert.equal(await result.validate(image, { ...settings }), 'clean');
+  const reordered = { silo: image.silo, ...scanner };
+  await assert.rejects(result.validate(image, reordered));
+  settings.silo = 'different';
+  await assert.rejects(result.validate(image, settings));
+  assert.equal(hasAuthenticatedImageEvidence(result), false);
+}
+test('requires the original ordered scanner fields even with a permissive part check',
+  recheckOrderedScannerFields);
+
+async function rejectMalformedManifest()
+{
+  const image = fixture([[{ name: 'one', bytes: Buffer.from('one') }]]);
+  const manifest = JSON.parse(image.manifest.toString());
+  const invalid = [
+    Buffer.from('{'),
+    Buffer.from(JSON.stringify({ ...manifest, layers: [] })),
+    Buffer.from(JSON.stringify({ ...manifest, config: { ...manifest.config, size: -1 } })),
+  ];
+  for (const bytes of invalid) {
+    const changed = { ...image, manifest: bytes, imageDigest: hash(bytes) };
+    const result = await scanHostedImage(changed, scanner, cleanPart);
+    assert.deepEqual(result, { verdict: 'unavailable', reasonCode: 'image_scan_unavailable' });
+  }
+}
+test('returns only the public refusal for malformed inventory data', rejectMalformedManifest);
+
+async function refuseZstdLayer()
+{
+  const image = fixture([[{ name: 'one', bytes: Buffer.from('one') }]]);
+  const manifest = JSON.parse(image.manifest.toString());
+  const zstd = 'application/vnd.oci.image.layer.v1.tar+zstd';
+  manifest.layers[0].mediaType = zstd;
+  image.layers[0].mediaType = zstd;
+  image.manifest = Buffer.from(JSON.stringify(manifest));
+  image.imageDigest = hash(image.manifest);
+  const result = await scanHostedImage(image, scanner, cleanPart);
+  assert.deepEqual(result, { verdict: 'unavailable', reasonCode: 'image_scan_unavailable' });
+}
+test('refuses a Zstandard layer before attempting to unpack it', refuseZstdLayer);
 
 const badFiles = [
   ['path escape', { name: '../outside', bytes: Buffer.from('x') }],

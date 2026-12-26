@@ -1,0 +1,256 @@
+/** @file Keep the registered event names, streams, example records and validators aligned. */
+import { assert, describe, expect, it } from 'vitest';
+import {
+  computerViewRefusedDataSchema,
+  computerViewStoppedDataSchema,
+} from '@opencrane/events-computers-viewing/views';
+import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
+import {
+  effectObservedDataSchema,
+  effectResolvedDataSchema,
+  effectUncertainDataSchema,
+} from '@opencrane/events-effects';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { readHostedInstallation } from '@opencrane/events-tools-registration/server';
+import { eventRegistry } from '../src/registry.ts';
+import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
+
+const member = 'human';
+const service = 'system';
+const assistant = 'agent';
+const humanOperator = { kind: member, id: 'operator' } as const;
+const registered = 'mcp.server_registered';
+const hosted = 'hosted';
+const remote = 'remote';
+const upstream = { host: 'api.example.com', port: 443 };
+const imageInstallation = { platform: 'linux/amd64', attemptId: 1, upstream };
+const digest = 'a'.repeat(64);
+const registration = {
+  serverId: 'server',
+  registeredBy: humanOperator.id,
+  kind: hosted,
+  locator: `registry.example.com/org/server@sha256:${digest}`,
+};
+const installation = { ...registration, installation: imageInstallation };
+const record = {
+  id: 'installation-1',
+  silo: 'example',
+  subject: 'mcp-server',
+  time: '2026-01-01T00:00:00.000Z',
+  source: 'registration-test',
+  type: registered,
+  correlation: {},
+  data: installation,
+};
+const image = { ...record, principal: humanOperator };
+
+/** Require a validated first installation and the same principal who registered it. */
+function checkInstallation()
+{
+  const expected = {
+    serverId: registration.serverId,
+    locator: registration.locator,
+    installation: imageInstallation,
+  };
+  const saved = readHostedInstallation(image);
+  const actual = expect(saved);
+  actual.toEqual(expected);
+}
+
+/** Reject an unrelated event, a missing principal, a service, an agent and a different member. */
+function rejectOtherPrincipals()
+{
+  const system = { kind: service, id: humanOperator.id } as const;
+  const agent = { kind: assistant, id: humanOperator.id } as const;
+  const other = { ...humanOperator, id: 'other' };
+  const changed = 'mcp.tools_changed';
+  const reports = [
+    { ...image, type: changed },
+    record,
+    { ...image, principal: system },
+    { ...image, principal: agent },
+    { ...image, principal: other },
+  ];
+  for (const report of reports)
+  {
+    const result = readHostedInstallation(report);
+    const check = expect(result);
+    check.toBeUndefined();
+  }
+}
+
+/** Reject malformed records and registrations that never requested this scan. */
+function rejectOtherRegistrations()
+{
+  const webServer = { ...registration, kind: remote, locator: 'https://example.com/mcp' };
+  const retry = { ...imageInstallation, attemptId: 2 };
+  const noDigest = { ...installation, locator: 'registry.example.com/org/server' };
+  const records = [registration, webServer, noDigest, { ...installation, installation: retry }];
+  for (const data of records)
+  {
+    const report = { ...image, data };
+    const result = readHostedInstallation(report);
+    const check = expect(result);
+    check.toBeUndefined();
+  }
+}
+
+it('reads the image and first attempt saved by the registering member', checkInstallation);
+it('rejects installation claims from other events and principals', rejectOtherPrincipals);
+it('rejects unpinned images, later attempts and other registrations', rejectOtherRegistrations);
+
+/** Check that recording an uncertain cost and resolving it use the same validators as replay. */
+function checkEffectContracts()
+{
+  const uncertain = getEventDefinition('effect.uncertain');
+  const resolved = getEventDefinition('effect.resolved');
+  const uncertainCheck = expect(uncertain?.dataSchema);
+  const resolvedCheck = expect(resolved?.dataSchema);
+  uncertainCheck.toBe(effectUncertainDataSchema);
+  resolvedCheck.toBe(effectResolvedDataSchema);
+}
+
+it('uses the same uncertainty and resolution checks as budget replay', checkEffectContracts);
+
+describe('eventRegistry', () => {
+  it('has no duplicate event types', () => {
+    const types = listEventTypes();
+    expect(new Set(types).size).toBe(types.length);
+  });
+
+  it('gives every entry a non-empty stream and description', () => {
+    for (const entry of eventRegistry) {
+      expect(entry.stream.length).toBeGreaterThan(0);
+      expect(entry.description.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('finds a known event by type', () => {
+    expect(getEventDefinition('member.joined')?.stream).toBe('member');
+    expect(getEventDefinition('no.such.event')).toBeUndefined();
+  });
+
+  // Keep separate event types for the computer's tools and a registered server's tools.
+  // The first name was
+  // mcp.tool_list_changed; it is a clean rename, with no alias left behind.
+  it('names the MCP tool-change event mcp.tools_changed, and the computer one toolset.changed', () => {
+    expect(getEventDefinition('mcp.tool_list_changed')).toBeUndefined();
+    expect(getEventDefinition('mcp.tools_changed')?.stream).toBe('mcp');
+    expect(getEventDefinition('toolset.changed')?.stream).toBe('toolset');
+  });
+
+  it('reuses the same four schema instances for their events', () => {
+    expect(getEventDefinition('member.joined')?.dataSchema).toBe(memberJoinedDataSchema);
+    expect(getEventDefinition('message.posted')?.dataSchema).toBe(messagePostedDataSchema);
+    expect(getEventDefinition('approval.decided')?.dataSchema).toBe(approvalDecidedDataSchema);
+    expect(getEventDefinition('effect.observed')?.dataSchema).toBe(effectObservedDataSchema);
+  });
+
+  // Every event now has a real, strict schema (no more z.unknown()
+  // placeholders): arbitrary data must be rejected everywhere.
+  it('rejects arbitrary data for every event type', () => {
+    for (const entry of eventRegistry) {
+      expect(entry.dataSchema.safeParse({ anything: 'goes' }).success).toBe(false);
+    }
+  });
+
+  it('carries at least one entry for every stream named in the catalogue', () => {
+    const expectedStreams = [
+      'org',
+      'member',
+      'team',
+      'assistant',
+      'computer',
+      'toolset',
+      'conversation',
+      'approval',
+      'effect',
+      'mcp',
+      'connection',
+      'grant',
+      'budget',
+      'scope',
+      'routine',
+      'delegation',
+      'security',
+    ];
+    const actualStreams = new Set(eventRegistry.map((entry) => entry.stream));
+    for (const stream of expectedStreams) {
+      expect(actualStreams.has(stream)).toBe(true);
+    }
+  });
+});
+
+function checksViewReasons()
+{
+  const stopped = getEventDefinition('computer.view_stopped');
+  const refused = getEventDefinition('computer.view_refused');
+  assert.strictEqual(stopped?.dataSchema, computerViewStoppedDataSchema);
+  assert.strictEqual(refused?.dataSchema, computerViewRefusedDataSchema);
+
+  const stops = [
+    'disconnected', 'access_changed', 'expired', 'protocol', 'slow_viewer',
+    'upstream', 'shutdown', 'unavailable',
+  ];
+  const refusals = ['admission', 'upgrade', 'capacity', 'unavailable'];
+  assert.deepEqual(computerViewStoppedDataSchema.shape.reason.options, stops);
+  assert.deepEqual(computerViewRefusedDataSchema.shape.reason.options, refusals);
+}
+
+it('keeps desktop session stops distinct from refused views', checksViewReasons);
+
+/** Keep historical revocations readable when only the recipient id was saved. */
+function checksGrantRecipients()
+{
+  const given = getEventDefinition('grant.given');
+  const revoked = getEventDefinition('grant.revoked');
+  assert.strictEqual(given?.dataSchema, grantGivenDataSchema);
+  assert.strictEqual(revoked?.dataSchema, grantRevokedDataSchema);
+
+  const modelResource = 'model';
+  const resource = { resourceType: modelResource, resourceId: 'model_1', granteeId: 'reader_1' };
+  const award = { ...resource, grantedBy: 'admin_1' };
+  const revoke = { ...resource, revokedBy: 'admin_1' };
+  const recipients = ['member', 'team', 'assistant'] as const;
+  for (const granteeKind of recipients) {
+    const issued = { ...award, granteeKind };
+    const cancelled = { ...revoke, granteeKind };
+    assert.deepEqual(grantGivenDataSchema.parse(issued), issued);
+    assert.deepEqual(grantRevokedDataSchema.parse(cancelled), cancelled);
+  }
+
+  const missing = grantGivenDataSchema.safeParse(award);
+  const outsideGrantCategories = 'viewer';
+  const invalid = { ...revoke, granteeKind: outsideGrantCategories };
+  const invalidRecipient = grantRevokedDataSchema.safeParse(invalid);
+  assert.isFalse(missing.success);
+  assert.deepEqual(grantRevokedDataSchema.parse(revoke), revoke);
+  assert.isFalse(invalidRecipient.success);
+}
+
+it('requires a recipient kind on grants and accepts earlier revocations', checksGrantRecipients);
+
+/** A posted attachment must use the same identifier as its upload. */
+function checkAttachmentIds()
+{
+  const attachments = messagePostedDataSchema.shape.attachmentIds.unwrap();
+  assert.strictEqual(attachments.element, fileUploadedDataSchema.shape.fileId);
+  assert.strictEqual(attachments.element, recordIdSchema);
+
+  const sample = 'file_A-1';
+  const full = Array<string>(100);
+  full.fill(sample);
+  assert.deepEqual(attachments.parse(full), full);
+  assert.deepEqual(attachments.parse([]), []);
+  const invalid = [[...full, sample], [''], ['a.b'], ['x'.repeat(201)]];
+  for (const ids of invalid) {
+    const result = attachments.safeParse(ids);
+    assert.isFalse(result.success);
+  }
+}
+
+it('checks posted attachment ids against the upload contract', checkAttachmentIds);

@@ -1,0 +1,136 @@
+<section class="my-tools">
+  <h1>My tools</h1>
+  @switch (store.loadState()) {
+    @case (ToolListState.Loading) {
+      <p role="status">Loading your tools…</p>
+    }
+    @case (ToolListState.Access) {
+      <p role="status"><a href="/">Sign in again</a> to see your tools.</p>
+    }
+    @case (ToolListState.Failed) {
+      <p role="status">
+        @if (store.tools().length) {
+          We couldn't refresh your tools. Showing the last loaded list.
+        } @else {
+          We couldn't load your tools.
+        }
+      </p>
+      <button type="button" (click)="store.refresh()">Try again</button>
+    }
+    @case (ToolListState.Ready) {
+      @if (store.signInUnconfirmed) {
+        <p class="notice" role="status">
+          <strong>We couldn’t confirm sign-in.</strong>
+          @if (store.tools().length) {
+            Open the app below to check your connection before starting again.
+          } @else {
+            Ask an owner or admin to check whether the app is still available.
+          }
+        </p>
+      }
+      @if (store.missingApp()) {
+        <p class="notice" role="status">
+          <strong>We couldn’t find the app in that link.</strong>
+          Ask an owner or admin to check the app, or request it below.
+        </p>
+      }
+      @if (store.tools().length === 0) {
+        <p role="status">No tools have been added yet.</p>
+      }
+    }
+  }
+
+  @if (store.tools().length) {
+    <p>Connect an account for your assistant or ask your organisation to add an app.</p>
+    <div class="search">
+      <label for="app-search">Find an app</label>
+      <input #query id="app-search" type="search" autocomplete="off" placeholder="Try Outlook, Odoo or Drive"
+        [value]="store.search()" (input)="store.searchChanged(query.value)" />
+    </div>
+  }
+  @if (store.loadState() === ToolListState.Ready) {
+    <div class="shortcuts" role="group" aria-label="Popular apps">
+      @for (app of store.shortcuts(); track app.name) {
+        <button type="button" [class.found]="app.found"
+          [class.filtering]="app.found && app.name === store.search()"
+          [disabled]="!app.found && !requests()?.canRequest()"
+          [attr.aria-label]="app.found ? 'View ' + app.name + ' matches' : 'Request ' + app.name"
+          (click)="chooseApp(app.name, app.found)">
+          <oc-app-logo [name]="app.name" />
+          <span>{{ app.name }}<small>{{ app.found ? 'View matches' : 'Request' }}</small></span>
+        </button>
+      }
+      <button class="request" type="button" aria-label="Request another app"
+        [disabled]="!requests()?.canRequest()" (click)="requests()?.prepareRequest('')">
+        <span class="add-icon" aria-hidden="true">+</span>
+        <span>Another app<small>Request</small></span>
+      </button>
+    </div>
+  }
+  @if (store.tools().length) {
+    @if (!store.matches().length) {
+      <p role="status">No matching apps. Try another name.
+        @if (store.loadState() === ToolListState.Ready) { You can also request an add-on below. }
+      </p>
+    }
+    <ul class="tools" aria-label="Tools added by your organisation">
+      @for (tool of store.matches(); track tool.serverId) {
+        <li [class.active]="store.activeServerId() === tool.serverId && tool.canManageConnection">
+          <div class="tool-summary">
+            <oc-app-logo [name]="tool.name" />
+            <div class="tool-info">
+              <h2 #match tabindex="-1">{{ tool.name }}</h2>
+              <p role="status" [class.ready]="tool.status === 'ready'" [class.attention]="tool.reconnect || tool.setupRequired">
+                @if (tool.setupRequired) {
+                  Waiting for setup
+                } @else if (tool.status === 'unavailable') {
+                  {{ statusLabels.unavailable }}
+                } @else if (tool.reconnect) {
+                  Needs your attention
+                } @else {
+                  {{ tool.status === 'ready' && tool.connected ? 'Connected' : statusLabels[tool.status] }}
+                }
+              </p>
+              @if (tool.setupRequired) {
+                <p>Ask your admin to finish setting up this connection.</p>
+              } @else if (tool.status === 'unavailable') {
+                <p>Ask an owner or admin for access.</p>
+              }
+            </div>
+            @if (tool.canManageConnection) {
+              <button type="button" [attr.aria-expanded]="store.activeServerId() === tool.serverId"
+                [class.connect]="tool.status === 'needs_account' && store.activeServerId() !== tool.serverId"
+                (click)="store.toggleConnection(tool.serverId)">
+                @if (store.activeServerId() === tool.serverId) {
+                  Hide details
+                } @else if (tool.status === 'needs_account' && tool.reconnect) {
+                  Reconnect
+                } @else if (tool.status === 'needs_account') {
+                  Connect
+                } @else {
+                  Manage connection
+                }
+              </button>
+            }
+          </div>
+          @if (tool.canManageConnection && store.activeServerId() === tool.serverId) {
+            <oc-tool-connections [serverId]="tool.serverId" [name]="tool.name"
+              [canConnect]="tool.status !== 'unavailable'"
+              [startConnecting]="tool.status === 'needs_account'" (changed)="store.refresh()" />
+          }
+          @if (tool.status !== 'unavailable') {
+            <details #choices (toggle)="store.showPermissions(tool.serverId, choices.open)">
+              <summary>Tool permissions</summary>
+              @if (store.permissions().has(tool.serverId)) {
+                <oc-tool-permissions [serverId]="tool.serverId" />
+              }
+            </details>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @if (store.loadState() === ToolListState.Ready || store.tools().length) {
+    <oc-addon-requests />
+  }
+</section>

@@ -1,0 +1,105 @@
+# Agent Gateway
+
+## What this is
+
+Private connections for approved requests from assistant computers.
+For example, an assistant may have permission to visit one outside site.
+The gateway needs a port where it can hand that connection to the code that
+checks the permit and connects to the site.
+
+## Where it fits
+
+The [private launcher](../../infra/dev-stack/private-services.ts) supplies the
+gateway, catalogue monitor and relay listener to the [models process](../server/src/models-main.ts).
+After [Budget](../budget/README.md) starts the writer and the process starts
+Approver, [this app](src/main.ts) starts the reviewed gateway program as a child
+process. The process stops both before Budget releases its lease.
+The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
+describes the remaining work to run the gateway in a separate Pod.
+
+```mermaid
+flowchart LR
+  agent["Agent on a Computer"] -->|Request a connection| gateway["Agent Gateway"]
+  dispatcher["Ops dispatcher"] -->|Saved scope and night| gateway
+  server["Server"] -->|Signed commands| gateway
+  server -->|Separate TLS socket for a key check| gateway
+  gateway ---|Check permission| approver["Approver"]
+  events["Silo event log"] -->|Registration| gateway
+  gateway -->|Startup refusal, discovery or catalogue change| events
+  gateway -->|Signed preparation| memory["Silo Memory"]
+  gateway -->|Check the relay destination| isolation["Isolation"]
+```
+
+## What it is responsible for
+
+Keep [personal key checks](src/credentials/README.md) on a dedicated encrypted socket.
+The listener accepts only this installation’s Server certificate and refuses
+a caller-supplied tool name or destination. Approver checks the saved grant.
+The [verification agent](../../libs/agents/personal/verification/README.md)
+requests the approved tool once. Only Gateway adds the key to the outgoing request.
+If the site takes too long to verify its identity over TLS, Gateway cancels
+the request before sending the key. Server receives just the account identifier.
+The launcher still supplies the permission check directly. Tests also use
+[a private approval client](src/credentials/approval.ts) that reads the address
+from the registered tool and checks the review with Approver over mutual TLS.
+
+Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
+checks its executable and writes the approved routes. Send usage reports back to
+the budget writer. For an outside connection, open a temporary port and hand the socket to
+[Models](../../libs/models/main/src/admission/egress-relay.ts). Models checks
+that the permit is still valid and asks [Isolation](../../libs/isolation/README.md)
+to check the destination. Knowing a port number alone grants no access.
+
+The [command listener](src/commands/README.md) accepts signed budget changes,
+provider checks, personal plan requests and child starts from Server. Each
+owner checks the caller’s authority before acting. A paid provider test goes
+through the [verification agent](../../libs/agents/verification/README.md).
+
+The [nightly listener](src/maintenance-listener.ts) accepts only a saved scope
+and night from the dispatcher. Memory checks the original event and current
+permissions before the budget writer can set an allowance. This starts no turn.
+
+The [tool listener](src/tool-listener.ts) accepts one use of an approved MCP
+request. It gives Approver the operations for issuing a permit. Only the
+gateway keeps the receiver that can consume it. For a Memory request the
+gateway first binds the installed destination and sends the signed
+[preparation](../../libs/tools/dispatch/src/memory.ts) there. This lets
+Memory load history before the short access check starts.
+
+The [installation agent](src/discovery/README.md) reads registrations from the
+silo event log. For a hosted tool it asks [Tools](../../libs/tools/credentials/startup/README.md)
+to check the declared credentials before proceeding. For a remote service
+it checks the registered address and saves the list for review.
+The [refresh worker](src/discovery/remote-catalogue-watch.ts) checks the list
+again while the budget leader holds its lease. A changed list puts calls on
+hold until the new description has been reviewed.
+Server reads the result from the log. Discovery cannot run a tool.
+
+## Processes it handles
+
+1. Start the gateway and check both the readiness port and the port that accepts requests.
+2. Give the relay a private address for a permitted connection. Reserve the port until expiry.
+3. Stop the process and finish saving usage reports before releasing the budget lease.
+   Report a failed shutdown if the last usage report could not be saved.
+
+## How to run or test it
+
+The socket test uses temporary local ports. The startup tests need the
+[reviewed gateway binary](../../spikes/s0-2-gateway/scripts/fetch-tools.sh).
+Run the commands from the root. No provider credentials are needed.
+
+```sh
+nice -n 10 npm run typecheck -w apps/agent-gateway
+nice -n 10 npx vitest run apps/agent-gateway/test
+```
+
+## Folders
+
+- [Gateway startup and local connections](src/README.md)
+- [Process and socket checks](test/README.md)
+
+## Where to read more
+
+The [listener contract](README.robot.md) describes failures and shutdown.
+The [gateway diagram](../../ARCHITECTURE.md#agent-gateway-and-approver)
+shows where permission checks belong across the five services.

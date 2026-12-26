@@ -1,0 +1,29 @@
+# File inspection tests
+
+A large or malformed attachment must leave Server free to handle other requests.
+
+## What it is responsible for
+
+Check how long an inspection can take and what the caller learns when it fails.
+
+## Main files
+
+[Worker tests](worker.test.ts) control the clock and simulate a delayed reply,
+a worker that fails to start and an error containing private details.
+[Plain text checks](plain-text.test.ts) run the real worker at the 20 MiB limit.
+They check permitted whitespace and Unicode, then put a forbidden control character
+in the last byte of a second report.
+
+## How it connects
+
+The [Server tests](../README.md) exercise the upload route.
+[Upload tests](../files/delivery/upload.test.ts) also run a real worker on a damaged workbook
+while a separate HTTP request checks whether the server can still respond.
+
+## How to run or test it
+
+Run the deadline checks from the repository root.
+
+```sh
+nice -n 10 npx vitest run apps/server/test/inspection
+```

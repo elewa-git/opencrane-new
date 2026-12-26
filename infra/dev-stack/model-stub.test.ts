@@ -5,10 +5,10 @@ import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { approvalJourneyTool } from './journey-tool-policy.ts';
 import { modelStubHelperFiles } from './model-stub-files.ts';
-import { turnInput } from '../../apps/computer/src/turn-input.ts';
+import { turnInput } from '../../apps/computer/src/turns/input/turn-input.ts';
 
 const exec = promisify(execFile);
 const stubPath = new URL('./model-stub.ts', import.meta.url).pathname;

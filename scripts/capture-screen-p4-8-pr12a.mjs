@@ -13,7 +13,8 @@ const conversation = { conversationId: 'group-chat', mode: 'group',
   participantIds: ['me', 'grace'], createdBy: 'me',
   createdAt: '2026-11-07T09:00:00Z', title: 'Sales team' };
 const assistant = { assistantId: 'team-sales', kind: 'team', name: 'Sales assistant',
-  canStartSession: true, status: 'ready' };
+  ownerId: 'sales', computerId: 'computer-sales', generation: 1,
+  changedAt: '2026-11-07T09:25:00Z', busy: false, canStartSession: true, status: 'ready' };
 
 async function servePage(route) {
   const url = new URL(route.request().url());

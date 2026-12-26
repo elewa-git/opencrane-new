@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+/** @file Measure live viewing and access revocation over repeated browser sessions. */
 import './journey-entry.ts';
 import { requireStandInJourney } from './journey-guard.ts';
 import assert from 'node:assert/strict';
@@ -7,11 +8,14 @@ import { loadavg } from 'node:os';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { APIResponse, Page } from 'playwright';
-import { loadAuthConfig } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
-import { connectEventStore } from '@opencrane/event-store';
-import { envelope, history, models } from '@opencrane/models';
-import { connectProjectionDb } from '@opencrane/projections';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { loadAuthConfig } from '@opencrane/auth/config';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import { models } from '@opencrane/models-pricing';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { authEnv, directory, readEnv } from './config.ts';
 import { secondary, stackId } from './identity.ts';
 import { browserSessions } from './browser-signin.ts';
@@ -37,15 +41,18 @@ const events = await connectEventStore(await readEnv('command'));
 const db = connectProjectionDb((await readEnv('server'))['DATABASE_URL']!, error => { throw error; });
 const auth = memberAuthorisation({ silo, apiUrl: binding['OPENFGA_API_URL']!, storeId: binding['OPENFGA_STORE_ID']!, authorizationModelId: binding['OPENFGA_MODEL_ID']! });
 let browser: Awaited<ReturnType<typeof browserSessions>> | undefined;
+/** Stop the run if a required observation does not arrive before its deadline. */
 async function until(check: () => Promise<boolean> | boolean, label: string) {
   const deadline = Date.now() + 120_000;
   while (!await check()) { assert(Date.now() < deadline, label); await delay(50); }
 }
-async function append(type: string, subject: string, data: Record<string, unknown>) {
+/** Save a fixture event only if its stream has not changed since the last read. */
+async function append(type: string, subject: string, data: EventPayload) {
   const event = envelope(silo, subject, type, data);
   const result = await events.store.append({ event, expectedSequence: (await history(events.store, subject, silo)).at(-1)?.sequence ?? 0 });
   assert.equal(result.status, 'appended');
 }
+/** Read the ten-second CPU pressure average reported by Linux. */
 async function cpuPressureSomeAvg10() {
   const pressure = await readFile('/proc/pressure/cpu', 'utf8');
   const someLine = pressure.split('\n').find((line) => line.startsWith('some '));
@@ -54,6 +61,7 @@ async function cpuPressureSomeAvg10() {
   assert(avg10, 'CPU pressure has avg10');
   return Number(avg10);
 }
+/** Wait for spare CPU capacity before collecting browser timings. */
 async function waitForLowCpuPressure(limit: number) {
   const deadline = Date.now() + 120_000;
   let avg10 = await cpuPressureSomeAvg10();
@@ -63,6 +71,7 @@ async function waitForLowCpuPressure(limit: number) {
   }
   return avg10;
 }
+/** Match a recorded stop reason to its expected WebSocket close code. */
 function closeCodeForStopReason(reason: unknown): number | null {
   if (reason === 'access_changed' || reason === 'expired') return 4003;
   if (reason === 'unavailable') return 4503;
@@ -79,18 +88,22 @@ type BrowserSessionMeasurement = {
   durationMs: number[];
   revokeToClearMs?: number;
 };
+/** Compare the browser timings with the server’s access checks for one viewer. */
 function sessionSummary(label: string, sessionId: string,
   browserSession: BrowserSessionMeasurement | undefined,
   timingRecords: Record<string, unknown>[], revokedAtTime: string) {
+  /** Find the event that ended this view. */
   function isStop(record: Record<string, unknown>) {
     return record['stage'] === 'stop';
   }
+  /** Recover the admission outcome when the socket never opened. */
   function isUpgrade(record: Record<string, unknown>) {
     return record['stage'] === 'websocket_upgrade';
   }
   const stop = timingRecords.find(isStop);
   const upgrade = timingRecords.find(isUpgrade);
   const stopReason = stop?.['outcome'] ?? upgrade?.['outcome'];
+  /** Count only the checks that renew or refuse the viewer’s access. */
   function isLeaseCheck(record: Record<string, unknown>) {
     return record['stage'] === 'lease_check';
   }
@@ -103,6 +116,7 @@ function sessionSummary(label: string, sessionId: string,
     checksByBoundary[result] = (checksByBoundary[result] ?? 0) + 1;
   }
   const revokedAt = Date.parse(revokedAtTime);
+  /** Detect a refusal that came before access was revoked. */
   function deniedEarly(check: Record<string, unknown>) {
     if (check['outcome'] !== 'denied') return false;
     if (!Number.isFinite(revokedAt)) return true;
@@ -134,15 +148,18 @@ function sessionSummary(label: string, sessionId: string,
     timingRecords,
   };
 }
+/** Reject a run missing browser evidence for any expected session. */
 function assertViewerEvidence(timings: BrowserViewTiming[],
   sessions: BrowserSessionMeasurement[]) {
   assert.equal(sessions.length, 2);
   assert.notEqual(sessions[0]?.sessionId, sessions[1]?.sessionId);
   for (const session of sessions) {
+    /** Match the admission response to this conversation and session. */
     function isAdmission(timing: BrowserViewTiming) {
       return timing.conversationId === session.conversationId &&
         timing.sessionId === session.sessionId && timing.stage === 'admission_response';
     }
+    /** Match the WebSocket close to this conversation and session. */
     function isSocketClose(timing: BrowserViewTiming) {
       return timing.conversationId === session.conversationId &&
         timing.stage === 'browser_socket_closed';
@@ -152,12 +169,14 @@ function assertViewerEvidence(timings: BrowserViewTiming[],
   }
 }
 
+/** Combine the browser and server measurements for the current run. */
 async function collectSessions(run: number, timings: BrowserViewTiming[],
   measured: BrowserSessionMeasurement[], revokedAtTime: string) {
   const sessions: ReturnType<typeof sessionSummary>[] = [];
   for (const timing of timings) {
     if (timing.stage !== 'admission_response' || !timing.sessionId) continue;
     const sessionId = timing.sessionId;
+    /** Find the browser sample for the server session being summarised. */
     function isMeasured(session: BrowserSessionMeasurement) {
       return session.sessionId === sessionId;
     }
@@ -173,6 +192,7 @@ async function collectSessions(run: number, timings: BrowserViewTiming[],
   return sessions;
 }
 
+/** Measure how long the server waited for CPU time. */
 async function serverRunDelay() {
   const pidLine = await readFile(`${directory}/server.pid`, 'utf8');
   const pid = pidLine.split(' ')[0];

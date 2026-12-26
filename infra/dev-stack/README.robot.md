@@ -20,7 +20,7 @@ checks the display copy; it does not change the assistant’s tool results.
 Running [model-stub.ts](model-stub.ts) directly or calling `startModelStub()` from
 the secondary launcher checks the approval revision and generation before listening.
 Importing `respondToModel` alone starts no server. The [offline personal reply
-test](../../libs/models/README.robot.md#offline-personal-plan-admission) supplies
+test](../../libs/models/main/README.robot.md#offline-personal-plan-admission) supplies
 only the request body, with no headers or capture file. The completion event
 names the requested model. Requests without a model still report `gpt-6-luna`.
 
@@ -74,8 +74,8 @@ Both update steps use `modelRuntimeSettings` from `infra/package/model-settings.
 the same function used by fresh preparation. Helm receives these generated defaults
 as `runtimeSettings`. It sets them directly on the server, models, workers and backup
 containers that read the runtime Secret. These values replace old defaults without
-changing credentials, the Secret reference or the completed bootstrap Job. Rollback
-restores the earlier container settings from the saved Helm revision.
+changing the shared Secret or completed bootstrap Job. Rollback also checks the previous
+[private key check identities](../package/PILOT.md#renew-the-private-key-check-certificates).
 A failed update returns automatically to the recorded images while their scanner
 approval is valid. Before publishing images, writing host preflight results or creating
 scanner Secrets, the update checks that the saved release's approval remains valid for
@@ -249,11 +249,12 @@ must retain its launcher and use this corrected shared fixture when rebasing.
 ## Local tools rehearsal checks
 
 The first split of P3-4/P3-5 PR 14a supplies test helpers, not a live journey.
-`test/demo-remote.ts` runs the real `apps/demo-mcp` routes behind the TLS server from
+`test/demo-remote.ts` runs the real `tests/fixtures/demo-mcp` routes behind the TLS server from
 `@opencrane/models/testing/remote-mcp`. It accepts only `https://mcp.example.test/`.
 It checks the public pin, TLS verification, SNI hostname and disabled connection
 pooling before the shared fixture maps the connection to loopback.
-Production DNS and address checks still run. No production startup path imports it.
+[Isolation](../../libs/isolation/main/src/network/remote-https.ts) still checks DNS and the
+public address. No production startup path imports the fixture.
 
 `requireStageBStack` checks the requested and claimed secondary ids before reading
 the owner marker. It rejects foreign and redirected directories before any settings
@@ -306,11 +307,12 @@ for the rehearsal; customer runtime images are unchanged.
 The PID and start time must still match before the server is stopped.
 
 `stage-b-entry.ts` checks both production entrypoint sources before loading services.
-A test-only Node load hook changes exactly three arguments: server discovery,
-models catalogue watch and models dispatch. Missing or repeated matching code refuses
-launch. Every other statement stays unchanged. Product entrypoint files are not
-edited and do not import fixtures. No production setting enables this transport.
-Dispatch receives the adapter through `McpDispatchOptions.remoteNetwork`. The launch
+A test-only Node load hook supplies the local network to OAuth consent, refresh,
+catalogue watching and Gateway dispatch. It checks that Server still uses the
+private verification client. Missing or repeated matching code refuses launch.
+Product entrypoints never import fixtures. No production setting enables this transport.
+Dispatch, discovery and the verification agent share the fixture supplied through
+`McpDispatchOptions.remoteNetwork`. The launch
 test evaluates the generated options and checks this property, so a misspelt setting
 cannot silently select ordinary DNS.
 
@@ -322,7 +324,7 @@ local launch compatible with the private-directory isolation introduced by #646.
 
 Each process uses `test/demo-remote.ts` for the synthetic hostname's public DNS pin,
 SNI, certificate checks and fresh TLS connections. Behind TLS, the adapters forward
-to one Unix socket in the owned stack directory. `apps/demo-mcp` owns that socket
+to one Unix socket in the owned stack directory. `tests/fixtures/demo-mcp` owns that socket
 and the shared fixture state. A missing socket refuses before services start.
 The transport test writes through one adapter and reads the actual effect through
 another. Those direct calls are test coverage, not approval qualification.
@@ -401,8 +403,10 @@ the existing CI Typecheck step also checks this folder.
 
 The MCP journey loads the local TLS fixture through
 `@opencrane/models/testing/remote-mcp`. Its import stays after the secondary-stack
-guard. The wake measurement forwards the optional verifier and the force flag in
-the same argument positions as `SandboxClient.credentials`.
+guard. The core journey and wake measurement use `suspendComputer` from
+`@opencrane/computers-lifecycle`. The wake measurement also uses `watchComputers` from
+that package and `SandboxClient` from `@opencrane/isolation/workloads/kubernetes`.
+It keeps the optional verifier and force flag in the order used by `SandboxClient.credentials`.
 
 The rehearsal refusal test keeps its 100 ms assertion timeout. The nested-main test
 keeps its one-second assertion timeout. Both use a separate 30-second timeout for HTML
@@ -590,6 +594,16 @@ nice -n 10 node --experimental-strip-types infra/dev-stack/chat-links-journey.ts
 The screenshots are saved directly in `docs/process/work-links-1225-s1/`, outside
 the stack directory, so teardown cannot remove them. This check does not fetch
 link previews or contact a real model provider.
+
+## Computer wake timing
+
+[Wake timing](wake-latency.ts) adds [timestamps](wake-bridge.ts) to copies of the
+Computer bridge, Codex connection and socket for a disposable test image.
+Check that every timestamp still matches one action without starting a cluster.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/dev-stack/wake-bridge.test.ts
+```
 
 ## Starting and stopping the stack
 
@@ -876,6 +890,55 @@ operation lock held after the command finishes.
 | Server / browser | 48000 / 44200 | 25105 / 25106 | 25205 / 25206 |
 | Model gateway / decision / readiness / stub | 43000–43003 | 25107–25110 | 25207–25210 |
 | ClamAV | 43310 | 25111 | 25211 |
+| Budget settlement | 43005 | 25115 | 25215 |
+| Tool dispatch (internal only) | 43006 | 25116 | 25216 |
+| Nightly Memory preparation | 43007 | 25117 | 25217 |
+| Server commands through Agent Gateway | 43008 | 25118 | 25218 |
+| Personal MCP key checks over mutual TLS | 43009 | 25119 | 25219 |
+
+The chart passes `--report-gateway-exit` to [the private launcher](secondary-models.ts).
+Only SIGTERM followed by successful cleanup writes the fixed acknowledgement to
+`/dev/termination-log`. Kubernetes provides this file to the container user. The
+launcher cannot create it if the mount is absent. The chart uses the file alone,
+never logs, as evidence. Compose and the owner stack require no Kubernetes file.
+See the [backup check](../package/README.robot.md#scheduled-pilot-backup).
+
+Server gets `GATEWAY_COMMAND_URL` and `GATEWAY_KEY_CHECK_URL` (HTTPS) on host loopback.
+Set `GATEWAY_COMMAND_PORT` and `GATEWAY_KEY_CHECK_PORT` before generating owner settings.
+Older stacks default to these ports. Only secondary Compose passes `--forward-gateway-commands`.
+Its TCP relay uses the NATS container's private IPv4 interfaces including k3d. Docker publishes
+only on host loopback. The gateway checks signed commands. Approver stays on private loopback.
+The [issuer](key-check-certificates.ts) gives Server and Agent Gateway separate client and
+server certificates. It destroys the signing key. Each gets only its leaf, key and public CA.
+The CA lasts ten years, each leaf one year. Restarts reuse the files in `gateway-key-check`.
+Missing or inconsistent files in an existing pair block startup.
+
+For separate permission checks, `ensureApprovalCredentials` creates an independent
+authority under `personal-key-approval`. Its public certificate identifies
+`CN=opencrane-personal-approval`. Only Gateway receives a client certificate,
+with `CN=opencrane-agent-gateway`. Approver receives the listener certificate for
+`127.0.0.1` and `approver`, with `CN=opencrane-approver`. The [role tests](key-check-certificates.test.ts)
+exercise TLS 1.3 and reject the other direction, a foreign installation and both
+candidate submission identities. The shared launcher does not issue or mount this pair.
+
+Agent Gateway binds `GATEWAY_MAINTENANCE_PORT` on loopback. The secondary
+stack publishes the same port on host loopback. Only the dispatcher receives
+`GATEWAY_MAINTENANCE_URL` at registration, upgrade and startup. It sends
+a saved scope and night to `/maintenance/prepare`. Approver rejects this path.
+
+Budget binds `BUDGET_SETTLEMENT_PORT` on loopback in the private models process.
+Only the dispatcher receives `BUDGET_SETTLEMENT_URL`. Its `dispatcher.env`
+sets the same destination during initial registration, subscription preview,
+upgrade and normal operation. It sends `/settle` and
+`/computer-lost` to this listener. Secondary stacks publish the matching port
+on host loopback, then relay to the listener inside the shared NATS network.
+The Approver keeps its own port for permission decisions.
+
+[The private launcher](private-services.ts) binds `TOOL_DISPATCH_PORT` on
+loopback so it cannot take a port needed later by Approver or the gateway.
+Set this port before generating the owner settings to choose a different
+address. Each secondary stack uses its own fixed port in its own network
+namespace. Neither Compose nor the packaged service forwards this port.
 
 Relay namespaces append `-gateway`. Each stack has its own namespace-only lifecycle
 ServiceAccount and RBAC, NATS CA/certificates/NKeys, PostgreSQL passwords (including
@@ -973,7 +1036,8 @@ The secondary stub's match-count credential lives in `models/model-managed-stub`
 Computers receive neither private key directory. Personal chats call Memory through
 the gateway and its signed passes. Shared and routine chats keep their existing rules.
 
-Before bootstrap or join, startup uses the same subscription list as the dispatcher.
+Before bootstrap or join, `private-dispatcher.ts` gets the same subscription list
+as the dispatcher from `dispatcherHandlerNames` in `@opencrane/handlers`.
 On repeat starts it stops every process with a saved PID record, previews
 `upgrade-handlers` with PostgreSQL,
 NATS and OpenFGA available, and applies a plan only when every change has no matching
@@ -1084,6 +1148,12 @@ The stack uses `https://weownai-oidc-8dwlat.eu1.zitadel.cloud` with the
 | Human owner | opencrane2-dev-owner | `393311211875208593` |
 | Human member | opencrane2-dev-member | `393311212596681804` |
 | External owner identity | existing WeOwnAI user | `378127409465593948` |
+
+Provider setup, demo seeding and the ownership journey use the first subject
+in the repository's `zitadel.json`. The workspace journey uses the file in the
+claimed stack directory. [The owner reader](config.ts) checks the subject with
+Auth's session validator before a session is made. Never substitute a later
+identity when the first one is missing or invalid.
 
 The owner has `ORG_OWNER` in this organisation. OpenCrane product permissions
 come separately from invitation/join events and OpenFGA, never OIDC roles.
@@ -1227,7 +1297,7 @@ It seeds discovery, saves the exact tool review through the
 Owner API, and records legacy publication. No container starts and no tool is called.
 The existing remote watcher selects only remote registrations, so it cannot invalidate
 this display fixture. This check does not qualify remote discovery or hosted installation.
-`apps/server/test/journey-integration-fixture.test.ts` records the old remote fixture's
+`apps/server/test/tools/catalogue/installation/journey-integration-fixture.test.ts` records the old remote fixture's
 publication followed by failed checks, then requires the current fixture to remain Ready
 after the real watcher runs. It uses disposable NATS and PostgreSQL services.
 Failure exits non-zero. Private logs identify a failed stage without printing
@@ -1372,6 +1442,11 @@ nice -n 10 node --experimental-strip-types --test infra/dev-stack/stack-start.te
 ```
 
 ## Phase 2 model gateway
+
+[Private services](private-services.ts) supplies the [gateway operations](private-gateway.ts)
+to the process holding the budget lease. It starts the gateway and checks remote
+catalogues on the same lease. The local network rehearsal replaces the network
+argument at the monitor call site before the process can start.
 
 `up.sh` starts the model decision and pinned agentgateway binary, budget projection,
 settlement handler and a loopback-only scripted SSE provider. It derives public
@@ -1755,8 +1830,8 @@ at most 97 people, leaving space for its creator, silo and event receipt.
 
 ## Gateway control and approval journey
 
-`MODEL_GATEWAY_CONTROL_PORT` is last in the port list: owner 43004, secondary slots
-25112 and 25212. It is never published or forwarded. The gateway admits loopback
+`MODEL_GATEWAY_CONTROL_PORT` remains 43004 on the owner stack and 25112 or
+25212 in the secondary slots. It is never published or forwarded. The gateway admits loopback
 sources only on this listener. `MODEL_MCP_ROUTES` is no longer supplied.
 The approval journey prints `SKIP approval journey: waits for #45 rows 4, 5 and 14`.
 It cannot report PASS through the former seeded startup route.
@@ -1771,6 +1846,10 @@ paid model test, enable `modelForTask('chat_turn')` and `gpt-6-luna`, explicitly
 select the silo default, drain, then switch on. Every write waits for its receipt.
 After enabling models, setup waits up to 120 seconds for `seed-provider-default` to
 record the first binding. It then reads that position for the explicit Owner selection.
+[Protocol](../../libs/protocol/models/chat-default/src/setup.ts) checks the saved revision
+and positions before the next command. A malformed binding stops selection without
+repeating the model test. An unreadable write reply still leads to the original
+receipt lookup, never another write.
 Fresh startup runs the `routines` projection worker. Provider binding reads require
 its checkpoint, even when no routine exists; without the worker, they return 503
 while the saved default binding remains hidden from setup.

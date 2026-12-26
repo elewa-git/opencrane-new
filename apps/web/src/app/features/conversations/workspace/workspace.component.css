@@ -1,0 +1,5 @@
+/* Keep the transcript and panel rules after the workspace grid at every screen width. */
+@import './workspace-layout.css';
+@import '../markdown/transcript.css';
+@import './panel/panel.css';
+@import './activity/tool-details.css';

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { event, natsFixture } from './testing.ts';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 
 function memberId(_unused: unknown, index: number) {
   return `member-${index}`;

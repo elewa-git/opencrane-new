@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/budgets-pages",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read a silo’s spending limits and charges from its last checked budget snapshot.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/budget-read.ts",
+    "./types": "./src/budget-page.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

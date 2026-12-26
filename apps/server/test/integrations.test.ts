@@ -1,15 +1,37 @@
-import { checkSpendingEditor } from './support/spending-journey.ts';
-import { integrationSessionHeaders } from './support/integration-session.ts';
+/** @file Exercise organisation settings and private service access through the public API. */
+import assert from 'node:assert/strict';
+import { EffectEventType } from '@opencrane/events-effects';
+import { EffectEvidenceKind, EffectResolution } from '@opencrane/events-effects/values';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
+import {
+  beginPrivateCall, checkSpendingEditor, checkSpendingEffects, observedCall,
+} from './support/budgets/spending-journey.ts';
+import { budgetEditor } from './support/budgets/limit-edits.ts';
+import { checkBudgetAccess } from './support/budgets/command-access.ts';
+import { AccessRole, AssistantKind } from './conversations/examples.ts';
+import { catalogueExamples } from './support/tools/catalogue-examples.ts';
+import { integrationSessionHeaders } from './support/tools/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { Writable } from 'node:stream';
-import { prepareGatewayConfiguration, gatewayConfigurationCurrent, publicationEntry, envelope } from '@opencrane/models';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { installWorker } from '../src/integrations/install-worker.ts';
+import {
+  prepareGatewayConfiguration,
+  gatewayConfigurationCurrent,
+} from '@opencrane/models/gateway-generation';
+import { publicationEntry } from '@opencrane/models/publication';
+import { envelope } from '@opencrane/event-store/model-event';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { losslessJson } from '@opencrane/events-json';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { budgets, BudgetActor, readBudget, startDecision, settlementHandler, history, priceTableId } from '@opencrane/models';
+import { budgets } from '@opencrane/models/accounting';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { readBudget } from '@opencrane/budgets-pages';
+import { priceTableId } from '@opencrane/models-pricing';
+import { startTestDecision } from '@opencrane/models/testing/decision';
+import { history } from '@opencrane/event-store/event-history';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -19,21 +41,37 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { chromium, type Page, type Response } from 'playwright';
-import { encodeSession, tokenIssuer } from '@opencrane/auth';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition, parseEventByType, mcpServerReviewedDataSchema, mcpPublicationIntentDataSchema, type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
+import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
+import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMemberFeed,
-  isToolPolicyAvailable, mcpCatalogue, members, pgDb, ProjectionRunner, type Query
-} from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { computers } from '@opencrane/projections/computers';
 import {
-  auditResponseSchema, computersResponseSchema, effectDetailResponseSchema, effectListResponseSchema,
-  integrationsResponseSchema, toolPolicySchema,
-} from '@opencrane/protocol';
+  connectComputers, connectMcpCatalogue, connectMemberFeed, pgDb,
+} from '@opencrane/projections/postgres';
+import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { integrationsResponseSchema } from '@opencrane/protocol-tools-register';
+import {
+  effectDetailResponseSchema, effectListResponseSchema,
+} from '@opencrane/protocol-models-effects';
+import { computersResponseSchema } from '@opencrane/protocol-computers-inventory';
+import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -46,7 +84,7 @@ let app: ReturnType<typeof buildServer>;
 let runner: ProjectionRunner;
 let authorisation: ReturnType<typeof memberAuthorisation>;
 let actor: BudgetActor;
-let decision: Awaited<ReturnType<typeof startDecision>>;
+let decision: Awaited<ReturnType<typeof startTestDecision>>;
 let keyDirectory: string;
 let tokens: Awaited<ReturnType<typeof tokenIssuer>>;
 let id = 0;
@@ -91,7 +129,8 @@ async function mcp(serverId: string, type: string, data: Record<string, unknown>
 
 const headers = integrationSessionHeaders(config);
 
-beforeEach(async () => {
+async function startIntegrationServices()
+{
   dbs = await databases();
   nats = await natsFixture();
   id = 0;
@@ -110,36 +149,15 @@ beforeEach(async () => {
   await member('bob', 'member');
   await runner.run(members);
 
-  await mcp('odoo', 'mcp.server_registered', { kind: 'remote', locator: 'https://odoo.example.test/mcp',
-    catalogueRef: 'catalogue:odoo' });
-  await mcp('odoo', 'mcp.server_discovered', { toolCount: 14, schemaDigest: 'a'.repeat(64),
-    serverInfo: { name: 'Odoo Accounting', version: '1.4.2' }, connectionId: 'installed-odoo', accountMode: 'none',
-    tools: [{ name: 'read', revision: 'a'.repeat(64), reviewed: true, readOnly: true, costCents: 0 },
-      { name: 'write', revision: 'b'.repeat(64), reviewed: true, costCents: 0 }, { name: 'new', revision: 'c'.repeat(64), reviewed: false }] });
-  await mcp('odoo', 'mcp.tool_mode_set', { toolName: 'read', mode: 'allow', setBy: 'alice' });
-  await mcp('odoo', 'mcp.tool_mode_set', { toolName: 'write', mode: 'ask', setBy: 'alice' });
-  await mcp('odoo', 'mcp.tool_mode_set', { toolName: 'delete', mode: 'block', setBy: 'alice' });
-  await mcp('odoo', 'mcp.server_published', { publishedBy: 'alice' });
-  await mcp('warehouse', 'mcp.server_registered', { kind: 'hosted',
-    locator: `ghcr.io/kijani/warehouse@sha256:${'b'.repeat(64)}` });
-  await mcp('broken', 'mcp.server_registered', { kind: 'remote', locator: 'https://broken.example.test/mcp' });
-  await mcp('broken', 'mcp.server_rejected', { reason: 'ssrf_guard_failed' });
-  await mcp('pricing', 'mcp.server_registered', { kind: 'remote', locator: 'https://pricing.example.test/mcp' });
-  await mcp('pricing', 'mcp.server_discovered', { toolCount: 3, schemaDigest: 'c'.repeat(64) });
-  await mcp('pricing', 'mcp.tools_changed', { previousSchemaDigest: 'c'.repeat(64), newSchemaDigest: 'd'.repeat(64) });
-  await mcp('review', 'mcp.server_registered', { kind: 'remote', locator: 'https://review.example.test/mcp' });
-  await mcp('review', 'mcp.server_discovered', { toolCount: 4, schemaDigest: 'e'.repeat(64) });
-  await mcp('retired', 'mcp.server_registered', { kind: 'remote', locator: 'https://retired.example.test/mcp' });
-  await mcp('retired', 'mcp.server_published', { publishedBy: 'alice' });
-  await mcp('retired', 'mcp.server_unpublished', { unpublishedBy: 'alice' });
-  await mcp('foreign', 'mcp.server_registered', { kind: 'remote', locator: 'https://foreign.example.test/mcp' }, 'other');
+  await catalogueExamples(mcp);
   await runner.run(mcpCatalogue);
   const assistant = fixture('assistant.created', 'assistant-personal-alice', {
-    assistantId: 'personal-alice', ownerId: 'alice', kind: 'personal',
+    assistantId: 'personal-alice', ownerId: 'alice', kind: AssistantKind.Personal,
   });
   await append(assistant);
   await authorisation.handler.handle(assistant, pgDb(dbs.queue));
-  expect(await authorisation.actsFor('alice', 'personal-alice')).toMatchObject({ allowed: true });
+  const permission = await authorisation.actsFor('alice', 'personal-alice');
+  assert.equal(permission.allowed, true);
   await append(fixture('computer.claimed', 'computer-personal-alice', { assistantId: 'personal-alice',
     computerId: 'computer-alice', sandboxUid: 'sandbox-alice', generation: 1, tokenId: 'token:alice' }));
   await append(fixture('computer.ready', 'computer-personal-alice', { assistantId: 'personal-alice', computerId: 'computer-alice' }));
@@ -150,16 +168,25 @@ beforeEach(async () => {
   catalogue = connectMcpCatalogue(connectionString);
   computerRows = connectComputers(connectionString);
   keyDirectory = await mkdtemp(`${tmpdir()}/budget-config-`);
-  const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+  const privateFormat = 'pkcs8';
+  const publicFormat = 'spki';
+  const keyOptions = {
+    namedCurve: 'P-256',
+    privateKeyEncoding: { type: privateFormat, format: 'pem' },
+    publicKeyEncoding: { type: publicFormat, format: 'pem' },
+  } as const;
+  const key = generateKeyPairSync('ec', keyOptions);
   await writeFile(`${keyDirectory}/key.pem`, key.privateKey, { mode: 0o600 });
   tokens = await tokenIssuer({ privateKeyPath: `${keyDirectory}/key.pem`, issuer: 'https://lifecycle.test/' });
   const conversationHistory = conversationHistoryFixture(nats.store, 'test');
-  decision = await startDecision(actor, { jwks: tokens.jwks,
+  decision = await startTestDecision(actor, { jwks: tokens.jwks,
     issuer: 'https://lifecycle.test/', conversationHistory }, authorisation.binding);
-  app = buildServer(config, { audit: { silo: 'test', store: nats.store, db: pgDb(dbs.queue), feed, binding: authorisation.binding }, integrations: { silo: 'test', store: nats.store, feed, catalogue, budget: { decisionUrl: decision.url, tokens }, modelDb: pgDb(dbs.queue), binding: authorisation.binding,
+  app = buildServer(config, { audit: { silo: 'test', store: nats.store, db: pgDb(dbs.queue), feed, binding: authorisation.binding }, integrations: { silo: 'test', store: nats.store, feed, catalogue, budget: { gatewayCommandUrl: decision.commandUrl, tokens }, modelDb: pgDb(dbs.queue), binding: authorisation.binding,
     now: () => new Date('2026-10-01T09:40:00Z') }, computers: { silo: 'test', store: nats.store, feed,
     computers: computerRows, binding: authorisation.binding, now: () => new Date('2026-10-01T09:40:00Z') } });
-}, 30_000);
+}
+
+beforeEach(startIntegrationServices, 30_000);
 
 afterEach(async () => {
   const results: PromiseSettledResult<void>[] = await Promise.allSettled([app?.close(), decision?.close()]);
@@ -586,50 +613,34 @@ async function retriesBudgetDuringIamLag() {
 it('budget commands are retryable while a current role waits for its IAM receipt',
   retriesBudgetDuringIamLag);
 
-it('lets Owner and Admin configure the one budget actor, refuses others and replays every ceiling', async () => {
+async function checkBudgetChanges()
+{
   const group = fixture('team.created', 'team-sales', {
     teamId: 'sales', name: 'Sales', createdBy: 'alice',
   });
   await append(group);
   const shared = fixture('assistant.created', 'assistant-shared-sales', {
-    assistantId: 'shared-sales', ownerId: 'sales', kind: 'team', payingGroupId: 'sales',
+    assistantId: 'shared-sales', ownerId: 'sales', kind: AssistantKind.Team, payingGroupId: 'sales',
   });
   await append(shared);
-  const url = '/api/org/models';
-  const payload = { commandId: 'budget-global', expectedSequence: actor.state.sequence, scope: 'global', ceilingCents: 30000, dailyCeilingCents: 2000, defaultPayingGroupId: 'installation-default' };
-  for (const sub of ['oidc-bob', 'oidc-mallory']) expect((await app.inject({ method: 'POST', url, headers: { ...headers(sub), origin: new URL(config.redirectUri).origin }, payload })).statusCode).toBe(403);
-  expect((await app.inject({ method: 'POST', url, headers: headers('oidc-alice'), payload })).statusCode).toBe(403);
-  for (const bad of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) expect((await app.inject({ method: 'POST', url, headers: { ...headers('oidc-alice'), origin: new URL(config.redirectUri).origin }, payload: { ...payload, ceilingCents: bad } })).statusCode).toBe(400);
-  const save = (sub: string, body: unknown) => app.inject({ method: 'POST', url, payload: JSON.stringify(body), headers: { ...headers(sub), origin: new URL(config.redirectUri).origin, 'content-type': 'application/json' } });
-  expect((await save('oidc-alice', payload)).statusCode).toBe(200);
-  expect((await save('oidc-alice', payload)).statusCode).toBe(200);
-  for (const scope of ['paying_group', 'assistant'] as const) {
-    const scopeId = scope === 'assistant' ? 'shared-sales' : 'sales';
-    const command = { commandId: `budget-${scope}`, expectedSequence: actor.state.sequence,
-      scope, scopeId, ceilingCents: 1000 };
-    expect((await save('oidc-amina', command)).statusCode).toBe(200);
-  }
+  const budget = budgetEditor(app, config, actor);
+  const payload = await budget.checkLimits();
   const before = actor.state;
-  await runner.rebuild(budgets); expect(await readBudget(pgDb(dbs.queue), 'test')).toEqual(before);
-  const reply = await app.inject({ url, headers: headers('oidc-amina') });
-  const ceilings = [
-    { scope: 'paying_group', scopeId: 'sales', ceilingCents: 1000 },
-    { scope: 'assistant', scopeId: 'shared-sales', ceilingCents: 1000 },
-  ];
-  expect(reply.json()).toMatchObject({ budget: { defaultPayingGroupId: 'installation-default',
-    ceilings } });
-  const race = await Promise.all(['first', 'second'].map(commandId => save('oidc-alice', { ...payload, commandId, expectedSequence: actor.state.sequence, ceilingCents: 40000 })));
-  expect(race.map(r => r.statusCode).sort()).toEqual([200, 409]);
-  expect((await fetch(`${decision.url}/budgets`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })).status).toBe(403);
-  const token = await tokens.budget({ silo: 'test', memberId: 'alice', commandDigest: createHash('sha256').update(JSON.stringify(payload)).digest('hex') });
-  expect((await fetch(`${decision.url}/budgets`, { method: 'POST', headers: { authorization: `Bearer ${token.value}`, 'content-type': 'application/json' }, body: JSON.stringify({ ...payload, ceilingCents: 1 }) })).status).toBe(403);
+  await runner.rebuild(budgets);
+  const replayed = await readBudget(pgDb(dbs.queue), 'test');
+  assert.deepEqual(replayed, before);
+  await budget.checkReplayAndRace(payload);
+  await checkBudgetAccess(decision.commandUrl, tokens, payload);
   const eventHead = await nats.store.head();
-  await append(fixture('member.role_changed', 'member-alice', { memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'amina' }));
-  expect((await save('oidc-alice', { ...payload, commandId: 'stale-admin', expectedSequence: actor.state.sequence })).statusCode).toBe(403);
-  expect(await nats.store.head()).toBe(eventHead + 1);
-
-});
-
+  const revocation = fixture('member.role_changed', 'member-alice', {
+    memberId: 'alice', previousRole: AccessRole.Owner, newRole: AccessRole.Member, changedBy: 'amina',
+  });
+  await append(revocation);
+  await budget.checkRevocation(payload);
+  assert.equal(await nats.store.head(), eventHead + 1);
+}
+it('lets Owner and Admin configure the one budget actor, refuses others and replays every ceiling',
+  checkBudgetChanges);
 
 async function checksAccessAfterBudgetHistory(change: string) {
   const read = nats.store.readStream.bind(nats.store);
@@ -892,16 +903,18 @@ it('projects protected discovery as Needs input and replays inventory without an
   } finally { await remote.close(); }
 });
 
-it('lists 50 unresolved and settled calls and reads their details within two seconds', async () => {
+/** Check both ends of the effects list within the same response time budget. */
+async function listsPendingAndSettledCalls()
+{
   const permits: string[] = [];
   for (let index = 0; index < 50; index++) {
-    const permitId = await actor.beginCall({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
-      computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private-conversation',
-      turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) });
+    const permitId = await beginPrivateCall(actor);
     permits.push(permitId);
     await actor.effect(permitId, index < 25 ? undefined : { inputTokens: 1, outputTokens: 1 });
     if (index >= 25) {
-      const observed = (await history(nats.store, `effect-${permitId}`, 'test')).find(row => row.event.type === 'effect.observed')!;
+      const entries = await history(nats.store, `effect-${permitId}`, 'test');
+      const observed = entries.find(observedCall);
+      assert.ok(observed);
       await actor.settleRecorded(permitId, observed.event.id);
     }
   }
@@ -909,82 +922,92 @@ it('lists 50 unresolved and settled calls and reads their details within two sec
   const started = performance.now();
   const response = await app.inject({ url: '/api/org/effects', headers: headers('oidc-alice') });
   const listMs = performance.now() - started;
-  expect(response.statusCode).toBe(200);
-  expect(listMs).toBeLessThan(2000);
-  expect(response.headers['cache-control']).toBe('no-store');
-  const parsedList = effectListResponseSchema.parse(response.json());
-  const effects = parsedList.effects;
-  expect(effects).toHaveLength(50);
-  expect(effects.map(effect => effect.permitId)).toEqual(permits);
-  for (const effect of effects.slice(0, 25)) {
-    expect(effect).toMatchObject({ state: 'outcome_unknown', reservedCents: 0, settledCents: null, reasons: ['settle_timeout'] });
-  }
-  for (const effect of effects.slice(25)) {
-    expect(effect).toMatchObject({ state: 'settled', reservedCents: 0, settledCents: 1, reasons: [] });
-  }
+  assert.equal(response.statusCode, 200);
+  assert.ok(listMs < 2000);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  const { effects } = effectListResponseSchema.parse(response.json());
+  checkSpendingEffects(effects, permits);
   const detailMs: number[] = [];
   for (const index of [0, 49]) {
     const detailStarted = performance.now();
     const detail = await app.inject({ url: `/api/org/effects/${permits[index]!}`, headers: headers('oidc-amina') });
-    detailMs.push(performance.now() - detailStarted);
-    expect(detail.statusCode).toBe(200);
-    expect(detailMs.at(-1)).toBeLessThan(2000);
+    const elapsed = performance.now() - detailStarted;
+    detailMs.push(elapsed);
+    assert.equal(detail.statusCode, 200);
+    assert.ok(elapsed < 2000);
     const parsedDetail = effectDetailResponseSchema.parse(detail.json());
-    expect(parsedDetail).toMatchObject(effects[index]!);
+    assert.partialDeepStrictEqual(parsedDetail, effects[index]!);
   }
-  expect(await nats.store.head()).toBe(head);
+  assert.equal(await nats.store.head(), head);
   console.info('Effect HTTP timings (ms)', { listMs, detailMs });
-}, 60_000);
+}
 
-it('exposes safe effect evidence to Owner/Admin, refuses other identities and records a resolution without dispatch', async () => {
-  const permitId = await actor.beginCall({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
-    computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private-conversation',
-    turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) });
+it('lists 50 unresolved and settled calls and reads their details within two seconds',
+  listsPendingAndSettledCalls, 60_000);
+
+/** Replay the resolution only after the operator has supplied evidence. */
+function savedResolution(row: StoredEvent)
+{
+  return row.event.type === EffectEventType.Resolved;
+}
+
+/** Deliver one accepted resolution twice and check the final charge through the public API. */
+async function settlesSavedResolution()
+{
+  const permitId = await beginPrivateCall(actor);
   await actor.effect(permitId);
   const url = `/api/org/effects/${permitId}`;
   const operatorHeaders = headers('oidc-alice');
   const status = await app.inject({ method: 'GET', url, headers: operatorHeaders });
-  expect(status.statusCode).toBe(200);
-  const body = status.json<{ sequence: number; csrf: string; state: string }>();
-  expect(body.state).toBe('outcome_unknown');
-  for (const privateValue of ['private-conversation', 'private-turn', 'private-thread', 'requesterId', 'contextDigest', 'authorization']) expect(status.body).not.toContain(privateValue);
-  expect((await app.inject({ method: 'GET', url: '/api/org/effects', headers: headers('oidc-amina') })).statusCode).toBe(200);
-  expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
-  expect((await app.inject({ method: 'GET', url, headers: headers('oidc-bob') })).statusCode).toBe(403);
-  expect((await app.inject({ method: 'GET', url, headers: headers('oidc-alice', 'other') })).statusCode).toBe(403);
-  const payload = { commandId: 'resolve-safe', expectedSequence: body.sequence, outcome: 'released', settledCents: 0,
-    evidence: [{ kind: 'dispatch_record', reference: 'dispatch-check-1', digest: 'b'.repeat(64), notDispatched: true }] };
-  expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: headers('oidc-alice'), payload })).statusCode).toBe(403);
+  assert.equal(status.statusCode, 200);
+  const body = effectDetailResponseSchema.parse(status.json());
+  assert.equal(body.state, 'outcome_unknown');
+  for (const privateValue of ['private-conversation', 'private-turn', 'private-thread', 'requesterId', 'contextDigest', 'authorization'])
+    assert.ok(!status.body.includes(privateValue));
+  assert.equal((await app.inject({ method: 'GET', url: '/api/org/effects', headers: headers('oidc-amina') })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url })).statusCode, 401);
+  assert.equal((await app.inject({ method: 'GET', url, headers: headers('oidc-bob') })).statusCode, 403);
+  assert.equal((await app.inject({ method: 'GET', url, headers: headers('oidc-alice', 'other') })).statusCode, 403);
+  const payload = { commandId: 'resolve-safe', expectedSequence: body.sequence, outcome: EffectResolution.Released, settledCents: 0,
+    evidence: [{ kind: EffectEvidenceKind.DispatchRecord, reference: 'dispatch-check-1', digest: 'b'.repeat(64), notDispatched: true }] };
+  assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: headers('oidc-alice'), payload })).statusCode, 403);
   const head = await nats.store.head('budget-test');
   const resolveHeaders = { ...operatorHeaders, origin: new URL(config.redirectUri).origin, 'x-csrf-token': body.csrf };
   const effectHead = await nats.store.head(`effect-${permitId}`);
+  const receipt = { kind: EffectEvidenceKind.ProviderReceipt, reference: 'receipt', digest: 'a'.repeat(64), amountCents: 1 };
+  const example = JSON.stringify({ ...payload, outcome: EffectResolution.Settled, settledCents: 1, evidence: [receipt] });
   for (const fractional of ['0.99999999999999999', '1.00000000000000001', '1e-324']) {
-    const raw = JSON.stringify({ ...payload, outcome: 'settled', settledCents: 1, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 1 }] }).replace('"settledCents":1', `"settledCents":${fractional}`);
-    expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: raw })).statusCode).toBe(400);
-    const badReceipt = JSON.stringify({ ...payload, outcome: 'settled', settledCents: 1, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 1 }] }).replace('"amountCents":1', `"amountCents":${fractional}`);
-    expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: badReceipt })).statusCode).toBe(400);
-    expect(await nats.store.head(`effect-${permitId}`)).toBe(effectHead);
+    const raw = example.replace('"settledCents":1', `"settledCents":${fractional}`);
+    assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: raw })).statusCode, 400);
+    const badReceipt = example.replace('"amountCents":1', `"amountCents":${fractional}`);
+    assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: badReceipt })).statusCode, 400);
+    assert.equal(await nats.store.head(`effect-${permitId}`), effectHead);
   }
-  expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode).toBe(202);
-  expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode).toBe(202);
-  expect(await nats.store.head('budget-test')).toBe(head); // The command appends only to the effect stream.
+  assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode, 202);
+  assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode, 202);
+  assert.equal(await nats.store.head('budget-test'), head); // The command appends only to the effect stream.
   const after = await app.inject({ method: 'GET', url, headers: headers('oidc-alice') });
-  expect(after.json()).toMatchObject({ state: 'resolution_pending', resolution: { outcome: 'released', settledCents: 0 } });
-  const resolution = (await history(nats.store, `effect-${permitId}`, 'test')).find(row => row.event.type === 'effect.resolved')!.event;
-  await settlementHandler(decision.url).handle(resolution, pgDb(dbs.queue));
-  await settlementHandler(decision.url).handle(resolution, pgDb(dbs.queue));
+  const pending = effectDetailResponseSchema.parse(after.json());
+  assert.equal(pending.state, 'resolution_pending');
+  assert.equal(pending.resolution?.outcome, 'released');
+  assert.equal(pending.resolution?.settledCents, 0);
+  const evidence = await history(nats.store, `effect-${permitId}`, 'test');
+  const resolution = evidence.find(savedResolution);
+  assert.ok(resolution);
+  const settlement = settlementHandler(decision.budgetUrl);
+  await settlement.handle(resolution.event, pgDb(dbs.queue));
+  await settlement.handle(resolution.event, pgDb(dbs.queue));
   const completed = await app.inject({ method: 'GET', url, headers: operatorHeaders });
-  expect(completed.json()).toMatchObject({ state: 'released', settledCents: 0 });
-});
+  const settled = effectDetailResponseSchema.parse(completed.json());
+  assert.equal(settled.state, 'released');
+  assert.equal(settled.settledCents, 0);
+}
+
+it('exposes safe effect evidence to Owner/Admin, refuses other identities and records a resolution without dispatch',
+  settlesSavedResolution);
 
 async function readsSlowEffects(view: 'list' | 'detail') {
-  const call = {
-    model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
-    computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice',
-    conversationId: 'private-conversation', turnId: 'private-turn', threadId: 'private-thread',
-    payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
-  };
-  const permitId = await actor.beginCall(call);
+  const permitId = await beginPrivateCall(actor);
   await actor.effect(permitId);
   const readStream = nats.store.readStream.bind(nats.store);
   type StreamArguments = Parameters<typeof nats.store.readStream>;
@@ -1017,13 +1040,7 @@ it.each(['list', 'detail'] as const)(
 );
 
 async function refusesAdminRemovedDuringEffectRead(view: 'list' | 'detail') {
-  const call = {
-    model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
-    computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice',
-    conversationId: 'private-conversation', turnId: 'private-turn', threadId: 'private-thread',
-    payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
-  };
-  const permitId = await actor.beginCall(call);
+  const permitId = await beginPrivateCall(actor);
   await actor.effect(permitId);
   const readStream = nats.store.readStream.bind(nats.store);
   type StreamArguments = Parameters<typeof nats.store.readStream>;
@@ -1108,7 +1125,7 @@ async function resolvesAfterBudgetRead(removeDuringRead: boolean) {
     expect(result.statusCode).toBe(removeDuringRead ? 403 : 202);
     const rows = await history(nats.store, `effect-${permitId}`, 'test');
     function isResolution(row: (typeof rows)[number]) {
-      return row.event.type === 'effect.resolved';
+      return row.event.type === EffectEventType.Resolved;
     }
     expect(rows.filter(isResolution)).toHaveLength(removeDuringRead ? 0 : 1);
   } finally {
@@ -1170,7 +1187,7 @@ async function refusesHoldReleasedDuringBudgetRead() {
     const result = await app.inject(request);
     const rows = await history(nats.store, `effect-${permitId}`, 'test');
     function isResolution(row: (typeof rows)[number]) {
-      return row.event.type === 'effect.resolved';
+      return row.event.type === EffectEventType.Resolved;
     }
     expect.soft(result.statusCode).toBe(409);
     expect(rows.filter(isResolution)).toHaveLength(0);
@@ -1219,7 +1236,7 @@ async function refusesResolutionWithoutOpenFgaAdminPermission() {
   const result = await app.inject(request);
   const rows = await history(nats.store, `effect-${permitId}`, 'test');
   function isResolution(row: (typeof rows)[number]) {
-    return row.event.type === 'effect.resolved';
+    return row.event.type === EffectEventType.Resolved;
   }
   expect.soft(result.statusCode).toBe(403);
   expect(rows.filter(isResolution)).toHaveLength(0);

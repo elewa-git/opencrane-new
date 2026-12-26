@@ -22,7 +22,7 @@ product uses a separate scanner connection in the server.
 
 The [upload scanner package](../README.md) runs
 [ClamAV](../../../GLOSSARY.md#clamav-virus-scanner), a virus scanner.
-The current [server scanner](../../../apps/server/src/files/scanner.ts) sends file
+The current [server scanner](../../../libs/files/submission/src/scanner.ts) sends file
 contents to that running service. It does not import this reference code.
 
 ```mermaid

@@ -27,9 +27,53 @@ Plan small releases around related user outcomes. Use the
 [release and evidence rules](docs/process/standards.md#release-planning) when choosing
 what can ship together.
 
+## Domain cleanup
+
+Owner decision, 23 December 2026. Pause the pilot to restore our ability to
+validate the code. After any repair of main, follow the [domain migration](docs/architecture/migration-plan.md).
+Use separate worktrees for parallel builders on this cleanup and integrate one
+change at a time. Review each access check move independently. Its behaviour
+must stay the same. Recorded reads may follow a file once. During a move, only
+change import paths, split imports with unchanged bindings and add JSDoc.
+Move whole declarations verbatim in separate structural commits when a file
+combines several responsibilities. Prefer extracting the exact fields the
+consumer needs when an application type covers unrelated work. Commit that
+type change separately and verify that it leaves the emitted JavaScript
+unchanged. Generalise methods after the structural moves. Never increase the
+total number of whole-stream reads. Keep npm workspaces and dependency-cruiser.
+Reconsider build tools only after Models is split and only if CI time is a problem.
+
+Import each operation directly from its owning module. Keep `main` only for
+code that serves the domain itself. A library with more than five files needs
+review. Keep at most five files in an application folder. Follow the
+[quality checks](docs/architecture/migration-plan.md#repository-quality-checks)
+before reporting progress. File moves alone cannot establish that a domain is ready.
+
+Deploy **five services per silo** in separate Pods. Ingress routes ordinary
+requests to Web Server, which connects users to agents. Admin clients reach
+Admin API directly through ingress. Both Admin API and Approver must scale
+horizontally independently of Web Server and each other.
+
+The `permission-setter` domain in Admin API records authenticated policy changes
+in the silo event log. Approver uses the saved policy and must establish that
+it is current before granting permission. Only Agent Gateway may call Approver.
+
+Every protected action needs permission through Agent Gateway. The owner of
+the action carries it out. Routines is a caller, never a dependency of Approver.
+Only agents initiate model and MCP calls, always through Agent Gateway. Budget
+holds the sole writer lease and records reservations and settlements in the
+silo log. See the [service boundaries](ARCHITECTURE.md#agent-gateway-and-approver)
+and [migration checks](docs/architecture/migration-plan.md#6-five-service-deployments).
+These boundaries supersede the earlier combined decision service described below.
+
+Keep existing Memory progress, including the search proposal on
+`feat/postgres-vector-memory-plan` at `f44219296`. Resume Memory immediately
+after cleanup. Keep semantic Recall off pending the search decision. Routines
+stay parked. Other ticket decisions stay with the owner under #1333.
+
 ## Pilot track
 
-Owner decision (12 November 2026). The first goal is one small customer using OpenCrane on an installation that Elewa hosts and runs. Work on this track comes before every other feature ticket ([delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start)).
+Owner decision (12 November 2026). The first goal is one small customer using OpenCrane on an installation that Elewa hosts and runs. When the pilot resumes, it takes priority over other feature tickets ([delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start)).
 
 **Where the pilot runs (owner, 19 November 2026).** The demo is the pilot: a packaged install replaces the demo on the development box (#1167). People reach it on the tailnet only, by its Tailscale name with Tailscale HTTPS, and never through Funnel. There is no public DNS record or public certificate for now. The goal is a testing base and a group of interested users. The box has no swap; this is accepted and listed as a known gap. The pilot may later move to a small VM: the script that prepares one exists and has passed a dry run only (#1162).
 
@@ -84,7 +128,7 @@ After the pilot is live, the code merged from 12 to 25 November is brought up to
 - The welcome conversation, persona editing and further admin history (#101, #102, #109). The first-sign-in survey and persona approval are not parked: they run on the package (#1195).
 
 As capacity opens, return #98 alongside #90, then #105 and #47, then #106 and #109.
-Give pilot work priority and stay within six active feature tickets.
+Stay within six active feature tickets. Pilot work is paused.
 
 On shared group assistants, tool-enabled turns share a disk and browser profile.
 Team session uploads remain unavailable. The default restricted chat has no file
@@ -173,7 +217,7 @@ Owner direction (29 November 2026), given after two external reviews of this rep
   refused access and 503 when evidence is unavailable. Recheck access before showing the latest
   state. Keep approvals single-use and never retry a decision automatically.
 
-Use the existing [delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start), including pilot priority. The event store stays the only source of truth.
+Use the existing [delivery rules](docs/process/standards.md#delivery-rules-finish-before-you-start), subject to the current cleanup priority. The event store stays the only source of truth.
 
 **Proposal for the owner.** These ideas are not agreed rules or required work for this track.
 
@@ -605,7 +649,7 @@ The other ideas awaiting a decision are in the simplification track's **Proposal
 
 Owner: “allow all models but keep optimising. Choosing the right tool for the job
 is more important than cost.” The eleven-model registry and prices live in
-`libs/models/src/state.ts`; nano and mini are excluded. Chat turns default to
+`libs/models/main/src/state.ts`; nano and mini are excluded. Chat turns default to
 6.1 Sol; the explicit task table routes demanding work to Astra and scoped work
 and frequent automations to Luna. Owners/admins see prices and routing through
 `/api/org/models`. Existing integer-cent daily/monthly caps apply to every model.

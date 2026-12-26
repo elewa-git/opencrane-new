@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/models-decision-audit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Save one permission decision before releasing a permit.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/decision-audit.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0"
+  }
+}

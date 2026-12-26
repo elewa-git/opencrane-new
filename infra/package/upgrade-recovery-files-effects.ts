@@ -1,12 +1,13 @@
 import { expect, vi } from 'vitest';
-import * as auth from '@opencrane/auth';
-import * as models from '@opencrane/models';
-import * as routes from '../../apps/server/src/files/routes.ts';
-import * as scanner from '../../apps/server/src/files/scanner.ts';
+import * as auth from '@opencrane/auth/credentials';
+import * as approver from '../../apps/approver/src/main.ts';
+import * as routes from '@opencrane/files-submission/upload';
+import * as scanner from '@opencrane/files-submission/scanner';
 import * as delivery from '../../apps/server/src/files/delivery.ts';
-import * as scheduler from '../../apps/ops/src/routine-due.ts';
-import * as tools from '../../libs/models/src/mcp-dispatch.ts';
+import * as scheduler from '../../apps/ops/src/routines/occurrences/routine-due.ts';
+import * as tools from '@opencrane/models/mcp-dispatch';
 
+/** Prove that recovery reads stored results without starting uploads or live work. */
 export function recoveryEffectProbes() {
   const probes = [
     ['upload', vi.spyOn(routes, 'uploadFile')],
@@ -14,7 +15,7 @@ export function recoveryEffectProbes() {
     ['delivery', vi.spyOn(delivery, 'sendFile')],
     ['scheduler', vi.spyOn(scheduler, 'claimRoutineDue')],
     ['credential', vi.spyOn(auth, 'computerCredentials')],
-    ['model', vi.spyOn(models, 'startDecision')],
+    ['model', vi.spyOn(approver, 'startDecision')],
     ['tool', vi.spyOn(tools, 'mcpDispatch')],
   ] as const;
   function refuseEffect(): never {

@@ -1,0 +1,36 @@
+{
+  "name": "@opencrane/tools-instances",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who can inspect or stop a hosted tool and which worker may report on its current run.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./stop": "./src/mcp-stop.ts",
+    "./observation": "./src/mcp-instance-observation.ts",
+    "./commands": "./src/commands.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-tools-instances": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/isolation": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/tools-instances-results": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/observability": "0.1.0"
+  }
+}

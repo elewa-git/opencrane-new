@@ -1,33 +1,428 @@
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, it } from 'vitest';
+import applicationTests from '../.dependency-cruiser-tests.mjs';
 
 const require = createRequire(import.meta.url);
 const configuration = require('../.dependency-cruiser.cjs');
+const eventsSource = existsSync('libs/events/main/src') ? 'libs/events/main/src/' : 'libs/events/src/';
 
 function checksEventEntrypoints(rule) {
   return rule.name === 'public-entry-only-libs-events';
 }
 
-function allowsTheSharedFailureContract() {
+/** Keep the parser public and the remaining Bridge and registry details private. */
+function checkEventVisibility(publicEntrypoints)
+{
+  const privateBridge = publicEntrypoints.test(eventsSource + 'bridge-events.ts');
+  const restricted = expect(privateBridge);
+  restricted.toBe(false);
+  const definitions = publicEntrypoints.test(eventsSource + 'data.ts');
+  const privateDefinitions = expect(definitions);
+  privateDefinitions.toBe(false);
+  const parser = publicEntrypoints.test(eventsSource + 'parse.ts');
+  const published = expect(parser);
+  published.toBe(true);
+}
+
+/** Locate the checks that require a saved tool definition and the Node digest reader. */
+function revisionEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-revisions';
+}
+
+/** Keep the Node revision checks separate from catalogue fields displayed in the browser. */
+function checksRevisionOwner()
+{
+  const rule = configuration.forbidden.find(revisionEntrypoints);
+  checkFieldOwner(rule, 'libs/events/tools/revisions/src/', ['mcp-catalogue.ts']);
+}
+it('publishes the tool revision checks under their own package', checksRevisionOwner);
+
+/** Find the package that owns file delivery frames and conversation file events. */
+function fileEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-files';
+}
+
+/** Keep the Computer’s transfer messages separate from the checks used to replay events. */
+function checksFileOwner()
+{
+  const rule = configuration.forbidden.find(fileEntrypoints);
+  const modules = ['file-delivery.ts', 'file-events.ts', 'file-changes.ts', 'file-event-type.ts'];
+  checkFieldOwner(rule, 'libs/events/files/src/', modules);
+}
+it('publishes file events and transfer messages through their own package', checksFileOwner);
+
+/** Find the Node-only digest package shared by the Computer and Server. */
+function digestEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-digest';
+}
+
+/** Find the reader that preserves each number in a tool request. */
+function jsonEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-json';
+}
+
+/** Keep the browser contracts and the event registry out of both Node entry points. */
+function checksDigestOwners()
+{
+  const digest = configuration.forbidden.find(digestEntrypoints);
+  checkFieldOwner(digest, 'libs/events/digest/src/', ['digest.ts', 'digest.types.ts']);
+  const reader = configuration.forbidden.find(jsonEntrypoints);
+  const names = ['lossless-json.ts', 'lossless-json.types.ts'];
+  checkFieldOwner(reader, 'libs/events/json/src/', names);
+}
+it('publishes byte digests and lossless JSON from distinct owners', checksDigestOwners);
+
+/** Find the shared definitions for selecting a conversation list. */
+function listEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-protocol-conversations-list';
+}
+
+/** Let Web import the section names without loading the Server query validator. */
+function listChoices()
+{
+  const rule = configuration.forbidden.find(listEntrypoints);
+  const folder = 'libs/protocol/conversations/list/src/';
+  const choices = ['conversation-section.types.ts', 'conversation-list-query.ts'];
+  checkFieldOwner(rule, folder, choices);
+}
+it('publishes the section names independently of conversation list validation', listChoices);
+
+/** Find the browser's view of the saved conversation changes. */
+function transcriptEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-protocol-conversations-transcript';
+}
+
+/** Web needs only the conversation receipt names, with no direct dependency on Events. */
+function transcriptRecords()
+{
+  const rule = configuration.forbidden.find(transcriptEntrypoints);
+  const folder = 'libs/protocol/conversations/transcript/src/';
+  checkFieldOwner(rule, folder, ['conversation-event.ts']);
+}
+it('publishes conversation receipts through the browser protocol', transcriptRecords);
+
+/** Find the common conversation checks used for both commands and saved events. */
+function conversationEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-main';
+}
+
+/** Keep event names and subject checks available without loading the event registry. */
+function conversationRecords()
+{
+  const rule = configuration.forbidden.find(conversationEntrypoints);
+  const modules = ['conversation.ts', 'chat-event-type.ts', 'ids.ts', 'modes.ts', 'preferences.ts'];
+  checkFieldOwner(rule, 'libs/events/conversations/main/src/', modules);
+}
+it('publishes the conversation record checks from their owner', conversationRecords);
+
+/** Find the package that checks the audience at the start of a conversation. */
+function membershipEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-membership';
+}
+
+/** Keep the checks for starting a conversation separate from the work on a Computer. */
+function membershipRecords()
+{
+  const rule = configuration.forbidden.find(membershipEntrypoints);
+  const modules = ['membership.ts', 'children.ts', 'groups.ts'];
+  checkFieldOwner(rule, 'libs/events/conversations/membership/src/', modules);
+}
+it('publishes conversation membership at its own boundary', membershipRecords);
+
+/** Locate the turn checks shared by Computer admission, replay and model requests. */
+function computerTurnEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-computers-turns';
+}
+
+/** Check both ends of a Computer turn without loading the registry or the desktop controller. */
+function computerTurns()
+{
+  const rule = configuration.forbidden.find(computerTurnEntrypoints);
+  checkFieldOwner(rule, 'libs/events/computers/turns/src/', ['turns.ts']);
+}
+it('publishes Computer turn records independently of desktop control', computerTurns);
+
+/** Find the boundary that applies when Server reads a Computer report. */
+function checksReportEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-reports';
+}
+
+/** Only the owning package can publish these fields for use outside the registry. */
+function checkFieldOwner(rule, folder, names)
+{
+  expect(rule?.severity).toBe('error');
+  const published = new RegExp(rule.to.pathNot);
+  const main = configuration.forbidden.find(checksEventEntrypoints);
+  expect(main?.severity).toBe('error');
+  const registry = new RegExp(main.to.pathNot);
+  for (const name of names)
+  {
+    expect(published.test(folder + name)).toBe(true);
+    expect(published.test(folder + 'internal/' + name)).toBe(false);
+    expect(registry.test(eventsSource + name)).toBe(false);
+  }
+  checkEventVisibility(registry);
+}
+
+/** Keep public reasons and labels separate from the private event definitions. */
+function checksPublicReportFields()
+{
+  const rule = configuration.forbidden.find(checksReportEntrypoints);
+  const names = ['bridge-failure-reason.ts', 'command-activity-label.ts', 'report.types.ts'];
+  checkFieldOwner(rule, 'libs/events/conversations/reports/src/', names);
+}
+
+it('publishes failure reasons and command labels only with Computer reports',
+  checksPublicReportFields);
+
+/** Identify the package used to replay Computer activity in a conversation. */
+function checksActivityEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-activity';
+}
+
+/** Keep the list of report names independent of event builders and validators. */
+function checksActivityOwner()
+{
+  const activity = configuration.forbidden.find(checksActivityEntrypoints);
+  const names = ['private-reports.ts', 'command-activity.ts', 'native-request.ts', 'tool-activity.ts'];
+  checkFieldOwner(activity, 'libs/events/conversations/activity/src/', names);
+  const reports = configuration.forbidden.find(checksReportEntrypoints);
+  const visible = new RegExp(reports.to.pathNot);
+  expect(visible.test('libs/events/conversations/reports/src/private-reports.ts')).toBe(false);
+}
+
+it('publishes private replies, commands and refusals through conversation activity', checksActivityOwner);
+
+/** Locate the checks on a hosted image that the scanner and the registry share. */
+function imageEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-images';
+}
+
+/** Require callers to import a claim or receipt from the image contract itself. */
+function hostedImageRecords()
+{
+  const rule = configuration.forbidden.find(imageEntrypoints);
+  checkFieldOwner(rule, 'libs/events/tools/images/src/', ['hosted-image.ts']);
+}
+
+it('publishes hosted image claims and receipts from their own package', hostedImageRecords);
+
+/** Locate the checks for a member's request and the administrator's response. */
+function requestEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-requests';
+}
+
+/** Locate the saved checks for one run of a tool server. */
+function instanceEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-instances';
+}
+
+/** Prevent the registry from exporting either of these contracts on behalf of Tools. */
+function toolServiceRecords()
+{
+  const requests = configuration.forbidden.find(requestEntrypoints);
+  const instances = configuration.forbidden.find(instanceEntrypoints);
+  checkFieldOwner(requests, 'libs/events/tools/requests/src/', ['addon-requests.ts']);
+  checkFieldOwner(instances, 'libs/events/tools/instances/src/', ['mcp-instance.ts']);
+}
+
+it('publishes add-on requests and server runs from their own packages', toolServiceRecords);
+
+/** Find the checks shared by the Computer, the Agent Gateway and event readers. */
+function checksCallEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-calls';
+}
+
+/** Keep the Computer's text check independent of the heavier dispatch contracts. */
+function checksCallOwner()
+{
+  const calls = configuration.forbidden.find(checksCallEntrypoints);
+  const names = ['tool-call.ts', 'tool-dispatch.ts'];
+  checkFieldOwner(calls, 'libs/events/tools/calls/src/', names);
+}
+
+it('publishes tool identifiers and dispatch records from Tool calls', checksCallOwner);
+
+/** Find the public check for a request that a person must review. */
+function approvalRequestEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-approval-requests';
+}
+
+/** Keep the optional routine details private to the check for the request as a whole. */
+function approvalRequests()
+{
+  const request = configuration.forbidden.find(approvalRequestEntrypoints);
+  const folder = 'libs/events/tools/approval-requests/src/';
+  checkFieldOwner(request, folder, ['approval-request.ts']);
+  const visible = new RegExp(request.to.pathNot);
+  expect(visible.test(folder + 'routine-approval.ts')).toBe(false);
+}
+
+it('publishes only the complete request for tool approval', approvalRequests);
+
+/** Identify the event package that owns permission outcomes. */
+function checksDecisionEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-decisions';
+}
+
+/** Keep the permission result distinct from proof that a tool received the call. */
+function checksDecisionOwner()
+{
+  const decisions = configuration.forbidden.find(checksDecisionEntrypoints);
+  const names = ['decision-recorded.ts', 'decision-events.ts'];
+  checkFieldOwner(decisions, 'libs/events/decisions/src/', names);
+}
+
+it('publishes permission results with decision event names', checksDecisionOwner);
+
+/** Find the checks for work requested from a parent conversation. */
+function checksChildEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-children';
+}
+
+/** Replaying child work must use the same definitions as the commands that started it. */
+function checksChildOwner()
+{
+  const children = configuration.forbidden.find(checksChildEntrypoints);
+  const names = [
+    'child-activation.ts', 'child-publication.ts', 'child-request.ts', 'child-request.types.ts',
+  ];
+  checkFieldOwner(children, 'libs/events/conversations/children/src/', names);
+}
+
+it('publishes child requests, activation and updates from one owner', checksChildOwner);
+
+/** Find the event definitions that bind a reservation to its provider. */
+function checksBudgetEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-budgets-records';
+}
+
+/** The writer and registry should check the same reservation and dispatch fields. */
+function checksBudgetOwner()
+{
+  const records = configuration.forbidden.find(checksBudgetEntrypoints);
+  const names = ['budget-events.ts', 'budget-reservations.ts'];
+  checkFieldOwner(records, 'libs/events/budgets/records/src/', names);
+}
+
+it('publishes reservations and budget registration together', checksBudgetOwner);
+
+/** Find the package shared by turn admission and the budget writer. */
+function checksProviderEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-models-providers';
+}
+
+/** Require a direct import of the two fields that identify a recorded provider. */
+function checksProviderSelection()
+{
+  const rule = configuration.forbidden.find(checksProviderEntrypoints);
+  const names = ['turn-binding.ts'];
+  checkFieldOwner(rule, 'libs/events/models/providers/src/', names);
+}
+
+it('publishes the provider selection through model provider records', checksProviderSelection);
+
+/** Find the contracts that describe saved changes to personal and company accounts. */
+function checksConnectionEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-connections-main';
+}
+
+/** Keep profile checks in the account package alongside the separate secret reference. */
+function checksConnectionOwner()
+{
+  const rule = configuration.forbidden.find(checksConnectionEntrypoints);
+  const names = ['accounts.ts', 'oauth.ts', 'profiles.ts', 'secret-reference.ts'];
+  const folder = 'libs/events/connections/main/src/';
+  checkFieldOwner(rule, folder, names);
+  const publicFiles = new RegExp(rule.to.pathNot);
+  expect(publicFiles.test(folder + 'identifiers.ts')).toBe(false);
+  const main = configuration.forbidden.find(checksEventEntrypoints);
+  const registry = new RegExp(main.to.pathNot);
+  expect(registry.test(eventsSource + 'connections.ts')).toBe(false);
+  expect(registry.test(eventsSource + 'mcp-events.ts')).toBe(false);
+}
+
+it('lets only the connection package publish account contracts', checksConnectionOwner);
+
+/** Locate the private survey checks used by welcome commands and the event registry. */
+function onboardingEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-agents-onboarding';
+}
+
+/** Expose the checked answers without exposing the internal ciphertext shape. */
+function onboardingRecords()
+{
+  const rule = configuration.forbidden.find(onboardingEntrypoints);
+  const folder = 'libs/events/agents/onboarding/src/';
+  checkFieldOwner(rule, folder, ['survey.ts', 'survey-choices.ts', 'onboarding.ts']);
+  const published = new RegExp(rule.to.pathNot);
+  expect(published.test(folder + 'ciphertext.ts')).toBe(false);
+}
+it('keeps private survey checks in the onboarding package', onboardingRecords);
+
+/** Locate the common assistant records shared by grants, session readers and the Computer. */
+function assistantEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-agents-main';
+}
+
+/** Keep creation, kind and grant checks with the assistant that owns them. */
+function assistantRecords()
+{
+  const rule = configuration.forbidden.find(assistantEntrypoints);
+  const modules = ['assistant.ts', 'assistant.types.ts', 'assistant-grant.ts', 'kinds.ts'];
+  checkFieldOwner(rule, 'libs/events/agents/main/src/', modules);
+}
+it('publishes the shared assistant records from Agents', assistantRecords);
+
+/** Find the shared text check used by both the survey and Memory. */
+function memoryTextEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-memory-text';
+}
+
+/** Match the four declared Memory contracts and reject private paths with the same name. */
+function allowsTheSharedMemoryContract()
+{
   const rule = configuration.forbidden.find(checksEventEntrypoints);
   expect(rule?.severity).toBe('error');
   const publicEntrypoints = new RegExp(rule.to.pathNot);
-  expect(publicEntrypoints.test('libs/events/src/bridge-failure-reason.ts')).toBe(true);
-  expect(publicEntrypoints.test('libs/events/src/data.ts')).toBe(false);
+  const textRule = configuration.forbidden.find(memoryTextEntrypoints);
+  checkFieldOwner(textRule, 'libs/events/memory/text/src/', ['memory-text.ts']);
+  expect(publicEntrypoints.test(eventsSource + 'internal/memory-text.ts')).toBe(false);
+  const modules = ['memory.ts', 'memory-recall.ts', 'memory-context.ts'];
+  for (const name of modules)
+  {
+    expect(publicEntrypoints.test(eventsSource + name)).toBe(true);
+    expect(publicEntrypoints.test(eventsSource + 'internal/' + name)).toBe(false);
+  }
+  checkEventVisibility(publicEntrypoints);
 }
 
-it('allows the public bridge failure contract and refuses private event modules',
-  allowsTheSharedFailureContract);
-
-function allowsTheSharedMemoryContract() {
-  const rule = configuration.forbidden.find(checksEventEntrypoints);
-  expect(rule?.severity).toBe('error');
-  const publicEntrypoints = new RegExp(rule.to.pathNot);
-  expect(publicEntrypoints.test('libs/events/src/memory-recall.ts')).toBe(true);
-  expect(publicEntrypoints.test('libs/events/src/memory.ts')).toBe(false);
-}
-
-it('allows the public Memory recall contract and refuses private Memory event modules',
+it('allows declared Memory contracts and refuses private event modules',
   allowsTheSharedMemoryContract);
 
 function checksLibraryBoundary(name, from, allowed) {
@@ -44,3 +439,66 @@ it.each([
   ['events-are-independent', 'libs/events/src/index.ts', 'libs/events/src/data.ts'],
   ['web-only-uses-browser-contracts', 'apps/web/src/main.ts', 'libs/protocol/src/index.ts'],
 ])('%s also rejects model and future backend imports', checksLibraryBoundary);
+
+const accountSource = 'libs/tools/accounts/src/';
+const accountCases = [
+  {
+    rule: 'account-hint-only-in-needs-and-proof',
+    target: accountSource + 'personal-connection-hint.ts',
+    allowed: [
+      accountSource + 'personal-connection-needs.ts',
+      'apps/server/test/connections/profiles/personal-connection-setup.test.ts',
+    ],
+  },
+  {
+    rule: 'company-oauth-only-in-custody-tests',
+    target: accountSource + 'company/company-oauth.ts',
+    allowed: ['libs/models/main/test/connection-custody.test.ts'],
+  },
+  {
+    rule: 'account-maintenance-only-in-cleanup-and-proof',
+    target: accountSource + 'connection-reconciliation.ts',
+    allowed: [
+      accountSource + 'connection-cleanup.ts',
+      accountSource + 'connection-scan.ts',
+      'libs/models/main/test/connection-custody.test.ts',
+      'libs/models/main/test/bearer-connections.test.ts',
+    ],
+  },
+];
+
+/** Check both the named test callers and attempts to bypass them from product code. */
+function restrictAccountImports(example)
+{
+  function matches(candidate)
+  {
+    return candidate.name === example.rule;
+  }
+  const rule = configuration.forbidden.find(matches);
+  const appRule = applicationTests.forbidden.find(matches);
+  expect(appRule).toEqual(rule);
+  expect(rule?.severity).toBe('error');
+  const target = new RegExp(rule.to.path);
+  const matchesTarget = target.test(example.target);
+  expect(matchesTarget).toBe(true);
+  const allowed = new RegExp(rule.from.pathNot);
+  for (const path of example.allowed)
+  {
+    const exact = allowed.test(path);
+    expect(exact).toBe(true);
+    const prefixed = allowed.test('apps/server/src/' + path);
+    expect(prefixed).toBe(false);
+    const suffixed = allowed.test(path + '.ts');
+    expect(suffixed).toBe(false);
+  }
+  const server = allowed.test('apps/server/src/main.ts');
+  expect(server).toBe(false);
+  const worker = allowed.test('apps/ops/src/worker.ts');
+  expect(worker).toBe(false);
+  const otherTest = allowed.test('apps/server/test/another.test.ts');
+  expect(otherTest).toBe(false);
+  const account = allowed.test(accountSource + 'profile-list.ts');
+  expect(account).toBe(false);
+}
+
+it.each(accountCases)('limits direct imports of $target', restrictAccountImports);
