@@ -1,156 +1,266 @@
+/** @file Check personal MCP key ownership, rotation and refusal before storage or append. */
+
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { expect, it, vi } from 'vitest';
-import { readConnectionSelection, changeConnectionSelection } from '@opencrane/models/connection-selection';
-import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
+import { it, vi } from 'vitest';
+import { z } from 'zod';
+
 import { history } from '@opencrane/event-store/event-history';
+import {
+  changeConnectionSelection,
+  readConnectionSelection,
+} from '@opencrane/models/connection-selection';
+import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
+
+import { AccountCommand, AccountHint, keySaveWindowMs, stagedKey } from '../account-examples.ts';
+import { AccessRole, ActorId } from '../../conversations/examples.ts';
 import { personalKeyFixture } from '../../support/connections/personal-key.ts';
 
-async function verifiedKeyIsAvailable() {
-  const setup = await personalKeyFixture();
+type Setup = Awaited<ReturnType<typeof personalKeyFixture>>;
+
+const fixtureTimeoutMs = 120_000;
+const identityRefused = /Identity not verified/;
+const creationEvent = 'connection.created';
+const created = z.object({ type: z.literal(creationEvent) });
+const quoteTool = { toolName: 'read_fixture_quote' };
+const revoke = 'revoke';
+const RevocationPoint = {
+  Stage: 'stage',
+  Append: 'append',
+} as const;
+
+/** Obtain the connection id from the published policy, as the settings page would. */
+async function newKeyCommand(setup: Setup)
+{
   const policy = await setup.publish();
-  await setup.grant('alice');
-  await setup.grant('bob');
-  function stage() {
-    return Promise.resolve({ status: 'staged' as const,
-      identity: { reference: 'fixture', uid: 'fixture', resourceVersion: '1' } });
-  }
-  const custody = { stage, network: setup.remote.network };
-  const input = { action: 'create', serverId: setup.serverId, connectionId: policy.connectionId,
-    profileId: 'personal', changeRef: randomUUID(), expectedSequence: 0,
-    expectedGeneration: 0, appendUntil: Date.now() + 60_000 };
-  const saved = await savePersonalKey(setup.nats.store, setup.binding, 'alice',
-    { custody, db: setup.db, network: setup.remote.network },
-    { command: input, material: setup.accounts[0].key });
-  const rows = await history(setup.nats.store, `connection-alice-${setup.serverId}-personal`, 'test');
-  expect(JSON.stringify(rows)).not.toContain(setup.accounts[0].key);
-  await changeConnectionSelection(setup.nats.store, setup.binding, 'alice', {
-    action: 'select', serverId: setup.serverId, connectionId: policy.connectionId,
-    profileId: 'personal', profileRevision: saved.sequence, expectedSequence: 0,
+  assert.ok(policy.connectionId);
+  return {
+    action: AccountCommand.Create,
+    serverId: setup.serverId,
+    connectionId: policy.connectionId,
+    profileId: AccountCommand.Profile,
     changeRef: randomUUID(),
-  });
-  const selected = await readConnectionSelection(setup.nats.store, setup.binding, 'alice',
-    setup.serverId, { toolName: 'read_fixture_quote' });
-  expect(selected.status).toBe('verified');
-  const missing = await readConnectionSelection(setup.nats.store, setup.binding, 'bob',
-    setup.serverId, { toolName: 'read_fixture_quote' });
-  expect(missing.status).toBe('unavailable');
-  const rotation = { ...input, action: 'rotate', changeRef: randomUUID(),
-    expectedSequence: saved.sequence, expectedGeneration: 1 };
-  await savePersonalKey(setup.nats.store, setup.binding, 'alice',
-    { custody, db: setup.db, network: setup.remote.network },
-    { command: rotation, material: setup.accounts[1].key });
-  const changed = await readConnectionSelection(setup.nats.store, setup.binding, 'alice',
-    setup.serverId, { toolName: 'read_fixture_quote' });
-  expect(changed.status).toBe('unavailable');
+    expectedSequence: 0,
+    expectedGeneration: 0,
+    appendUntil: Date.now() + keySaveWindowMs,
+  };
+}
+
+/** Simulate a successful write without keeping any key material. */
+function stageKey()
+{
+  return Promise.resolve(stagedKey);
+}
+
+/** Use Alice's account throughout so a failed save cannot leave an unnoticed profile. */
+function profileStream(setup: Setup)
+{
+  return `connection-${ActorId.Alice}-${setup.serverId}-${AccountCommand.Profile}`;
+}
+
+/** Check both the absence of new events and the absence of a first profile. */
+async function expectNoProfile(setup: Setup)
+{
+  const stream = profileStream(setup);
+  const sequence = await setup.nats.store.head(stream);
+  assert.equal(sequence, 0);
+}
+
+/** Follow the selected key across a change of user and then a change of key. */
+async function verifiedKeyIsAvailable()
+{
+  const setup = await personalKeyFixture();
+  const input = await newKeyCommand(setup);
+  await setup.grant(ActorId.Alice);
+  await setup.grant(ActorId.Bob);
+  const custody = { stage: stageKey };
+  const dependencies = { custody, db: setup.db, network: setup.remote.network };
+  const first = { command: input, material: setup.accounts[0].key };
+  const store = setup.nats.store;
+  const saved = await savePersonalKey(store, setup.binding, ActorId.Alice, dependencies, first);
+  const stream = profileStream(setup);
+  const rows = await history(store, stream, setup.binding.silo);
+  const recorded = JSON.stringify(rows);
+  assert.equal(recorded.includes(first.material), false);
+  const selection = {
+    action: AccountCommand.Select,
+    serverId: setup.serverId,
+    connectionId: input.connectionId,
+    profileId: AccountCommand.Profile,
+    profileRevision: saved.sequence,
+    expectedSequence: 0,
+    changeRef: randomUUID(),
+  };
+  await changeConnectionSelection(store, setup.binding, ActorId.Alice, selection);
+  const selected = await readConnectionSelection(store, setup.binding, ActorId.Alice,
+    setup.serverId, quoteTool);
+  assert.equal(selected.status, 'verified');
+  const missing = await readConnectionSelection(store, setup.binding, ActorId.Bob,
+    setup.serverId, quoteTool);
+  assert.equal(missing.status, AccountHint.Unavailable);
+  const rotation = {
+    ...input,
+    action: AccountCommand.Rotate,
+    changeRef: randomUUID(),
+    expectedSequence: saved.sequence,
+    expectedGeneration: 1,
+  };
+  const replacement = { command: rotation, material: setup.accounts[1].key };
+  await savePersonalKey(store, setup.binding, ActorId.Alice, dependencies, replacement);
+  const changed = await readConnectionSelection(store, setup.binding, ActorId.Alice,
+    setup.serverId, quoteTool);
+  assert.equal(changed.status, AccountHint.Unavailable);
 }
 it('verifies a saved bearer through the reviewed identity tool for its own member only',
-  verifiedKeyIsAvailable, 120_000);
+  verifiedKeyIsAvailable, fixtureTimeoutMs);
 
-async function refuseInvalidOrUngrantableKey() {
+/** Keep a denied key off the network and an invalid one out of storage. */
+async function refuseInvalidOrUngrantableKey()
+{
   const setup = await personalKeyFixture();
-  const policy = await setup.publish();
-  function stage() {
-    return Promise.resolve({ status: 'staged' as const,
-      identity: { reference: 'fixture', uid: 'fixture', resourceVersion: '1' } });
-  }
-  const custody = { stage, network: setup.remote.network };
-  const input = { action: 'create', serverId: setup.serverId, connectionId: policy.connectionId,
-    profileId: 'personal', changeRef: randomUUID(), expectedSequence: 0,
-    expectedGeneration: 0, appendUntil: Date.now() + 60_000 };
+  const command = await newKeyCommand(setup);
+  const stage = vi.fn(stageKey);
+  const custody = { stage };
+  const dependencies = { custody, db: setup.db, network: setup.remote.network };
   const connectionsBeforeCheck = setup.remote.connections();
-  await expect(savePersonalKey(setup.nats.store, setup.binding, 'alice',
-    { custody, db: setup.db, network: setup.remote.network },
-    { command: input, material: setup.accounts[0].key })).rejects.toThrow();
-  expect(setup.remote.connections()).toBe(connectionsBeforeCheck);
-  await setup.grant('alice');
-  await expect(savePersonalKey(setup.nats.store, setup.binding, 'alice',
-    { custody, db: setup.db, network: setup.remote.network },
-    { command: input, material: randomUUID() })).rejects.toThrow('Identity not verified');
-  expect(await setup.nats.store.head(`connection-alice-${setup.serverId}-personal`)).toBe(0);
+  const denied = { command, material: setup.accounts[0].key };
+  const forbidden = savePersonalKey(setup.nats.store, setup.binding, ActorId.Alice,
+    dependencies, denied);
+  await assert.rejects(forbidden);
+  assert.equal(setup.remote.connections(), connectionsBeforeCheck);
+  await setup.grant(ActorId.Alice);
+  const invalid = { command, material: randomUUID() };
+  const unverified = savePersonalKey(setup.nats.store, setup.binding, ActorId.Alice,
+    dependencies, invalid);
+  await assert.rejects(unverified, identityRefused);
+  assert.equal(stage.mock.calls.length, 0);
+  await expectNoProfile(setup);
 }
 it('refuses to check an ungranted key or save a key whose identity check fails',
-  refuseInvalidOrUngrantableKey, 120_000);
+  refuseInvalidOrUngrantableKey, fixtureTimeoutMs);
 
-async function refuseGrantRevokedSave(when: 'stage' | 'append') {
+/** Withdraw Alice's grant at either of the last two points where a save can be refused. */
+async function refuseGrantRevokedSave(when: typeof RevocationPoint[keyof typeof RevocationPoint])
+{
   const setup = await personalKeyFixture();
-  const policy = await setup.publish();
-  await setup.grant('alice');
-  async function stage() {
-    if (when === 'stage') await setup.grant('alice', 'member', 'revoke');
-    return { status: 'staged' as const,
-      identity: { reference: 'fixture', uid: 'fixture', resourceVersion: '1' } };
+  const command = await newKeyCommand(setup);
+  await setup.grant(ActorId.Alice);
+
+  /** Withdraw the grant between the successful identity check and the final access check. */
+  async function stage()
+  {
+    if (when === RevocationPoint.Stage)
+      await setup.grant(ActorId.Alice, AccessRole.Member, revoke);
+    return stagedKey;
   }
-  const input = { action: 'create', serverId: setup.serverId, connectionId: policy.connectionId,
-    profileId: 'personal', changeRef: randomUUID(), expectedSequence: 0,
-    expectedGeneration: 0, appendUntil: Date.now() + 60_000 };
+
   let reachedAppend = false;
   const originalAppend = setup.nats.store.append.bind(setup.nats.store);
-  async function append(command: Parameters<typeof setup.nats.store.append>[0]) {
-    const event = command.event;
-    const saving = typeof event === 'object' && event !== null && 'type' in event &&
-      event.type === 'connection.created';
-    if (when === 'append' && saving) {
+
+  /** Withdraw the grant after the access check and before the store accepts the event. */
+  async function append(request: Parameters<typeof setup.nats.store.append>[0])
+  {
+    const saving = created.safeParse(request.event);
+    if (when === RevocationPoint.Append && saving.success)
+    {
       reachedAppend = true;
-      await setup.grant('alice', 'member', 'revoke');
+      await setup.grant(ActorId.Alice, AccessRole.Member, revoke);
     }
-    return originalAppend(command);
+    return originalAppend(request);
   }
-  const spy = vi.spyOn(setup.nats.store, 'append').mockImplementation(append);
+
+  const spy = vi.spyOn(setup.nats.store, 'append');
+  spy.mockImplementation(append);
   const dependencies = { custody: { stage }, db: setup.db, network: setup.remote.network };
-  try {
-    await expect(savePersonalKey(setup.nats.store, setup.binding, 'alice', dependencies,
-      { command: input, material: setup.accounts[0].key })).rejects.toThrow(
-        when === 'append' ? 'Connection append unconfirmed' : 'Selection access unavailable');
-    if (when === 'append') expect(reachedAppend).toBe(true);
-    expect(await setup.nats.store.head(`connection-alice-${setup.serverId}-personal`)).toBe(0);
-  } finally {
+  const input = { command, material: setup.accounts[0].key };
+  try
+  {
+    const save = savePersonalKey(setup.nats.store, setup.binding, ActorId.Alice, dependencies, input);
+    if (when === RevocationPoint.Append)
+    {
+      await assert.rejects(save, /Connection append unconfirmed/);
+      assert.equal(reachedAppend, true);
+    }
+    else
+      await assert.rejects(save, /Selection access unavailable/);
+    await expectNoProfile(setup);
+  }
+  finally
+  {
     spy.mockRestore();
   }
 }
-async function refuseGrantRevokedDuringStage() {
-  await refuseGrantRevokedSave('stage');
+
+/** Check revocation during secret storage. */
+async function refuseGrantRevokedDuringStage()
+{
+  await refuseGrantRevokedSave(RevocationPoint.Stage);
 }
-async function refuseGrantRevokedAtAppend() {
-  await refuseGrantRevokedSave('append');
+
+/** Check revocation at the event store. */
+async function refuseGrantRevokedAtAppend()
+{
+  await refuseGrantRevokedSave(RevocationPoint.Append);
 }
 it('refuses the save when its grant is revoked while custody stages the checked key',
-  refuseGrantRevokedDuringStage, 120_000);
-it('binds its final grant check to the append', refuseGrantRevokedAtAppend, 120_000);
+  refuseGrantRevokedDuringStage, fixtureTimeoutMs);
+it('binds its final grant check to the append', refuseGrantRevokedAtAppend, fixtureTimeoutMs);
 
-function percentEncode(value: string) {
+/** Encode every character so the reply cannot be checked by a single direct comparison. */
+function percentEncode(value: string)
+{
   let encoded = '';
-  for (const character of value) encoded += `%${character.charCodeAt(0).toString(16)}`;
+  for (const character of value)
+  {
+    const code = character.charCodeAt(0);
+    encoded += `%${code.toString(16)}`;
+  }
   return encoded;
 }
-function directEcho(key: string) { return key; }
-function percentEcho(key: string) { return percentEncode(key); }
-function nestedEcho(key: string) { return percentEncode(key).replaceAll('%', '%25'); }
-function substringEcho(key: string) { return `account-${percentEncode(key.slice(4, 12))}`; }
 
-async function refuseCredentialSubject(subject: (key: string) => string) {
+/** Echo the entire key as the account name. */
+function directEcho(key: string)
+{
+  return key;
+}
+
+/** Escape the key twice to check nested encodings. */
+function nestedEcho(key: string)
+{
+  const encoded = percentEncode(key);
+  return encoded.replaceAll('%', '%25');
+}
+
+/** Include a recognisable fragment inside a plausible account name. */
+function substringEcho(key: string)
+{
+  const fragment = key.slice(4, 12);
+  return `account-${percentEncode(fragment)}`;
+}
+
+/** Refuse any credential-bearing subject before the first private or public write. */
+async function refuseCredentialSubject(subject: (key: string) => string)
+{
   const setup = await personalKeyFixture(undefined, subject);
-  const policy = await setup.publish();
-  await setup.grant('alice');
-  function staged() {
-    return Promise.resolve({ status: 'staged' as const,
-      identity: { reference: 'fixture', uid: 'fixture', resourceVersion: '1' } });
-  }
-  const stage = vi.fn(staged);
+  const command = await newKeyCommand(setup);
+  await setup.grant(ActorId.Alice);
+  const stage = vi.fn(stageKey);
   const append = vi.spyOn(setup.nats.store, 'append');
-  const command = { action: 'create', serverId: setup.serverId, connectionId: policy.connectionId,
-    profileId: 'personal', changeRef: randomUUID(), expectedSequence: 0,
-    expectedGeneration: 0, appendUntil: Date.now() + 60_000 };
-  try {
-    await expect(savePersonalKey(setup.nats.store, setup.binding, 'alice',
-      { custody: { stage }, db: setup.db, network: setup.remote.network },
-      { command, material: setup.accounts[0].key })).rejects.toThrow('Identity not verified');
-    expect(stage).not.toHaveBeenCalled();
-    expect(append).not.toHaveBeenCalled();
-    expect(await setup.nats.store.head(`connection-alice-${setup.serverId}-personal`)).toBe(0);
-  } finally {
+  const dependencies = { custody: { stage }, db: setup.db, network: setup.remote.network };
+  const input = { command, material: setup.accounts[0].key };
+  try
+  {
+    const save = savePersonalKey(setup.nats.store, setup.binding, ActorId.Alice, dependencies, input);
+    await assert.rejects(save, identityRefused);
+    assert.equal(stage.mock.calls.length, 0);
+    assert.equal(append.mock.calls.length, 0);
+    await expectNoProfile(setup);
+  }
+  finally
+  {
     append.mockRestore();
   }
 }
-it.each([directEcho, percentEcho, nestedEcho, substringEcho])(
-  'refuses credential-bearing identity subject %s before staging or append',
-  refuseCredentialSubject, 120_000);
+const credentialEchoes = [directEcho, percentEncode, nestedEcho, substringEcho];
+it.each(credentialEchoes)('refuses credential-bearing identity subject %s before staging or append',
+  refuseCredentialSubject, fixtureTimeoutMs);

@@ -31,6 +31,7 @@ async function consentControlsTools()
   onTestFinished(runtime.close.bind(runtime));
   const setup = await personalKeyFixture(runtime);
   const policy = await setup.publish();
+  assert.ok(policy.connectionId);
   await setup.project();
   if (!runtime.databaseUrl)
     throw new Error('Missing fixture database URL');

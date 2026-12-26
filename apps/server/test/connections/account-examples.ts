@@ -18,6 +18,8 @@ export const AccountReview = {
 export const AccountCommand = {
   /** Save a key in a new personal profile. */
   Create: 'create',
+  /** Replace the key on an existing profile. */
+  Rotate: 'rotate',
   /** Choose a saved profile for future calls. */
   Select: 'select',
   /** Refer to the member’s own profile. */

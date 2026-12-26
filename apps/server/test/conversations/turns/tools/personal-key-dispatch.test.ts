@@ -31,6 +31,7 @@ async function releaseOwnVerifiedKey()
   onTestFinished(runtime.close.bind(runtime));
   const setup = await personalKeyFixture(runtime);
   const policy = await setup.publish();
+  assert.ok(policy.connectionId);
   await setup.grant(ActorId.Alice);
   await setup.grant('assistant', 'assistant');
   /** Stage the test credential and return only its private reference. */
@@ -75,7 +76,7 @@ async function releaseOwnVerifiedKey()
     'x-opencrane-gateway-generation': String(policy.record.generation),
     'x-opencrane-record-digest': policy.record.recordDigest,
     'x-opencrane-server-id': setup.serverId,
-    'x-opencrane-connection-id': policy.connectionId!,
+    'x-opencrane-connection-id': policy.connectionId,
     'x-opencrane-review-revision': String(member.entry.reviewRevision) };
   const body = JSON.stringify({ jsonrpc: '2.0', id: 'read', method: 'tools/call', params: {
     name: 'read_fixture_quote', arguments: { quoteId: 'DEMO-001' },
