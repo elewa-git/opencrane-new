@@ -32,6 +32,9 @@ keeping their existing read and authority deadlines. Browser fixtures keep one
 worker; image fixtures use two workers so native agents retain CPU time too.
 
 `run-tests.mjs` calls `npm test`, preserving its pretest tool downloads.
+The root configuration includes registry tests in `tests/events/*/test` on the ordinary
+shards. Keep these packages within five files including any helpers. Import public Events
+contracts directly. The dependency check rejects imports from apps and other domains.
 Before fixture tests, it builds apps/web in development mode to warm Angular's
 compiler cache, which apps/web enables in CI as well as locally.
 A failed build stops the job.

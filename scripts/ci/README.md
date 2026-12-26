@@ -25,7 +25,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- List libraries and app folders above five files, largest first. Run
+- List libraries, registry test packages and app folders above five files, largest first. Run
   `nice -n 10 npm run lint:architecture` to see which ones grew.
   Find re-exports and service
   listeners in libraries. Check which process starts each child and handles

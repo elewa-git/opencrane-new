@@ -17,6 +17,8 @@ const report = new URL('./dependency-report.mjs', import.meta.url);
  */
 function productRoots() {
   const roots = ['libs'];
+  if (existsSync('tests/events'))
+    roots.push('tests/events');
   if (existsSync('tests/fixtures'))
     roots.push('tests/fixtures');
   if (existsSync('apps/web/state')) roots.push('apps/web/state');

@@ -76,6 +76,15 @@ function keepFixtureStandalone()
 
 test('shared fixtures run without importing an application', keepFixtureStandalone);
 
+function registryDependencies()
+{
+  write('apps/server/src/main.ts', 'export const listen = true;');
+  write('tests/events/children/test/retry.test.ts', "import '../../../../apps/server/src/main.ts';");
+  expect(ruleNames(['apps', 'tests'])).toEqual(['registry-tests-only-import-events']);
+}
+
+test('registry integration tests cannot start an application', registryDependencies);
+
 function separateModelProcess() {
   write('apps/server/src/models-main.ts', "import './chat/turns.ts';");
   write('apps/server/src/chat/reports.ts', "import '../files/routes.ts';");

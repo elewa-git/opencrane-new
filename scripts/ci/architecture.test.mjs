@@ -347,3 +347,18 @@ function keepReviewPathsInCells()
 }
 
 test('keep unusual paths inside table cells and omit empty review lists', keepReviewPathsInCells);
+
+function integrationSuiteLimit()
+{
+  const folder = 'tests/events/children';
+  const tree = files(folder + '/test', 4);
+  tree.set(folder + '/package.json', '{}');
+  tree.set(folder + '/test/examples/source.ts', 'export const source = "example";');
+  assert.deepEqual(inspectArchitecture(tree), []);
+  tree.set(folder + '/test/failure.test.ts', '');
+  const findings = inspectArchitecture(tree);
+  assert.deepEqual(findings, [{ rule: 'library-review', path: folder, count: 6 }]);
+  assert.match(sizeReview(findings, findings), /tests\/events\/children/u);
+}
+
+test('include helpers in the file limit for a registry test package', integrationSuiteLimit);

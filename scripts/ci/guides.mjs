@@ -7,7 +7,7 @@ import ts from 'typescript';
 import { readSections } from '../check-folder-readmes.mjs';
 import { workingTree } from './quality-files.mjs';
 
-const roots = ['apps', 'libs', 'tests/fixtures', 'package.json'];
+const roots = ['apps', 'libs', 'tests/events', 'tests/fixtures', 'package.json'];
 const diagramLimit = 8;
 const guidePath = /\/(?:package\.json|README(?:\.robot)?\.md)$/u;
 

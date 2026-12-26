@@ -21,7 +21,7 @@ function median(values) {
 
 /**
  * Group samples by path relative to the original checkout and return median milliseconds.
- * Reject invalid durations and paths outside the app and library test sets.
+ * Reject invalid durations and paths outside the app, library and registry suites.
  */
 export function rebuildTimings(reports, root) {
   const samples = new Map();
@@ -29,7 +29,7 @@ export function rebuildTimings(reports, root) {
     for (const result of report.testResults) {
       const file = relative(root, result.name);
       const duration = result.endTime - result.startTime;
-      if (!/^(apps|libs)\/.+\.test\.ts$/.test(file) ||
+      if (!/^(apps|libs|tests\/events\/[^/]+\/test)\/.+\.test\.ts$/.test(file) ||
           !Number.isFinite(duration) || duration < 0) {
         throw new Error('Invalid test timing');
       }
