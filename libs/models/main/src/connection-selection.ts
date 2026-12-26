@@ -21,7 +21,8 @@ import { foldConnection } from './bearer-connections.ts';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { connectionServer } from './connection-server.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
-import { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
+import { companySelectionFacts } from './company-selection.ts';
+import type { PersonalSelectionRead, SelectionDependencies } from './connection-selection.types.ts';
 import { data } from '@opencrane/events-envelope/fields';
 import { selectedPersonalAccount } from './personal-account.ts';
 import { savedAssistantConsent } from './personal-key-consent.ts';
@@ -518,11 +519,6 @@ export async function requirePersonalConnectionAccess(store: EventStore, binding
   return access(store, binding, userId, serverId, writing);
 }
 
-export interface SelectionDependencies {
-  loadConfiguration?: OAuthConfigurationLoader | undefined;
-  readCompanyProfile?: CompanyProfileReader | undefined;
-}
-
 function preservedConsent(command: z.infer<typeof inputSchema>, rows: StoredEvent[],
   original: StoredEvent | undefined) {
   if (command.action !== 'select' || command.ownerKind === 'company') return {};
@@ -533,11 +529,4 @@ function preservedConsent(command: z.infer<typeof inputSchema>, rows: StoredEven
   let choice: Selection | null = foldConnectionSelection(rows).selected;
   if (original) choice = connectionSelectedDataSchema.parse(original.event.data);
   return savedAssistantConsent(choice);
-}
-
-export interface PersonalSelectionRead {
-  includeExpiredOAuth?: boolean;
-  requireGrant?: boolean;
-  loadConfiguration?: OAuthConfigurationLoader | undefined;
-  toolName?: string | undefined;
 }

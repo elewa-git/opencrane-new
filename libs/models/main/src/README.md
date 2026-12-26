@@ -27,6 +27,8 @@ Choose a model, check access before sending and account for usage afterwards.
   supply checks for [account changes](../../../tools/accounts/README.md).
 - [Account identity](connection-account.ts), [server status](connection-server.ts)
   and [selection history](connection-selection.ts) support saved account checks in Tools.
+  The [selection options](connection-selection.types.ts) describe when to check a tool grant,
+  provider settings or a company account.
 - [mcp.ts](mcp.ts) checks which tools an assistant may call.
 - [Tool policy](tool-policy.ts) checks reviews and mode changes. The
   [writer](hosted-tool-command.ts) checks current administrator access before
