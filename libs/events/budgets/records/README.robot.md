@@ -24,5 +24,5 @@ periods, expiry and settlement. Only the silo's budget writer appends these even
 ## Verification
 
 Run `nice -n 10 npm run check:events` to compare the registry with the catalogue.
-Run `nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/budget-receipts.test.ts`
+Run `nice -n 10 npx vitest run --maxWorkers=1 tests/events/budgets/test/budget-receipts.test.ts`
 for the recorded charges and the evidence that supports them.

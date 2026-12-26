@@ -69,8 +69,5 @@
     "@opencrane/events-tools-registration": "0.1.0",
     "@opencrane/events-tools-requests": "0.1.0",
     "zod": "4.6.6"
-  },
-  "devDependencies": {
-    "@opencrane/events-budgets": "0.1.0"
   }
 }

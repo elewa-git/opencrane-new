@@ -60,7 +60,7 @@ records that have no provider or retry details.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-budgets
 nice -n 10 npx vitest run --maxWorkers=1 libs/events/budgets/main/test
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/budget-receipts.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/events/budgets/test/budget-receipts.test.ts
 ```
 
 ## Where to read more

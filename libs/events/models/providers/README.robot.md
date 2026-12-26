@@ -19,7 +19,7 @@ from [`@opencrane/events-models-providers/turn-binding`](src/turn-binding.ts).
 Require the provider ID and the positive integer `bindingSequence` together
 when signing a choice. The optional check also accepts older turn and budget
 records with both fields absent. It rejects a record with only one field.
-The [replay tests](../../main/test/provider-turn-validation.test.ts) exercise
+The [replay tests](../../../../tests/events/budgets/test/provider-turn-validation.test.ts) exercise
 the event definitions that use this pair.
 
 ## Provider settings

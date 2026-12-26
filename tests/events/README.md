@@ -26,6 +26,7 @@ registry. Keep independent examples of the fields that writers save.
 
 ## Processes it handles
 
+- [Budgets](budgets/README.md) compares provider choices, spending holds and final charges.
 - [Child conversations](children/README.md) covers requests, retries, refusals and invitations.
 - [Tools](tools/README.md) covers requests for a service, Computer settings,
   saved credentials and the outcome of a dispatch.

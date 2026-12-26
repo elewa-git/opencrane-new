@@ -6,7 +6,7 @@ import { assert, it } from 'vitest';
 
 import { budgetReservedDataSchema } from '@opencrane/events-budgets-records/reservations';
 import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
-import { getEventDefinition } from '../src/event-lookup.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 /** Every reader must recognise the same hold and the same unresolved settlement as the writer. */
 function usesRecordedSchemas()

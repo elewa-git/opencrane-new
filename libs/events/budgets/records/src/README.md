@@ -20,5 +20,5 @@ The checks use [spending rules](../../main/README.md) and the
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/budget-receipts.test.ts`.
+Run `nice -n 10 npx vitest run --maxWorkers=1 tests/events/budgets/test/budget-receipts.test.ts`.
 See the [package guide](../README.md) for a reservation example.

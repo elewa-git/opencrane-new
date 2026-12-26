@@ -55,7 +55,7 @@ these fields when it rebuilds the saved choices.
 From the repository root, run
 `nice -n 10 npx vitest run libs/events/models/providers/test libs/events/main/test/security-rules.test.ts`
 and `nice -n 10 npm run check:events`. Check earlier records with
-`nice -n 10 npx vitest run libs/events/main/test/provider-turn-validation.test.ts`.
+`nice -n 10 npx vitest run tests/events/budgets/test/provider-turn-validation.test.ts`.
 
 For example, check the name of a provider key without looking it up.
 

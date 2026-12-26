@@ -2,8 +2,8 @@
 
 import { assert, it } from 'vitest';
 
-import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '../src/data.ts';
-import { getEventDefinition } from '../src/event-lookup.ts';
+import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '@opencrane/events/data';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 const turn = {
   assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
