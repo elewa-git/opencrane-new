@@ -13,6 +13,8 @@ description, schema and example. [definition.types.ts](definition.types.ts)
 describes the fields shared by every entry. Its `EventPayload` type limits a
 writer to plain fields before the catalogue checks the named event.
 
+[example.ts](example.ts) supplies a sample digest. It identifies no saved record.
+
 ## How it connects
 
 The builder uses Zod types. The [registry](../../main/src/registry.ts)

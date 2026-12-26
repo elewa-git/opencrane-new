@@ -48,7 +48,7 @@ producers and readers.
 - [Chat event names](../../conversations/main/src/chat-event-type.ts) identify saved changes.
 - [Memory text](../../memory/text/README.md) applies the same text limits to personas and saved facts.
 - [Memory server id](memory-server-id.ts) lets Computer recognise its built-in tool server.
-- [Memory](memory.ts) checks saved revisions, removals and maintenance runs.
+- [Memory](memory.ts) checks saved revisions, removals and maintenance runs. It also supplies the nightly review example.
 - [Memory context](memory-context.ts) records which revisions the server sent for a turn.
   It checks the writer and conversation before a reader can use those saved facts.
 - [Connections](../../connections/main/README.md) checks personal and company profiles and their selection.

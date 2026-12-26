@@ -130,6 +130,12 @@ Use [File events](../files/README.robot.md) for the records and scan warnings.
 Import `@opencrane/events-files/delivery` directly in Server and Computer.
 A stored upload can be read before the Computer acknowledges delivery.
 
+## Nightly Memory review
+
+[Memory](src/memory.ts) supplies the example for a review that found no changes.
+The registry pairs it with `memoryMaintenanceRecordedDataSchema` in catalogue order.
+The example uses a sample digest and makes no request to a model.
+
 ## Saved Memory turns
 
 Import `readRecordedContext` from `@opencrane/events/memory-context`. Give it the saved

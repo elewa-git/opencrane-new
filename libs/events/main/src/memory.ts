@@ -1,4 +1,5 @@
 /** @file Validate memory revisions, removal requests and nightly maintenance records. */
+import { DIGEST_EXAMPLE } from '@opencrane/events-definitions/example';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 /// <reference lib="dom" />
 import { z } from 'zod';
@@ -329,3 +330,20 @@ function validRun(data: MaintenanceRecord) {
 }
 /** Validate a nightly maintenance record before updating the history of a scope. */
 export const memoryMaintenanceRecordedDataSchema = maintenanceRecord.refine(validRun);
+
+/** Show a nightly review that found no changes and needed no model request. */
+export const maintenanceRecordedExample: MaintenanceRecord = {
+  scopeId: memoryWrittenExample.scopeId,
+  nightId: DIGEST_EXAMPLE,
+  batchKey: DIGEST_EXAMPLE,
+  inputRevision: DIGEST_EXAMPLE,
+  date: '2026-10-12',
+  bindingRevision: 1,
+  memberId: 'alice',
+  acceptedCapCents: 100,
+  intendedAt: '2026-10-12T02:00:00.000Z',
+  selectedAt: '2026-10-12T02:00:00.000Z',
+  inputRefs: [],
+  reviewedPosition: 0,
+  action: MaintenanceAction.NoChanges, reason: null,
+};

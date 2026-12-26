@@ -26,6 +26,7 @@ flowchart LR
 ## What it is responsible for
 
 - Limit event inputs to records of plain values, nested records and lists.
+- Provide a [sample digest](src/example.ts) for catalogue examples.
 - Give each event a name, a stream and a description.
 - Keep the data check and the example together so TypeScript can compare their shapes.
 - Let a domain define a record without loading every other domain's examples.

@@ -27,7 +27,7 @@ import { takeoverEvents } from '@opencrane/events-computers-control/control';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
   from '@opencrane/events-conversations/preferences';
 import {
-  MaintenanceAction,
+  maintenanceRecordedExample,
   MaintenanceEventType,
   memoryWrittenExample,
   memoryWrittenDataSchema,
@@ -65,6 +65,7 @@ import { budgetEvents } from '@opencrane/events-budgets-records/definitions';
 // - `example`: one valid `data` value, used by the generated tests in
 //   tests/events/registry/test/generated-examples.test.ts.
 import { event } from '@opencrane/events-definitions';
+import { DIGEST_EXAMPLE } from '@opencrane/events-definitions/example';
 import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { bridgeEvents, computerEvents } from './bridge-events.ts';
 import { identityEvents } from '@opencrane/events-people-membership/records';
@@ -115,25 +116,6 @@ import {
   assistantSettingsChangedDataSchema,
 } from '@opencrane/events-agents';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
-
-const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
-
-type MaintenanceRecord = ReturnType<typeof memoryMaintenanceRecordedDataSchema.parse>;
-const maintenanceRecordedExample: MaintenanceRecord = {
-  scopeId: memoryWrittenExample.scopeId,
-  nightId: DIGEST_EXAMPLE,
-  batchKey: DIGEST_EXAMPLE,
-  inputRevision: DIGEST_EXAMPLE,
-  date: '2026-10-12',
-  bindingRevision: 1,
-  memberId: 'alice',
-  acceptedCapCents: 100,
-  intendedAt: '2026-10-12T02:00:00.000Z',
-  selectedAt: '2026-10-12T02:00:00.000Z',
-  inputRefs: [],
-  reviewedPosition: 0,
-  action: MaintenanceAction.NoChanges, reason: null,
-};
 
 /** Keep one definition and one valid example for each event in the published catalogue. */
 export const eventRegistry: readonly EventDefinition[] = [

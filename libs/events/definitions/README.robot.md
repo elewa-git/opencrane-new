@@ -19,6 +19,12 @@ Pass the event type, stream prefix, description, Zod data schema and example in 
 The [builder](src/definition.ts) returns those five values under `type`, `stream`,
 `description`, `dataSchema` and `example`. The example has the schema's output type.
 
+## Sample data
+
+Import `DIGEST_EXAMPLE` from `@opencrane/events-definitions/example` for a
+catalogue example that needs 64 hexadecimal digits. Real events must use
+the digest of their own content.
+
 ## Checks
 
 The builder keeps the original example and schema. It does no parsing, registration
