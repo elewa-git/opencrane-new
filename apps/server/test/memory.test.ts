@@ -11,7 +11,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
 import { until } from '@opencrane/handlers/testing';
 import { computers } from '@opencrane/projections/computers';

@@ -5,7 +5,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { registerHandler } from '@opencrane/handlers';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { listOpenConversations } from '@opencrane/projections/conversations';
 import type { Query } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';

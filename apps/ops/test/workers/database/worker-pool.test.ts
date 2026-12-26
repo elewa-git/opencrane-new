@@ -1,7 +1,7 @@
 import { Pool, type PoolClient } from 'pg';
 import { expect, it, vi } from 'vitest';
-import { HandlerRuntime, handlerWorkerConcurrency } from '@opencrane/handlers';
-import { dispatcherHandlerNames } from '@opencrane/handlers';
+import { HandlerRuntime, handlerWorkerConcurrency } from '@opencrane/handlers/queue';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 import { reactionWorker } from '../reaction-worker.ts';
 
 function largerPool(selected: Pool | undefined, candidate: Pool): Pool {

@@ -4,7 +4,8 @@ import { createEventStore } from "@opencrane/event-store/jetstream";
 import { members } from "@opencrane/projections/members";
 import { ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
 import { createLogger } from "@opencrane/observability";
-import { HandlerRuntime, registerHandler } from "../src/index.ts";
+import { HandlerRuntime } from "../src/queue.ts";
+import { registerHandler } from "../src/registration.ts";
 import { dispatch } from "../src/dispatcher.ts";
 import { effect, fixture, until, deferred } from "./helpers.ts";
 

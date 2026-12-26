@@ -11,7 +11,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { computers } from '@opencrane/projections/computers';

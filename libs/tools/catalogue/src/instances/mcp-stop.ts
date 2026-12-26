@@ -10,7 +10,7 @@ import {
   McpInstanceEventType, McpObservation, mcpInstanceStopSchema,
 } from '@opencrane/events/mcp-instance';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { registerHandler } from '@opencrane/handlers';
+import { registerHandler } from '@opencrane/handlers/registration';
 import type { McpKubernetes } from '@opencrane/isolation';
 import {
   applyMcpInstance, McpInstancePhase, type McpInstanceState,

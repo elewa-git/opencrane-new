@@ -1,6 +1,6 @@
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events-people-ownership';
-import { registerHandler } from '@opencrane/handlers';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { currentMembership } from './ownership.ts';

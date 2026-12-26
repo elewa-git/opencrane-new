@@ -3,7 +3,7 @@ import { computerLost } from '@opencrane/events-computers/lifecycle';
 import { effectObservedDataSchema } from '@opencrane/events-effects';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { registerHandler } from '@opencrane/handlers';
+import { registerHandler } from '@opencrane/handlers/registration';
 
 import { SettlementPath } from './settlement.types.ts';
 

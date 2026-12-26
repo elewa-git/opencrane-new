@@ -3,7 +3,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../../../libs/projections/main/test/database.ts';

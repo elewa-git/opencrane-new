@@ -20,7 +20,7 @@ import {
   connectionRefreshedDataSchema,
 } from '@opencrane/events/connections';
 import { parseEventByType } from '@opencrane/events/parse';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { createLogger } from '@opencrane/observability';
 import { connectionCustodyFromFile } from '@opencrane/secrets';
 import { createEventStore } from '@opencrane/event-store/jetstream';

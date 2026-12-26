@@ -4,16 +4,14 @@
   "private": true,
   "type": "module",
   "description": "Queue and run background reactions to events.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
     "./dispatcher": "./src/dispatcher.ts",
     "./dispatcher/handlers": "./src/dispatcher/dispatcher-handlers.ts",
     "./registration": "./src/registration.ts",
     "./upgrade": "./src/upgrade.ts",
     "./queue": "./src/queue.ts",
-    "./testing": "./test/helpers.ts"
+    "./testing": "./test/helpers.ts",
+    "./memory-prepare": "./src/memory-prepare.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

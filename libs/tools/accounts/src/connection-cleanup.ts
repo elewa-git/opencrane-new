@@ -3,7 +3,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionRevokedDataSchema, connectionRefreshedDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { registerHandler } from '@opencrane/handlers';
+import { registerHandler } from '@opencrane/handlers/registration';
 import type { Db } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/models/bearer-connections';

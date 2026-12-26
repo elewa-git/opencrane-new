@@ -10,12 +10,13 @@ import {
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { registerHandler } from '@opencrane/handlers';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { memoryIdentity, type memoryKeys } from '@opencrane/projections/memory-keys';
 import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
 import { readEvents, type EventSource } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
-import type { Handler, HandlerRuntime } from '@opencrane/handlers';
+import type { Handler } from '@opencrane/handlers/registration';
+import type { HandlerRuntime } from '@opencrane/handlers/queue';
 
 type Keys = ReturnType<typeof memoryKeys>;
 type MemoryChange = ReturnType<typeof memoryForgottenEventSchema.parse> |

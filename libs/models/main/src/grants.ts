@@ -13,7 +13,7 @@ import { onboardingCompletedDataSchema } from '@opencrane/events/survey';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { grantStream } from '@opencrane/authz/members';
-import { registerHandler } from '@opencrane/handlers';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { models } from '@opencrane/models-pricing';

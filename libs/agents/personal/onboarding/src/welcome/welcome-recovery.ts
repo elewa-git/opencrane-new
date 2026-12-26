@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Handler, HandlerRuntime } from '@opencrane/handlers';
+import type { Handler } from '@opencrane/handlers/registration';
+import type { HandlerRuntime } from '@opencrane/handlers/queue';
 import { readEvents, type EventSource } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
 

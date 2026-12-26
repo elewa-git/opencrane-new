@@ -3,7 +3,10 @@
 For people, read [README.md](README.md) first.
 
 This package dispatches saved events to reactions and runs their jobs in PostgreSQL.
-Import the queue runtime and reaction registration from `@opencrane/handlers`.
+Register each reaction through [registration](src/registration.ts). Only workers
+that run jobs need the [queue runtime](src/queue.ts). Ops uses
+[`@opencrane/handlers/memory-prepare`](src/memory-prepare.ts) to send a saved
+night to the private preparation listener on Agent Gateway.
 Import `provisionDispatcher`, `prepareDispatcher` and `dispatch` from
 [`@opencrane/handlers/dispatcher`](src/dispatcher.ts).
 Tests import the shared PostgreSQL and NATS fixtures from
@@ -17,7 +20,8 @@ Commands still append only to the
 The host owns PostgreSQL/NATS connections, TLS, credentials and telemetry.
 
 ```ts
-import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { dispatch } from '@opencrane/handlers/dispatcher';
 import { members } from '@opencrane/projections/members';
 

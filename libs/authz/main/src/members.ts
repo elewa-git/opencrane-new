@@ -19,7 +19,7 @@ import { grantRevokedDataSchema } from "@opencrane/events-grants";
 import { handlerSubscriptions } from "@opencrane/events/handlers";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
-import { registerHandler } from "@opencrane/handlers";
+import { registerHandler } from "@opencrane/handlers/registration";
 import { objectId, TupleClient, type Binding, type Tuple } from "./client.ts";
 import { z } from 'zod';
 

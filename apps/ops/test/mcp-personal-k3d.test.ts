@@ -23,7 +23,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { database } from '@opencrane/projections/testing';
 import { McpKubernetes, kubectl } from '@opencrane/isolation';
-import { dispatcherHandlerNames } from '@opencrane/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 
 const live = process.env['MCP_PERSONAL_K3D'] === '1';
 let namespace: string;

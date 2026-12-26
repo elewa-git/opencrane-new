@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { registerHandler, type HandlerAttempt } from '@opencrane/handlers';
+import { registerHandler, type HandlerAttempt } from '@opencrane/handlers/registration';
 import { prepareGatewayConfiguration, PublicationUnavailable } from '@opencrane/models/gateway-generation';
 import { history } from '@opencrane/event-store/event-history';
 

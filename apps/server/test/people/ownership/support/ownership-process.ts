@@ -3,7 +3,7 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { lostReplyStore } from '@opencrane/event-store/testing';
 import { pgDb } from '@opencrane/projections/postgres';
 import { Pool } from 'pg';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { until } from '@opencrane/authz/testing';

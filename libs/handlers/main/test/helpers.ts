@@ -10,7 +10,8 @@ import { pgDb } from "@opencrane/projections/postgres";
 import type { Query } from "@opencrane/projections/db";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { event, natsFixture } from "@opencrane/event-store/testing";
-import { HandlerRuntime, type Handler, type HandlerAttempt } from "../src/index.ts";
+import { HandlerRuntime } from "../src/queue.ts";
+import type { Handler, HandlerAttempt } from "../src/registration.ts";
 import { dispatch } from "../src/dispatcher.ts";
 import { sessionDiagnostics } from "./session-diagnostics.ts";
 

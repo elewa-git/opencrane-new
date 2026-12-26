@@ -1,6 +1,6 @@
 /** @file Check how the dispatcher selects jobs for the services available to this installation. */
 import { assert, expect, it } from 'vitest';
-import { dispatcherHandlerNames } from '@opencrane/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 
 function selectsConfiguredHandlers() {
   const settings = {

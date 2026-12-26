@@ -5,7 +5,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { pgDb } from '@opencrane/projections/postgres';
 import type { Query } from '@opencrane/projections/db';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createStore } from '../src/client.ts';
 import { memberAuthorisation } from '../src/members.ts';

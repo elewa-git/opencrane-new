@@ -14,7 +14,8 @@ import {
   type MemoryIdentity,
   memoryWrittenDataSchema,
 } from '@opencrane/events/memory';
-import { HandlerRuntime, type Handler } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import type { Handler } from '@opencrane/handlers/registration';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import { memoryReferences } from '@opencrane/memory/references';
 import { createLogger } from '@opencrane/observability';

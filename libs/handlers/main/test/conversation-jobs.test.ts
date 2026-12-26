@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { event } from '@opencrane/event-store/testing';
-import { HandlerRuntime, registerHandler, upgradeHandlers } from '../src/index.ts';
+import { HandlerRuntime } from '../src/queue.ts';
+import { registerHandler } from '../src/registration.ts';
+import { upgradeHandlers } from '../src/upgrade.ts';
 import { handlerJobKey } from '../src/job-key.ts';
 import { fixture, until } from './helpers.ts';
 import { createLogger } from '@opencrane/observability';

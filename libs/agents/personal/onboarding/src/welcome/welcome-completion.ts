@@ -10,7 +10,7 @@ import {
 } from '@opencrane/events/survey';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { registerHandler } from '@opencrane/handlers';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentMembership } from '@opencrane/people';
