@@ -65,7 +65,8 @@ flowchart LR
   approval cannot support rollback. Use the same generated runtime defaults for fresh installs
   and updates. Wait for read tables
   and event delivery, run one backup, warm sign-in and check computer images before
-  a package install or update reports ready. Updates copy temporary volumes
+  a package install or update reports ready. The packaged Gateway reports a clean
+  stop only after saving its last usage records. Updates copy temporary volumes
   and mounts from the installed computer template and keep each member's home.
   They check running computers are ready and restore the previous template on failure.
 - Provide guarded demo checks, a local browser consent provider and a daily fresh-stack check.

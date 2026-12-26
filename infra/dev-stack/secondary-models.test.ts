@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
+
+import { recordGatewayExit } from '../package/pilot-writers.ts';
 
 async function suppressesStandInOnlyInRealMode() {
   const home = await mkdtemp(`${tmpdir()}/secondary-models-`);
@@ -106,3 +108,25 @@ function forwardsBudgetReactions()
 
 test('both Budget reactions use their own loopback listener behind the container relay',
   forwardsBudgetReactions);
+
+/** The launcher may acknowledge only the requested shutdown of a healthy process. */
+async function recordsCleanTermination()
+{
+  const home = await mkdtemp(`${tmpdir()}/gateway-exit-`);
+  const path = `${home}/termination-log`;
+  try
+  {
+    await assert.rejects(recordGatewayExit(path, true, 0), /ENOENT/u);
+    await writeFile(path, '');
+    await recordGatewayExit(path, true, 1);
+    await recordGatewayExit(path, false, undefined);
+    assert.equal(await readFile(path, 'utf8'), '');
+    await recordGatewayExit(path, true, undefined);
+    assert.equal(await readFile(path, 'utf8'), 'opencrane.gateway.usage-saved.v1');
+  }
+  finally
+  {
+    await rm(home, { recursive: true, force: true });
+  }
+}
+test('records only requested clean termination in an existing kubelet file', recordsCleanTermination);

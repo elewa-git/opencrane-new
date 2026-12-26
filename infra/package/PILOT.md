@@ -64,6 +64,12 @@ flowchart LR
 
 ## Back up and restore
 
+Before taking a snapshot the Job checks that the original Gateway finished saving
+usage and stopped cleanly. A missing acknowledgement fails the backup. Check that
+services restarted and inspect the failed Job and any outstanding charges before
+another attempt. A forced Pod deletion can lose usage. A later backup cannot
+reconstruct it. See the [shutdown checks](README.robot.md#scheduled-pilot-backup).
+
 The operator checks the nightly backup in the catalogue and keeps a verified
 copy away from this box. The backup encryption key stays in the operator's
 secret store. A recovery drill uses an empty installation and checks that a

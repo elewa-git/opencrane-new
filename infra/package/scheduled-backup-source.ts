@@ -8,7 +8,8 @@ import { promisify } from 'node:util';
 import { Client, Pool } from 'pg';
 import { packageDatabaseConnection, readPackageCheckpoints } from './scheduled-backup-checkpoints.ts';
 import { connectNats } from '@opencrane/event-store/nats-connection';
-import { eventWriters, permissionSetter } from './pilot-writers.ts';
+import { eventWriters, gatewayWriter, permissionSetter } from './pilot-writers.ts';
+import { observeWriterShutdown } from './writer-shutdown.ts';
 import { pilotProjectionNames } from './pilot-projections.ts';
 import { hashBackupBytes } from './backup-bytes.ts';
 import { z } from 'zod';
@@ -110,7 +111,9 @@ class PilotBackupSource implements BackupSource {
   }
   /** Stop writers and let projections reach the last saved event before taking the backup. */
   async pause() {
+    const confirmExit = await observeWriterShutdown(this.kube.bind(this), gatewayWriter);
     await this.stop(eventWriters);
+    await confirmExit();
     this.info = await this.eventInfo();
     let positions = await this.checkpoints();
     const sequence = this.info.state.last_seq;

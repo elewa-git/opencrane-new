@@ -22,6 +22,11 @@ import { childRequests } from '@opencrane/projections/child-requests';
 import { routines } from '@opencrane/projections/routines';
 import { addonRequests } from '@opencrane/projections/addon-requests';
 import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
+import {
+  backupNamespace, completedWriter, listServers, watchServer, writerList,
+} from './writer-status-fixture.ts';
+import { gatewayWriter } from './pilot-writers.ts';
+import { observeWriterShutdown } from './writer-shutdown.ts';
 import { packageBackupSource } from './scheduled-backup-source.ts';
 import { captureScheduledBackup, listBackups, showBackup } from './scheduled-backup.ts';
 import { checkPilotBackup } from './pilot-backup-contract.ts';
@@ -168,6 +173,7 @@ if (args[0] === 'rollout' && process.env.BACKUP_TEST_READY === 'no') process.exi
   await chmod(command, 0o700);
   for (const [name, value] of Object.entries(nats.env())) vi.stubEnv(name, value);
   vi.stubEnv('PATH', `${directory}:${process.env['PATH']}`);
+  vi.stubEnv('KUBE_NAMESPACE', backupNamespace);
   vi.stubEnv('BACKUP_TEST_CALLS', calls);
   vi.stubEnv('BACKUP_TEST_READY', ready ? 'yes' : 'no');
   vi.stubEnv('PROJECTION_DATABASE_URL', 'postgres://fixture/projection');
@@ -184,6 +190,13 @@ if (args[0] === 'rollout' && process.env.BACKUP_TEST_READY === 'no') process.exi
   const runtime = await packageBackupSource(options, { file, directories });
   const replicas = new Map<string, number>();
   function kube(args: string[]) {
+    if (args[1] === '--raw')
+    {
+      if (args[2] === listServers)
+        return Promise.resolve(JSON.stringify(writerList()));
+      assert.equal(args[2], watchServer);
+      return Promise.resolve(JSON.stringify(completedWriter()));
+    }
     if (args[0] === 'scale') {
       replicas.set(args[1]!.replace('deployment/', ''), 0);
       return Promise.resolve('');
@@ -298,6 +311,102 @@ async function capturesAndRestarts() {
   }
 }
 it('captures through the real pause, verify, event and restart adapter', capturesAndRestarts);
+
+/** Refuse an uncertain stop before capturing any data and still bring back all paused writers. */
+async function rejectsFailedShutdown()
+{
+  const test = await backupFixture();
+  const secret = 'untrusted-status-must-stay-private';
+  const failed = completedWriter();
+  const failure = failed.object.status.containerStatuses[0]!.state.terminated;
+  failure.exitCode = 1;
+  failure.message = secret;
+
+  /** Return the status of the exact container the backup paused. */
+  async function failWatch(args: string[])
+  {
+    if (args[2] === watchServer)
+      return JSON.stringify(failed);
+    return test.kube(args);
+  }
+  const probe = vi.spyOn(test.source, 'kube');
+  probe.mockImplementation(failWatch);
+  const readEvents = vi.spyOn(test.source, 'eventInfo');
+  const capture = captureScheduledBackup(test.options, test.source);
+  const refusal = { cause: { kind: 'scheduled_backup', reason: 'pause' } };
+  const failedBackup = expect(capture);
+  await failedBackup.rejects.toMatchObject(refusal);
+  const details = expect(capture);
+  await details.rejects.not.toThrow(secret);
+  assert.equal(readEvents.mock.calls.length, 0);
+  assert.deepEqual(await readdir(test.directory), []);
+  const commands = await readFile(test.calls, 'utf8');
+  for (const name of ['server', 'admin-api', 'worker-dispatcher'])
+    assert.ok(commands.includes(`scale deployment/${name} --replicas=1`));
+}
+it('does not publish a backup after a failed Gateway shutdown', rejectsFailedShutdown);
+
+/** Exercise only the watch protocol here. The capture tests run the real pause and restart. */
+async function observeFixture(history: string, live = JSON.stringify(writerList()))
+{
+  vi.stubEnv('KUBE_NAMESPACE', backupNamespace);
+  const queries: string[][] = [];
+  function read(args: string[])
+  {
+    queries.push(args);
+    return Promise.resolve(queries.length === 1 ? live : history);
+  }
+  const confirm = await observeWriterShutdown(read, gatewayWriter);
+  assert.deepEqual(queries, [['get', '--raw', listServers]]);
+  await confirm();
+  assert.deepEqual(queries[1], ['get', '--raw', watchServer]);
+}
+
+/** Require one continuous history for the original container, ending in the saved receipt. */
+async function checksWriterHistory()
+{
+  const result = completedWriter();
+  const deletion = JSON.stringify(result);
+  const draining = { type: 'MODIFIED', object: writerList().items[0] };
+  const finalStatus = { type: 'MODIFIED', object: result.object };
+  const sequence = [JSON.stringify(draining), JSON.stringify(finalStatus), deletion];
+  await observeFixture(sequence.join('\n') + '\n');
+
+  const expired = JSON.stringify({ type: 'ERROR', object: { code: 410 } });
+  await assert.rejects(observeFixture(expired));
+  await assert.rejects(observeFixture(''));
+  await assert.rejects(observeFixture(JSON.stringify(finalStatus)));
+  await assert.rejects(observeFixture(`${deletion}\n${expired}`));
+  await assert.rejects(observeFixture(`${deletion}\n${deletion}`));
+  await assert.rejects(observeFixture(`${deletion}\nmalformed`));
+
+  const wrongPod = completedWriter();
+  wrongPod.object.metadata.uid = 'replacement';
+  await assert.rejects(observeFixture(JSON.stringify(wrongPod)));
+  const running = completedWriter();
+  running.object.status.phase = 'Running';
+  await assert.rejects(observeFixture(JSON.stringify(running)));
+  const wrongContainer = completedWriter();
+  wrongContainer.object.status.containerStatuses[0]!.containerID = 'replacement';
+  await assert.rejects(observeFixture(JSON.stringify(wrongContainer)));
+  const restart = completedWriter();
+  restart.object.status.containerStatuses[0]!.restartCount++;
+  await assert.rejects(observeFixture(JSON.stringify(restart)));
+
+  const status = result.object.status.containerStatuses[0]!;
+  status.state.terminated.message = '';
+  await assert.rejects(observeFixture(JSON.stringify(result)));
+  const killed = completedWriter();
+  killed.object.status.containerStatuses[0]!.state.terminated.signal = 9;
+  await assert.rejects(observeFixture(JSON.stringify(killed)));
+  const absent = JSON.stringify({ metadata: { resourceVersion: '731' }, items: [] });
+  await assert.rejects(observeFixture(deletion, absent));
+  const duplicate = writerList();
+  duplicate.items.push(duplicate.items[0]!);
+  await assert.rejects(observeFixture(deletion, JSON.stringify(duplicate)));
+}
+it('requires a continuous watch on one Pod and a clean exit from the original writer',
+  checksWriterHistory);
 
 async function restoresPermissionReplicas()
 {

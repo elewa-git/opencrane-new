@@ -883,6 +883,13 @@ function scheduledPilotBackup() {
   }
   const role = resources.find(backupRole);
   function deploymentRead(rule) { return rule.resources.includes('deployments'); }
+  function podRead(rule)
+  {
+    return rule.resources.includes('pods');
+  }
+  const podPermissions = role.rules.filter(podRead);
+  const allowed = { apiGroups: [''], resources: ['pods'], verbs: ['get', 'list', 'watch'] };
+  assert.deepEqual(podPermissions, [allowed]);
   const readiness = role.rules.find(deploymentRead);
   assert.deepEqual(readiness.verbs, ['get', 'list', 'watch']);
   assert.deepEqual(readiness.resourceNames, ['server', 'admin-api', 'openfga', 'worker-dispatcher',
@@ -1289,6 +1296,29 @@ function addExpectedKeyChecks(resources)
   }
 }
 
+/** Match the one Pod watch and the kubelet file that records successful Gateway shutdown. */
+function addExpectedShutdownReceipt(resources)
+{
+  const role = resources.get('Role/package-backup');
+  for (const rule of role.rules)
+  {
+    if (rule.resources.includes('pods'))
+    {
+      assert.deepEqual(rule.verbs, ['get', 'list']);
+      rule.verbs.push('watch');
+    }
+  }
+  const pod = resources.get('Deployment/server').spec.template.spec;
+  for (const container of pod.containers)
+  {
+    if (container.name !== 'models')
+      continue;
+    container.args = ['--report-gateway-exit'];
+    container.terminationMessagePath = '/dev/termination-log';
+    container.terminationMessagePolicy = 'File';
+  }
+}
+
 async function keepsApprovedStubResources() {
   const values = chartValues();
   const original = renderChart(values);
@@ -1303,6 +1333,7 @@ async function keepsApprovedStubResources() {
   addExpectedMemoryGeneration(baselineResources);
   addExpectedBudgetSettlement(baselineResources);
   addExpectedKeyChecks(baselineResources);
+  addExpectedShutdownReceipt(baselineResources);
   assert.deepEqual(originalResources, baselineResources);
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);

@@ -896,6 +896,13 @@ operation lock held after the command finishes.
 | Server commands through Agent Gateway | 43008 | 25118 | 25218 |
 | Personal MCP key checks over mutual TLS | 43009 | 25119 | 25219 |
 
+The chart passes `--report-gateway-exit` to [the private launcher](secondary-models.ts).
+Only SIGTERM followed by successful cleanup writes the fixed acknowledgement to
+`/dev/termination-log`. Kubernetes provides this file to the container user. The
+launcher cannot create it if the mount is absent. The chart uses the file alone,
+never logs, as evidence. Compose and the owner stack require no Kubernetes file.
+See the [backup check](../package/README.robot.md#scheduled-pilot-backup).
+
 Server gets `GATEWAY_COMMAND_URL` and `GATEWAY_KEY_CHECK_URL` (HTTPS) on host loopback.
 Set `GATEWAY_COMMAND_PORT` and `GATEWAY_KEY_CHECK_PORT` before generating owner settings.
 Older stacks default to these ports. Only secondary Compose passes `--forward-gateway-commands`.

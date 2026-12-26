@@ -1,3 +1,4 @@
+import { backupNamespace, writerList } from './writer-status-fixture.ts';
 import { hashBackupBytes } from './backup-bytes.ts';
 import { mkdtemp, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
@@ -259,7 +260,8 @@ it('attempts every saved restart even when the first scale command fails', async
 const fs = require('node:fs');
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.BACKUP_TEST_CALLS, args.join(' ') + '\\n');
-if (args[0] === 'get') console.log(JSON.stringify({spec: {replicas: 1}}));
+if (args[1] === '--raw') console.log(JSON.stringify(${JSON.stringify(writerList())}));
+else if (args[0] === 'get') console.log(JSON.stringify({spec: {replicas: 1}}));
 if (args[0] === 'scale' && args[1] === 'deployment/worker-dispatcher' &&
     args.includes('--replicas=0')) process.exit(1);
 if (args[0] === 'scale' && args[1] === 'deployment/server' &&
@@ -269,6 +271,7 @@ if (args[0] === 'scale' && args[1] === 'deployment/server' &&
   await chmod(command, 0o700);
   for (const [name, value] of Object.entries(nats.env())) vi.stubEnv(name, value);
   vi.stubEnv('PATH', `${test.directory}:${process.env['PATH']}`);
+  vi.stubEnv('KUBE_NAMESPACE', backupNamespace);
   vi.stubEnv('BACKUP_TEST_CALLS', calls);
   const runtime = await packageBackupSource(test.options);
   try {

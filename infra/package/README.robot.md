@@ -3095,12 +3095,27 @@ never the live `files` bucket or its volume. This local copy does not protect
 against losing the developer machine. Computer homes are excluded.
 The CNPG and three-peer previews do not emit this pilot schedule.
 
-The Job records the replica count of each [writer](pilot-writers.ts), stops
-Server (including the model gateway), Admin API and the dispatcher, then waits
-for their Pods to disappear. Admin API can have more than one replica. The Job
-restores the saved count for each deployment. Computers can reach only the
-stopped gateway during the backup. The Job
-lets all installed primary and secondary projections reach the recorded event sequence, then
+The Job records the replica count of each [writer](pilot-writers.ts) and identifies the
+one ready `models` container in the Server Pod. It stops Server, Admin API and the
+dispatcher and waits for their Pods to disappear. Admin API can have several replicas.
+The Job restores each saved count even after a failed pause.
+
+[Writer shutdown](writer-shutdown.ts) reads the Pod list version before scaling.
+After deletion, it asks Kubernetes for changes from that version, restricted to the
+original Pod name and namespace. The watch runs for two seconds to read history that
+already exists. Reject an expired version, lost watch, restart, replacement or missing
+deletion. The exact Pod UID and container ID must end with code zero and the
+[launcher's acknowledgement](../dev-stack/secondary-models.ts). Ignore earlier
+container exits. Keep private status details and command output out of failure logs.
+
+Only the backup role gains permission to watch Pods in this namespace. The check
+needs no access to logs, extra commands in running containers or Secrets.
+[Backup tests](scheduled-backup-source.test.ts) check rejection before capture,
+restoration of paused replicas and the absence of a published manifest on failure.
+This check covers a planned stop. It cannot recover usage lost with a crashed Pod.
+
+Computers have no working gateway during the backup. The Job lets all installed
+primary and secondary projections reach the recorded event sequence, then
 stops them and OpenFGA. It closes its own checkpoint connections before it checks
 for other database clients. It refuses any remaining client or restarted writer.
 The manifest records the dispatcher checkpoint; queued effects remain held while

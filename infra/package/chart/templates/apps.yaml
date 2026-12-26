@@ -231,6 +231,9 @@ spec:
         - name: models
           image: {{ .Values.images.server | quote }}
           command: [node, --experimental-strip-types, infra/dev-stack/secondary-models.ts]
+          args: [--report-gateway-exit]
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
           {{- $maintenancePort := include "opencrane.maintenancePort" . }}
           {{- $budgetPort := include "opencrane.budgetSettlementPort" . }}
           {{- if .Values.models.chatGptLinkSecret }}

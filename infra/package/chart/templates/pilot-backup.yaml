@@ -52,7 +52,7 @@ rules:
   {{- end }}
   - apiGroups: [""]
     resources: [pods]
-    verbs: [get, list{{ if $restore }}, watch{{ end }}]
+    verbs: [get, list, watch]
   - apiGroups: [""]
     resources: [pods/exec]
     resourceNames: [postgres-0]

@@ -1,5 +1,6 @@
 /** @file Relay private service ports to the models process in Compose and the packaged Pod. */
 
+import { recordGatewayExit } from '../package/pilot-writers.ts';
 import { requireFleetStandInProvider } from './journey-guard.ts';
 import { requirePackageProviderDestination } from '../package/model-settings.ts';
 import { startConnectionCustodyBridge } from './connection-custody-bridge.ts';
@@ -44,10 +45,28 @@ for (const name of forwardedPorts) {
     servers.push(server);
   }
 }
-for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => {
-  for (const server of servers) server.close();
-  for (const socket of sockets) socket.destroy();
-});
+const reportExit = process.argv.includes('--report-gateway-exit');
+let terminating = false;
+
+/** Stop accepting private traffic before the writer releases its database session. */
+function closeRelays()
+{
+  for (const server of servers)
+    server.close();
+  for (const socket of sockets)
+    socket.destroy();
+}
+
+/** Only normal Pod termination can supply evidence for a scheduled backup. */
+function terminate()
+{
+  terminating = true;
+  closeRelays();
+}
+
+process.once('SIGTERM', terminate);
+process.once('SIGINT', closeRelays);
+
 const custodySocket = process.env['CONNECTION_CUSTODY_SOCKET'];
 if (custodySocket) {
   await startConnectionCustodyBridge(custodySocket, Number(process.env['CUSTODY_PROXY_PORT']));
@@ -61,3 +80,5 @@ if (localStandIn) {
   startModelStub();
 }
 await import('./private-services.ts');
+if (reportExit)
+  await recordGatewayExit('/dev/termination-log', terminating, process.exitCode);

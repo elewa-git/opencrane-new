@@ -12,6 +12,7 @@ async function includesPrivateProviderStartup() {
   const directory = await mkdtemp(join(tmpdir(), 'provider-build-context-'));
   const files = ['apps/agent-gateway/src/main.ts', 'apps/agent-gateway/src/relay-listener.ts',
     'apps/admin-api/src/main.ts', 'apps/approver/src/main.ts', 'apps/budget/src/main.ts',
+    'apps/ops/src/provisioning/openssl.ts',
     'infra/dev-stack/private-services.ts', 'infra/dev-stack/private-gateway.ts',
     'infra/package/model-settings.ts', 'infra/package/provider-secrets.mjs',
     'infra/dev-stack/journey-guard.ts', 'infra/dev-stack/model-stub.ts',
@@ -70,12 +71,14 @@ async function checksRecursiveRuntimeImports(output) {
   assert.match(result.stdout, /PASS .* packaged runtime modules/u);
   const required = ['apps/agent-gateway/src/main.ts', 'apps/agent-gateway/src/relay-listener.ts',
     'apps/admin-api/src/main.ts', 'apps/approver/src/main.ts', 'apps/budget/src/main.ts',
+    'apps/ops/src/provisioning/openssl.ts',
     'infra/dev-stack/private-services.ts', 'infra/dev-stack/private-gateway.ts',
     'infra/dev-stack/file-sharing-model.ts', 'infra/dev-stack/exec-tool-call.ts',
     'infra/dev-stack/memory-tool-model.ts',
     'infra/dev-stack/terminal-masking-example.ts',
     'infra/package/pilot-memory-history.ts', 'infra/package/pilot-memory-evidence.ts',
-    'infra/package/memory-restore-check.ts', 'infra/package/scheduled-backup-checkpoints.ts'];
+    'infra/package/memory-restore-check.ts', 'infra/package/scheduled-backup-checkpoints.ts',
+    'infra/package/pilot-writers.ts', 'infra/package/writer-shutdown.ts'];
   for (const file of required) {
     const source = sources[file];
     delete sources[file];

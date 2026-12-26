@@ -64,6 +64,7 @@ infra/package/*
 !infra/package/scheduled-backup.ts
 !infra/package/scheduled-backup-source.ts
 !infra/package/pilot-writers.ts
+!infra/package/writer-shutdown.ts
 !infra/package/scheduled-backup-checkpoints.ts
 !infra/package/scheduled-backup-run.ts
 !infra/package/event-backup.ts

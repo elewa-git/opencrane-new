@@ -263,6 +263,7 @@ class ImageLayerTests(unittest.TestCase):
     def test_missing_backup_import_refuses_even_with_entry_point_present(self):
         required = ("infra/package/scheduled-backup.ts",
                     "infra/package/scheduled-backup-source.ts",
+                    "infra/package/pilot-writers.ts", "infra/package/writer-shutdown.ts",
                     "infra/package/scheduled-backup-checkpoints.ts", "infra/package/event-backup.ts",
                     "infra/package/pilot-file-inventory.ts",
                     "infra/package/object-credentials.mjs", "infra/package/backup-bytes.ts")
@@ -304,6 +305,7 @@ class ImageLayerTests(unittest.TestCase):
                          "model-settings.ts", "provider-secrets.mjs",
                          "scheduled-backup-run.ts", "scheduled-backup.ts",
                          "scheduled-backup-source.ts", "scheduled-backup-checkpoints.ts",
+                         "pilot-writers.ts", "writer-shutdown.ts",
                          "event-backup.ts", "backup-bytes.ts",
                          "event-restore.ts", "package-database.ts", "pilot-projections.ts",
                          "pilot-backup-contract.ts", "pilot-member-keys.ts", "pilot-file-inventory.ts",
