@@ -365,8 +365,10 @@ of workers or WebSocket servers and replies or subscriptions on Node's
 `parentPort`. Keep both ends of a worker in its app.
 [Process ownership](process-ownership.mjs) checks Node forks, standard input
 listeners and process messages, termination signals and exit subscriptions.
-A call to `spawn` gets its own `child-process` finding. Check the command and
-its lifetime. The app owns starting and stopping a long-running service.
+Calls to Node's `spawn`, `exec`, `execFile` and their synchronous forms get a
+`child-process` finding. The check also recognises Node's `promisify` and counts
+a prepared command once at its definition, even when another module runs it.
+The app owns the process launch and lifetime. Check its arguments, input and limits.
 The manifest check follows common static npm launch commands and executable
 paths into library source. It never runs
 the commands. A reviewer still needs to trace wrappers,

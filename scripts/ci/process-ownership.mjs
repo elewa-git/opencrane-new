@@ -5,6 +5,8 @@ import { declaration, importedBinding, original, propertyName } from './bindings
 
 const processModules = new Set(['process', 'node:process']);
 const childModules = new Set(['child_process', 'node:child_process']);
+const utilities = new Set(['util', 'node:util']);
+const commands = new Set(['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync']);
 const subscriptions = new Set(['on', 'once', 'addListener', 'prependListener', 'prependOnceListener']);
 const controlEvents = new Set(['message', 'disconnect', 'beforeExit', 'exit']);
 
@@ -37,15 +39,26 @@ function controlsProcess(call, checker)
   return controlEvents.has(event.text) || /^SIG[A-Z0-9]+$/u.test(event.text);
 }
 
-/** Report spawn separately because a subprocess can also be a short command such as kubectl. */
-export function processRule(call, checker)
+/** Count a promised command at its setup, even when the caller passes it to another module. */
+function commandBinding(call, checker)
 {
   const binding = importedBinding(call.expression, checker);
+  if (binding?.name !== 'promisify' || !utilities.has(binding.path))
+    return binding;
+  const source = call.arguments[0];
+  if (source)
+    return importedBinding(source, checker);
+}
+
+/** Distinguish a command such as kubectl from an entry point serving other processes. */
+export function processRule(call, checker)
+{
+  const binding = commandBinding(call, checker);
   if (binding && childModules.has(binding.path))
   {
     if (binding.name === 'fork')
       return 'service-entry';
-    if (binding.name === 'spawn')
+    if (commands.has(binding.name))
       return 'child-process';
   }
   if (controlsProcess(call, checker))

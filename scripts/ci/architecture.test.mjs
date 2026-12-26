@@ -305,11 +305,36 @@ function childLaunch()
     "commands.execFile('git', args, done);",
     "function unrelated(start) { start('ignored'); }",
   ]);
-  assert.deepEqual(findings.map(issue => issue.line), [4, 5]);
+  assert.deepEqual(findings.map(issue => issue.line), [4, 5, 6]);
   assert.ok(findings.every(issue => issue.rule === 'child-process'));
 }
 
 test('require review of child processes without mistaking every command for a service', childLaunch);
+
+function wrappedCommands()
+{
+  const findings = inspectLibrary([
+    "import { execFile as command, execFileSync } from 'node:child_process';",
+    "import * as commands from 'child_process';",
+    "import { promisify as asynchronous } from 'node:util';",
+    "import * as util from 'util';",
+    "import { readFile } from 'node:fs';",
+    "import { promisify } from './local.ts';",
+    'const execute = asynchronous(command);',
+    "execute('kubectl', args);",
+    "util.promisify(commands.execFile)('git', args);",
+    "commands.spawnSync('git', args);",
+    "execFileSync('kubectl', args);",
+    'const read = util.promisify(readFile);',
+    'const unrelated = promisify(command);',
+    'function helper(command) { return asynchronous(command); }',
+  ]);
+  const lines = findings.map(issue => issue.line);
+  assert.deepEqual(lines, [7, 9, 10, 11]);
+  assert.ok(findings.every(issue => issue.rule === 'child-process'));
+}
+
+test('detect Node command launchers even when prepared through promisify', wrappedCommands);
 
 function showSizeReviews()
 {
