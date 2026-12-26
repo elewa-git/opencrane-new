@@ -75,19 +75,22 @@ or destination has changed. The permit still lives in the same process.
 For an approved connection to an outside site, the process supplies
 a [local TCP listener](apps/agent-gateway/src/README.md) to the
 [relay registry](libs/models/main/src/admission/egress-relay.ts).
-The [Approver listener](apps/approver/src/main.ts)
-opens a loopback port and uses the budget actor in the same Node process. The [packaged installation](infra/package/chart/templates/apps.yaml)
-runs the models container beside Server in one Pod. The
-[five independent deployments](#application-responsibilities) are the target.
+The [general Approver listener](apps/approver/src/main.ts) opens a loopback port
+and uses the budget actor in the same Node process. The [package chart](infra/package/chart/templates/apps.yaml)
+runs the models container beside Server in one Pod. For personal key checks the chart
+starts [separate Approver replicas](infra/package/chart/templates/approver.yaml).
+The [five independent deployments](#application-responsibilities) are the target.
 
-The private listeners have separate jobs. They still share a process and writer lease.
+### Private requests in a packaged installation
 
 | Caller today | What happens today |
 | --- | --- |
 | [Server](apps/server/src/main.ts) | Sends signed budget, provider, personal plan and child start commands to [Agent Gateway](apps/agent-gateway/src/commands/README.md). Approver rejects these routes. |
 | [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation uses the [private Agent Gateway listener](apps/agent-gateway/src/maintenance-listener.ts). |
 | [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
-| [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) | Agent Gateway checks new registrations and refreshes catalogues under the budget lease. The private services still share a process. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
+| [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) | Agent Gateway checks new registrations and refreshes catalogues under the budget lease. |
+| [Personal settings on Server](apps/server/src/integrations/personal/personal-key-routes.ts) | Sends a candidate key to Gateway over mutually authenticated TLS. Server saves the connection only after [verification and a fresh access check](#who-sets-a-personal-mcp-key-and-who-uses-it). |
+| [Verification agent](libs/agents/personal/verification/src/check.ts) | Requests one read-only identity check. Gateway asks [Approver](apps/approver/src/personal-key.ts) about the saved references. Only the [Gateway adapter](apps/agent-gateway/src/credentials/identity.ts) puts the key on the request to the reviewed MCP. |
 
 ## Business and platform libraries
 
