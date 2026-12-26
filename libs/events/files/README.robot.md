@@ -2,7 +2,10 @@
 
 ## Saved upload and delivery
 
-Import `FileEventType` and `FileChangeType` from `@opencrane/events-files/names` for comparisons.
+Import `FileEventType`, `FileChangeType`, `FileScanResult` and `DocumentRefusal`
+from `@opencrane/events-files/names` for comparisons. A virus scan can refuse
+an infected upload. Document inspection can refuse a file for other reasons,
+such as an unsupported format or an unsafe entry name.
 Import `fileEvents` and the record schemas from `@opencrane/events-files`.
 `agent.file_publication_started` binds one turn to a digest of the reported files.
 `file.uploaded` requires a positive size of at most 20 MiB, a name of at most 120
@@ -39,6 +42,6 @@ its name, size and digest. A refused entry keeps its identifier and reason.
 ## Verification
 
 [File examples](test/file-events.test.ts) pin the scan warning, refusal,
-delivery outcomes and final refusal limit. The
+delivery outcomes, file and screenshot limits and all refusal reasons. The
 [Computer fixture](../../../apps/computer/test/installation/record-id-runtime.test.ts)
 loads the actual transfer messages copied by the image recipe.

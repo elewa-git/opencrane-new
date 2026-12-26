@@ -63,6 +63,51 @@ function checksPublicationLimit()
   assert.equal(secondRefusal.success, false);
 }
 
+/** Preserve the exact maximum file size, file name length and screenshot dimensions. */
+function checksFileLimits()
+{
+  const screenshot = {
+    computerId: 'desktop',
+    generation: 1,
+    capturedAt: '2026-12-01T00:00:00Z',
+    width: 4096,
+    height: 4096,
+  };
+  const stored = {
+    ...file, name: 'a'.repeat(120), size: 20_971_520,
+    mime: 'image/png', objectKey: 'room/image', screenshot,
+  };
+  assert.deepEqual(fileUploadedDataSchema.parse(stored), stored);
+  const refused = [
+    { ...stored, name: stored.name + 'a' },
+    { ...stored, size: stored.size + 1 },
+    { ...stored, screenshot: { ...screenshot, width: 4097 } },
+    { ...stored, screenshot: { ...screenshot, height: 4097 } },
+  ];
+  for (const candidate of refused) {
+    const result = fileUploadedDataSchema.safeParse(candidate);
+    assert.equal(result.success, false);
+  }
+}
+
+/** Keep historical inspection failures readable alongside scanner refusals. */
+function checksStoredRefusals()
+{
+  const reasons = [
+    'unsupported_type', 'content_mismatch', 'macros', 'embedded_object', 'external_link',
+    'encrypted', 'too_large', 'too_many_parts', 'invalid_file', 'unsafe_name', 'infected',
+  ];
+  for (const reason of reasons) {
+    const publication = [{ id: sha256, reason }];
+    assert.deepEqual(artifactListSchema.parse(publication), publication);
+  }
+  const warning = [{ id: sha256, reason: outdated }];
+  const invalid = artifactListSchema.safeParse(warning);
+  assert.equal(invalid.success, false);
+}
+
+it('accepts the exact maximum size, name and screenshot dimensions', checksFileLimits);
+it('accepts inspection and virus refusals but refuses a scanner warning', checksStoredRefusals);
 it('keeps scan warnings separate from refused files', checksScanRecords);
 it('reads earlier receipts and both delivery outcomes', checksDeliveryOutcomes);
 it('accepts only a final refusal after sixteen files', checksPublicationLimit);

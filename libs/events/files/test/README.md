@@ -6,6 +6,7 @@ Keep new and older delivery receipts readable together.
 
 Check that scan warnings stay on uploaded files, that refusals cannot retain
 storage keys and that only a refusal can follow sixteen files.
+Check each refusal reason and the precise limits on bytes, file names and screenshots.
 
 ## Main files
 
