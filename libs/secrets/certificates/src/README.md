@@ -11,7 +11,8 @@ Use the supplied authority and leave private key storage to the installer.
 
 [issue.ts](issue.ts) writes the extension file and supplies the arguments for
 each signing step. [issue.types.ts](issue.types.ts) describes the caller's
-launcher and per-certificate settings.
+launcher and per-certificate settings. [Service names](service-name.ts)
+check the service and namespace before building a certificate address.
 
 ## How it connects
 

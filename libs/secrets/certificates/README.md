@@ -8,6 +8,8 @@ certificate lets two services check who is at the other end of a connection.
 ## Where it fits
 
 [Secrets](../README.md) owns the shared signing request.
+[Approver](../../tools/credentials/approval/README.md) uses the same
+[private address](src/service-name.ts) when issuing and checking its certificate.
 [Event Store](../../event-store/main/README.md) chooses the NATS identities.
 The [key installer](../../../infra/dev-stack/key-check-certificates.ts)
 uses a separate authority for Server and Agent Gateway. Both installers pass
@@ -17,6 +19,8 @@ the [Ops launcher](../../../apps/ops/src/provisioning/openssl.ts) to the issuer.
 flowchart LR
   nats["NATS setup"] -->|peer name and roles| issue["Certificate issuer"]
   gateway["Gateway setup"] -->|service identity| issue
+  approval["Private approval"] -->|service and namespace| name["Certificate name"]
+  gateway -->|service and namespace| name
   issue -->|request and file paths| ops["Ops launcher"]
   ops -->|sign with the selected authority| files["Private setup directory"]
 ```

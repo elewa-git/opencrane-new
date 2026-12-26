@@ -14,6 +14,8 @@ connection without sending private diagnostics. [Permission types](approval.type
 describe the saved destination, final check and the credentials each peer must present.
 [Settings](settings.ts) check the dedicated port and the local key and certificate
 before either service opens a connection.
+[Certificates](../../../../secrets/certificates/src/service-name.ts) checks
+the installation namespace before the client uses the Service name.
 
 ## How it connects
 

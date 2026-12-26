@@ -6,6 +6,7 @@ import type { TLSSocket } from 'node:tls';
 import { z } from 'zod';
 
 import { digestSchema } from '@opencrane/events-fields';
+import { privateServiceName } from '@opencrane/secrets-certificates/service-name';
 import { checkTimeoutMs, keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 
 import type { ApprovalCredentials } from './approval.types.ts';
@@ -23,14 +24,12 @@ export const ApprovalIdentity = {
 /** Do not pass parser, network or credential diagnostics to a caller. */
 export const approvalUnavailable = 'Approval unavailable';
 
-const namespacePattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u;
+const approvalService = 'approver';
 
 /** Derive the exact Service name shared by certificate provisioning and the Gateway client. */
 export function approvalServiceName(namespace: string)
 {
-  if (typeof namespace !== 'string' || !namespacePattern.test(namespace))
-    throw new Error(approvalUnavailable);
-  return `approver.${namespace}.svc`;
+  return privateServiceName(approvalService, namespace, approvalUnavailable);
 }
 
 /** Count both directions of the final exchange within the two-second authority window. */

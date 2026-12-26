@@ -19,7 +19,8 @@ checks the dedicated authority and role names.
 Use `approvalServiceName` when issuing a packaged certificate and opening a
 connection from Gateway. Accept a single Kubernetes namespace label. Reject
 an empty label, a full hostname or a URL. The only allowed Service name is
-`approver.<namespace>.svc`. Local tests use a loopback port or resolve the
+`approver.<namespace>.svc`. [Certificates](../../../secrets/certificates/src/service-name.ts)
+checks both labels before either peer connects. Local tests use a loopback port or resolve the
 packaged name to the local test listener. The latter still checks the real
 certificate for the full Service name.
 

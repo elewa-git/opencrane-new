@@ -9,6 +9,14 @@ Only use a trusted filename stem and a subject from the installer.
 Choose the extensions required for the peer. Omitting the options gives a
 client certificate for one day.
 
+## Service names
+
+Import `privateServiceName` from `@opencrane/secrets-certificates/service-name`.
+The domain supplies a service label, its installation namespace and the
+public refusal text. Accept only single DNS labels of one to 63 characters.
+Use lower-case ASCII letters, digits and internal hyphens. The result is
+`<service>.<namespace>.svc`. Both peers use this exact name.
+
 ## Files and failures
 
 [The issuer](src/issue.ts) resolves the directory before passing paths to
