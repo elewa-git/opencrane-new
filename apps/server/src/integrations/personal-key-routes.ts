@@ -5,7 +5,6 @@ import { z } from 'zod';
 
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { history } from '@opencrane/event-store/event-history';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { BearerIdentityRefused } from '@opencrane/models/bearer-identity';
@@ -17,6 +16,7 @@ import { savedAssistantConsent } from '@opencrane/models/personal-key-consent';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import { readSelectionHistory } from '@opencrane/tools-accounts/profile-list';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
 
@@ -163,8 +163,8 @@ function sameOriginForWrite(request: FastifyRequest, config: AuthConfig)
 async function readSettings(options: GroupOptions, memberId: string, serverId: string,
   config: AuthConfig)
 {
-  const rows = await history(options.store, `connection-selection-${memberId}-${serverId}`,
-    options.silo, performance.now() + selectionReadMs);
+  const deadline = performance.now() + selectionReadMs;
+  const rows = await readSelectionHistory(options, memberId, serverId, deadline);
   const setup = connectionSetup(options, config);
   const catalogue = await setup.readCatalogue(serverId);
   const { policy } = catalogue;

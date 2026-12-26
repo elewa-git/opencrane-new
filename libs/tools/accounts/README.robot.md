@@ -31,7 +31,10 @@ carries the services needed to save the member's credential.
 
 [readOwnConnectionList](src/profile-list.ts) returns at most 50 profiles per page.
 PostgreSQL supplies the references. A new profile missing from the index stops the page.
-Models supplies the saved selection. Tools reads profile metadata. People checks current
+The profile list and key settings use `readSelectionHistory` for a single member
+and server. The caller supplies the existing deadline. Reading this stream grants
+no access. Each caller checks current access before revealing a choice or revision.
+Models interprets the saved selection. Tools reads profile metadata. People checks current
 membership once after preparation, including for failed or empty pages.
 The [Server route](../../../apps/server/src/integrations/profiles/profile-list-route.ts)
 returns 403 on refusal, 409 when the member needs to restart paging, and 503 on

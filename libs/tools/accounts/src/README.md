@@ -21,7 +21,8 @@ For company accounts, check that the verified profile still has its saved creden
 - [Profile changes](connection-change-read.ts) and [selections](connection-selection-change-read.ts)
   confirm the original request without repeating it.
 - [Admin blocks](connection-admin-disable-change-read.ts) confirm the original admin action.
-- [profile-list.ts](profile-list.ts) checks each personal profile before listing it.
+- [Profile lists](profile-list.ts) check each personal profile before listing it.
+  The key settings route uses the same history to show which account the member chose.
 - [personal-connection-setup.ts](personal-connection-setup.ts) checks which sign-in method to offer.
 - [Chat notices](personal-connection-needs.ts) check which services the member can use.
   [The sign-in hint](personal-connection-hint.ts) checks the settings for one eligible service.

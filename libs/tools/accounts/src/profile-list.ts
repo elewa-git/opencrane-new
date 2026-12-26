@@ -1,3 +1,4 @@
+/** @file Read the selected account and assemble a member’s page of saved profiles. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { personalConnectionCreation } from '@opencrane/events-connections/accounts';
 import { z } from 'zod';
@@ -10,6 +11,7 @@ import type { GroupOptions } from './options.types.ts';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
 
 const id = recordIdSchema;
+/** Accept one page of saved profiles with an optional availability filter. */
 export const profileListQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   status: z.enum(['all', 'saved', 'unavailable']).default('all'),
@@ -46,11 +48,19 @@ function matchesStatus(status: string, filter: Query['status']) {
   return status === 'unavailable';
 }
 
+/** Read one account choice stream within the caller’s deadline. Check access before returning it. */
+export function readSelectionHistory(
+  options: Pick<GroupOptions, 'store' | 'silo'>, memberId: string, serverId: string, deadline: number,
+)
+{
+  return history(options.store,
+    `connection-selection-${memberId}-${serverId}`, options.silo, deadline);
+}
+
 /** Read the current status and personal selection for each indexed profile. */
 async function profileRows(options: GroupOptions, memberId: string, serverId: string,
   query: Query, candidates: z.infer<typeof candidateSchema>[], deadline: number) {
-  const selectedRows = await history(options.store,
-    `connection-selection-${memberId}-${serverId}`, options.silo, deadline);
+  const selectedRows = await readSelectionHistory(options, memberId, serverId, deadline);
   const selection = foldConnectionSelection(selectedRows).selected;
   const rows = [];
   for (const entry of candidates.slice(0, query.limit)) {
