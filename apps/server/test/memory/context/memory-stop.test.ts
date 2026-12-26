@@ -13,15 +13,15 @@ import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 
-import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
-import { savedJournal } from '../../computer/test/support/bridge/recovery.ts';
-import { localTestProxy } from '../../computer/test/support/bridge/local-proxy.ts';
-import { stopInvalidatedMemory } from '../src/memory/turns/stop.ts';
-import type { StopCandidate } from '../src/memory/turns/stop.types.ts';
+import { fixture } from '../../../../computer/test/bridge/bridge-gate-fixture.ts';
+import { savedJournal } from '../../../../computer/test/support/bridge/recovery.ts';
+import { localTestProxy } from '../../../../computer/test/support/bridge/local-proxy.ts';
+import { stopInvalidatedMemory } from '../../../src/memory/turns/stop.ts';
+import type { StopCandidate } from '../../../src/memory/turns/stop.types.ts';
 import {
   ActorId, SharedEvent, SessionFrame, WorkStatus, Execution, MessageField,
-} from './conversations/examples.ts';
-import { ContextExample } from './memory/context/examples.ts';
+} from '../../conversations/examples.ts';
+import { ContextExample } from './examples.ts';
 
 const initialLoad = 'initial';
 const recallCall = 'recall';

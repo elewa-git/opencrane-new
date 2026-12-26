@@ -18,10 +18,10 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
-import { connectBridge } from '../src/chat/bridge.ts';
-import { recordBridgeReports, reportPosition } from '../src/chat/reports.ts';
-import { ActorId, SharedEvent } from './conversations/examples.ts';
-import { ContextExample } from './memory/context/examples.ts';
+import { connectBridge } from '../../../src/chat/bridge.ts';
+import { recordBridgeReports, reportPosition } from '../../../src/chat/reports.ts';
+import { ActorId, SharedEvent } from '../../conversations/examples.ts';
+import { ContextExample } from './examples.ts';
 
 const initialLoad = 'initial';
 

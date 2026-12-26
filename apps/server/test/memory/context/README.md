@@ -11,11 +11,11 @@ neighbour or revealing private text.
 
 ## Main files
 
-- [Context records](../../memory-context-record.test.ts) check which references belong
+- [Context records](memory-context-record.test.ts) check which references belong
   to a turn and what can be replayed after the conversation closes.
-- [Lost replies](../../memory-bridge-loss.test.ts) check which acknowledgements and
+- [Lost replies](memory-bridge-loss.test.ts) check which acknowledgements and
   output reports survive a lost connection.
-- [Stopping a turn](../../memory-stop.test.ts) checks withdrawal during a start,
+- [Stopping a turn](memory-stop.test.ts) checks withdrawal during a start,
   renewal, replacement or recovery.
 - [Examples](examples.ts) give the tests independent names for saved events and
   expected bridge replies.
@@ -32,7 +32,5 @@ change of access across the wider request.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-context-record.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-bridge-loss.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-stop.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/context
 ```

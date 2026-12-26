@@ -5022,7 +5022,7 @@ The existing subscription and renderer receive only unavailable status. No new e
 API field is added. Requester-bound RAM delivery, release-time reference/access checks,
 browser generation clearing and per-turn subscriber capacity refusal remain later work.
 This first split does not release private bytes or enable memory admission.
-`test/memory-bridge-loss.test.ts` covers real bridge sockets, duplicate/uncertain saves,
+`test/memory/context/memory-bridge-loss.test.ts` covers real bridge sockets, duplicate/uncertain saves,
 prepared/loaded/terminal evidence, closed sockets, queued batches, cold history and
 PostgreSQL replay. It preserves human messages and a second requester's memory-free reply.
 
@@ -7100,7 +7100,7 @@ Prerequisite merges: #762 `b35059f91ea080e18541f2fa40cd13388a60a0d5`;
 PR #770 `807079af02bee23341762d47f41921f96a6e2a81`.
 Tests were committed first in `03ef3a157`. A temporary no-op reaction and the unchanged
 computer Stop produced six expected assertion failures; the temporary reaction was replaced.
-`test/memory-stop.test.ts` uses the real invalidation writer, NATS, computer bridge and
+`test/memory/context/memory-stop.test.ts` uses the real invalidation writer, NATS, computer bridge and
 proxy controls. It checks isolated Stop, buffer clearance before cleanup, late output,
 renewal, duplicate delivery, stale identity, disconnection and replay without execution.
 Live qualification: NOT RUN. Own check results are recorded in the pull request.

@@ -2186,7 +2186,7 @@ or, after completion, the saved turn-start report before clearing reply buffers 
 removing access. A mismatch has no effect, including when an old Stop arrives after
 thread replacement. Ordinary Stop frames still clear private replies without
 requiring a thread ID. The server confirms saved memory invalidation before sending this
-frame. `apps/server/test/memory-stop.test.ts` exercises the real bridge and proxy path.
+frame. `apps/server/test/memory/context/memory-stop.test.ts` exercises the real bridge and proxy path.
 The existing cancellation, grant/catalogue removal, late-output refusal and disconnect
 clearance remain shared. Native admission stays off; disk isolation is unqualified.
 

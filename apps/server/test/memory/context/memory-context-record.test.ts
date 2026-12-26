@@ -15,8 +15,8 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 import {
   ActorId, WorkStatus, MessageField,
-} from './conversations/examples.ts';
-import { ContextExample } from './memory/context/examples.ts';
+} from '../../conversations/examples.ts';
+import { ContextExample } from './examples.ts';
 
 const privateWords = 'private words';
 const initialLoad = 'initial';
