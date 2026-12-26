@@ -9,6 +9,10 @@ import {
 import { envelope } from '@opencrane/event-store/model-event';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 
+/** Limit the watch to recording an inspection or a changed catalogue. */
+type WatchEvent =
+  typeof ToolDiscoveryEventType.Checked | typeof ToolDiscoveryEventType.ToolsChanged;
+
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
 interface Options {
   serverIds: string[];
@@ -186,7 +190,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
       invalidated = true;
     }
     const changed = catalogueChanged(catalogue, policy.catalogue);
-    let type = 'mcp.catalogue_checked';
+    let type: WatchEvent = 'mcp.catalogue_checked';
     let data: EventPayload = { serverId, outcome: 'unchanged', schemaDigest: catalogue.schemaDigest,
       checkedAt: catalogue.checkedAt, expiresAt: catalogue.expiresAt };
     if (changed) {
