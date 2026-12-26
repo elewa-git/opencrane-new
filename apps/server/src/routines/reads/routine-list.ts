@@ -28,11 +28,14 @@ type ListQuery = z.infer<typeof routineListQuery>;
 type RoutineAccess = Awaited<ReturnType<
   ReturnType<typeof memberAuthorisation>['loadRoutineAccess']>>;
 
-type DefinitionFields = Omit<z.infer<typeof routineMetadataSchema>, 'routineId' | 'executionAvailable'>;
+type RoutineMetadata = z.infer<typeof routineMetadataSchema>;
+
+/** A row keeps its identity without a definition. Server supplies the execution flag on read. */
+type ListFields = Pick<RoutineMetadata, 'routineId' | 'executionAvailable'>;
+type DefinitionFields = Omit<RoutineMetadata, keyof ListFields>;
 
 /** Older routine records need an identity but may have no current definition. */
-type RoutineRow = {
-  routineId: string;
+type RoutineRow = Pick<ListFields, 'routineId'> & {
   position: number | string;
 } & { [Field in keyof DefinitionFields]: DefinitionFields[Field] | null };
 
