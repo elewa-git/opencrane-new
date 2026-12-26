@@ -12,6 +12,8 @@ export interface AdminSettings
   permissions: GroupOptions;
   /** Keep settings readable while a restored installation is closed to writes. */
   readOnly: boolean;
+  /** Use the installation's Pod IP or leave this out for a loopback listener. */
+  address?: string;
   /** Use zero to ask the operating system for a free local port. */
   port: number;
 }

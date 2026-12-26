@@ -4,7 +4,7 @@ Follow a request to view or change an organisation's permissions.
 
 ## What it is responsible for
 
-Check the organisation and silo before binding a socket. Reject changes while
+Check the organisation and silo before binding a socket on one IP address. Reject changes while
 the installation is read-only. Keep runtime approval requests off this listener.
 
 ## Main files

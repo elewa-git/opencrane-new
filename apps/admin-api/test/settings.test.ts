@@ -31,6 +31,19 @@ function checksRecovery()
   assert.isTrue(settings.readOnly);
 }
 
+/** A packaged listener must bind only its assigned address. Local runs stay on loopback. */
+function checksAddress()
+{
+  const settings = adminSettings(local);
+  assert.equal(settings.address, '127.0.0.1');
+  for (const address of ['10.42.1.2', 'fd00:2::9'])
+  {
+    const environment = { ...local, ADMIN_API_POD_IP: address };
+    const pod = adminSettings(environment);
+    assert.equal(pod.address, address);
+  }
+}
+
 /** The host must explicitly identify its organisation, silo and private listener. */
 function rejectsSetting(pair: [string, string])
 {
@@ -50,6 +63,10 @@ const invalidSettings: [string, string][] = [
   ['SILO_ID', ' '], ['OIDC_EXPECTED_ORG_ID', ''], ['OPENFGA_STORE_ID', ''],
   ['OPENFGA_MODEL_ID', ''], ['OPENFGA_API_URL', ''], ['DATABASE_URL', ''],
   ['PILOT_RESTORE_READ_ONLY', 'yes'],
+  ['ADMIN_API_POD_IP', ''], ['ADMIN_API_POD_IP', 'admin-api'],
+  ['ADMIN_API_POD_IP', '0.0.0.0'], ['ADMIN_API_POD_IP', '::'],
+  ['ADMIN_API_POD_IP', '0:0:0:0:0:0:0:0'], ['ADMIN_API_POD_IP', '127.0.0.1:8080'],
 ];
+it('binds only a single address for the Admin API', checksAddress);
 it('keeps the recovery setting separate from the listener port', checksRecovery);
 it.for(invalidSettings)('refuses invalid %s (%s)', rejectsSetting);

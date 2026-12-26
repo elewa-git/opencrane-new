@@ -13,7 +13,8 @@ creates database tables.
 | `SILO_ID` | Identifies the installation that owns the events and member rows. |
 | `OPENFGA_API_URL`, `OPENFGA_STORE_ID`, `OPENFGA_MODEL_ID` | Select the existing authorisation service, store and model for that silo. |
 | `DATABASE_URL` | PostgreSQL connection for the member feed and projected reads. |
-| `PORT` | Required decimal port from 0 to 65535 on loopback. Zero selects a free port. |
+| `ADMIN_API_POD_IP` | Optional single IP from the Pod. Omit for loopback. Wildcards, hostnames and zone identifiers stop startup. |
+| `PORT` | Required decimal port from 0 to 65535. Zero selects a free port. |
 | `PILOT_RESTORE_READ_ONLY` | Set to `true` to block writes. Omission or `false` enables authorised changes. Other values stop startup. |
 
 At info level the ready log includes `adminPort`. On SIGINT or SIGTERM, let
@@ -29,7 +30,7 @@ the event store, projection database and membership feed. Keep them open until
 `close()` resolves. The listener never starts a worker or an agent.
 
 An empty organisation, empty silo or mismatched binding rejects startup.
-Fastify binds to `127.0.0.1`. Port zero selects an unused port. A bind error
+Fastify binds to the supplied address or `127.0.0.1`. Port zero selects an unused port. A bind error
 rejects startup. The returned `url` identifies this instance only.
 
 ## Requests

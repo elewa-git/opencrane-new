@@ -36,7 +36,7 @@ calls and budget settlement to their respective services.
 
 ## Processes it handles
 
-1. Verify the organisation and silo before opening a local port.
+1. Verify the organisation and silo before listening on loopback or the assigned Pod IP.
 2. Check the session, browser origin for writes and the member's current authority.
 3. Return a saved change when the same member repeats the same command.
 4. Stop accepting requests and let existing requests finish before shutdown.

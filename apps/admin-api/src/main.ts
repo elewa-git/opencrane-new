@@ -48,7 +48,7 @@ async function serve(listener: AdminListener): Promise<void>
 /** Keep the event log available through the last write and release it even if startup fails. */
 async function run(): Promise<void>
 {
-  const { auth, binding, database, port, readOnly } = adminSettings(process.env);
+  const { auth, binding, database, address, port, readOnly } = adminSettings(process.env);
   const events = await connectEventStore();
   try
   {
@@ -59,7 +59,7 @@ async function run(): Promise<void>
       const permissions = {
         silo: binding.silo, binding, store: events.store, db: projection.db, feed,
       };
-      const settings = { auth, permissions, port, readOnly };
+      const settings = { auth, permissions, address, port, readOnly };
       const listener = await startAdminApi(settings);
       await serve(listener);
     }
