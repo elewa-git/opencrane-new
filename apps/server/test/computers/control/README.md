@@ -14,6 +14,7 @@ active.
 - [takeover.test.ts](takeover.test.ts)
 - [writer-lease.test.ts](writer-lease.test.ts)
 - [Handover examples](examples.ts) pin the expected stop messages and saved control records.
+- [Control over the Computer connection](bridge/README.md) covers delayed and lost replies.
 
 ## How it connects
 

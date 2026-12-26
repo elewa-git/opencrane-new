@@ -364,7 +364,7 @@ the computer before recovering the ending of a private turn.
 Server retains the 32 actions and one second per pass. It checks the computer
 history and position before failing a request that appears never to have
 started. The conditional append still uses the latest conversation position,
-excluding membership rows. See [closure and recovery tests](../../../apps/server/test/bridge-control.test.ts).
+excluding membership rows. See [closure and recovery tests](../../../apps/server/test/computers/control/bridge/bridge-control.test.ts).
 
 See [changes to a side chat](../../../apps/server/test/conversations/children/requests/child-participants.test.ts)
 and [closure after departure](../../../apps/server/test/conversations/bridge/access/orphan-close.test.ts).

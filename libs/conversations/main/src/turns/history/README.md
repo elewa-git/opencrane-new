@@ -74,11 +74,11 @@ nice -n 10 npx vitest run apps/server/test/chat-access-regression.test.ts
 nice -n 10 npx vitest run apps/server/test/memory-initial-delivery.test.ts
 ```
 
-[Bridge control](../../../../../../apps/server/test/bridge-control.test.ts) checks
+[Bridge control](../../../../../../apps/server/test/computers/control/bridge/bridge-control.test.ts) checks
 that closing a chat stops active work and leaves finished turns alone.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/bridge-control.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/control/bridge/bridge-control.test.ts
 ```
 
 Check lost replies, rejoining and changes to the

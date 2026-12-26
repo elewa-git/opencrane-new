@@ -243,8 +243,8 @@ const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline'
   'libs/computers/viewing/src/control/bridge-pausing.ts', [
     'apps/server/src/chat/bridge/bridge-control.ts',
     'apps/server/src/chat/bridge/bridge-deadline.ts',
-    'apps/server/test/bridge-control.test.ts',
-    'apps/server/test/bridge-gate.test.ts',
+    'apps/server/test/computers/control/bridge/bridge-control.test.ts',
+    'apps/server/test/computers/control/bridge/bridge-gate.test.ts',
     'apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
     'apps/server/test/conversations/bridge/bridge-pausing.test.ts',
   ]);

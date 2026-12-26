@@ -31,22 +31,22 @@ import { sha256Hex } from '@opencrane/events-digest';
 
 import {
   takeoverClock, waitForControl, trackPauseObservations,
-} from './support/desktop/takeover-clock.ts';
-import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
-import { recordReport } from '../src/chat/reports/reports.ts';
-import { connectBridge } from '../src/chat/bridge.ts';
-import { assistantSnapshot, processConversation } from '../src/chat/turns/bridge-conversation.ts';
-import { viewFixture } from './support/viewing/view-fixture.ts';
-import { readSocketMessage } from './support/sockets/socket-inbox.ts';
-import { temporaryIssuer } from './support/bridge/connection/issuer.ts';
+} from '../../../support/desktop/takeover-clock.ts';
+import { assistantProcessor } from '../../../../src/chat/turns/bridge-poll.ts';
+import { recordReport } from '../../../../src/chat/reports/reports.ts';
+import { connectBridge } from '../../../../src/chat/bridge.ts';
+import { assistantSnapshot, processConversation } from '../../../../src/chat/turns/bridge-conversation.ts';
+import { viewFixture } from '../../../support/viewing/view-fixture.ts';
+import { readSocketMessage } from '../../../support/sockets/socket-inbox.ts';
+import { temporaryIssuer } from '../../../support/bridge/connection/issuer.ts';
 import {
   AssistantKind, SharedEvent, SessionFrame, WorkStatus, Execution, MessageField,
   SessionContext,
-} from './conversations/examples.ts';
+} from '../../../conversations/examples.ts';
 import {
   chatSubject, computerSubject, controlRequested, executorStop, ControlPhase,
   TakeoverRecord,
-} from './computers/control/examples.ts';
+} from '../examples.ts';
 
 const deliveryTestTimeoutMs = 30_000;
 const pauseDeadlineMs = 30_000;

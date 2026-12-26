@@ -161,7 +161,7 @@ Routine preparations keep their separate ending rules.
 The event stays out of the public conversation feed. A fresh watcher reads these
 saved records and repairs missing turn endings through the existing commands.
 
-`test/bridge-control.test.ts` covers the pending and saved-exit states with event
+`test/computers/control/bridge/bridge-control.test.ts` covers the pending and saved-exit states with event
 store fixtures. The public close route now saves the same event.
 
 For people, read [README.md](README.md) first.
@@ -666,7 +666,7 @@ remembers that the system wrote the failure. `turnCommand` then saves a failed
 accepts only the matching terminal failure; other shared output still needs an
 admitted start.
 
-`test/bridge-control.test.ts` uses NATS, PostgreSQL and OpenFGA to check waiting
+`test/computers/control/bridge/bridge-control.test.ts` uses NATS, PostgreSQL and OpenFGA to check waiting
 inputs, repeat passes, legacy close detection, terminal repair, Stop retry and a
 lost computer. `test/conversations/shared/shared-assistant.test.ts` checks the delayed shared start and
 terminal failure on a real bridge, followed by another chat on that connection. Spend
@@ -3715,7 +3715,7 @@ sending a new turn or file, including after tool preparation and delivery-histor
 reads. Direct bridge callers retain the shared control-summary check.
 Intent saved during preparation holds that file and the remaining batch without
 recording a delivery receipt. A file already being transmitted can finish.
-`test/bridge-control.test.ts` covers stops, both slow reads and remaining batch files
+`test/computers/control/bridge/bridge-control.test.ts` covers stops, both slow reads and remaining batch files
 with saved events and a real socket. The approved old-token test checks refusal
 without an outstanding approval blocking the call. The Bob test has no prior intent
 and requires the requester refusal.
@@ -4629,7 +4629,8 @@ They also check unchanged terminal records and work/renewal refusal.
 Approval cancellation, zero release of unadmitted reservations and row 1c refusal
 auditing remain the next part. Native execution and writer requests stay off.
 Writer access, leases and full recovery remain later work. The access
-checks are unchanged. `bridge-gate.test.ts` also covers refusal and lost append replies;
+checks are unchanged.
+`test/computers/control/bridge/bridge-gate.test.ts` covers refusals and lost append replies.
 `supervisor-stop.test.ts` checks real executor children and restart denial.
 
 ## Reviewed child starts (P4-8 PR 7a, first part)

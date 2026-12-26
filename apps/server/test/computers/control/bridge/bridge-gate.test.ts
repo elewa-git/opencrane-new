@@ -23,24 +23,24 @@ import { createLogger } from '@opencrane/observability';
 import type { StopExecution, StopInput } from '@opencrane/computers-viewing/control-options';
 import { savePausing } from '@opencrane/computers-viewing/pausing';
 
-import { socketInbox } from './support/sockets/socket-inbox.ts';
-import { socketClose } from './support/sockets/socket-close.ts';
+import { socketInbox } from '../../../support/sockets/socket-inbox.ts';
+import { socketClose } from '../../../support/sockets/socket-close.ts';
 import {
   fixture as computerFixture,
-} from '../../computer/test/bridge/bridge-gate-fixture.ts';
-import { SandboxClient } from '../src/computers/sandbox.ts';
-import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
-import { takeoverClock, waitForControl } from './support/desktop/takeover-clock.ts';
-import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
-import { readyBridgePass } from '../src/chat/bridge/bridge-control.ts';
+} from '../../../../../computer/test/bridge/bridge-gate-fixture.ts';
+import { SandboxClient } from '../../../../src/computers/sandbox.ts';
+import { connectBridge, watchBridges } from '../../../../src/chat/bridge.ts';
+import { takeoverClock, waitForControl } from '../../../support/desktop/takeover-clock.ts';
+import { assistantProcessor } from '../../../../src/chat/turns/bridge-poll.ts';
+import { readyBridgePass } from '../../../../src/chat/bridge/bridge-control.ts';
 import {
   AccessRole, ActorId, AssistantKind, SharedEvent, SessionFrame, WorkStatus, Execution,
   MessageField, SessionContext,
-} from './conversations/examples.ts';
+} from '../../../conversations/examples.ts';
 import {
   chatSubject, computerSubject, controlRequested, executorStop, ControlPhase,
   TakeoverRecord,
-} from './computers/control/examples.ts';
+} from '../examples.ts';
 
 const deliveryLimitMs = 2_000;
 const pauseDeadlineMs = 30_000;

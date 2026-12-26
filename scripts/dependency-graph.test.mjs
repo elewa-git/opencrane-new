@@ -1206,8 +1206,8 @@ function _allowsPauseOperations()
   write('apps/server/src/chat/bridge/bridge-control.ts', both);
   write('apps/server/src/chat/bridge/bridge-deadline.ts', both);
   write('apps/server/src/chat/turns/bridge-poll.ts', pauseTimeImport);
-  write('apps/server/test/bridge-control.test.ts', pausingImport);
-  write('apps/server/test/bridge-gate.test.ts', pausingImport);
+  write('apps/server/test/computers/control/bridge/bridge-control.test.ts', pausingImport);
+  write('apps/server/test/computers/control/bridge/bridge-gate.test.ts', pausingImport);
   write('apps/server/test/conversations/bridge/bridge-pausing.test.ts', pausingImport);
   write('apps/server/test/conversations/bridge/access/bridge-deadline.test.ts', both);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
