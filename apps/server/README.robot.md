@@ -1505,6 +1505,7 @@ one of its required settings is missing.
 | `MODEL_JWKS_FILE` | Models | Yes | None | Path to the [public keys](../../libs/auth/workloads/README.robot.md) used to check signed tokens. |
 | `DEFAULT_PAYING_GROUP_ID` | Models | No | `installation-default` | Group charged for personal assistant use by default. |
 | `MODEL_DECISION_PORT` | Models | Yes | None | Port for model budget decisions. |
+| `TOOL_DISPATCH_PORT` | Models | Yes | None | Dedicated loopback port for approved tool calls. |
 | `MODEL_GATEWAY_PORT` | Models | Yes | None | Local port for the AI gateway. |
 | `AGENTGATEWAY_BINARY` | Models | Yes | None | Path to the agentgateway program. |
 | `MODEL_KEY_FILE` | Models | No; refused after switch-on | `.keys/.openai-key` in the repository root | Legacy gateway key file. Any configured value after switch-on stops startup. A custody directory without a static key selects the managed route before switch-on; it never resolves the default path. |

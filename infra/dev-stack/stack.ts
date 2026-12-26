@@ -590,6 +590,7 @@ async function prepareModelsSettings(options: ModelsStartupOptions) {
     MODEL_UPSTREAM: `127.0.0.1:${settings['MODEL_STUB_PORT']}`,
     AGENTGATEWAY_BINARY: gatewayBinary,
     MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!,
+    TOOL_DISPATCH_PORT: settings['TOOL_DISPATCH_PORT']!,
     BUDGET_SETTLEMENT_PORT: settings['BUDGET_SETTLEMENT_PORT']!,
     MODEL_GATEWAY_PORT: settings['MODEL_GATEWAY_PORT']!,
     MODEL_READINESS_PORT: settings['MODEL_READINESS_PORT']!,

@@ -33,7 +33,7 @@ import {
 } from '../src/index.ts';
 import { models } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
-import { startTestDecision } from './support/test-decision.ts';
+import { restartPorts, startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
@@ -394,14 +394,13 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
     async restartActor()
     {
       await gateway.stop();
-      const decisionPort = Number(new URL(decision.url).port);
-      const budgetPort = Number(new URL(decision.budgetUrl).port);
+      const ports = restartPorts(decision.url, decision.budgetUrl);
+      const settings = { ...ports, dispatchOptions };
       await decision.close();
       actor = new BudgetActor(nats.store, 'test', actor.now);
       await actor.start();
       decision = await startTestDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
-        binding,
-        { port: decisionPort, budgetPort, dispatchOptions });
+        binding, settings);
       // Callers retain the options object when they send the old permit after a restart.
       options.decisionUrl = decision.url;
       options.dispatchUrl = decision.dispatchUrl;

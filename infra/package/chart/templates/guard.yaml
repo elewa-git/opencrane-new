@@ -108,6 +108,9 @@
 {{- fail "ChatGPT configuration must stay out of shared runtime settings" -}}
 {{- end -}}
 {{- $settings := .Values.runtimeSettings | default dict -}}
+{{- if hasKey $settings "TOOL_DISPATCH_PORT" -}}
+{{- fail "Tool dispatch must stay out of shared runtime settings" -}}
+{{- end -}}
 {{- if or (hasKey $settings "BUDGET_SETTLEMENT_PORT") (hasKey $settings "BUDGET_SETTLEMENT_URL") -}}
 {{- fail "Budget settlement must stay out of shared runtime settings" -}}
 {{- end -}}

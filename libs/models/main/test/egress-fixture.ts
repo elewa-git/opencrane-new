@@ -19,7 +19,7 @@ import { egressGrantStream } from '@opencrane/projections';
 import { BudgetActor } from '../src/index.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
-import { startTestDecision } from './support/test-decision.ts';
+import { restartPorts, startTestDecision } from './support/test-decision.ts';
 import { authorityFence } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
@@ -312,18 +312,19 @@ export async function egressFixture(enabled = true, guarded = false,
     await closed;
   }
   async function restartRuntime() {
-    if (!production) throw new Error('Production fixture required');
-    await productionDecision?.close();
+    if (!production || !productionDecision)
+      throw new Error('Production fixture required');
+    const ports = restartPorts(productionDecision.url, productionDecision.budgetUrl);
+    await productionDecision.close();
     await runtime?.close();
     production.actor = new BudgetActor(production.actor.store, production.actor.silo);
     await production.actor.start();
     runtime = await startEgress(production.actor.store, production.actor.silo, directory,
       recordStartupFailure, relayHost);
     registry = runtime.registry;
-    const decisionPort = Number(new URL(decisionUrl).port);
+    const settings = { ...ports, egress: registry };
     productionDecision = await startTestDecision(production.actor, production.identity,
-      production.binding,
-      { port: decisionPort, egress: registry });
+      production.binding, settings);
   }
   async function close() {
     await runtime?.close();

@@ -67,7 +67,10 @@ and a disposable database at `PG_TEST_URL`. The tests supply the remote network.
 
 ## Tool permits
 
-[startToolListener](src/tool-listener.ts) binds an unused loopback port.
+[startToolListener](src/tool-listener.ts) binds the loopback port assigned by
+[the launcher](../../infra/dev-stack/private-services.ts) through
+`TOOL_DISPATCH_PORT`. It fails if that port
+is occupied. Only tests ask the operating system to choose a port.
 It returns the address, a shutdown function and the three operations that
 Approver may use to check the installed catalogue, bind the policy and issue
 a permit. It keeps the receiver private. Only paths under `/dispatch/mcp/`

@@ -10,17 +10,20 @@ import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
 
 import { startDiscovery } from './discovery/main.ts';
 
+/** Keep the tool receiver private to the gateway's network namespace. */
 const loopback = '127.0.0.1';
-const automaticPort = 0;
 
-/** Bind one permit store to one private listener for the lifetime of this gateway. */
+/**
+ * Bind the tool receiver only on the assigned port. Fail startup if another service owns it.
+ * Tests can request port zero when the operating system may choose the address.
+ */
 export async function startToolListener(
-  actor: BudgetActor, options?: McpDispatchOptions,
+  actor: BudgetActor, port: number, options?: McpDispatchOptions,
 ): Promise<ToolListener>
 {
   const { permits, receive } = mcpDispatch(actor, options);
   const server = createServer(receive);
-  server.listen(automaticPort, loopback);
+  server.listen(port, loopback);
   await once(server, 'listening');
   const address = server.address();
   if (!address || typeof address === 'string')

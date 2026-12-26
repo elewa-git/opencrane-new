@@ -1159,6 +1159,7 @@ function addExpectedBudgetSettlement(resources)
       continue;
 
     container.env.unshift({ name: 'BUDGET_SETTLEMENT_PORT', value: '43005' });
+    container.env.unshift({ name: 'TOOL_DISPATCH_PORT', value: '43006' });
     container.ports.push({ containerPort: 43005, name: 'budget-settle' });
   }
 

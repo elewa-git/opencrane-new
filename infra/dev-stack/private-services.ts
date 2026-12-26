@@ -17,7 +17,11 @@ import { gatewayServices } from './private-gateway.ts';
 /** Keep tool delivery in Agent Gateway and pass only its permit operations to Approver. */
 async function startGatewayListeners(services: ApproverServices): Promise<PrivateListeners>
 {
-  const tools = await startToolListener(services.actor, services.dispatchOptions);
+  const port = Number(process.env['TOOL_DISPATCH_PORT']);
+  if (!Number.isInteger(port) || port < 1)
+    throw new Error('Tool dispatch needs a dedicated port');
+
+  const tools = await startToolListener(services.actor, port, services.dispatchOptions);
   try
   {
     const settings = { ...services, permits: tools.permits };

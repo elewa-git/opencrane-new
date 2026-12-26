@@ -469,6 +469,7 @@ async function startupIsolatesSettlement()
   const result = await ownerStart(restart);
   assert.equal(result.status, 0, result.output + result.failure);
   assert.match(result.operations, /budget-port 43005\n/u);
+  assert.match(result.operations, /dispatch-port 43006\n/u);
   const url = 'http://127.0.0.1:43005';
   assert.ok(result.operations.includes(`budget-preparation ${url}\n`));
   assert.ok(result.operations.includes(`budget-upgrade --dry-run ${url}\n`));

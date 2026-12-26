@@ -890,6 +890,7 @@ operation lock held after the command finishes.
 | Model gateway / decision / readiness / stub | 43000–43003 | 25107–25110 | 25207–25210 |
 | ClamAV | 43310 | 25111 | 25211 |
 | Budget settlement | 43005 | 25115 | 25215 |
+| Tool dispatch (internal only) | 43006 | 25116 | 25216 |
 
 Budget binds `BUDGET_SETTLEMENT_PORT` on loopback in the private models process.
 Only the dispatcher receives `BUDGET_SETTLEMENT_URL`. Its `dispatcher.env`
@@ -898,6 +899,12 @@ upgrade and normal operation. It sends `/settle` and
 `/computer-lost` to this listener. Secondary stacks publish the matching port
 on host loopback, then relay to the listener inside the shared NATS network.
 The Approver keeps its own port for permission decisions.
+
+[The private launcher](private-services.ts) binds `TOOL_DISPATCH_PORT` on
+loopback so it cannot take a port needed later by Approver or the gateway.
+Set this port before generating the owner settings to choose a different
+address. Each secondary stack uses its own fixed port in its own network
+namespace. Neither Compose nor the packaged service forwards this port.
 
 Relay namespaces append `-gateway`. Each stack has its own namespace-only lifecycle
 ServiceAccount and RBAC, NATS CA/certificates/NKeys, PostgreSQL passwords (including

@@ -45,6 +45,9 @@ export function checkModelSecrets(name: string, stored: SecretData,
     return;
   }
   const data = stored.data ?? {};
+  if (Object.hasOwn(data, 'TOOL_DISPATCH_PORT'))
+    throw new Error('Tool dispatch must stay out of shared runtime Secrets');
+
   if (Object.hasOwn(data, 'BUDGET_SETTLEMENT_PORT') || Object.hasOwn(data, 'BUDGET_SETTLEMENT_URL'))
     throw new Error('Budget settlement must stay out of shared runtime Secrets');
 

@@ -36,6 +36,7 @@ test('the update carries all generated model settings and keeps the finished boo
 const settlementPort = 43005;
 const settlementUrl = 'http://server:43005';
 const listenerSetting = 'BUDGET_SETTLEMENT_PORT';
+const dispatchSetting = 'TOOL_DISPATCH_PORT';
 const dispatcherSetting = 'BUDGET_SETTLEMENT_URL';
 
 /** Include init containers, projection sidecars, bootstrap and backup jobs in the isolation check. */
@@ -65,6 +66,7 @@ function isolatesBudgetSettings()
     values.models = { mode };
     const shared = modelRuntimeSettings(values.models);
     assert.equal(Object.hasOwn(shared, listenerSetting), false);
+    assert.equal(Object.hasOwn(shared, dispatchSetting), false);
     assert.equal(Object.hasOwn(shared, dispatcherSetting), false);
     for (const upgrade of [false, true]) {
       if (upgrade)
@@ -72,6 +74,8 @@ function isolatesBudgetSettings()
       const flags = upgrade ? ['--is-upgrade'] : [];
       const resources = renderedResources(values, flags);
       checkDispatcher(resources, shared);
+      const dispatchPorts = settlementSettings(resources, dispatchSetting);
+      assert.deepEqual(dispatchPorts, [['Deployment/server', 'models', '43006']]);
       const ports = settlementSettings(resources, listenerSetting);
       const urls = settlementSettings(resources, dispatcherSetting);
       assert.deepEqual(ports, [['Deployment/server', 'models', '43005']]);
@@ -95,6 +99,17 @@ function refusesSharedSettlement()
 }
 
 test('a shared chart override cannot widen access to Budget settlement', refusesSharedSettlement);
+
+function refusesSharedDispatchPort()
+{
+  const values = chartValues();
+  values.runtimeSettings = { [dispatchSetting]: '43007' };
+  const rendered = renderChart(values);
+  assert.notEqual(rendered.status, 0);
+  assert.match(rendered.stderr, /Tool dispatch must stay out of shared runtime settings/u);
+}
+
+test('tool dispatch stays private to the models container', refusesSharedDispatchPort);
 
 function limitsBudgetIngress()
 {

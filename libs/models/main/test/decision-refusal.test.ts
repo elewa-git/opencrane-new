@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -8,8 +8,30 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { history } from '@opencrane/event-store/event-history';
-import { startTestDecision } from './support/test-decision.ts';
+import { restartPorts, startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
+
+/** Reusing a decision address alone must never claim a previous writer's settlement port. */
+async function independentBudgetPort()
+{
+  const setup = await fixture();
+  onTestFinished(setup.close.bind(setup), 30_000);
+  const previousBudget = new URL(setup.budgetUrl);
+  const decision = new URL(setup.options.decisionUrl);
+  await setup.decisionDown();
+  const otherWriter = createServer();
+  otherWriter.listen(Number(previousBudget.port), previousBudget.hostname);
+  await once(otherWriter, 'listening');
+  onTestFinished(otherWriter[Symbol.asyncDispose].bind(otherWriter));
+
+  const settings = { port: Number(decision.port) };
+  const replacement = await startTestDecision(setup.actor, setup.identity, setup.binding, settings);
+  onTestFinished(replacement.close);
+  assert.equal(replacement.url, setup.options.decisionUrl);
+  assert.notEqual(replacement.budgetUrl, setup.budgetUrl);
+}
+
+it('can reuse a decision port after another writer takes the old budget port', independentBudgetPort);
 
 async function resumesWithPrivateDiagnostics() {
   const setup = await fixture();
@@ -35,9 +57,9 @@ async function resumesWithPrivateDiagnostics() {
     const recoveredStore = await createEventStore(setup.nats.connection);
     const recovered = new BudgetActor(recoveredStore, 'test');
     await recovered.start();
-    const port = Number(new URL(setup.options.decisionUrl).port);
-    restarted = await startTestDecision(recovered, setup.identity, setup.binding,
-      { port, logger });
+    const ports = restartPorts(setup.options.decisionUrl, setup.budgetUrl);
+    const settings = { ...ports, logger };
+    restarted = await startTestDecision(recovered, setup.identity, setup.binding, settings);
 
     const allowed = await setup.call(current);
     expect(allowed.status, allowed.text).toBe(200);

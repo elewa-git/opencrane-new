@@ -231,6 +231,7 @@ spec:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
           env:
             {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
+            - { name: TOOL_DISPATCH_PORT, value: "43006" }
             - { name: BUDGET_SETTLEMENT_PORT, value: {{ $budgetPort | quote }} }
             - name: MEMORY_MCP_GENERATION
               valueFrom:

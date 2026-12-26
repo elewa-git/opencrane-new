@@ -19,6 +19,27 @@ licence_spec.loader.exec_module(fixtures)
 
 
 class ApplicationTests(unittest.TestCase):
+    def test_review_covers_the_workspaces_shipped_in_the_application_image(self):
+        """Catch missing or obsolete workspace entries before the container build."""
+        root = application.PACKAGE.parents[1]
+        workspaces = application.licences.read_json(root / 'package.json')['workspaces']
+        # The image omits test fixtures and ships only selected Computer source files.
+        shipped = []
+        for pattern in workspaces:
+            if not pattern.startswith(('apps/', 'libs/')):
+                continue
+            for manifest in root.glob(pattern + '/package.json'):
+                if manifest.parent == root / 'apps/computer':
+                    continue
+                package = application.licences.read_json(manifest)
+                shipped.append((package['name'], package['version']))
+
+        inventory = application.licences.read_json(application.PACKAGE / 'licence-inventory.json')
+        artifacts = inventory['images']['server']['artifacts']
+        reviewed = [(name, version) for kind, name, version, *_ in artifacts
+                    if kind == 'npm' and name.startswith('@opencrane/')]
+        self.assertCountEqual(shipped, reviewed)
+
     def test_only_matching_source_full_scan_and_inventory_produce_output(self):
         for change in ('none', 'source', 'scope', 'image', 'inventory', 'licence', 'debian',
                        'bundled', 'manual'):
