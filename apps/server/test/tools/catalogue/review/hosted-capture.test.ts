@@ -18,8 +18,8 @@ import {
 } from '@opencrane/tools-catalogue/hosted-capture';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 
-import { AccessRole, MessageField, WorkStatus } from './conversations/examples.ts';
-import { Discovery, ToolExample } from './tools/catalogue/review/examples.ts';
+import { AccessRole, MessageField, WorkStatus } from '../../../conversations/examples.ts';
+import { Discovery, ToolExample } from './examples.ts';
 
 const privateCache = 'private';
 const reviewCaption = 'Echo';

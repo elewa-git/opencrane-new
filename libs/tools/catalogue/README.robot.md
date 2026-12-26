@@ -263,7 +263,7 @@ failures of the complete request. The [declaration tests](../../../apps/server/t
 cover exact zero costs, permission details and omitted fields.
 [Hosted capture](src/hosted/hosted-capture.ts) uses the supplied trusted transport
 and rechecks the exact Pod run and admission before saving a catalogue.
-The [capture tests](../../../apps/server/test/hosted-capture.test.ts) supply this
+The [capture tests](../../../apps/server/test/tools/catalogue/review/hosted-capture.test.ts) supply this
 transport. Production hosted discovery remains unavailable.
 
 ## Saved grants and integration facts
