@@ -278,7 +278,9 @@ Each TLS role mounts only its CA, certificate and key read-only at `/run/gateway
 Restarts reuse the same pair. The issuer destroys the signing key for its ten-year CA.
 [Plan renewal](PILOT.md#renew-the-private-key-check-certificates) in the last 30 days.
 Fresh installs refuse private command settings and `MODEL_DECISION_URL` in shared
-values and Secrets. Upgrades also refuse shared `GATEWAY_KEY_CHECK_*` settings.
+values and Secrets. Both installs and upgrades refuse shared `GATEWAY_KEY_CHECK_*` and
+`PERSONAL_APPROVAL_*` settings. Neither approval role may be named as another Secret.
+No Pod mounts the approval pair while Gateway and Approver run in the same process.
 
 The private models container runs Budget on loopback port 43005
 (`BUDGET_SETTLEMENT_PORT`). Its TCP relay forwards that port through the

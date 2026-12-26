@@ -109,7 +109,7 @@
 {{- end -}}
 {{- $settings := .Values.runtimeSettings | default dict -}}
 {{- range $name := keys $settings -}}
-{{- if hasPrefix "GATEWAY_KEY_CHECK_" $name -}}
+{{- if or (hasPrefix "GATEWAY_KEY_CHECK_" $name) (hasPrefix "PERSONAL_APPROVAL_" $name) -}}
 {{- fail "Gateway key check settings must stay out of shared runtime settings" -}}
 {{- end -}}
 {{- end -}}
@@ -144,21 +144,28 @@
 {{- end -}}
 {{- end -}}
 {{- $references := concat $shared (values .Values.secrets) .Values.natsCluster.peerCertificateSecrets -}}
-{{- if hasKey .Values "keyCheckRevision" -}}
-{{- if not (and (kindIs "string" .Values.keyCheckRevision)
-                (regexMatch "^[a-f0-9]{24}$" .Values.keyCheckRevision)
-                (hasKey .Values "keyCheckFingerprint")) -}}
+{{- range $purpose := list "keyCheck" "personalApproval" -}}
+{{- $revision := printf "%sRevision" $purpose -}}
+{{- $fingerprint := printf "%sFingerprint" $purpose -}}
+{{- if hasKey $.Values $revision -}}
+{{- $suffix := index $.Values $revision -}}
+{{- if not (and (kindIs "string" $suffix) (regexMatch "^[a-f0-9]{24}$" $suffix)
+                (hasKey $.Values $fingerprint)) -}}
 {{- fail "Invalid key check revision" -}}
 {{- end -}}
 {{- end -}}
-{{- if hasKey .Values "keyCheckFingerprint" -}}
-{{- if not (and (kindIs "string" .Values.keyCheckFingerprint)
-                (regexMatch "^[a-f0-9]{64}$" .Values.keyCheckFingerprint)) -}}
+{{- if hasKey $.Values $fingerprint -}}
+{{- $digest := index $.Values $fingerprint -}}
+{{- if not (and (kindIs "string" $digest) (regexMatch "^[a-f0-9]{64}$" $digest)) -}}
 {{- fail "Invalid key check fingerprint" -}}
 {{- end -}}
 {{- end -}}
+{{- end -}}
+{{- $submission := "^gateway-key-check-(server|agent-gateway)(-[a-f0-9]{24})?$" -}}
+{{- $approval := "^personal-key-approval-(agent-gateway|approver)(-[a-f0-9]{24})?$" -}}
 {{- range $reference := prepend $references $link -}}
-{{- if regexMatch "^gateway-key-check-(server|agent-gateway)(-[a-f0-9]{24})?$" (toString $reference) -}}
+{{- $name := toString $reference -}}
+{{- if or (regexMatch $submission $name) (regexMatch $approval $name) -}}
 {{- fail "Gateway key checks require dedicated Secrets" -}}
 {{- end -}}
 {{- end -}}

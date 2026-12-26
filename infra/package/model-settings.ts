@@ -53,10 +53,11 @@ function checkPrivateCommands(data: Record<string, string>)
 /** Reject inherited role settings before a new install or an upgrade reuses shared Secrets. */
 export function rejectSharedKeyChecks(data: Record<string, string>)
 {
-  const prefix = 'GATEWAY_KEY_CHECK_';
+  const submission = 'GATEWAY_KEY_CHECK_';
+  const approval = 'PERSONAL_APPROVAL_';
   for (const name of Object.keys(data))
   {
-    if (name.startsWith(prefix))
+    if (name.startsWith(submission) || name.startsWith(approval))
       throw new Error('Gateway key check settings must stay out of shared runtime Secrets');
   }
 }

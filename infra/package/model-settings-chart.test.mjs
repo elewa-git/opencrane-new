@@ -412,3 +412,48 @@ function usesVersionedRoles()
 }
 
 test('a certificate revision selects both Secret names and refuses aliases', usesVersionedRoles);
+
+
+/** Pinned approval identities remain unmounted until Gateway and Approver have separate Pods. */
+function keepsApprovalPrivate()
+{
+  const version = 'b'.repeat(24);
+  const values = chartValues();
+  values.personalApprovalFingerprint = 'a'.repeat(64);
+  values.personalApprovalRevision = version;
+  for (const flags of [[], ['--is-upgrade']])
+  {
+    const release = renderChart(values, 'infra/package/chart', flags);
+    assert.equal(release.status, 0, release.stderr);
+    assert.doesNotMatch(release.stdout, /personal-key-approval-|PERSONAL_APPROVAL_/u);
+    const names = ['personal-key-approval-agent-gateway', 'personal-key-approval-approver'];
+    for (const name of names)
+    {
+      for (const suffix of ['', '-' + version])
+      {
+        const shared = chartValues();
+        shared.secrets.runtime = name + suffix;
+        const result = renderChart(shared, 'infra/package/chart', flags);
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /key checks require dedicated Secrets/u);
+      }
+    }
+    const shared = chartValues();
+    shared.runtimeSettings = { PERSONAL_APPROVAL_KEY_FILE: '/untrusted' };
+    const settings = renderChart(shared, 'infra/package/chart', flags);
+    assert.notEqual(settings.status, 0);
+    assert.match(settings.stderr, /key check settings must stay out of shared/u);
+  }
+  for (const invalid of [null, 7, '../other', 'a'.repeat(25)])
+  {
+    values.personalApprovalRevision = invalid;
+    assert.notEqual(renderChart(values).status, 0);
+  }
+  values.personalApprovalRevision = version;
+  values.personalApprovalFingerprint = 'wrong';
+  assert.notEqual(renderChart(values).status, 0);
+  delete values.personalApprovalFingerprint;
+  assert.notEqual(renderChart(values).status, 0);
+}
+
+test('no workload can inherit staged personal approval identities', keepsApprovalPrivate);

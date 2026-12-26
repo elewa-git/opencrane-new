@@ -200,9 +200,15 @@ function rejectsSharedKeySettings()
 {
   const models = { mode: ModelMode.Provider } as const;
   const shared = modelRuntimeSettings(models);
-  for (const setting of ['PORT', 'URL', 'CA_FILE', 'CERT_FILE', 'KEY_FILE'])
+  const prefixes = ['GATEWAY_KEY_CHECK_', 'PERSONAL_APPROVAL_'];
+  const keys: string[] = [];
+  for (const prefix of prefixes)
   {
-    const key = 'GATEWAY_KEY_CHECK_' + setting;
+    for (const setting of ['PORT', 'URL', 'CA_FILE', 'CERT_FILE', 'KEY_FILE'])
+      keys.push(prefix + setting);
+  }
+  for (const key of keys)
+  {
     assert.equal(shared[key], undefined);
     const stored = { data: { [key]: 'dW50cnVzdGVk' } };
     for (const name of ['runtime', 'runtimeFiles'])
