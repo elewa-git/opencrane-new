@@ -10,6 +10,8 @@ describes the behaviour.
 
 ## Main files
 
+- [Connection publication](connection-publication.ts) publishes the reviewed MCP endpoint and
+  records its replacement when the previous address changes.
 - [Connection release](connection-release.ts) creates the assistant, calculates
   expected receipt digests and revokes the selected user's grant. Tests cover
   both current events and older revocations without a grantee kind.
