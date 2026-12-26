@@ -11,7 +11,8 @@ lost replies and the period before a permission change reaches the reader.
 
 ## Main files
 
-- [Event inputs](provider.types.ts) describe changes to a provider or its grants.
+- [Event inputs](provider.types.ts) describe saved changes and the caller’s session.
+- [Wire examples](examples.ts) keep expected event names independent of the implementation.
 - [Pausing calls](../../provider-drain.test.ts) checks when calls can pause and resume.
 - [Model choices](../../provider-bindings.test.ts) follows an administrator’s choice of model.
 - [Access checks](../../provider-binding-guards.test.ts) exercise competing changes and replay.

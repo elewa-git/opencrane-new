@@ -21,3 +21,14 @@ export interface ProviderCommandEvent extends ProviderFixtureEvent
   /** Keep the supplied reference or let the fixture issue a new one. */
   commandId?: string | undefined;
 }
+
+/** Override the signed session and browser origin for an access check. */
+export interface ProviderCaller
+{
+  /** Identify the member named in the session. */
+  sub?: string;
+  /** Submit the request from the chosen browser origin. */
+  origin?: string;
+  /** Name the organisation claimed by the session. */
+  orgId?: string;
+}
