@@ -5,7 +5,8 @@ import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { exchangeRemote, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
+import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 

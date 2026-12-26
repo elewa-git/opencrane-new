@@ -26,7 +26,7 @@ import { tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import { scanNightlyMemory } from './nightly-memory.ts';
 import { memoryPrepareHandler } from '@opencrane/handlers/memory-prepare';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { lifecycleHandlers, watchComputers } from '@opencrane/computers-lifecycle';
 import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { departureCleanupHandler } from './departure-cleanup.ts';
@@ -34,7 +34,7 @@ import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-ch
 import {
   recoverWelcomeCompletion,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-recovery';
-import { McpKubernetes } from '@opencrane/isolation';
+import { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
 import { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue/gateway/prepare';
 import { stopMcpInstanceHandler } from '@opencrane/tools-catalogue/instances/stop';
 import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';

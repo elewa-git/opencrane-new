@@ -1,6 +1,6 @@
 /** @file Serve signed private Memory tool requests after checking the requesting turn. */
 import { memoryRecallTool as recallTool, memoryServerInfo as serverInfo } from '@opencrane/events/memory-recall';
-import { personalMemoryReadiness } from '@opencrane/isolation';
+import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RegisterOptions } from 'fastify';
 import { MemoryToolRefused, type MemoryContext, verifyMemoryContext }
   from '@opencrane/memory/tool-context';

@@ -2,7 +2,7 @@
 import type { FastifyInstance } from 'fastify';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
 import { installWorker as registerInstallation } from '../../../apps/agent-gateway/src/discovery/install-worker.ts';
 

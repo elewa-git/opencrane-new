@@ -779,7 +779,8 @@ keep their digest check and can be acknowledged after the computer turn closes.
 
 ## Computer credential delivery
 
-The bridge and lifecycle worker use `SandboxClient.credentials` from `@opencrane/isolation`.
+The bridge and lifecycle worker use `SandboxClient.credentials` from
+`@opencrane/isolation/workloads/kubernetes`.
 Delivery now uses root-only Pod exec and standard input, without token arguments.
 Both callers include the issuer's public P-256 JWK as `verifier`. The computer
 checks the signature and saves the key, signed identity and local Pod UID beside

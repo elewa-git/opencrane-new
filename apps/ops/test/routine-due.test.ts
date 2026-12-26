@@ -16,7 +16,7 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/process/events/duplicate-window.ts';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { claimRoutineDue } from '../src/routines/occurrences/routine-due.ts';
 

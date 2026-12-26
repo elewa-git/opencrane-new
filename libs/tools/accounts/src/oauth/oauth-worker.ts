@@ -16,7 +16,7 @@ import { takePersonalOAuthClaim } from './oauth-callback.ts';
 import { oauthProviderTransport } from './oauth-exchange.ts';
 import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { checkPersonalOAuthStart, inputSchema, sessionSchema } from './oauth-start.ts';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Saved = Awaited<ReturnType<typeof checkPersonalOAuthStart>>;

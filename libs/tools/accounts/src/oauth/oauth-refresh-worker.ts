@@ -15,7 +15,7 @@ import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { prepareRefresh, refreshAccess, refreshInput,
   takePersonalOAuthRefreshClaim } from './oauth-refresh.ts';
 import { sessionSchema } from './oauth-start.ts';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Evidence = { prepared: Awaited<ReturnType<typeof prepareRefresh>>;

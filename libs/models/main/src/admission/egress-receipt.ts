@@ -14,7 +14,7 @@ import { egressDestinationSchema } from '@opencrane/events-egress';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
-import { isPublicAddress } from '@opencrane/isolation';
+import { isPublicAddress } from '@opencrane/isolation/network/address-policy';
 
 type Binding = { requestId: string; permitId: string; channel: 'command' | 'desktop';
   host: string; port: number };

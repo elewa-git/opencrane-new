@@ -22,7 +22,7 @@ import { memoryReferences } from '@opencrane/memory/references';
 import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { personalMemoryReadiness } from '@opencrane/isolation';
+import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
 import { scopeFor, type MemoryOptions } from '@opencrane/memory';
 import { initialMemoryAccess, refuseInitialMemory } from './access.ts';
 import { memorySnapshot } from '@opencrane/memory-history';

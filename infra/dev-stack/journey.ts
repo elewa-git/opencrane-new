@@ -44,7 +44,7 @@ import { chatJourney } from './chat-journey.ts';
 import { browserSessions } from './browser-signin.ts';
 import { namespace, secondary, stackId } from './identity.ts';
 import { base, directory, readDevelopmentOwnerSubject, readEnv, root, authEnv } from './config.ts';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { suspendComputer, type ComputerState } from '@opencrane/computers-lifecycle';
 
 const settings = await readEnv('settings');

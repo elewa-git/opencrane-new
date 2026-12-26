@@ -15,7 +15,7 @@ import { egressObservationId } from '@opencrane/events-egress/observations';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readEgressDomains } from '@opencrane/isolation';
+import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
 import { egressHistory } from './egress-history.ts';
 import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
 import { BudgetActor } from '../budgets/actor.ts';

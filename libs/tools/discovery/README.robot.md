@@ -3,7 +3,8 @@
 ## Requests
 
 Import `remoteRequest` from `@opencrane/tools-discovery/remote` and
-`RemoteNetwork` from `@opencrane/isolation`. Issue only `server/discover`
+`RemoteNetwork` from `@opencrane/isolation/network/remote-https.types`.
+Issue only `server/discover`
 and `tools/list`. Pass an undefined cursor for the first page.
 Use `InventoryMethod` from `@opencrane/protocol-tools-requests/inventory`.
 `InventoryFailure` from `@opencrane/tools-discovery/types` lists the failures

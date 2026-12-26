@@ -107,7 +107,7 @@ import { EventStore } from '@opencrane/event-store/jetstream';
 import * as eventStore from '@opencrane/event-store/nats-connection';
 import { writeFileSync } from 'node:fs';
 import { HandlerRuntime } from '@opencrane/handlers';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import * as auth from '@opencrane/auth/tokens';
 import * as projections from '@opencrane/projections/memory-keys';
 import * as postgres from '@opencrane/projections/postgres';

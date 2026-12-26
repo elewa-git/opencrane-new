@@ -14,7 +14,7 @@ import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import * as broker from '../../../libs/models/main/src/credential-broker.ts';
 import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';
 import { scanRoutineCandidates } from '../src/routines/dispatch/routine-scan.ts';
 

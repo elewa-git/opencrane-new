@@ -3,7 +3,7 @@ import { connect, createServer, Socket } from 'node:net';
 import { connect as connectTls } from 'node:tls';
 import { expect, it, onTestFinished } from 'vitest';
 import { clientHello } from './egress-hello-fixture.ts';
-import { connectEgressDestination } from '@opencrane/isolation';
+import { connectEgressDestination } from '@opencrane/isolation/network/egress-guard';
 
 const destination = { host: 'registry.npmjs.org', port: 8443 };
 const publicAnswers = [{ address: '1.1.1.1', family: 4 },

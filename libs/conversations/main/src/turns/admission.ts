@@ -7,7 +7,7 @@ import { sessionAssistantSchema } from '@opencrane/events-agents';
 import type { SessionAssistant } from '@opencrane/events-agents/types';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
-import { personalMemoryReadiness } from '@opencrane/isolation';
+import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
 import { turnBudgetStop } from '@opencrane/models/budget-turn';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { MemberAccessRefused, activeMember } from '@opencrane/people';

@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage } from 'node:http';
 import { vi } from 'vitest';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { SessionExample } from '../../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
 import { replayedInput } from './replay.ts';

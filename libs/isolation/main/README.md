@@ -87,7 +87,7 @@ nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts
 Check a tool address without contacting the site.
 
 ```ts
-import { remoteEndpoint } from '@opencrane/isolation';
+import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 
 const endpoint = remoteEndpoint('https://tools.example.com/mcp');
 ```

@@ -2,7 +2,7 @@
 import Fastify, { LogController, type FastifyBaseLogger } from 'fastify';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { createLogger } from '@opencrane/observability';
 
 import { installWorker } from './install-worker.ts';

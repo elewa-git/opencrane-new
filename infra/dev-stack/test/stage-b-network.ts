@@ -1,7 +1,7 @@
 import { lstat } from 'node:fs/promises';
 import { request } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { demoRemoteFixture } from './demo-remote.ts';
 
 export let network: RemoteNetwork;

@@ -274,8 +274,8 @@ reproduced; its cause remains unresolved until a live run captures the diagnosti
 ## Egress socket checks
 
 The relay uses [`connectEgressDestination`](../../../../isolation/main/README.robot.md#egress-socket-checks)
-from `@opencrane/isolation`. Isolation checks the TLS ClientHello and all DNS answers
-before opening a socket. The relay forwards the buffered bytes and owns both sockets.
+from `@opencrane/isolation/network/egress-guard`. Isolation checks the TLS ClientHello and
+all DNS answers before opening a socket. The relay forwards the buffered bytes and owns both sockets.
 Remote MCP discovery uses the same [address checks](../../../../isolation/main/README.robot.md#address-checks).
 The existing gateway assertions remain. Additional cases use these socket checks
 behind real gateway/NATS fixtures and check exact bytes without outer credentials.

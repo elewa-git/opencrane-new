@@ -18,7 +18,7 @@ import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refre
 import { refreshAccess, refreshInput } from './oauth-refresh.ts';
 import { sessionSchema } from './oauth-start.ts';
 import { retainAccessToken } from '../release/oauth-retained-access.ts';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Evidence = NonNullable<ReturnType<typeof refreshSaveEvidence>>;

@@ -32,7 +32,7 @@ function exchangeRemote(_address: string, body: string)
   return { data: Buffer.from(reply) };
 }
 
-vi.mock('@opencrane/isolation', mockIsolation);
+vi.mock('@opencrane/isolation/network/remote-https', mockIsolation);
 
 function readReply(reply: string | Buffer)
 {

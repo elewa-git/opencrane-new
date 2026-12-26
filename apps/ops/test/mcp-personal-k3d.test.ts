@@ -22,7 +22,7 @@ import { mcpInstanceId, mcpInstances } from '@opencrane/projections/mcp-instance
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { database } from '@opencrane/projections/testing';
-import { McpKubernetes, kubectl } from '@opencrane/isolation';
+import { McpKubernetes, kubectl } from '@opencrane/isolation/workloads/mcp-kubernetes';
 import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 
 const live = process.env['MCP_PERSONAL_K3D'] === '1';

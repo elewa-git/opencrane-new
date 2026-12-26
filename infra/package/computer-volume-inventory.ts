@@ -4,8 +4,11 @@ import { join } from 'node:path';
 import { isDeepStrictEqual, promisify } from 'node:util';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
-import { assertComputerLabels, assertHomeOwnership, isFullySuspended }
-  from '@opencrane/isolation';
+import {
+  assertComputerLabels,
+  assertHomeOwnership,
+  isFullySuspended,
+} from '@opencrane/isolation/workloads/kubernetes';
 import { captureBounds, descriptorSchema } from './event-backup.ts';
 import { checkHistory, readPrivateFile, restoreEventBackup } from './event-restore.ts';
 

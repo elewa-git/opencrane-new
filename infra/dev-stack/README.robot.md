@@ -404,7 +404,7 @@ The MCP journey loads the local TLS fixture through
 `@opencrane/models/testing/remote-mcp`. Its import stays after the secondary-stack
 guard. The core journey and wake measurement use `suspendComputer` from
 `@opencrane/computers-lifecycle`. The wake measurement also uses `watchComputers` from
-that package and `SandboxClient` from `@opencrane/isolation`.
+that package and `SandboxClient` from `@opencrane/isolation/workloads/kubernetes`.
 It keeps the optional verifier and force flag in the order used by `SandboxClient.credentials`.
 
 The rehearsal refusal test keeps its 100 ms assertion timeout. The nested-main test

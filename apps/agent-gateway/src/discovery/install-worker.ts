@@ -12,7 +12,7 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { reviewHostedRegistration } from '@opencrane/tools-credentials-startup/review';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';

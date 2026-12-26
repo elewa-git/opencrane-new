@@ -21,7 +21,8 @@ For a startup contract, import `startupContractRejection` directly from
 [`@opencrane/tools-credentials-startup/registration`](credentials/startup/src/startup-credentials.ts).
 Use `prepareGatewayConfigurationHandler` from `@opencrane/tools-catalogue/gateway/prepare`. For
 [discovery](catalogue/README.robot.md#remote-catalogue), import `remoteRequest`
-from `@opencrane/tools-discovery/remote` and `RemoteNetwork` from `@opencrane/isolation`.
+from `@opencrane/tools-discovery/remote` and `RemoteNetwork` from
+`@opencrane/isolation/network/remote-https.types`.
 To check the returned tool list, import `discoverInventory` directly from
 [`@opencrane/tools-discovery/inventory`](catalogue/README.robot.md#reviewing-a-catalogue).
 `captureHostedStart` requires a trusted `HostedCaptureTransport`. Ops supplies the

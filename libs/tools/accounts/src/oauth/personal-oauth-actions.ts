@@ -5,7 +5,7 @@ import {
   requirePersonalConnectionAccess,
 } from '@opencrane/models/connection-selection';
 import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
-import { prepareRemote } from '@opencrane/isolation';
+import { prepareRemote } from '@opencrane/isolation/network/remote-https';
 import { claimPersonalOAuthCallback } from './oauth-callback.ts';
 import { exchangePersonalOAuth } from './oauth-worker.ts';
 import { confirmPersonalOAuth } from './oauth-confirmation.ts';

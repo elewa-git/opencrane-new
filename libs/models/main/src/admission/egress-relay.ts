@@ -2,7 +2,11 @@
 import type { Socket } from 'node:net';
 
 import { egressDestinationSchema } from '@opencrane/events-egress';
-import { connectEgressDestination, systemTransport, type EgressTransport } from '@opencrane/isolation';
+import {
+  connectEgressDestination,
+  systemTransport,
+  type EgressTransport,
+} from '@opencrane/isolation/network/egress-guard';
 import type {
   CloseReason, CloseRecord, Destination, EgressCloseRecord, Prepare, RecheckReason, Registration,
   RelayHost, RelayListener,

@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { watchBridges } from '../bridge.ts';
 import type { ChatOptions } from '../options.ts';
 

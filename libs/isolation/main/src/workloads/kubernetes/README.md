@@ -23,8 +23,9 @@ that its Pod belongs to the expected run.
 
 ## How it connects
 
-The [workload callers](../README.md) import these operations through
-[Isolation](../../index.ts). The workers decide when a computer should run.
+The [workload callers](../README.md) import [computer operations](kubernetes.ts) from
+`@opencrane/isolation/workloads/kubernetes` and [tool operations](mcp-kubernetes.ts) from
+`@opencrane/isolation/workloads/mcp-kubernetes`. The workers decide when a computer should run.
 For a tool server, the worker supplies the saved run and stop request. The client
 checks the workload identity before making a change.
 

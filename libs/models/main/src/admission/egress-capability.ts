@@ -16,7 +16,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from '../decision-context.ts';
 import { readBody } from '@opencrane/models-decision-request';
-import { readEgressDomains } from '@opencrane/isolation';
+import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
 
 type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;
 export type EgressServiceIdentity = Parameters<typeof authoriseEgress>[3] & {

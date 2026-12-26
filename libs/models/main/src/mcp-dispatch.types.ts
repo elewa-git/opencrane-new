@@ -5,7 +5,8 @@ import type { z } from 'zod';
 
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
-import type { prepareRemote, RemoteNetwork } from '@opencrane/isolation';
+import type { prepareRemote } from '@opencrane/isolation/network/remote-https';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import type { MemoryDispatch } from '@opencrane/memory/tool-context';
 import type { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
 

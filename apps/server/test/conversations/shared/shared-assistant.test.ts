@@ -15,7 +15,7 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import * as modelAuthority from '@opencrane/authz/checks/authority';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import { sessionCookie } from '@opencrane/auth/testing/fixtures';
 import { rebuildMembers } from '@opencrane/authz/rebuild';

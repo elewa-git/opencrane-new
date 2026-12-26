@@ -1,7 +1,7 @@
 /** @file Describe the services and account references used to set up tool access. */
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import type { connectionCustody } from '@opencrane/secrets';
 import type { Db } from '@opencrane/projections/db';
 import type { GroupOptions as MembershipOptions } from '@opencrane/people';

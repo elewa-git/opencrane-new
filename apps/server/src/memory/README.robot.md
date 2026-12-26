@@ -80,7 +80,8 @@ Other-scope writes retain their existing refusal before history preparation.
 
 Personal initial loading and tool writes call
 [`personalMemoryReadiness`](../../../../libs/isolation/main/src/workloads/package-readiness.ts)
-from `@opencrane/isolation` to check the existing private Memory key directory.
+from `@opencrane/isolation/workloads/package-readiness` to check the existing
+private Memory key directory.
 Keep the original directory identity across preparation and delivery.
 They accept no caller evidence. The older isolated Recall helper still imports the
 deployment-owned collector reader.

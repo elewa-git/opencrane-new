@@ -30,7 +30,7 @@ import { listOpenConversations } from '@opencrane/projections/conversations';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { z } from 'zod';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { bridgeControl } from './bridge/bridge-control.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';

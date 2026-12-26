@@ -5,7 +5,7 @@ import {
   egressDomainsCommandSchema,
   egressDomainsStateSchema,
 } from '@opencrane/protocol-computers-destinations';
-import { readEgressDomains } from '@opencrane/isolation';
+import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
 import { ProviderConflict } from '@opencrane/models/providers';
 import { activeMember, readActiveMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';

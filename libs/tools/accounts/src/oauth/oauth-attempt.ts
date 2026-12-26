@@ -12,7 +12,7 @@ import type { connectionCustody, ConnectionStage, CompanyConnectionStage, Custod
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import { connectionEndpointDigest } from '@opencrane/models/connection-server';
 import { connectionServer } from '@opencrane/models/connection-server';
-import { remoteEndpoint } from '@opencrane/isolation';
+import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { oauthPolicyCurrent } from '@opencrane/models/oauth-policy';
 

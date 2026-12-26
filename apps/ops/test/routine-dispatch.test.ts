@@ -23,7 +23,7 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/process/events/duplicate-window.ts';
 import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';
 import { dispatchRoutineCandidates, scanRoutineCandidates } from '../src/routines/dispatch/routine-scan.ts';
 import { runRoutineScheduler } from '../src/routines/dispatch/routine-production.ts';

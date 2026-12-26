@@ -67,7 +67,7 @@ Check a single address without creating a connection. This returns `false`
 because the address refers to the local machine.
 
 ```ts
-import { isPublicAddress } from '@opencrane/isolation';
+import { isPublicAddress } from '@opencrane/isolation/network/address-policy';
 
 const allowed = isPublicAddress({ address: '127.0.0.1', family: 4 });
 ```

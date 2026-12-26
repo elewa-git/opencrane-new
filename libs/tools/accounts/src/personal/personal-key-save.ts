@@ -4,7 +4,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Db } from '@opencrane/projections/db';
 import type { connectionCustody } from '@opencrane/secrets';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { saveBearerConnection } from '@opencrane/models/bearer-connections';
 import { verifyBearerIdentity } from '@opencrane/models/bearer-identity';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';

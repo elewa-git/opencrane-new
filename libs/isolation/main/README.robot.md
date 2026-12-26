@@ -7,7 +7,8 @@ For people, read [README.md](README.md) first.
 
 ## Saved web domains
 
-[readEgressDomains](src/network/egress-domains.ts) reads the latest position
+Import [readEgressDomains](src/network/egress-domains.ts) from
+`@opencrane/isolation/network/egress-domains`. It reads the latest position
 on the silo's policy stream and then reads that exact event. Both operations
 share the caller's deadline. Position zero returns an empty list. A missing
 event at a non-zero position, a different silo or the wrong event type fails.
@@ -21,7 +22,8 @@ The collector alone runs the journeys and saves the result.
 
 ## Computer lifecycle
 
-Import `SandboxClient` from `@opencrane/isolation`. Pass the kubeconfig path and
+Import `SandboxClient` from `@opencrane/isolation/workloads/kubernetes`.
+Pass the kubeconfig path and
 namespace. The pool defaults to `computer` and storage to `10Gi`. The client
 calls `kubectl`. It checks labels before credential delivery and home volume
 ownership before replacing a suspended computer's template. The caller owns
@@ -29,6 +31,7 @@ the decision to start or pause. See the [client](src/workloads/kubernetes/README
 
 ## Personal tool servers
 
+Import `McpKubernetes` and `kubectl` from `@opencrane/isolation/workloads/mcp-kubernetes`.
 `McpKubernetes` accepts the namespace chosen by Ops and an optional command runner.
 The default `kubectl` runner limits each command to ten seconds and 2 MB of output.
 `stop` checks the saved `McpInstanceState` from `@opencrane/projections/mcp-instances`. It checks
@@ -81,7 +84,8 @@ with the collector's Vitest configuration on a machine with local Docker access.
 
 ## Address checks
 
-Import from `@opencrane/isolation`. The library has no environment settings.
+Import both checks from `@opencrane/isolation/network/address-policy`.
+Neither reads environment settings.
 `remoteEndpoint(value)` returns a parsed HTTPS URL or throws `invalid_endpoint`.
 It checks the address format without contacting DNS. The transport must check the
 answers at connection time. `isPublicAddress({ address, family })` checks a single
@@ -90,8 +94,9 @@ The address rules retain the source credit in [address-policy.ts](src/network/ad
 
 ## Remote HTTPS requests
 
-Import `prepareRemote`, `exchangeRemote` and the `RemoteNetwork` type from
-`@opencrane/isolation`. Pass the approved URL, network settings and cancellation
+Import `prepareRemote` and `exchangeRemote` from `@opencrane/isolation/network/remote-https`.
+Import the `RemoteNetwork` type from `@opencrane/isolation/network/remote-https.types`.
+Pass the approved URL, network settings and cancellation
 signal to `prepareRemote`. It checks every address and selects the first only
 when all are public. Pass that result to `exchangeRemote` together with the
 body, headers, network settings, signal, response byte limit and optional
@@ -108,6 +113,7 @@ the address, certificate, size and cancellation checks with local services.
 
 ## Egress socket checks
 
+Use `@opencrane/isolation/network/egress-guard` for the connection and transport.
 `connectEgressDestination(incoming, destination, transport)` checks host and port
 with `egressDestinationSchema`, reads the TLS ClientHello, resolves every address
 and checks all answers before connecting to the first checked IP.
@@ -142,7 +148,8 @@ and an optional cause. Import the class from `@opencrane/isolation/loaded-memory
 so checks of the saved context and the computer's key directory use the same constructor.
 Keep the cause within the service.
 
-`personalMemoryReadiness` checks a supplied path or `MEMORY_KEY_DIRECTORY`.
+Import `personalMemoryReadiness` from `@opencrane/isolation/workloads/package-readiness`.
+It checks a supplied path or `MEMORY_KEY_DIRECTORY`.
 It returns the device and inode as `directoryId` and a `confirm` function.
 Confirm the same directory, owner and key files again before use. The check
 never creates a key or changes permissions. The [Server fixture](../../../apps/server/test/support/memory/delivery/personal-memory-keys.ts)
