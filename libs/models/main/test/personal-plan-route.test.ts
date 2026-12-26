@@ -62,6 +62,10 @@ async function checksPersonalCapability()
     const change: ChatGptCommand = { ...session, action: Action.Disconnect };
     const changed = await post(server.commandUrl, token, change);
     assert.equal(changed.status, 403);
+    // The route must check the received key order before a schema can rearrange the fields.
+    const reordered: ChatGptCommand = { action: Action.Read, ...session };
+    const differentBytes = await post(server.commandUrl, token, reordered);
+    assert.equal(differentBytes.status, 403);
     const otherSilo = { ...claims, silo: 'other' };
     const missingMember = { ...claims, memberId: 'unknown' };
     const refused = [

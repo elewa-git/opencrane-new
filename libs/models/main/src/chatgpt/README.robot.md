@@ -11,7 +11,11 @@ Check the account, offer or confirmation schema before exposing any reply.
 Discard malformed or stale usage on an otherwise valid offer. A malformed
 account reply still fails. A confirmation requires a valid message reference.
 Keep the cause of a failed confirmation so Server can recognise lost membership.
-Bind the command digest to the member and silo. Refuse redirects on the
+Bind the command digest to the member and silo. The [gateway route](route.ts)
+uses [the signed value check](../../../decision-request/src/signed-value.validator.ts)
+to preserve the received JSON field order. The account schema may select or
+reorder fields, so use the original value for each signature check.
+Refuse redirects on the
 private request and apply the same 15-second timeout to each attempt.
 Cancel unsuccessful replies before reporting lost access or unavailability.
 Only a sign-in start can return a redirect to the browser.

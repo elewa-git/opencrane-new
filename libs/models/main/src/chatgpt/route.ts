@@ -1,15 +1,22 @@
-import { chatGptCommandSchema } from '@opencrane/protocol/chatgpt';
-import type { Binding } from '@opencrane/authz/client';
+/** @file Check signed requests to link an account or confirm a personal plan on the gateway. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { EventStore } from '@opencrane/event-store/jetstream';
-import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
+
 import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
+
+import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
+import type { Binding } from '@opencrane/authz/client';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { readBody } from '@opencrane/models-decision-request';
+import { signedValue } from '@opencrane/models-decision-request/signed-value';
+import {
+  activeMember, MemberAccessRefused, readActiveMember,
+} from '@opencrane/people/member-authority';
+import { chatGptCommandSchema } from '@opencrane/protocol/chatgpt';
+
+import { reportFailure } from '../admission/chatgpt/diagnostics.ts';
 import type { ChatGptGrants, ChatGptLink } from '../admission/chatgpt/link.ts';
 import { chatGptPlanCommandSchema } from '../admission/chatgpt/plan.ts';
-import { readBody } from '@opencrane/models-decision-request';
-import { reportFailure } from '../admission/chatgpt/diagnostics.ts';
-import { activeMember, MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 
 const personalCommand = z.union([chatGptCommandSchema, chatGptPlanCommandSchema]);
 
@@ -26,7 +33,8 @@ export async function personalPlanRoute(req: IncomingMessage, res: ServerRespons
   const grants = identity.chatGptGrants;
   res.setHeader('cache-control', 'no-store');
   try {
-    const raw: unknown = JSON.parse(await readBody(req));
+    const body = await readBody(req);
+    const raw = signedValue.parse(JSON.parse(body));
     const command = personalCommand.parse(raw);
     if (binding.silo !== actor.silo) throw new MemberAccessRefused();
     const authorization = req.headers.authorization;
