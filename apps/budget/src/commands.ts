@@ -14,6 +14,7 @@ import { changeBudget } from '@opencrane/models/gateway-commands';
 import { createLogger } from '@opencrane/observability';
 import { budgetCommandPath } from '@opencrane/protocol-models-budgets';
 
+import { checkLease } from './command/lease.ts';
 import type { BudgetCommandSettings } from './commands.types.ts';
 
 const logger = createLogger('budget-commands');
@@ -31,8 +32,7 @@ async function receive(request: IncomingMessage, response: ServerResponse, setti
     return;
   }
   const { locked, actor, binding, identity } = settings;
-  const options = { deadline: performance.now() + budgetCommandTimeoutMs };
-  await locked.query('SELECT 1', [], options);
+  await checkLease(locked);
   response.setHeader('content-type', 'application/json');
   await changeBudget(request, response, actor, identity, binding);
 }

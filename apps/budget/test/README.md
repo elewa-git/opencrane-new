@@ -14,6 +14,12 @@ selected paying group and spending limits visible in the assertions.
 [commands.test.ts](commands.test.ts) sends signed changes through Agent Gateway.
 It checks concurrent requests, a stale revision, changed bytes, missing access,
 a failed lease check and losing the first reply after a successful append.
+The [process fixture](writer-process.ts) starts independent writers against
+one temporary database. Interrupt a waiting process, disconnect the leader
+and confirm the same signed receipt after another writer takes over.
+
+[Settings tests](settings.test.ts) reject missing fields, an outside service
+or a private token signing key before startup.
 
 [settlement.test.ts](settlement.test.ts) checks port ownership, refusals and the
 exact fields the writer receives for a saved charge or a lost Computer.

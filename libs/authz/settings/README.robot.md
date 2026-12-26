@@ -13,6 +13,10 @@ checks these keys before any service starts.
 | `OPENFGA_MODEL_ID` | 26-character OpenFGA authorisation model identifier |
 | `SILO_ID` | [Record identifier](../../events/fields/src/ids.ts) |
 
+The isolated [Budget process](../../../apps/budget/README.robot.md#isolated-writer-process)
+also requires an OpenFGA address on loopback. Approver can use a service
+address in the installation.
+
 ## Result
 
 Return a [Binding](../main/src/client.ts) with `apiUrl`, `storeId`,

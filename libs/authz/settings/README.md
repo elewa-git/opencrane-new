@@ -9,8 +9,9 @@ their access rules in different stores.
 
 ## Where it fits
 
-[Approver](../../../apps/approver/README.md) supplies its settings before
-opening its listener. This [Authz](../README.md) package checks the values
+[Approver](../../../apps/approver/README.md) and the isolated
+[Budget process](../../../apps/budget/src/command-main.ts) supply their
+settings before opening a listener. This [Authz](../README.md) package checks the values
 in memory. The [permission client](../main/src/client.ts) uses the result
 when it asks OpenFGA a question.
 

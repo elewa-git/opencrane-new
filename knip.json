@@ -72,7 +72,7 @@
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "apps/budget": {
-      "entry": ["src/main.ts", "test/**/*.test.ts"],
+      "entry": ["src/main.ts", "src/command-main.ts", "test/**/*.test.ts"],
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "apps/server": {

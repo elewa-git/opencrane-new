@@ -9,16 +9,18 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/auth-workloads": "0.1.0",
     "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-settings": "0.1.0",
     "@opencrane/budgets-commands": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol-models-budgets": "0.1.0"
   },
   "devDependencies": {
-    "@opencrane/event-store": "0.1.0",
     "@opencrane/events-digest": "0.1.0"
   }
 }

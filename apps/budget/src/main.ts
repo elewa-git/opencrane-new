@@ -12,11 +12,15 @@ export async function runBudget(
   store: BudgetActor['store'],
   silo: string,
   serve: (locked: Db, actor: BudgetActor) => Promise<void>,
+  waiting?: Parameters<NonNullable<Db['lock']>>[2],
 ): Promise<void>
 {
+  let acquired = false;
+
   /** Replay and initialise this silo before making any private services available. */
   async function startWriter(locked: Db): Promise<void>
   {
+    acquired = true;
     const actor = new BudgetActor(store, silo);
     const payer = process.env['DEFAULT_PAYING_GROUP_ID'] ?? installationPayer;
     await actor.start(undefined, undefined, payer);
@@ -25,5 +29,11 @@ export async function runBudget(
 
   if (!database.lock)
     throw new Error('Budget leadership requires a database lease');
-  await database.lock(`budget-leader:${silo}`, startWriter);
+  try {
+    await database.lock(`budget-leader:${silo}`, startWriter, waiting);
+  } catch (failure) {
+    // Only a waiting standby may stop quietly. Always report replay and writer failures.
+    if (acquired || !waiting?.signal?.aborted)
+      throw failure;
+  }
 }

@@ -18,6 +18,39 @@ The writer's initial ceilings are 2,000 cents a day and 20,000 cents a month.
 Recorded limits survive restart. Replay and the period append finish before
 the caller receives the writer.
 
+## Isolated writer process
+
+[The standalone entry point](src/command-main.ts) exercises `POST /budgets`
+without a local Gateway actor. Run it through the
+[process test](test/commands.test.ts) on a disposable silo only. A normal
+installation already holds the same lease. The private launcher and chart
+do not start this process.
+
+[Settings](src/command/settings.ts) require all of the following.
+
+| Settings | Purpose |
+| --- | --- |
+| `BUDGET_COMMAND_PORT` | Dedicated loopback TCP port from 1 to 65535 |
+| `BUDGET_COMMAND_CA_FILE`, `BUDGET_COMMAND_CERT_FILE`, `BUDGET_COMMAND_KEY_FILE` | Absolute paths to the dedicated issuer certificate, writer certificate and private TLS key |
+| `MODEL_JWKS_FILE`, `TOKEN_ISSUER` | Absolute path to [public verification keys](../../libs/auth/workloads/README.robot.md) and their HTTPS issuer |
+| `DATABASE_URL` | Loopback PostgreSQL URL with an explicit port, no query or fragment |
+| `SILO_ID`, `OPENFGA_API_URL`, `OPENFGA_STORE_ID`, `OPENFGA_MODEL_ID` | [OpenFGA binding](../../libs/authz/settings/README.robot.md) on loopback |
+| `NATS_URL`, `NATS_INBOX_PREFIX` | Local fixture address `127.0.0.1:<port>` and `_INBOX.command` |
+| `NATS_CA_FILE`, `NATS_CERT_FILE`, `NATS_KEY_FILE`, `NATS_NKEY_SEED_FILE` | Absolute paths ending in `ca.crt`, `command.crt`, `command.key` and `command.seed` |
+
+Reject `TOKEN_SIGNING_KEY_FILE`. The process neither creates a token issuer
+nor generates TLS credentials. The disposable NATS command role has broader
+write permissions than a production budget writer needs. A separate restricted
+role is required before deployment. The installed process also still owns
+settlement, usage, dispatch checks and periodic changes.
+
+Before requesting the lease, check that the event log and permission model
+answer. A standby has 60 seconds to take the lease. `SIGTERM` or `SIGINT`
+cancels its wait. Announce `Budget command listener ready` only after replay
+and a live check of the locked connection. [Probe that session](src/command/lease.ts)
+before each change and every 100 milliseconds between checks. If a check
+fails, drain accepted changes, close the socket and exit with failure.
+
 ## Signed spending commands
 
 Call [startBudgetCommands](src/commands.ts) inside the `runBudget` callback.

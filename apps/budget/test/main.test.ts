@@ -130,3 +130,28 @@ async function releasesAfterFailure()
 it('starts the default writer before serving and waits for shutdown', servesInsideLease);
 it('releases leadership without serving when replay fails', refusesFailedStartup);
 it('uses the configured payer and releases leadership after a service failure', releasesAfterFailure);
+
+/** Cancelling a wait must never hide failure once the writer has acquired its lease. */
+async function interruptedReplay()
+{
+  const database = new Lease();
+  const store = await openLog();
+  const signal = new AbortController();
+  const waiting = { signal: signal.signal, timeoutMs: 2000 };
+  const failure = new Error('Failed while stopping');
+
+  function stopReplay(): never
+  {
+    signal.abort();
+    throw failure;
+  }
+
+  const read = vi.spyOn(store, 'readStream');
+  read.mockImplementationOnce(stopReplay);
+  const serve = vi.fn<(locked: Db, actor: BudgetActor) => Promise<void>>();
+  await assert.rejects(runBudget(database, store, 'test', serve, waiting), failure);
+  assert.equal(serve.mock.calls.length, 0);
+  assert.equal(database.held, false);
+}
+
+it('keeps the original replay failure during a shutdown', interruptedReplay);

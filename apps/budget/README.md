@@ -19,6 +19,7 @@ runs these apps together while they share the same writer.
 flowchart LR
   process["apps/server<br/>private services"] -->|requests leadership| budget["apps/budget<br/>single writer"]
   gateway["Agent Gateway in tests"] -->|Signed limit change| budget
+  budget -->|Check current access| permissions["OpenFGA"]
   worker["Ops dispatcher"] -->|saved event references| budget
   budget -->|holds the lease| db["PostgreSQL<br/>session lock"]
   budget -.-> actor["libs/models<br/>budget rules"]
@@ -29,7 +30,10 @@ flowchart LR
 The [private listener](src/settlement.ts) accepts references to saved events.
 Only the writer can determine a charge. A caller cannot supply an amount.
 In tests a [separate listener](src/commands.ts) accepts an administrator’s
-signed change to a spending limit from Agent Gateway. Both use one writer.
+signed change to a spending limit from Agent Gateway. Tests can run that
+listener in a [standalone process](src/command-main.ts) with its own
+disposable event log, database and permission service. That process handles
+limit changes only. Installed gateways still use their existing writer.
 
 ## What it is responsible for
 
@@ -47,6 +51,9 @@ signed change to a spending limit from Agent Gateway. Both use one writer.
    connection so they can check that they still hold the lease.
 2. If replay fails, the services stay closed. When a running service stops,
    Budget waits for shutdown before giving another process a turn.
+3. If the standalone writer loses its database connection, it closes its
+   listener. The next process must take the lease and replay spending
+   before it can confirm an earlier change.
 
 ## How to run or test it
 

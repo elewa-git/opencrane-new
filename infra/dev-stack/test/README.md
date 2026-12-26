@@ -21,6 +21,8 @@ user sees in the tests next to each journey.
 
 - [Budget commands](budget-command.ts) provide a temporary signer and distinct
   private certificates for a real Gateway and a single leased writer.
+  The standalone process receives public verification keys. The test
+  Gateway calls it without constructing a second writer.
 - [Private forwarding](budget-forwarding.mjs) tests the TCP relay on two loopback
   addresses. It checks Budget forwarding, the Compose command route and the
   isolation of Approver and packaged Gateway commands without starting a stack.

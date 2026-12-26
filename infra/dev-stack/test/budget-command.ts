@@ -14,6 +14,7 @@ import type { DecisionIssuer } from '@opencrane/models/decision-operations.types
 
 import { budgetClient } from '../../../apps/agent-gateway/src/commands/budget.ts';
 import { startCommands } from '../../../apps/agent-gateway/src/commands/listener.ts';
+import { startPrivateHttp } from '../../../apps/agent-gateway/src/private-http.ts';
 import { ensureApprovalCredentials, ensureBudgetCommandCredentials } from '../key-check-certificates.ts';
 
 const keyEncoding = 'pkcs8';
@@ -40,10 +41,20 @@ export async function budgetIdentities()
   const pem = pair.privateKey.export(privateKeyEncoding);
   await writeFile(privateKeyPath, pem, owner);
   const issuer = 'https://budget-command.test';
-  const settings = { issuer, privateKeyPath };
-  const tokens = await tokenIssuer(settings);
+  const signing = { issuer, privateKeyPath };
+  const tokens = await tokenIssuer(signing);
   const identity = { jwks: tokens.jwks, issuer };
   const roles = await ensureBudgetCommandCredentials(directory);
+  const writer = join(directory, 'budget-command');
+  const publicKeys = join(directory, 'public.json');
+  await writeFile(publicKeys, JSON.stringify(identity.jwks), owner);
+  const settings = {
+    TOKEN_ISSUER: issuer,
+    MODEL_JWKS_FILE: publicKeys,
+    BUDGET_COMMAND_CA_FILE: join(writer, 'ca.crt'),
+    BUDGET_COMMAND_CERT_FILE: join(writer, 'writer.crt'),
+    BUDGET_COMMAND_KEY_FILE: join(writer, 'writer.key'),
+  };
 
   /** Test a second installation and an unrelated use of the Gateway role. */
   async function others()
@@ -52,7 +63,7 @@ export async function budgetIdentities()
     const approval = await ensureApprovalCredentials(directory);
     return { foreign, approval };
   }
-  return { tokens, identity, roles, others };
+  return { tokens, identity, roles, settings, others };
 }
 
 /** Budget commands must never read conversation history or invoke a provider. */
@@ -73,4 +84,11 @@ export function commandGateway(
     actor, binding, identity, budget, providers: undefined, childStart: undefined,
   };
   return startCommands(settings, 0);
+}
+
+/** Exercise only the Gateway transport, without creating a local writer for the process test. */
+export function processGateway(port: number, credentials: BudgetCommandCredentials)
+{
+  const send = budgetClient(port, credentials);
+  return startPrivateHttp(0, send);
 }

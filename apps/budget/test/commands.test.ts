@@ -9,7 +9,7 @@ import { it, onTestFinished, vi } from 'vitest';
 
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga, until } from '@opencrane/authz/testing';
 import { budgetReply } from '@opencrane/budgets-commands';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -19,9 +19,10 @@ import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { Db } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections/postgres';
 
-import { budgetIdentities, commandGateway } from '../../../infra/dev-stack/test/budget-command.ts';
+import { budgetIdentities, commandGateway, processGateway } from '../../../infra/dev-stack/test/budget-command.ts';
 import { startBudgetCommands } from '../src/commands.ts';
 import { runBudget } from '../src/main.ts';
+import { commandProcess } from './writer-process.ts';
 
 const host = '127.0.0.1';
 const silo = 'budget-test';
@@ -165,10 +166,11 @@ async function loseSession(locked: Db, url: string, actor: BudgetActor, keys: Ke
 }
 
 /** Exercise the real lease, event stream and current membership on a fresh installation. */
-async function leasedChanges()
+async function installation(freshCertificates = false)
 {
   const keys = await budgetIdentities();
-  const log = await natsFixture();
+  const options = { freshCertificates };
+  const log = await natsFixture(options);
   onTestFinished(log.close);
   const permissions = await openfga();
   const stopPermissions = permissions.close.bind(permissions);
@@ -183,6 +185,13 @@ async function leasedChanges()
   await log.seed([joined]);
   const access = memberAuthorisation(binding);
   await access.handler.handle(joined, database);
+  return { keys, log, binding, database, queue: databasesInUse.queue };
+}
+
+/** Drive Gateway against the leased actor and interrupt an accepted command before its reply. */
+async function leasedChanges()
+{
+  const { keys, log, binding, database } = await installation();
 
   /** Keep both sockets and the controllable test proxy inside the same lease. */
   async function serve(locked: Db, actor: BudgetActor)
@@ -262,3 +271,63 @@ async function checkRoles(port: number, keys: Keys)
 
 it('changes a ceiling through one leased writer and refuses a lost receipt without retry',
   leasedChanges, testTimeoutMs);
+
+/** Keep a standby out until the old leader has released or lost its real database lease. */
+async function transferLease()
+{
+  const { keys, log, binding, queue } = await installation(true);
+  const address = queue.options.connectionString;
+  assert(address);
+  const settings = {
+    ...keys.settings,
+    ...log.env(),
+    SILO_ID: silo,
+    OPENFGA_API_URL: binding.apiUrl,
+    OPENFGA_STORE_ID: binding.storeId,
+    OPENFGA_MODEL_ID: binding.authorizationModelId,
+  };
+  const stream = 'budget-' + silo;
+  const wrong = { ...settings, BUDGET_COMMAND_CERT_FILE: settings.BUDGET_COMMAND_CA_FILE };
+  const misplaced = await commandProcess(wrong, address);
+  await misplaced.failed(false);
+  assert.equal(await log.store.head(stream), 0);
+  const first = await commandProcess(settings, address);
+  await until(first.listening);
+  const gateway = await processGateway(first.port, keys.roles.gateway);
+  onTestFinished(gateway.close);
+  const signed = await change(keys, 'first-process', await log.store.head(stream), 2300);
+  const original = await receipt(await fetch(gateway.url + budgetPath, signed.options), signed);
+
+  /** Wait for actual contention on this test database without relying on a sleep. */
+  async function waiting()
+  {
+    const query = 'SELECT EXISTS (SELECT FROM pg_locks WHERE locktype = $1 AND NOT granted ' +
+      'AND database = (SELECT oid FROM pg_database WHERE datname = current_database())) AS waiting';
+    const result = await queue.query<{ waiting: boolean }>(query, ['advisory']);
+    return result.rows[0]?.waiting === true;
+  }
+
+  const interrupted = await commandProcess(settings, address);
+  await until(waiting);
+  assert.equal(interrupted.listening(), false);
+  await interrupted.stop();
+  assert.equal(await log.store.head(stream), original.sequence);
+
+  const next = await commandProcess(settings, address);
+  await until(waiting);
+  assert.equal(next.listening(), false);
+  assert.equal(await log.store.head(stream), original.sequence);
+  first.disconnect();
+  await first.failed(true);
+  await until(next.listening);
+  const replacement = await processGateway(next.port, keys.roles.gateway);
+  onTestFinished(replacement.close);
+  const replay = await fetch(replacement.url + budgetPath, signed.options);
+  assert.deepEqual(await receipt(replay, signed), original);
+  const stale = await fetch(gateway.url + budgetPath, signed.options);
+  assert.equal(stale.status, unavailable);
+  await next.stop();
+}
+
+it('keeps standbys closed, stops on lease loss and recovers a signed receipt in a new process',
+  transferLease, testTimeoutMs);

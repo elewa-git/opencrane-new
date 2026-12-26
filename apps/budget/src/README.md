@@ -11,6 +11,10 @@ Leave all changes to spending and limits to the event writer.
 
 [main.ts](main.ts) starts one writer and gives the caller its locked connection.
 
+[command-main.ts](command-main.ts) runs the spending listener in a separate
+process for the local tests. [Settings and lease checks](command/README.md)
+keep it on the test services and stop it when the connection fails.
+
 [commands.ts](commands.ts) listens for signed spending changes in tests.
 Its [settings](commands.types.ts) tie it to the existing writer and lease.
 
