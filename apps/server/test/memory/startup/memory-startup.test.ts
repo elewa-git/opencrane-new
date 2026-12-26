@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';

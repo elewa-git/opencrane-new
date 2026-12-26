@@ -1,3 +1,4 @@
+/** @file Describe the reviewed tools that Agent Gateway can publish for one server. */
 import { gatewayEntrySchema } from '@opencrane/events-tools-gateway';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';

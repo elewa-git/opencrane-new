@@ -7,7 +7,7 @@ import { AppendStatus } from '@opencrane/event-store-receipts';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { HostedImageEventType, hostedImageCheckRequestedSchema } from '@opencrane/events-tools-images';
-import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
+import { saveToolCommand } from '@opencrane/tools-review/hosted-tool-command';
 
 import { eligibleRequest, rowsFor, same } from './hosted-admission.ts';
 import { foldHostedAdmission } from './hosted-image-reader.ts';

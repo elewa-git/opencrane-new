@@ -134,7 +134,7 @@
     "libs/models/main/src/selection/providers/providers.ts": 1,
     "libs/people/main/src/effective-access/shared-admission-access.ts": 1,
     "libs/models/main/src/tool-dispatch.ts": 2,
-    "libs/models/main/src/tool-policy.ts": 4,
+    "libs/tools/review/src/tool-policy.ts": 4,
     "libs/agents/personal/onboarding/completion/src/welcome-completion.ts": 2,
     "libs/agents/shared/src/assistant-reads.ts": 2,
     "libs/agents/shared/src/commands.ts": 4,

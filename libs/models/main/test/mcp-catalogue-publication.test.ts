@@ -8,8 +8,8 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { prepareGatewayConfiguration, PublicationUnavailable } from '../src/admission/gateway-generation.ts';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
-import { publicationDigest, publicationEntry } from '../src/publication.ts';
-import { readToolPolicy, toolPolicyExpiryMs } from '../src/tool-policy.ts';
+import { publicationDigest, publicationEntry } from '@opencrane/tools-review/publication';
+import { readToolPolicy, toolPolicyExpiryMs } from '@opencrane/tools-review/policy';
 import { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
 
 /** Keep a missing or invalid review date distinct from an unbounded deadline. */

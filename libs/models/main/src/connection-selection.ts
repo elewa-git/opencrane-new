@@ -23,7 +23,7 @@ import { foldConnection } from './bearer-connections.ts';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { connectionPositions } from './connection-positions.ts';
 import { connectionServer } from './connection-server.ts';
-import { toolPolicyFromRows } from './tool-policy.ts';
+import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
 import { companySelectionFacts } from './company-selection.ts';
 import type {
   PersonalKeyReview, PersonalSelectionRead, SelectionDependencies,

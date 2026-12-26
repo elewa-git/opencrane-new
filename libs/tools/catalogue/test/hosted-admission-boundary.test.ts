@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { assert, it } from 'vitest';
 import * as imageReader from '@opencrane/tools-catalogue/hosted-image-reader';
-import * as policy from '@opencrane/models/tool-policy';
+import * as policy from '@opencrane/tools-review/policy';
 
 function keepsWriterPrivate()
 {

@@ -4029,7 +4029,7 @@ The models process reuses its silo leadership lock. It checks that connection im
 before forwarding, through a callback supplied to `startDecision`. A dead connection
 refuses the send. A new process cannot accept the old process's permits.
 
-The [library contract](../../libs/models/main/README.robot.md#per-tool-policy-p3-1)
+The [library contract](../../libs/tools/review/README.robot.md#conditional-writes)
 describes the required backend preconditions. Hosted startup and image admission remain
 unavailable; a configured route does not qualify either. The built-in memory backend
 continues to check its signed context. No new budget gate or database business rule is added.

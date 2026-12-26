@@ -15,7 +15,7 @@ import { losslessJson } from '@opencrane/events-json';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
 import {
   publishToolPolicy, readToolPolicy, reviewToolPolicy,
-} from '@opencrane/models/tool-policy';
+} from '@opencrane/tools-review/policy';
 import { createLogger } from '@opencrane/observability';
 import { groups } from '@opencrane/projections/groups';
 import { members } from '@opencrane/projections/members';

@@ -13,7 +13,7 @@ import {
   prepareGatewayRoutes,
   renderGatewayConfiguration,
 } from '../src/gateway/gateway-renderer.ts';
-import { publicationDigest } from '@opencrane/models/publication';
+import { publicationDigest } from '@opencrane/tools-review/publication';
 import { gatewayConfig, gatewayUsage } from '@opencrane/models/gateway';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;

@@ -8,7 +8,7 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { z } from 'zod';
 
 import { conversationHistoryFixture } from '@opencrane/models/testing';
-import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';

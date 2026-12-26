@@ -878,7 +878,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
 import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
 const previousImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
@@ -1027,7 +1027,7 @@ import type { GroupOptions } from '@opencrane/people/group-options';
 import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
 import { readPublication } from '@opencrane/projections/publication-status';
 import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';

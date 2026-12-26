@@ -11,7 +11,7 @@ import Fastify from 'fastify';
 import { grantStream } from '@opencrane/authz/members';
 import { encodeSession } from '@opencrane/auth/session';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import type { Db } from '@opencrane/projections/db';

@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { grantStream } from '@opencrane/authz/members';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';

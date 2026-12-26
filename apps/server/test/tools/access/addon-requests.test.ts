@@ -8,7 +8,7 @@ import { decideAddon, requestAddon } from '@opencrane/tools-addons';
 import type { LightMyRequestResponse } from 'fastify';
 import { z } from 'zod';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { addonRequestFixture, addonRequestHeaders, addonSessionHeaders }
   from '../../support/tools/addon-requests.ts';

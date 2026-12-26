@@ -5,7 +5,7 @@ import { sameAccountIdentity, selectedProfileMatches }
   from '@opencrane/tools-credentials-profiles/account';
 import { foldConnection } from './bearer-connections.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
-import { toolPolicyFromRows } from './tool-policy.ts';
+import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
 import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
 
 type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;

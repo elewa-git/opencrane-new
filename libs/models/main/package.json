@@ -45,7 +45,6 @@
     "./gateway": "./src/admission/gateway.ts",
     "./gateway-generation": "./src/admission/gateway-generation.ts",
     "./gateway-types": "./src/admission/gateway.types.ts",
-    "./hosted-tool-command": "./src/hosted-tool-command.ts",
     "./loaded-memory": "./src/loaded-memory.ts",
     "./mcp": "./src/mcp.ts",
     "./mcp-dispatch": "./src/mcp-dispatch.ts",
@@ -67,7 +66,6 @@
     "./provider-routes.types": "./src/admission/providers/provider-routes.types.ts",
     "./provider-verification": "./src/admission/providers/provider-verification.ts",
     "./providers": "./src/selection/providers/providers.ts",
-    "./publication": "./src/publication.ts",
     "./reconciliation": "./src/budgets/settlement/reconciliation.ts",
     "./root-budget": "./src/budgets/root-budget.ts",
     "./root-stop-evidence": "./src/root-stop-evidence.ts",
@@ -76,7 +74,6 @@
     "./spending-calls-page": "./src/budgets/accounting/spending-calls-page.ts",
     "./spending-effects-page": "./src/budgets/accounting/spending-effects-page.ts",
     "./tool-permissions": "./src/tool-permissions.ts",
-    "./tool-policy": "./src/tool-policy.ts",
     "./testing": "./test/fixture.ts",
     "./testing/admission": "./test/support/model-admission.ts",
     "./testing/decision": "./test/support/test-decision.ts",
@@ -162,7 +159,8 @@
     "@opencrane/protocol-models-budgets": "0.1.0",
     "@opencrane/protocol-models-spending": "0.1.0",
     "@opencrane/protocol-record-history": "0.1.0",
-    "@opencrane/memory": "0.1.0"
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/tools-review": "0.1.0"
   },
   "license": "AGPL-3.0-or-later",
   "description": "The AI access and spending library for OpenCrane.",

@@ -47,6 +47,7 @@
     "@opencrane/protocol-memory-changes": "0.1.0",
     "@opencrane/protocol-memory-save": "0.1.0",
     "@opencrane/secrets": "0.1.0",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@opencrane/tools-review": "0.1.0"
   }
 }

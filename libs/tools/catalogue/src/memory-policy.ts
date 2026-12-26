@@ -17,7 +17,7 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { envelope } from '@opencrane/event-store/model-event';
-import { readToolPolicy, toolPolicyExpiryMs } from '@opencrane/models/tool-policy';
+import { readToolPolicy, toolPolicyExpiryMs } from '@opencrane/tools-review/policy';
 
 /** Save one installation step against the last known policy version. */
 async function appendMemoryPolicy(store: EventStore, silo: string, type: string,

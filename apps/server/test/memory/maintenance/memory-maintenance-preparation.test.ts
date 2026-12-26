@@ -20,7 +20,7 @@ import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
 import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { providerSecretRef } from '@opencrane/models/providers';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { losslessJson } from '@opencrane/events-json';
 import { history } from '@opencrane/event-store/event-history';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';

@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 import { losslessJson } from '@opencrane/events-json';
 import { grantStream } from '@opencrane/authz/members';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, reviewCatalogue, catalogueEvidence } from '@opencrane/models/testing';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';

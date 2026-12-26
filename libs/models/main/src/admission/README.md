@@ -46,8 +46,8 @@ Check permission again before making the connection and while it stays open.
 - [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
 - [Gateway settings](gateway-generation.ts) keep the reviewed routes together.
 - [Gateway checks](gateway-admission.ts) reject a call when the live routes have changed.
-- [Publication](../publication.ts) identifies the reviewed list. [Tool policy](../tool-policy.ts)
-  tells Tools which actions the administrator allowed.
+- [Publication](../../../../tools/review/src/publication.ts) identifies the reviewed list.
+  [Tool policy](../../../../tools/review/src/tool-policy.ts) supplies the administrator's choices.
 - [Gateway settings](gateway.types.ts) describe which routes the process loads and
   where it records usage. [gateway.ts](gateway.ts) verifies the binary before
   [Agent Gateway](../../../../../apps/agent-gateway/src/main.ts) starts it and reads its reports.

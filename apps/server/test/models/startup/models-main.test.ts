@@ -17,7 +17,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { freePort, natsFixture } from '@opencrane/event-store/testing';
 import { ObservationOutcome } from '@opencrane/events-effects/values';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
-import { publicationDigest } from '@opencrane/models/publication';
+import { publicationDigest } from '@opencrane/tools-review/publication';
 import { databases } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { envelope } from '@opencrane/event-store/model-event';

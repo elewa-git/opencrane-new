@@ -10,7 +10,8 @@
   },
   "devDependencies": {
     "@opencrane/authz": "0.1.0",
-    "@opencrane/events-definitions": "0.1.0"
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/tools-review": "0.1.0"
   },
   "dependencies": {
     "@opencrane/agents-personal-verification": "0.1.0",

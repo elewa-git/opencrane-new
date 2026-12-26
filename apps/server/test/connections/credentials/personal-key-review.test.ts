@@ -5,7 +5,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 
 import { history } from '@opencrane/event-store/event-history';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { readToolPolicy, toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/policy';
 import { reviewedToolChoices } from '@opencrane/projections/tool-policy';
 
 import { gatewayServices } from '../../../../../infra/dev-stack/private-gateway.ts';

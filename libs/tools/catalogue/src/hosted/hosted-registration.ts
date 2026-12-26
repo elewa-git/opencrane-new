@@ -15,7 +15,7 @@ import {
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { losslessJson } from '@opencrane/events-json';
 import { history } from '@opencrane/event-store/event-history';
-import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
+import { saveToolCommand } from '@opencrane/tools-review/hosted-tool-command';
 
 const commandIdSchema = recordIdSchema;
 const input = hostedImageInstallationSchema.omit({ attemptId: true }).extend({

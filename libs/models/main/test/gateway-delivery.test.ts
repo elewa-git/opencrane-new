@@ -20,11 +20,11 @@ import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
-import { toolPolicyFromRows } from '../src/tool-policy.ts';
-import { publicationEntry } from '../src/publication.ts';
+import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { publicationEntry } from '@opencrane/tools-review/publication';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { publicationDigest } from '../src/publication.ts';
+import { publicationDigest } from '@opencrane/tools-review/publication';
 import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
   from '../src/admission/gateway-generation.ts';
 import { startTestGateway } from './support/test-gateway.ts';

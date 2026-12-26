@@ -7,7 +7,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { type MemoryIdentity } from '@opencrane/events/memory';
-import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { computers } from '@opencrane/projections/computers';
 import { groups } from '@opencrane/projections/groups';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';

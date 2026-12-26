@@ -16,7 +16,7 @@ import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
 import {
   publishToolPolicy, readToolPolicy, reviewToolPolicy,
-} from '@opencrane/models/tool-policy';
+} from '@opencrane/tools-review/policy';
 import { readApproval, decideApproval } from '@opencrane/models/approvals';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, fga } from '@opencrane/models/testing';

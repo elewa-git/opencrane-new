@@ -320,8 +320,8 @@ read current policy. The slow-read regression keeps the original two-second life
 
 ## Per-tool policy (P3-1)
 
-`readToolPolicy` folds the installed server stream; `setToolPolicy` checks live
-Owner/Admin plus current event membership and performs one conditional append.
+[Tool review](../../tools/review/README.robot.md) checks the installed server
+history and confirms administrator access before saving a choice.
 Discovery hints suggest choices, never grant access. Modes bind `connectionId`
 and `toolRevision`; changed discovery resets to Block. The existing catalogue
 projection replays the same fold. Org settings links each register row to its
@@ -663,9 +663,9 @@ intents prepare in order even when both were saved before either preparation.
 [delivery worker](../../tools/catalogue/src/gateway/configuration-worker.ts).
 Tools imports the route builders from `@opencrane/models/gateway` and checks
 the [generation and its members](src/admission/gateway-generation.ts) through
-`@opencrane/models/gateway-generation`. The [publication digest](src/publication.ts)
-and [tool policy](src/tool-policy.ts) come from `@opencrane/models/publication`
-and `@opencrane/models/tool-policy`. [Admission](src/admission/gateway-admission.ts) checks
+`@opencrane/models/gateway-generation`. The [publication digest](../../tools/review/src/publication.ts)
+and [tool policy](../../tools/review/src/tool-policy.ts) come from `@opencrane/tools-review/publication`
+and `@opencrane/tools-review/policy`. [Admission](src/admission/gateway-admission.ts) checks
 the live acknowledgement and stream position before dispatch.
 
 ## Hosted registration — first part of P3-6 PR 4
@@ -684,14 +684,9 @@ Fresh-install qualification: NOT RUN.
 
 ## Hosted image admission receipts
 
-The [hosted registration and check commands](../../tools/catalogue/README.robot.md#hosted-image-admission-receipts)
-call `@opencrane/models/hosted-tool-command`. Those are the only callers outside Models.
-[Tool reviews, publication and mode changes](src/tool-policy.ts) use the same
-[writer](src/hosted-tool-command.ts). Pass the [checked change](src/hosted-tool-command.types.ts)
-with its original command ID, expected sequence and loaded history. Keep the event
-type visible at the call site for the [event writer check](../../../scripts/check-event-writers.mjs).
-The writer checks administrator access, confirms retries against saved events and
-checks access again before appending a new change.
+[Hosted registration and check commands](../../tools/catalogue/README.robot.md#hosted-image-admission-receipts)
+use the [conditional writer](../../tools/review/README.robot.md#conditional-writes)
+that verifies administrator access for tool policy changes.
 The image worker and Tools own the claim and result. They keep the original event
 identity `system/models`.
 

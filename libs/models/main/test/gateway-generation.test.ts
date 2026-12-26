@@ -8,8 +8,8 @@ import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { prepareGatewayConfiguration, gatewayConfigurationCurrent } from '../src/admission/gateway-generation.ts';
-import { publicationDigest, publicationEntry } from '../src/publication.ts';
-import { toolPolicyFromRows } from '../src/tool-policy.ts';
+import { publicationDigest, publicationEntry } from '@opencrane/tools-review/publication';
+import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
 
 type ConfigurationStore = Pick<EventStore, 'append' | 'head' | 'readEvent' | 'readStream'>;
 

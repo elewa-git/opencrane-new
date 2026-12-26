@@ -25,7 +25,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { saveBearerConnection, changePersonalConnection, foldConnection } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
-import { toolPolicyFromRows } from '../src/tool-policy.ts';
+import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';

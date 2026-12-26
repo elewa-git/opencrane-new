@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { expect, it, onTestFinished } from 'vitest';
 import { readPersonalToolChoice } from '@opencrane/models/tool-permissions';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
 import { approvalFixture } from '../../support/approvals/approval-fixture.ts';
 

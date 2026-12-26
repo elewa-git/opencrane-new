@@ -15,7 +15,7 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import { connectionEndpointDigest } from '@opencrane/models/connection-server';
 import { connectionServer } from '@opencrane/models/connection-server';
 import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
-import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/models/tool-policy';
+import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/tools-review/policy';
 import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
 
 type Configuration = z.infer<typeof oauthConfigurationSchema>;

@@ -10,7 +10,7 @@ import { authorityFence } from '@opencrane/authz/checks/authority';
 import { pgDb } from '@opencrane/projections/postgres';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
-import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 

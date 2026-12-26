@@ -545,7 +545,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/tool-policy.ts": {
+  "libs/tools/review/src/tool-policy.ts": {
     "max-params": {
       "count": 1
     }

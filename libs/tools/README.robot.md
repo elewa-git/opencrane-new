@@ -28,6 +28,12 @@ second call. Models still owns approval decisions and saved retry requests.
 Use [the checked commands](instances/main/README.robot.md) and [the instance result contract](instances/results/README.robot.md)
 in Server and the checked commands. No route should import the history reader.
 
+## Tool review
+
+Use the [review and publication contracts](review/README.robot.md) for the saved
+administrator choices. Only the review commands, hosted registration and the
+hosted scan request may use the conditional writer.
+
 ## Catalogue
 
 Import [each operation](catalogue/README.robot.md#direct-imports) from its

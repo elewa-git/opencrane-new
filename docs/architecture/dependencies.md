@@ -152,7 +152,7 @@ The app then supplies an answer or operation.
    [personal account checks and writes](../../libs/tools/credentials/profiles/README.md),
    [personal account consent](../../libs/tools/credentials/consent/README.md),
    [OAuth settings and renewal checks](../../libs/tools/credentials/oauth/README.md),
-   tool review (`libs/tools/review`), then tool checks
+   [tool review](../../libs/tools/review/README.md), then tool checks
    (`libs/tools/dispatch` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
    [private request checks](../../libs/models/decision-request/README.md),

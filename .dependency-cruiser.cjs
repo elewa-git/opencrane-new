@@ -198,8 +198,8 @@ const imageScan = _restrictedEntry('hosted-image-scan-only-in-worker-and-writer'
 
 // Restrict the writer to the original policy commands and the two hosted commands.
 const hostedCommand = _restrictedEntry('hosted-command-only-in-registration-and-admission',
-  'libs/models/main/src/hosted-tool-command.ts', [
-    'libs/models/main/src/tool-policy.ts',
+  'libs/tools/review/src/hosted-tool-command.ts', [
+    'libs/tools/review/src/tool-policy.ts',
     'libs/tools/catalogue/src/hosted/hosted-registration.ts',
     'libs/tools/catalogue/src/hosted/hosted-request.ts',
   ]);

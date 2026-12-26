@@ -484,7 +484,7 @@ function refusesSubpathCycle() {
 test('keeps cycles visible through a public subpath in a subfolder', refusesSubpathCycle);
 
 const imageScanImport = "import '@opencrane/tools-catalogue/image-scan';";
-const hostedCommandImport = "import '@opencrane/models/hosted-tool-command';";
+const hostedCommandImport = "import '@opencrane/tools-review/hosted-tool-command';";
 const hostedFolder = 'libs/tools/catalogue/src/hosted/';
 const malwareFolder = 'libs/tools/images/malware/src/';
 const partImport = "import '@opencrane/tools-images-malware/client';";
@@ -559,13 +559,13 @@ test('refuses direct malware scans from a route or a neighbouring module', refus
 /** Keep these published paths narrower than ordinary public library exports. */
 function _hostedEntries()
 {
-  library('models/main', '@opencrane/models', {
+  library('tools/review', '@opencrane/tools-review', {
     './hosted-tool-command': './src/hosted-tool-command.ts',
   });
   library('tools/catalogue', '@opencrane/tools-catalogue', {
     './image-scan': './src/hosted/image-scan.ts',
   });
-  write('libs/models/main/src/hosted-tool-command.ts', 'export const policy = 1;');
+  write('libs/tools/review/src/hosted-tool-command.ts', 'export const policy = 1;');
   write(hostedFolder + 'image-scan.ts', 'export const claim = 1;');
   write(imageWriter, imageScanImport);
 }
@@ -577,7 +577,7 @@ function _acceptsHostedWriters()
   for (const caller of [imageWorker, workerTest, admissionTest])
     write(caller, [imageImport(caller, imageWriter), imageScanImport].join('\n'));
   write(proofTest, imageImport(proofTest, imageWriter));
-  write('libs/models/main/src/tool-policy.ts', "import './hosted-tool-command.ts';");
+  write('libs/tools/review/src/tool-policy.ts', "import './hosted-tool-command.ts';");
   write(hostedFolder + 'hosted-registration.ts', hostedCommandImport);
   write(hostedFolder + 'hosted-admission.ts', 'export const rowsFor = 1;');
   write(hostedFolder + 'hosted-request.ts',
@@ -596,7 +596,7 @@ function _rejectsOtherHostedWriters()
     'apps/ops/test/tools/other.test.ts', imageFolder + 'other.ts'])
     write(caller, [imageImport(caller, imageWriter), imageScanImport].join('\n'));
   write('apps/server/src/policy.ts', hostedCommandImport);
-  write('libs/models/main/src/tool-policy-copy.ts', "import './hosted-tool-command.ts';");
+  write('libs/tools/review/src/tool-policy-copy.ts', "import './hosted-tool-command.ts';");
   write(hostedFolder + 'hosted-admission-copy.ts', hostedCommandImport);
   write(hostedFolder + 'internal.ts', "import './image-scan.ts';");
   write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);

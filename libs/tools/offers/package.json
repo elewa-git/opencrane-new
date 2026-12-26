@@ -36,6 +36,7 @@
     "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
     "@opencrane/tools-credentials-consent": "0.1.0",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@opencrane/tools-review": "0.1.0"
   }
 }

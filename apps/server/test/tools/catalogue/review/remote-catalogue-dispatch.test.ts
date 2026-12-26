@@ -13,7 +13,7 @@ import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { decideApproval, readApproval } from '@opencrane/models/approvals';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
-import { publishToolPolicy, readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
+import { publishToolPolicy, readToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';

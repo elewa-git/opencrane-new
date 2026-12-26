@@ -15,7 +15,8 @@ asks for descriptions using the HTTPS client from [Isolation](../../isolation/ma
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
 checks the catalogue and arranges delivery. [Models](../../models/main/README.md)
-checks that the publication is still current. A shared PostgreSQL lock
+checks the publication against the choices saved by [Tool review](../review/README.md).
+A shared PostgreSQL lock
 keeps preparation and delivery in order. The [write receipt](../../event-store/receipts/README.md)
 must confirm each observation before the gateway can report a tool as ready.
 [Conversations](../../conversations/main/README.md) keeps the offer when Server sends
@@ -38,9 +39,9 @@ flowchart LR
   worker["Image worker"] -->|claims the scan| catalogue
   worker -->|submits the original proof| ops
   ops -->|saves a checked result| store
+  catalogue -.-> review["Tool review<br/>choices and checked writes"]
   catalogue -.-> store["libs/events and libs/event-store<br/>saved changes and write receipts"]
   catalogue -->|installs settings and checks the response| gateway
-  catalogue -.-> isolation["libs/isolation<br/>remote sites and workloads"]
   catalogue -->|holds the delivery lock| db["PostgreSQL<br/>shared locks"]
 ```
 

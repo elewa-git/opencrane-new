@@ -10,7 +10,7 @@ import type { Data } from 'ws';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { history } from '@opencrane/event-store/event-history';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';

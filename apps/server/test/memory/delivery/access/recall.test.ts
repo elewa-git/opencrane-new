@@ -9,7 +9,7 @@ import type { Data } from 'ws';
 
 import { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
 import { losslessJson } from '@opencrane/events-json';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';

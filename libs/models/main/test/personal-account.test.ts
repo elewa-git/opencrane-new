@@ -5,7 +5,7 @@ import { connectionSelectedDataSchema } from '@opencrane/events-connections/prof
 import { envelope } from '@opencrane/event-store/model-event';
 import { foldConnection } from '../src/bearer-connections.ts';
 import * as connections from '../src/bearer-connections.ts';
-import * as policyReader from '../src/tool-policy.ts';
+import * as policyReader from '@opencrane/tools-review/policy';
 import { selectedPersonalAccount } from '../src/personal-account.ts';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 

@@ -282,6 +282,7 @@
                 "@opencrane/tools-offers",
                 "@opencrane/tools-registry",
                 "@opencrane/tools-remote",
+                "@opencrane/tools-review",
                 "@opencrane/web"
               ]
             }

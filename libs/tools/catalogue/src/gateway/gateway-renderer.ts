@@ -6,7 +6,7 @@ import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/mod
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import type { McpRoute } from '@opencrane/models/gateway-types';
 import { gatewayConfig, loopbackListener, mcpRoute } from '@opencrane/models/gateway';
-import { publicationDigest } from '@opencrane/models/publication';
+import { publicationDigest } from '@opencrane/tools-review/publication';
 
 import type { GatewayRenderSettings } from './gateway-delivery.types.ts';
 

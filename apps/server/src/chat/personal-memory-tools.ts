@@ -10,7 +10,7 @@ import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-
 import { approvalActivity, confirmDecisionAccess } from '@opencrane/models/decision-activity';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { readToolPolicy } from '@opencrane/tools-review/policy';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';

@@ -32,7 +32,7 @@ import { conversations } from '@opencrane/projections/conversations';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { reviewToolPolicy, readToolPolicy } from '../src/tool-policy.ts';
+import { reviewToolPolicy, readToolPolicy } from '@opencrane/tools-review/policy';
 import { modelGrantHandler } from '../src/grants.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { budgets } from '../src/budgets/accounting/accounting.ts';

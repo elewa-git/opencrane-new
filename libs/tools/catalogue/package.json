@@ -65,6 +65,7 @@
     "@opencrane/tools-credentials-startup": "0.1.0",
     "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@opencrane/tools-review": "0.1.0"
   }
 }

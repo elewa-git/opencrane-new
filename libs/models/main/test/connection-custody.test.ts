@@ -52,7 +52,7 @@ import { losslessJson } from '@opencrane/events-json';
 import { prepareOAuthAttempt } from '@opencrane/tools-accounts/testing/consent';
 import { startPersonalOAuth } from '@opencrane/tools-accounts/testing/consent';
 import { claimPersonalOAuthCallback } from '@opencrane/tools-accounts/testing/consent';
-import { toolPolicyFromRows } from '../src/tool-policy.ts';
+import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
 
 const material = 'synthetic-custody-material';
 const keyring = { currentKeyId: 'fixture', keys: { fixture: Buffer.alloc(32, 7) } };

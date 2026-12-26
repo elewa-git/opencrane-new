@@ -9,7 +9,7 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import {
   prepareGatewayConfiguration, gatewayConfigurationCurrent,
 } from '@opencrane/models/gateway-generation';
-import { publicationEntry } from '@opencrane/models/publication';
+import { publicationEntry } from '@opencrane/tools-review/publication';
 import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events-json';
 import { history } from '@opencrane/event-store/event-history';

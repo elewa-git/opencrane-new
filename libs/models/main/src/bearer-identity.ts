@@ -7,7 +7,7 @@ import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 
-import { toolPolicyFromRows } from './tool-policy.ts';
+import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
 
 type ReviewedTool = ReturnType<typeof toolPolicyFromRows>['tools'][number];
 
