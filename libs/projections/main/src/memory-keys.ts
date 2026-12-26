@@ -6,7 +6,7 @@ import {
 } from 'node:fs';
 import { memoryWrittenIdentity, memoryRevisionIdentitySchema, type MemoryIdentity }
   from '@opencrane/events/memory';
-import { memoryTextSchema } from '@opencrane/events/memory-text';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
 
 const scopeOwnership = memoryRevisionIdentitySchema.pick({
   silo: true, scopeKind: true, ownerId: true,

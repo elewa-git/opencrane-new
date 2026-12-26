@@ -78,6 +78,7 @@
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-grants": "0.1.0",
     "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-memory-text": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-people-ownership": "0.1.0",

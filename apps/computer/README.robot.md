@@ -1277,6 +1277,10 @@ crypto. The image copies the [digest module](../../libs/events/digest/src/digest
 its licence and its package manifest to `/app/libs/events-digest`. The lossless
 JSON reader is a test dependency here and stays outside the image.
 
+The [Memory text check](../../libs/events/memory/text/README.robot.md) runs when
+the Computer reads an approved persona. The image uses `@opencrane/events-memory-text`
+and compares the installed validator with its source file during the build.
+
 The [delivery module](../../libs/events/files/src/file-delivery.ts) is the only
 source file copied from `@opencrane/events-files`. Server and Computer import it
 through `@opencrane/events-files/delivery`. The image checks compare the installed

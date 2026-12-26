@@ -18,6 +18,7 @@ from private context.
 
 The [turn runner](../README.md) calls these checks. The [workspace](../../files/README.md) is
 responsible for receiving the files first.
+[Memory text](../../../../../libs/events/memory/text/README.md) checks the approved persona.
 
 ## How to run or test it
 

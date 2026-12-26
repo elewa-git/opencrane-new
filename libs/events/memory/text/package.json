@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/events-memory-text",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the text of personal answers, approved personas and remembered facts.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory-text.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

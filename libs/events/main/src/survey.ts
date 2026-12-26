@@ -7,7 +7,7 @@ import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { ciphertextSchema } from './data.ts';
 import { event } from '@opencrane/events-definitions';
 import type { EventDefinition } from '@opencrane/events-definitions/types';
-import { memoryTextSchema } from './memory-text.ts';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 const encoder = new TextEncoder();

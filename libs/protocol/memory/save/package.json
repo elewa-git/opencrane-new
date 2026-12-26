@@ -15,6 +15,7 @@
   "dependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-text": "0.1.0",
     "zod": "4.6.6"
   }
 }

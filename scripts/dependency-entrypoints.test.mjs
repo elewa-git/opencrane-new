@@ -335,13 +335,22 @@ function checksConnectionOwner()
 
 it('lets only the connection package publish account contracts', checksConnectionOwner);
 
+/** Find the shared text check used by both the survey and Memory. */
+function memoryTextEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-memory-text';
+}
+
 /** Match the four declared Memory contracts and reject private paths with the same name. */
 function allowsTheSharedMemoryContract()
 {
   const rule = configuration.forbidden.find(checksEventEntrypoints);
   expect(rule?.severity).toBe('error');
   const publicEntrypoints = new RegExp(rule.to.pathNot);
-  const modules = ['memory.ts', 'memory-recall.ts', 'memory-context.ts', 'memory-text.ts'];
+  const textRule = configuration.forbidden.find(memoryTextEntrypoints);
+  checkFieldOwner(textRule, 'libs/events/memory/text/src/', ['memory-text.ts']);
+  expect(publicEntrypoints.test(eventsSource + 'internal/memory-text.ts')).toBe(false);
+  const modules = ['memory.ts', 'memory-recall.ts', 'memory-context.ts'];
   for (const name of modules)
   {
     expect(publicEntrypoints.test(eventsSource + name)).toBe(true);

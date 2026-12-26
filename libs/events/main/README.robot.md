@@ -159,7 +159,7 @@ It grants no access. `effectiveToolMode` keeps admin Ask and Block above persona
 [Catalogue modes](../tools/catalogue/src/modes.ts) define the three choices and
 check the tool name on a change.
 
-Import `memoryTextSchema` from `@opencrane/events/memory-text`. The Computer,
+Import [`memoryTextSchema`](../memory/text/README.robot.md) from `@opencrane/events-memory-text`. The Computer,
 onboarding, Memory, Protocol and projection readers all use this module directly.
 It accepts 1–4,096 UTF-8 bytes, requires an exact UTF-8 round trip and refuses
 control characters other than tab and newline.

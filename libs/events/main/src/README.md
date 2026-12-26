@@ -46,7 +46,7 @@ producers and readers.
 - [Event lookup](event-lookup.ts) finds a definition by name and lists events in catalogue order.
 - [Computer report names](../../conversations/reports/README.md) are shared by the registry and the bridge.
 - [Chat event names](../../conversations/main/src/chat-event-type.ts) identify saved changes.
-- [Memory text](memory-text.ts) applies the same text limits to personas and saved facts.
+- [Memory text](../../memory/text/README.md) applies the same text limits to personas and saved facts.
 - [Memory server id](memory-server-id.ts) lets Computer recognise its built-in tool server.
 - [Memory](memory.ts) checks saved revisions, removals and maintenance runs.
 - [Memory context](memory-context.ts) records which revisions the server sent for a turn.

@@ -1,7 +1,7 @@
 /** @file Validate the turn, assistant identity and available tools received from Server. */
 
 import { z } from 'zod';
-import { memoryTextSchema } from '@opencrane/events/memory-text';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { sharedOnly, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { recordIdPattern } from '@opencrane/events-fields/ids';

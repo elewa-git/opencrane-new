@@ -1,7 +1,7 @@
 /** @file Check corrections before Memory decides whether to replace a revision. */
 
 import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events/memory';
-import { memoryTextSchema } from '@opencrane/events/memory-text';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 const fields = memoryWrittenDataSchema.pick({

@@ -14,7 +14,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
-import { memoryTextSchema } from '@opencrane/events/memory-text';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { history } from '@opencrane/event-store/event-history';
 import { losslessJson } from '@opencrane/events-json';

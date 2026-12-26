@@ -153,6 +153,7 @@
                 "@opencrane/events-files",
                 "@opencrane/events-grants",
                 "@opencrane/events-json",
+                "@opencrane/events-memory-text",
                 "@opencrane/events-models-providers",
                 "@opencrane/events-models-usage",
                 "@opencrane/events-people-membership",

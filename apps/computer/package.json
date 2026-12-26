@@ -25,6 +25,7 @@
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-files": "0.1.0",
+    "@opencrane/events-memory-text": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/isolation": "0.1.0",
