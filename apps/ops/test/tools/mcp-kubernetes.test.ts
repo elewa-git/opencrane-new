@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { mcpInstanceStartSchema } from '@opencrane/events/mcp-instance';
+import { mcpInstanceStartSchema } from '@opencrane/events-tools-instances';
 import { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
 import type { McpInstanceState } from '@opencrane/projections/mcp-instances';
 

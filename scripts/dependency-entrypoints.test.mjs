@@ -75,6 +75,29 @@ function checksActivityOwner()
 
 it('publishes private replies, commands and refusals through conversation activity', checksActivityOwner);
 
+/** Locate the checks for a member's request and the administrator's response. */
+function requestEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-requests';
+}
+
+/** Locate the saved checks for one run of a tool server. */
+function instanceEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-instances';
+}
+
+/** Prevent the registry from exporting either of these contracts on behalf of Tools. */
+function toolServiceRecords()
+{
+  const requests = configuration.forbidden.find(requestEntrypoints);
+  const instances = configuration.forbidden.find(instanceEntrypoints);
+  checkFieldOwner(requests, 'libs/events/tools/requests/src/', ['addon-requests.ts']);
+  checkFieldOwner(instances, 'libs/events/tools/instances/src/', ['mcp-instance.ts']);
+}
+
+it('publishes add-on requests and server runs from their own packages', toolServiceRecords);
+
 /** Find the checks shared by the Computer, the Agent Gateway and event readers. */
 function checksCallEntrypoints(rule)
 {

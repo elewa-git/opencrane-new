@@ -12,6 +12,7 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",
-    "@opencrane/events-tools-credentials": "0.1.0"
+    "@opencrane/events-tools-credentials": "0.1.0",
+    "@opencrane/events-tools-requests": "0.1.0"
   }
 }

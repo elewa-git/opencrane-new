@@ -27,12 +27,10 @@
     "./session-configuration/types": "./src/session-configuration.types.ts",
     "./session-configuration": "./src/session-configuration.ts",
     "./data": "./src/data.ts",
-    "./mcp-instance": "./src/mcp-instance.ts",
     "./recall-receipt": "./src/recall-receipt.ts",
     "./routines": "./src/routines.ts",
     "./routine-fold": "./src/routine-fold.ts",
-    "./hosted-image": "./src/hosted-image.ts",
-    "./addon-requests": "./src/addon-requests.ts"
+    "./hosted-image": "./src/hosted-image.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -66,8 +64,10 @@
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-credentials": "0.1.0",
     "@opencrane/events-tools-gateway": "0.1.0",
+    "@opencrane/events-tools-instances": "0.1.0",
     "@opencrane/events-tools-permissions": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/events-tools-requests": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

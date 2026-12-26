@@ -6,7 +6,7 @@ Import `requestAddon` and `decideAddon` from `@opencrane/tools-addons`.
 The [Server routes](../../../apps/server/src/integrations/addon-requests.ts)
 supply the active member ID. [Input types](../../protocol/main/src/addon-requests.types.ts)
 describe checked text. The [commands](src/addon-requests.ts) check submitted fields
-again against the [event contracts](../../events/main/src/addon-requests.ts).
+again against the [event contracts](../../events/tools/requests/src/addon-requests.ts).
 A request saves `addon.requested` at expected sequence zero on `addon-<requestId>`.
 
 ## Decisions

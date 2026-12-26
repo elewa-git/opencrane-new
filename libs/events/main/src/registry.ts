@@ -2,7 +2,7 @@
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ConversationEventType } from './chat-event-type.ts';
-import { addonRequestEvents } from './addon-requests.ts';
+import { addonRequestEvents } from '@opencrane/events-tools-requests';
 import { egressDomainsEvent } from '@opencrane/events-egress/domains';
 import { agentNativeRequestRefusedDataSchema }
   from '@opencrane/events-conversations-activity/native-request';
@@ -48,7 +48,7 @@ import { ownershipEvents } from '@opencrane/events-people-ownership';
 import { providerEvents } from '@opencrane/events-models-providers';
 import { auditEvents } from './audit-events.ts';
 import { mcpEvents } from './mcp-events.ts';
-import { mcpInstanceEvents } from './mcp-instance.ts';
+import { mcpInstanceEvents } from '@opencrane/events-tools-instances';
 import { decisionEvents } from '@opencrane/events-decisions/definitions';
 import { fileEvents } from './file-events.ts';
 import { budgetEvents } from '@opencrane/events-budgets-records/definitions';

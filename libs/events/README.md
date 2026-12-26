@@ -45,6 +45,8 @@ Use [Personal tool choices](tools/permissions/README.md) to apply the stricter r
 Use [Tool calls](tools/calls/README.md) for call identifiers and dispatch evidence.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Gateway](tools/gateway/README.md) for publication requests and the running gateway’s replies.
+Use [Tool requests](tools/requests/README.md) for a member's suggestion and the recorded answer.
+Use [Tool instances](tools/instances/README.md) for a server run and the worker's observations.
 Use [Tool registration](tools/registration/README.md) for remote addresses and hosted images.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
 Use [Definitions](definitions/README.md) to pair an event with its data check and example.

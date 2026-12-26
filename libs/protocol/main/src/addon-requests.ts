@@ -4,7 +4,7 @@ import { z } from 'zod';
 import {
   addonRequestInputSchema,
   addonDecisionInputSchema,
-} from '@opencrane/events/addon-requests';
+} from '@opencrane/events-tools-requests';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 

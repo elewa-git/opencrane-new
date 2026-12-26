@@ -11,7 +11,8 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz/testing';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { mcpInstanceObservedSchema, mcpInstanceStopSchema } from '@opencrane/events/mcp-instance';
+import { mcpInstanceObservedSchema, mcpInstanceStopSchema }
+  from '@opencrane/events-tools-instances';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop }
   from '@opencrane/tools-catalogue/instances/commands';

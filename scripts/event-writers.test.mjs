@@ -499,12 +499,12 @@ test('refuses unrelated and shadowed Computer report names', rejectReportLookali
 /** Count instance commands only through the event module that defines the three names. */
 function instanceEvents()
 {
-  const direct = "import { McpInstanceEventType } from '@opencrane/events/mcp-instance';";
+  const direct = "import { McpInstanceEventType } from '@opencrane/events-tools-instances';";
   const alias = direct.replace('McpInstanceEventType', 'McpInstanceEventType as Instance');
   const start = 'envelope(silo, subject, McpInstanceEventType.StartRequested, data);';
   const observed = 'envelope(silo, subject, Instance.Observed, data);';
   const stop = 'envelope(silo, subject, Instance.StopRequested, data);';
-  const unrelated = alias.replace('events/mcp-instance', 'events/hosted-image');
+  const unrelated = alias.replace('events-tools-instances', 'events/hosted-image');
   const local = alias + 'function write(Instance) { ' + stop + ' }';
   const startName = recordedType(direct + start);
   const reportedName = recordedType(alias + observed);
@@ -523,11 +523,11 @@ test('recognises only instance events from the instance contract', instanceEvent
 /** Check both request operations through direct imports, including aliases. */
 function addonEvents()
 {
-  const direct = "import { AddonEventType } from '@opencrane/events/addon-requests';";
+  const direct = "import { AddonEventType } from '@opencrane/events-tools-requests';";
   const alias = direct.replace('AddonEventType', 'AddonEventType as Addon');
   const request = 'envelope(silo, subject, AddonEventType.Requested, data);';
   const decision = 'envelope(silo, subject, Addon.Decided, data);';
-  const wrongModule = alias.replace('events/addon-requests', 'tools-addons');
+  const wrongModule = alias.replace('events-tools-requests', 'tools-addons');
   const local = alias + 'function write(Addon) { ' + decision + ' }';
   const requestName = recordedType(direct + request);
   const decisionName = recordedType(alias + decision);

@@ -3,6 +3,7 @@
 ## Requests and service starts
 
 Use `parseEventByType` from `@opencrane/events/parse` for the complete envelope.
+Use `@opencrane/events-tools-requests` to check request and decision inputs directly.
 Keep `addon.requested` and `addon.decided` on the request subject. Verify the human
 principal and reject text the projection cannot store. A service start binds a positive
 startup access generation. A service observation requires a system principal and a command ID.

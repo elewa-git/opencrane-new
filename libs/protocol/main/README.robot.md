@@ -692,7 +692,7 @@ Web and Server use `addonSubmission.path` for the signed-in member’s own reque
 Administrators list requests at `addonReview.queue`. Server registers `addonReview.route`
 and Web calls `addonReview.path(requestId)` to encode one request ID.
 `addonSubmission.input` and `addonReview.input` use the same validators as
-[the saved events](../../events/main/src/addon-requests.ts). `addonRequestsSchema` returns rows with the requester name and time,
+[the saved events](../../events/tools/requests/src/addon-requests.ts). `addonRequestsSchema` returns rows with the requester name and time,
 a nullable added or declined decision, and the admin's reviewed tool choices.
 The member list has no tool choices. Neither input accepts a caller-supplied
 member id. The server binds the actor to the signed-in session.

@@ -1,11 +1,11 @@
 /** @file Identify the operation choosing each saved event name for the ownership check. */
 import ts from 'typescript';
 
-import { AddonEventType } from '../libs/events/main/src/addon-requests.ts';
+import { AddonEventType } from '../libs/events/tools/requests/src/addon-requests.ts';
 import { ConversationEventType } from '../libs/events/main/src/chat-event-type.ts';
 import { HostedImageEventType } from '../libs/events/main/src/hosted-image.ts';
-import { McpInstanceEventType } from '../libs/events/main/src/mcp-instance.ts';
 import { MaintenanceEventType } from '../libs/events/main/src/memory.ts';
+import { McpInstanceEventType } from '../libs/events/tools/instances/src/mcp-instance.ts';
 import { RoutineEventType } from '../libs/events/main/src/routines.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
@@ -18,7 +18,7 @@ import { ToolRegistrationEventType } from '../libs/events/tools/registration/src
 import { declaration, sourceProgram } from './ci/bindings.mjs';
 
 const eventOwners = new Map([
-  ['@opencrane/events/addon-requests', { symbol: 'AddonEventType', names: AddonEventType }],
+  ['@opencrane/events-tools-requests', { symbol: 'AddonEventType', names: AddonEventType }],
   ['@opencrane/events/chat-event-type', {
     symbol: 'ConversationEventType',
     names: ConversationEventType,
@@ -27,7 +27,7 @@ const eventOwners = new Map([
     symbol: 'HostedImageEventType',
     names: HostedImageEventType,
   }],
-  ['@opencrane/events/mcp-instance', {
+  ['@opencrane/events-tools-instances', {
     symbol: 'McpInstanceEventType',
     names: McpInstanceEventType,
   }],

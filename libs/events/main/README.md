@@ -69,6 +69,8 @@ flowchart LR
 - Record which [connection](../connections/main/src/profiles.ts) a member selected for a tool server.
 - Check [memory revisions](src/memory.ts) and the [references](src/memory-context.ts)
   sent to an assistant for a private turn.
+- Register [requests for tools](../tools/requests/README.md) and
+  [server runs](../tools/instances/README.md) with their checks.
 - Check [tool credential evidence](../tools/credentials/README.md) during registration and replay.
 - Share record ID checks with the apps and libraries that accept the same format.
 - Keep the original [identifier conversion](../grants/src/legacy-identifier.ts) for older access records.

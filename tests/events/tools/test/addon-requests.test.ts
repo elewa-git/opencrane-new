@@ -3,7 +3,8 @@
 import { assert, it } from 'vitest';
 
 import { parseEventByType } from '@opencrane/events/parse';
-import { addonRequestInputSchema, addonDecisionInputSchema } from '@opencrane/events/addon-requests';
+import { addonRequestInputSchema, addonDecisionInputSchema }
+  from '@opencrane/events-tools-requests';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
 const requested = { id: requestId, source: 'opencrane-server',

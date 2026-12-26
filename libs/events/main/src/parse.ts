@@ -1,6 +1,6 @@
 /** @file Validate saved event metadata and payloads against the registered event type. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { validAddonEvent } from './addon-requests.ts';
+import { validAddonEvent } from '@opencrane/events-tools-requests';
 import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
 import { validEgressObservation } from '@opencrane/events-egress/observations';
 import { validChildRequest } from '@opencrane/events-conversations-children/request';
@@ -12,7 +12,7 @@ import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEv
   memoryCleanupRecordedEventSchema } from './memory.ts';
 import { checkDelegationEvent } from '@opencrane/events-computers/delegation';
 import { checkRoutineEvent } from './routines.ts';
-import { validMcpInstanceEvent } from './mcp-instance.ts';
+import { validMcpInstanceEvent } from '@opencrane/events-tools-instances';
 // Select the registered schema before handing saved fields to a reader.
 // For example, message.posted must carry ciphertext. Refuse a record
 // that contains plain text even if its shared metadata passes.
