@@ -19,8 +19,8 @@ import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
-import { reassignRoutine } from '../src/routine-reassign.ts';
-import { retireRoutine } from '../src/routine-retire.ts';
+import { reassignRoutine } from '../src/routines/management/routine-reassign.ts';
+import { retireRoutine } from '../src/routines/management/routine-retire.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

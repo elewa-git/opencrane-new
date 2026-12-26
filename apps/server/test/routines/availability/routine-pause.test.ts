@@ -12,8 +12,8 @@ import { joinedMember, routine } from '../../../../../libs/authz/main/test/routi
 import { database } from '../../../../../libs/projections/main/test/database.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../support/process/events/duplicate-window.ts';
-import { pauseRoutine } from '../../../src/routine-pause.ts';
-import { pauseRoutineAfterRemoval } from '../../../src/routine-access-pause.ts';
+import { pauseRoutine } from '../../../src/routines/management/routine-pause.ts';
+import { pauseRoutineAfterRemoval } from '../../../src/routines/restrictions/routine-access-pause.ts';
 import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;

@@ -1,3 +1,4 @@
+/** @file Transfer a paused routine to another owner at an administrator’s request. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
@@ -26,21 +27,25 @@ const inputSchema = z.strictObject({
 });
 type Input = z.infer<typeof inputSchema>;
 class ReassignmentConflict extends Error {
+  /** Report a conflict when the saved revisions or command differ from the request. */
   constructor() {
     super('Routine reassignment conflict');
   }
 }
 class ReassignmentRefused extends Error {
+  /** Refuse to reassign a routine when access or its current state prevents the change. */
   constructor() {
     super('Routine reassignment refused');
   }
 }
 
+/** Identify the saved reassignment event and the change it confirms. */
 function receipt(row: StoredEvent, changeId: string) {
   return { status: 'confirmed' as const, changeId, eventId: row.event.id,
     position: row.sequence };
 }
 
+/** Require the expected stream position and all three routine revisions. */
 function requireRevisions(input: Input, state: RoutineState | undefined, position: number) {
   const saved = state?.definition;
   if (!saved || input.expectedPosition !== position ||
@@ -51,6 +56,7 @@ function requireRevisions(input: Input, state: RoutineState | undefined, positio
   }
 }
 
+/** Describe the new owner and revisions for an idle, paused routine. */
 function reassignmentData(state: RoutineState | undefined, memberId: string,
   ownerId: string, ownerAdmissionId: string) {
   const saved = state?.definition;
@@ -68,6 +74,7 @@ function reassignmentData(state: RoutineState | undefined, memberId: string,
   return data;
 }
 
+/** Check that the saved reassignment matches the same routine, requester and command. */
 function requireSameReassignment(event: EventEnvelope, input: Input, memberId: string,
   data: ReturnType<typeof reassignmentData>) {
   const saved = reassignmentSchema.safeParse(event.data);
@@ -79,6 +86,7 @@ function requireSameReassignment(event: EventEnvelope, input: Input, memberId: s
   }
 }
 
+/** Replay to the original reassignment and return a receipt only for an identical retry. */
 function previousReassignment(rows: StoredEvent[], input: Input, memberId: string,
   admissionId: string) {
   let state: RoutineState | undefined;
@@ -97,6 +105,7 @@ function previousReassignment(rows: StoredEvent[], input: Input, memberId: strin
   return undefined;
 }
 
+/** Refuse reassignment unless the requester still has the administrator role. */
 async function requireAdmin(store: EventStore, binding: Binding, memberId: string) {
   try {
     await readActiveMember(store, binding, memberId, 'admin');
@@ -108,6 +117,7 @@ async function requireAdmin(store: EventStore, binding: Binding, memberId: strin
 const assistantSchema = z.object({ kind: z.literal('team'), payingGroupId: z.string() });
 const settingsSchema = z.object({ active: z.boolean().optional() });
 
+/** Load the new owner’s membership and access to the assistant and paying group. */
 async function recipient(store: EventStore, binding: Binding, ownerId: string,
   definition: NonNullable<RoutineState['definition']>['definition']) {
   const deadline = performance.now() + 10_000;
@@ -142,6 +152,7 @@ async function recipient(store: EventStore, binding: Binding, ownerId: string,
   return { admissionId, positions };
 }
 
+/** Recheck both members’ authority and reject concurrent changes before the write. */
 async function reassignmentAccess(store: EventStore, binding: Binding,
   memberId: string, input: Input) {
   // Keep admin refusals decisive before preparing routine access can fail.

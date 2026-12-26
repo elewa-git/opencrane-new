@@ -1,3 +1,4 @@
+/** @file Record an owner’s request to stop the active run of a routine. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
@@ -20,18 +21,22 @@ const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
   expectedScheduleRevision: revision, expectedControlRevision: revision });
 type Input = z.infer<typeof inputSchema>;
 class StopConflict extends Error {
+  /** Report a conflict if the requested run or an earlier command has changed. */
   constructor() {
     super('Routine Stop conflict');
   }
 }
 class StopRefused extends Error {
+  /** Refuse a stop when access or the run state prevents it. */
   constructor() {
     super('Routine Stop refused');
   }
 }
+/** Identify the saved stop and the change it confirms. */
 function receipt(row: StoredEvent, changeId: string) {
   return { status: 'confirmed' as const, changeId, eventId: row.event.id, position: row.sequence };
 }
+/** Bind the requested stop to the matching run and routine revisions. */
 function stopData(state: RoutineState | undefined, input: Input, position: number) {
   const saved = state?.definition;
   const run = state?.activeRun;
@@ -53,6 +58,7 @@ function stopData(state: RoutineState | undefined, input: Input, position: numbe
     affectedRun: run.occurrenceId, next: saved.next };
   return routineStopSchema.parse(data);
 }
+/** Reject a retry if the saved stop belongs to another owner, routine or command. */
 function requireSame(row: StoredEvent, input: Input, memberId: string,
   data: ReturnType<typeof stopData>) {
   const event = row.event;
@@ -64,6 +70,7 @@ function requireSame(row: StoredEvent, input: Input, memberId: string,
     throw new StopConflict();
   }
 }
+/** Replay to a previous stop and confirm it only for an identical request. */
 function previousStop(rows: StoredEvent[], input: Input, memberId: string) {
   let state: RoutineState | undefined;
   let position = 0;
@@ -79,6 +86,7 @@ function previousStop(rows: StoredEvent[], input: Input, memberId: string) {
   return undefined;
 }
 
+/** Load and check the owner’s authority over the selected routine. */
 async function ownerAccess(store: EventStore, binding: Binding,
   memberId: string, routineId: string) {
   const auth = memberAuthorisation(binding, store);

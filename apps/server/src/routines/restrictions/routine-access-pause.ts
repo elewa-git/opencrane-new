@@ -1,3 +1,4 @@
+/** @file Pause a routine after the removal of its owner. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -10,7 +11,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { routineControlSchema } from '@opencrane/events/routines';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readRoutineDeactivation } from '@opencrane/models/root-stop-evidence';
+import { readRoutineRemoval } from '@opencrane/models/root-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 
 const id = recordIdSchema;
@@ -21,6 +22,7 @@ const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
   cause: z.strictObject({ eventId: z.string().min(1).max(300), position: revision }) });
 type Input = z.infer<typeof inputSchema>;
 
+/** Bind the access change to the expected routine, revisions and active run. */
 function pauseData(state: RoutineState | undefined, input: Input, position: number) {
   const saved = state?.definition;
   if (!saved || state.activeRun?.occurrenceId !== input.occurrenceId ||
@@ -33,9 +35,10 @@ function pauseData(state: RoutineState | undefined, input: Input, position: numb
   const data = { version: 1, routineId: input.routineId,
     definitionRevision: saved.definitionRevision, scheduleRevision: saved.scheduleRevision,
     controlRevision: saved.controlRevision + 1, actorId: 'opencrane-server', source: 'access',
-    reason: 'assistant_inactive', affectedRun: input.occurrenceId, next: saved.next, cause: input.cause };
+    reason: 'owner_removed', affectedRun: input.occurrenceId, next: saved.next, cause: input.cause };
   return routineControlSchema.parse(data);
 }
+/** Confirm that the stored pause records this same loss of access. */
 function receipt(row: StoredEvent, event: EventEnvelope) {
   if (row.event.type !== event.type || row.event.commandId !== event.commandId ||
       row.event.subject !== event.subject || row.event.silo !== event.silo ||
@@ -47,12 +50,12 @@ function receipt(row: StoredEvent, event: EventEnvelope) {
 }
 
 /** Save prohibition only. Apply budget Stop and connected interruption separately. */
-export async function pauseRoutineAfterDeactivation(store: EventStore, silo: string, raw: unknown) {
+export async function pauseRoutineAfterRemoval(store: EventStore, silo: string, raw: unknown) {
   try {
     const input = inputSchema.parse(raw);
     const identity = [silo, input.routineId, input.occurrenceId, input.cause];
     const identityText = JSON.stringify(identity);
-    const commandId = `routine-assistant:${sha256Hex(identityText)}`;
+    const commandId = `routine-access:${sha256Hex(identityText)}`;
     const subject = `routine-${input.routineId}`;
     const rows = await history(store, subject, silo, performance.now() + 10_000);
     let state: RoutineState | undefined;
@@ -72,8 +75,8 @@ export async function pauseRoutineAfterDeactivation(store: EventStore, silo: str
       }
     }
     const data = pauseData(state, input, position);
-    // Finish routine history before reading the small assistant stream and starting the write limit.
-    const positions = await readRoutineDeactivation(store, state, input.cause, claimPosition,
+    // Finish routine history before reading the small member stream and starting the write limit.
+    const positions = await readRoutineRemoval(store, state, input.cause, claimPosition,
       performance.now() + 10_000);
     const event: EventEnvelope = serverEvent({ commandId, type: 'routine.paused',
       silo, subject, principal: { kind: 'system', id: 'opencrane-server' },
@@ -91,6 +94,6 @@ export async function pauseRoutineAfterDeactivation(store: EventStore, silo: str
     const row = await store.readEvent(result.sequence, performance.now() + 10_000);
     return receipt(row, event);
   } catch {
-    throw new Error('Routine assistant pause refused');
+    throw new Error('Routine access pause refused');
   }
 }

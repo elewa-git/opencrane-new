@@ -13,13 +13,13 @@ import {
 import { expectRoutineInput } from './support/routines/delivery/routine-prose.ts';
 import { exhaustRoutineBudget, setRoutineBudgetToZero } from './support/routines/delivery/routine-spending.ts';
 import { checkSlowPayerPublication, sendWithFixtureTime } from './support/routines/delivery/routine-sender-clock.ts';
-import { pauseRoutine } from '../src/routine-pause.ts';
-import { retireRoutine } from '../src/routine-retire.ts';
+import { pauseRoutine } from '../src/routines/management/routine-pause.ts';
+import { retireRoutine } from '../src/routines/management/routine-retire.ts';
 import { finishRoutine } from '../src/routine-finish.ts';
 import { routineLifecycle } from '../src/routine-lifecycle.ts';
 import { routineBridge } from '../src/routine-bridge.ts';
 import { applyRoutineStop } from '../src/routine-stop-budget.ts';
-import { requestRoutineStop } from '../src/routine-stop.ts';
+import { requestRoutineStop } from '../src/routines/management/routine-stop.ts';
 import { createRoutineSender } from '../src/routine-sender.ts';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { memberAuthorisation } from '@opencrane/authz/members';

@@ -1,3 +1,4 @@
+/** @file Register the public HTTP endpoints for routine metadata and history. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -12,11 +13,13 @@ import { readRoutineList, routineListQuery } from './routine-list.ts';
 
 const parameters = z.object({ routineId: recordIdSchema.optional() }).strict();
 
+/** Expose routine lists, individual records and past runs as read-only routes. */
 export function registerRoutineReads(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   app.get('/api/routines', handler);
   app.get('/api/routines/:routineId', handler);
   app.get('/api/routines/:routineId/runs', handler);
+  /** Require an organisation session and an active member before serving any routine data. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -67,6 +70,7 @@ export function registerRoutineReads(app: FastifyInstance, config: AuthConfig,
   }
 }
 
+/** Validate the requested list view and send a page scoped to the signed-in member. */
 async function sendRoutineList(request: FastifyRequest, reply: FastifyReply,
   options: GroupOptions, memberId: string, secret: string) {
   const query = routineListQuery.safeParse(request.query);

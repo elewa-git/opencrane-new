@@ -11,7 +11,7 @@ import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../support/process/events/duplicate-window.ts';
-import { pauseRoutineAsAdmin } from '../../../src/routine-admin-pause.ts';
+import { pauseRoutineAsAdmin } from '../../../src/routines/management/routine-admin-pause.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

@@ -1,3 +1,4 @@
+/** @file Stop a routine run after its tool approval expires or is denied. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -18,10 +19,12 @@ const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
   expectedPosition: z.int().nonnegative(), expectedDefinitionRevision: revision,
   expectedScheduleRevision: revision, expectedControlRevision: revision,
   cause: z.strictObject({ eventId: z.string().min(1).max(300), position: revision }) });
+/** Identify a confirmed stop by the saved event and position. */
 function receipt(row: StoredEvent) {
   return { status: 'confirmed' as const, eventId: row.event.id, position: row.sequence };
 }
 
+/** Check both the approval command and the evidence for stopping this root. */
 async function checkedReceipt(store: EventStore, subject: string, row: StoredEvent,
   commandId: string, deadline: number) {
   const stop = routineStopSchema.parse(row.event.data);
@@ -33,6 +36,7 @@ async function checkedReceipt(store: EventStore, subject: string, row: StoredEve
   return receipt(row);
 }
 
+/** Require the expected organisation, occurrence, stream position and routine revisions. */
 function requireRun(state: RoutineState | undefined, input: z.infer<typeof inputSchema>,
   position: number, silo: string) {
   const run = state?.activeRun;
@@ -94,6 +98,7 @@ export async function stopRoutineAfterApproval(store: EventStore, silo: string, 
     const result = await store.append(change);
     if (result.status === 'conflict') {
       const latest = await history(store, subject, silo, deadline);
+      /** Find the original command after competing writes to the routine. */
       function sameCommand(row: StoredEvent) {
         return row.event.commandId === commandId;
       }

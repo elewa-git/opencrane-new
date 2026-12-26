@@ -11,7 +11,7 @@ import { objectId, TupleClient } from '../../../../../libs/authz/main/src/client
 import { routineControlSchema, routineDefinitionSchema } from '@opencrane/events/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { routineMetadataSchema } from '../../../src/routine-read.ts';
+import { routineMetadataSchema } from '../../../src/routines/reads/routine-read.ts';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

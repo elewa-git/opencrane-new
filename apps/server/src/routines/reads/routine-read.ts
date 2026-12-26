@@ -1,3 +1,4 @@
+/** @file Read the public fields of one routine without revealing its instructions. */
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
@@ -7,6 +8,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 
 const id = z.string().min(1).max(300);
 const revision = z.int().positive();
+/** Describe the routine metadata a permitted member may see while execution is off. */
 export const routineMetadataSchema = z.object({
   routineId: id, name: z.string().min(1).max(200), ownerId: id,
   assistantId: id, payingGroupId: id, status: z.enum(['active', 'paused', 'retired']),
@@ -14,6 +16,7 @@ export const routineMetadataSchema = z.object({
   next: routineControlSchema.shape.next, executionAvailable: z.literal(false),
 }).strict();
 
+/** Check the member’s current access before returning the saved definition’s public fields. */
 export async function readRoutineMetadata(store: EventStore, binding: Binding,
   memberId: string, routineId: string) {
   const auth = memberAuthorisation(binding, store);

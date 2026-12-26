@@ -414,7 +414,7 @@ apps/
     models/                 Model access and spending endpoints
     computers/              Desktop and screenshot endpoints
     memory/                 Memory endpoints and computer messages
-    routine-routes.ts       Existing read endpoints
+    routines/reads/         Existing routine read endpoints
   admin-api/src/
     main.ts                 Start the service for authenticated admin commands
     permission-setter/      Check and record policy changes

@@ -1,3 +1,4 @@
+/** @file Record a routine’s retirement at the request of its owner. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
@@ -21,21 +22,25 @@ const inputSchema = z.strictObject({
 type Input = z.infer<typeof inputSchema>;
 type RoutineAccess = Awaited<ReturnType<ReturnType<typeof memberAuthorisation>['loadRoutineAccess']>>;
 class RetirementConflict extends Error {
+  /** Report a conflict when the saved revisions or command differ from the request. */
   constructor() {
     super('Routine retirement conflict');
   }
 }
 class RetirementRefused extends Error {
+  /** Refuse to retire a routine when access or its current state prevents the change. */
   constructor() {
     super('Routine retirement refused');
   }
 }
 
+/** Identify the saved retirement event and the change it confirms. */
 function receipt(row: StoredEvent, changeId: string) {
   return { status: 'confirmed' as const, changeId, eventId: row.event.id,
     position: row.sequence };
 }
 
+/** Require the expected stream position and all three routine revisions. */
 function requireRevisions(input: Input, state: RoutineState | undefined, position: number) {
   const saved = state?.definition;
   if (!saved || input.expectedPosition !== position ||
@@ -46,6 +51,7 @@ function requireRevisions(input: Input, state: RoutineState | undefined, positio
   }
 }
 
+/** Describe the retirement and identify any run that still needs to stop. */
 function retirementData(state: RoutineState | undefined) {
   const saved = state?.definition;
   if (!saved || state.status === 'retired') {
@@ -59,6 +65,7 @@ function retirementData(state: RoutineState | undefined) {
   return routineControlSchema.parse(data);
 }
 
+/** Check that the saved retirement matches the same routine, requester and command. */
 function requireSameRetirement(event: EventEnvelope, input: Input, memberId: string,
   data: ReturnType<typeof retirementData>) {
   const saved = routineControlSchema.safeParse(event.data);
@@ -71,6 +78,7 @@ function requireSameRetirement(event: EventEnvelope, input: Input, memberId: str
   }
 }
 
+/** Replay to the original retirement and return a receipt only for an identical retry. */
 function previousRetirement(rows: StoredEvent[], input: Input, memberId: string) {
   let state: RoutineState | undefined;
   let position = 0;
@@ -87,6 +95,7 @@ function previousRetirement(rows: StoredEvent[], input: Input, memberId: string)
   return undefined;
 }
 
+/** Require current owner access before returning a receipt or retiring the routine. */
 async function requireOwnerAccess(saved: RoutineAccess, memberId: string) {
   const permission = await saved.check('read_metadata');
   if ('reason' in permission && permission.reason === 'history_unavailable') {

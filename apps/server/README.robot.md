@@ -5526,7 +5526,7 @@ is added. Fresh-install qualification is NOT RUN.
 ## Internal owner pause (P4-24 PR 4b; Part of #106)
 
 Prerequisite #631 landed as `3f4e231e55582a31c2f6e738004f86ab4e462666`.
-`src/routine-pause.ts` exports `pauseRoutine(store, binding, memberId, input)`.
+`src/routines/management/routine-pause.ts` exports `pauseRoutine(store, binding, memberId, input)`.
 The caller supplies the authenticated member separately. Strict input accepts only
 `routineId`, `changeId`, `expectedPosition`, `expectedDefinitionRevision`,
 `expectedScheduleRevision` and `expectedControlRevision`. The change reference has
@@ -6287,7 +6287,7 @@ attention, execution and fresh-install qualification remain later work.
 
 ## Internal owner retirement (P4-24 PR 4c; Part of #106)
 
-`src/routine-retire.ts` exports `retireRoutine(store, binding, memberId, input)`.
+`src/routines/management/routine-retire.ts` exports `retireRoutine(store, binding, memberId, input)`.
 It accepts the same strict input fields and change-reference format as owner pause.
 It loads history before the two-second write window and checks the exact IAM receipts
 and current owner management permission. Only the small membership and ownership
@@ -7561,7 +7561,7 @@ synthetic. Fresh-install qualification and live native delivery are NOT RUN.
 
 ## Routine pause after assistant deactivation
 
-`pauseRoutineAfterDeactivation` is an internal command in `routine-assistant-pause.ts`.
+`pauseRoutineAfterDeactivation` is an internal command in `src/routines/restrictions/routine-assistant-pause.ts`.
 It accepts routineId, occurrenceId, expectedPosition, the three expected revisions and
 `cause: { eventId, position }`. It derives the assistant from the occupied run and verifies
 that exact saved `assistant.settings_changed` with `active: false`, after due and admission.

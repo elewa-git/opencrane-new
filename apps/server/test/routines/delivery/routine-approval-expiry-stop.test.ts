@@ -6,8 +6,8 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { rootTotals } from '../../../../../libs/models/main/src/budgets/root-budget.ts';
-import { expireRoutineApproval } from '../../../src/routine-approval-expiry.ts';
-import { stopRoutineAfterApproval } from '../../../src/routine-approval-stop.ts';
+import { expireRoutineApproval } from '../../../src/routines/restrictions/routine-approval-expiry.ts';
+import { stopRoutineAfterApproval } from '../../../src/routines/restrictions/routine-approval-stop.ts';
 import { applyRoutineStop } from '../../../src/routine-stop-budget.ts';
 import { expiryFixture } from '../../support/routine-expiry.ts';
 

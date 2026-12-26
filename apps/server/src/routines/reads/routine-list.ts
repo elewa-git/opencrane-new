@@ -1,3 +1,4 @@
+/** @file List routines a member may see using the projected records and current access. */
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { readActiveMember } from '@opencrane/people/member-authority';
@@ -5,6 +6,7 @@ import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
 import { routineMetadataSchema } from './routine-read.ts';
 
+/** Limit one page of the member’s own routines or all routines they may read. */
 export const routineListQuery = z.strictObject({
   view: z.enum(['mine', 'all']),
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -21,12 +23,14 @@ type ListQuery = z.infer<typeof routineListQuery>;
 type RoutineAccess = Awaited<ReturnType<
   ReturnType<typeof memberAuthorisation>['loadRoutineAccess']>>;
 
+/** Read the position and rebuild generation of the routines projection. */
 async function progress(options: GroupOptions, deadline: number) {
   const queryOptions = { deadline };
   const result = await options.db.query(`SELECT sequence, generation FROM projection_checkpoints
     JOIN projection_generations USING (name) WHERE name = $1`, ['routines'], queryOptions);
   return progressSchema.parse(result.rows[0]);
 }
+/** Select the organisation and, for a personal list, the current owner. */
 function listScope(silo: string, memberId: string, view: ListQuery['view']) {
   if (view === 'mine') {
     return { clause: "silo = $1 AND state #>> '{definition,definition,ownerId}' = $2",
@@ -34,6 +38,7 @@ function listScope(silo: string, memberId: string, view: ListQuery['view']) {
   }
   return { clause: 'silo = $1', values: [silo] };
 }
+/** Find the latest position in this view so a changed list invalidates its continuation. */
 async function listPosition(options: GroupOptions, scope: ReturnType<typeof listScope>,
   deadline: number) {
   const queryOptions = { deadline };
@@ -44,6 +49,7 @@ async function listPosition(options: GroupOptions, scope: ReturnType<typeof list
   return z.coerce.number().int().positive().parse(result.rows[0]?.['position']);
 }
 
+/** Load only the requested public fields and one extra row to detect another page. */
 async function loadPage(options: GroupOptions, memberId: string, query: ListQuery, secret: string) {
   const deadline = performance.now() + 10_000;
   const queryOptions = { deadline };
@@ -78,6 +84,7 @@ async function loadPage(options: GroupOptions, memberId: string, query: ListQuer
   return { records: result.rows, cursor, position, scope, ...before };
 }
 
+/** Omit refused entries and reject permitted records that lag behind their history. */
 async function readableMetadata(record: Record<string, unknown>,
   saved: RoutineAccess, loaded: PromiseSettledResult<number>, checkpoint: number) {
   const permission = await saved.check('read_metadata');
@@ -100,6 +107,7 @@ async function readableMetadata(record: Record<string, unknown>,
   return metadata;
 }
 
+/** Check each candidate against current access before giving the member a continuation. */
 async function authorisedPage(options: GroupOptions, memberId: string,
   query: ListQuery, secret: string) {
   const page = await loadPage(options, memberId, query, secret);
@@ -140,6 +148,7 @@ async function authorisedPage(options: GroupOptions, memberId: string,
     executionAvailable: false as const };
 }
 
+/** Return one page of metadata for the requested view and indicate whether it is complete. */
 export async function readRoutineList(options: GroupOptions, memberId: string,
   query: ListQuery, secret: string) {
   const loading = authorisedPage(options, memberId, query, secret);

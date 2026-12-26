@@ -12,7 +12,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/process/events/duplicate-window.ts';
-import { pauseRoutineAfterDeactivation } from '../src/routine-assistant-pause.ts';
+import { pauseRoutineAfterDeactivation } from '../src/routines/restrictions/routine-assistant-pause.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let earlier: { eventId: string; position: number };

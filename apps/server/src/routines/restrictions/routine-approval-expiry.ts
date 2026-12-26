@@ -1,3 +1,4 @@
+/** @file Check a pending tool approval against its routine before recording expiry. */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
@@ -18,12 +19,15 @@ const unchanged = { status: 'unchanged' as const };
 
 // Validate a proposed expiry with the same reader as Stop, without saving it first.
 // Limit every read to the captured log position; the proposed row exists only in this view.
+/** Expose a fixed view of the log that can also include one proposed expiry. */
 function evidenceView(store: EventStore, through: number, proposed?: StoredEvent) {
+  /** Read only events in the snapshot or the single proposed event. */
   async function readEvent(position: number, deadline?: number) {
     if (proposed?.sequence === position) return proposed;
     if (position > through) throw new Error('Evidence outside snapshot');
     return store.readEvent(position, deadline);
   }
+  /** Stop at the captured position and include the proposal only on its own stream. */
   async function* readStream(subject: string, from = 1, deadline?: number) {
     for await (const row of store.readStream(subject, from, deadline)) {
       if (row.sequence > through) break;
@@ -31,7 +35,9 @@ function evidenceView(store: EventStore, through: number, proposed?: StoredEvent
     }
     if (proposed?.event.subject === subject && proposed.sequence >= from) yield proposed;
   }
+  /** Prevent the approval check from saving anything through this view. */
   function refuseAppend(): never { throw new Error('Read-only evidence'); }
+  /** Route history reads through the snapshot and block appends. */
   function get(target: EventStore, property: string | symbol) {
     if (property === 'readEvent') return readEvent;
     if (property === 'readStream') return readStream;
@@ -42,6 +48,7 @@ function evidenceView(store: EventStore, through: number, proposed?: StoredEvent
   return new Proxy(store, { get });
 }
 
+/** Verify the terminal decision against the routine as it stood before that decision. */
 async function validate(store: EventStore, silo: string, input: Input,
   terminal: StoredEvent, deadline: number) {
   const rows = await history(store, `routine-${input.routineId}`, silo, deadline);
@@ -60,6 +67,7 @@ async function validate(store: EventStore, silo: string, input: Input,
   await readRoutineApproval(store, state, cause, claimPosition, deadline);
 }
 
+/** Confirm a saved decision or prepare a conditional expiry for the original request. */
 async function inspect(store: EventStore, silo: string, input: Input, now: Date,
   deadline: number) {
   const through = await store.head(undefined, deadline);

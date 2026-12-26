@@ -26,7 +26,7 @@ and reported usage. The request handlers stay grouped by the work people do.
   The [gateway listener](../../agent-gateway/src/README.md) opens one private port per permitted
   connection to an outside site.
 - [models-route.ts](models-route.ts) keeps personal account setup separate from organisation payment.
-- [routine-routes.ts](routine-routes.ts) registers routine reads.
+- [Routines](routines/README.md) exposes read routes and checks changes to saved work.
 
 | If the request concerns… | Follow these handlers |
 | --- | --- |

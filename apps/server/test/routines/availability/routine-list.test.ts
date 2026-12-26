@@ -14,7 +14,7 @@ import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../../../libs/projections/main/test/database.ts';
 import { conversationListCursor } from '@opencrane/conversations/list-cursor';
-import { routineMetadataSchema } from '../../../src/routine-read.ts';
+import { routineMetadataSchema } from '../../../src/routines/reads/routine-read.ts';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

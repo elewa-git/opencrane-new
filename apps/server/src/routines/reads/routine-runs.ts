@@ -1,3 +1,4 @@
+/** @file Join projected occurrences with saved event times for a routine’s history. */
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -6,6 +7,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
 
+/** Validate the page size and optional continuation for one routine’s history. */
 export const routineRunsQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   continuation: z.string().max(2000).optional(),
@@ -27,6 +29,7 @@ const rowSchema = z.discriminatedUnion('kind', [run, skipped, missed]);
 const progressSchema = z.object({ sequence: z.coerce.number().int().nonnegative(),
   generation: z.coerce.number().int().nonnegative() });
 
+/** Read projection progress only if this routine belongs to the current organisation. */
 async function progress(options: GroupOptions, routineId: string, deadline: number) {
   const result = await options.db.query(`SELECT sequence, generation FROM projection_checkpoints
     JOIN projection_generations USING (name)
@@ -34,6 +37,7 @@ async function progress(options: GroupOptions, routineId: string, deadline: numb
   ['routines', options.silo, routineId], { deadline });
   return progressSchema.parse(result.rows[0]);
 }
+/** Page through occurrence metadata and reject continuations from an earlier rebuild. */
 async function loadPage(options: GroupOptions, routineId: string,
   query: z.infer<typeof routineRunsQuery>, secret: string) {
   const deadline = performance.now() + 10_000;
@@ -61,6 +65,7 @@ async function loadPage(options: GroupOptions, routineId: string,
 }
 
 type Dates = { activatedAt: string | null; stopRequestedAt: string | null };
+/** Collect event times and the first activation and stop before each run finished. */
 function historyDates(history: StoredEvent[]) {
   const times = new Map<string, string>();
   const dates = new Map<string, Dates>();
@@ -78,6 +83,7 @@ function historyDates(history: StoredEvent[]) {
   }
   return { times, dates };
 }
+/** Check each run, missed period or skipped slot against its public response format. */
 function metadata(record: Record<string, unknown>, history: ReturnType<typeof historyDates>) {
   const eventId = z.string().parse(record['eventId']);
   const occurrenceId = z.string().parse(record['occurrenceId']);
@@ -101,11 +107,13 @@ function metadata(record: Record<string, unknown>, history: ReturnType<typeof hi
     lastLocalDate: record['lastLocalDate'], count: Number(record['count']), reason: record['reason'] });
 }
 
+/** Check current access and projection progress before returning one page of history. */
 export async function readRoutineRuns(options: GroupOptions, memberId: string, routineId: string,
   query: z.infer<typeof routineRunsQuery>, secret: string) {
   const loading = loadPage(options, routineId, query, secret);
   const [loaded] = await Promise.allSettled([loading]);
   let verified: PromiseSettledResult<Awaited<ReturnType<typeof loadPage>>> | undefined;
+  /** Reject a page from a rebuilt projection or one that has fallen behind the routine. */
   async function verifyPage(position: number) {
     if (loaded.status === 'rejected') throw loaded.reason;
     const current = await progress(options, routineId, performance.now() + 2000);
@@ -115,6 +123,7 @@ export async function readRoutineRuns(options: GroupOptions, memberId: string, r
     return page;
   }
   // Finish all page checks before the access helper reads current membership and ownership.
+  /** Include any changes in ownership made during the final projection check. */
   async function* readStream(subject: string, from?: number, deadline?: number) {
     let position = 0;
     for await (const row of options.store.readStream(subject, from, deadline)) {
@@ -143,6 +152,7 @@ export async function readRoutineRuns(options: GroupOptions, memberId: string, r
   const page = verified.value;
   const dates = historyDates(saved.rows);
   const records = page.records.slice(0, query.limit);
+  /** Use the dates from this routine’s saved history for each projected row. */
   function select(record: Record<string, unknown>) { return metadata(record, dates); }
   const rows = records.map(select);
   let next: string | null = null;

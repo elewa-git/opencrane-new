@@ -210,7 +210,8 @@
         {
           "name": "Approval",
           "paths": [
-            "libs/tools/main/src/approvals/"
+            "libs/tools/main/src/approvals/",
+            "apps/server/src/routines/restrictions/routine-approval-expiry.ts"
           ]
         }
       ],
@@ -391,7 +392,15 @@
             "libs/routines/schedule/src/",
             "apps/ops/src/routines/occurrences/routine-due.ts",
             "apps/ops/src/routines/occurrences/routine-missed.ts",
-            "apps/ops/src/routines/occurrences/routine-skip.ts"
+            "apps/ops/src/routines/occurrences/routine-skip.ts",
+            "apps/server/src/routines/restrictions/routine-access-pause.ts",
+            "apps/server/src/routines/management/routine-admin-pause.ts",
+            "apps/server/src/routines/restrictions/routine-approval-stop.ts",
+            "apps/server/src/routines/restrictions/routine-assistant-pause.ts",
+            "apps/server/src/routines/management/routine-pause.ts",
+            "apps/server/src/routines/management/routine-reassign.ts",
+            "apps/server/src/routines/management/routine-retire.ts",
+            "apps/server/src/routines/management/routine-stop.ts"
           ]
         },
         {
@@ -403,7 +412,10 @@
         {
           "name": "Run history",
           "paths": [
-            "libs/routines/run-history/src/"
+            "libs/routines/run-history/src/",
+            "apps/server/src/routines/reads/routine-list.ts",
+            "apps/server/src/routines/reads/routine-read.ts",
+            "apps/server/src/routines/reads/routine-runs.ts"
           ]
         }
       ],
