@@ -94,14 +94,8 @@ async function stagePinnedScanner(source: string, directory: string)
   return scannerPath;
 }
 
-/** Check the verified image against the operator’s review and licence policy. */
-export async function inspectHostedLicences<Extra = never>(
-  request: PublisherRequest,
-  trust: Partial<PublisherTrust>,
-  read: RegistryRead,
-  options: Options,
-  onSbom?: ScanInventory<Extra>,
-)
+/** Retain the verified image bytes so later checks do not fetch a different copy. */
+function captureImage(read: RegistryRead)
 {
   const blobs = new Map<string, Buffer>();
   /** Keep the exact image bytes that passed verification for the licence checks. */
@@ -115,6 +109,19 @@ export async function inspectHostedLicences<Extra = never>(
     }
     return bytes;
   }
+  return { blobs, capture };
+}
+
+/** Check the verified image against the operator’s review and licence policy. */
+export async function inspectHostedLicences<Extra = never>(
+  request: PublisherRequest,
+  trust: Partial<PublisherTrust>,
+  read: RegistryRead,
+  options: Options,
+  onSbom?: ScanInventory<Extra>,
+)
+{
+  const { blobs, capture } = captureImage(read);
   const verification = await verifyHostedImage(
     request, trust, capture, options.cosign, options.run,
   );
