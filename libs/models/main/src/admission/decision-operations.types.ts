@@ -1,18 +1,27 @@
-import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
+/** @file Limit each private command to its caller identity and the fields supplied by that route. */
+
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import type { JSONWebKeySet } from 'jose';
 import type { z } from 'zod';
+
+import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 
 /** Verify the computer pass with the issuer and keys of this installation. */
 export interface DecisionIssuer
 {
+  /** Verify the signed command with this installation’s public keys. */
   jwks: JSONWebKeySet;
+  /** Accept only passes from this installation. */
   issuer: string;
 }
 
 /** Keep a private listener's trusted issuer with the silo it serves. */
 export interface DecisionRouteContext
 {
+  /** Reject credentials issued for a different silo. */
   silo: string;
+  /** Check the issuer and signature before entering the saved command handler. */
   identity: DecisionIssuer;
 }
 
@@ -22,7 +31,10 @@ type ChatStart = Extract<z.output<typeof computerTurnStartedDataSchema>, { task:
 /** Combine the three requested ids with the computer details from its signed pass. */
 export type ChildStartRequest = Pick<ChatStart,
   'conversationId' | 'turnId' | 'threadId' | 'assistantId' | 'computerId'
-> & { generation: number };
+> & {
+  /** Bind the saved start to the current Computer generation. */
+  generation: number;
+};
 
 /** Return the saved binding without the computer identity used to record the start. */
 type ChildStartBinding = Omit<ChatStart, 'assistantId' | 'computerId' | 'executionMode'> & {
@@ -31,3 +43,15 @@ type ChildStartBinding = Omit<ChatStart, 'assistantId' | 'computerId' | 'executi
 
 /** Check the request against the saved report and original child intent before admitting it. */
 export type ChildStartHandler = (request: ChildStartRequest) => Promise<ChildStartBinding>;
+
+/** Forward just one signed change and return the response from the current budget writer. */
+export type BudgetCommandHandler = (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+
+/** Keep the two private command handlers separate from any provider credentials. */
+export interface CommandHandlers
+{
+  /** Use the existing writer directly when no separate transport has been installed. */
+  budget?: BudgetCommandHandler | undefined;
+  /** Reconcile an existing child start through the service that holds the lease. */
+  childStart?: ChildStartHandler | undefined;
+}

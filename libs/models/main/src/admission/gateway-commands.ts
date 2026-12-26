@@ -17,14 +17,14 @@ import { personalPlanRoute } from '../chatgpt/route.ts';
 import { personalPlanPath } from './chatgpt/personal-plan-path.ts';
 import { childStartRoute } from './decision-child-start.ts';
 import type { DecisionServiceIdentity } from './decision-listener.types.ts';
-import type { ChildStartHandler } from './decision-operations.types.ts';
+import type { ChildStartHandler, DecisionIssuer } from './decision-operations.types.ts';
 import { providerRoutes } from './providers/provider-routes.ts';
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 
 /** Check the original signed fields before the budget writer decides whether to append a change. */
 async function changeBudget(
   request: IncomingMessage, response: ServerResponse, actor: BudgetActor,
-  identity: DecisionServiceIdentity, binding: Binding,
+  identity: DecisionIssuer, binding: Binding,
 ): Promise<void>
 {
   try
