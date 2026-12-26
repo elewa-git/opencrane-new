@@ -9,8 +9,9 @@ import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { childRequested, childRequestedDataSchema, type ChildRequest }
+import { childRequested, childRequestedDataSchema }
   from '@opencrane/events-conversations-children/request';
+import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
 import {
   ChildRequestState,
   childReviewInputSchema,

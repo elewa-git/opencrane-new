@@ -10,6 +10,7 @@ The caller decides whether the person may request or publish work.
 ## Main files
 
 - [Requests](child-request.ts) checks the original choices, failures and retries.
+- [Request fields](child-request.types.ts) describes the checked choices available to workers.
 - [Activation](child-activation.ts) checks the first input against creation and request positions.
 - [Publication](child-publication.ts) checks a reviewed update and its source.
 

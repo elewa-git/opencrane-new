@@ -19,10 +19,8 @@ const request = z.strictObject({
   allowanceBoundCents: budgetRootAllowanceSetDataSchema.shape.allowanceCents,
   initialJoins: fields.initialJoins,
 });
-/** Describe the saved choices that all attempts to start the child must preserve. */
-export type ChildRequest = z.infer<typeof request>;
 /** Check distinct chats and earlier joins for every participant, including the requester. */
-function validReferences(data: ChildRequest) {
+function validReferences(data: z.infer<typeof request>) {
   const people = new Set<string>();
   for (const join of data.initialJoins) {
     if (people.has(join.participantId) || join.parentJoinPosition >= data.sourcePosition) {
@@ -45,7 +43,7 @@ function validWriter(saved: z.infer<typeof envelope>) {
 }
 /** Match the request to the member and parent conversation that issued it. */
 export const childRequestedEventSchema = envelope.refine(validWriter);
-const example: ChildRequest = { conversationId: 'parent', sourceMessageId: 'source',
+const example: z.infer<typeof childRequestedDataSchema> = { conversationId: 'parent', sourceMessageId: 'source',
   sourcePosition: 2, requestId: 'request', childConversationId: 'child', firstInputId: 'input',
   createdBy: 'alice', assistantId: 'assistant', payingGroupId: 'team', allowanceBoundCents: 1000,
   initialJoins: [{ participantId: 'alice', parentJoinEventId: 'join', parentJoinPosition: 1 }] };

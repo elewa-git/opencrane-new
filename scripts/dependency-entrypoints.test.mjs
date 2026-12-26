@@ -117,7 +117,9 @@ function checksChildEntrypoints(rule)
 function checksChildOwner()
 {
   const children = configuration.forbidden.find(checksChildEntrypoints);
-  const names = ['child-activation.ts', 'child-publication.ts', 'child-request.ts'];
+  const names = [
+    'child-activation.ts', 'child-publication.ts', 'child-request.ts', 'child-request.types.ts',
+  ];
   checkFieldOwner(children, 'libs/events/conversations/children/src/', names);
 }
 

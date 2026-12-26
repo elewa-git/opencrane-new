@@ -8,7 +8,8 @@
   "exports": {
     "./activation": "./src/child-activation.ts",
     "./publication": "./src/child-publication.ts",
-    "./request": "./src/child-request.ts"
+    "./request": "./src/child-request.ts",
+    "./request.types": "./src/child-request.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
