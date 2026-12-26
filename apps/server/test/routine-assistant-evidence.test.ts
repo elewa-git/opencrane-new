@@ -1,72 +1,106 @@
-import { z } from 'zod';
-import { routineDueSchema } from '../../../libs/events/main/src/routines.ts';
+/** @file Check whether a saved assistant pause proves which Routine budget to stop. */
+
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { routineControlSchema } from '@opencrane/events/routines';
+import { routineControlSchema, routineDueSchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
+
 import { rootTotals } from '../../../libs/models/main/src/budgets/root-budget.ts';
 import { applyRoutineStop } from '../src/routines/recovery/routine-stop-budget.ts';
+import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from './routines/examples.ts';
+import { ActorId, MessageField } from './conversations/examples.ts';
+
+const refusedEvidence = { message: /^Root stop evidence refused$/u };
+const unavailableStop = { message: /^Routine budget Stop unavailable$/u };
+
+const caseUnrelatedSettings = 'unrelated settings';
+const caseMissingCause = 'missing cause';
+const caseForgedCause = 'forged cause';
+const caseLaterCause = 'later cause';
+const caseDefinitionRevision = 'definitionRevision';
+const caseScheduleRevision = 'scheduleRevision';
+const caseControlRevision = 'controlRevision';
+const reasonField = 'reason';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;
 let rootId: string;
 let earlier: { eventId: string; position: number };
-const due = routineDueSchema.parse(getEventDefinition('routine.due')!.example);
-const binding = { requesterId: 'alice', conversationId: 'chat', turnId: 'turn',
-  threadId: 'thread', assistantId: 'sales-assistant', computerId: 'computer', generation: 1,
+const due = routineDueSchema.parse(getEventDefinition(RoutineRecord.Due)!.example);
+const binding = { requesterId: ActorId.Alice, conversationId: 'chat', turnId: 'turn',
+  threadId: 'thread', assistantId: RoutineExample.AssistantId, computerId: 'computer', generation: 1,
   payingGroupId: 'sales', allowanceCents: 1000 };
 const { allowanceCents: _allowance, ...callBinding } = binding;
 const call = { ...callBinding, model: 'gpt-6-luna', priceTableId, contextDigest: '0'.repeat(64) };
-async function save(type: string, subject: string, data: EventPayload, silo = 'test') {
+
+/** Write a saved cause under the expected member or service identity. */
+async function save(type: string, subject: string, data: EventPayload, silo: string = RoutineExample.Silo)
+{
   const saved: EventEnvelope = { ...event(randomUUID(), subject, type), silo, data,
-    source: 'opencrane-server', principal: { kind: 'system' as const, id: 'opencrane-server' }
+    source: RoutineExample.Server, principal: { kind: MessageField.System, id: RoutineExample.Server }
   };
-  if (type === 'routine.created') saved.principal = { kind: 'human', id: 'alice' };
+  if (type === RoutineRecord.Created)
+    saved.principal = { kind: MessageField.Human, id: ActorId.Alice };
   await nats.seed([saved]);
   return { eventId: saved.id, position: await nats.store.head(subject) };
 }
-function example(type: string) {
-  return z.record(z.string(), z.unknown()).parse(getEventDefinition(type)!.example);
-}
-async function setup() {
+
+/** Prepare a due Routine with its own budget and an earlier assistant setting. */
+async function setup()
+{
   nats = await natsFixture();
-  actor = new BudgetActor(nats.store, 'test');
+  actor = new BudgetActor(nats.store, RoutineExample.Silo);
   await actor.start(10_000, 10_000, 'sales');
   earlier = await settings();
-  const created = { ...example('routine.created'), status: 'active' };
-  await save('routine.created', 'routine-orders', created);
-  await save('routine.due', 'routine-orders', due);
+  const created = { ...routineFields(RoutineRecord.Created), status: RoutineExample.Active };
+  await save(RoutineRecord.Created, RoutineExample.RoutineStream, created);
+  await save(RoutineRecord.Due, RoutineExample.RoutineStream, due);
 }
-async function cleanup() {
+
+/** Close the event store after each cause has been checked. */
+async function cleanup()
+{
   await nats?.close();
 }
 beforeEach(setup);
 afterEach(cleanup);
-async function settings(active = false, assistantId = 'sales-assistant', silo = 'test') {
+
+/** Record an assistant settings change and return its exact stream position. */
+async function settings(active = false, assistantId: string = RoutineExample.AssistantId,
+  silo: string = RoutineExample.Silo)
+{
   return save('assistant.settings_changed', `assistant-${assistantId}`,
-    { assistantId, changedBy: 'admin', changedFields: ['active'], active }, silo);
+    { assistantId, changedBy: 'admin', changedFields: [RoutineExample.Active], active }, silo);
 }
-async function pause(cause: typeof earlier | undefined, changes: EventPayload = {}) {
-  const original = routineControlSchema.parse(getEventDefinition('routine.paused')!.example);
+
+/** Link the pause to the chosen assistant change and budget allocation. */
+async function pause(cause: typeof earlier | undefined, changes: EventPayload = {})
+{
+  const original = routineControlSchema.parse(getEventDefinition(RoutineRecord.Paused)!.example);
   const data = { ...original, controlRevision: 2, source: 'access',
-    actorId: 'opencrane-server', reason: 'assistant_inactive', affectedRun: 'occurrence',
+    actorId: RoutineExample.Server, reason: RoutineExample.Inactive, affectedRun: RoutineExample.Occurrence,
     cause, ...changes };
-  const saved = await save('routine.paused', 'routine-orders', data);
+  const saved = await save(RoutineRecord.Paused, RoutineExample.RoutineStream, data);
   return { routineId: 'orders', ...saved };
 }
-async function preservesStop() {
+
+/** Stop future spending while preserving a reservation that already exists. */
+async function preservesStop()
+{
   rootId = (await actor.setRootAllowance(binding)).rootId;
   const allocation = await nats.store.readEvent(await nats.store.head('budget-test'));
-  const admitted = { ...example('routine.run_activation_admitted'),
+  const admitted = { ...routineFields('routine.run_activation_admitted'),
     admission: { eventId: allocation.event.id, position: allocation.sequence } };
-  await save('routine.run_activation_admitted', 'routine-orders', admitted);
+  await save('routine.run_activation_admitted', RoutineExample.RoutineStream, admitted);
   const held = await actor.beginCall(call, undefined, undefined, rootId);
   await actor.uncertain(held, 'settle_timeout');
   const otherBinding = { ...binding, turnId: 'another', threadId: 'another' };
@@ -74,81 +108,105 @@ async function preservesStop() {
   const source = await pause(await settings());
   await settings(true);
   const before = await nats.store.head();
-  expect(await applyRoutineStop(nats.store, 'test', source, actor)).toEqual({ status: 'disabled' });
-  expect(await applyRoutineStop(nats.store, 'test', source, actor,
-    { enabled: true, replay: true })).toEqual({ status: 'disabled' });
-  expect(await nats.store.head()).toBe(before);
-  expect(await applyRoutineStop(nats.store, 'test', source, actor, { enabled: true }))
-    .toEqual({ status: 'confirmed' });
-  expect(rootTotals(actor.state, rootId).heldCents).toBe(0);
-  expect(actor.state.roots[0]?.stop).toMatchObject({ sourceEventId: source.eventId });
-  expect(actor.state.roots[1]?.stop).toBeUndefined();
+  const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo, source, actor));
+  applyRoutineStopCheck.toEqual({ status: RoutineExample.Disabled });
+  const replayDisabled = expect(await applyRoutineStop(nats.store, RoutineExample.Silo, source, actor,
+    { enabled: true, replay: true }));
+  replayDisabled.toEqual({ status: RoutineExample.Disabled });
+  assert.equal(await nats.store.head(), before);
+  assert.deepEqual(await applyRoutineStop(nats.store, RoutineExample.Silo, source, actor, { enabled: true }),
+    { status: RoutineExample.Confirmed });
+  assert.equal(rootTotals(actor.state, rootId).heldCents, 0);
+  const stopCheck = expect(actor.state.roots[0]?.stop);
+  stopCheck.toMatchObject({ sourceEventId: source.eventId });
+  assert.equal(actor.state.roots[1]?.stop, undefined);
   const otherCall = { ...call, turnId: 'another', threadId: 'another' };
   await actor.beginCall(otherCall, undefined, undefined, other.rootId);
   await nats.stop();
   await nats.restart();
-  actor = new BudgetActor(nats.store, 'test');
+  actor = new BudgetActor(nats.store, RoutineExample.Silo);
   await actor.start();
-  const settled = { reservationId: held, permitId: held, settledCents: 1234, outcome: 'settled',
-    resolvedBy: 'owner', evidence: [{ kind: 'provider_receipt', reference: 'receipt',
+  const settled = { reservationId: held, permitId: held, settledCents: 1234, outcome: RoutineExample.Settled,
+    resolvedBy: 'owner', evidence: [{ kind: RoutineExample.Receipt, reference: 'receipt',
       digest: '0'.repeat(64), amountCents: 1234 }] };
-  const resolution = envelope('test', `effect-${held}`, 'effect.resolved', settled);
-  resolution.principal = { kind: 'human', id: 'owner' };
+  const resolution = envelope(RoutineExample.Silo, `effect-${held}`, 'effect.resolved', settled);
+  resolution.principal = { kind: MessageField.Human, id: 'owner' };
   await actor.settle(resolution);
-  expect(rootTotals(actor.state, rootId)).toEqual({
+  const rootTotalsCheck = expect(rootTotals(actor.state, rootId));
+  rootTotalsCheck.toEqual({
     settledCents: 1234, heldCents: 0, availableCents: 0 });
-  await expect(actor.beginCall(call, undefined, undefined, rootId))
-    .rejects.toMatchObject({ reason: 'routine_stop' });
-  expect(await applyRoutineStop(nats.store, 'test', source, actor, { enabled: true }))
-    .toEqual({ status: 'confirmed' });
-  const proof = await readRootStopEvidence(nats.store, 'routine-orders', source.position);
-  expect(proof.routine).toMatchObject({ status: 'paused', executionAvailable: false });
-  expect(proof.routine?.activeRun).toEqual(due);
-  expect(actor.state.dispatches).toEqual([]);
+  const pending = expect(actor.beginCall(call, undefined, undefined, rootId));
+  await pending.rejects.toMatchObject({ reason: RoutineExample.Stopped });
+  assert.deepEqual(await applyRoutineStop(nats.store, RoutineExample.Silo, source, actor, { enabled: true }),
+    { status: RoutineExample.Confirmed });
+  const proof = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, source.position);
+  const routineCheck = expect(proof.routine);
+  routineCheck.toMatchObject({ status: RoutineExample.Paused, executionAvailable: false });
+  const activeRunCheck = expect(proof.routine?.activeRun);
+  activeRunCheck.toEqual(due);
+  const dispatchesCheck = expect(actor.state.dispatches);
+  dispatchesCheck.toEqual([]);
 }
 it('keeps the frozen root stopped after reactivation and restart, with full late cost', preservesStop);
 
-async function forgedEvidence(kind: string) {
+/** Reject a pause whose recorded cause cannot justify stopping the budget. */
+async function forgedEvidence(kind: string)
+{
   rootId = (await actor.setRootAllowance(binding)).rootId;
   let cause: typeof earlier | undefined = await settings();
   const changes: Record<string, string | number> = {};
-  if (kind === 'assistant') cause = await settings(false, 'another');
-  if (kind === 'silo') cause = await settings(false, 'sales-assistant', 'foreign');
-  if (kind === 'active') cause = await settings(true);
-  if (kind === 'unrelated settings') {
+  if (kind === RefusalCase.Assistant)
+    cause = await settings(false, 'another');
+  if (kind === RefusalCase.SiloField)
+    cause = await settings(false, RoutineExample.AssistantId, 'foreign');
+  if (kind === RoutineExample.Active)
+    cause = await settings(true);
+  if (kind === caseUnrelatedSettings) {
     cause = await save('assistant.settings_changed', 'assistant-sales-assistant',
-      { assistantId: 'sales-assistant', changedBy: 'admin', changedFields: ['model'] });
+      { assistantId: RoutineExample.AssistantId, changedBy: 'admin', changedFields: ['model'] });
   }
-  if (kind === 'before due') cause = earlier;
-  if (kind === 'missing cause') cause = undefined;
-  if (kind === 'forged cause') cause = { eventId: 'forged', position: await nats.store.head() };
-  if (kind === 'later cause') cause = { eventId: 'later', position: await nats.store.head() + 2 };
-  if (kind === 'occurrence') changes['affectedRun'] = 'another';
-  if (kind === 'definitionRevision') changes[kind] = 2;
-  if (kind === 'scheduleRevision') changes[kind] = 2;
-  if (kind === 'controlRevision') changes[kind] = 3;
-  if (kind === 'reason') changes[kind] = 'owner_removed';
+  if (kind === RefusalCase.TooEarly)
+    cause = earlier;
+  if (kind === caseMissingCause)
+    cause = undefined;
+  if (kind === caseForgedCause)
+    cause = { eventId: 'forged', position: await nats.store.head() };
+  if (kind === caseLaterCause)
+    cause = { eventId: 'later', position: await nats.store.head() + 2 };
+  if (kind === RoutineExample.Occurrence)
+    changes['affectedRun'] = 'another';
+  if (kind === caseDefinitionRevision)
+    changes[kind] = 2;
+  if (kind === caseScheduleRevision)
+    changes[kind] = 2;
+  if (kind === caseControlRevision)
+    changes[kind] = 3;
+  if (kind === reasonField)
+    changes[kind] = 'owner_removed';
   const source = await pause(cause, changes);
   const before = await nats.store.head();
-  await expect(readRootStopEvidence(nats.store, 'routine-orders', source.position))
-    .rejects.toThrow(/^Root stop evidence refused$/u);
-  await expect(applyRoutineStop(nats.store, 'test', source, actor, { enabled: true }))
-    .rejects.toThrow(/^Routine budget Stop unavailable$/u);
-  expect(await nats.store.head()).toBe(before);
+  const proof = readRootStopEvidence(nats.store, RoutineExample.RoutineStream, source.position);
+  await assert.rejects(proof, refusedEvidence);
+  const attemptedStop = applyRoutineStop(nats.store, RoutineExample.Silo, source, actor, { enabled: true });
+  await assert.rejects(attemptedStop, unavailableStop);
+  assert.equal(await nats.store.head(), before);
   await actor.beginCall(call, undefined, undefined, rootId);
 }
-it.each(['assistant', 'silo', 'active', 'unrelated settings', 'missing cause', 'forged cause',
-  'before due', 'later cause', 'occurrence', 'definitionRevision', 'scheduleRevision', 'controlRevision', 'reason'])(
+it.each([RefusalCase.Assistant, RefusalCase.SiloField, RoutineExample.Active, caseUnrelatedSettings, caseMissingCause, caseForgedCause,
+  RefusalCase.TooEarly, caseLaterCause, RoutineExample.Occurrence, caseDefinitionRevision, caseScheduleRevision, caseControlRevision, reasonField])(
   'grants no Stop from invalid assistant pause evidence: %s', forgedEvidence);
 
-async function otherAllocation(field: string) {
+/** Keep a stop for one occurrence from affecting a different allocation. */
+async function otherAllocation(field: string)
+{
   const source = await pause(await settings());
   const changed = { ...binding, [field]: 'another' };
   const other = await actor.setRootAllowance(changed);
   const before = await nats.store.head();
-  await expect(actor.stopRoot(other.rootId, 'routine_stop', 'routine-orders', source.position))
-    .rejects.toThrow(/^Root stop evidence refused$/u);
-  expect(await nats.store.head()).toBe(before);
+  const attemptedStop = actor.stopRoot(other.rootId, RoutineExample.Stopped,
+    RoutineExample.RoutineStream, source.position);
+  await assert.rejects(attemptedStop, refusedEvidence);
+  assert.equal(await nats.store.head(), before);
 }
 it.each(['requesterId', 'assistantId', 'payingGroupId', 'conversationId', 'turnId'])(
   'refuses an allocation with a different frozen %s', otherAllocation);

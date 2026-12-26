@@ -1,62 +1,125 @@
+/** @file Check approval expiry, concurrent decisions and retries for a scheduled tool call. */
+
+import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { readApproval } from '@opencrane/models/approvals';
+
 import { expireRoutineApproval } from '../src/routines/restrictions/routine-approval-expiry.ts';
 import { expiryFixture } from './support/routine-expiry.ts';
 import { waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
+import { RoutineRecord, RoutineExample, RefusalCase } from './routines/examples.ts';
+import { MessageField } from './conversations/examples.ts';
+
+const refusedExpiry = { message: /^Routine approval expiry refused$/u };
+
+const expiryMs = 900_000;
+const eventIdentity = z.object({ id: z.string() });
+const approvedRequest = 'approved';
+const unchangedReceipt = 'unchanged';
+const expiredEvent = 'approval.expired';
+const caseLostReply = 'lost reply';
+const savedAppend = 'appended';
+const caseHeadOutage = 'head outage';
+const caseHistoryOutage = 'history outage';
+const caseDuplicateRecovery = 'duplicate recovery';
+const usedApproval = 'used';
+const rejectedApproval = 'rejected';
+const usedEvent = 'approval.used';
+const decisionEvent = 'approval.decided';
+const requestEvent = 'tool.approval_requested';
+const requesterField = 'requesterId';
+const turnField = 'turnId';
+const assistantField = 'assistantId';
+const createdChat = 'conversation.created';
+const caseNonRoutine = 'non-routine';
+const caseForgedCreation = 'forged creation';
+const requestField = 'request';
+const foreignSilo = 'foreign';
+const denial = 'denied';
 
 let fixture: Awaited<ReturnType<typeof expiryFixture>>;
-async function setup() { fixture = await expiryFixture(); }
-async function close() {
+
+/** Start a Routine whose tool call is waiting for approval. */
+async function setup()
+{
+  fixture = await expiryFixture();
+}
+
+/** Restore test doubles and release the temporary event store. */
+async function close()
+{
   vi.restoreAllMocks();
   await fixture?.nats.close();
 }
 beforeEach(setup);
 afterEach(close);
-function expire(input = fixture.input, silo = 'test', replay = false) {
+
+/** Apply the command at the fixture’s clock and optionally replay it. */
+function expire(input = fixture.input, silo: string = RoutineExample.Silo, replay = false)
+{
   return expireRoutineApproval(fixture.nats.store, silo, input,
     { enabled: true, replay, now: fixture.now });
 }
-async function boundary(kind: string) {
-  if (kind === 'approved') await fixture.decision();
-  if (kind.includes('refused')) await fixture.use(kind);
-  fixture.advance(899_999);
+
+/** Check the last valid millisecond and the first instant after expiry. */
+async function boundary(kind: string)
+{
+  if (kind === approvedRequest)
+    await fixture.decision();
+  if (kind.includes('refused'))
+    await fixture.use(kind);
+  fixture.advance(expiryMs - 1);
   const before = await fixture.nats.store.head();
-  expect(await expire()).toEqual({ status: 'unchanged' });
-  expect(await fixture.nats.store.head()).toBe(before);
-  fixture.advance(900_000);
+  const expireCheck = expect(await expire());
+  expireCheck.toEqual({ status: unchangedReceipt });
+  assert.equal(await fixture.nats.store.head(), before);
+  fixture.advance(expiryMs);
   const result = await expire();
-  expect(result.status).toBe('confirmed');
-  expect(await fixture.nats.store.head()).toBe(before + 1);
-  if (result.status !== 'confirmed') throw new Error('Missing expiry');
+  assert.equal(result.status, RoutineExample.Confirmed);
+  assert.equal(await fixture.nats.store.head(), before + 1);
+  if (result.status !== RoutineExample.Confirmed)
+    throw new Error('Missing expiry');
   const saved = await fixture.nats.store.readEvent(result.position);
-  expect(saved.event).toMatchObject({ type: 'approval.expired', source: 'models',
-    principal: { kind: 'system', id: 'models' }, time: '2026-10-11T07:15:00.000Z',
+  const eventCheck = expect(saved.event);
+  eventCheck.toMatchObject({ type: expiredEvent, source: 'models',
+    principal: { kind: MessageField.System, id: 'models' }, time: '2026-10-11T07:15:00.000Z',
     data: { approvalId: 'ask-Requested' } });
-  expect(await expire()).toEqual(result);
-  const current = await readApproval(fixture.nats.store, 'test', 'ask-Requested',
+  const subsequentExpiry = expect(await expire());
+  subsequentExpiry.toEqual(result);
+  const current = await readApproval(fixture.nats.store, RoutineExample.Silo, 'ask-Requested',
     { deferInvalidation: true, now: fixture.now() });
-  expect(current).toMatchObject({ state: 'expired', canRetry: false });
-  expect(await fixture.nats.store.head()).toBe(before + 1);
+  const currentCheck = expect(current);
+  currentCheck.toMatchObject({ state: RefusalCase.Expired, canRetry: false });
+  assert.equal(await fixture.nats.store.head(), before + 1);
 }
-it.each(['requested', 'approved', 'connection_refused', 'adapter_dispatch_refused'])(
+it.each(['requested', approvedRequest, 'connection_refused', 'adapter_dispatch_refused'])(
   'expires offline %s at the original boundary, never one millisecond early', boundary);
-async function recovery(kind: string) {
-  fixture.advance(900_000);
+
+/** Keep one expiry when a reply is lost or two callers compete. */
+async function recovery(kind: string)
+{
+  fixture.advance(expiryMs);
   const store = fixture.nats.store;
   const append = store.append.bind(store);
-  async function loseReply(change: AppendCommand): Promise<never> {
+
+  /** Save the event but interrupt the response to its caller. */
+  async function loseReply(change: AppendCommand): Promise<never>
+  {
     await append(change);
     throw new Error('private-service-canary');
   }
-  if (kind === 'lost reply') {
-    vi.spyOn(store, 'append').mockImplementationOnce(loseReply);
-    await expect(expire()).rejects.toThrow(/^Routine approval expiry refused$/u);
+  if (kind === caseLostReply) {
+    const appendSpy = vi.spyOn(store, 'append');
+    appendSpy.mockImplementationOnce(loseReply);
+    await assert.rejects(expire(), refusedExpiry);
   } else {
     const results = await Promise.all([expire(), expire()]);
-    expect(results[0]).toEqual(results[1]);
+    const responseCheck = expect(results[0]);
+    responseCheck.toEqual(results[1]);
   }
   vi.restoreAllMocks();
   const original = await expire();
@@ -64,183 +127,252 @@ async function recovery(kind: string) {
   await fixture.nats.stop();
   await fixture.nats.restart();
   const before = await fixture.nats.store.head();
-  expect(await expire()).toEqual(original);
-  expect(await fixture.nats.store.head()).toBe(before);
+  const expireCheck = expect(await expire());
+  expireCheck.toEqual(original);
+  assert.equal(await fixture.nats.store.head(), before);
 }
-it.each(['lost reply', 'workers'])('recovers one reference after %s, dedupe expiry and restart',
+it.each([caseLostReply, 'workers'])('recovers one reference after %s, dedupe expiry and restart',
   recovery);
-async function acknowledgedExpiry(readFailure: string) {
-  fixture.advance(900_000);
+
+/** Retain a saved receipt even if subsequent verification fails. */
+async function acknowledgedExpiry(readFailure: string)
+{
+  fixture.advance(expiryMs);
   const store = fixture.nats.store;
   const append = store.append.bind(store);
   const before = await store.head();
-  const expected = { status: 'confirmed', eventId: '', position: 0 };
-  async function acknowledgeThenFailReads(change: AppendCommand) {
+  const expected = { status: RoutineExample.Confirmed, eventId: '', position: 0 };
+
+  /** Capture the successful append before interrupting later reads. */
+  async function acknowledgeThenFailReads(change: AppendCommand)
+  {
     const result = await append(change);
-    expect(result.outcome?.kind).toBe('appended');
-    if (result.status !== 'appended') throw new Error('Missing saved expiry');
-    const event = z.object({ id: z.string() }).parse(change.event);
+    assert.equal(result.outcome?.kind, savedAppend);
+    if (result.status !== savedAppend)
+      throw new Error('Missing saved expiry');
+    const event = eventIdentity.parse(change.event);
     expected.eventId = event.id;
     expected.position = result.sequence;
-    if (readFailure === 'head outage') {
-      vi.spyOn(store, 'head').mockRejectedValue(new Error('private-service-canary'));
-    } else if (readFailure === 'history outage') {
-      function refuseHistory(): never {
+    if (readFailure === caseHeadOutage) {
+      const headSpy = vi.spyOn(store, 'head');
+      headSpy.mockRejectedValue(new Error('private-service-canary'));
+    } else if (readFailure === caseHistoryOutage) {
+
+      /** Fail the test reader after the append has succeeded. */
+      function refuseHistory(): never
+      {
         throw new Error('private-service-canary');
       }
-      vi.spyOn(store, 'readStream').mockImplementation(refuseHistory);
+      const readStreamSpy = vi.spyOn(store, 'readStream');
+      readStreamSpy.mockImplementation(refuseHistory);
     } else {
       const afterDeadline = performance.now() + 10_001;
-      vi.spyOn(performance, 'now').mockReturnValue(afterDeadline);
+      const nowSpy = vi.spyOn(performance, 'now');
+      nowSpy.mockReturnValue(afterDeadline);
     }
     return result;
   }
-  vi.spyOn(store, 'append').mockImplementationOnce(acknowledgeThenFailReads);
+  const appendSpy = vi.spyOn(store, 'append');
+  appendSpy.mockImplementationOnce(acknowledgeThenFailReads);
   const result = await expire();
-  expect(result).toEqual(expected);
+  const resultCheck = expect(result);
+  resultCheck.toEqual(expected);
   vi.restoreAllMocks();
   const saved = await store.readEvent(expected.position);
-  expect(saved.event).toMatchObject({ id: expected.eventId, type: 'approval.expired' });
-  expect(await expire()).toEqual(result);
-  expect(await store.head()).toBe(before + 1);
+  const eventCheck = expect(saved.event);
+  eventCheck.toMatchObject({ id: expected.eventId, type: expiredEvent });
+  const expireCheck = expect(await expire());
+  expireCheck.toEqual(result);
+  assert.equal(await store.head(), before + 1);
 }
-it.each(['head outage', 'history outage', 'expired read deadline'])(
+it.each([caseHeadOutage, caseHistoryOutage, 'expired read deadline'])(
   'retains the acknowledged expiry reference after %s', acknowledgedExpiry);
-async function unprovenExpiry(kind: string) {
-  fixture.advance(900_000);
+
+/** Refuse a competing result without the saved evidence needed to verify it. */
+async function unprovenExpiry(kind: string)
+{
+  fixture.advance(expiryMs);
   const store = fixture.nats.store;
   const append = store.append.bind(store);
-  async function competeThenFailReads(change: AppendCommand) {
-    if (kind === 'duplicate recovery') {
-      expect((await expire()).status).toBe('confirmed');
+
+  /** Save a competing expiry before interrupting the original reader. */
+  async function competeThenFailReads(change: AppendCommand)
+  {
+    if (kind === caseDuplicateRecovery) {
+      assert.equal((await expire()).status, RoutineExample.Confirmed);
     } else {
       await fixture.decision();
     }
     const result = await append(change);
-    if (kind === 'duplicate recovery') {
-      expect(result.status).toBe('appended');
-      expect(result.outcome?.kind).toBe('duplicate_saved');
+    if (kind === caseDuplicateRecovery) {
+      assert.equal(result.status, savedAppend);
+      assert.equal(result.outcome?.kind, 'duplicate_saved');
     } else {
-      expect(result.status).toBe('conflict');
+      assert.equal(result.status, 'conflict');
     }
-    vi.spyOn(store, 'head').mockRejectedValue(new Error('private-service-canary'));
+    const headSpy = vi.spyOn(store, 'head');
+    headSpy.mockRejectedValue(new Error('private-service-canary'));
     return result;
   }
-  vi.spyOn(store, 'append').mockImplementationOnce(competeThenFailReads);
-  await expect(expire()).rejects.toThrow(/^Routine approval expiry refused$/u);
+  const appendSpy = vi.spyOn(store, 'append');
+  appendSpy.mockImplementationOnce(competeThenFailReads);
+  await assert.rejects(expire(), refusedExpiry);
   vi.restoreAllMocks();
   const position = await store.head('approval-ask-Requested');
   const saved = await store.readEvent(position);
-  if (kind === 'duplicate recovery') {
-    expect(saved.event.type).toBe('approval.expired');
-    expect(await expire()).toEqual({ status: 'confirmed', eventId: saved.event.id, position });
+  if (kind === caseDuplicateRecovery) {
+    assert.equal(saved.event.type, expiredEvent);
+    const expireCheck = expect(await expire());
+    expireCheck.toEqual({ status: RoutineExample.Confirmed, eventId: saved.event.id, position });
   } else {
-    expect(saved.event.type).toBe('approval.decided');
+    assert.equal(saved.event.type, decisionEvent);
   }
-  expect(await store.head('approval-ask-Requested')).toBe(position);
+  assert.equal(await store.head('approval-ask-Requested'), position);
 }
-it.each(['duplicate recovery', 'conflict'])(
+it.each([caseDuplicateRecovery, 'conflict'])(
   'requires saved history after %s when reads fail', unprovenExpiry);
-async function race(kind: string) {
-  fixture.advance(900_000);
+
+/** Race approval use or rejection against an expiry. */
+async function race(kind: string)
+{
+  fixture.advance(expiryMs);
   const append = fixture.nats.store.append.bind(fixture.nats.store);
-  async function competing(change: AppendCommand) {
-    if (kind === 'used') await fixture.use();
+
+  /** Record the competing decision immediately before the expiry append. */
+  async function competing(change: AppendCommand)
+  {
+    if (kind === usedApproval)
+      await fixture.use();
     else await fixture.decision(kind);
     return append(change);
   }
-  vi.spyOn(fixture.nats.store, 'append').mockImplementationOnce(competing);
+  const appendSpy = vi.spyOn(fixture.nats.store, 'append');
+  appendSpy.mockImplementationOnce(competing);
   const result = await expire();
-  expect(result.status).toBe(kind === 'rejected' ? 'confirmed' : 'unchanged');
+  assert.equal(result.status, kind === rejectedApproval ? RoutineExample.Confirmed : unchangedReceipt);
   const position = await fixture.nats.store.head('approval-ask-Requested');
   const latest = await fixture.nats.store.readEvent(position);
-  expect(latest.event.type).toBe(kind === 'used' ? 'approval.used' : 'approval.decided');
+  assert.equal(latest.event.type, kind === usedApproval ? usedEvent : decisionEvent);
 }
-it.each(['approved', 'rejected', 'used'])('refolds a competing %s without overwriting it', race);
-async function noRetry(evidence: string | undefined) {
+it.each([approvedRequest, rejectedApproval, usedApproval])('refolds a competing %s without overwriting it', race);
+
+/** Honour a terminal proof without trying to expire the approval again. */
+async function noRetry(evidence: string | undefined)
+{
   await fixture.use(evidence);
-  fixture.advance(900_000);
+  fixture.advance(expiryMs);
   const before = await fixture.nats.store.head();
-  expect(await expire()).toEqual({ status: 'unchanged' });
-  const current = await readApproval(fixture.nats.store, 'test', 'ask-Requested',
+  const expireCheck = expect(await expire());
+  expireCheck.toEqual({ status: unchangedReceipt });
+  const current = await readApproval(fixture.nats.store, RoutineExample.Silo, 'ask-Requested',
     { deferInvalidation: true });
-  expect(current.canRetry).toBe(false);
-  expect(await fixture.nats.store.head()).toBe(before);
+  assert.equal(current.canRetry, false);
+  assert.equal(await fixture.nats.store.head(), before);
 }
 it.each([undefined, 'transport_uncertain', 'adapter_response_received'])(
   'leaves used approvals without retry authority: %s', noRetry);
-async function refuses(kind: string) {
-  fixture.advance(900_000);
+
+/** Reject approval evidence attached to a different request or occurrence. */
+async function refuses(kind: string)
+{
+  fixture.advance(expiryMs);
   const store = fixture.nats.store;
   const read = store.readStream.bind(store);
-  async function* changed(...args: Parameters<typeof read>) {
+
+  /** Alter the selected history field without changing the stored events. */
+  async function* changed(...args: Parameters<typeof read>)
+  {
     for await (const row of read(...args)) {
       const event = structuredClone(row.event);
       const data = savedEventFields.parse(event.data);
-      if (event.type === 'tool.approval_requested' &&
-          ['requesterId', 'turnId', 'assistantId'].includes(kind)) data[kind] = 'foreign';
-      if (event.type === 'conversation.created') {
-        if (kind === 'non-routine') delete data['routinePreparation'];
-        if (kind === 'forged creation') event.source = 'models';
+      if (event.type === requestEvent &&
+          [requesterField, turnField, assistantField].includes(kind))
+        data[kind] = foreignSilo;
+      if (event.type === createdChat) {
+        if (kind === caseNonRoutine)
+          delete data['routinePreparation'];
+        if (kind === caseForgedCreation)
+          event.source = 'models';
       }
-      if (event.type === 'routine.created' && kind.endsWith('Revision')) data[kind] = 2;
+      if (event.type === RoutineRecord.Created && kind.endsWith('Revision'))
+        data[kind] = 2;
       event.data = data;
       yield { ...row, event };
     }
   }
-  vi.spyOn(store, 'readStream').mockImplementation(changed);
+  const readStreamSpy = vi.spyOn(store, 'readStream');
+  readStreamSpy.mockImplementation(changed);
   const input = structuredClone(fixture.input);
-  if (kind === 'occurrence') input.occurrenceId = 'foreign';
-  if (kind === 'request') input.request.eventId = 'foreign';
+  if (kind === RoutineExample.Occurrence)
+    input.occurrenceId = foreignSilo;
+  if (kind === requestField)
+    input.request.eventId = foreignSilo;
   const before = await store.head();
-  await expect(expire(input, kind === 'silo' ? 'foreign' : 'test'))
-    .rejects.toThrow(/^Routine approval expiry refused$/u);
-  expect(await store.head()).toBe(before);
+  const installation = kind === RefusalCase.SiloField ? foreignSilo : RoutineExample.Silo;
+  await assert.rejects(expire(input, installation), refusedExpiry);
+  assert.equal(await store.head(), before);
 }
-it.each(['silo', 'requesterId', 'turnId', 'assistantId', 'occurrence', 'request',
-  'non-routine', 'forged creation', 'definitionRevision', 'scheduleRevision', 'controlRevision'])(
+it.each([RefusalCase.SiloField, requesterField, turnField, assistantField, RoutineExample.Occurrence, requestField,
+  caseNonRoutine, caseForgedCreation, 'definitionRevision', 'scheduleRevision', 'controlRevision'])(
   'refuses changed %s without appending or disclosing data', refuses);
-async function disabled() {
-  fixture.advance(900_000);
+
+/** Leave the approval untouched during replay or while expiry is disabled. */
+async function disabled()
+{
+  fixture.advance(expiryMs);
   const before = await fixture.nats.store.head();
-  expect(await expire(undefined, 'test', true)).toEqual({ status: 'disabled' });
-  expect(await expireRoutineApproval(fixture.nats.store, 'test', fixture.input))
-    .toEqual({ status: 'disabled' });
-  expect(await fixture.nats.store.head()).toBe(before);
+  const expireCheck = expect(await expire(undefined, RoutineExample.Silo, true));
+  expireCheck.toEqual({ status: RoutineExample.Disabled });
+  const expireRoutineApprovalCheck = expect(await expireRoutineApproval(fixture.nats.store, RoutineExample.Silo, fixture.input));
+  expireRoutineApprovalCheck
+    .toEqual({ status: RoutineExample.Disabled });
+  assert.equal(await fixture.nats.store.head(), before);
 }
 it('does nothing during replay or without explicit enablement', disabled);
-async function terminalRead(kind: string) {
+
+/** Read an existing terminal decision without adding an expiry. */
+async function terminalRead(kind: string)
+{
   fixture.advance(60_000);
-  if (kind === 'denied') await fixture.decision('rejected');
+  if (kind === denial)
+    await fixture.decision(rejectedApproval);
   else await fixture.save('approval.cancelled', 'approval-ask-Requested',
     { approvalId: 'ask-Requested' });
-  fixture.advance(900_000);
+  fixture.advance(expiryMs);
   const before = await fixture.nats.store.head();
   const result = await expire();
-  expect(result.status).toBe(kind === 'denied' ? 'confirmed' : 'unchanged');
-  expect(await expire()).toEqual(result);
-  expect(await fixture.nats.store.head()).toBe(before);
+  assert.equal(result.status, kind === denial ? RoutineExample.Confirmed : unchangedReceipt);
+  const expireCheck = expect(await expire());
+  expireCheck.toEqual(result);
+  assert.equal(await fixture.nats.store.head(), before);
 }
-it.each(['denied', 'cancelled'])('reads a saved %s terminal without appending', terminalRead);
-async function foreignProof(field: string) {
+it.each([denial, 'cancelled'])('reads a saved %s terminal without appending', terminalRead);
+
+/** Reject dispatch evidence for a different tool call. */
+async function foreignProof(field: string)
+{
   await fixture.use('connection_refused');
-  fixture.advance(900_000);
+  fixture.advance(expiryMs);
   const store = fixture.nats.store;
   const read = store.readStream.bind(store);
-  async function* changed(...args: Parameters<typeof read>) {
+
+  /** Alter the selected history field without changing the stored events. */
+  async function* changed(...args: Parameters<typeof read>)
+  {
     for await (const row of read(...args)) {
-      if (row.event.type !== 'tool.dispatch_recorded') {
+      if (row.event.type !== RoutineRecord.Dispatch) {
         yield row;
         continue;
       }
       const data = savedEventFields.parse(row.event.data);
-      yield { ...row, event: { ...row.event, data: { ...data, [field]: 'foreign' } } };
+      yield { ...row, event: { ...row.event, data: { ...data, [field]: foreignSilo } } };
     }
   }
-  vi.spyOn(store, 'readStream').mockImplementation(changed);
+  const readStreamSpy = vi.spyOn(store, 'readStream');
+  readStreamSpy.mockImplementation(changed);
   const before = await store.head();
-  await expect(expire()).rejects.toThrow(/^Routine approval expiry refused$/u);
-  expect(await store.head()).toBe(before);
+  await assert.rejects(expire(), refusedExpiry);
+  assert.equal(await store.head(), before);
 }
-it.each(['conversationId', 'turnId', 'serverId', 'toolName'])(
+it.each(['conversationId', turnField, 'serverId', 'toolName'])(
   'rejects unsent proof with a foreign %s', foreignProof);

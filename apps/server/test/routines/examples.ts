@@ -1,5 +1,8 @@
 /** @file Keep routine management examples separate from production decisions. */
 
+import { savedEventFields } from '@opencrane/events-envelope/testing';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+
 /** Keep the expected routine event names independent of the running service. */
 export const RoutineRecord = {
   /** Claim a scheduled occurrence. */
@@ -10,6 +13,14 @@ export const RoutineRecord = {
   Retired: 'routine.retired',
   /** Give ownership to another member. */
   Reassigned: 'routine.reassigned',
+  /** Register the initial schedule, owner and tool. */
+  Created: 'routine.created',
+  /** Replace the schedule or definition. */
+  Updated: 'routine.updated',
+  /** Record a terminal result after settlement. */
+  Finished: 'routine.run_finished',
+  /** Record what happened to a tool request. */
+  Dispatch: 'tool.dispatch_recorded',
 } as const;
 
 /** Check the public reply and saved facts against the expected wire values. */
@@ -44,6 +55,20 @@ export const RoutineExample = {
   MemberStream: 'member-alice',
   /** Read the organisation’s current administrators. */
   OwnershipStream: 'ownership-test',
+  /** Use the assistant that the order check belongs to. */
+  AssistantId: 'sales-assistant',
+  /** Attribute automatic pauses to Server. */
+  Server: 'opencrane-server',
+  /** Expect no action while the feature is off. */
+  Disabled: 'disabled',
+  /** Refuse further work after an assistant is deactivated. */
+  Inactive: 'assistant_inactive',
+  /** Refuse new reservations against a stopped routine. */
+  Stopped: 'routine_stop',
+  /** Confirm that the final amount has been recorded. */
+  Settled: 'settled',
+  /** Identify the provider receipt supporting the settled amount. */
+  Receipt: 'provider_receipt',
 } as const;
 
 /** Name the change each test introduces before the next command or replay. */
@@ -94,4 +119,19 @@ export const RefusalCase = {
   Removal: 'removal',
   /** Transfer ownership during the operation. */
   Reassignment: 'reassignment',
+  /** Test a cause belonging to a different assistant. */
+  Assistant: 'assistant',
+  /** Test a cause belonging to a different installation. */
+  SiloField: 'silo',
+  /** Supply a cause that predates the current occurrence. */
+  TooEarly: 'before due',
 } as const;
+
+/** Read a checked example before changing the fields relevant to the test. */
+export function routineFields(type: string)
+{
+  const definition = getEventDefinition(type);
+  if (!definition)
+    throw new Error('Missing Routine event example');
+  return savedEventFields.parse(definition.example);
+}
