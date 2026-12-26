@@ -1,3 +1,4 @@
+/** @file Exercise private chat, account linking and plan confirmation without a network listener. */
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import type { RequestListener } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -14,6 +15,7 @@ import type { ChatGptLink } from '../../src/admission/chatgpt/link.ts';
 import type { ChatGptResponses } from '../../src/admission/chatgpt/responses.ts';
 import type { PersonalPlanOptions } from '../../src/chatgpt/route.ts';
 import { gatewayCommands } from '../../src/admission/gateway-commands.ts';
+import { personalPlanPath } from '../../src/admission/chatgpt/personal-plan-path.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionServiceIdentity } from '../../src/admission/decision-listener.types.ts';
 import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
@@ -44,8 +46,10 @@ function decisionPath(path: string, issuer: string, managed: boolean) {
     const policies = route.policies;
     if ('urlRewrite' in policies) return rewrite.parse(policies.urlRewrite).path.full;
     if ('extAuthz' in policies) {
-      const target: unknown = JSON.parse(policies.extAuthz.protocol.http.path);
-      if (typeof target === 'string') return target;
+      const pathSchema = z.string();
+      const target = pathSchema.safeParse(JSON.parse(policies.extAuthz.protocol.http.path));
+      if (target.success)
+        return target.data;
     }
   }
   throw new Error('Missing gateway route');
@@ -113,10 +117,11 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
   const commands = gatewayCommands(actor, identity, binding, providers, undefined);
 
   /** Link through the same signed account route that will read the plan later. */
-  const link: ChatGptLink = async (silo, memberId, command) => {
+  const link: ChatGptLink = async function link(silo, memberId, command)
+  {
     const token = await tokens.chatGptLink({ silo, memberId, commandDigest: sha256HexOfJson(command) });
     const headers = { authorization: 'Bearer ' + token.value, 'content-type': 'application/json' };
-    const result = await send(commands, '/personal-plan', headers, JSON.stringify(command));
+    const result = await send(commands, personalPlanPath, headers, JSON.stringify(command));
     return chatGptResultSchema.parse(JSON.parse(result.body));
   };
   const connect = provider.signIn.bind(undefined, link, bob.requesterId, fresh);
@@ -131,7 +136,7 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
   async function confirm(init: RequestInit) {
     const headers = Object.fromEntries(new Headers(init.headers));
     if (init.method !== 'POST' || typeof init.body !== 'string') throw new Error('Invalid request');
-    const result = await send(commands, '/personal-plan', headers, init.body);
+    const result = await send(commands, personalPlanPath, headers, init.body);
     return new Response(result.body, { status: result.status });
   }
 

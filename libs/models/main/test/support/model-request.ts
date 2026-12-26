@@ -133,8 +133,14 @@ export async function signedModelRequest(directory: string, raw: string,
   return { actor, post: post.bind(undefined, actor), restart, warnings: options.logger.warn.mock.calls };
 }
 
-/** Run the HTTP handler without opening a port or connecting to a provider. */
-export async function send(handle: RequestListener, url: string, headers: Record<string, string>, raw: string) {
+/** Both ordinary Node listeners and commands that finish asynchronously run in these fixtures. */
+type Handler = (...request: Parameters<RequestListener>) => void | Promise<void>;
+
+/** Capture a complete reply and propagate any command failure directly to the calling test. */
+export async function send(
+  handle: Handler, url: string, headers: Record<string, string>, raw: string,
+)
+{
   const request = new IncomingMessage(new Socket());
   request.method = 'POST';
   request.url = url;
@@ -150,7 +156,7 @@ export async function send(handle: RequestListener, url: string, headers: Record
     return response;
   }
   vi.spyOn(response, 'end').mockImplementation(finish);
-  handle(request, response);
+  await handle(request, response);
   const body = await finished.promise;
   return { status: response.statusCode, headers: response.getHeaders(), body };
 }

@@ -1,8 +1,14 @@
+import nodeAssert from 'node:assert/strict';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { setImmediate } from 'node:timers/promises';
+
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { fixture } from './fixture.ts';
+import { send } from './support/model-request.ts';
+import { listen } from './support/test-decision.ts';
 
 // Spell out the public reply independently of the spending contracts.
 const budgetExample = { Organisation: 'global', Refused: 'refused' } as const;
@@ -267,3 +273,84 @@ async function rejectsOtherServices()
 }
 
 it('keeps permission and dispatch routes off the command port', rejectsOtherServices);
+
+/** Do not let a command complete the test before it finishes its work. */
+async function waitsForCommand()
+{
+  let finished = false;
+
+  async function handle(_request: IncomingMessage, response: ServerResponse)
+  {
+    response.end('reply');
+    await setImmediate();
+    finished = true;
+  }
+
+  const headers = {};
+  const result = await send(handle, '/command', headers, '');
+  assert.equal(result.body, 'reply');
+  assert.isTrue(finished);
+}
+
+it('waits for a private command to finish after its reply', waitsForCommand);
+
+/** Surface the original rejected promise when the command has no HTTP reply. */
+async function reportsFailedCommand()
+{
+  const failure = new Error('Private command failed');
+
+  async function handle(): Promise<void>
+  {
+    await setImmediate();
+    throw failure;
+  }
+
+  const headers = {};
+  const result = send(handle, '/command', headers, '');
+  await nodeAssert.rejects(result, failure);
+  const server = await listen(handle);
+  try
+  {
+    const response = await fetch(server.url);
+    assert.equal(response.status, 500);
+    assert.equal(await response.text(), '');
+  }
+  finally
+  {
+    await nodeAssert.rejects(server.close(), failure);
+  }
+}
+
+it('surfaces a rejected private command in memory and at socket shutdown', reportsFailedCommand);
+
+/** Keep a command alive after the reply and wait for its final work before releasing the test. */
+async function waitsOnShutdown()
+{
+  const release = Promise.withResolvers<void>();
+  let finished = false;
+
+  async function handle(_request: IncomingMessage, response: ServerResponse)
+  {
+    response.end('ok');
+    await release.promise;
+    finished = true;
+  }
+
+  const server = await listen(handle);
+  try
+  {
+    const response = await fetch(server.url);
+    assert.equal(await response.text(), 'ok');
+    const closing = server.close();
+    release.resolve();
+    await closing;
+    assert.isTrue(finished);
+  }
+  finally
+  {
+    release.resolve();
+    await server.close();
+  }
+}
+
+it('drains private commands after replying and closes the socket once', waitsOnShutdown);

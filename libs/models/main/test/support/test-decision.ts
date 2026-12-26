@@ -2,7 +2,7 @@
 
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { Binding } from '@opencrane/authz/client';
 import { settlementReceiver } from '@opencrane/budgets-writer/settlement';
@@ -15,6 +15,7 @@ import type { BudgetActor } from '../../src/budgets/actor.ts';
 import { gatewayCommands } from '../../src/admission/gateway-commands.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import { mcpDispatch } from '../../src/mcp-dispatch.ts';
+import type { send } from './model-request.ts';
 
 /** Allow restart tests to reuse a port and provide only the services needed by each scenario. */
 type TestOptions = Partial<DecisionHandlerOptions> & { port?: number; budgetPort?: number };
@@ -29,10 +30,51 @@ export function restartPorts(decisionUrl: string, budgetUrl: string)
   return { port, budgetPort };
 }
 
-/** Open a disposable loopback socket for a single HTTP handler. */
-async function listen(handler: RequestListener, port = 0)
+/** Open a disposable test socket. Report rejected commands even when the client disconnected. */
+export async function listen(handler: Parameters<typeof send>[0], port = 0)
 {
-  const server = createServer(handler);
+  const active = new Set<Promise<void>>();
+  const failures: Error[] = [];
+
+  /** Keep the failure for the test without disclosing private details to the caller. */
+  async function serve(request: IncomingMessage, response: ServerResponse): Promise<void>
+  {
+    try
+    {
+      await handler(request, response);
+    }
+    catch (cause)
+    {
+      const failure = cause instanceof Error ? cause : new Error('Test handler failed', { cause });
+      failures.push(failure);
+      if (response.writableEnded || response.destroyed)
+        return;
+      if (response.headersSent)
+      {
+        response.destroy();
+        return;
+      }
+      response.writeHead(500);
+      response.end();
+    }
+  }
+
+  /** Give Node a synchronous listener and retain ongoing work until shutdown. */
+  function receive(request: IncomingMessage, response: ServerResponse): void
+  {
+    const work = serve(request, response);
+    active.add(work);
+
+    /** Release a completed request without hiding a rejected promise. */
+    function finished(): void
+    {
+      active.delete(work);
+    }
+
+    void work.then(finished);
+  }
+
+  const server = createServer(receive);
   server.listen(port, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
@@ -58,6 +100,12 @@ async function listen(handler: RequestListener, port = 0)
 
     server.close(finished);
     await closed.promise;
+    await Promise.all(active);
+    const firstFailure = failures[0];
+    if (failures.length === 1 && firstFailure)
+      throw firstFailure;
+    if (failures.length)
+      throw new AggregateError(failures, 'Private test handlers failed');
   }
 
   return { url: `http://127.0.0.1:${address.port}`, close };
@@ -83,12 +131,7 @@ export async function startTestDecision(
     const closeCommands = commands.close;
     const settle = settlementReceiver(actor);
 
-    /** Serve settlement on its own port while the fixture controls the writer lifetime. */
-    function handleSettlement(request: IncomingMessage, response: ServerResponse): void
-    {
-      void settle(request, response);
-    }
-    budget = await listen(handleSettlement, options.budgetPort);
+    budget = await listen(settle, options.budgetPort);
     const closeBudget = budget.close;
     const tools = await listen(receive);
 

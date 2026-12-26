@@ -50,6 +50,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
   and usage reporting at startup and after a catalogue change.
 - [Failed decisions](decision-error.test.ts) check private reasons against safe gateway replies.
 - [Internal routes](decision-internal.test.ts) check saved event references and safe refusals.
+  They also check rejected commands and draining pending replies before shutdown.
 - [Private requests](../../decision-request/test/README.md) check the byte limit, encoding and ambiguous keys.
 - [Dispatch evidence](../../../tools/dispatch/test/observation.test.ts) distinguishes an unsent request from an uncertain reply.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.

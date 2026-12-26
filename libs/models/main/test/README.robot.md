@@ -53,6 +53,9 @@ disconnect that request and allow the caller to close the service again.
 and the real listener. Only the calls to apply computer loss and settle an effect
 are replaced in the event reference test. Check actual replay separately in the
 [budget actor](actor.test.ts) and [computer loss](loss-backfill.test.ts) tests.
+A rejected command propagates to the in-memory caller. The disposable socket returns
+an empty 500 response when it can still reply, then reports the failure on close.
+Close waits for all pending commands, including work that continues after a reply.
 [Provider checks](provider-routes.test.ts) compare the command sent to the gateway
 with the signed body before a provider can spend money.
 
