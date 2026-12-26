@@ -8,7 +8,7 @@ import type {
   DecisionServiceIdentity,
   DispatchOptions,
 } from '@opencrane/models/decision-types';
-import type { ProviderVerificationOptions } from '@opencrane/models/provider-verification';
+import type { ProviderVerificationOptions } from '@opencrane/models/provider-routes.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { EgressRelayRegistry } from '@opencrane/models/egress-relay';
 import type { StartGateway } from '@opencrane/models/gateway-types';

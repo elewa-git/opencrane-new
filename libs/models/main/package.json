@@ -67,6 +67,7 @@
     "./provider-retirement-preview": "./src/selection/providers/provider-retirement-preview.ts",
     "./provider-switch-on": "./src/admission/providers/provider-switch-on.ts",
     "./provider-turns": "./src/admission/providers/provider-turns.ts",
+    "./provider-routes.types": "./src/admission/providers/provider-routes.types.ts",
     "./provider-verification": "./src/admission/providers/provider-verification.ts",
     "./providers": "./src/selection/providers/providers.ts",
     "./publication": "./src/publication.ts",

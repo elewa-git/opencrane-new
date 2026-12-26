@@ -9,7 +9,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { verifyCommand } from '@opencrane/auth/command-capability';
-import type { JSONWebKeySet } from 'jose';
+import type { DecisionIssuer } from '../decision-operations.types.ts';
 import { BudgetActor } from '../../budgets/actor.ts';
 import { BudgetRefused } from '../../budgets/budget-refusal.ts';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -18,7 +18,7 @@ import { appendProvider, providerAuthority, providerHistory, providerReceipt,
   ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission } from '../../selection/providers/providers.ts';
 import { costCents, isActiveModel, priceTableId } from '@opencrane/models-pricing';
 import { data as eventData } from '@opencrane/events-envelope/fields';
-import type { ProviderSecrets } from '@opencrane/secrets/provider-secrets';
+import type { ProviderVerificationOptions } from './provider-routes.types.ts';
 
 const providerContentSchema = z.object({
   type: z.string(),
@@ -56,10 +56,6 @@ export const providerVerificationSchema = z.discriminatedUnion('action', [
 type Verification = z.infer<typeof providerVerificationSchema>;
 const GATEWAY_TIMEOUT_MS = 15_000;
 const RETRY_MARGIN_MS = 5_000;
-export interface ProviderVerificationOptions {
-  secrets: ProviderSecrets;
-  gatewayUrl: string;
-}
 /** Bind a retry to the original member, provider revision and verification action. */
 function requestedData(input: Verification, memberId: string) {
   const base = { providerId: input.providerId, revision: input.expectedRevision,
@@ -122,7 +118,7 @@ export async function requestProviderVerification(store: EventStore, binding: Bi
 }
 
 /** Keep invalid command passes on the same refusal path as other provider access failures. */
-export async function verifyProviderCapability(identity: { jwks: JSONWebKeySet; issuer: string },
+export async function verifyProviderCapability(identity: DecisionIssuer,
   silo: string, raw: unknown, authorization?: string) {
   try {
     const checked = await verifyCommand(identity, raw, silo, authorization,

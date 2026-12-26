@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import type { legacyTurnSchema } from '../decision-turn-token.ts';
-import type { ProviderVerificationOptions } from './provider-verification.ts';
+import type { ProviderVerificationOptions } from './provider-routes.types.ts';
 import { setTimeout as wait } from 'node:timers/promises';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';

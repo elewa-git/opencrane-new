@@ -12,7 +12,7 @@ import type { ChildStartHandler } from './decision-operations.types.ts';
 import type { EgressServiceIdentity } from './egress-capability.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import type { ProviderRouteOptions } from './providers/provider-routes.types.ts';
-import type { ProviderVerificationOptions } from './providers/provider-verification.ts';
+import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 
 /** Describe the private endpoint available after the operating system accepts the port. */
 export interface DecisionListener
