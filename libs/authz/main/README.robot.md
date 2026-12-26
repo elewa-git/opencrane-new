@@ -30,7 +30,7 @@ before cleanup. The reader can inspect events but cannot start or stop work.
 [Models](../../models/main/src/admission/turn-allocation.ts) checks the allowance
 against this admission and calls the reader again under the original deadline.
 Exercise both the model and free-tool cases with
-`nice -n 10 npx vitest run apps/server/test/routine-session.test.ts -t 'routine dispatch'`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/session/routine-root.test.ts -t 'routine dispatch'`.
 
 `readDecisionGrants` captures the log position before reading the model grant stream.
 The Grants domain owns the event fields. The reader reconstructs a subset of a saved
