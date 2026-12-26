@@ -98,6 +98,7 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
       await db.query(`DROP TABLE IF EXISTS ${tables.toolModes}`);
       await db.query(`DROP TABLE IF EXISTS ${tables.catalogue}`);
     },
+    /** Record publication changes and update the affected catalogue entry during replay. */
     async apply(db, event, position) {
       await applyPublicationRecord(db, tables.publications, event, position);
       if (!eventTypes.has(event.type)) return;
@@ -307,6 +308,7 @@ function catalogueStatus(row: McpCatalogueRow, policy: ToolPolicy | null): Integ
 }
 
 
+/** Use the count from discovery or keep the count from the last saved catalogue. */
 function catalogueToolCount(type: string, data: unknown, policy: ToolPolicy) {
   if (type === ToolDiscoveryEventType.Discovered)
     return numberField(data, 'toolCount');

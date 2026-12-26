@@ -40,6 +40,7 @@ export function emptyToolPolicy(): ToolPolicy {
     checkedAt: null, expiresAt: null, tools: [] };
 }
 
+/** Apply one recorded change to the tool policy at the supplied stream position. */
 export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequence: number): ToolPolicy {
   const definition = getEventDefinition(event.type);
   const parsed = definition?.dataSchema.parse(event.data);
@@ -119,6 +120,7 @@ function invalidatesHostedAdmission(state: ToolPolicy, event: EventEnvelope) {
     (event.type === HostedImageEventType.CheckRequested || event.type === HostedImageEventType.Checked);
 }
 
+/** Reject hosted tool definitions unless the Models worker recorded them. */
 function requireHostedCaptureSource(event: EventEnvelope, data: Record<string, unknown>) {
   if (event.type !== ToolDiscoveryEventType.Discovered &&
       event.type !== ToolDiscoveryEventType.ToolsChanged) {
@@ -324,6 +326,7 @@ function applyMode(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy
   return state.tools.map(setMode);
 }
 
+/** Renew only the matching catalogue and end prior approvals when inspection fails. */
 function applyCheck(state: ToolPolicy, data: Record<string, unknown>, sequence: number) {
   if (data['outcome'] === ToolInspectionOutcome.Failed) {
     // End old approvals even if a successful check arrives before anyone reads them.

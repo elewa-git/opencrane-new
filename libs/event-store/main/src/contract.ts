@@ -229,6 +229,7 @@ export function sameCommand(a: EventEnvelope, b: EventEnvelope): boolean {
   );
 }
 
+/** Check the saved tool list and its digest before accepting a dated MCP catalogue. */
 function validMcpSnapshot(event: EventEnvelope): boolean {
   let data: unknown;
   if (event.type === ToolDiscoveryEventType.Discovered) {

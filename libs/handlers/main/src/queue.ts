@@ -248,6 +248,7 @@ export class HandlerRuntime {
     return appended;
   }
 
+  /** Check the job and lock its current claim before recording a handler receipt. */
   private async apply(
     handler: Handler,
     job: JobWithMetadata<unknown>,

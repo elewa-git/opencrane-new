@@ -7,11 +7,13 @@ export interface Receipt {
   sequence: number;
 }
 
+/** Require a write to stay unresolved when the event store loses quorum. */
 export function checkQuorumLoss(status: string, resolution: string) {
   assert.equal(status, 'unavailable', 'Write reported success without quorum');
   assert.equal(resolution, 'unresolved', 'Unavailable work must stay unresolved');
 }
 
+/** Check that recovery preserves each acknowledged event once and in order. */
 export function checkSurvival(retained: Receipt[], acknowledged: Receipt[],
   subjectPositions: Record<string, number>, unresolved: string[]) {
   const byId = new Map<string, Receipt>();

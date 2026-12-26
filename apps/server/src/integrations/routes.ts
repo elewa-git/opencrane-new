@@ -147,6 +147,7 @@ export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConf
   }
 }
 
+/** Route the signed-in member’s request to the checks for the selected integration action. */
 async function checkedIntegrationRequest(path: string, request: FastifyRequest,
   reply: FastifyReply, config: AuthConfig, options: IntegrationOptions,
   memberId: string, now: Date) {
@@ -286,6 +287,7 @@ async function integrationStatus(path: string, request: FastifyRequest, reply: F
   return reply.send(hostedAdmissionSchema.parse(admission));
 }
 
+/** Check the browser origin before registering a hosted or remote MCP server. */
 async function registerIntegration(request: FastifyRequest, reply: FastifyReply,
   config: AuthConfig, options: IntegrationOptions, memberId: string) {
   if (request.headers.origin !== new URL(config.redirectUri).origin) {
@@ -379,6 +381,7 @@ async function review(
   return reply.code(statusCode).send(receipt);
 }
 
+/** Report access and validation failures without returning the request or credentials. */
 function routeError(request: FastifyRequest, reply: FastifyReply, error: unknown) {
   if (error instanceof AuthorityApplying) {
     return reply.code(503).send({ status: 'unavailable' });

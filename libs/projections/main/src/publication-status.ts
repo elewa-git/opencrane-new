@@ -80,9 +80,11 @@ export async function readPublication(db: Query, silo: string, serverId: string,
   }
 }
 
+/** Find the current result of a publication or withdrawal by its saved command. */
 export async function publicationChange(db: Query, silo: string, commandId: string,
   now = new Date()) {
   identifier.parse(commandId);
+  /** Require a single publication or withdrawal record before looking up the server. */
   async function read() {
     const result = await db.query<Row>(`SELECT type, data, time, position::text
       FROM mcp_publication_records records WHERE silo = $1 AND command_id = $2
@@ -113,6 +115,7 @@ function rowOfType(rows: Row[], type: string) {
   return rows.find(matches);
 }
 
+/** Compare the current policy and Gateway receipts before reporting that a tool is ready. */
 function publicationStatus(rows: Row[], serverId: string, now: Date) {
   const policyRow = rowOfType(rows, 'policy');
   const policy = policyRow && toolPolicySchema.parse(policyRow.data);

@@ -61,6 +61,7 @@ export async function approvalPolicyChange(store: EventStore, silo: string, requ
   return { closed };
 }
 
+/** Explain which change to the reviewed tool invalidates a pending approval. */
 export function policyReason(type: string, data: unknown, request: Request): Reason | undefined {
   if (type === 'mcp.server_unpublished') return 'unpublished';
   if (type === ToolDiscoveryEventType.ToolsChanged)
