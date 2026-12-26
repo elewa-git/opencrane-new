@@ -9,6 +9,9 @@ import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection
 import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
 
+import type { memoryBridge } from '../../memory/turns/bridge.ts';
+import type { routineBridge } from '../../routines/delivery/routine-bridge.ts';
+import type { bridgeControl } from '../bridge/bridge-control.ts';
 import type { CloseCleanupCursor } from '../commands/close-cleanup.types.ts';
 import type { ChatOptions } from '../options.ts';
 import type { createRoutineWake } from '../routines/routine-wake.ts';
@@ -51,6 +54,33 @@ export type BridgeLink = {
   /** Send a file after checking whether a member has taken control. */
   deliver: (file: Upload, bytes: Buffer, controlPending?: ControlCheck) => Promise<void>;
 };
+
+/** Let the watcher send a pending change of control to this Computer. */
+type ControlledLink = BridgeLink & {
+  /** Send control requests over the same connection as turn delivery. */
+  control: ReturnType<typeof bridgeControl>;
+};
+
+/** Use an existing connection for services that should never wake a Computer. */
+type ConnectedServices = {
+  /** Check waiting Memory requests. */
+  memory: ReturnType<typeof memoryBridge>;
+  /** Check routine delivery when the existing connection supports it. */
+  routines?: ReturnType<typeof routineBridge>;
+};
+
+/** Follow the current connection for an assistant across polls and reconnects. */
+export interface AssistantConnections
+{
+  /** Skip Computers that refused the connection. */
+  refused: Set<string>;
+  /** Open or reuse the link to send work or a change of control. */
+  connection: (computerId: string, assistantId: string) => Promise<ControlledLink>;
+  /** Compare the current link to the one used for the previous delivery. */
+  connectionId: (assistantId: string) => number | undefined;
+  /** Poll services on an existing link without waking the Computer. */
+  connected?: (assistantId: string) => ConnectedServices | undefined;
+}
 
 /** Check whether a member has taken control before sending more work. */
 export type ControlCheck = () => Promise<boolean>;

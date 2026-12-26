@@ -1,10 +1,7 @@
 /** @file Find the chats that need work and keep slow checks from blocking others. */
-import type { routineBridge } from '../../routines/delivery/routine-bridge.ts';
-import type { memoryBridge } from '../../memory/turns/bridge.ts';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
-import type { bridgeControl } from '../bridge/bridge-control.ts';
 import { watchTakeoverDeadline } from '../bridge/bridge-deadline.ts';
 import { forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';
 import type { Logger } from '@opencrane/observability/service-logger.types';
@@ -20,7 +17,7 @@ import {
   assistantSnapshot, processConversation,
 } from './bridge-conversation.ts';
 import type {
-  BridgeLink, ConversationProgress, WatchOptions,
+  AssistantConnections, ConversationProgress, WatchOptions,
 } from './bridge-conversation.types.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 
@@ -32,8 +29,7 @@ type Progress = ConversationProgress & {
   computerStartHead: number;
   kind: string | undefined;
 };
-type Connection = (computerId: string, assistantId: string) =>
-  Promise<BridgeLink & { control: ReturnType<typeof bridgeControl> }>;
+type ManualStop = Exclude<z.infer<typeof agentTurnStopRequestedDataSchema>, { reason: string }>;
 const computerData = z.object({ computerId: z.string() });
 const assistantKindData = z.object({ kind: z.enum(['personal', 'team']) });
 
@@ -55,7 +51,7 @@ function canReuseProgress(previous: Progress, head: number, assistant: Snapshot,
 /** Find the stops a member requested for turns that are still open. */
 function pendingManualStops(rows: Awaited<ReturnType<typeof chatHistory>>,
   closed: Set<string>) {
-  const requested = [];
+  const requested: ManualStop[] = [];
   for (const row of rows) {
     if (row.event.type !== 'agent.turn_stop_requested') continue;
     const stop = agentTurnStopRequestedDataSchema.parse(row.event.data);
@@ -65,11 +61,10 @@ function pendingManualStops(rows: Awaited<ReturnType<typeof chatHistory>>,
 }
 
 /** Share one assistant's saved state between its chats. */
-export function assistantProcessor(options: WatchOptions, tokens: Tokens, refused: Set<string>,
-  connection: Connection,
-  connectionId: (assistantId: string) => number | undefined, logger: Logger,
-  connected?: (assistantId: string) => { memory: ReturnType<typeof memoryBridge>;
-    routines?: ReturnType<typeof routineBridge> } | undefined) {
+export function assistantProcessor(options: WatchOptions, tokens: Tokens,
+  refused: AssistantConnections['refused'], connection: AssistantConnections['connection'],
+  connectionId: AssistantConnections['connectionId'], logger: Logger,
+  connected?: AssistantConnections['connected']) {
   const seen = new Map<string, Progress>();
   const checkingStops = new Map<string, Promise<void>>();
   let watchedAssistants = new Set<string>();
