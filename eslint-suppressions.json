@@ -85,11 +85,6 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/reports/reports.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/chat/routes.ts": {
     "max-lines-per-function": {
       "count": 1
