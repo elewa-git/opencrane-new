@@ -77,8 +77,9 @@ async function suppressesHistoricalDelivery(mode: ExecutionMode)
   function recordFrame(data: string | number | object)
   {
     // Keep the original attachment fields visible to the assertion.
-    const text = String(data);
-    const frame = computerFrameSchema.parse(JSON.parse(text));
+    if (typeof data !== 'string')
+      throw new Error('Expected a text turn');
+    const frame = computerFrameSchema.parse(JSON.parse(data));
     frames.push(frame);
   }
   send.mockImplementation(recordFrame);
