@@ -139,7 +139,8 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
   const rows = await chatHistory(options.store, options.silo, file.conversationId);
   /** Skip a file already delivered to this computer, including after a restart. */
   function wasDelivered(row: ChatRows[number]) {
-    if (row.event.type !== FileEventType.Delivered) return false;
+    if (row.event.type !== FileEventType.Delivered)
+      return false;
     const delivery = fileDeliveredDataSchema.parse(row.event.data);
     return delivery.fileId === file.fileId && delivery.computerId === input.computerId;
   }

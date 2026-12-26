@@ -35,7 +35,8 @@ async function unprojectedWelcomeChange(options: ChatOptions, memberId: string,
     projectedPosition + 1, deadline)) {
     if (row.sequence > currentPosition) break;
     if (row.event.type === OnboardingEventType.Completed ||
-        row.event.type === OnboardingEventType.WelcomeArchiveSet) return true;
+        row.event.type === OnboardingEventType.WelcomeArchiveSet)
+      return true;
   }
   // Let unrelated survey and persona saves leave the completed list row readable.
   return false;

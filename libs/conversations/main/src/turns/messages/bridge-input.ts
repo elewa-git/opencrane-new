@@ -48,7 +48,8 @@ export function pendingMessage(rows: ChatRows) {
 export function pendingUploads(rows: ChatRows, uploads: Upload[], computerId: string) {
   const acknowledged = new Set<string>();
   for (const row of rows) {
-    if (row.event.type !== FileEventType.Delivered) continue;
+    if (row.event.type !== FileEventType.Delivered)
+      continue;
     const delivery = fileDeliveredDataSchema.parse(row.event.data);
     if (delivery.computerId === computerId) acknowledged.add(delivery.fileId);
   }
@@ -68,7 +69,8 @@ function attachmentsBefore(
   const requested = attachmentIds ? new Set(attachmentIds) : undefined;
   const attachments: { fileId: string; name: string; mime: string }[] = [];
   for (const row of rows) {
-    if (row.event.type !== FileEventType.Uploaded || row.sequence >= sequence) continue;
+    if (row.event.type !== FileEventType.Uploaded || row.sequence >= sequence)
+      continue;
     const file = fileUploadedDataSchema.parse(row.event.data);
     if (!available.has(file.fileId)) continue;
     if (requested && !requested.has(file.fileId)) continue;

@@ -193,7 +193,8 @@ export function verifySavedUpload(previous: StoredEvent, expected: UploadSource)
   if (event.principal?.id !== expected.uploadedBy || !isDeepStrictEqual(saved, expected)) {
     throw new FileRefusal('id_reused');
   }
-  if (event.type === FileEventType.Rejected) return undefined;
+  if (event.type === FileEventType.Rejected)
+    return undefined;
   const file = fileUploadedDataSchema.parse(event.data);
   if (file.scanWarning && (file.turnId !== undefined || file.screenshot !== undefined)) {
     throw new FileRefusal('id_reused');
