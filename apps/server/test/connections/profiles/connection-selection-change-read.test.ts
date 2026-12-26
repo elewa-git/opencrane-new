@@ -221,7 +221,7 @@ async function chosen() {
   const rows = await history(nats.store, subject, 'test');
   return { ...fixture, subject, original: rows[0]! };
 }
-async function laterProfileChange(action: string) {
+async function laterProfileChange(action: 'rotate' | 'revoke' | 'disable') {
   const fixture = await chosen();
   function stage() {
     const identity = { reference: privateCanary, uid: privateCanary, resourceVersion: privateCanary };
@@ -256,7 +256,7 @@ async function laterProfileChange(action: string) {
   expect(custody.stage).not.toHaveBeenCalled();
   expect(await nats.store.head(fixture.subject)).toBe(before.sequence);
 }
-it.each(['rotate', 'revoke', 'disable'])(
+it.each(['rotate', 'revoke', 'disable'] as const)(
   'keeps the original receipt after %s and tool grant loss without restoring selection',
   laterProfileChange);
 

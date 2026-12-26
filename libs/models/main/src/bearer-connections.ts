@@ -328,7 +328,7 @@ function requireCurrent(state: State, input: Command) {
 
 /** Stage outside the append-only command, then check current access before saving a reference. */
 export async function saveBearerConnection(store: EventStore, binding: Binding,
-  memberId: string, custody: Custody, raw: unknown, material: string, db: Pick<Db, 'lock'>) {
+  memberId: string, custody: Custody, raw: Command, material: string, db: Pick<Db, 'lock'>) {
   const parsed = commandSchema.safeParse(raw);
   if (!parsed.success || !id.safeParse(memberId).success || typeof material !== 'string' ||
       Buffer.byteLength(material) === 0 || Buffer.byteLength(material) > 8192) {
@@ -401,7 +401,7 @@ async function saveLocked(store: EventStore, binding: Binding, memberId: string,
 }
 /** Record invalidation only. Retain stored material until cleanup can prove deletion is safe. */
 export async function changePersonalConnection(store: EventStore, binding: Binding,
-  actorId: string, raw: unknown) {
+  actorId: string, raw: z.input<typeof controlSchema>) {
   const parsed = controlSchema.safeParse(raw);
   if (!parsed.success || !id.safeParse(actorId).success) {
     throw new Error('Connection input invalid');

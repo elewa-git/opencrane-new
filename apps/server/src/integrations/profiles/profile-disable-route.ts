@@ -46,7 +46,7 @@ export function registerConnectionProfileDisable(app: FastifyInstance, config: A
       if (!memberId) {
         throw new MemberAccessRefused('Active membership required');
       }
-      const input = { ...reference, ...body, action: 'disable' };
+      const input = { ...reference, ...body, action: 'disable' as const };
       try {
         const receipt = await changePersonalConnection(options.store, options.binding,
           memberId, input);

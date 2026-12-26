@@ -137,7 +137,7 @@ function expectedReceipt(row: StoredEvent, action = 'create', generation: number
 }
 async function recoverOriginal(later: string) {
   const fixture = await saved();
-  const input = { action: 'rotate', serverId: fixture.serverId, connectionId: 'installed',
+  const input = { action: 'rotate' as const, serverId: fixture.serverId, connectionId: 'installed',
     profileId: fixture.profileId, changeRef: 'lost', expectedSequence: fixture.revision,
     expectedGeneration: 1, appendUntil: Date.now() + 60_000 };
   function stage() {
@@ -172,7 +172,7 @@ async function recoverOriginal(later: string) {
     input.expectedGeneration = 2;
     await save();
   } else {
-    const revoke = { action: 'revoke', userId: 'alice', serverId: fixture.serverId,
+    const revoke = { action: 'revoke' as const, userId: 'alice', serverId: fixture.serverId,
       profileId: fixture.profileId, changeRef: 'later', expectedSequence: original.sequence };
     await changePersonalConnection(nats.store, binding, 'alice', revoke);
   }
@@ -383,7 +383,7 @@ it.each(['successful', 'missing', 'failed', 'failure', 'slow'])(
 
 async function invalidRevoke(field: string) {
   const fixture = await saved();
-  const input = { action: 'revoke', userId: 'alice', serverId: fixture.serverId,
+  const input = { action: 'revoke' as const, userId: 'alice', serverId: fixture.serverId,
     profileId: fixture.profileId, changeRef: 'revoked', expectedSequence: fixture.revision };
   await changePersonalConnection(nats.store, binding, 'alice', input);
   const read = nats.store.readStream.bind(nats.store);

@@ -5362,7 +5362,7 @@ async function savesCompany() {
     activation: { ownerKind: 'company', purpose: 'company', generation: 1 },
   } });
   expect(foldConnection(rows).status).toBe('unavailable');
-  const personal = { action: 'rotate', serverId: test.input.serverId,
+  const personal = { action: 'rotate' as const, serverId: test.input.serverId,
     connectionId: test.input.connectionId, profileId: test.input.profileId,
     changeRef: 'adopt', expectedSequence: rows[0]!.sequence, expectedGeneration: 1,
     appendUntil: test.input.appendUntil };

@@ -30,6 +30,8 @@ import { approvalActivity, requireActiveConversationTurn } from '../src/decision
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { data as eventData } from '@opencrane/events-envelope/fields';
 
+type SaveCommand = Parameters<typeof saveBearerConnection>[4];
+
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let storage: Awaited<ReturnType<typeof databases>>;
@@ -117,7 +119,7 @@ async function fixture() {
     return Promise.resolve({ status: 'staged' as const, identity });
   }
   const custody = { stage: vi.fn(stage) };
-  async function save(raw: unknown = input) {
+  async function save(raw: SaveCommand = input) {
     return saveBearerConnection(nats.store, binding, userId, custody, raw,
       'synthetic-material', pgDb(storage.queue));
   }
@@ -219,7 +221,9 @@ it.each(['foreign', 'legacy', 'incomplete', 'company', 'validation',
   'server', 'profile', 'installation', 'endpoint'])(
   'refuses a profile with only the %s fault', invalidProfile);
 
-async function changeProfile(test: Awaited<ReturnType<typeof fixture>>, action: string) {
+type ProfileChange = 'rotate' | 'revoke' | 'disable' | 'remove';
+
+async function changeProfile(test: Awaited<ReturnType<typeof fixture>>, action: ProfileChange) {
   if (action === 'rotate') {
     const rotation = { ...test.input, action, changeRef: action,
       expectedSequence: test.created.sequence, expectedGeneration: 1 };
@@ -236,7 +240,7 @@ async function changeProfile(test: Awaited<ReturnType<typeof fixture>>, action: 
     await changePersonalConnection(nats.store, binding, test.userId, input);
   }
 }
-async function staleSelection(action: string) {
+async function staleSelection(action: Exclude<ProfileChange, 'remove'>) {
   const test = await fixture();
   const selected = await test.select();
   await changeProfile(test, action);
@@ -249,10 +253,10 @@ async function staleSelection(action: string) {
   await expect(test.select(command)).rejects.toThrow();
   expect(await nats.store.head(test.subject)).toBe(selected.sequence);
 }
-it.each(['rotate', 'revoke', 'disable'])(
+it.each(['rotate', 'revoke', 'disable'] as const)(
   'makes a selection unavailable after %s without choosing another profile', staleSelection);
 
-async function preAppendChange(action: string) {
+async function preAppendChange(action: ProfileChange) {
   const test = await fixture();
   const append = nats.store.append.bind(nats.store);
   async function changeThenAppend(command: AppendCommand) {
@@ -269,7 +273,7 @@ async function preAppendChange(action: string) {
   }
   expect(await nats.store.head(test.subject)).toBe(0);
 }
-it.each(['rotate', 'revoke', 'disable', 'remove'])(
+it.each(['rotate', 'revoke', 'disable', 'remove'] as const)(
   'refuses %s saved at the pre-append barrier', preAppendChange);
 
 async function retries() {

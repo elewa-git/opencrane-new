@@ -78,7 +78,7 @@ export function registerConnectionProfileRevoke(app: FastifyInstance, config: Au
 /** Resolve the saved account and check its generation before revoking an OAuth profile. */
 async function revokeProfile(options: GroupOptions, memberId: string,
   reference: z.infer<typeof parameters>, body: z.infer<typeof bodySchema>) {
-  const input = { ...reference, ...body, userId: memberId, action: 'revoke' };
+  const input = { ...reference, ...body, userId: memberId, action: 'revoke' as const };
   const configuration = await options.loadOAuthConfiguration?.(reference.serverId);
   if (configuration === undefined) {
     return changePersonalConnection(options.store, options.binding, memberId, input);

@@ -21,6 +21,9 @@ import { reconcileConnectionStage } from '@opencrane/tools-accounts/testing/main
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 
+type SaveCommand = Parameters<typeof saveBearerConnection>[4];
+type SaveReceipt = Awaited<ReturnType<typeof saveBearerConnection>>;
+
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let storage: Awaited<ReturnType<typeof databases>>;
@@ -102,7 +105,7 @@ function fixture(memberId = 'alice', database = waitingConnectionDatabase()) {
     return Promise.resolve(result);
   }
   const custody: Pick<ReturnType<typeof connectionCustody>, 'stage'> = { stage };
-  async function save(command: unknown = input, supplied = material) {
+  async function save(command: SaveCommand = input, supplied = material) {
     return saveBearerConnection(nats.store, binding, memberId, custody, command, supplied, database);
   }
   return { input, subject, custody, save };
@@ -186,11 +189,11 @@ it('keeps an incomplete exact identity unavailable on replay', incompleteClosed)
 async function concurrentRotations() {
   const test = fixture();
   const created = await test.save();
-  const first = { ...test.input, action: 'rotate', changeRef: 'first',
+  const first = { ...test.input, action: 'rotate' as const, changeRef: 'first',
     expectedSequence: created.sequence, expectedGeneration: 1 };
   const second = { ...first, changeRef: 'second' };
   const attempts = await Promise.allSettled([test.save(first), test.save(second)]);
-  function succeeded(result: PromiseSettledResult<unknown>) {
+  function succeeded(result: PromiseSettledResult<SaveReceipt>) {
     return result.status === 'fulfilled';
   }
   expect(attempts.filter(succeeded)).toHaveLength(1);
@@ -261,7 +264,7 @@ async function ownerRevoke() {
   expect(foldConnection(rows).status).toBe('unavailable');
   const retry = await changePersonalConnection(nats.store, binding, 'alice', input);
   expect(retry).toEqual(result);
-  const rotate = { ...test.input, action: 'rotate', changeRef: 'after-revoke',
+  const rotate = { ...test.input, action: 'rotate' as const, changeRef: 'after-revoke',
     expectedSequence: result.sequence, expectedGeneration: 1 };
   await expect(test.save(rotate)).rejects.toThrow('Connection conflict');
   expect(JSON.stringify({ rows, result })).not.toContain(material);
@@ -271,7 +274,7 @@ it('lets only the owner invalidate a profile and recovers the same revoke', owne
 async function invalidControlActor(actorId: string) {
   const test = fixture();
   const created = await test.save();
-  const input = { ...controlInput(test, created.sequence), action: 'disable' };
+  const input = { ...controlInput(test, created.sequence), action: 'disable' as const };
   const reads = vi.spyOn(nats.store, 'readStream');
   const writes = vi.spyOn(nats.store, 'append');
   try {
@@ -389,7 +392,7 @@ async function refusedControl() {
   for (const actor of ['bob', 'admin']) {
     await expect(changePersonalConnection(nats.store, binding, actor, input)).rejects.toThrow();
   }
-  const disable = { ...input, action: 'disable', expectedSequence: 0 };
+  const disable = { ...input, action: 'disable' as const, expectedSequence: 0 };
   await expect(changePersonalConnection(nats.store, binding, 'alice', disable)).rejects.toThrow();
   const changedOwner = { ...input, userId: 'bob' };
   await expect(changePersonalConnection(nats.store, binding, 'bob', changedOwner)).rejects.toThrow();
@@ -444,7 +447,7 @@ async function revokeDefeatsRotation() {
     return result;
   }
   test.custody.stage = revokeDuringStage;
-  const rotate = { ...test.input, action: 'rotate', changeRef: 'racing',
+  const rotate = { ...test.input, action: 'rotate' as const, changeRef: 'racing',
     expectedSequence: created.sequence, expectedGeneration: 1 };
   await expect(test.save(rotate)).rejects.toThrow('Connection append unconfirmed');
   const rows = await history(nats.store, test.subject, 'test');
@@ -456,7 +459,7 @@ it('refuses a rotation staged before an owner revoked the profile', revokeDefeat
 async function adminDisable() {
   const test = fixture();
   const created = await test.save();
-  const input = { ...controlInput(test, 0), action: 'disable' };
+  const input = { ...controlInput(test, 0), action: 'disable' as const };
   const stage = test.custody.stage;
   async function disableDuringStage(request: ConnectionStage, supplied: string) {
     const result = await stage(request, supplied);
@@ -464,7 +467,7 @@ async function adminDisable() {
     return result;
   }
   test.custody.stage = disableDuringStage;
-  const rotate = { ...test.input, action: 'rotate', changeRef: 'racing-disable',
+  const rotate = { ...test.input, action: 'rotate' as const, changeRef: 'racing-disable',
     expectedSequence: created.sequence, expectedGeneration: 1 };
   await expect(test.save(rotate)).rejects.toThrow('Connection disabled');
   expect(await nats.store.head(test.subject)).toBe(created.sequence);
@@ -503,7 +506,7 @@ async function disableBeforeSaveAppend(action: 'create' | 'rotate' | 'reconnect'
   await joinMember(memberId);
   const existing = fixture(memberId);
   const created = await existing.save();
-  const disable = { ...controlInput(existing, 0), action: 'disable', userId: memberId };
+  const disable = { ...controlInput(existing, 0), action: 'disable' as const, userId: memberId };
   if (action === 'reconnect') {
     const old = fixture(memberId);
     const saved = await old.save();
@@ -511,7 +514,7 @@ async function disableBeforeSaveAppend(action: 'create' | 'rotate' | 'reconnect'
     await changePersonalConnection(nats.store, binding, memberId, revoke);
   }
   let target = existing;
-  let input: unknown = { ...existing.input, action: 'rotate', changeRef: 'rotation',
+  let input: SaveCommand = { ...existing.input, action: 'rotate' as const, changeRef: 'rotation',
     expectedSequence: created.sequence, expectedGeneration: 1 };
   let expectedSequence = created.sequence;
   if (action !== 'rotate') {
@@ -550,8 +553,8 @@ async function disableDuringFinalSaveCheck() {
   await joinMember(memberId);
   const test = fixture(memberId);
   const created = await test.save();
-  const disable = { ...controlInput(test, 0), action: 'disable', userId: memberId };
-  const rotate = { ...test.input, action: 'rotate', changeRef: 'final-check',
+  const disable = { ...controlInput(test, 0), action: 'disable' as const, userId: memberId };
+  const rotate = { ...test.input, action: 'rotate' as const, changeRef: 'final-check',
     expectedSequence: created.sequence, expectedGeneration: 1 };
   const head = nats.store.head.bind(nats.store);
   const stage = test.custody.stage;
@@ -657,7 +660,7 @@ async function lateAppendCannotFollowDeletion(next: 'rotate' | 'revoke' | 'race'
     generation = created.generation;
   }
   const action = next === 'create' ? 'create' : 'rotate';
-  const rotation = { ...test.input, action, changeRef: 'late',
+  const rotation: SaveCommand = { ...test.input, action, changeRef: 'late',
     expectedSequence: sequence, expectedGeneration: generation };
   const stage = test.custody.stage;
   let candidate: ConnectionStage | undefined;
@@ -725,7 +728,7 @@ async function lateAppendCannotFollowDeletion(next: 'rotate' | 'revoke' | 'race'
   await continueAfterClosure(test, memberId, next, rotation, rows);
 }
 async function continueAfterClosure(test: ReturnType<typeof fixture>, memberId: string,
-  next: string, rotation: object, rows: StoredEvent[]) {
+  next: 'rotate' | 'revoke' | 'create', rotation: SaveCommand, rows: StoredEvent[]) {
   const state = foldConnection(rows);
   expect(rows.at(-1)!.event.type).toBe('connection.operation_closed');
   const staging = vi.spyOn(test.custody, 'stage');
