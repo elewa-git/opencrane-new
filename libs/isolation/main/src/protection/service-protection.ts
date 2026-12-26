@@ -4,9 +4,6 @@ import type { Socket } from 'node:net';
 import { runnerProtected } from './runner-protection.ts';
 import type { ServiceRole } from './service-protection.types.ts';
 
-export { ProtectionRole } from './service-protection.types.ts';
-export type { ServiceRole } from './service-protection.types.ts';
-
 const requestLimitBytes = 64;
 const inactivityTimeoutMs = 2_000;
 const newlineByte = 10;

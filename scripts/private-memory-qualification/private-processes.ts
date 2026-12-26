@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { runnerProtected } from '@opencrane/isolation/protection/runner';
 import { isProtectionFailure, type ProtectionFailure } from '@opencrane/isolation/protection/failure';
-import type { ServiceRole } from '@opencrane/isolation/protection';
+import type { ServiceRole } from '@opencrane/isolation/protection/roles';
 
 const require = createRequire(import.meta.url);
 

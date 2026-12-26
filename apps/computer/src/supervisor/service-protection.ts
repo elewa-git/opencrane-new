@@ -2,11 +2,8 @@
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 
-import {
-  prepareServiceProtection,
-  ProtectionRole,
-  type ServiceRole,
-} from '@opencrane/isolation/protection';
+import { prepareServiceProtection } from '@opencrane/isolation/protection';
+import { ProtectionRole, type ServiceRole } from '@opencrane/isolation/protection/roles';
 
 /** Bind the local socket only after native proof succeeds. Reject startup if the bind fails. */
 async function startProtection(role: ServiceRole, ready?: () => boolean): Promise<void>

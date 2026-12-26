@@ -163,8 +163,9 @@ credential release share the models consent decision.
 ## Server process protection
 
 `src/main.ts` starts [Server protection](src/service-protection.ts) before opening
-connections or delivery buffers. After `@opencrane/isolation/protection` verifies
-the process, Server opens its own abstract socket for `serverDelivery`. The local socket returns only a fresh challenge
+connections or delivery buffers. It takes the `serverDelivery` role from
+`@opencrane/isolation/protection/roles`. After `@opencrane/isolation/protection` verifies
+the process, Server opens its own abstract socket. The local socket returns only a fresh challenge
 and the helper's current fixed result. The qualification runner checks Linux peer
 credentials and process identity around the reply. Development runs without the
 native helper expose no protection socket. Memory admission remains disabled.

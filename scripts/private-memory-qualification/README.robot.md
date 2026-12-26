@@ -80,6 +80,7 @@ limit of 64 KiB.
 
 [The service check](bridge-proof.ts) selects a fixed inspector using
 [Isolation's role names](../../libs/isolation/main/src/protection/service-protection.types.ts).
+Import both `ProtectionRole` and `ServiceRole` from `@opencrane/isolation/protection/roles`.
 It reads the running container before and after each challenge. A proxy check
 also requires the expected image digest. The [shared proof check](process-reply.ts) compares each of the four request fields
 before accepting a process ID and start time or a fixed refusal. The supervisor

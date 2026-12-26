@@ -43,8 +43,9 @@ labels, conditions for retry and live Kubernetes tests.
 ## Process protection
 
 Import `prepareServiceProtection(role, ready)` from `@opencrane/isolation/protection`.
-The collector imports `ProtectionRole` from `@opencrane/isolation/protection/roles`.
-This gives the collector the same process names without loading the native helper.
+Server, Computer and the collector import `ProtectionRole` and the `ServiceRole` type
+as needed from `@opencrane/isolation/protection/roles`. This gives the collector the
+same process names without loading the native helper.
 The helper disables process dumps once, then checks identity, core limits and
 dumpability again. A later identity change cannot reset protection. Missing or
 failed protection returns `undefined`. Only successful preparation returns
