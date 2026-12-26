@@ -31,11 +31,10 @@ vi.mock('node:fs', { spy: true });
 /** Restore the journal to the instant before Server sent its append. */
 const preparedStage = 'prepared';
 
-beforeAll(setup, 120_000);
-afterAll(cleanup);
-
-it('stores human facts with separate write rights and no administrative bypass', async function writes()
+/** Give each case the same team and assistant grants when selected on its own. */
+async function prepareWriteScopes()
 {
+  await setup();
   await append('team-write-sales', 'team.created',
     { teamId: 'write-sales', name: 'Writers', createdBy: 'owner' });
   await append('team-write-sales', 'team.member_added',
@@ -52,11 +51,18 @@ it('stores human facts with separate write rights and no administrative bypass',
   }
   await runner.run(groups);
   await runner.run(computers);
+  await writeGrant('write-shared');
+}
+
+beforeAll(prepareWriteScopes, 120_000);
+afterAll(cleanup);
+
+it('stores human facts with separate write rights and no administrative bypass', async function writes()
+{
   strictEqual((await remember('bob', 'person', 'own-write')).statusCode, 200);
   strictEqual((await remember('write-sales', 'group', 'group-write')).statusCode, 200);
   strictEqual((await remember('write-personal', 'assistant_notes', 'read-only')).statusCode, 404);
   await writeGrant('write-personal');
-  await writeGrant('write-shared');
   for (const assistant of ['write-personal', 'write-shared']) {
     strictEqual((await remember(assistant, 'assistant_notes', `notes-${assistant}`)).statusCode, 200);
   }
