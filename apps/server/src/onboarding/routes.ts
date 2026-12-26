@@ -41,7 +41,7 @@ import {
 import {
   welcomeStartedDataSchema,
   welcomeAnswerRecordedDataSchema,
-} from '@opencrane/events/survey';
+} from '@opencrane/events-agents-onboarding';
 
 const parameters = z.strictObject({ commandId: idSchema });
 const revisionParameters = z.strictObject({ revisionId: idSchema });

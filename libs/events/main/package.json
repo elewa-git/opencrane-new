@@ -13,7 +13,6 @@
     "./memory-context": "./src/memory-context.ts",
     "./memory-server-id": "./src/memory-server-id.ts",
     "./memory-recall": "./src/memory-recall.ts",
-    "./survey": "./src/survey.ts",
     "./routine-schedule": "./src/routine-schedule.ts",
     "./session-configuration/types": "./src/session-configuration.types.ts",
     "./session-configuration": "./src/session-configuration.ts",
@@ -27,6 +26,7 @@
   "dependencies": {
     "@noble/hashes": "2.4.0",
     "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-agents-onboarding": "0.1.0",
     "@opencrane/events-budgets-records": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-computers-control": "0.1.0",
@@ -49,7 +49,6 @@
     "@opencrane/events-files": "0.1.0",
     "@opencrane/events-grants": "0.1.0",
     "@opencrane/events-json": "0.1.0",
-    "@opencrane/events-memory-text": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-people-ownership": "0.1.0",

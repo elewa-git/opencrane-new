@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
-import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events/survey';
+import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events-agents-onboarding';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversations/access';

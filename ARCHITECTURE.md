@@ -704,6 +704,8 @@ flowchart TB
   web -->|validate reply| protocol["Protocol · welcome"]
   server["Server · welcome route"] -->|check and save answer| agents["Agents · welcome"]
   dispatcher["Ops · dispatcher"] -->|confirm or recover| agents
+  agents -.-> records["Events · onboarding"]
+  records -.-> personalText["Events · Memory text"]
   agents -->|append one event per command| log["Record · event store"]
   projector["Ops · projector"] -->|read saved events| log
   projector -->|update read tables| tables["Record · projections"]
@@ -719,6 +721,11 @@ libs/agents/personal/onboarding/src/
     welcome.ts                Start, answer and original receipt
     welcome-completion.ts     Confirm a saved answer
     welcome-recovery.ts       Find answers still waiting for a worker
+libs/events/agents/onboarding/src/
+  survey.ts                   Saved personal events and the writer for each
+  ciphertext.ts               Encrypted answer format
+libs/events/memory/text/src/
+  memory-text.ts              Shared byte and character limits
 libs/protocol/agents/survey/src/
   survey.ts                   Saved answers for the four survey steps
   survey-commands.ts          Save, skip, restart, revise or approve

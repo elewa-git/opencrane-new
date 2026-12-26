@@ -80,7 +80,7 @@ Own the identity, settings and onboarding of personal and shared agents. Make th
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Personal Agent | Which agent belongs to this member? | `libs/agents/personal/` | [`personalAssistantId`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/personal-assistant-id.ts#L3) |
+| Personal Agent | Which agent belongs to this member? | `libs/agents/personal/` and [personal onboarding records](../../libs/events/agents/onboarding/README.md) | [`personalAssistantId`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/personal-assistant-id.ts#L3) |
 | Shared Agent | Which group owns the agent and who may use it? | `libs/agents/shared/src/` | [`createSharedAssistant`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/assistants/commands.ts#L38) |
 | Provider verification agent | Which model request may an administrator authorise for a test? | `libs/agents/verification/src/` | [`testBody`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/provider-verification.ts#L56) |
 

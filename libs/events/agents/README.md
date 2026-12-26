@@ -11,6 +11,8 @@ Identify the assistant and check the fields saved by [Agents](../../agents/READM
 
 [Assistant records](main/README.md) cover creation, settings, initial grants and the
 two assistant kinds.
+[Onboarding records](onboarding/README.md) check survey steps, persona revisions
+and welcome answers saved for one member.
 
 ## How it connects
 

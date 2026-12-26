@@ -7,7 +7,7 @@ import {
   onboardingCompletedDataSchema,
   welcomeAnswerRecordedDataSchema,
   welcomeStartedDataSchema,
-} from '@opencrane/events/survey';
+} from '@opencrane/events-agents-onboarding';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';

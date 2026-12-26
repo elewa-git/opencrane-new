@@ -11,7 +11,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { welcomeAnswerRecordedDataSchema } from '@opencrane/events/survey';
+import { welcomeAnswerRecordedDataSchema } from '@opencrane/events-agents-onboarding';
 import { conversationKeys } from '@opencrane/projections/keys';
 import { pgDb } from '@opencrane/projections/postgres';
 import { personalSettings, readSurvey } from '@opencrane/projections/personal-settings';

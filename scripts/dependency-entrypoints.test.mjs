@@ -335,6 +335,23 @@ function checksConnectionOwner()
 
 it('lets only the connection package publish account contracts', checksConnectionOwner);
 
+/** Locate the private survey checks used by welcome commands and the event registry. */
+function onboardingEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-agents-onboarding';
+}
+
+/** Expose the checked answers without exposing the internal ciphertext shape. */
+function onboardingRecords()
+{
+  const rule = configuration.forbidden.find(onboardingEntrypoints);
+  const folder = 'libs/events/agents/onboarding/src/';
+  checkFieldOwner(rule, folder, ['survey.ts']);
+  const published = new RegExp(rule.to.pathNot);
+  expect(published.test(folder + 'ciphertext.ts')).toBe(false);
+}
+it('keeps private survey checks in the onboarding package', onboardingRecords);
+
 /** Locate the common assistant records shared by grants, session readers and the Computer. */
 function assistantEntrypoints(rule)
 {

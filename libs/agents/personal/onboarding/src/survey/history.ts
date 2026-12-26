@@ -12,7 +12,7 @@ import {
   welcomeAnswerRecordedDataSchema,
   onboardingCompletedDataSchema,
   welcomeArchiveSetDataSchema,
-} from '@opencrane/events/survey';
+} from '@opencrane/events-agents-onboarding';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import { readEventAt } from '@opencrane/event-store/read-event-at';

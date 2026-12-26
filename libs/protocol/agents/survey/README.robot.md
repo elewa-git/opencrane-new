@@ -21,7 +21,7 @@ position. Reject extra fields. Use `chatIdSchema` from
 
 | Operation | Additional fields |
 | --- | --- |
-| `save_step` | `answers` must pass `surveyAnswersSchema` from `@opencrane/events/survey`. |
+| `save_step` | `answers` must pass `surveyAnswersSchema` from `@opencrane/events-agents-onboarding`. |
 | `skip`, `restart` | No additional fields. |
 | `revise` | `mode` is `generate` or `replace`. `replacement` is an optional string. |
 | `approve` | A positive `revision` and a `revisionId`. |

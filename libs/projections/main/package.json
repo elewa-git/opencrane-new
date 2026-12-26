@@ -61,6 +61,7 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-agents-onboarding": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-computers-turns": "0.1.0",
     "@opencrane/events-connections": "0.1.0",

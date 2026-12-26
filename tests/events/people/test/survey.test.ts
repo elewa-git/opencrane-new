@@ -6,7 +6,7 @@ import {
   surveyAnswersSchema,
   surveyGenerationDataSchema,
   surveyRestartedDataSchema,
-} from '@opencrane/events/survey';
+} from '@opencrane/events-agents-onboarding';
 import { parseEventByType } from '@opencrane/events/parse';
 
 const savedEvent = 'onboarding.survey_step_saved';

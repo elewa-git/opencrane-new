@@ -8,7 +8,7 @@ import {
   personaRevisedDataSchema,
   surveyStepSavedDataSchema,
   welcomeAnswerRecordedDataSchema,
-} from '@opencrane/events/survey';
+} from '@opencrane/events-agents-onboarding';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { onboardingKeyIdentity, type conversationKeys } from '@opencrane/projections/keys';
 import { z } from 'zod';

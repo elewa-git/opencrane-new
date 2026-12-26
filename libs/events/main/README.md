@@ -24,6 +24,7 @@ Use [Digests](../digest/README.md) for signed commands and file bytes.
 Use [File events](../files/README.md) for upload checks and transfer messages.
 Use [Lossless JSON](../json/README.md) to compare a tool request with its approval.
 Use [Assistant records](../agents/main/README.md) to check creation, grants and settings.
+[Onboarding](../agents/onboarding/README.md) checks encrypted survey and welcome records.
 Use [Membership](../conversations/membership/README.md) for a conversation’s audience.
 Use [Computer turns](../computers/turns/README.md) for the saved start and outcome of a task.
 Use [Conversation checks](../conversations/main/README.md) for subjects and preferences.
@@ -54,7 +55,7 @@ uses the same records to build tables for readers.
 flowchart LR
   store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
   handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
-  events -.-> agents["libs/events/agents/main<br/>assistant records"]
+  events -.-> agents["libs/events/agents<br/>assistants and personal answers"]
   events -.-> budgets["libs/events/budgets<br/>spending records"]
   events -.-> computers["Computer records<br/>lifecycle, views and reports"]
   events -.-> fields["libs/events/fields<br/>shared value checks"]

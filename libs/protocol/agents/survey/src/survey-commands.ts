@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
-import { surveyAnswersSchema } from '@opencrane/events/survey';
+import { surveyAnswersSchema } from '@opencrane/events-agents-onboarding';
 
 import { RevisionMode, SurveyOperation } from './choices.ts';
 

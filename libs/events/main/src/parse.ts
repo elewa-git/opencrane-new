@@ -5,7 +5,7 @@ import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-
 import { validEgressObservation } from '@opencrane/events-egress/observations';
 import { validChildRequest } from '@opencrane/events-conversations-children/request';
 import { memoryContextRecordedEventSchema } from './memory-context.ts';
-import { validSurveyEvent } from './survey.ts';
+import { validSurveyEvent } from '@opencrane/events-agents-onboarding';
 import { validEgressRuleEvent } from '@opencrane/events-egress';
 import { validPreferenceIdentity } from '@opencrane/events-conversations/identity';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema,
