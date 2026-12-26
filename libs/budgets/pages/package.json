@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/budget-read.ts",
+    "./member": "./src/member-budget.ts",
     "./types": "./src/budget-page.types.ts"
   },
   "scripts": {
@@ -16,6 +17,10 @@
     "@opencrane/budgets-replay": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-models-budgets": "0.1.0",
     "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/models-pricing": "0.1.0"
   }
 }

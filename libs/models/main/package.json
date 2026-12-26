@@ -47,7 +47,6 @@
     "./mcp": "./src/mcp.ts",
     "./mcp-dispatch": "./src/mcp-dispatch.ts",
     "./mcp-dispatch.types": "./src/mcp-dispatch.types.ts",
-    "./member-budget": "./src/budgets/member-budget.ts",
     "./memory-context": "./src/memory-context.ts",
     "./memory-preparation": "./src/memory-preparation.ts",
     "./model-grants": "./src/grants.ts",

@@ -8,7 +8,7 @@ import type { ChatGptCommand } from '@opencrane/protocol/chatgpt';
 import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { createChatGptGrantsFromFile, type ChatGptGrants } from '../src/admission/chatgpt/link.ts';
-import { memberBudgetSummary } from '../src/budgets/member-budget.ts';
+import { memberBudgetSummary } from '@opencrane/budgets-pages/member';
 import { totals } from '@opencrane/budgets-replay/totals';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import { envelope } from '@opencrane/event-store/model-event';
