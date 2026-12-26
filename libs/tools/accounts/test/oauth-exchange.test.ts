@@ -269,7 +269,7 @@ describe('private OAuth provider transport', function transportTests() {
 async function checksRevocationTransport(change: string) {
   const settings = { revocationEndpoint: 'https://mcp.example.test/revoke',
     clientId: configuration.clientId };
-  const material = { revokeToken: 'fixture-revoke-canary', tokenTypeHint: 'refresh_token' };
+  const material = { revokeToken: 'fixture-revoke-canary', tokenTypeHint: 'refresh_token' as const };
   if (change === 'TLS') {
     fixture.untrust();
   } else if (change === 'private address') {

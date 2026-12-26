@@ -1,3 +1,5 @@
+import type { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import type { resolveRevocationTokens } from '../release/oauth-revoke-material.ts';
 import { oauthRedirectUri } from './oauth-redirect.ts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
@@ -21,6 +23,14 @@ const consentMaterialSchema = z.strictObject({
 });
 const token = z.string().regex(/^[\x21-\x7e]{1,4096}$/u);
 const materialSchema = z.union([consentMaterialSchema, z.strictObject({ refreshToken: token })]);
+// Older saved settings can lack the token endpoint. Require it before approving a send.
+type TokenSettings = Pick<
+  z.infer<typeof oauthConfigurationSchema>, 'tokenEndpoint' | 'clientId' | 'redirectUri'
+>;
+type ConfigurationInput = TokenSettings | z.input<typeof revocationConfigurationSchema>;
+type Revocation = Awaited<ReturnType<typeof resolveRevocationTokens>>[number];
+type PrivateMaterial = z.input<typeof materialSchema> | Revocation;
+
 export const oauthProviderReplySchema = z.looseObject({
   access_token: token,
   token_type: z.string().regex(/^Bearer$/iu),
@@ -32,7 +42,7 @@ export const oauthProviderReplySchema = z.looseObject({
 });
 
 /** Accept only the configured provider and approved return address. */
-function checkedConfiguration(raw: unknown) {
+function checkedConfiguration(raw: ConfigurationInput) {
   try {
     const configuration = configurationSchema.parse(raw);
     const endpoints = 'revocationEndpoint' in configuration
@@ -52,13 +62,13 @@ function checkedConfiguration(raw: unknown) {
 }
 
 /** Configure only from trusted operator settings. Keep this adapter private to the worker. */
-export function oauthProviderTransport(rawConfiguration: unknown, network: RemoteNetwork = {}) {
+export function oauthProviderTransport(rawConfiguration: ConfigurationInput, network: RemoteNetwork = {}) {
   const configuration = checkedConfiguration(rawConfiguration);
   // Copy settings so later caller mutation cannot redirect a prepared request.
   const configuredNetwork = { ...network };
   /** Use the existing network checks and one deadline for the entire exchange. */
-  async function exchange(rawMaterial: unknown, signal: AbortSignal,
-    checkCurrent?: () => Promise<unknown>): Promise<Buffer> {
+  async function exchange(rawMaterial: PrivateMaterial, signal: AbortSignal,
+    checkCurrent?: () => Promise<void>): Promise<Buffer> {
     const controller = new AbortController();
     /** Abort the request if the provider has not replied in time. */
     function expire() {
@@ -104,7 +114,7 @@ export function oauthProviderTransport(rawConfiguration: unknown, network: Remot
 }
 
 /** Keep revocation and token requests on their own endpoints. */
-function providerRequest(configuration: z.infer<typeof configurationSchema>, raw: unknown) {
+function providerRequest(configuration: z.infer<typeof configurationSchema>, raw: PrivateMaterial) {
   if ('revocationEndpoint' in configuration) {
     const schema = z.strictObject({ revokeToken: token,
       tokenTypeHint: z.enum(['refresh_token', 'access_token']) });
