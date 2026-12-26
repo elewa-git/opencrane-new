@@ -955,9 +955,11 @@ The exact instance reference identifies saved history. It grants no access.
 These query fields are needed until usable personal profile lookup is available.
 
 `requireMember` checks the session, organisation, silo and mapped member.
-Its `sameOrigin` check protects writes. Routes use `chatIdSchema` from
-`@opencrane/events-conversations/ids` to check identifiers. The library loads instance history before its final
-membership check or short write check. No conversation stream is read or watched.
+Its `sameOrigin` check protects writes. [Request limits](src/integrations/instance-input.ts)
+use `mcpInstanceStartSchema.shape.instanceId` from `@opencrane/events-tools-instances`.
+The routes and worker reports accept the same 64 lowercase hexadecimal digits.
+Tools loads instance history before its final membership check or short write check.
+No conversation stream is read or watched.
 Replies use `Cache-Control: no-store`, including malformed or oversized POST bodies.
 Missing or foreign instances return 404 with `status: unknown`; a missing change
 on an owned instance returns 200 with `status: unknown`. Neither is terminal proof.

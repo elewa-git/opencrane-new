@@ -1,58 +1,76 @@
-import { sha256Hex as credentialDigest } from '@opencrane/events-digest';
+/** @file Accept private reports from the registered worker for a single hosted tool run. */
 import { randomBytes } from 'node:crypto';
+
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import { z } from 'zod';
-import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
+
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { sha256Hex as credentialDigest } from '@opencrane/events-digest';
 import { mcpInstanceWorkerRegistration, mcpInstanceObservation }
   from '@opencrane/tools-instances/observation';
-import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+
+import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
+import { IntegrationStatus } from './integration-status.ts';
+import { instanceBodyLimitBytes, instanceId } from './instance-input.ts';
 import { instanceError } from './instance-routes.ts';
 import type { InstanceLease, InstanceWorker } from './instance.types.ts';
+
+const workerPassBytes = 32;
+const workerPassLifetimeMs = 30_000;
+const reportPath = '/internal/mcp/instances/:instanceId/observations';
 
 /** Defer validation of the report body to Tools until the worker pass has been checked. */
 type ObservationRoute = { Body: Parameters<typeof mcpInstanceObservation>[4] };
 
-const parameters = z.strictObject({ instanceId: idSchema.regex(/^[a-f0-9]{64}$/u) });
+const parameters = z.strictObject({ instanceId });
+
+/** Refuse an expired or mismatched pass without disclosing which check failed. */
+function refuseWorker(reply: FastifyReply)
+{
+  const response = { status: IntegrationStatus.Refused };
+  reply.code(403);
+  return reply.send(response);
+}
+
+/** Stop pending reports before dropping the registration. */
+function retire(leases: Map<string, InstanceLease>, digest: string, lease: InstanceLease)
+{
+  clearTimeout(lease.expiryTimer);
+  lease.controller.abort();
+  leases.delete(digest);
+}
+
+/** Schedule expiry without holding the original bearer credential. */
+function retain(leases: Map<string, InstanceLease>, digest: string, lease: InstanceLease)
+{
+  /** Cancel pending work when the worker pass expires. */
+  function expire()
+  {
+    retire(leases, digest, lease);
+  }
+  const remainingMs = Math.max(0, lease.expiresAt - Date.now());
+  lease.expiryTimer = setTimeout(expire, remainingMs);
+  lease.expiryTimer.unref();
+  leases.set(digest, lease);
+}
 
 /** Accept reports only from the current worker with an unexpired pass. */
 export function registerMcpInstanceWorkerRoutes(app: FastifyInstance, store: EventStore,
   silo: string)
 {
   const leases = new Map<string, InstanceLease>();
-  const routeOptions = { bodyLimit: 4096, errorHandler: invalidBody };
-  app.post<ObservationRoute>('/internal/mcp/instances/:instanceId/observations', routeOptions, observe);
+  const routeOptions = { bodyLimit: instanceBodyLimitBytes, errorHandler: invalidBody };
+  app.post<ObservationRoute>(reportPath, routeOptions, observe);
   app.addHook('onClose', clear);
-
-  /** Stop pending reports before dropping the registration. */
-  function retire(digest: string, lease: InstanceLease)
-  {
-    clearTimeout(lease.expiryTimer);
-    lease.controller.abort();
-    leases.delete(digest);
-  }
 
   /** Retire all registrations when Server shuts down. */
   function clear()
   {
     for (const [digest, lease] of leases)
     {
-      retire(digest, lease);
+      retire(leases, digest, lease);
     }
     return Promise.resolve();
-  }
-
-  /** Schedule expiry without holding the original bearer credential. */
-  function retain(digest: string, lease: InstanceLease)
-  {
-    /** Cancel pending work when the worker pass expires. */
-    function expire()
-    {
-      retire(digest, lease);
-    }
-    lease.expiryTimer = setTimeout(expire, Math.max(0, lease.expiresAt - Date.now()));
-    lease.expiryTimer.unref();
-    leases.set(digest, lease);
   }
 
   /** Issue passes only to trusted server code. No HTTP route can register a worker. */
@@ -64,14 +82,16 @@ export function registerMcpInstanceWorkerRoutes(app: FastifyInstance, store: Eve
     {
       if (lease.expiresAt <= now || lease.worker.instanceId === worker.instanceId)
       {
-        retire(digest, lease);
+        retire(leases, digest, lease);
       }
     }
-    const authorization = `Bearer ${randomBytes(32).toString('hex')}`;
-    const expiresAt = now + 30_000;
+    const pass = randomBytes(workerPassBytes);
+    const authorization = `Bearer ${pass.toString('hex')}`;
+    const expiresAt = now + workerPassLifetimeMs;
     const controller = new AbortController();
     const lease = { worker, expiresAt, controller };
-    retain(credentialDigest(authorization), lease);
+    const passDigest = credentialDigest(authorization);
+    retain(leases, passDigest, lease);
     return { authorization, expiresAt };
   }
 
@@ -79,22 +99,27 @@ export function registerMcpInstanceWorkerRoutes(app: FastifyInstance, store: Eve
   async function observe(request: FastifyRequest<ObservationRoute>, reply: FastifyReply)
   {
     reply.header('cache-control', 'no-store');
-    const digest = credentialDigest(request.headers.authorization ?? '');
+    const authorization = request.headers.authorization;
+    if (!authorization)
+    {
+      return refuseWorker(reply);
+    }
+    const digest = credentialDigest(authorization);
     const lease = leases.get(digest);
     if (!lease || lease.expiresAt <= Date.now())
     {
       if (lease)
       {
-        retire(digest, lease);
+        retire(leases, digest, lease);
       }
-      return reply.code(403).send({ status: 'refused' });
+      return refuseWorker(reply);
     }
     try
     {
-      const { instanceId } = parameters.parse(request.params);
-      if (instanceId !== lease.worker.instanceId)
+      const requested = parameters.parse(request.params);
+      if (requested.instanceId !== lease.worker.instanceId)
       {
-        return reply.code(403).send({ status: 'refused' });
+        return refuseWorker(reply);
       }
       const permission = { expiresAt: lease.expiresAt, signal: lease.controller.signal };
       return await mcpInstanceObservation(store, silo, lease.worker, permission, request.body);
