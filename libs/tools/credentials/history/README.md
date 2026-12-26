@@ -21,6 +21,7 @@ flowchart LR
   history -->|checks recorded fields| events["Connection events"]
   history -->|compares verified accounts| profiles["Personal profiles"]
   history -->|checks renewal order| oauth["OAuth checks"]
+  history -->|uses profile states| protocol["Personal connection contract"]
 ```
 
 ## What it is responsible for

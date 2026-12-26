@@ -15,7 +15,8 @@ needed to check consent.
 
 ## How it connects
 
-Use the [connection records](../../../../events/connections/main/README.md),
+Use the [profile states](../../../../protocol/main/src/personal-connections.ts),
+[connection records](../../../../events/connections/main/README.md),
 [account comparisons](../../profiles/README.md) and
 [renewal rules](../../oauth/README.md). The caller reads the event log and
 checks membership.

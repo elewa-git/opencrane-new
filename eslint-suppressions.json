@@ -323,7 +323,7 @@
   },
   "libs/models/main/src/bearer-connections.ts": {
     "max-params": {
-      "count": 4
+      "count": 3
     }
   },
   "libs/models/main/src/budgets/budget-refusal.ts": {
