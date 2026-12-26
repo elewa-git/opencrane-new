@@ -476,8 +476,10 @@ permission.
 flowchart TB
   gateway["Agent Gateway"] ---|permission check and answer| approver["Approver"]
   approver -->|request a reservation for a paid call| budget["Budget · sole writer"]
+  gateway -->|permit ID and provider counts or failure| budget
   admin["Admin API"] -->|authorised limit change| budget
   admin -->|save an admin resolution · effect.resolved| log["Silo event log"]
+  budget -->|effect.observed or effect.uncertain| log
   log -->|saved observation, resolution or computer loss| dispatcher["Dispatcher"]
   dispatcher -->|send saved event references for settlement| budget
   budget -->|budget.reserved, budget.settled and other budget events| log
@@ -486,6 +488,10 @@ flowchart TB
   projector -->|update| tables["PostgreSQL · spending tables"]
 ```
 
+- **Report a call.** Gateway supplies a permit ID and token counts, a provider
+  error or a reason the result is uncertain. Budget checks the permit and the
+  price table saved with the reservation. Gateway cannot supply an amount.
+  An unmatched permit raises a security alert and creates no charge.
 - **Settle a call.** In the target, Dispatcher gives Budget the saved event
   references. Budget checks the evidence and updates the charge or its certainty
   only when it changes. Repeating a job must never charge twice. A settlement
@@ -497,6 +503,18 @@ flowchart TB
   limits and charges in integer euro cents. The existing event source is
   `models`. The silo identifies which installation owns the stream. Projector
   can rebuild the spending tables independently. Replay runs no live jobs.
+
+Installed silos still run the [Gateway reader](libs/models/main/src/admission/gateway.ts)
+and writer in the same [process](apps/server/src/models-main.ts). The process
+reads usage before checking for a new month or overdue reservations.
+
+[Isolated tests](apps/budget/test/usage/README.md) send these reports over
+a separate connection with mutual TLS. The reader advances past each report
+only after the writer confirms its permit ID. A lost reply leaves that line
+for replay. The [Budget poll](apps/budget/src/usage/poll.ts) checks the
+same lease and waits for the reader. Independent deployments must preserve
+that order and give the writer permission to save evidence and alerts without
+granting it permission to approve calls.
 
 The [dispatcher](libs/budgets/writer/src/settlement-handler.ts) sends the event ID
 and permit or Computer stream to the [Budget listener](apps/budget/src/settlement.ts).
