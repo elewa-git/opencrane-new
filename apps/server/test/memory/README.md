@@ -14,6 +14,7 @@ Check that the server sets a deadline on every lookup during a maintenance read.
 - [Maintenance permissions](maintenance/README.md)
 - [Memory during a turn](context/README.md)
 - [Changes made through Memory tools](delivery/README.md)
+- [Dispatch and renewal](dispatch/README.md)
 - [Exact recall](recall/README.md)
 - [Private turn reports](reports/README.md)
 - [Memory tools through Agent Gateway](mcp/README.md)

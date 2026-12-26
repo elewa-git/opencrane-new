@@ -4799,7 +4799,7 @@ loaded references; turns without references still read no scope stream.
 A memory refusal returns only `memory_context_unavailable`, with no token or context.
 It appends no memory evidence and does not close the computer turn or stop its process.
 
-`test/memory-dispatch.test.ts` covers renewal after correction, forgetting, requester
+`test/memory/dispatch/renewal` covers renewal after correction, forgetting, requester
 and assistant read/MCP revocation, changes during signing, expiry at release, valid
 renewal, no-reference renewal, access removal during the final activity check and
 cold replay with a forgotten dependency. Barriers also revoke assistant memory-read
@@ -7090,7 +7090,7 @@ The receipt confirms evidence only, not process termination or buffer clearance.
 Replay retains all loaded references and creates no grant or Stop effect.
 
 Tests: `test/memory/requests/memory-invalidation.test.ts`, plus the command-to-model/tool/renewal
-case in `test/memory-dispatch.test.ts`. The existing fold and security suites cover
+case in `test/memory/dispatch/release.test.ts`. The existing fold and security suites cover
 retained references and the unchanged event contract. No route or event type was added.
 The invalidation tests use real NATS to check retries and delayed first attempts at
 and after expiry, lost replies, and a competing recall with a newly written fact.

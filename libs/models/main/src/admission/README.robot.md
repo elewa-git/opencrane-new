@@ -1093,7 +1093,7 @@ The confirm also runs inside budget dispatch admission and MCP send admission. S
 memory additions invalidate older pending passes. Refusals use `memory_context_unavailable`
 without memory details. This check writes no context evidence and stops no process.
 Cold replay reconstructs references only; it cannot recover a pending dispatch pass.
-`test/memory-dispatch.test.ts` in apps/server uses recording model/tool endpoints and a
+`test/memory/dispatch/confirmation.test.ts` in apps/server uses recording model/tool endpoints and a
 real memory backend. Barriers cover forgetting during the member read and just after
 access returns, at model admission, tool budget admission and the later MCP send check.
 They assert no upstream send, no held money and no new send admission. The later MCP

@@ -9,6 +9,11 @@ gateway reads the new rows before sending the request or charging the account.
 
 ## Main files
 
+- [Installation](installation.ts) creates a turn with permission to read and write
+  private facts. Each test starts its own Server and Agent Gateway.
+- [Renewal bridge](renewal-bridge.ts) connects a Computer that requests a fresh token.
+- [Examples](examples.ts) supply the expected policy and dispatch results independently
+  of the code under test.
 - [memory-dispatch-changes.ts](memory-dispatch-changes.ts) records stream positions and inserts a change during admission.
 - [memory-dispatch-changes.types.ts](memory-dispatch-changes.types.ts) names each change and describes the append required by a case.
 
@@ -19,5 +24,5 @@ decides whether the call can proceed.
 
 ## How to run or test it
 
-With the [Server test services](../../../README.md) running, use
-`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-dispatch.test.ts`.
+Use the [dispatch tests](../../../memory/dispatch/README.md) to run these fixtures
+against a temporary installation.
