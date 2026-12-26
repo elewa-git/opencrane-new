@@ -101,6 +101,7 @@ function approvePersona(survey: Survey, event: EventEnvelope) {
   survey.approvedRevisionId = approved.revisionId;
   survey.approvedTime = event.time;
 }
+/** Bind the welcome script to the saved assignment and any approved persona revision. */
 function startWelcome(survey: Survey, event: EventEnvelope) {
   const data = welcomeStartedDataSchema.parse(event.data);
   if (survey.welcome || data.welcomeId !== event.id ||
@@ -124,6 +125,7 @@ function startWelcome(survey: Survey, event: EventEnvelope) {
     revisionId: data.revisionId, assistantId: data.assistantId, startedAt: event.time,
     answered: 0, status: 'welcome_active', answers: [], archived: false, archivePosition: 0 };
 }
+/** Accept one answer for the step selected when this welcome began. */
 function recordWelcomeAnswer(survey: Survey, event: EventEnvelope, position: number) {
   const data = welcomeAnswerRecordedDataSchema.parse(event.data);
   const welcome = survey.welcome;
@@ -180,6 +182,7 @@ function saveStep(survey: Survey, event: EventEnvelope, position: number, comman
 }
 const personalEventTypes = Object.values(OnboardingEventType);
 const personalTypes = new Set<string>(personalEventTypes);
+/** Replay a checked personal settings change into the member’s current survey. */
 async function apply(db: Query, event: EventEnvelope, position: number): Promise<void> {
   if (!personalTypes.has(event.type)) {
     return;

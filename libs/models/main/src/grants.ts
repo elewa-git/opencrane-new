@@ -57,7 +57,9 @@ async function seedGrant(store: EventStore, trigger: EventEnvelope, resourceId: 
   if (result.status !== 'appended') throw new Error('Initial model grant append failed; retry the reaction');
 }
 
+/** Apply grants when a member joins, an assistant is created or onboarding finishes. */
 export function modelGrantHandler(store: EventStore) {
+  /** Apply the grants for this event and skip members who have since left. */
   async function seedSelection(event: EventEnvelope) {
     if (event.type === OnboardingEventType.Completed) {
       await seedPersonalMemory(store, event);
@@ -143,6 +145,7 @@ function emptyMemoryOnboarding(): MemoryOnboarding {
   return { completed: false };
 }
 
+/** Count completion only when the saved event belongs to this member's own stream. */
 function addMemoryOnboarding(state: MemoryOnboarding, row: StoredEvent) {
   if (row.event.type !== OnboardingEventType.Completed) {
     return;
@@ -166,8 +169,10 @@ const memoryOnboarding: SummaryKind<MemoryOnboarding> = {
   empty: emptyMemoryOnboarding, add: addMemoryOnboarding,
 };
 
-// Handle both arrivals because welcome can finish before the personal assistant is created.
-// Give the member access after welcome, then grant their assistant access once it exists.
+/**
+ * Grant personal Memory access after welcome. Check both events because the member
+ * may finish before the assistant exists. Grant the assistant access once it exists.
+ */
 async function seedPersonalMemory(store: EventStore, trigger: EventEnvelope) {
   let memberId: string;
   if (trigger.type === OnboardingEventType.Completed) {

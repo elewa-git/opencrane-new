@@ -7,6 +7,7 @@ import {
 
 /** Ask the assigned assistant’s question or offer the direct route to the workspace. */
 export const welcomeScripts = {
+  /** Keep the original question and step for welcomes saved with this script version. */
   [welcomeScriptVersion]: {
     [WelcomeVariant.Assistant]: {
       stepId: WelcomeStep.WeeklyHelp,

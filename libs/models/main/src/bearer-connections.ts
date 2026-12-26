@@ -311,6 +311,7 @@ export async function saveBearerConnection(store: EventStore, binding: Binding,
   }
   return withConnectionStage(db, profile, save);
 }
+/** Verify the key under the profile lock and record its reference only while access holds. */
 async function saveLocked(store: EventStore, binding: Binding, memberId: string,
   custody: Custody, input: Command, material: string) {
   const subject = `connection-${memberId}-${input.serverId}-${input.profileId}`;

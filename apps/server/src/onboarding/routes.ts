@@ -167,6 +167,7 @@ async function readWelcomeAssignment(request: FastifyRequest, options: Onboardin
   if (request.routeOptions.url !== '/api/onboarding/welcome' || history.welcome) return null;
   return welcomeAssistantAssigned(options, memberId);
 }
+/** Look up a saved change or a persona revision before serving the general progress view. */
 async function readSpecial(request: FastifyRequest, options: OnboardingOptions,
   memberId: string, history: History) {
   const path = request.routeOptions.url;
