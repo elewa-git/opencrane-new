@@ -1,12 +1,15 @@
 /** @file Save an assistant’s fact and check access again before returning the receipt. */
-import type { RememberReply } from './tool-receipts.types.ts';
 import type { MemoryContext } from '@opencrane/memory/tool-context';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import type { RememberAdmission, RememberInput } from '@opencrane/memory-agent-evidence/admission.types';
-import { confirmRememberLineage } from '@opencrane/memory-agent-evidence/lineage';
-import { checkRecallProof } from '@opencrane/memory-recall/proof';
-import { remember } from '@opencrane/memory-changes/commands';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
+import type {
+  RememberAdmission, RememberInput,
+} from '@opencrane/memory-agent-evidence/admission.types';
+import { confirmRememberLineage } from '@opencrane/memory-agent-evidence/lineage';
+import { remember } from '@opencrane/memory-changes/commands';
+import { checkRecallProof } from '@opencrane/memory-recall/proof';
+
+import type { RememberReply } from './tool-receipts.types.ts';
 
 /** Withhold the saved receipt if the requester lost access during the append. */
 export async function rememberToolResult(options: MemoryOptions, secret: string,
@@ -23,31 +26,41 @@ export async function rememberToolResult(options: MemoryOptions, secret: string,
   const access = { confirmRights: rights.confirm, deadline };
   const confirmLineage = confirmRememberLineage(options, context, evidence, input.dependsOn, access);
   /** Apply the original deadline and access checks to a loaded fact. */
-  async function confirmAccess() {
+  async function confirmAccess()
+  {
     await writeAuthority();
   }
   const fresh = Object.assign(confirmAccess, writeAuthority);
-  /** Recheck the facts the computer already received at the start of the turn. */
-  async function confirmMemory() {
-    await memory!.confirm(fresh);
-  }
   /** Check the private keys around the last access and turn checks. */
-  async function confirm() {
+  async function confirm()
+  {
     readiness?.confirm();
     if (memory) {
+      const preparedMemory = memory;
+      /** Verify the revisions the Computer received before the current request. */
+      async function confirmMemory()
+      {
+        await preparedMemory.confirm(fresh);
+      }
       await measureMemoryOperation('loaded_dependencies', confirmMemory);
     }
     // Finish reference reads before the full turn, computer and access confirmation.
     await measureMemoryOperation('lineage_confirmation', confirmLineage);
     readiness?.confirm();
   }
-  const agent = { deadline: writeAuthority.deadline,
-    conversation: context.conversation, turn: context.turn,
-    requestId: context.requestId, confirm, checkAccess: rights.confirm,
-    ...(rows ? { scopeRows: rows } : {}) };
+  const agent = {
+    deadline: writeAuthority.deadline,
+    conversation: context.conversation,
+    turn: context.turn,
+    requestId: context.requestId,
+    confirm,
+    checkAccess: rights.confirm,
+    ...(rows ? { scopeRows: rows } : {}),
+  };
   const { operation: _operation, scopeId: _scopeId, recallProof: _proof, ...command } = input;
   /** Use the same command and receipt as an ordinary save with the agent’s access checks. */
-  async function saveRemember() {
+  async function saveRemember()
+  {
     return remember(options, context.requester, rights.scope, command, agent);
   }
   const receipt = await measureMemoryOperation('save_command', saveRemember);
