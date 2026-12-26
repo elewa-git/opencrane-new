@@ -7556,7 +7556,7 @@ the original approved array, preserving the existing RAM approval identity. No f
 is decrypted, event appended or native process started. Backend per-call checks and
 production admission are unchanged.
 
-`test/personal-memory-tools.test.ts` uses disposable NATS and OpenFGA. It covers
+`test/memory/tools/admission/personal-memory-tools.test.ts` uses disposable NATS and OpenFGA. It covers
 removal before outages, stale IAM, missing and late receipts, owner operations, admin
 scope and demotion, changed access during waits, unchanged chat/upload activity,
 original approval identity and no effects. Qualification values in these tests are

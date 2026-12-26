@@ -11,7 +11,7 @@ Refuse the offer if a required check cannot be completed.
 
 ## Main files
 
-- [Personal tools](../../../personal-memory-tools.test.ts) checks the original approval
+- [Personal tools](personal-memory-tools.test.ts) checks the original approval
   and repeats the permission check before releasing credentials.
 - [Discovery examples](examples.ts) identify the expected requests and replies, and
   name the changes that can happen while waiting for them.
@@ -27,5 +27,5 @@ permission service and event store hold the test membership and grants.
 Use the [Server test services](../../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/personal-memory-tools.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/tools/admission
 ```

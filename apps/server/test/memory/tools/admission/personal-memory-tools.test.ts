@@ -28,24 +28,24 @@ import {
 
 import {
   memoryJourney,
-} from '../../../scripts/private-memory-qualification/memory-journey.ts';
+} from '../../../../../../scripts/private-memory-qualification/memory-journey.ts';
 import {
   privateToolOffer,
-} from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+} from '../../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import {
   initialQualificationFixture,
-} from './support/memory/delivery/initial-qualification.ts';
+} from '../../../support/memory/delivery/initial-qualification.ts';
 import {
   preparePersonalMemoryTools, preparePersonalRecallLoad,
-} from '../src/chat/personal-memory-tools.ts';
+} from '../../../../src/chat/personal-memory-tools.ts';
 import {
   AccessRole, ActorId, SharedEvent, WorkStatus, Execution, MessageField, GrantResource,
   AssistantKind,
-} from './conversations/examples.ts';
-import { NativeTool } from './memory/tools/native-examples.ts';
-import { ContextExample } from './memory/context/examples.ts';
-import { DeliveryExample } from './memory/delivery/examples.ts';
-import { OfferExample } from './memory/tools/admission/examples.ts';
+} from '../../../conversations/examples.ts';
+import { NativeTool } from '../native-examples.ts';
+import { ContextExample } from '../../context/examples.ts';
+import { DeliveryExample } from '../../delivery/examples.ts';
+import { OfferExample } from './examples.ts';
 
 /** Record attempts to open private content while checking an offer. */
 async function cryptoModule()
