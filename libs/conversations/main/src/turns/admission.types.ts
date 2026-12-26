@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
-import type { providerTurnAdmission } from '@opencrane/models';
+import type { providerTurnAdmission } from '@opencrane/models/provider-turns';
 
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import type { binding } from './admission.schema.ts';

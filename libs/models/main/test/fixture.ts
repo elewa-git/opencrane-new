@@ -28,9 +28,11 @@ import { HandlerRuntime } from '@opencrane/handlers';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import {
-  reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage,
-} from '../src/index.ts';
+import { reviewToolPolicy, readToolPolicy } from '../src/tool-policy.ts';
+import { modelGrantHandler } from '../src/grants.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
+import { budgets } from '../src/budgets/accounting/accounting.ts';
+import { ingestUsage } from '../src/admission/gateway.ts';
 import { models } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
 import { restartPorts, startTestDecision } from './support/test-decision.ts';

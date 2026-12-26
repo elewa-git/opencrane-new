@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { integrationFactsSchema } from '@opencrane/protocol/integrations';

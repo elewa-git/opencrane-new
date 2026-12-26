@@ -289,8 +289,8 @@ const packages = new Map([
       globalThis.startFixture.failureAt('memory-policy-installation');
       globalThis.startFixture.record('memory-policy-installed ' + silo);
     }`],
-  ['@opencrane/models', `export function readToolPolicy() {}
-    export async function managedProviderCallsEnabled() {
+  ['@opencrane/models/tool-policy', 'export function readToolPolicy() {}'],
+  ['@opencrane/models/provider-turns', `export async function managedProviderCallsEnabled() {
       globalThis.startFixture.record('provider-verification');
       return globalThis.startFixture.isSwitchedOn();
     }`],

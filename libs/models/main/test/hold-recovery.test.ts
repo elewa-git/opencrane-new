@@ -2,10 +2,14 @@ import { expect, it, vi } from 'vitest';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { parseEventByType } from '@opencrane/events/parse';
+import { BudgetActor } from '../src/budgets/actor.ts';
 import {
-  BudgetActor, providerCommand, providerHistory, providerSecretRef, ProviderRefused,
-  requestProviderVerification,
-} from '../src/index.ts';
+  providerCommand,
+  providerHistory,
+  providerSecretRef,
+  ProviderRefused,
+} from '../src/selection/providers/providers.ts';
+import { requestProviderVerification } from '../src/admission/providers/provider-verification.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';

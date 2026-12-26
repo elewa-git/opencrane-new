@@ -5,7 +5,7 @@ import { event } from '@opencrane/event-store/testing';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readRootStopEvidence } from '@opencrane/models';
+import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

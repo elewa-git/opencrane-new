@@ -5,7 +5,8 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import type { RoutineState } from '@opencrane/events/routine-fold';
-import { readApproval, readRoutineApproval } from '@opencrane/models';
+import { readApproval } from '@opencrane/models/approvals';
+import { readRoutineApproval } from '@opencrane/models/routine-approval-evidence';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 

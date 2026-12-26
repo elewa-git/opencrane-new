@@ -8,7 +8,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { routineStopSchema } from '@opencrane/events/routines';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readRootStopEvidence, readRoutineApproval } from '@opencrane/models';
+import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
+import { readRoutineApproval } from '@opencrane/models/routine-approval-evidence';
 import { history } from '@opencrane/event-store/event-history';
 
 const id = recordIdSchema;

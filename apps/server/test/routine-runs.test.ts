@@ -5,7 +5,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import * as models from '@opencrane/models';
+import * as models from '@opencrane/models/approvals';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines, type Db, type Query } from '@opencrane/projections';
 import { openfga } from '../../../libs/authz/main/test/services.ts';

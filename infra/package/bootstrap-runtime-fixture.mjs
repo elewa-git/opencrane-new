@@ -8,7 +8,7 @@ import * as files from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { systemClock } from '@opencrane/event-store/clock';
 import { parseEventByType } from '@opencrane/events/parse';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 
 assert.equal(process.getuid(), 1000);
 assert.equal(process.cwd(), '/app');
@@ -22,7 +22,7 @@ for (const name of ['event-store', 'authz', 'handlers']) {
 // Load the real service packages before replacing calls to disposable services.
 // Keep their own imports and workspace links subject to Node's normal resolution.
 for (const name of ['pg', '@opencrane/authz',
-  '@opencrane/handlers/dispatcher', '@opencrane/events/registry', '@opencrane/models',
+  '@opencrane/handlers/dispatcher', '@opencrane/events/registry', '@opencrane/models/tool-policy',
   '@nats-io/jetstream']) {
   await import(name);
 }

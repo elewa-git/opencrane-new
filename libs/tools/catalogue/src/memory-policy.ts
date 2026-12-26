@@ -17,7 +17,7 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { envelope } from '@opencrane/event-store/model-event';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 
 /** Save one installation step against the last known policy version. */
 async function appendMemoryPolicy(store: EventStore, silo: string, type: string,

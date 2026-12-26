@@ -7,7 +7,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { budgets } from '@opencrane/models';
+import { budgets } from '../src/budgets/accounting/accounting.ts';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { delegations, ProjectionRunner, type Query } from '@opencrane/projections';

@@ -14,7 +14,6 @@ const writerCounts = 'scripts/event-writer-exceptions.json';
 const server = 'apps/server/src/models/access-changes.ts';
 const admin = 'libs/admin/permissions/src/models/access-changes.ts';
 const errors = 'libs/models/main/src/admission/access-change-errors.ts';
-const index = 'libs/models/main/src/index.ts';
 const manifest = 'libs/models/main/package.json';
 const readCounts = 'scripts/whole-stream-reads.json';
 const rebuild = {
@@ -44,9 +43,9 @@ import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
+import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
 import { models } from '@opencrane/models-pricing';
-import { ChangeUnknown, TargetConflict } from '@opencrane/models';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
@@ -61,7 +60,6 @@ export class TargetConflict extends Error {
     super(reason);
   }
 }`;
-const publish = "export { ChangeUnknown, TargetConflict } from './admission/access-change-errors.ts';";
 const handlers = `export async function writeAccess(options) {
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   await history(options.store, subject, options.silo, deadline);
@@ -119,8 +117,13 @@ function moveModel()
   rmSync(join(repository, server));
   write(admin, handler);
   write(errors, '/** Report an uncertain write. */\n' + definitions);
-  write(index, publish);
-  const models = { name: '@opencrane/models', exports: { '.': './src/index.ts' } };
+  const models = {
+    name: '@opencrane/models',
+    exports: {
+      './access-change-errors': './src/admission/access-change-errors.ts',
+      './providers': './src/selection/providers/providers.ts',
+    },
+  };
   write(manifest, JSON.stringify(models));
   write(readCounts, JSON.stringify({ known: { [admin]: 6 }, rebuild }));
   return base;
@@ -161,7 +164,17 @@ const modelChanges = [
   ['a second error definition', admin, handler + '\n' + definitions],
   ['an edited error', errors, definitions.replace('super(reason)', 'super()')],
   ['a new error import', errors, "import 'other';\n" + definitions],
-  ['a commented out export', index, '// ' + publish],
+  ['a commented out export', errors, definitions.replace('export class ChangeUnknown', '// export class ChangeUnknown')],
+  ['the old provider barrel', admin, handler.replace('models/providers', 'models')],
+  ['the old error barrel', admin, handler.replace('models/access-change-errors', 'models')],
+  ['redirected model errors', manifest, JSON.stringify({
+    name: '@opencrane/models',
+    exports: { './access-change-errors': './other.ts', './providers': './src/selection/providers/providers.ts' },
+  })],
+  ['redirected provider checks', manifest, JSON.stringify({
+    name: '@opencrane/models',
+    exports: { './access-change-errors': './src/admission/access-change-errors.ts', './providers': './other.ts' },
+  })],
   ['a different Models entry', manifest, '{"name":"@opencrane/models","exports":{".":"./other.ts"}}'],
 ];
 

@@ -4,7 +4,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 
 type Change = { changeId: string; sequence: number };

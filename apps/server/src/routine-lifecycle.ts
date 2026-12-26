@@ -1,7 +1,7 @@
 import { foldRoutineHistory } from '@opencrane/authz';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import type { RoutineState } from '@opencrane/events/routine-fold';
-import { type BudgetActor } from '@opencrane/models';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { affectedRoutineOccurrence } from './routine-bridge.ts';

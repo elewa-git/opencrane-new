@@ -16,8 +16,10 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { ingestUsage, parseMemoryRequest, readToolPolicy, BudgetActor }
-  from '@opencrane/models';
+import { ingestUsage } from '@opencrane/models/gateway';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { history } from '@opencrane/event-store/event-history';

@@ -5,8 +5,9 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
-import { decideApproval, prepareGatewayConfiguration,
-  publishToolPolicy, readApproval, readToolPolicy, reviewToolPolicy } from '@opencrane/models';
+import { decideApproval, readApproval } from '@opencrane/models/approvals';
+import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
+import { publishToolPolicy, readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';

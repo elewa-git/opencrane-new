@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Page } from 'playwright';
-import { modelForTask } from '@opencrane/models';
+import { modelForTask } from '@opencrane/models/routing';
 import { postJourneyCommand, readJourneyApi } from './browser-api.ts';
 import type { BeforePageNavigation } from './browser-signin.ts';
 

@@ -10,7 +10,7 @@ import { pgDb } from '@opencrane/projections';
 import { data } from '@opencrane/events-envelope/fields';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '../src/bearer-connections.ts';
+import { connectionOperationId } from '../src/oauth-refresh-fold.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';

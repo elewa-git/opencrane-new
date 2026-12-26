@@ -18,7 +18,7 @@ import { ObservationOutcome } from '@opencrane/events-effects/values';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { publicationDigest } from '@opencrane/models/publication';
 import { databases } from '@opencrane/authz/testing';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { chatCommand } from '@opencrane/conversations/commands';

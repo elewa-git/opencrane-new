@@ -2,7 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { BudgetActor, listEffects, readEffect, resolveEffect } from '../src/index.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
+import { listEffects, readEffect, resolveEffect } from '../src/budgets/settlement/reconciliation.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 

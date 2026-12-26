@@ -2,9 +2,9 @@
 import { once } from 'node:events';
 import { request, Server } from 'node:http';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startDecision } from '../src/main.ts';
-import type { DecisionConversationReader } from '@opencrane/models';
+import type { DecisionConversationReader } from '@opencrane/models/decision-conversation';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
 
 /** Keep the first listener serving the silo when a second process tries to bind the same port. */

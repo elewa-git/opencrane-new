@@ -16,7 +16,7 @@ import { exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { egressGrantStream } from '@opencrane/projections';
-import { BudgetActor } from '../src/index.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
 import { restartPorts, startTestDecision } from './support/test-decision.ts';

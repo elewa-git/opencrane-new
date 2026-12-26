@@ -1,4 +1,4 @@
-import { budgets } from '@opencrane/models';
+import { budgets } from '@opencrane/models/accounting';
 import { members, mcpCatalogue, computers, conversations, files, auditTrail,
   personalSettings, groups, providers, modelAccess, egressPolicy, connectionProfiles,
   childRequests, addonRequests, personalToolPermissions, routines, type Projection }

@@ -11,7 +11,7 @@ import { assert, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { once, once as onceEvent } from 'node:events';
 
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
-import { readToolPolicy, reviewToolPolicy } from '@opencrane/models';
+import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { losslessJson } from '@opencrane/events/lossless-json';
@@ -63,7 +63,9 @@ import { agentSession } from '../src/chat/reports.ts';
 import { prepareRoutineInput } from '../src/routine-input.ts';
 import { admitRoutineActivation } from '../src/routine-activation.ts';
 import { allocateRoutineRoot } from '../src/routine-root.ts';
-import { BudgetActor, budgets, rootTotals } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { budgets } from '@opencrane/models/accounting';
+import { rootTotals } from '@opencrane/models/root-budget';
 import { readBudget } from '@opencrane/budgets-pages';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';

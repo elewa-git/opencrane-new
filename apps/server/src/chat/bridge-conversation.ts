@@ -1,6 +1,6 @@
 /** @file Deliver a chat's files, turns and stops to its Computer. */
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
-import type { PreparePersonalOAuth } from '@opencrane/models';
+import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import { prepareOAuthToolServers } from '@opencrane/tools-accounts/prepare-oauth-tool-servers';
 import { turnIdData, pendingMessage, pendingUploads, turnMessage, conversationUploads }
   from '@opencrane/conversations/bridge-input';
@@ -11,7 +11,7 @@ import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 import type { createRoutineWake } from './routines/routine-wake.ts';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
-import { pendingBudgetStops } from '@opencrane/models';
+import { pendingBudgetStops } from '@opencrane/models/pending-budget-stops';
 import { sendBudgetStops } from './budgets/bridge-budget-stops.ts';
 import { chatMembership } from '@opencrane/conversations/participation';
 import { readComputerControl } from '@opencrane/auth/computer-summary';

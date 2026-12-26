@@ -100,7 +100,7 @@ async function rebuildScannedUploads()
   const { databases, openfga, until: wait } = await import('@opencrane/authz/testing');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
   const { pgDb, ProjectionRunner, members, conversations, files, connectMemberFeed } = await import('@opencrane/projections');
-  const { BudgetActor } = await import('@opencrane/models');
+  const { BudgetActor } = await import('@opencrane/models/budget-actor');
   const { envelope } = await import('@opencrane/event-store/model-event');
   const { history } = await import('@opencrane/event-store/event-history');
   const { createLogger } = await import('@opencrane/observability');

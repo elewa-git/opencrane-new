@@ -4,9 +4,11 @@ import type { Binding } from '@opencrane/authz';
 import type { PrepareNight } from '@opencrane/memory-preparation/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type {
-  DecisionListener, DecisionServiceIdentity, DispatchOptions,
-  ProviderVerificationOptions,
-} from '@opencrane/models';
+  DecisionListener,
+  DecisionServiceIdentity,
+  DispatchOptions,
+} from '@opencrane/models/decision-types';
+import type { ProviderVerificationOptions } from '@opencrane/models/provider-verification';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { EgressRelayRegistry } from '@opencrane/models/egress-relay';
 import type { StartGateway } from '@opencrane/models/gateway-types';

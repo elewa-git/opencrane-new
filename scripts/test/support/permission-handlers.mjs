@@ -71,13 +71,13 @@ import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerAuthority, ProviderConflict }
-  from '@opencrane/models';
+  from '@opencrane/models/providers';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { TargetConflict } from '@opencrane/models';
+import { TargetConflict } from '@opencrane/models/access-change-errors';
 import { checkOriginal, appendGrant, prepareTargets }
   from '@opencrane/tools-catalogue/access-changes';`;
 const grantOperationImports = `import { z } from 'zod';
@@ -86,12 +86,12 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ProviderConflict, ProviderRefused }
-  from '@opencrane/models';
+  from '@opencrane/models/providers';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { ChangeUnknown, TargetConflict } from '@opencrane/models';`;
+import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';`;
 const grantExport = 'export { checkOriginal, appendGrant, prepareTargets };';
 const grantHandlers = `const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });

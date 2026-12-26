@@ -17,7 +17,8 @@ import { appendEvent, manualClock, natsFixture } from '@opencrane/event-store/te
 import { lifecycleHandlers } from '@opencrane/computers';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
-import { BudgetActor, modelGrantHandler } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { models } from '@opencrane/models-pricing';
 import { ownershipSeedHandler } from '@opencrane/people';
 import { createLogger } from '@opencrane/observability';

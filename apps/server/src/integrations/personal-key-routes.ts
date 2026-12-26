@@ -1,12 +1,16 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { savedAssistantConsent } from '@opencrane/models';
+import { savedAssistantConsent } from '@opencrane/models/personal-key-consent';
 import { invalidBody } from './instance-routes.ts';
 import { personalConnectionRefusal, logPersonalConnectionFailure }
   from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
-import { BearerIdentityRefused, foldConnectionSelection, requirePersonalConnectionAccess } from '@opencrane/models';
+import { BearerIdentityRefused } from '@opencrane/models/bearer-identity';
+import {
+  foldConnectionSelection,
+  requirePersonalConnectionAccess,
+} from '@opencrane/models/connection-selection';
 import { MemberAccessRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';

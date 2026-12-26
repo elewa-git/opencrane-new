@@ -10,9 +10,11 @@ import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-
 import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
-import { companySelectionFacts, foldCompanyConnection, foldConnectionSelection,
-  type CompanyProfileReader, toolPolicyFromRows, type OAuthConfigurationLoader }
-  from '@opencrane/models';
+import { companySelectionFacts, type CompanyProfileReader } from '@opencrane/models/company-selection';
+import { foldCompanyConnection } from '@opencrane/models/company-bearer';
+import { foldConnectionSelection } from '@opencrane/models/connection-selection';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { groupMembership } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 

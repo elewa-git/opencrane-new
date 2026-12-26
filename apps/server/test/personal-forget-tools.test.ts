@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { forgetTool, memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
-import * as models from '@opencrane/models';
+import * as models from '@opencrane/models/mcp';
 import * as decisions from '@opencrane/models/decision';
 import * as commands from '@opencrane/memory-changes/forget';
 import * as reads from '@opencrane/memory-history';
@@ -8,7 +8,7 @@ import * as delivery from '@opencrane/memory-recall/delivery';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { TurnSummary } from '@opencrane/auth/computer-summary';
-import { privateCallers } from '@opencrane/models';
+import { privateCallers } from '@opencrane/models/private-callers';
 import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';

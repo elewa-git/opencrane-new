@@ -1,10 +1,10 @@
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Db } from '@opencrane/projections';
-import { foldConnection } from '@opencrane/models';
+import { foldConnection } from '@opencrane/models/bearer-connections';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 import { oauthProviderTransport } from './oauth-exchange.ts';
 import { refreshInput } from './oauth-refresh.ts';
 import { prepareRevoke } from './oauth-revoke.ts';

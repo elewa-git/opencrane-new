@@ -13,8 +13,10 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { memoryPrepareHandler } from '@opencrane/handlers';
 import { providerSecrets } from '@opencrane/secrets';
-import { BudgetActor, providerSecretRef, readToolPolicy,
-  losslessJson } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { providerSecretRef } from '@opencrane/models/providers';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { losslessJson } from '@opencrane/events/lossless-json';
 import { history } from '@opencrane/event-store/event-history';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { preparationReceiver } from '@opencrane/memory-preparation/receiver';

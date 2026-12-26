@@ -6,17 +6,30 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readProviders } from '@opencrane/projections';
-import { providerAuthority, providerCommand, readProviderChange as readChange,
-  providerDrainCommand, providerDrainStatus, providerSwitchOn, providerCommandBodySchema as commandBody,
-  providerBindingCommand, providerDependencies,
-  providerRetirementPreview,
-  ProviderRefused, ProviderUnpriced, ProviderConflict, ProviderChoiceRefused, providerHistory, providerSecretRef,
+import {
+  providerAuthority,
+  providerCommand,
+  ProviderRefused,
+  ProviderUnpriced,
+  ProviderConflict,
+  ProviderChoiceRefused,
+  providerHistory,
+  providerSecretRef,
+  providerPermission,
+} from '@opencrane/models/providers';
+import { readChange, commandBody, providerRow } from '@opencrane/models/provider-change';
+import { providerDrainCommand, providerDrainStatus } from '@opencrane/models/provider-drain';
+import { providerSwitchOn } from '@opencrane/models/provider-switch-on';
+import { providerBindingCommand, providerDependencies } from '@opencrane/models/provider-bindings';
+import { providerRetirementPreview } from '@opencrane/models/provider-retirement-preview';
+import {
   requestProviderVerification,
-  providerVerificationSchema, providerPermission, providerRow } from '@opencrane/models';
+  providerVerificationSchema,
+} from '@opencrane/models/provider-verification';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
-import type { PersonalPlanVerificationOptions as ProviderVerificationOptions } from '@opencrane/models';
+import type { ProviderVerificationOptions } from '@opencrane/models/chatgpt-verification.types';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 

@@ -5,9 +5,14 @@ import { grantStream, type InitialMemoryReadStart, decisionAuthorityFence } from
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events/memory-context';
 import {
-  approvalActivity, changesDecisionActivity, confirmDecisionAccess, LoadedMemoryRefused, memoryRights, parseMemoryRequest, prepareLoadedMemory,
-}
-  from '@opencrane/models';
+  approvalActivity,
+  changesDecisionActivity,
+  confirmDecisionAccess,
+} from '@opencrane/models/decision-activity';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { foldMemoryContext } from '@opencrane/memory/turn-context';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';

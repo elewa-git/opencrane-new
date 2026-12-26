@@ -3,7 +3,7 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import * as models from '@opencrane/models';
+import * as models from '@opencrane/models/approvals';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines,
   type Db, type Query } from '@opencrane/projections';

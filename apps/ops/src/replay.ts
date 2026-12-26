@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { rebuildBudgetProjection } from '@opencrane/models';
+import { rebuildBudgetProjection } from '@opencrane/models/budget-projection';
 import {
   deleteStoreById,
   listRebuildStores,

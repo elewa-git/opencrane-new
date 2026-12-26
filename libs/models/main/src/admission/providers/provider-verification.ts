@@ -9,7 +9,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { verifyCommand } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';
-import { BudgetActor, BudgetRefused } from '../../budgets/actor.ts';
+import { BudgetActor } from '../../budgets/actor.ts';
+import { BudgetRefused } from '../../budgets/budget-refusal.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { appendProvider, providerAuthority, providerHistory, providerReceipt,

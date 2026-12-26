@@ -9,8 +9,8 @@ import { routineActivationSchema, routineDefinitionSchema } from '@opencrane/eve
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { z } from 'zod';
 import { confirmCredentialRelease } from '../../../../../libs/models/main/src/credential-release.ts';
-import { connectionOperationId } from '../../../../../libs/models/main/src/bearer-connections.ts';
-import { oauthConfigurationDigest } from '@opencrane/models';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
 import { toolPolicyFromRows } from '../../../../../libs/models/main/src/tool-policy.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

@@ -6,7 +6,8 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { budgets, BudgetActor } from '@opencrane/models';
+import { budgets } from '@opencrane/models/accounting';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { createLogger } from '@opencrane/observability';
 import {
   budgetChoicesQuerySchema, budgetChoicesResponseSchema,

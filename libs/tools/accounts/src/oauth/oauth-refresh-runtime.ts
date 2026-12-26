@@ -7,16 +7,16 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';
-import { foldConnection } from '@opencrane/models';
+import { foldConnection } from '@opencrane/models/bearer-connections';
 import { foldConnectionSelection, requirePersonalConnectionAccess }
-  from '@opencrane/models';
+  from '@opencrane/models/connection-selection';
 import { withConnectionStage } from '@opencrane/secrets';
 import { currentMembership } from '@opencrane/people';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { RemoteNetwork } from '@opencrane/isolation';
-import { oauthRefreshDue } from '@opencrane/models/oauth-accounts';
+import { oauthRefreshDue } from '@opencrane/models/oauth-refresh-fold';
 
 export interface PersonalOAuthRefreshOptions {
   store: EventStore;

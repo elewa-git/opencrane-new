@@ -2,7 +2,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { sha256Hex } from '@opencrane/events/digest';
-import { LoadedMemoryRefused, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { readBody } from '@opencrane/models-decision-request';
 
 import type { PermitConsumer, Route } from './mcp-dispatch.types.ts';

@@ -12,11 +12,11 @@ import { freePort } from '@opencrane/event-store/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { publishToolPolicy, readToolPolicy, reviewToolPolicy }
-  from '@opencrane/models';
+  from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
-import { prepareGatewayConfiguration } from '@opencrane/models';
+import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { credentialDemo } from '../credential-demo.ts';

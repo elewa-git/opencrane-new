@@ -7,7 +7,8 @@ import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue
 import { conversations, readConversation, readEvents } from '@opencrane/projections';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz';
-import { approvalCards, decideApproval, losslessJson, readApproval } from '../src/index.ts';
+import { approvalCards, decideApproval, readApproval } from '../src/approvals.ts';
+import { losslessJson } from '@opencrane/events/lossless-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, reviewCatalogue } from './fixture.ts';

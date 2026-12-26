@@ -16,9 +16,9 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { activeMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
-import { connectionServer } from '@opencrane/models';
+import { connectionServer } from '@opencrane/models/connection-server';
 import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConfigurationSchema } from '@opencrane/models';
+import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 import { oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
 
 const id = recordIdSchema;

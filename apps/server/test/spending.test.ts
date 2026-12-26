@@ -6,9 +6,12 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { budgets, type SpendingCall } from '@opencrane/models/accounting';
 import {
-  BudgetActor, budgets, initialiseBudgetProjection, rebuildBudgetProjection, type SpendingCall,
-} from '@opencrane/models';
+  initialiseBudgetProjection,
+  rebuildBudgetProjection,
+} from '@opencrane/models/budget-projection';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { spendingCallsResponseSchema } from '@opencrane/protocol-models-spending/responses';

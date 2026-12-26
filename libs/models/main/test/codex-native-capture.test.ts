@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
-import { decideApproval, readApproval } from '../src/index.ts';
+import { decideApproval, readApproval } from '../src/approvals.ts';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from './fixture.ts';
 
 vi.mock('node:fs/promises', { spy: true });

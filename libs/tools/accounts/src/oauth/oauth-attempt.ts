@@ -1,5 +1,5 @@
-import { oauthConfigurationSchema } from '@opencrane/models';
-import { digestSchema, scopes } from '@opencrane/models/oauth-accounts';
+import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import { digestSchema, scopes } from '@opencrane/models/oauth-configuration';
 import type { Target } from '../options.types.ts';
 import { oauthRedirectUri } from './oauth-redirect.ts';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
@@ -9,12 +9,12 @@ import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionCustody, ConnectionStage, CompanyConnectionStage, CustodyStage }
   from '@opencrane/secrets';
-import { connectionOperationId } from '@opencrane/models';
-import { connectionEndpointDigest } from '@opencrane/models/oauth-accounts';
-import { connectionServer } from '@opencrane/models';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionEndpointDigest } from '@opencrane/models/connection-server';
+import { connectionServer } from '@opencrane/models/connection-server';
 import { remoteEndpoint } from '@opencrane/isolation';
-import { toolPolicyFromRows } from '@opencrane/models';
-import { oauthPolicyCurrent } from '@opencrane/models/oauth-accounts';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import { oauthPolicyCurrent } from '@opencrane/models/oauth-policy';
 
 type Configuration = z.infer<typeof oauthConfigurationSchema>;
 const id = recordIdSchema;

@@ -2,8 +2,10 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
-import { BudgetActor, budgets, rootTotals, type ChildStartRequest }
-  from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { budgets } from '@opencrane/models/accounting';
+import { rootTotals } from '@opencrane/models/root-budget';
+import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store/model-event';
 import { conversations } from '@opencrane/projections';

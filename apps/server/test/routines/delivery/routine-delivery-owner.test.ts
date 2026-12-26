@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { bindRoutineBudgetOwner, routineBudgetOwnerMatches }
   from '../../../src/routine-delivery-owner.ts';
 

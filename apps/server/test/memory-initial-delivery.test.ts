@@ -11,8 +11,10 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-conte
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { memoryRights, parseMemoryRequest,
-  prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { MemberAccessRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';

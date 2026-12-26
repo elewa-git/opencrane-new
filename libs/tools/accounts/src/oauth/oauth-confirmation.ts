@@ -9,13 +9,14 @@ import { connectionCreatedDataSchema } from '@opencrane/events/connections';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId, foldConnection } from '@opencrane/models';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { foldConnection } from '@opencrane/models/bearer-connections';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { readActiveMember } from '@opencrane/people';
 import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { oauthProviderReplySchema } from './oauth-exchange.ts';
-import { oauthConfigurationDigest } from '@opencrane/models';
+import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { personalOAuthEvidence } from './oauth-worker.ts';
 

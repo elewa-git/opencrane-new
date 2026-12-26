@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
-import { createChatGptGrantsFromFile, type ChatGptResponses, type PersonalPlanOptions }
-  from '@opencrane/models';
+import { createChatGptGrantsFromFile } from '@opencrane/models/chatgpt-link';
+import type { ChatGptResponses } from '@opencrane/models/chatgpt-responses';
+import type { PersonalPlanOptions } from '@opencrane/models/chatgpt-route';
 
 /** Require dedicated storage in packaged mode. Only an injected provider enables replies. */
 export async function personalPlanOptions(environment: NodeJS.ProcessEnv,

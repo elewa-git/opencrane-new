@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { conversations, type Query } from '@opencrane/projections';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { budgetStopHandler } from '../src/index.ts';
+import { budgetStopHandler } from '../src/budgets/budget-stop-handler.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from './fixture.ts';

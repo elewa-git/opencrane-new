@@ -138,8 +138,8 @@ nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts libs/models
 ## Unavailable personal context
 
 `LoadedMemoryRefused` carries the public message `memory_context_unavailable`
-and an optional cause. Models exports the same constructor so that checks
-of the saved context and the computer's key directory agree on the refusal.
+and an optional cause. Import the class from `@opencrane/isolation/loaded-memory-refused`
+so checks of the saved context and the computer's key directory use the same constructor.
 Keep the cause within the service.
 
 `personalMemoryReadiness` checks a supplied path or `MEMORY_KEY_DIRECTORY`.

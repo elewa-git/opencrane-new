@@ -12,7 +12,7 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { createLogger } from '@opencrane/observability';
 import { childRequests, listConversations } from '@opencrane/projections';
 import { conversations } from '@opencrane/projections';

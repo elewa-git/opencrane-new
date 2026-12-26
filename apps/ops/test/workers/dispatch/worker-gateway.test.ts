@@ -15,7 +15,8 @@ import { gatewayConfigurationSchema, gatewayConfigurationEvent } from '@opencran
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
-import { publicationEntry, readToolPolicy } from '@opencrane/models';
+import { publicationEntry } from '@opencrane/models/publication';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';
 import { connectProjectionDb } from '@opencrane/projections';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';

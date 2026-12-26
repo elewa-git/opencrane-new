@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { changePersonalConnection }
-  from '@opencrane/models';
+  from '@opencrane/models/bearer-connections';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

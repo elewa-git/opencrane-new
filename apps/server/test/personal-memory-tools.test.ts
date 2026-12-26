@@ -8,8 +8,8 @@ import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz'
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { privateCallers, readToolPolicy }
-  from '@opencrane/models';
+import { privateCallers } from '@opencrane/models/private-callers';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { MemberAccessRefused } from '@opencrane/people';
 import { envelope } from '@opencrane/event-store/model-event';
 import { memoryScopeId } from '@opencrane/projections';

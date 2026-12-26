@@ -7,7 +7,7 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { saveBearerConnection } from '@opencrane/models';
+import { saveBearerConnection } from '@opencrane/models/bearer-connections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { changePersonalConnection } from '../../../../../libs/models/main/src/bearer-connections.ts';

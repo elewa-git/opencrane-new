@@ -1037,8 +1037,8 @@ added. Complete loaded-reference checks on every dispatch remain separate work.
 
 Use the same `LoadedMemoryRefused` error as
 [Isolation](../../../../isolation/main/README.robot.md#unavailable-personal-context).
-Models exports that constructor for callers. Decisions recognises the error by
-its class and keeps the cause private.
+Import the class from `@opencrane/isolation/loaded-memory-refused`. Approver
+recognises the error by its class and keeps the cause private.
 
 `prepareLoadedMemory` uses the shared `memory-context-fold` on the turn's saved evidence.
 It checks the saved identity and reads each loaded scope before the short access check.
@@ -1427,7 +1427,7 @@ so the worker can stop retrying that night.
 The internal [child start route](decision-child-start.ts) accepts a signed computer pass
 and three ids on `POST /child-start`. These identify the conversation, turn and thread.
 It takes the assistant, computer and generation from the pass.
-Use `ChildStartRequest` from `@opencrane/models` for the callback in Server.
+Use `ChildStartRequest` from `@opencrane/models/decision-operations.types` for the callback in Server.
 The [private route settings](decision-operations.types.ts) pair the silo from the
 budget actor with the configured issuer. The request cannot override either.
 The models process runs `startRecordedChild` with its single budget actor. That

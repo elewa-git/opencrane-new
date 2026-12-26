@@ -11,7 +11,7 @@ import type { FastifyRequest } from 'fastify';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/process/events/duplicate-window.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { saveBearerConnection } from '@opencrane/models';
+import { saveBearerConnection } from '@opencrane/models/bearer-connections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections';

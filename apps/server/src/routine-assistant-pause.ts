@@ -9,7 +9,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { routineControlSchema } from '@opencrane/events/routines';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readRoutineDeactivation } from '@opencrane/models';
+import { readRoutineDeactivation } from '@opencrane/models/root-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 
 const id = recordIdSchema;

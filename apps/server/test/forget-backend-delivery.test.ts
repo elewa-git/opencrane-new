@@ -8,7 +8,8 @@ import {
   memoryCleanupRecordedEventSchema,
 } from '@opencrane/events/memory';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
-import { prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
+import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { authorityFence } from '@opencrane/authz';
 import { history } from '@opencrane/event-store/event-history';
 import { expect, it, onTestFinished, vi } from 'vitest';

@@ -13,9 +13,9 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
 ## Sign-in checks shared with Tools
 
 [Tools](../../../tools/accounts/README.robot.md#oauth-callback) checks the callback,
-exchanges the code and confirms a personal account. The
-[OAuth account entry point](oauth-accounts.ts) supplies the endpoint digest,
-permitted scope format and renewal checks. Tools
+exchanges the code and confirms a personal account. Models supplies
+the [endpoint digest](connection-server.ts), [permitted scope format](oauth-configuration.ts)
+and [renewal checks](oauth-refresh-fold.ts). Tools
 [prepares the request](../../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request),
 checks the return address and verifies the identity returned by the provider. The
 [expiry check](../../../tools/accounts/src/release/oauth-access-expiry.ts) calculates the same private reference

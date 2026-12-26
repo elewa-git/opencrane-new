@@ -6,7 +6,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { modelAccessCandidatesResponseSchema, modelAccessResponseSchema, modelAccessReceiptSchema } from '@opencrane/protocol-models-access';
-import { modelGrantHandler } from '@opencrane/models';
+import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { models } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import { groups, members, modelAccess, pgDb, ProjectionRunner,

@@ -12,13 +12,18 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { Writable } from 'node:stream';
-import { prepareGatewayConfiguration, gatewayConfigurationCurrent, publicationEntry } from '@opencrane/models';
+import {
+  prepareGatewayConfiguration,
+  gatewayConfigurationCurrent,
+} from '@opencrane/models/gateway-generation';
+import { publicationEntry } from '@opencrane/models/publication';
 import { envelope } from '@opencrane/event-store/model-event';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { budgets, BudgetActor } from '@opencrane/models';
+import { budgets } from '@opencrane/models/accounting';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { readBudget } from '@opencrane/budgets-pages';
 import { priceTableId } from '@opencrane/models-pricing';
 import { startTestDecision } from '@opencrane/models/testing/decision';

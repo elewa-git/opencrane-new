@@ -6,7 +6,7 @@ import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { assistantReply, type AssistantReply } from './support/shared-assistant-messages.ts';

@@ -11,7 +11,7 @@ import { companyConnectionCreatedDataSchema, companyConnectionRefreshedDataSchem
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from './bearer-connections.ts';
+import { connectionOperationId } from './oauth-refresh-fold.ts';
 import { foldCompanyOptIn } from './company-opt-in-fold.ts';
 import type { connectionCustody, CompanyConnectionStage } from '@opencrane/secrets';
 import { connectionServer } from './connection-server.ts';

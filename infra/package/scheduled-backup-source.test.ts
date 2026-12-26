@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { budgets } from '@opencrane/models';
+import { budgets } from '@opencrane/models/accounting';
 import { members, mcpCatalogue, computers, conversations, files, auditTrail,
   personalSettings, groups, providers, modelAccess, egressPolicy, connectionProfiles,
   childRequests, routines, addonRequests, personalToolPermissions } from '@opencrane/projections';

@@ -9,7 +9,8 @@ import { connectionRefreshedDataSchema, connectionOAuthStartedDataSchema,
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId, foldConnection } from '@opencrane/models';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { foldConnection } from '@opencrane/models/bearer-connections';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { readActiveMember } from '@opencrane/people';

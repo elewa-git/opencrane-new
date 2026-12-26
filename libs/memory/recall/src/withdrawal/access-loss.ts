@@ -2,7 +2,8 @@ import { type Binding, AuthorityRefused, ownershipWriteAccess } from '@opencrane
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { MemoryContextRecord } from '@opencrane/events/memory-context';
-import { loadedMemoryRights, prepareMemoryReceipts } from '@opencrane/models';
+import { loadedMemoryRights } from '@opencrane/models/memory-context';
+import { prepareMemoryReceipts } from '@opencrane/models/memory-preparation';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { PayingGroupRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';

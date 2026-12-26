@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 

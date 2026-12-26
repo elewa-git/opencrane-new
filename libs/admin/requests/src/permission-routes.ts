@@ -4,7 +4,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { ChangeUnknown, ProviderConflict, ProviderRefused, TargetConflict } from '@opencrane/models';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
+import { ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
 import { MemberAccessRefused, type GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import type { PermissionOperation, PermissionOperations } from './permission-routes.types.ts';
 

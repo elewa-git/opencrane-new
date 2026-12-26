@@ -7,7 +7,8 @@ import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { finishRoutine } from './routine-finish.ts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readRootStopEvidence, type BudgetActor } from '@opencrane/models';
+import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
 
 type Options = { enabled?: boolean; replay?: boolean; requireCurrent?: () => Promise<void> };
 type Run = NonNullable<RoutineState['activeRun']>;

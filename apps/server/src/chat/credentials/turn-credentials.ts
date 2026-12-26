@@ -6,7 +6,7 @@ import { sharedChildContext } from '@opencrane/events-conversations/children';
 import { TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { SessionMemory } from '@opencrane/events/session-configuration/types';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
-import type { PreparePersonalOAuth } from '@opencrane/models';
+import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import { AssistantEventType, sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
@@ -14,8 +14,13 @@ import type { recallBridge } from '../recall-bridge.ts';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import { logInitialMemoryRefusal } from '@opencrane/memory/operations';
 import { computerCredentials, type tokenIssuer } from '@opencrane/auth';
-import { approvalActivity, confirmDecisionAccess, LoadedMemoryRefused, prepareLoadedMemory,
-  requireActiveConversationTurn } from '@opencrane/models';
+import {
+  approvalActivity,
+  confirmDecisionAccess,
+  requireActiveConversationTurn,
+} from '@opencrane/models/decision-activity';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { MemberAccessRefused } from '@opencrane/people';
 import { decisionAuthorityFence } from '@opencrane/authz';
 import type { connectMcpCatalogue } from '@opencrane/projections';

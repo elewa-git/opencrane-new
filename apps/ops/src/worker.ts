@@ -1,8 +1,11 @@
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import { scanConnections } from '@opencrane/tools-accounts/scan';
 import { connectionCleanupHandler } from '@opencrane/tools-accounts/cleanup';
-import { budgets, modelGrantHandler,
-  providerDefaultHandler, initialiseBudgetProjection, budgetStopHandler } from '@opencrane/models';
+import { budgets } from '@opencrane/models/accounting';
+import { modelGrantHandler } from '@opencrane/models/model-grants';
+import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
+import { initialiseBudgetProjection } from '@opencrane/models/budget-projection';
+import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
 import { ownershipSeedHandler, ownershipConfirmationHandler } from '@opencrane/people';
 import {
   welcomeCompletionHandler,

@@ -13,7 +13,9 @@ import {
   childStartFailedEventSchema,
 } from '@opencrane/events/child-request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import { BudgetActor, budgets, rootTotals } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { budgets } from '@opencrane/models/accounting';
+import { rootTotals } from '@opencrane/models/root-budget';
 import { conversations } from '@opencrane/projections';
 import { summonFixture } from '../../../support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

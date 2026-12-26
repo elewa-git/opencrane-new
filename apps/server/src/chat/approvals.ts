@@ -18,15 +18,15 @@ import { sharedChildContext } from '@opencrane/events-conversations/children';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { approvalActivity } from '@opencrane/models/decision-activity';
 import {
-  approvalActivity,
   approvalCards,
   ApprovalNotFound,
   decideApproval,
-  decisionConversationReader,
   readApproval,
   readStoredApprovalReview,
-} from '@opencrane/models';
+} from '@opencrane/models/approvals';
+import { decisionConversationReader } from '@opencrane/models/decision-conversation';
 import { approvalDecisionSchema, approvalStepUpRequired } from '@opencrane/protocol-tools-approvals';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 import { readOriginalCallStatus } from '@opencrane/tools-approvals';

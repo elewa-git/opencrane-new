@@ -4,7 +4,8 @@ import { personalMemoryReadiness } from '@opencrane/isolation';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RegisterOptions } from 'fastify';
 import { MemoryToolRefused, type MemoryContext, verifyMemoryContext }
   from '@opencrane/memory/tool-context';
-import { memoryRights, parseMemoryRequest } from '@opencrane/models';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
 import type { AuthConfig } from '@opencrane/auth';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import { correct } from '@opencrane/memory-changes/correct';

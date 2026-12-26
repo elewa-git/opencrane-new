@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { memberAuthorisation } from '@opencrane/authz';
-import { changeConnectionSelection } from '@opencrane/models';
+import { changeConnectionSelection } from '@opencrane/models/connection-selection';
 import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

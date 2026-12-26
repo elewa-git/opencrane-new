@@ -1,6 +1,6 @@
 /** @file Send a member's assistant and budget as they change. */
 import { isDeepStrictEqual } from 'node:util';
-import { memberBudgetSummary } from '@opencrane/models';
+import { memberBudgetSummary } from '@opencrane/models/member-budget';
 import { readBudget } from '@opencrane/budgets-pages';
 import type { ChatContext } from '@opencrane/protocol/chat';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';

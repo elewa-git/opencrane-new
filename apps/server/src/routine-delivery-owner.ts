@@ -1,5 +1,5 @@
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { BudgetActor } from '@opencrane/models';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
 
 interface RoutineBudgetOwner {
   actor: BudgetActor;

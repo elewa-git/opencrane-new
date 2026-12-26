@@ -12,12 +12,12 @@ append cannot produce a permit or a second denial record.
 
 ## Checking grant results
 
-For lists, use `modelAccessCheckpoint`, `modelAccessProjectionStatus` and `modelGrantRow`
-from `@opencrane/models`. [Grant progress](src/admission/access-projection.ts)
+For lists, use `projectionCheckpoint`, `projectionStatus` and `publicGrantRow`
+from `@opencrane/models/access-projection`. [Grant progress](src/admission/access-projection.ts)
 compares table updates with a saved event position. Server checks access first.
 
 Use the [shared errors](src/admission/access-change-errors.ts) through
-`@opencrane/models`. The [grant routes](../../admin/requests/src/permission-routes.ts)
+`@opencrane/models/access-change-errors`. The [grant routes](../../admin/requests/src/permission-routes.ts)
 match the same classes for both models and tools, so an uncertain write
 does not look like a refused change. See the [error contract](src/admission/README.robot.md#grant-changes).
 
@@ -85,7 +85,7 @@ with PostgreSQL, NATS and OpenFGA.
 [Approver](../../../apps/approver/README.md) uses `@opencrane/models/decision`
 to create a request handler. `@opencrane/models/decision-types` describes the
 inputs and lifetime of that listener. The pricing table comes from
-`@opencrane/models/pricing`. The application opens and closes the socket.
+`@opencrane/models-pricing`. The application opens and closes the socket.
 
 The [Ops preparation test](../../../apps/ops/test/memory/maintenance/memory-prepare.test.ts)
 uses `@opencrane/memory-preparation/receiver` to check the handler for
@@ -823,8 +823,10 @@ retry delivery and fresh-install qualification remain outside this change.
 
 ## Hosted image check requests
 
-`@opencrane/models` exports the existing signature,
-licence and vulnerability check functions for the private ops image worker.
+The [private image worker](../../../infra/clamav/image-worker.mjs) uses
+`@opencrane/tools-catalogue/hosted-image-reader` to load the current attempt.
+It sends the signature, licence and vulnerability results to the
+[admission writer](../../tools/catalogue/src/hosted/image-admission-writer.ts).
 
 `readHostedImageScanAttempt` reads the current `mcp` stream through the existing
 admission fold. It returns the exact silo, server, attempt, platform and image
@@ -1176,16 +1178,15 @@ and company selection. `oauthConfigurationDigest` covers the entire checked
 configuration, including the identity verifier. A mismatch prevents reuse
 of the earlier sign-in request.
 
-`@opencrane/models/oauth-accounts` exports the [sign-in checks](src/oauth-accounts.ts)
-shared with [Tools](../../tools/accounts/README.robot.md#oauth-callback).
-The shared checks cover the endpoint digest, scope format, saved tool policy
-and renewal time. [Tools](../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request)
+[Tools](../../tools/accounts/README.robot.md#oauth-callback) imports the
+[endpoint digest](src/connection-server.ts), [scope format](src/oauth-configuration.ts),
+[saved tool policy](src/oauth-policy.ts) and [renewal time](src/oauth-refresh-fold.ts)
+from the matching Models subpaths. [Tools](../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request)
 checks which permissions to request and where to return the browser.
 It also owns the request and session schemas, transport and identity verification.
-This entry point cannot start a session or read a saved token.
+The shared checks cannot start a session or read a saved token.
 
-The shared entry point supplies checks for renewal time and tool policy.
-It supplies no token reader. [Tools](../../tools/accounts/src/release/oauth-access-expiry.ts)
+[Tools](../../tools/accounts/src/release/oauth-access-expiry.ts)
 uses the saved generation and expiry to identify a private access copy.
 [Connection maintenance](../../tools/accounts/src/connection-reconciliation.ts)
 checks and removes expired copies.

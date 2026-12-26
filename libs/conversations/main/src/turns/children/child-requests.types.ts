@@ -6,7 +6,7 @@ import type { childActivatedDataSchema } from '@opencrane/events/child-activatio
 import type { conversationCreatedDataSchema } from '@opencrane/events/data';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
-import type { BudgetActor } from '@opencrane/models';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { childReviewInputSchema } from '@opencrane/protocol/child-requests';
 
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';

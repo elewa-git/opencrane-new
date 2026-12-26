@@ -9,8 +9,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { modernRoutineExamples } from '../../../libs/events/main/src/routine-events.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
-import { oauthConfigurationDigest } from '@opencrane/models';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 import { startOAuthConfigurationChange, finishOAuthConfigurationChange }

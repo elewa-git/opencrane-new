@@ -8,7 +8,7 @@ import {
   conversationCreatedDataSchema,
 } from '@opencrane/events/data';
 import { routineControlSchema, routineStopSchema } from '@opencrane/events/routines';
-import { readRootStopEvidence } from '@opencrane/models';
+import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 import { WebSocket } from 'ws';
 import { z } from 'zod';

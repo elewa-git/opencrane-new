@@ -8,7 +8,7 @@ import {
 } from '@opencrane/events/memory';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { parseEventByType } from '@opencrane/events/parse';
-import { providerTurnAdmission } from '@opencrane/models';
+import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { history } from '@opencrane/event-store/event-history';
 import type { MemoryOptions } from '@opencrane/memory';
 import { admitMaintenanceRoot, MaintenanceRootRefused,

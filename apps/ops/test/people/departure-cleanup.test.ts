@@ -23,7 +23,7 @@ import type { GrantRecipientKind } from '@opencrane/events-grants/types';
 import { MemberRole, teamCreated } from '@opencrane/events-people-membership';
 import { departureCleanupCompletedSchema, MemberEvent } from '@opencrane/events-people-membership/records';
 import { dispatcherHandlerNames, HandlerRuntime } from '@opencrane/handlers';
-import { modelGrantHandler } from '@opencrane/models';
+import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { createLogger } from '@opencrane/observability';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { members, memoryScopeId, ProjectionRunner, readEvents } from '@opencrane/projections';

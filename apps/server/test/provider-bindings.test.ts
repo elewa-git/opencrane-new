@@ -7,8 +7,9 @@ import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { pgDb, providers, routines, ProjectionRunner, rebuildProviderProjection, readProviders } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { providerDefaultHandler, providerSecretRef,
-  providerTurnAdmission } from '@opencrane/models';
+import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
+import { providerSecretRef } from '@opencrane/models/providers';
+import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { buildServer } from '../src/server.ts';
 import { chatVerification } from './support/conversations/chat-default.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

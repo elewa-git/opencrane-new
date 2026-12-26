@@ -11,7 +11,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '@opencrane/models';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import type { connectionCustody } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { oauthConsentUrl } from './oauth-attempt.ts';

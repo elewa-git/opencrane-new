@@ -366,7 +366,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { toolPolicyFromRows } from '@opencrane/models';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 ${optInLink}`;
 const optInExport = 'export { type Choice, subjectFor, validIdentity };';
 const foldNames = new Set([
@@ -470,7 +470,7 @@ import type { GroupOptions } from '@opencrane/people';`,
   link: "import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';",
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
 import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { GroupOptions } from '@opencrane/people';

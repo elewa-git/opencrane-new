@@ -5,8 +5,10 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';
 import type { RemoteNetwork } from '@opencrane/isolation';
-import { saveBearerConnection, verifyBearerIdentity, requirePersonalConnectionAccess,
-  toolPolicyFromRows } from '@opencrane/models';
+import { saveBearerConnection } from '@opencrane/models/bearer-connections';
+import { verifyBearerIdentity } from '@opencrane/models/bearer-identity';
+import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 
 export interface PersonalKeyDependencies {
   custody: Pick<ReturnType<typeof connectionCustody>, 'stage'>;

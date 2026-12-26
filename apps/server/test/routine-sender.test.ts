@@ -25,7 +25,7 @@ import { foldRoutineHistory, memberAuthorisation } from '@opencrane/authz';
 import type { ManualClock } from '@opencrane/event-store/testing';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { routineActivationSchema } from '@opencrane/events/routines';
-import { rootTotals } from '@opencrane/models';
+import { rootTotals } from '@opencrane/models/root-budget';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import { joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';

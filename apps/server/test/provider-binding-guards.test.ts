@@ -11,7 +11,8 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { applyProvider, pgDb, providers, routines, ProjectionRunner,
   rebuildProviderProjection } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { providerDefaultHandler, providerHistory, providerSecretRef } from '@opencrane/models';
+import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
+import { providerHistory, providerSecretRef } from '@opencrane/models/providers';
 import { buildServer } from '../src/server.ts';
 import { chatDefaultCommand, chatModel, chatVerification } from './support/conversations/chat-default.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

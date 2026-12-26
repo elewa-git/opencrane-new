@@ -11,7 +11,7 @@ import { appendEvent, event, natsFixture, type AppendEventOptions }
   from '@opencrane/event-store/testing';
 import { computers, members, pgDb, ProjectionRunner, connectMemberFeed, type Query }
   from '@opencrane/projections';
-import { budgets } from '@opencrane/models';
+import { budgets } from '@opencrane/models/accounting';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { buildServer } from '../../../src/server.ts';

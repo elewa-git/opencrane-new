@@ -10,7 +10,7 @@ import {
   modelAccessResponseSchema,
 } from '@opencrane/protocol-models-access';
 import type { ModelAccessResponse } from '@opencrane/protocol-models-access/types';
-import { modelForTask } from '@opencrane/models';
+import { modelForTask } from '@opencrane/models/routing';
 import { browserSessions } from './browser-signin.ts';
 import { authEnv, readEnv, root } from './config.ts';
 import { requireAutomatedJourney, requireStandInJourney } from './journey-guard.ts';

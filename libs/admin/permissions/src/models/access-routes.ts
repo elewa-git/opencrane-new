@@ -8,9 +8,10 @@ import type { AuthConfig } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import {
-  modelGrantRow as publicGrantRow, modelAccessCheckpoint as projectionCheckpoint,
-  modelAccessProjectionStatus as projectionStatus,
-} from '@opencrane/models';
+  publicGrantRow,
+  projectionCheckpoint,
+  projectionStatus,
+} from '@opencrane/models/access-projection';
 import { models } from '@opencrane/models-pricing';
 import { readActiveMember, type GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections';

@@ -5,7 +5,7 @@ import { connectionCreatedDataSchema } from '@opencrane/events/connections';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { foldConnection } from '@opencrane/models';
+import { foldConnection } from '@opencrane/models/bearer-connections';
 import type { connectionCustody, ConnectionStage, CustodyStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { retireExpiredAccess } from './release/oauth-access-expiry.ts';

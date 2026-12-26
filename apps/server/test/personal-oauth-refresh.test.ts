@@ -6,8 +6,12 @@ import { registerMyTools } from '../src/integrations/my-tools.ts';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
-import { foldConnection, readConnectionSelection, changeConnectionSelection,
-  readToolPolicy, setToolPolicy } from '@opencrane/models';
+import { foldConnection } from '@opencrane/models/bearer-connections';
+import {
+  readConnectionSelection,
+  changeConnectionSelection,
+} from '@opencrane/models/connection-selection';
+import { readToolPolicy, setToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { startConsent, providerDecision } from './support/connections/oauth-consent.ts';

@@ -39,8 +39,9 @@ account while its settings are changing.
 [Server](../../../../../apps/server/src/server.ts) identifies the callback.
 The [route](../../../../../apps/server/src/integrations/personal-oauth-routes.ts)
 identifies the member. [Sign-in actions](personal-oauth-actions.ts)
-check the saved attempt and confirm the account. [Models](../../../../models/main/src/oauth-accounts.ts)
-supplies the endpoint and scope checks shared with renewal. [Secrets](../../../../secrets/README.md) keeps
+check the saved attempt and confirm the account. Models supplies the
+[endpoint](../../../../models/main/src/connection-server.ts) and
+[scope checks](../../../../models/main/src/oauth-configuration.ts) shared with renewal. [Secrets](../../../../secrets/README.md) keeps
 the authorisation code and provider reply out of the event log.
 The [routine check](../../../../../apps/server/src/routine-company-preflight.ts)
 refuses an unfinished settings change. The [Event Store](../../../../event-store/README.md)

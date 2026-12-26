@@ -289,7 +289,7 @@ it('closes a turn permanently even if its terminal report arrives before server 
 async function bindPayingGroup()
 {
   const { turnCommand } = await import('@opencrane/computers-lifecycle/turns');
-  const { BudgetActor } = await import('@opencrane/models');
+  const { BudgetActor } = await import('@opencrane/models/budget-actor');
   const { envelope } = await import('@opencrane/event-store/model-event');
   const { history } = await import('@opencrane/event-store/event-history');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');

@@ -8,7 +8,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';

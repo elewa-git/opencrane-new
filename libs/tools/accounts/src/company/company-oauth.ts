@@ -4,12 +4,12 @@ import { type Binding, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { connectionCustody } from '@opencrane/secrets';
 import { history } from '@opencrane/event-store/event-history';
-import { foldCompanyOptIn } from '@opencrane/models';
-import { connectionServer } from '@opencrane/models';
+import { foldCompanyOptIn } from '@opencrane/models/company-opt-in';
+import { connectionServer } from '@opencrane/models/connection-server';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
-import { toolPolicyFromRows } from '@opencrane/models';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 import { prepareOAuthAttempt } from '../oauth/oauth-attempt.ts';
 
 const id = recordIdSchema;

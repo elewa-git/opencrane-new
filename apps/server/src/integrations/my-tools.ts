@@ -1,6 +1,9 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readConnectionSelection, SelectionConfigurationUnavailable,
-  requirePersonalConnectionAccess } from '@opencrane/models';
+import {
+  readConnectionSelection,
+  requirePersonalConnectionAccess,
+} from '@opencrane/models/connection-selection';
+import { SelectionConfigurationUnavailable } from '@opencrane/models/oauth-selection';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { myToolsSchema, type MyTool } from '@opencrane/protocol/personal-connections';

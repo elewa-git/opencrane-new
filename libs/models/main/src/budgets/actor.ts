@@ -38,8 +38,6 @@ import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRe
 import { readRootStopEvidence, saveRootStop, type RootStopReason } from '../root-stop-evidence.ts';
 import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } from './budget-refusal.ts';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
-export { BudgetRefused } from './budget-refusal.ts';
-
 // Allow three minutes for usage reports before recording a missing result.
 const SETTLE_TIMEOUT_MS = 180_000;
 

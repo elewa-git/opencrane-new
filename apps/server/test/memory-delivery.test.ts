@@ -14,7 +14,7 @@ import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { history } from '@opencrane/event-store/event-history';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';

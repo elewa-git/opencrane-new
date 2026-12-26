@@ -4,7 +4,7 @@ import {
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readConnectionSelection, requirePersonalConnectionAccess }
-  from '@opencrane/models';
+  from '@opencrane/models/connection-selection';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';

@@ -7,7 +7,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { readApproval, decideApproval } from '@opencrane/models';
+import { readApproval, decideApproval } from '@opencrane/models/approvals';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { createEventStore } from '@opencrane/event-store/jetstream';

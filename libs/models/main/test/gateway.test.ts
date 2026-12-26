@@ -16,7 +16,9 @@ import { rebuildMembers, grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
 
-import { BudgetActor, budgets, ingestUsage } from '../src/index.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
+import { budgets } from '../src/budgets/accounting/accounting.ts';
+import { ingestUsage } from '../src/admission/gateway.ts';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { costCents, models } from '@opencrane/models-pricing';

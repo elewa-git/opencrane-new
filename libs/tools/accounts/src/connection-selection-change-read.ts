@@ -4,7 +4,7 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionSelectedDataSchema } from '@opencrane/events/connections';
-import { validSelectionIdentity } from '@opencrane/models';
+import { validSelectionIdentity } from '@opencrane/models/connection-selection';
 import { history } from '@opencrane/event-store/event-history';
 import { readActiveMember } from '@opencrane/people';
 

@@ -28,8 +28,6 @@ import { history } from '@opencrane/event-store/event-history';
 import { activeMember, readActiveMember } from '@opencrane/people';
 import { connectionServer } from './connection-server.ts';
 
-export { connectionOperationId } from './oauth-refresh-fold.ts';
-
 const id = recordIdSchema;
 const commandSchema = z.strictObject({ action: z.enum(['create', 'rotate']),
   serverId: id, connectionId: id, profileId: id, changeRef: id,

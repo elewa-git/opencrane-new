@@ -10,7 +10,8 @@ import {
 } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor, budgets } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { budgets } from '@opencrane/models/accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { envelope } from '@opencrane/event-store/model-event';

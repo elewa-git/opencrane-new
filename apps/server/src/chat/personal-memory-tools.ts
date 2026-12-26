@@ -6,10 +6,10 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import {
-  approvalActivity, confirmDecisionAccess, LoadedMemoryRefused, prepareLoadedMemory, readToolPolicy,
-}
-  from '@opencrane/models';
+import { approvalActivity, confirmDecisionAccess } from '@opencrane/models/decision-activity';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';

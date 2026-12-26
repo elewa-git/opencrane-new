@@ -15,7 +15,8 @@ import {
   computerTurnStartedDataSchema,
 } from '@opencrane/events/data';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { queuedPayer, turnBudgetStopDetails } from '@opencrane/models';
+import { queuedPayer } from '@opencrane/models/budget-stop-handler';
+import { turnBudgetStopDetails } from '@opencrane/models/budget-turn';
 import { history } from '@opencrane/event-store/event-history';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';

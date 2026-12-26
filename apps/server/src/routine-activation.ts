@@ -9,7 +9,7 @@ import {
   budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
 import { routineActivationSchema } from '@opencrane/events/routines';
-import { rootStartBudget } from '@opencrane/models';
+import { rootStartBudget } from '@opencrane/models/root-budget';
 import { history } from '@opencrane/event-store/event-history';
 import { verifySaved } from '@opencrane/conversations/children/requests';
 import { loadRoutineRootPreparation } from './routine-root.ts';

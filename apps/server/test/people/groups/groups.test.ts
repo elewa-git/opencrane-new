@@ -373,7 +373,7 @@ const refusesUnavailableOrForeignAuthority = async () =>
 it('fails closed when IAM is unavailable and when the same group id belongs to a foreign silo', refusesUnavailableOrForeignAuthority);
 const usesExistingPayingGroupCeiling = async () =>
 {
-  const { BudgetActor } = await import('@opencrane/models');
+  const { BudgetActor } = await import('@opencrane/models/budget-actor');
   const { payingGroupAuthority } = await import('@opencrane/people');
   const created = expect((await request('POST', '/api/groups', { commandId: 'create-finance', groupId: 'finance', name: 'Finance' })).statusCode);
   created.toBe(200);

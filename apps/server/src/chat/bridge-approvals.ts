@@ -4,7 +4,8 @@ import { WebSocket } from 'ws';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { history } from '@opencrane/event-store/event-history';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
-import { pendingBudgetStops, readApproval } from '@opencrane/models';
+import { pendingBudgetStops } from '@opencrane/models/pending-budget-stops';
+import { readApproval } from '@opencrane/models/approvals';
 import {
   approvalCardsSchema, approvalDecisionSchema,
 } from '@opencrane/protocol-tools-approvals';

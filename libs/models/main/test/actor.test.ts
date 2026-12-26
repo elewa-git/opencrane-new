@@ -9,7 +9,8 @@ import { countReads, expectNoWholeReads, lostReplyStore, natsFixture } from '@op
 import { databases } from '@opencrane/authz/testing';
 import { createLogger } from '@opencrane/observability';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
-import { BudgetActor, budgets } from '../src/index.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
+import { budgets } from '../src/budgets/accounting/accounting.ts';
 import { readBudget } from '@opencrane/budgets-pages';
 import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';

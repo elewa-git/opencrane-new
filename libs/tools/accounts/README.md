@@ -17,8 +17,9 @@ The bridge checks permission separately for each tool.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal-oauth-routes.ts)
 checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
 [records the request](src/oauth/personal-oauth-actions.ts), checks the service’s
-reply and verifies the returned identity. [Models](../../models/main/src/oauth-accounts.ts)
-supplies the endpoint and renewal checks.
+reply and verifies the returned identity. Models supplies the
+[endpoint](../../models/main/src/connection-server.ts) and
+[renewal checks](../../models/main/src/oauth-refresh-fold.ts).
 [Isolation](../../isolation/main/src/network/remote-https.ts) sends the HTTPS request to
 the checked address. Tools checks the return address
 and asks only for the permissions needed by the reviewed tools and the sign-in service.

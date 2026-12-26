@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import Fastify from 'fastify';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';

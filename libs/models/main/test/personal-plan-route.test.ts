@@ -1,7 +1,7 @@
 import { OpenFgaClient } from '@openfga/sdk';
 import { expect, it, vi } from 'vitest';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { type ChatGptLink } from '../src/index.ts';
+import type { ChatGptLink } from '../src/admission/chatgpt/link.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 

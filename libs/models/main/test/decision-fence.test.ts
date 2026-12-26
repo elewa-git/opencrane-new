@@ -5,7 +5,7 @@ import { grantStream } from '@opencrane/authz';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantGivenDataSchema } from '@opencrane/events-grants';
 import { setTimeout as delay } from 'node:timers/promises';
-import { decideApproval, readApproval } from '../src/index.ts';
+import { decideApproval, readApproval } from '../src/approvals.ts';
 import { reviewCatalogue, catalogueEvidence, fixture, toolEvidence } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

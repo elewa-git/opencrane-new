@@ -7,7 +7,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { pgDb, providers, ProjectionRunner, rebuildProviderProjection } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { providerSecretRef } from '@opencrane/models';
+import { providerSecretRef } from '@opencrane/models/providers';
 import { buildServer } from '../src/server.ts';
 import { chatModel, chatVerification } from './support/conversations/chat-default.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

@@ -13,13 +13,10 @@ import {
   ToolDispatchOutcome,
   toolDispatchRecordedDataSchema,
 } from '@opencrane/events/tool-dispatch';
-import {
-  activityReadOptions,
-  approvalActivity,
-  invalidatesApproval,
-  readApproval,
-  utcInstant,
-} from '@opencrane/models';
+import { activityReadOptions, approvalActivity } from '@opencrane/models/decision-activity';
+import { invalidatesApproval } from '@opencrane/models/approval-invalidation';
+import { readApproval } from '@opencrane/models/approvals';
+import { utcInstant } from '@opencrane/models/approval-record';
 import { approvalCardsSchema } from '@opencrane/protocol-tools-approvals';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';

@@ -4,12 +4,12 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ProviderConflict, ProviderRefused }
-  from '@opencrane/models';
+  from '@opencrane/models/providers';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { ChangeUnknown, TargetConflict } from '@opencrane/models';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
 
 type AccessCommand = z.infer<typeof modelAccessCommandSchema>;
 

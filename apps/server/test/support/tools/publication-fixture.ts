@@ -5,8 +5,8 @@ import { grantStream } from '@opencrane/authz';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
-import { prepareGatewayConfiguration, readToolPolicy }
-  from '@opencrane/models';
+import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { connectMcpCatalogue, groups, members, mcpCatalogue } from '@opencrane/projections';

@@ -5,7 +5,7 @@ import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
-import { changeConnectionSelection } from '@opencrane/models';
+import { changeConnectionSelection } from '@opencrane/models/connection-selection';
 import { history } from '@opencrane/event-store/event-history';
 import { personalKeyFixture } from './support/connections/personal-key.ts';
 

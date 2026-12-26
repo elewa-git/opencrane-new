@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { personalToolChoiceSchema, personalToolPermissionsSchema } from '@opencrane/protocol-tools-permissions';
 import { randomUUID } from 'node:crypto';
-import { changeConnectionSelection } from '@opencrane/models';
+import { changeConnectionSelection } from '@opencrane/models/connection-selection';
 import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';

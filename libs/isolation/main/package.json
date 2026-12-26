@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/index.ts",
+    "./loaded-memory-refused": "./src/workloads/loaded-memory-refused.ts",
     "./network/address-policy": "./src/network/address-policy.ts",
     "./protection/qualification-checks": "./src/protection/qualification-checks.ts",
     "./protection/deployment": "./src/protection/deployment.ts",

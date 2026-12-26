@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { readConnectionSelection, changeConnectionSelection } from '@opencrane/models';
+import { readConnectionSelection, changeConnectionSelection } from '@opencrane/models/connection-selection';
 import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { history } from '@opencrane/event-store/event-history';
 import { personalKeyFixture } from '../../support/connections/personal-key.ts';

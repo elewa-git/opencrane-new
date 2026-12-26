@@ -46,6 +46,8 @@ flowchart LR
 - Read the list of permitted web domains and its position in the silo event log.
 - Check that the personal key directory and its files still belong to the service.
 - Check whether the private Memory result still applies to this installation.
+  Share [the refusal](src/workloads/loaded-memory-refused.ts) with Server and Models
+  so callers recognise the same failure when a key or saved fact is unavailable.
 - Disable process dumps and check each challenge on the local sockets that
   Server and Computer open.
 - Stop a container check and its children before another check can start.

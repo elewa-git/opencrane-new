@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;

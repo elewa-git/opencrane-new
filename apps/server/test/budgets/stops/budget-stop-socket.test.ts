@@ -7,7 +7,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { connectMemberFeed, conversations, computers } from '@opencrane/projections';
-import { budgetStopHandler } from '@opencrane/models';
+import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, fga } from '@opencrane/models/testing';

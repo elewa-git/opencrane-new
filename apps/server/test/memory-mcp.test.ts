@@ -23,7 +23,9 @@ import {
   recallTool,
   rememberTool,
 } from './support/memory/catalogue.ts';
-import { memoryRights, parseMemoryRequest, readToolPolicy } from '@opencrane/models';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { verifyMemoryContext } from '@opencrane/memory/tool-context';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';

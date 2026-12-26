@@ -5,7 +5,7 @@ import {
   requirePersonalWelcome,
   WelcomeRequired,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-required';
-import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models';
+import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models/chatgpt-plan-client';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
 import { chatHistoryReply } from './live/history.ts';
 import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';

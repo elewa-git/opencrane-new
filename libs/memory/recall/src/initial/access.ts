@@ -1,5 +1,5 @@
 import { memberAuthorisation, type AuthorityPermissions } from '@opencrane/authz';
-import { LoadedMemoryRefused } from '@opencrane/models';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { confirmCatalogueRenewal } from '@opencrane/authz';

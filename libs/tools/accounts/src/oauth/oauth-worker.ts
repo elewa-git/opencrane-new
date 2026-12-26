@@ -8,7 +8,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events/connections';
 import type { Db } from '@opencrane/projections';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '@opencrane/models';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { oauthConsentUrl } from './oauth-attempt.ts';

@@ -14,7 +14,7 @@ import { expect, it, vi } from 'vitest';
 import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { openfga, permissionStore, until } from '@opencrane/authz/testing';
 import { clusterFixture, waitForClusterStream }

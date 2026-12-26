@@ -5,7 +5,8 @@ import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/aut
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
-import { memoryRights, parseMemoryRequest } from '@opencrane/models';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { memoryKeys } from '@opencrane/projections';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { MemoryRefused, scopeFor, type MemoryOptions, type Scope } from '@opencrane/memory';

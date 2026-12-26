@@ -1,6 +1,6 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { readToolModeChange } from '@opencrane/models';
+import { readToolModeChange } from '@opencrane/models/tool-policy';
 import { readIntegrationFacts } from './facts.ts';
 import { readCompanyOptIn } from './company-opt-in-read.ts';
 import { writeCompanyOptIn } from './company-opt-in-write.ts';
@@ -23,8 +23,12 @@ import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
-  readToolPolicy, setToolPolicy, reviewToolPolicy, publishToolPolicy, taskRouting,
-} from '@opencrane/models';
+  readToolPolicy,
+  setToolPolicy,
+  reviewToolPolicy,
+  publishToolPolicy,
+} from '@opencrane/models/tool-policy';
+import { taskRouting } from '@opencrane/models/routing';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals, budgetSummary } from '@opencrane/budgets-replay/totals';
 import { models, priceTableId, shortContextTokens } from '@opencrane/models-pricing';

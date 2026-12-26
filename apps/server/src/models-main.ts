@@ -16,12 +16,10 @@ import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
-import {
-  decisionConversationReader,
-  ingestUsage,
-  managedProviderCallsEnabled,
-  type ChildStartRequest,
-} from '@opencrane/models';
+import { decisionConversationReader } from '@opencrane/models/decision-conversation';
+import { ingestUsage } from '@opencrane/models/gateway';
+import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
+import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { startEgress } from '@opencrane/models/egress';
 import type { RelayHost } from '@opencrane/models/egress-types';

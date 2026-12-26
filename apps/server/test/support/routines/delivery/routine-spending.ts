@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { type BudgetActor } from '@opencrane/models';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 

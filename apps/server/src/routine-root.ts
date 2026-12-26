@@ -6,7 +6,8 @@ import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
 } from '@opencrane/events/data';
-import { providerTurnAdmission, type BudgetActor } from '@opencrane/models';
+import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { loadRootPreparation, requireRootComputer, rootPreparationModel }
   from '@opencrane/conversations/children/root';

@@ -4,8 +4,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
-import { changePersonalConnection, oauthConfigurationSchema }
-  from '@opencrane/models';
+import { changePersonalConnection } from '@opencrane/models/bearer-connections';
+import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

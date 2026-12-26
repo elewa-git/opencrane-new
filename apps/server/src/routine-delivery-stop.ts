@@ -5,7 +5,7 @@ import { affectedRoutineOccurrence } from './routine-bridge.ts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { routineActivationSchema, routineStopSchema } from '@opencrane/events/routines';
 import type { RoutineState } from '@opencrane/events/routine-fold';
-import { readRootStopEvidence } from '@opencrane/models';
+import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 
 type Admission = { routineId: string; eventId: string; position: number };

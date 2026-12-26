@@ -8,7 +8,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '../../src/bearer-connections.ts';
+import { connectionOperationId } from '../../src/oauth-refresh-fold.ts';
 import { oauthConfigurationDigest } from '../../src/oauth-configuration.ts';
 import { toolPolicyFromRows } from '../../src/tool-policy.ts';
 

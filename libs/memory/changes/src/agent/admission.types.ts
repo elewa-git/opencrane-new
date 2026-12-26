@@ -1,7 +1,9 @@
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { personalMemoryReadiness } from '@opencrane/isolation';
 import type { readRecallContext } from '@opencrane/memory-recall/delivery';
-import type { memoryRights, parseMemoryRequest, prepareLoadedMemory } from '@opencrane/models';
+import type { memoryRights } from '@opencrane/models/memory-context';
+import type { parseMemoryRequest } from '@opencrane/models/mcp';
+import type { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 
 export type Evidence = Awaited<ReturnType<typeof readRecallContext>>;
 export type Reference = NonNullable<Evidence['chat']['memoryContext']>['references'][number];

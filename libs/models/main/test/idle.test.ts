@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { expect, it, vi } from 'vitest';
-import { BudgetActor, ingestUsage } from '../src/index.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
+import { ingestUsage } from '../src/admission/gateway.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 

@@ -12,7 +12,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import type { RemoteNetwork } from '@opencrane/isolation';
-import { readCatalogueState } from '@opencrane/models';
+import { readCatalogueState } from '@opencrane/models/catalogue-authority';
 import type { Query } from '@opencrane/projections/db';
 import { checkAndReport } from '@opencrane/tools-catalogue/gateway/report-check';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';

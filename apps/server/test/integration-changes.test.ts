@@ -9,7 +9,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { readToolPolicy, reviewToolPolicy } from '@opencrane/models';
+import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
