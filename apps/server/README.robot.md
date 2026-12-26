@@ -223,7 +223,7 @@ recall qualification is NOT RUN. No access deadline or event contract changes.
 
 ## Bounded routine presence in member reviews
 
-[Routine outcome checks](src/routine-success.ts) use the
+[Routine outcome checks](src/routines/recovery/routine-success.ts) use the
 [company release schema](../../libs/events/tools/credentials/README.robot.md#release-for-one-request)
 for already recorded calls. This check cannot start a new routine.
 
@@ -7799,7 +7799,7 @@ generation on the authenticated bridge. The function is available to checked
 preparation, but no deployed scheduler callback calls it. Automatic company calls
 and the public execution switch remain disabled.
 
-`routine-company-preflight.ts` runs after authenticated wake and before private thread
+`src/routines/restrictions/routine-company-preflight.ts` runs after authenticated wake and before private thread
 preparation or root allocation. It requires the frozen routine's `serverId`, owner,
 connection, profile revisions, verified account id and scopes to match one explicit
 company choice. It reuses `companySelectionFacts` for installation, opt-in, OAuth
@@ -7934,7 +7934,7 @@ hardening and fresh-install qualification are NOT RUN.
 
 ## OAuth change position for routine sends
 
-`routine-company-preflight.ts` requires the latest `mcp.oauth_configuration_recorded`
+`src/routines/restrictions/routine-company-preflight.ts` requires the latest `mcp.oauth_configuration_recorded`
 record on the tool server stream to be `ready`. Its digest must match the current
 loaded OAuth settings. The preflight keeps that stream's position in its company
 check. `src/routines/delivery/routine-sender.ts` calls that check inside the conditional send-authorisation

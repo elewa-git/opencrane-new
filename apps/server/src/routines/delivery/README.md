@@ -21,7 +21,7 @@ dispatch remains disabled.
 
 The [chat bridge](../../chat/routines/README.md) supplies a connection.
 [Preparation](../preparation/README.md) checks who may use it. The
-[company checks](../../routine-company-preflight.ts) verify the chosen tool
+[company checks](../restrictions/routine-company-preflight.ts) verify the chosen tool
 and account. [Recovery](../recovery/README.md) can act on a saved stop.
 
 ## How to run or test it

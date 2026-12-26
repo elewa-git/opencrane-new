@@ -1,3 +1,4 @@
+/** @file Check the recorded tool result and budget before completing an existing run. */
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -11,6 +12,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store/event-history';
 
 const reference = z.strictObject({ eventId: z.string().min(1), position: z.int().positive() });
+/** Match a request and its reservation to the saved result of the tool call. */
 export const successEvidenceSchema = z.strictObject({
   requestId: z.uuid(), resultReference: reference, reservationId: z.string().min(1),
 });
@@ -22,13 +24,16 @@ type Definition = { connectionId: string; profileId: string; profileRevision: nu
   connectionRevision: number; companyAccountId: string; ownerId: string };
 type Decision = z.infer<typeof decisionRecordedDataSchema>;
 
+/** Reject evidence that arrived after the original history deadline. */
 async function read(store: EventStore, subject: string, silo: string, deadline: number) {
   const rows = await history(store, subject, silo, deadline);
   if (performance.now() >= deadline) throw new Error('History expired');
   return rows;
 }
+/** Find the saved event by its type, identifier and stream position. */
 function matchingRow(rows: StoredEvent[], type: string, referenceValue: {
   eventId: string; position: number }) {
+  /** Match the position and event identifier supplied by the caller. */
   function hasReference(candidate: StoredEvent) {
     return candidate.event.id === referenceValue.eventId;
   }
@@ -40,6 +45,7 @@ function matchingRow(rows: StoredEvent[], type: string, referenceValue: {
   if (!parsed.success) throw new Error('Invalid saved evidence');
   return row;
 }
+/** Reject a receipt saved by the wrong service or principal. */
 function requireSource(row: StoredEvent, source: string, principalKind: string,
   principalId: string) {
   if (row.event.source !== source || row.event.principal?.kind !== principalKind ||
@@ -47,6 +53,7 @@ function requireSource(row: StoredEvent, source: string, principalKind: string,
     throw new Error('Evidence came from another actor');
   }
 }
+/** Match the approved request to the release and the saved turn. */
 function requireDecisionIdentity(decision: Decision, release: Release, evidence: Evidence,
   root: Root) {
   if (decision.outcome !== 'allow' || decision.route !== 'mcp' ||
@@ -58,6 +65,7 @@ function requireDecisionIdentity(decision: Decision, release: Release, evidence:
     throw new Error('Company decision changed');
   }
 }
+/** Keep the approval tied to this routine, occurrence and Computer. */
 function requireReleaseRun(release: Release, root: Root,
   routineId: string, occurrenceId: string) {
   if (release.userId !== root.requesterId || release.assistantId !== root.assistantId ||
@@ -70,6 +78,7 @@ function requireReleaseRun(release: Release, root: Root,
     throw new Error('Company run changed');
   }
 }
+/** Require the same company account, profile and tool as the approved call. */
 function requireReleaseAccount(release: Release, definition: Definition, decision: Decision) {
   if (release.ownerId !== definition.ownerId ||
       release.connectionId !== definition.connectionId ||
@@ -81,8 +90,10 @@ function requireReleaseAccount(release: Release, definition: Definition, decisio
     throw new Error('Company account changed');
   }
 }
+/** Find the unique decision and check its approval and account references. */
 function requireCompanyDecision(rows: StoredEvent[], evidence: Evidence, root: Root,
   definition: Definition, routineId: string, occurrenceId: string) {
+  /** Count only recorded decisions on the request stream. */
   function isDecision(row: StoredEvent) { return row.event.type === 'decision.recorded'; }
   const decisions = rows.filter(isDecision);
   if (decisions.length !== 1) throw new Error('Company decision is not unique');
@@ -97,9 +108,11 @@ function requireCompanyDecision(rows: StoredEvent[], evidence: Evidence, root: R
   requireReleaseAccount(release, definition, decision);
   return { decision, release, decisionPosition: decisions[0]!.sequence };
 }
+/** Require a confirmed response after the decision for the same call. */
 function requireUpstreamResult(rows: StoredEvent[], decision: {
   callId?: string | undefined; serverId?: string | undefined; toolName?: string | undefined },
   decisionPosition: number, evidence: Evidence, root: Root) {
+  /** Match dispatch receipts for this request. */
   function isOutcome(row: StoredEvent) { return row.event.type === 'tool.dispatch_recorded'; }
   const outcomes = rows.filter(isOutcome);
   if (outcomes.length !== 1) throw new Error('Upstream outcome is not unique');
@@ -116,6 +129,7 @@ function requireUpstreamResult(rows: StoredEvent[], decision: {
   }
   return result;
 }
+/** Match the private turn result to the confirmed tool response. */
 function requirePrivateResult(rows: StoredEvent[], evidence: Evidence,
   upstream: ReturnType<typeof toolDispatchRecordedDataSchema.parse>, root: Root) {
   const row = matchingRow(rows, 'agent.tool_call_finished', evidence.resultReference);
@@ -156,6 +170,7 @@ function requireRootedPermit(rows: StoredEvent[], root: Root, evidence: Evidence
   requireModelCall(call, root);
   return { permit, position: rooted[0]!.sequence };
 }
+/** Confirm the requester, assistant, turn and payer of the charge. */
 function requireModelCall(call: { requesterId: string; assistantId: string;
   computerId: string; generation: number; conversationId: string; turnId: string;
   threadId: string; payingGroupId: string }, root: Root) {
@@ -170,7 +185,9 @@ function requireModelCall(call: { requesterId: string; assistantId: string;
 function requireSettlement(rows: StoredEvent[], root: Root, evidence: Evidence,
   toolPermitId: string) {
   const { permit, position } = requireRootedPermit(rows, root, evidence, toolPermitId);
+  /** Match final charges separately from spending reservations. */
   function isSettlement(row: StoredEvent) { return row.event.type === 'budget.settled'; }
+  /** Select only the charge for this run’s model reservation. */
   function settlesReservation(row: StoredEvent) {
     const data = z.object({ reservationId: z.string() }).parse(row.event.data);
     return data.reservationId === evidence.reservationId;

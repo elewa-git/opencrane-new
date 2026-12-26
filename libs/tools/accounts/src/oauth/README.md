@@ -43,7 +43,7 @@ check the saved attempt and confirm the account. Models supplies the
 [endpoint](../../../../models/main/src/connection-server.ts) and
 [scope checks](../../../../models/main/src/oauth-configuration.ts) shared with renewal. [Secrets](../../../../secrets/README.md) keeps
 the authorisation code and provider reply out of the event log.
-The [routine check](../../../../../apps/server/src/routine-company-preflight.ts)
+The [routine check](../../../../../apps/server/src/routines/restrictions/routine-company-preflight.ts)
 refuses an unfinished settings change. The [Event Store](../../../../event-store/README.md)
 keeps both records on the tool server’s stream.
 

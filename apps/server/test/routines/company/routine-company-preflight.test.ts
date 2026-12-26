@@ -26,7 +26,7 @@ import { oauthSelectionFixture } from '../../../../../libs/models/main/test/supp
 import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from '../examples.ts';
 import { AccessRole } from '../../conversations/examples.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }
-  from '../../../src/routine-company-preflight.ts';
+  from '../../../src/routines/restrictions/routine-company-preflight.ts';
 
 type Recover = Parameters<typeof readCurrentCompanyProfile>[0]['recover'];
 

@@ -26,7 +26,7 @@ import {
   createRoutineComposition, createRoutineCompanyDelivery,
 } from '../../../src/routines/delivery/routine-composition.ts';
 import { bindRoutineBudgetOwner } from '../../../src/routines/delivery/routine-delivery-owner.ts';
-import { routineCompanyPreflightFromCustody } from '../../../src/routine-company-preflight.ts';
+import { routineCompanyPreflightFromCustody } from '../../../src/routines/restrictions/routine-company-preflight.ts';
 import {
   AccessRole, ActorId, SharedEvent, SessionFrame, WorkStatus, Execution, MessageField,
   GrantResource,

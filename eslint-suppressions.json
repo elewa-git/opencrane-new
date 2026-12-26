@@ -251,7 +251,7 @@
       "count": 1
     }
   },
-  "apps/server/src/routine-company-preflight.ts": {
+  "apps/server/src/routines/restrictions/routine-company-preflight.ts": {
     "max-params": {
       "count": 2
     }
@@ -271,7 +271,7 @@
       "count": 1
     }
   },
-  "apps/server/src/routine-success.ts": {
+  "apps/server/src/routines/recovery/routine-success.ts": {
     "max-params": {
       "count": 2
     }

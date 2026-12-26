@@ -2,7 +2,7 @@
 import { loadRoutinePreparation } from '../preparation/routine-session.ts';
 import { prepareRoutineComputer } from '../preparation/routine-computer.ts';
 import { createRoutineSender } from './routine-sender.ts';
-import { routineCompanyPreflightFromCustody } from '../../routine-company-preflight.ts';
+import { routineCompanyPreflightFromCustody } from '../restrictions/routine-company-preflight.ts';
 import { routineBudgetOwnerMatches } from './routine-delivery-owner.ts';
 import type { ReadyRoutineComputer, RoutineAttempt, RoutineBudget } from '../execution.types.ts';
 import { RoutineReply } from '../choices.ts';

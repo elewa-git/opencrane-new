@@ -39,11 +39,13 @@ function destinationDigest(rows: StoredEvent[])
   return sha256HexOfJson(destination);
 }
 
+/** Check that the reviewed name and revision still identify the saved tool. */
 function matchesExactTool(rows: StoredEvent[], run: Run) {
   const saved = run.definition.tool;
   if (!saved || saved.costCents !== 0) return false;
   const policy = toolPolicyFromRows(rows);
   const savedName = saved.name;
+  /** Compare each reviewed tool with the name recorded in the routine. */
   function matchesName(tool: (typeof policy.tools)[number]) {
     return tool.name === savedName;
   }
@@ -56,6 +58,7 @@ function matchesExactTool(rows: StoredEvent[], run: Run) {
     current.revision === saved.revision;
 }
 
+/** Require the account and the routine to cover every scope used by the tool. */
 function requireToolScopes(run: Run,
   facts: Awaited<ReturnType<typeof companySelectionFacts>>) {
   const saved = run.definition.tool;
@@ -67,13 +70,16 @@ function requireToolScopes(run: Run,
   }
 }
 
+/** Check the reviewed revision before accepting the tool’s required scopes. */
 function requireExactTool(rows: StoredEvent[], run: Run,
   facts: Awaited<ReturnType<typeof companySelectionFacts>>) {
   if (!matchesExactTool(rows, run)) refuse();
   requireToolScopes(run, facts);
 }
 
+/** Match the latest ready OAuth settings to the checked configuration. */
 function requireRecordedConfiguration(rows: StoredEvent[], serverId: string, digest: string) {
+  /** Locate recorded OAuth settings on the server stream. */
   function isConfigurationChange(row: StoredEvent) {
     return row.event.type === 'mcp.oauth_configuration_recorded';
   }
@@ -84,10 +90,12 @@ function requireRecordedConfiguration(rows: StoredEvent[], serverId: string, dig
       change.configurationDigest !== digest) refuse();
 }
 
+/** Report an unavailable company connection without revealing private account details. */
 function refuse(): never {
   throw new Error('Routine company unavailable');
 }
 
+/** Require the same company selection and profile revision recorded for the run. */
 function requireChoice(rows: StoredEvent[], run: Run) {
   const selection = foldConnectionSelection(rows);
   const choice = selection.selected;
@@ -101,6 +109,7 @@ function requireChoice(rows: StoredEvent[], run: Run) {
   return { choice, sequence: selection.sequence };
 }
 
+/** Reject a profile that no longer matches the selected company connection. */
 function requireSavedProfile(rows: StoredEvent[], run: Run) {
   const profile = foldCompanyConnection(rows);
   const saved = profile.data;
@@ -116,6 +125,7 @@ function requireSavedProfile(rows: StoredEvent[], run: Run) {
   return saved;
 }
 
+/** Read only the grant changes that apply to this tool server. */
 function readGrant(row: StoredEvent, serverId: string) {
   if (row.event.type !== 'grant.given' && row.event.type !== 'grant.revoked') refuse();
   const granted = row.event.type === 'grant.given';
@@ -125,6 +135,7 @@ function readGrant(row: StoredEvent, serverId: string) {
   return { granted, granteeId: data.granteeId, granteeKind: data.granteeKind };
 }
 
+/** Keep the latest permission changes for the owner, assistant and teams. */
 function foldServerGrants(rows: StoredEvent[], run: Run, serverId: string) {
   const definition = run.definition;
   const teamGrants = new Map<string, boolean>();
@@ -155,6 +166,7 @@ function foldServerGrants(rows: StoredEvent[], run: Run, serverId: string) {
   return { ownerGranted, assistantGranted, teamGrants, teamReceipts, relevantReceipts };
 }
 
+/** Confirm the owner still belongs to a team that grants access. */
 async function requireTeamGrants(store: EventStore, binding: Binding, silo: string,
   run: Run, deadline: number, saved: ReturnType<typeof foldServerGrants>,
   positions: Map<string, number>) {
@@ -175,6 +187,7 @@ async function requireTeamGrants(store: EventStore, binding: Binding, silo: stri
   return ownerGranted;
 }
 
+/** Check current permissions and retain their stream positions for the write. */
 async function requireServerGrants(store: EventStore, binding: Binding, silo: string,
   run: Run, deadline: number) {
   if (binding.silo !== silo) refuse();
@@ -214,6 +227,7 @@ export async function checkRoutineCompanyPreflight(store: EventStore, binding: B
     let savedProfile: ReturnType<typeof requireSavedProfile> | undefined;
     let profileRows: StoredEvent[] = [];
     let profileEvidence: unknown;
+    /** Keep a separate copy of the checked profile for later comparisons. */
     async function checkedReader(rows: StoredEvent[]) {
       savedProfile = requireSavedProfile(rows, run);
       profileRows = rows;
@@ -244,6 +258,7 @@ export async function checkRoutineCompanyPreflight(store: EventStore, binding: B
     positions.set(selectionSubject, selected.sequence);
     const grants = await requireServerGrants(store, binding, silo, run, deadline);
     for (const [subject, position] of grants) positions.set(subject, position);
+    /** Recheck account settings and permissions before the conditional append. */
     async function confirmCurrent() {
       try {
         const currentDeadline = performance.now() + 2_000;
@@ -264,6 +279,7 @@ export async function checkRoutineCompanyPreflight(store: EventStore, binding: B
         refuse();
       }
     }
+    /** Refuse a changed credential version before use. */
     async function confirmCredentialUse(authorisedVersion: string) {
       try {
         if (authorisedVersion !== custodyRecordVersion) refuse();
@@ -290,6 +306,7 @@ export function routineCompanyPreflightFromCustody(store: EventStore, binding: B
   silo: string, loadConfiguration: OAuthConfigurationLoader,
   custody: Parameters<typeof readCurrentCompanyProfile>[0]) {
   const readProfile = readCurrentCompanyProfile(custody);
+  /** Check one run against the profile in private custody. */
   async function preflight(run: Run, computerGeneration: number) {
     return checkRoutineCompanyPreflight(store, binding, silo, run, computerGeneration,
       loadConfiguration, readProfile);

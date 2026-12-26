@@ -37,7 +37,7 @@ import {
 import { computerReady, isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { AppendRecovery, AppendStatus } from '@opencrane/event-store-receipts';
 
-import { proveRoutineSuccess, successEvidenceSchema } from '../../routine-success.ts';
+import { proveRoutineSuccess, successEvidenceSchema } from './routine-success.ts';
 import { evidenceReference, readyComputer } from '../command-inputs.ts';
 import {
   RoutineOutcome,

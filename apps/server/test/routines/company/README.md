@@ -16,7 +16,7 @@ between the final check and use.
 
 ## How it connects
 
-The [Server access check](../../../src/routine-company-preflight.ts) reads the saved selection
+The [Server access check](../../../src/routines/restrictions/routine-company-preflight.ts) reads the saved selection
 from NATS and verifies grants in OpenFGA. The tests use a local credential reader and check
 that no tool call or payment was recorded. [Delivery tests](../delivery/README.md) cover the
 next step.

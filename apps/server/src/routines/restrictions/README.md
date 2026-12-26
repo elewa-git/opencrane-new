@@ -10,6 +10,8 @@ retry must still refer to the same occurrence.
 
 ## Main files
 
+- [Company access](routine-company-preflight.ts) checks the tool, account and grants
+  after a Computer wakes. It rechecks the credential before use.
 - [Owner removal](routine-access-pause.ts) and [assistant deactivation](routine-assistant-pause.ts)
   identify the affected run before pausing the routine.
 - [Approval expiry](routine-approval-expiry.ts) checks a fixed view of the log
@@ -29,5 +31,6 @@ need its Computer interrupted and its budget closed after a stop.
 Use the [Server test services](../../../test/README.md) and run from the repository root.
 
 ```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/company/routine-company-preflight.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/delivery/routine-approval-expiry-stop.test.ts
 ```

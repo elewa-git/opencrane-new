@@ -32,7 +32,7 @@ and reads their current status from the event log before checking membership.
 The [profile routes](../../../apps/server/src/integrations/profiles/profile-routes.ts) also use Tools to
 look up the original result of a change. [Models](../../models/main/src/README.robot.md#shared-account-checks)
 provides the same account and server checks used when saving a profile.
-The [routine check](../../../apps/server/src/routine-company-preflight.ts) also uses this package
+The [routine check](../../../apps/server/src/routines/restrictions/routine-company-preflight.ts) also uses this package
 to confirm that a company account still has the saved credential it needs.
 The [Ops worker](../../../apps/ops/src/worker.ts) checks for unused private
 copies of credentials on startup and every 15 minutes. It also uses

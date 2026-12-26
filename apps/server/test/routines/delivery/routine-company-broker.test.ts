@@ -19,7 +19,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { oauthSelectionFixture } from '../../../../../libs/models/main/test/support/oauth-selection.ts';
 import { event } from '@opencrane/event-store/testing';
 import { routineCompanyAskFacts } from '../../../../../libs/models/main/src/routine-company-release.ts';
-import { proveRoutineSuccess } from '../../../src/routine-success.ts';
+import { proveRoutineSuccess } from '../../../src/routines/recovery/routine-success.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;
