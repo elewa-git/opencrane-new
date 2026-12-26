@@ -85,8 +85,11 @@ The requested lock timeout stays set during the callback and is reset before the
 connection returns to the pool. The callback's `query` accepts a deadline and uses
 the same checked-out connection.
 A failed unlock destroys the connection. The shared connection helper limits ordinary
-pool connection waits to one second. Memory keys expose `status(identity)` without creating
-a key: it distinguishes missing custody, an available key and a destroyed-key marker.
+pool connection waits to one second.
+
+Use `MemoryKeyStatus` from `@opencrane/projections/memory-keys` for the result
+of `status(identity)`. It distinguishes a missing file, an available key and
+a permanent deletion marker without creating a key.
 `checkIdentity(identity, value)` checks the saved key reference against its owner,
 scope, fact and revision without reading a key or decrypting text. Restore validation
 uses it for every value, including destroyed revisions, before authentication starts.
