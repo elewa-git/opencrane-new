@@ -9,7 +9,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { event } from '@opencrane/event-store/testing';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { agentFileChangedDataSchema } from '@opencrane/events/data';
+import { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
 
 import { recordReport, recordReports } from '../../../src/chat/reports.ts';

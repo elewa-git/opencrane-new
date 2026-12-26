@@ -11,14 +11,17 @@ function checksEventEntrypoints(rule) {
   return rule.name === 'public-entry-only-libs-events';
 }
 
-/** Compare a published contract with a private Bridge implementation. */
+/** Keep the parser public and the remaining Bridge and registry details private. */
 function checkEventVisibility(publicEntrypoints)
 {
   const privateBridge = publicEntrypoints.test(eventsSource + 'bridge-events.ts');
   const restricted = expect(privateBridge);
   restricted.toBe(false);
-  const sharedData = publicEntrypoints.test(eventsSource + 'data.ts');
-  const published = expect(sharedData);
+  const definitions = publicEntrypoints.test(eventsSource + 'data.ts');
+  const privateDefinitions = expect(definitions);
+  privateDefinitions.toBe(false);
+  const parser = publicEntrypoints.test(eventsSource + 'parse.ts');
+  const published = expect(parser);
   published.toBe(true);
 }
 
@@ -46,7 +49,7 @@ function fileEntrypoints(rule)
 function checksFileOwner()
 {
   const rule = configuration.forbidden.find(fileEntrypoints);
-  const modules = ['file-delivery.ts', 'file-events.ts'];
+  const modules = ['file-delivery.ts', 'file-events.ts', 'file-changes.ts'];
   checkFieldOwner(rule, 'libs/events/files/src/', modules);
 }
 it('publishes file events and transfer messages through their own package', checksFileOwner);

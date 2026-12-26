@@ -20,7 +20,6 @@
     "./routine-schedule": "./src/routine-schedule.ts",
     "./session-configuration/types": "./src/session-configuration.types.ts",
     "./session-configuration": "./src/session-configuration.ts",
-    "./data": "./src/data.ts",
     "./recall-receipt": "./src/recall-receipt.ts",
     "./routines": "./src/routines.ts",
     "./routine-fold": "./src/routine-fold.ts"

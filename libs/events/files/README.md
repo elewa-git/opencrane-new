@@ -28,7 +28,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check the file name, size, digest and storage reference of a scanned upload.
-- Describe rejected files and the files an assistant reports after a turn.
+- Match workspace changes and refused files to the turn that reported them.
 - Distinguish a file saved to the workspace from an existing copy kept by the Computer.
 
 ## Processes it handles

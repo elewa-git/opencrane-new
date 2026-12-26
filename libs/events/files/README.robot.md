@@ -24,6 +24,12 @@ The saved `file.delivered` event includes the Computer and digest. It accepts
 
 ## Assistant files
 
+Import `agentFileChangedDataSchema` from `@opencrane/events-files/changes`.
+`agent.file_changed` carries the conversation, turn, path and change type. The
+path accepts non-empty text, including directory separators. A refusal may
+explain why a file could not be published. The server still checks the path
+before granting access to any bytes.
+
 `artifactListSchema` accepts at most sixteen reported entries. Only a refusal
 can occupy a seventeenth slot. A successful report identifies the file and
 its name, size and digest. A refused entry keeps its identifier and reason.

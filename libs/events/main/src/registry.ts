@@ -80,8 +80,8 @@ import {
   effectUncertainDataSchema,
 } from '@opencrane/events-effects';
 import { BuiltInTool, toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
+import { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import {
-  agentFileChangedDataSchema,
   memoryConsolidatedDataSchema,
   scopePromotedDataSchema,
   scopePromotionRequestedDataSchema,

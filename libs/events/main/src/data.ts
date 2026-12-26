@@ -1,6 +1,5 @@
 /** @file Check event data for the registry before an append or during replay. */
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
-import { artifactRefusalSchema } from '@opencrane/events-files';
 // Check the fields that projections and reactions read from these events.
 // See docs/architecture/events.md for the identifiers and actors each one needs.
 //
@@ -22,18 +21,6 @@ export const ciphertextSchema = z
   .string()
   .min(16, 'ciphertext must be real encrypted output (base64), not a placeholder or plaintext value')
   .regex(BASE64_PATTERN, 'ciphertext must be standard base64 with correct padding and no whitespace');
-
-// --- Conversations and agent activity ----------------------------------
-
-export const agentFileChangedDataSchema = z
-  .object({
-    conversationId: id,
-    turnId: id,
-    path: id,
-    changeType: z.enum(['created', 'modified', 'deleted']),
-    reason: artifactRefusalSchema.optional(),
-  })
-  .strict();
 
 // --- Company brain -------------------------------------------------------
 

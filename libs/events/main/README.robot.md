@@ -17,7 +17,7 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
   participant changes and closure. [Computer turns](../computers/turns/README.robot.md)
   checks the admitted task and the outcome of the work.
 - [Approval requests](../tools/approval-requests/README.robot.md) check the reviewed tool call.
-- [`/data`](src/data.ts) checks file changes and security alerts.
+- [File changes](../files/src/file-changes.ts) checks a path reported by a turn.
   [Decisions](../decisions/README.robot.md) includes personal tool requests.
 - Import sign-in settings from [Connection events](../connections/main/README.robot.md).
   The [tool registry](src/mcp-events.ts) uses the same checks on replay.
@@ -1023,7 +1023,7 @@ Fresh-install qualification: NOT RUN.
 `conversationId`, `turnId`, `reason: budget`, `stopId`. Both alternatives are strict.
 The conversation contains no cents, ceiling, payer or copied budget reasons.
 `stop-budget-turns` receives ceiling changes and exhaustion, including per-turn stops.
-No root event is added. Stop schemas live outside the near-full `data.ts`.
+No root event is added. [Budget checks](../budgets/main/README.md) own the stop records.
 The package exports `agentTurnStopRequestedDataSchema` for bridge delivery.
 
 ## Expired bearer save closure

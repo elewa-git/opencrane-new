@@ -10,6 +10,7 @@ Define accepted file metadata, the publication limit and each transfer message.
 
 - [File events](file-events.ts) describes stored uploads, refusals and delivery receipts.
 - [Delivery](file-delivery.ts) names the messages exchanged with a Computer.
+- [Changes](file-changes.ts) checks the reported workspace path and refusal reason.
 
 ## How it connects
 
