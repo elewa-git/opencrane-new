@@ -38,7 +38,7 @@ async function usesLatestMatchingDefaultWithoutOldBudgetReads() {
   nats = await natsFixture();
   await seedAssistant();
   await nats.seed([ceiling('first', 'global', 'first')]);
-  const events = [];
+  const events: EventEnvelope[] = [];
   for (let index = 0; index < 497; index++) {
     events.push(event(`period-${index}`, 'budget-test', 'budget.period_started'));
   }

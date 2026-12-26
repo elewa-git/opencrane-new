@@ -1,3 +1,4 @@
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import { randomUUID } from 'node:crypto';
@@ -75,7 +76,7 @@ async function releaseOwnVerifiedKey() {
   } });
   const decoded: unknown = JSON.parse(Buffer.from(permit!.split('.')[0]!, 'base64url').toString());
   expect(decoded).toHaveProperty('requestId');
-  const records = [];
+  const records: StoredEvent[] = [];
   for await (const row of setup.nats.store.readStream('credential-*')) records.push(row);
   expect(records).toHaveLength(1);
   expect(JSON.stringify(records)).not.toContain(setup.accounts[0].key);

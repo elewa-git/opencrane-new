@@ -1,3 +1,4 @@
+import type { PersonalTurnSelection } from '@opencrane/auth/tokens';
 import { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { decodeJwt } from 'jose';
 import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
@@ -97,7 +98,7 @@ it('offers tools only with owner consent, keeps old events and preserves the lis
   consentControlsTools, 120_000);
 
 async function assertIssuedSelections(runtime: Awaited<ReturnType<typeof fixture>>,
-  catalogue: ReturnType<typeof connectMcpCatalogue>, expected: unknown[]) {
+  catalogue: ReturnType<typeof connectMcpCatalogue>, expected: PersonalTurnSelection[]) {
   const options = { silo: 'test', store: runtime.nats.store, binding: runtime.binding,
     catalogue };
   const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };

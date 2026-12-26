@@ -35,11 +35,11 @@ async function refusesUnsafeIdentityChoice(guard: 'write' | 'charged') {
   const setup = await personalKeyFixture();
   const rows = await history(setup.nats.store, `mcp-${setup.serverId}`, 'test');
   const policy = toolPolicyFromRows(rows);
-  function identity(tool: { name: string }) { return tool.name === 'who_am_i'; }
+  function identity(tool: typeof policy.tools[number]) { return tool.name === 'who_am_i'; }
   const chosen = policy.tools.find(identity)!;
   if (guard === 'write') chosen.readOnly = false;
   else delete chosen.costCents;
-  const tools = [];
+  const tools: Parameters<typeof reviewedToolChoices>[1]['tools'] = [];
   for (const declaration of policy.catalogue!.tools!) {
     tools.push({ name: declaration.name, revision: declaration.revision,
       reviewDigest: toolReviewDigest(declaration), mode: 'block' as const });
