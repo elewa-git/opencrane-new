@@ -13,7 +13,8 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { budgets, type SpendingCall } from '@opencrane/budgets-accounting';
+import { budgets } from '@opencrane/budgets-accounting';
+import type { SpendingCall } from '@opencrane/budgets-accounting/types';
 import {
   initialiseBudgetProjection, rebuildBudgetProjection,
 } from '@opencrane/budgets-accounting/rebuild';

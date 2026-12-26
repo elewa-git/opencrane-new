@@ -3,6 +3,7 @@ import { ProjectionRunner, type EventSource } from '@opencrane/projections/runne
 import type { Db, Query } from '@opencrane/projections/db';
 import { rows, sameRows, versions } from '@opencrane/projections/budgets/compare';
 import { budgets, replayBudgets, budgetProjectionVersion } from './accounting.ts';
+import type { RebuildOptions } from './accounting.types.ts';
 /** Clear temporary budget rows and replay progress in the same transaction. */
 async function removeReplay(db: Query) {
   await replayBudgets.drop(db);
@@ -61,7 +62,7 @@ async function rebuildLocked(db: Db, source: EventSource, logger: Logger, verify
   }
 }
 /** Replay into a shadow table and atomically replace the live projection, without reactions. */
-export async function rebuildBudgetProjection(db: Db, source: EventSource, logger: Logger, { verify = false }: { verify?: boolean } = {}) {
+export async function rebuildBudgetProjection(db: Db, source: EventSource, logger: Logger, { verify = false }: RebuildOptions = {}) {
   if (!db.lock) throw new Error('Budget rebuild requires projection locking');
   return db.lock(budgets.name, locked => rebuildLocked(locked, source, logger, verify));
 }

@@ -9,7 +9,8 @@
     ".": "./src/accounting.ts",
     "./effects": "./src/current-effects.ts",
     "./progress": "./src/accounting-progress.ts",
-    "./rebuild": "./src/rebuild.ts"
+    "./rebuild": "./src/rebuild.ts",
+    "./types": "./src/accounting.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -23,6 +24,7 @@
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-models-spending": "0.1.0",
     "@opencrane/protocol-record-history": "0.1.0",
     "zod": "4.6.6"
   }

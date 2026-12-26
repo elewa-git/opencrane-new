@@ -10,9 +10,10 @@ import { emptyBudget, stateSchema } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { createBudgetCalls, createBudgetEffects, createCurrentEffects }
   from '@opencrane/projections/budgets/tables';
-import { currentEffectFields, currentEffectSchema, type CurrentEffect,
+import { currentEffectFields, currentEffectSchema,
   currentEffectBudget, effectEvidence, effectOutcome, reportedCharge, updateCurrentEffectEvidence,
 } from './current-effects.ts';
+import type { CurrentEffect, SpendingCall } from './accounting.types.ts';
 
 export const budgetProjectionVersion = 7;
 type Reservation = BudgetState['reservations'][number];
@@ -34,7 +35,6 @@ const callSchema = z.object({
   settledCents: z.coerce.number<string | number>().int().nonnegative().nullable(),
   evidence: z.enum(['held', 'settled', 'unknown', 'not_dispatched']),
 });
-export type SpendingCall = z.infer<typeof callSchema> & { day: string; month: string };
 
 const effectPageSchema = pageSchema.pick({ after: true, limit: true }).extend({
   permitId: z.string().min(1).optional(),

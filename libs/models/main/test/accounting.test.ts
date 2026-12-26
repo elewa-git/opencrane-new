@@ -16,6 +16,7 @@ import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events-envelope/fields';
 import { budgets, readSpendingEffects, readCurrentEffects } from '@opencrane/budgets-accounting';
+import type { SpendingCall } from '@opencrane/budgets-accounting/types';
 import { initialiseBudgetProjection, rebuildBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
 import * as models from '@opencrane/budgets-accounting';
 import { readEffect } from '../src/budgets/settlement/reconciliation.ts';
@@ -58,9 +59,12 @@ async function close() {
 beforeEach(initialise);
 afterEach(close);
 
-async function allPages(filters: { payingGroupId?: string; assistantId?: string; month?: string } = {},
+/** Filter the fixture's call history independently of the paging position. */
+type SpendingFilters = { payingGroupId?: string; assistantId?: string; month?: string };
+
+async function allPages(filters: SpendingFilters = {},
   db: Query = postgres.db) {
-  const rows: models.SpendingCall[] = [];
+  const rows: SpendingCall[] = [];
   let after = 0;
   for (let page = 0; page < 150; page += 1) {
     const result = await models.readSpendingCalls(db, 'test', { ...filters, after, limit: 2 });
@@ -72,7 +76,7 @@ async function allPages(filters: { payingGroupId?: string; assistantId?: string;
   }
   throw new Error('Paging did not finish');
 }
-function reservationId(row: models.SpendingCall) { return row.reservationId; }
+function reservationId(row: SpendingCall) { return row.reservationId; }
 
 async function currentTotals() {
   const state = await readBudget(postgres.db, 'test', nats.reader);

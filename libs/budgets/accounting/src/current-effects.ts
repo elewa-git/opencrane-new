@@ -68,7 +68,7 @@ const storedSchema = currentEffectSchema.extend({
     settledCents: resolved.settledCents,
   }).optional(),
 });
-export type CurrentEffect = z.infer<typeof storedSchema>;
+type CurrentEffect = z.infer<typeof storedSchema>;
 export const currentEffectFields = `silo, permit_id AS "permitId", position,
   data->'payingGroupId' AS "payingGroupId", data->'assistantId' AS "assistantId",
   data->'reservedAt' AS "reservedAt", data->'heldCents' AS "heldCents",
