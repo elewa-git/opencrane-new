@@ -1,52 +1,84 @@
-// Start the server in a separate Node process, as production does. This checks
-// that `main.ts` starts successfully and that the process does not print URL
-// secrets to stdout.
+/** @file Start Server in Node to check membership writes, TLS settings and log redaction. */
+
+import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { startServer, TEST_OIDC_ENV, parseJsonLines, loggedUrls, sendRaw } from '../../support/process/process.ts';
-import type { RunningServer } from '../../support/process/process.types.ts';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, it } from 'vitest';
 import { z } from 'zod';
-import { encodeSession } from '@opencrane/auth/session';
+
 import { loadAuthConfig } from '@opencrane/auth/config';
+import { encodeSession } from '@opencrane/auth/session';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { invitationJoinReceiptSchema } from '@opencrane/protocol-people-members';
 
+import { AccessRole, ActorId } from '../../conversations/examples.ts';
+import { MemberRecord, MemberReply } from '../../people/wire/membership.ts';
+import {
+  startServer, TEST_OIDC_ENV, parseJsonLines, loggedUrls, sendRaw,
+} from '../../support/process/process.ts';
+import type { RunningServer } from '../../support/process/process.types.ts';
+
+const processTimeoutMs = 40_000;
+const logPollMs = 50;
+const maxLogPolls = 60;
+const sessionSeconds = 60;
+const millisecondsPerSecond = 1_000;
+const silo = 'acme';
+const organisation = 'org-acme';
+const aliceEmail = 'alice@example.test';
+const invitationId = 'invite-process';
+const sequence = z.int();
 const joinedReceipt = z.strictObject({
-  ...invitationJoinReceiptSchema.shape, sequence: z.int().positive(),
+  ...invitationJoinReceiptSchema.shape, sequence: sequence.positive(),
 });
+
+const optionalText = z.optional(z.string());
+const logFields = z.object({ msg: optionalText, request_id: optionalText });
 // Keep extra fields so the redaction checks can detect an unexpected request identifier.
-const logEntry = z.object({
-  msg: z.string().optional(),
-  request_id: z.string().optional(),
-}).catchall(z.json());
+const logEntry = logFields.catchall(z.json());
+const healthy = 'ok';
+const shutdownMessage = 'server shutdown started';
+const healthReply = z.strictObject({ status: z.literal(healthy) });
+
+type LogEntry = z.output<typeof logEntry>;
+type Store = Awaited<ReturnType<typeof natsFixture>>['store'];
+let server: RunningServer | undefined;
 
 /** Include entries without a message when counting complete lines. */
-function messageOf(entry: z.output<typeof logEntry>) {
+function messageOf(entry: LogEntry)
+{
   return entry.msg;
 }
 
-function hasRequestId(entry: z.output<typeof logEntry>) {
+/** Find a request identifier under the current log field name. */
+function hasRequestId(entry: LogEntry)
+{
   return typeof entry.request_id === 'string';
 }
 
-function hasLegacyRequestId(entry: z.output<typeof logEntry>) {
+/** Flag the old field name even when its value is malformed. */
+function hasLegacyRequestId(entry: LogEntry)
+{
   return 'reqId' in entry;
 }
 
 /** A validator that drops extra fields would make the legacy name invisible. */
-function keepsUnexpectedLogFields() {
+function keepsUnexpectedLogFields()
+{
   const stdout = '{"request_id":"expected","reqId":"unexpected"}';
   const lines = parseJsonLines(stdout, logEntry);
-  expect(lines.some(hasRequestId)).toBe(true);
-  expect(lines.some(hasLegacyRequestId)).toBe(true);
+  assert.equal(lines.some(hasRequestId), true);
+  assert.equal(lines.some(hasLegacyRequestId), true);
 }
+
 it('keeps both request id spellings visible to the log checks', keepsUnexpectedLogFields);
 
 /** Keep only the requested log records and use the values produced by the validator. */
-function readsCheckedLines() {
+function readsCheckedLines()
+{
+  const timestamp = z.coerce.number<string | number>();
   const signal = z.object({
-    msg: z.literal('server shutdown started'),
-    signalReceivedAtMs: z.coerce.number<string | number>().int(),
+    msg: z.literal(shutdownMessage),
+    signalReceivedAtMs: timestamp.int(),
   });
   const stdout = [
     '{"msg":"unrelated"}',
@@ -57,105 +89,158 @@ function readsCheckedLines() {
     '{"msg":"server shutdown',
   ].join('\n');
   const records = parseJsonLines(stdout, signal);
-  expect(records).toStrictEqual([
+  assert.deepEqual(records, [
     { msg: 'server shutdown started', signalReceivedAtMs: 123 },
     { msg: 'server shutdown started', signalReceivedAtMs: 456 },
   ]);
 }
+
 it('keeps checked log lines in order and skips incomplete output', readsCheckedLines);
 
-describe('main.ts under the real Node runtime', () => {
-  let server: RunningServer | undefined;
-
-  afterEach(async () => {
-    await server?.stop();
-    server = undefined;
-  });
-
-  it('starts the configured membership route and appends to real NATS', async () => {
-    const nats = await natsFixture();
-    try {
-      const env = { ...TEST_OIDC_ENV, OIDC_EXPECTED_ORG_ID: 'org-acme',
-        ...nats.env(), SILO_ID: 'acme' };
-      server = await startServer(env);
-      // Acceptance checks that the inviter is still an active Admin.
-      await appendInviter(nats.store);
-      const invited = event('invite-process', 'member-alice', 'member.invited');
-      await nats.store.append({ expectedSequence: 0, event: { ...invited, silo: 'acme',
-        data: { ...invited.data, invitationId: 'invite-process', invitedBy: 'inviter',
-          email: 'alice@example.test', invitedIdentity: { issuer: env.OIDC_ISSUER_URL, sub: 'alice' },
-          expiresAt: new Date(Date.now() + 60_000).toISOString() } } });
-      const config = loadAuthConfig(env);
-      const cookie = encodeSession(config, { sub: 'alice', orgId: 'org-acme', roles: [],
-        email: 'alice@example.test', emailVerified: true,
-        authTime: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 60 });
-      const response = await fetch(`http://127.0.0.1:${server.port}/members/join`, {
-        method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://app.example.test',
-          cookie: `${config.cookieName}=${cookie}` },
-        body: JSON.stringify({ memberId: 'alice', invitationId: 'invite-process', commandId: 'join-process', displayName: 'Alice' }),
-      });
-      const body = joinedReceipt.parse(await response.json());
-      expect({ status: response.status, body }).toEqual({ status: 200, body: { status: 'joined', memberId: 'alice', sequence: 4 } });
-      expect(await nats.store.head()).toBe(4);
-    } finally {
-      await server?.stop();
-      await nats.close();
-    }
-  }, 40_000);
-
-  it('refuses startup when NATS is enabled without TLS credentials', async () => {
-    await expect(startServer({ NATS_URL: '127.0.0.1:4222', SILO_ID: 'acme',
-      OIDC_EXPECTED_ORG_ID: 'org-acme' })).rejects.toThrow('NATS_CA_FILE is required');
-  }, 40_000);
-
-  it('starts, serves /healthz, and never prints a secret from a request URL: known route, unknown route, plain GET to /ws, the sign-in callback, or a URL Node cannot parse', async () => {
-    server = await startServer();
-    const { port } = server;
-    const get = (path: string): Promise<Response> => fetch(`http://127.0.0.1:${port}${path}`);
-
-    const known = await get('/healthz?token=SECRET_MAIN_KNOWN');
-    expect(known.status).toBe(200);
-    expect(await known.json()).toEqual({ status: 'ok' });
-    // Check Fastify's missing-route message and a normal GET to the WebSocket path.
-    expect((await get('/nope?token=SECRET_MAIN_404&code=SECRET_MAIN_CODE')).status).toBe(404);
-    expect((await get('/ws?token=SECRET_MAIN_WS')).status).toBe(404);
-    // The callback URL and login-flow cookie contain secrets. An invalid cookie
-    // makes the route refuse the request without contacting an identity provider.
-    const callback = await fetch(`http://127.0.0.1:${port}/auth/callback?code=SECRET_MAIN_AUTH_CODE&state=SECRET_MAIN_AUTH_STATE`, {
-      headers: { cookie: 'oc_auth_flow=SECRET_MAIN_FLOW_COOKIE' },
-    });
-    expect(callback.status).toBe(400);
-    // `fetch` will not send this invalid request line, so send it through a raw socket.
-    const raw = await sendRaw(port, 'GET //[x?token=SECRET_MAIN_BRACKET HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n');
-    expect(raw).toMatch(/^HTTP\/1\.1 \d{3} /u);
-
-    // Wait for the last request to appear in redacted form before checking the output.
-    const running = server;
-    for (let tries = 0; tries < 60 && !loggedUrls(running.stdout()).includes('//[x'); tries += 1) {
-      await sleep(50);
-    }
-
-    const stdout = server.stdout();
-    expect(stdout).not.toContain('SECRET_MAIN_');
-    const lines = parseJsonLines(stdout, logEntry);
-    const messages = lines.map(messageOf);
-    // Check that every line is JSON and that the logged URLs have been redacted.
-    expect(lines).toHaveLength(stdout.split('\n').filter(Boolean).length);
-    expect(loggedUrls(stdout)).toEqual(expect.arrayContaining(['/healthz', '/nope', '/auth/callback', '//[x']));
-    expect(messages).toContain('sign-in callback refused: login flow cookie is invalid');
-    expect(messages).toContain('Route GET:/nope not found');
-    expect(messages).toContain('Route GET:/ws not found');
-    // Use the same request id field name as the rest of the logs.
-    expect(lines.some(hasRequestId)).toBe(true);
-    expect(lines.some(hasLegacyRequestId)).toBe(false);
-  }, 40_000);
-});
-
-async function appendInviter(store: Awaited<ReturnType<typeof natsFixture>>['store']) {
-  const invited = event('inviter-invite', 'member-inviter', 'member.invited');
-  await store.append({ expectedSequence: 0, event: { ...invited, silo: 'acme',
-    data: { ...invited.data, invitationId: 'inviter-invite', role: 'admin' } } });
-  const joined = event('inviter-join', 'member-inviter', 'member.joined');
-  await store.append({ expectedSequence: 1, event: { ...joined, silo: 'acme',
-    data: { ...joined.data, invitationId: 'inviter-invite', role: 'admin' } } });
+/** Start with an active administrator who can invite Alice. */
+async function appendInviter(store: Store)
+{
+  const invited = event('inviter-invite', 'member-inviter', MemberRecord.Invited);
+  const admin = { invitationId: 'inviter-invite', role: AccessRole.Admin };
+  const invitation = { ...invited, silo, data: { ...invited.data, ...admin } };
+  await store.append({ expectedSequence: 0, event: invitation });
+  const joined = event('inviter-join', 'member-inviter', MemberRecord.Joined);
+  const active = { ...joined, silo, data: { ...joined.data, ...admin } };
+  await store.append({ expectedSequence: 1, event: active });
 }
+
+/** Tie the invitation to the issuer and subject on the browser session. */
+async function inviteAlice(store: Store, issuer: string)
+{
+  const invited = event(invitationId, 'member-alice', MemberRecord.Invited);
+  const expiry = new Date(Date.now() + sessionSeconds * millisecondsPerSecond);
+  const data = {
+    ...invited.data, invitationId, invitedBy: 'inviter', email: aliceEmail,
+    invitedIdentity: { issuer, sub: ActorId.Alice }, expiresAt: expiry.toISOString(),
+  };
+  const invitation = { ...invited, silo, data };
+  await store.append({ expectedSequence: 0, event: invitation });
+}
+
+/** Submit the invitation from the same origin as the authenticated browser. */
+function joinRequest(config: ReturnType<typeof loadAuthConfig>)
+{
+  const authTime = Math.floor(Date.now() / millisecondsPerSecond);
+  const session = {
+    sub: ActorId.Alice, orgId: organisation, roles: [], email: aliceEmail, emailVerified: true,
+    authTime, exp: authTime + sessionSeconds,
+  };
+  const cookie = encodeSession(config, session);
+  const headers = {
+    'content-type': 'application/json', origin: 'https://app.example.test',
+    cookie: `${config.cookieName}=${cookie}`,
+  };
+  const command = {
+    memberId: ActorId.Alice, invitationId, commandId: 'join-process', displayName: 'Alice',
+  };
+  return { method: 'POST', headers, body: JSON.stringify(command) };
+}
+
+/** Stop the child process before releasing services that it uses. */
+async function closeServer()
+{
+  await server?.stop();
+  server = undefined;
+}
+
+/** Verify the reply and the position of the member event on a real stream. */
+async function acceptsInvitation()
+{
+  const nats = await natsFixture();
+  try {
+    const env = { ...TEST_OIDC_ENV, OIDC_EXPECTED_ORG_ID: organisation, ...nats.env(), SILO_ID: silo };
+    server = await startServer(env);
+    await appendInviter(nats.store);
+    await inviteAlice(nats.store, env.OIDC_ISSUER_URL);
+    const config = loadAuthConfig(env);
+    const request = joinRequest(config);
+    const response = await fetch(`http://127.0.0.1:${server.port}/members/join`, request);
+    const body = joinedReceipt.parse(await response.json());
+    assert.equal(response.status, 200);
+    assert.deepEqual(body, { status: MemberReply.Joined, memberId: ActorId.Alice, sequence: 4 });
+    assert.equal(await nats.store.head(), 4);
+  } finally {
+    await closeServer();
+    await nats.close();
+  }
+}
+
+/** Refuse insecure NATS startup before taking a request. */
+async function requiresTls()
+{
+  const env = { NATS_URL: '127.0.0.1:4222', SILO_ID: silo, OIDC_EXPECTED_ORG_ID: organisation };
+  await assert.rejects(startServer(env), /NATS_CA_FILE is required/u);
+}
+
+/** Send private values through ordinary routes, refusal paths and an invalid request line. */
+async function exerciseRoutes(port: number)
+{
+  const origin = `http://127.0.0.1:${port}`;
+  const known = await fetch(origin + '/healthz?token=SECRET_MAIN_KNOWN');
+  assert.equal(known.status, 200);
+  const health = healthReply.parse(await known.json());
+  assert.deepEqual(health, { status: healthy });
+  const missing = await fetch(origin + '/nope?token=SECRET_MAIN_404&code=SECRET_MAIN_CODE');
+  assert.equal(missing.status, 404);
+  const ordinary = await fetch(origin + '/ws?token=SECRET_MAIN_WS');
+  assert.equal(ordinary.status, 404);
+  // An invalid flow cookie must be refused before the server contacts the sign-in provider.
+  const callbackPath = '/auth/callback?code=SECRET_MAIN_AUTH_CODE&state=SECRET_MAIN_AUTH_STATE';
+  const headers = { cookie: 'oc_auth_flow=SECRET_MAIN_FLOW_COOKIE' };
+  const callback = await fetch(origin + callbackPath, { headers });
+  assert.equal(callback.status, 400);
+  // Send the invalid request line through a raw socket because fetch rejects the URL.
+  const request = 'GET //[x?token=SECRET_MAIN_BRACKET HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n';
+  const raw = await sendRaw(port, request);
+  assert.match(raw, /^HTTP\/1\.1 \d{3} /u);
+}
+
+/** Wait for the last request to be logged before checking every complete line. */
+async function checksRedaction()
+{
+  const running = await startServer();
+  server = running;
+  await exerciseRoutes(running.port);
+  for (let tries = 0; tries < maxLogPolls; tries++) {
+    const urls = loggedUrls(running.stdout());
+    if (urls.includes('//[x'))
+      break;
+    await sleep(logPollMs);
+  }
+  const stdout = running.stdout();
+  assert.equal(stdout.includes('SECRET_MAIN_'), false);
+  const lines = parseJsonLines(stdout, logEntry);
+  const messages = lines.map(messageOf);
+  const fragments = stdout.split('\n');
+  const nonempty = fragments.filter(Boolean);
+  assert.equal(lines.length, nonempty.length);
+  const urls = loggedUrls(stdout);
+  for (const expected of ['/healthz', '/nope', '/auth/callback', '//[x']) {
+    assert.ok(urls.includes(expected), expected);
+  }
+  assert.ok(messages.includes('sign-in callback refused: login flow cookie is invalid'));
+  assert.ok(messages.includes('Route GET:/nope not found'));
+  assert.ok(messages.includes('Route GET:/ws not found'));
+  assert.equal(lines.some(hasRequestId), true);
+  assert.equal(lines.some(hasLegacyRequestId), false);
+}
+
+/** Keep process cleanup paired with the cases that start Server. */
+function processTests()
+{
+  afterEach(closeServer);
+  it('starts the configured membership route and appends to real NATS',
+    acceptsInvitation, processTimeoutMs);
+  it('refuses startup when NATS is enabled without TLS credentials',
+    requiresTls, processTimeoutMs);
+  it('starts, serves /healthz, and never prints a secret from a request URL: known route, unknown '
+    + 'route, plain GET to /ws, the sign-in callback, or a URL Node cannot parse',
+    checksRedaction, processTimeoutMs);
+}
+
+describe('main.ts under the real Node runtime', processTests);
