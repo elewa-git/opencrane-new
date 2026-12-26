@@ -47,6 +47,7 @@ Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation r
 Use [Personal tool choices](tools/permissions/README.md) to apply the stricter rule.
 Use [Tool calls](tools/calls/README.md) for call identifiers and dispatch evidence.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
+Use [Tool revisions](tools/revisions/README.md) to match the saved tool list to its definitions.
 Use [Gateway](tools/gateway/README.md) for publication requests and the running gateway’s replies.
 Use [Tool requests](tools/requests/README.md) for a member's suggestion and the recorded answer.
 Use [Hosted images](tools/images/README.md) for scan claims and receipts.

@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { freePort } from '@opencrane/event-store/testing';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz/members';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { decideApproval, readApproval } from '@opencrane/models/approvals';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';

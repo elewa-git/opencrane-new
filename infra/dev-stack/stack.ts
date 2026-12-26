@@ -25,7 +25,7 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
 import { envelope } from '@opencrane/event-store/model-event';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { base, directory, exists, generate, readEnv, root, save, writeEnv, prepareDirectory, authEnv } from './config.ts';
 import { checkProviderMode, modelsEnvironment, startupCeilings } from './models-environment.ts';
 import { scannerReady, scannerSettings } from './scanner-settings.ts';

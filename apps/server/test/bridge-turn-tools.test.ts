@@ -1,5 +1,5 @@
 import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';

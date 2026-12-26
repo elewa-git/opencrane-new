@@ -6,7 +6,7 @@ import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { captureHostedStart, type HostedCaptureTransport }
   from '@opencrane/tools-catalogue/hosted-capture';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';

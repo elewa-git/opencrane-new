@@ -2,7 +2,7 @@
 /* eslint max-lines: ["error", { max: 2073, skipBlankLines: true, skipComments: true }] */
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { z } from 'zod';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';

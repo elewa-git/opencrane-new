@@ -6,7 +6,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { changeCompanyOptIn } from '@opencrane/tools-accounts/company/opt-in';
 import { envelope } from '@opencrane/event-store/model-event';
 import { pgDb } from '@opencrane/projections/postgres';

@@ -31,6 +31,7 @@ producers and readers.
   [provider choice](../../models/providers/src/turn-binding.ts).
 
 - [Tool catalogue](../../tools/catalogue/README.md) checks tool discovery and hosted runs.
+- [Tool revisions](../../tools/revisions/README.md) checks the saved definitions in Node.
 - [Hosted images](../../tools/images/src/hosted-image.ts) identify requests, claims and the four receipts for a tool image.
 - [Tool requests](../../tools/requests/README.md) link a member's suggestion to the answer.
 - [Tool instances](../../tools/instances/README.md) check a worker's account of a server run.

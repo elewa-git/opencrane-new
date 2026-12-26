@@ -17,7 +17,7 @@ import { history, field, lifecycleHandlers, suspendComputer, watchComputers }
   from '@opencrane/computers-lifecycle';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { watchBridges } from '../../apps/server/src/chat/bridge.ts';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { computerTemplate, fixtureImage, podImage } from '../../tests/fixtures/computer/pod-template.ts';
 import { instrumentWake } from './wake-bridge.ts';
 import { approvalJourneyTool } from './journey-tool-policy.ts';

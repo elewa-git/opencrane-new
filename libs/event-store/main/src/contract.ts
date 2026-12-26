@@ -7,7 +7,7 @@ import type {
 } from '@opencrane/event-store-receipts/types';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { HostedImageEventType } from '@opencrane/events-tools-images';
-import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
+import { validateMcpCatalogue } from '@opencrane/events-tools-revisions';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { getEventDefinition } from "@opencrane/events/event-lookup";
 import { conversationEventId } from "@opencrane/events/conversation";

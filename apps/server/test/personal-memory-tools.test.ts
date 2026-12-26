@@ -17,7 +17,7 @@ import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { privateToolOffer } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { initialQualificationFixture } from './support/memory/delivery/initial-qualification.ts';
 import { preparePersonalMemoryTools, preparePersonalRecallLoad }

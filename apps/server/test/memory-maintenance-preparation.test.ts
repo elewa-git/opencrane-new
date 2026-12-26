@@ -19,7 +19,7 @@ import { providerSecretRef } from '@opencrane/models/providers';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { losslessJson } from '@opencrane/events-json';
 import { history } from '@opencrane/event-store/event-history';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { preparationReceiver } from '@opencrane/memory-preparation/receiver';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';

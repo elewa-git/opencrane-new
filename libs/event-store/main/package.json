@@ -32,6 +32,7 @@
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@nats-io/jetstream": "3.4.0",
     "@nats-io/transport-node": "3.4.0",
-    "@opencrane/events-tools-images": "0.1.0"
+    "@opencrane/events-tools-images": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0"
   }
 }

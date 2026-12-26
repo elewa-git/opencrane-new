@@ -11,7 +11,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';
 import { freePort } from '@opencrane/event-store/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { publishToolPolicy, readToolPolicy, reviewToolPolicy }
   from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';

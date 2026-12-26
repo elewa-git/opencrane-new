@@ -22,7 +22,7 @@ import { memoryProjection } from '@opencrane/projections/memory';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections/testing';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { initialQualificationFixture } from './support/memory/delivery/initial-qualification.ts';
 import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import { createLogger } from '@opencrane/observability';

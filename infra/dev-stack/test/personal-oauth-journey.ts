@@ -13,7 +13,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { foldConnectionSelection } from '@opencrane/models/connection-selection';

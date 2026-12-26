@@ -1067,7 +1067,7 @@ Unchanged checks preserve the approval rule revision while advancing the write p
 The [projection contract](../../libs/projections/main/README.robot.md#dated-mcp-catalogue-evidence)
 records snapshot and expiry rules for #48 PR 1.
 
-Discovery uses the shared catalogue hash format from `@opencrane/events/mcp-catalogue`.
+Discovery uses the shared catalogue hash format from `@opencrane/events-tools-revisions`.
 Append and policy replay check those hashes against the saved definitions. Catalogue
 checks renew only the exact server and silo; incomplete older lists stay unavailable.
 

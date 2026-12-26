@@ -6,6 +6,7 @@ import type { JsonValue } from '@opencrane/events-json/types';
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
 type Tool = NonNullable<Catalogue['tools']>[number];
 
+/** Hash tool names and revisions in a consistent order, regardless of discovery order. */
 export function catalogueDigest(tools: { name: string; revision: string }[]): string {
   const revisions = tools.map(toolRevision);
   revisions.sort(compareNames);
@@ -14,10 +15,12 @@ export function catalogueDigest(tools: { name: string; revision: string }[]): st
   return parsed.digest;
 }
 
+/** Keep the name and revision used to identify a tool in the catalogue. */
 function toolRevision(tool: { name: string; revision: string }) {
   return { name: tool.name, revision: tool.revision };
 }
 
+/** Use the same name order on every host, regardless of its language settings. */
 function compareNames(first: { name: string }, second: { name: string }): number {
   if (first.name < second.name) {
     return -1;
@@ -28,6 +31,7 @@ function compareNames(first: { name: string }, second: { name: string }): number
   return 0;
 }
 
+/** Reject incomplete or changed tool lists before saving or reusing a review. */
 export function validateMcpCatalogue(catalogue: Catalogue): void {
   const tools = catalogue.tools;
   if (!tools || catalogue.toolCount !== tools.length) {
@@ -49,6 +53,7 @@ export function validateMcpCatalogue(catalogue: Catalogue): void {
   }
 }
 
+/** Require each saved definition to match the tool, its hints and its revision. */
 function checkedToolRevision(tool: Tool): string {
   if (tool.definition === undefined) {
     throw new Error('Missing saved tool definition');
@@ -83,6 +88,7 @@ function checkedToolRevision(tool: Tool): string {
   return parsed.digest;
 }
 
+/** Require a JSON object before looking up a schema or a tool annotation. */
 function objectFields(value: JsonValue): Map<string, JsonValue> {
   if (!(value.value instanceof Map)) {
     throw new Error('Expected a tool definition object');
@@ -90,6 +96,7 @@ function objectFields(value: JsonValue): Map<string, JsonValue> {
   return value.value;
 }
 
+/** Bind a review to both the cost in cents and the evidence supplied to the reviewer. */
 export function toolReviewDigest(tool: { costCents?: number | undefined; review?: unknown }): string {
   const evidence = { costCents: tool.costCents ?? null, review: tool.review ?? null };
   const encoded = JSON.stringify(evidence);

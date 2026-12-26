@@ -18,7 +18,6 @@
     "./memory-text": "./src/memory-text.ts",
     "./memory-server-id": "./src/memory-server-id.ts",
     "./memory-recall": "./src/memory-recall.ts",
-    "./mcp-catalogue": "./src/mcp-catalogue.ts",
     "./survey": "./src/survey.ts",
     "./routine-schedule": "./src/routine-schedule.ts",
     "./session-configuration/types": "./src/session-configuration.types.ts",
@@ -69,6 +68,7 @@
     "@opencrane/events-tools-permissions": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
     "@opencrane/events-tools-requests": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
     "zod": "4.6.6"
   }
 }

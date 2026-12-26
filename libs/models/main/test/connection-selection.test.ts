@@ -18,7 +18,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { pgDb } from '@opencrane/projections/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
 import { saveBearerConnection, changePersonalConnection, foldConnection } from '../src/bearer-connections.ts';

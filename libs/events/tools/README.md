@@ -13,6 +13,7 @@ owns the decision to accept a change to a catalogue.
 [Approvals](approvals/README.md) checks decisions and cancellation reasons.
 [Calls](calls/README.md) checks identifiers, dispatch starts and evidence of the outcome.
 [Catalogue](catalogue/README.md) checks tool descriptions and hosted runs.
+[Revisions](revisions/README.md) checks definitions and compares review evidence in Node.
 [Credentials](credentials/README.md) checks what a tool requests at startup and records for one call.
 [Permissions](permissions/README.md) checks saved personal choices and combines them with policy.
 [Gateway](gateway/README.md) checks the requested routes and delivery confirmations.

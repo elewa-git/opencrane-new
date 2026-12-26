@@ -317,7 +317,7 @@ It still binds the event subject to the server id.
 ## JSON catalogue digests
 
 The Node entrypoints `@opencrane/events-json` and
-`@opencrane/events/mcp-catalogue` share the existing JSON hash format across discovery,
+`@opencrane/events-tools-revisions` share the existing JSON hash format across discovery,
 append validation and policy replay. They use Node's built-in SHA-256 implementation.
 They are separate from browser event schemas, so browser builds do not load Node crypto.
 `validateMcpCatalogue` checks the complete accepted tool count, distinct names, definition

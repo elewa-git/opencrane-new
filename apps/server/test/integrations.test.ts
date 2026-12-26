@@ -22,7 +22,7 @@ import {
 } from '@opencrane/models/gateway-generation';
 import { publicationEntry } from '@opencrane/models/publication';
 import { envelope } from '@opencrane/event-store/model-event';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';

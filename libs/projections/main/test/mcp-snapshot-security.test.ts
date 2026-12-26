@@ -1,5 +1,5 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';

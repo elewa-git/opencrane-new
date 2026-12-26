@@ -22,6 +22,20 @@ function checkEventVisibility(publicEntrypoints)
   published.toBe(true);
 }
 
+/** Locate the checks that require a saved tool definition and the Node digest reader. */
+function revisionEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-revisions';
+}
+
+/** Keep the Node revision checks separate from catalogue fields displayed in the browser. */
+function checksRevisionOwner()
+{
+  const rule = configuration.forbidden.find(revisionEntrypoints);
+  checkFieldOwner(rule, 'libs/events/tools/revisions/src/', ['mcp-catalogue.ts']);
+}
+it('publishes the tool revision checks under their own package', checksRevisionOwner);
+
 /** Find the Node-only digest package shared by the Computer and Server. */
 function digestEntrypoints(rule)
 {

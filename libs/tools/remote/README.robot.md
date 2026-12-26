@@ -14,7 +14,7 @@ the permit, destination, network timeout and dispatch evidence.
 
 The saved discovery result must contain
 `capabilities.experimental["io.opencrane/expectedRevision"]`.
-Use the [same reader](../../events/main/src/mcp-catalogue.ts) as catalogue refresh.
+Use the [same reader](../../events/tools/revisions/src/mcp-catalogue.ts) as catalogue refresh.
 Reject a missing declaration, malformed JSON or a repeated key before sending.
 A declaration alone cannot authorise a call.
 

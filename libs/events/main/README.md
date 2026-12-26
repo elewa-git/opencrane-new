@@ -29,6 +29,7 @@ Use [Conversation checks](../conversations/main/README.md) for participants and 
 Use [Assistant turns](../conversations/turns/README.md) for messages, outcomes and stops.
 Use [Conversation text](../conversations/prose/README.md) for saved messages and summaries.
 Use [Approval requests](../tools/approval-requests/README.md) to read the call a member reviewed.
+Use [Tool revisions](../tools/revisions/README.md) to compare the saved definitions with a review.
 Use [Grants](../grants/README.md) to check who received or lost access to a resource.
 Use [Budget events](../budgets/README.md) for limits and final charges.
 The [reservation checks](../budgets/records/src/budget-reservations.ts) use the

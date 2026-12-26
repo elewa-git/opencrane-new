@@ -1,7 +1,7 @@
 /** @file Check that a demo tool call used the approved request and produced one saved effect. */
 import { z } from 'zod';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
-import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
+import { validateMcpCatalogue } from '@opencrane/events-tools-revisions';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';

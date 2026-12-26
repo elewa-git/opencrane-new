@@ -26,7 +26,7 @@ import * as projections from '@opencrane/projections/memory-keys';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema, type MemoryIdentity,
   type memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { losslessJson } from '@opencrane/events-json';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { commandReference } from '@opencrane/memory-changes/command-history';

@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest';
 
 import { losslessJson } from '@opencrane/events-json';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 
 import { catalogue } from '../src/tools.ts';
 

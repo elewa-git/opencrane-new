@@ -11,7 +11,7 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { losslessJson } from '@opencrane/events-json';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { computerCredentials } from '@opencrane/auth/credentials';
 import { tokenVerifier } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';

@@ -216,6 +216,8 @@ use [Digests](libs/events/digest/README.md) in Node. Files use the supplied byte
 Signed commands keep their original JSON field order. Tool calls use the
 [lossless reader](libs/events/json/README.md) to sort keys and preserve number text
 before hashing. None of these calculations needs the registry or a live service.
+[Tool revisions](libs/events/tools/revisions/README.md) uses the same reader to compare
+the definitions saved at discovery with each review.
 
 ### Who answers a question
 

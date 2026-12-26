@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { grantStream } from '@opencrane/authz/members';
 import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';

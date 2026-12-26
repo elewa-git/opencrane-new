@@ -9,7 +9,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { mcpCatalogueCheckedDataSchema } from '@opencrane/events-tools-catalogue';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import {
   mapMcpCatalogueRows, mcpCatalogue, type McpCatalogueRow,

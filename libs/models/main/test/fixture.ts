@@ -6,7 +6,7 @@ import { decisionConversationReader } from '../src/admission/decision-conversati
 import { freePort } from '@opencrane/event-store/testing';
 import type { McpDispatchOptions } from '../src/mcp-dispatch.types.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { z } from 'zod';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer, type ServerResponse } from 'node:http';

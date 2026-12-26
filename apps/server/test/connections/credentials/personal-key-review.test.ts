@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
 import { history } from '@opencrane/event-store/event-history';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { reviewedToolChoices } from '@opencrane/projections/tool-policy';
 

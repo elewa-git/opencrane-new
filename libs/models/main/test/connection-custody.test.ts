@@ -47,7 +47,7 @@ import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { z } from 'zod';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
 import { prepareOAuthAttempt } from '@opencrane/tools-accounts/testing/consent';
 import { startPersonalOAuth } from '@opencrane/tools-accounts/testing/consent';

@@ -335,7 +335,7 @@ for this silo, sharing a one-second deadline with the leadership check. A failed
 removes all servers from the current list. Only the exact Memory installation
 uses local definitions. Other supported installations use remote discovery.
 The [watch](src/mcp-catalogue-watch.ts) checks each current server.
-It compares the [declared revision](../../events/main/src/mcp-catalogue.ts) without rounding numbers.
+It compares the [declared revision](../../events/tools/revisions/src/mcp-catalogue.ts) without rounding numbers.
 It keeps a new server unavailable until its first successful check.
 The worker reports every failed scheduled check as an `Error`. If a dependency
 rejects with a different value, the original rejection is available as the cause.

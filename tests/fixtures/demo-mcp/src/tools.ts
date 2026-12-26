@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 import { losslessJson } from '@opencrane/events-json';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 
 import { DemoFailure, type RevisionHeader, type ToolArguments } from './demo.types.ts';
 

@@ -5,7 +5,7 @@ import type { z } from 'zod';
 
 import { losslessJson } from '@opencrane/events-json';
 import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 

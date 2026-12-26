@@ -4,7 +4,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { grantStream } from '@opencrane/authz/members';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { freePort } from '@opencrane/event-store/testing';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';

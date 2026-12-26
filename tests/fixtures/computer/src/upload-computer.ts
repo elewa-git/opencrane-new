@@ -6,7 +6,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { until } from '@opencrane/authz/testing';
 import { tcpProxy } from '@opencrane/event-store/testing';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { approvalJourneyTool } from '../../../../infra/dev-stack/journey-tool-policy.ts';
 import { computerCommands, computerLauncher, docker } from './computer-container.ts';
 import { computerIssuer, installCredential } from './computer-credentials.ts';

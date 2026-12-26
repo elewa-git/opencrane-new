@@ -14,7 +14,7 @@ import {
   ToolRegistrationEventType,
 } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readToolPolicy, toolPolicyExpiryMs } from '@opencrane/models/tool-policy';

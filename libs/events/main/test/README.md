@@ -19,7 +19,7 @@ that saved conversation data keeps private text out of records that must omit it
 - [Tool registry tests](../../../../tests/events/tools/README.md) compare requests,
   Computer profiles, service starts, credential releases and dispatches with their checks.
 
-- [MCP revisions](mcp-revision.test.ts) check the recorded revision without rounding it.
+- [MCP revisions](../../tools/revisions/test/mcp-revision.test.ts) check the recorded revision without rounding it.
 
 - [recorded-context.test.ts](recorded-context.test.ts) checks the saved writer,
   conversation and turn identity before a reader can use a record.

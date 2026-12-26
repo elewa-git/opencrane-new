@@ -1,5 +1,5 @@
 /** @file Check whether a remote tool server declared its revision requirement. */
-import { revisionContract } from '@opencrane/events/mcp-catalogue';
+import { revisionContract } from '@opencrane/events-tools-revisions';
 
 const unavailable = 'Remote MCP revision unavailable';
 
