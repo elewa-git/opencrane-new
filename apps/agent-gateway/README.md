@@ -52,8 +52,9 @@ that the permit is still valid and asks [Isolation](../../libs/isolation/README.
 to check the destination. Knowing a port number alone grants no access.
 
 The [command listener](src/commands/README.md) accepts signed budget changes,
-provider checks, personal plan requests and child starts from Server. Each
-owner checks the caller’s authority before acting. A paid provider test goes
+provider checks, personal plan requests and child starts from Server.
+It receives one function per operation. Each owner keeps its settings and
+checks the caller’s authority before acting. A paid provider test goes
 through the [verification agent](../../libs/agents/verification/README.md).
 In tests a [private client](src/commands/budget.ts) sends the signed spending
 change to Budget once. A lost reply leaves Server to check the original command.

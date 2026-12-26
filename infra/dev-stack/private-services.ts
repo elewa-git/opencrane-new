@@ -3,6 +3,7 @@
  * Leave each application in charge of its own sockets.
  */
 
+import { commandRoutes } from '@opencrane/models/gateway-commands';
 import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 
@@ -70,8 +71,9 @@ async function startGatewayListeners(services: ApproverServices): Promise<Privat
     const memory = await startMaintenance(maintenancePrepare, maintenancePort);
     stop.unshift(memory.close);
     const { actor, identity, binding, providers } = approval;
-    const commandSettings = { actor, identity, binding, providers, childStart };
-    const commands = await startCommands(commandSettings, commandPort);
+    const handlers = { childStart };
+    const routes = commandRoutes(actor, identity, binding, providers, handlers);
+    const commands = await startCommands(routes, commandPort);
     stop.unshift(commands.close);
     const settings = { ...approval, dispatchOptions: toolOptions, permits: tools.permits };
     const decision = await startDecision(settings);

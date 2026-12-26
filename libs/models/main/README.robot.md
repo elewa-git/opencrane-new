@@ -118,8 +118,11 @@ override it with `DEFAULT_PAYING_GROUP_ID`. Replay never replaces a stored defau
 Server uses `GATEWAY_COMMAND_URL` and the existing `TOKEN_SIGNING_KEY_FILE` and
 `TOKEN_ISSUER` to send signed commands. Only the
 [command listener](../../../apps/agent-gateway/src/commands/README.md)
-accepts them. The [handler](src/admission/gateway-commands.ts) selects the operation
-that verifies the signature and checks the caller’s current authority.
+accepts them. [commandRoutes](src/admission/gateway-commands.ts) binds the
+budget, provider verification, personal plan and child start operations.
+`gatewayCommands` selects the operation that verifies the signature and checks
+the caller’s current authority. The listener receives only the four functions.
+The writer and permission settings stay with their owners in the same process.
 `MODEL_UPSTREAM` and `MODEL_KEY_FILE` select the dev-stack stub; the default
 production upstream remains OpenAI. Dev-stack startup always selects the stub. Only the public JWKS
 is read by this process. The issuer's private signing key stays with the issuer.

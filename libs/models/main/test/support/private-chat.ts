@@ -14,7 +14,7 @@ import { BudgetActor } from '../../src/budgets/actor.ts';
 import type { ChatGptLink } from '../../src/admission/chatgpt/link.ts';
 import type { ChatGptResponses } from '../../src/admission/chatgpt/responses.ts';
 import type { PersonalPlanOptions } from '../../src/chatgpt/route.types.ts';
-import { gatewayCommands } from '../../src/admission/gateway-commands.ts';
+import { commandRoutes, gatewayCommands } from '../../src/admission/gateway-commands.ts';
 import { personalPlanPath } from '../../src/admission/chatgpt/personal-plan-path.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionServiceIdentity } from '../../src/admission/decision-listener.types.ts';
@@ -114,7 +114,8 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
   const managed = managedModel ? { organisationKey: 'organisation-fixture' } : undefined;
   const providers = await managedProvider(path, managed);
   const handle = offlineDecision(actor, identity, binding, providers);
-  const commands = gatewayCommands(actor, identity, binding, providers, undefined);
+  const routes = commandRoutes(actor, identity, binding, providers);
+  const commands = gatewayCommands(routes);
 
   /** Link through the same signed account route that will read the plan later. */
   const link: ChatGptLink = async function link(silo, memberId, command)

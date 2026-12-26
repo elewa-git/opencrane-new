@@ -6,6 +6,7 @@ import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { sha256HexOfJson } from '@opencrane/events-digest';
+import { commandRoutes } from '../src/admission/gateway-commands.ts';
 import { fixture } from './fixture.ts';
 import { send } from './support/model-request.ts';
 import { listen } from './support/test-decision.ts';
@@ -269,6 +270,16 @@ async function rejectsOtherServices()
   const keys = await fetch(setup.commandUrl + '/jwks.json');
   assert.equal(keys.status, 404);
   await keys.body?.cancel();
+
+  const routes = commandRoutes(setup.actor, setup.identity, setup.binding, undefined);
+  const owners = Reflect.ownKeys(routes);
+  assert.sameMembers(owners, ['budget', 'verifyProvider', 'personalPlan', 'childStart']);
+  const verification = await listen(routes.verifyProvider);
+  onTestFinished(verification.close);
+  const key = await fetch(verification.url + '/authorize/providers/openai/test', request);
+  assert.equal(key.status, 404);
+  assert.isFalse(key.headers.has('x-provider-key'));
+  await key.body?.cancel();
   assert.isEmpty(setup.providerRequests());
 }
 

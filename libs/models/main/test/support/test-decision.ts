@@ -13,7 +13,7 @@ import type {
   DecisionHandlerOptions, DecisionServiceIdentity,
 } from '../../src/admission/decision-listener.types.ts';
 import type { BudgetActor } from '../../src/budgets/actor.ts';
-import { gatewayCommands } from '../../src/admission/gateway-commands.ts';
+import { commandRoutes, gatewayCommands } from '../../src/admission/gateway-commands.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import { mcpDispatch, toolDispatchServices } from '../../src/mcp-dispatch.ts';
 import type { send } from './model-request.ts';
@@ -131,7 +131,8 @@ export async function startTestDecision(
   {
     const childStart = options.dispatchOptions?.childStart;
     const handlers = { childStart };
-    const service = gatewayCommands(actor, identity, binding, options.providers, handlers);
+    const routes = commandRoutes(actor, identity, binding, options.providers, handlers);
+    const service = gatewayCommands(routes);
     commands = await listen(service);
     const closeCommands = commands.close;
     const settle = settlementReceiver(actor);

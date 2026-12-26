@@ -911,7 +911,10 @@ Server gets `GATEWAY_COMMAND_URL` and `GATEWAY_KEY_CHECK_URL` (HTTPS) on host lo
 Set `GATEWAY_COMMAND_PORT` and `GATEWAY_KEY_CHECK_PORT` before generating owner settings.
 Older stacks default to these ports. Only secondary Compose passes `--forward-gateway-commands`.
 Its TCP relay uses the NATS container's private IPv4 interfaces including k3d. Docker publishes
-only on host loopback. The gateway checks signed commands. Approver stays on private loopback.
+only on host loopback. The [launcher](private-services.ts) supplies the
+[Gateway listener](../../apps/agent-gateway/src/commands/README.md) with
+four signed command handlers. Each keeps the settings needed for its own checks.
+Approver stays on private loopback.
 The [issuer](key-check-certificates.ts) gives Server and Agent Gateway separate client and
 server certificates. It destroys the signing key. Each gets only its leaf, key and public CA.
 The CA lasts ten years, each leaf one year. Restarts reuse the files in `gateway-key-check`.

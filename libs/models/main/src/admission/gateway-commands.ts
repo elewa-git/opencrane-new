@@ -17,7 +17,9 @@ import { personalPlanRoute } from '../chatgpt/route.ts';
 import { personalPlanPath } from './chatgpt/personal-plan-path.ts';
 import { childStartRoute } from './decision-child-start.ts';
 import type { DecisionServiceIdentity } from './decision-listener.types.ts';
-import type { CommandHandlers, DecisionIssuer } from './decision-operations.types.ts';
+import type {
+  CommandHandlers, DecisionIssuer, GatewayCommandRoutes,
+} from './decision-operations.types.ts';
 import { providerRoutes } from './providers/provider-routes.ts';
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 
@@ -46,39 +48,72 @@ export async function changeBudget(
   }
 }
 
-/** Give each command only the operation it needs. Reject permission and dispatch paths here. */
-export function gatewayCommands(
+/** Leave the writer, signing identity and provider settings with the owners of each operation. */
+export function commandRoutes(
   actor: BudgetActor, identity: DecisionServiceIdentity, binding: Binding,
   providers: ProviderVerificationOptions | undefined, handlers: CommandHandlers = {},
-)
+): GatewayCommandRoutes
 {
   const options = { identity, binding, providers };
   const context = { silo: actor.silo, identity };
 
+  /** Restrict the shared provider handler to verification. Only Approver may release a key. */
+  async function verifyProvider(request: IncomingMessage, response: ServerResponse)
+  {
+    if (request.url !== providerVerificationPath)
+      return refuseRoute(response);
+    await providerRoutes(request, response, actor, options);
+  }
+
+  /** Forward a configured command once. A lost reply must never cause a local write. */
+  function budget(request: IncomingMessage, response: ServerResponse)
+  {
+    if (handlers.budget)
+      return handlers.budget(request, response);
+    return changeBudget(request, response, actor, identity, binding);
+  }
+
+  /** Only the account handler needs the member's plan credentials. */
+  function personalPlan(request: IncomingMessage, response: ServerResponse)
+  {
+    return personalPlanRoute(request, response, actor, identity, binding);
+  }
+
+  /** Use the existing child request and the Computer's signed identity. */
+  function childStart(request: IncomingMessage, response: ServerResponse)
+  {
+    return childStartRoute(request, response, context, handlers.childStart);
+  }
+
+  return { verifyProvider, budget, personalPlan, childStart };
+}
+
+/** Keep permission, key release and tool dispatch paths off the signed command port. */
+function refuseRoute(response: ServerResponse)
+{
+  response.writeHead(404);
+  response.end();
+}
+
+/** Give the Gateway only the operations that it can offer to signed callers. */
+export function gatewayCommands(routes: GatewayCommandRoutes)
+{
   /** Return a response only after the owner has finished checking the signed request. */
   async function receive(request: IncomingMessage, response: ServerResponse): Promise<void>
   {
     response.setHeader('content-type', 'application/json');
     if (request.url === providerVerificationPath)
-    {
-      await providerRoutes(request, response, actor, options);
-      return;
-    }
+      return routes.verifyProvider(request, response);
     if (request.method === 'POST')
     {
       if (request.url === budgetCommandPath)
-      {
-        if (handlers.budget)
-          return handlers.budget(request, response);
-        return changeBudget(request, response, actor, identity, binding);
-      }
+        return routes.budget(request, response);
       if (request.url === personalPlanPath)
-        return personalPlanRoute(request, response, actor, identity, binding);
-      if (await childStartRoute(request, response, context, handlers.childStart))
+        return routes.personalPlan(request, response);
+      if (await routes.childStart(request, response))
         return;
     }
-    response.writeHead(404);
-    response.end();
+    refuseRoute(response);
   }
 
   return receive;

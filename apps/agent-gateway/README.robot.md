@@ -68,8 +68,12 @@ temporary addresses. The launcher fails if a configured port is missing or
 already in use and closes the sockets it opened. Server receives
 `GATEWAY_COMMAND_URL`. Computers and browsers receive neither setting.
 
-The [command handler](../../libs/models/main/src/admission/gateway-commands.ts)
-accepts four operations. Each validates its own signed input and silo.
+The [launcher](../../infra/dev-stack/private-services.ts) calls
+[commandRoutes](../../libs/models/main/src/admission/gateway-commands.ts) to bind
+four operations to the current leader. The command listener receives only these
+functions. The writer, issuer and provider settings stay with the handlers.
+Each operation validates its own signed input and silo. Even a direct call to
+the verification function cannot use the provider key release path.
 
 | POST path | Authority and action |
 | --- | --- |

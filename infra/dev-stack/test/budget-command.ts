@@ -11,6 +11,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { DecisionIssuer } from '@opencrane/models/decision-operations.types';
+import { commandRoutes } from '@opencrane/models/gateway-commands';
 
 import { budgetClient } from '../../../apps/agent-gateway/src/commands/budget.ts';
 import { startCommands } from '../../../apps/agent-gateway/src/commands/listener.ts';
@@ -80,10 +81,9 @@ export function commandGateway(
 {
   const identity = { ...issuer, conversationHistory: unexpectedHistory };
   const budget = budgetClient(port, credentials);
-  const settings = {
-    actor, binding, identity, budget, providers: undefined, childStart: undefined,
-  };
-  return startCommands(settings, 0);
+  const handlers = { budget };
+  const routes = commandRoutes(actor, identity, binding, undefined, handlers);
+  return startCommands(routes, 0);
 }
 
 /** Exercise only the Gateway transport, without creating a local writer for the process test. */

@@ -6,6 +6,7 @@ import { assert, it } from 'vitest';
 
 import type { PrepareNight } from '@opencrane/memory-preparation/types';
 
+import { startCommands } from '../src/commands/listener.ts';
 import { startPrivateHttp } from '../src/private-http.ts';
 import { startMaintenance } from '../src/maintenance-listener.ts';
 
@@ -108,3 +109,62 @@ async function partialReply()
 
 it('returns an empty service failure when the handler rejects', failedCommand);
 it('interrupts a partial reply and drains after the handler rejects', partialReply);
+
+/** Run all four signed routes without a writer, an issuer or account credentials on the listener. */
+async function commandOperations()
+{
+  const childPath = '/child-start';
+  const calls: string[] = [];
+
+  /** Record the owner of every command to catch a request sent to the wrong handler. */
+  function record(name: string)
+  {
+    function receive(_request: IncomingMessage, response: ServerResponse)
+    {
+      calls.push(name);
+      response.end('{}');
+      return Promise.resolve();
+    }
+
+    return receive;
+  }
+
+  /** The child handler owns its path check and allows the listener to reject all other requests. */
+  function childStart(request: IncomingMessage, response: ServerResponse)
+  {
+    if (request.url !== childPath)
+      return Promise.resolve(false);
+    calls.push(childPath);
+    response.end('{}');
+    return Promise.resolve(true);
+  }
+
+  const budget = record('/budgets');
+  const verifyProvider = record('/providers/verify');
+  const personalPlan = record('/personal-plan');
+  const routes = { budget, verifyProvider, personalPlan, childStart };
+  const listener = await startCommands(routes, 0);
+  try
+  {
+    const expected = ['/budgets', '/providers/verify', '/personal-plan', childPath];
+    const submit = { method: 'POST' };
+    for (const path of expected)
+    {
+      const result = await fetch(listener.url + path, submit);
+      assert.equal(result.status, 200);
+      assert.equal(result.headers.get('content-type'), 'application/json');
+      assert.equal(await result.text(), '{}');
+    }
+    const wrongMethod = await fetch(listener.url + '/budgets');
+    assert.equal(wrongMethod.status, 404);
+    const denied = await fetch(listener.url + '/authorize/mcp/fixture/installed', submit);
+    assert.equal(denied.status, 404);
+    assert.deepEqual(calls, expected);
+  }
+  finally
+  {
+    await listener.close();
+  }
+}
+
+it('routes signed commands with only the four operations from their owners', commandOperations);
