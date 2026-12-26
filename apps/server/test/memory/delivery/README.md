@@ -17,6 +17,8 @@ saved result without writing twice. Stop a reply if the turn or access has ended
   dependencies before replacing a fact.
 - [Forget](forget-backend-delivery.test.ts) checks that the old fact is hidden and
   verifies who can recover the receipt while cleanup is pending.
+- [Initial delivery](initial/README.md) checks the private facts and rights
+  Server verifies before a Computer receives the first input.
 - [Polling a live turn](polling/README.md) checks how the Computer stops work
   or clears private output after a fact changes.
 - [Access changes](access/README.md) check membership and permission while

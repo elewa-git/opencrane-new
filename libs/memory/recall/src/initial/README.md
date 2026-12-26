@@ -30,5 +30,5 @@ locally. They do not start a computer or call a tool.
 
 ## How to run or test it
 
-Run the [initial delivery tests](../../../../../apps/server/test/memory-initial-delivery.test.ts)
+Run the [initial delivery tests](../../../../../apps/server/test/memory/delivery/initial/README.md)
 with the [Server test services](../../../../../apps/server/README.md#how-to-run-or-test-it).

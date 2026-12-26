@@ -9,6 +9,8 @@ facts the Server returned. The fixture cannot grant access by decoding a token.
 
 ## Main files
 
+- [Initial delivery fixtures](initial/README.md) grant access to a private
+  scope and observe the requests that prepare and release its contents.
 - [Polling fixtures](polling/README.md) connect a Computer to a private turn
   and change a fact or permission while the turn is active.
 - [recall-backend.ts](recall-backend.ts) starts the service and pairs it with a Computer.
