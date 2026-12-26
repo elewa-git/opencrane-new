@@ -3,13 +3,21 @@ import { assert, it } from 'vitest';
 
 import { settingsAvailability, settingsAvailabilitySchema } from '../src/availability.ts';
 
+const wire = {
+  unavailable: 'unavailable',
+  missingParticipants: 'requester_assistant_required',
+  allowed: 'allowed',
+  approved: 'approved',
+  current: 'current',
+} as const;
+
 function currentReview()
 {
   const availability = settingsAvailability(true, 7);
   const expected = {
-    status: 'unavailable',
-    reason: 'requester_assistant_required',
-    policy: 'current',
+    status: wire.unavailable,
+    reason: wire.missingParticipants,
+    policy: wire.current,
     sequence: 7,
   };
   assert.deepEqual(availability, expected);
@@ -20,9 +28,9 @@ function missingReview()
 {
   const availability = settingsAvailability(false, 0);
   const expected = {
-    status: 'unavailable',
-    reason: 'requester_assistant_required',
-    policy: 'unavailable',
+    status: wire.unavailable,
+    reason: wire.missingParticipants,
+    policy: wire.unavailable,
     sequence: 0,
   };
   assert.deepEqual(availability, expected);
@@ -32,9 +40,9 @@ function missingReview()
 function unsupportedPermission()
 {
   const availability = settingsAvailability(true, 7);
-  const allowed = { ...availability, status: 'allowed' };
+  const allowed = { ...availability, status: wire.allowed };
   const outOfOrder = { ...availability, sequence: -1 };
-  const missingAssistant = { ...availability, reason: 'approved' };
+  const missingAssistant = { ...availability, reason: wire.approved };
   assert.isFalse(settingsAvailabilitySchema.safeParse(allowed).success);
   assert.isFalse(settingsAvailabilitySchema.safeParse(outOfOrder).success);
   assert.isFalse(settingsAvailabilitySchema.safeParse(missingAssistant).success);
