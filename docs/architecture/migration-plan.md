@@ -565,6 +565,8 @@ flowchart LR
   changes -->|checks sources and permission| checks["Change access"]
   checks -->|checks a cited message| history["History"]
   changes -->|checks the current fact| history
+  changes -->|checks the original turn| agentEvidence["Agent evidence"]
+  agentEvidence -->|verifies the proof| recall
   changes -->|reserves a place and reads the input| admission["Write admission"]
   changes -->|checks for a previous attempt| commandRecovery["Command recovery"]
   recall -->|checks the page position| history

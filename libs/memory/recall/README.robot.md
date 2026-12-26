@@ -130,7 +130,7 @@ decoded bytes before parsing JSON. Keep the existing signing key in Server.
 A supplied target must occur in the proof. Require every returned revision
 among the dependencies, all in the selected scope. An empty dependency list
 is allowed only for Remember with an empty proof of returned revisions.
-[Memory changes](../changes/src/agent/evidence.ts) also checks the
+[Agent evidence](../agent-evidence/src/evidence.ts) also checks the
 facts supplied when the turn began. The proof alone never grants access.
 
 ## Tests

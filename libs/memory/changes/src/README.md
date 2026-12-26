@@ -11,7 +11,8 @@ when a person or assistant retries.
 
 - [Cleanup](cleanup/README.md) checks that old keys and search results are gone after a change.
 - [watch-revisions.ts](watch-revisions.ts) checks changes to facts already used by a turn.
-- [Agent writes](agent/README.md) checks the turn and the facts an assistant used.
+- [Agent writes](agent/README.md) saves a new fact on behalf of an assistant.
+  [Evidence](../../agent-evidence/README.md) checks the original turn and supporting facts.
 - [commands.ts](commands.ts) saves facts, checks receipts and recovers unfinished writes.
 - [commands.types.ts](commands.types.ts) ties an assistant save to its turn and access deadline.
 - [correct.ts](correct.ts) replaces the current revision and keeps its sources.

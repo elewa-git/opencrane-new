@@ -54,7 +54,8 @@ flowchart LR
   release it when the command finishes.
 - Ask [change access](../change-access/README.md) to check each source and
   confirm permission before correcting or hiding a fact.
-- Check the facts the assistant received and confirm membership again after
+- Ask [agent evidence](../agent-evidence/README.md) to check the facts
+  the assistant received. Confirm membership again after
   saving a change. Withhold the receipt if the turn ended during the write.
 - Ask [command recovery](../command-recovery/README.md) for an earlier
   attempt from the same person or assistant after a lost reply.

@@ -164,6 +164,8 @@ against the requester’s current rights. It also confirms permission for
 a correction or deletion before the command records it.
 [Write admission](libs/memory/write-admission/README.md) manages the queue
 and applies the command’s input checks after authorisation.
+[Agent evidence](libs/memory/agent-evidence/README.md) matches the assistant’s
+signed turn to the loaded facts and checks later changes.
 [Memory changes](libs/memory/changes/README.md) saves each change.
 [Command recovery](libs/memory/command-recovery/README.md) finds the original
 request after a lost reply. Its local recovery file holds no fact text.
@@ -195,6 +197,11 @@ flowchart LR
   recall -->|checks whether this turn can use the facts| models
   server -->|write, retry or check revisions| changes["Memory changes"]
   changes -->|nightly settings and saved choices| database
+  server -->|checks assistant corrections and deletions| agentEvidence["Memory agent evidence"]
+  changes -->|checks evidence for an assistant save| agentEvidence
+  agentEvidence -->|confirms proof of returned facts| recall
+  agentEvidence -->|checks earlier revisions| memory
+  agentEvidence -->|looks for later changes| store
   changes -->|checks a page or reports a change| recall
   changes -->|checks sources and permission to change a fact| changeAccess["Memory change access"]
   changeAccess -->|checks the cited message| history

@@ -163,7 +163,8 @@ The app then supplies an answer or operation.
 6. Memory History, [change access](../../libs/memory/change-access/README.md)
    and Recall. [Command recovery](../../libs/memory/command-recovery/README.md)
    and [write admission](../../libs/memory/write-admission/README.md) also
-   come before Changes. Routines follow when reopened
+   come before Changes. [Agent evidence](../../libs/memory/agent-evidence/README.md)
+   uses Recall to verify the turn before Changes saves a fact. Routines follow when reopened
 
 The certificate issuer uses only Node file and path operations. The caller supplies
 the OpenSSL launcher. NATS setup can sign its peers without loading stored

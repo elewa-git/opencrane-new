@@ -187,6 +187,7 @@
                 "@opencrane/handlers-recovery",
                 "@opencrane/isolation",
                 "@opencrane/memory",
+                "@opencrane/memory-agent-evidence",
                 "@opencrane/memory-change-access",
                 "@opencrane/memory-changes",
                 "@opencrane/memory-command-recovery",

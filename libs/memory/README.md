@@ -19,6 +19,8 @@ and hides facts. [Write admission](write-admission/README.md) shares
 capacity among members. [Command recovery](command-recovery/README.md) finds
 the original receipt if a reply goes missing.
 [Recall](recall/README.md) checks the facts behind the page an assistant receives.
+[Agent evidence](agent-evidence/README.md) confirms which revisions
+an assistant can use to support its changes.
 [Change access](change-access/README.md) checks sources and confirms permission to
 correct or hide a fact. These packages run inside Server. [Agent Gateway](../../apps/agent-gateway/README.md)
 uses [Preparation](preparation/README.md) to check a saved night. [Ops](../../apps/ops/README.md)
@@ -74,6 +76,7 @@ nice -n 10 npm run typecheck -w @opencrane/memory-history
 nice -n 10 npm run typecheck -w @opencrane/memory-change-access
 nice -n 10 npm run typecheck -w @opencrane/memory-command-recovery
 nice -n 10 npm run typecheck -w @opencrane/memory-write-admission
+nice -n 10 npm run typecheck -w @opencrane/memory-agent-evidence
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
 nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 ```
@@ -87,6 +90,7 @@ nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 - [Change access](change-access/README.md) checks the requester, their sources and current permission.
 - [Command recovery](command-recovery/README.md) tracks interrupted writes.
 - [Write admission](write-admission/README.md) manages the queue and request checks.
+- [Agent evidence](agent-evidence/README.md) checks the assistant’s turn and the facts it received.
 - [Changes](changes/README.md) explains writes and maintenance settings.
 - [Memory contracts](../protocol/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.

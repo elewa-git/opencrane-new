@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/memory-agent-evidence",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check that an assistant is changing only the facts it received for this turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./admission.types": "./src/admission.types.ts",
+    "./lineage": "./src/lineage.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/isolation": "0.1.0",
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/memory-recall": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

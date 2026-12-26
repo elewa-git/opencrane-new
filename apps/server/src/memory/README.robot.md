@@ -11,7 +11,8 @@ to save, correct or forget a fact and recover the outcome. It owns the database
 locks and conditional append. Server supplies the connections and starts a
 recovery scan when it is ready to accept requests.
 
-For a save, correction or deletion, pass the request body reader to Memory.
+For a save, correction or deletion, pass the request body reader to
+[write admission](../../../../libs/memory/write-admission/README.robot.md).
 It supplies the Protocol validator after checking permission. A malformed
 fact path gives the same 404 as a refusal. A permitted request with an
 invalid command gives 422. Keep Fastify's 16 KiB limit before either check.
@@ -139,7 +140,7 @@ checks the keys and releases the text once.
 
 ## Assistant changes
 
-Use [Memory changes](../../../../libs/memory/changes/README.robot.md#assistant-changes)
+Use [agent evidence](../../../../libs/memory/agent-evidence/README.robot.md)
 to check the loaded revisions and the original turn. Server supplies the
 signed context and calls the command for a correction or deletion. Confirm
 access after the command returns before sending its receipt.

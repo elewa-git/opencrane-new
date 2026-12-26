@@ -10,6 +10,8 @@ the other Memory packages can use these readers without importing one another.
 It owns the access decision used by [Server](../../apps/server/src/memory/README.robot.md).
 [`@opencrane/memory-history`](history/README.robot.md) reads a page or detail
 after that check. It also checks the messages referenced by a fact.
+[Agent evidence](agent-evidence/README.robot.md) checks the original turn
+and all supporting facts before a change from an assistant.
 [Write admission](write-admission/README.robot.md) manages the queue and input checks.
 [`@opencrane/memory-changes`](changes/README.robot.md) asks [`@opencrane/memory-change-access`](change-access/README.robot.md) to
 verify sources and confirm permission to change a fact. It saves changes

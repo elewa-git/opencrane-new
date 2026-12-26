@@ -1,8 +1,9 @@
+/** @file Reject a Memory write with evidence for a different turn or different facts. */
 import { expect, it } from 'vitest';
 import { MemoryRefused } from '@opencrane/memory';
-import type { Reference } from '../src/agent/admission.types.ts';
-import { checkEvidence } from '../src/agent/evidence.ts';
-import type { RequestedTurn, SavedTurn, TurnEvidence } from '../src/agent/evidence.types.ts';
+import type { Reference } from '../src/admission.types.ts';
+import { checkEvidence } from '../src/evidence.ts';
+import type { RequestedTurn, SavedTurn, TurnEvidence } from '../src/evidence.types.ts';
 
 const scopeId = 'a'.repeat(64);
 const first = { scopeId, memoryId: 'first', revision: 2 };

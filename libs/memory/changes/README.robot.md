@@ -24,22 +24,12 @@ connection. Saved events let the reader start again after a restart.
 
 ## Assistant changes
 
-Import `rememberToolResult` from `@opencrane/memory-changes/remember-tool`
-and `checkAgentChange` from `@opencrane/memory-changes/agent-lineage`.
-Import `RememberAdmission`, `RememberLineageAccess` and `AgentChangeAdmission`
-from [`@opencrane/memory-changes/agent-admission/types`](src/agent/admission.types.ts).
-Server verifies the call and supplies the current rights, deadline and
-turn. [Recall](../recall/README.robot.md) checks the signed revisions.
-Use the private key check supplied by Server. Reject message sources
-on a new fact from an assistant.
-
-For Correct and Forget, pass the saved turn, the original permission check,
-its deadline and the prepared scope rows together as `AgentChangeAdmission`.
-Combine the prepared scope history with later
-changes. Confirm the conversation, turn and grants before using the
-result. Check every supporting revision including the target. Keep the
-target out of its own replacement's dependencies. A later loss of access
-can withhold a receipt even when the command was saved.
+Import `rememberToolResult` from `@opencrane/memory-changes/remember-tool`.
+The [evidence checks](../agent-evidence/README.robot.md) match the saved
+turn and supporting revisions. Preserve the original deadline and use
+the private key check supplied by Server. Reject message sources on a new
+fact from an assistant. A later loss of access can withhold a receipt
+even when the command was saved.
 
 ## Tool receipts
 
@@ -153,8 +143,8 @@ the budget event. Memory saves the result on the scope stream.
 
 ## Verification
 
-Run `nice -n 10 npm test -- libs/memory/changes/test` for the
-[evidence tests](test/README.md). Verify retries with the
+Run `nice -n 10 npm test -- libs/memory/agent-evidence/test` for the
+[evidence tests](../agent-evidence/test/README.md). Verify retries with the
 [command recovery tests](../command-recovery/test/README.md).
 
 [Write admission tests](../write-admission/test/memory-write-admission.test.ts)

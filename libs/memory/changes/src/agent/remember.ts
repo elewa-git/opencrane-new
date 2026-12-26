@@ -2,8 +2,8 @@
 import type { RememberReply } from '../tool-receipts.types.ts';
 import type { MemoryContext } from '@opencrane/memory/tool-context';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import type { RememberAdmission, RememberInput } from './admission.types.ts';
-import { confirmRememberLineage } from './lineage.ts';
+import type { RememberAdmission, RememberInput } from '@opencrane/memory-agent-evidence/admission.types';
+import { confirmRememberLineage } from '@opencrane/memory-agent-evidence/lineage';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { remember } from '../commands.ts';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
