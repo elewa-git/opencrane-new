@@ -74,7 +74,6 @@
         ["npm", "@opencrane/budgets-replay", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/budgets-reservations", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/budgets-writer", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
-        ["npm", "@opencrane/computers", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/computers-destinations", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/computers-lifecycle", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/computers-viewing", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],

@@ -42,7 +42,7 @@ import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { reportPosition } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { history, suspendComputer } from '@opencrane/computers';
+import { history, suspendComputer } from '@opencrane/computers-lifecycle';
 
 async function bridgeTokens(fixture: { directory: string }) {
   const keyOptions = {

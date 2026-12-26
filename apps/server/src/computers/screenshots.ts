@@ -14,8 +14,8 @@ import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/
 import { uploadFile } from '../files/inspection/upload.ts';
 import type { FileOptions } from '../files/routes.ts';
 import { sameViewComputer, viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
-import type { LiveViewOptions } from '@opencrane/computers';
-import { captureDesktop } from '@opencrane/computers';
+import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
+import { captureDesktop } from '@opencrane/computers-viewing/capture';
 
 type Result = { status: 'appended' | 'infected' | 'conflict'; fileId: string;
   sequence?: number; error?: string };

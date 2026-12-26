@@ -2,7 +2,8 @@
 
 For people, read [README.md](README.md) first.
 
-Import from `@opencrane/computers-viewing` or the public `@opencrane/computers` entry point.
+Server imports each operation directly. Read [the package exports](package.json)
+for the full list of supported paths.
 
 ## Access checks
 
@@ -43,11 +44,13 @@ controllable clock to cover expiry, overlapping checks and lost access.
 
 ## Server inputs
 
+Use `@opencrane/computers-viewing/options` for the desktop connection types.
 `ViewAccessOptions` adds a deadline to the same participation facts used by
 Conversations. `LiveViewOptions` also requires a member lookup and an `open`
 function. Its optional timing callback reports the outcome of the Pod lookup.
 Server still owns the WebSocket and handles disconnects.
 
+Import the stop request and callback from `@opencrane/computers-viewing/control-options`.
 `StopExecution` accepts a `StopInput` with the computer ID, generation, Pod UID,
 takeover ID and affected turn IDs. Server keeps the socket open and checks
 that the signed request still applies when the supervisor replies.
@@ -128,9 +131,11 @@ and [outage tests](../../../apps/server/test/computers/viewing/live-view-unavail
 
 ## Desktop traffic
 
-Server supplies the authenticated stream after Viewing confirms access. `viewerStream` and
+Server supplies the authenticated stream after Viewing confirms access.
+In `@opencrane/computers-viewing/streams`, `viewerStream` and
 `desktopStream` check Remote Framebuffer (RFB) messages in each direction.
-`captureDesktop` requests a raw frame with a ten-second deadline and a 4 MiB pixel
+`captureDesktop` from `@opencrane/computers-viewing/capture` requests a raw frame
+with a ten-second deadline and a 4 MiB pixel
 limit. It closes the supplied stream on success or failure. Server owns the file
 scan, second access check and append. See [screenshots](../../../apps/server/README.robot.md#authorised-screenshots).
 
@@ -144,7 +149,8 @@ Server owns the HTTP switch and keeps it disabled.
 
 ## Internal control operations
 
-The production HTTP switch and writer relay remain disabled. `grantWriter`,
+The production HTTP switch and writer relay remain disabled. Internal tests use
+`@opencrane/computers-viewing/writer-lease`. Its operations `grantWriter`,
 `renewWriter`, `returnWriter` and `endWriter` use the computer stream.
 Event Store prepares the event with the existing `models` principal.
 Callers supply access checks. `WriterSlot` admits one session for a given silo and

@@ -5,8 +5,8 @@ import { natsFixture, event } from '@opencrane/event-store/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { endWriter, grantWriter, renewWriter, returnWriter, WriterSlot,
-  writerProxyInstanceId } from '@opencrane/computers';
-import { viewerStream, writerStream } from '@opencrane/computers';
+  writerProxyInstanceId } from '@opencrane/computers-viewing/writer-lease';
+import { viewerStream, writerStream } from '@opencrane/computers-viewing/streams';
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 afterEach(async function closeFixture() { vi.restoreAllMocks(); await fixture?.close(); });

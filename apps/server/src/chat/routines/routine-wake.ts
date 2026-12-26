@@ -4,7 +4,7 @@ import type { tokenIssuer } from '@opencrane/auth/tokens';
 import { computerSummary } from '@opencrane/auth/computer-summary';
 import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
-import { resumeComputer } from '@opencrane/computers';
+import { resumeComputer } from '@opencrane/computers-lifecycle';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
 

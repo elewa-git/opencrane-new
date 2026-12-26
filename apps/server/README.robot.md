@@ -2306,8 +2306,8 @@ session cookie, exact configured Origin, `x-opencrane-view: 1` and a stable
 live viewer before capture and again at the file append. The
 existing namespace-scoped authenticated desktop proxy supplies one framebuffer;
 there is no caller-selected URL, path or encoding. The server uses `viewerStream` and
-`desktopStream` from `@opencrane/computers` for live views and `captureDesktop` for
-screenshots. Dimensions are at most 4096 per axis and at most 4 MiB of raw pixels,
+`desktopStream` from `@opencrane/computers-viewing/streams` for live views. It uses
+`captureDesktop` from `@opencrane/computers-viewing/capture` for screenshots. Dimensions are at most 4096 per axis and at most 4 MiB of raw pixels,
 with a ten-second framebuffer deadline and at most four concurrent captures per server.
 
 A clean scan stores a PNG using the existing 20 MiB file path and appends one
@@ -2472,7 +2472,7 @@ pending message or file. The conversation table must have processed that event
 position before idle skipping starts. A failed read or pending work keeps retries enabled.
 
 The bridge and chat closure read computer history through `history` from
-`@opencrane/computers`. Chat and routine wake requests use `resumeComputer` from
+`@opencrane/computers-lifecycle`. Chat and routine wake requests use `resumeComputer` from
 the same library. A routine supplies the expected computer ID, generation,
 deadline and cancellation signal.
 

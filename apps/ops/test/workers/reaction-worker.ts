@@ -132,7 +132,7 @@ export async function reactionWorker(pauseHandlers = false)
     }
   }
   /** Keep the simulated computer watcher alive until the real worker cancels it. */
-  async function watch(...args: Parameters<typeof import('@opencrane/computers').watchComputers>)
+  async function watch(...args: Parameters<typeof import('@opencrane/computers-lifecycle').watchComputers>)
   {
     const { signal } = args[4];
     await new Promise<void>(wait);
@@ -184,8 +184,8 @@ export async function reactionWorker(pauseHandlers = false)
   /** Replace only the long-running watcher during worker startup. */
   async function lifecycleModule()
   {
-    const original = await vi.importActual<typeof import('@opencrane/computers')>(
-      '@opencrane/computers');
+    const original = await vi.importActual<typeof import('@opencrane/computers-lifecycle')>(
+      '@opencrane/computers-lifecycle');
     return { ...original, watchComputers: watch };
   }
   /** Keep authentication checks and substitute the test token issuer. */
@@ -198,7 +198,7 @@ export async function reactionWorker(pauseHandlers = false)
   vi.doMock('@opencrane/handlers/queue', handlerModule);
   vi.doMock('@opencrane/secrets', modelModule);
   vi.doMock('../../src/nightly-memory.ts', nightlyModule);
-  vi.doMock('@opencrane/computers', lifecycleModule);
+  vi.doMock('@opencrane/computers-lifecycle', lifecycleModule);
   vi.doMock('@opencrane/auth/tokens', authModule);
   for (const [name, value] of Object.entries(nats.env('dispatcher'))) {
     vi.stubEnv(name, value);
@@ -257,7 +257,7 @@ export async function reactionWorker(pauseHandlers = false)
     vi.doUnmock('@opencrane/handlers/queue');
     vi.doUnmock('@opencrane/secrets');
     vi.doUnmock('../../src/nightly-memory.ts');
-    vi.doUnmock('@opencrane/computers');
+    vi.doUnmock('@opencrane/computers-lifecycle');
     vi.doUnmock('@opencrane/auth/tokens');
     vi.unstubAllEnvs();
     vi.restoreAllMocks();

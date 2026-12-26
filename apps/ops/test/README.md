@@ -35,7 +35,7 @@ have additional prerequisites in the [operations guide](../README.md).
 
 The tests call the [worker implementation](../src/README.md).
 [Server tests](../../server/test/README.md) cover the requests that start
-work. Both sets of tests call [Computers](../../../libs/computers/main/README.md)
+work. Both sets of tests call [Computers](../../../libs/computers/lifecycle/README.md)
 and [Isolation](../../../libs/isolation/main/README.md) directly.
 [Routine helpers](support/README.md) let the server tests exercise the worker's
 scheduling decisions.

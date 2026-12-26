@@ -16,7 +16,7 @@ import { createEventStore, type EventStore } from '@opencrane/event-store/jetstr
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { appendEvent, manualClock, natsFixture } from '@opencrane/event-store/testing';
-import { lifecycleHandlers } from '@opencrane/computers';
+import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { BudgetActor } from '@opencrane/models/budget-actor';

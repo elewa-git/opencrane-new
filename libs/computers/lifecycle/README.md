@@ -10,7 +10,7 @@ can wake that same computer.
 ## Where it fits
 
 This part of [Computers](../README.md) runs inside Server and Ops. They use
-the [main package](../main/README.md) to manage computers. Server imports
+the [lifecycle operations](src/lifecycle.ts) to manage computers. Server imports
 [turns](src/turns.ts) directly to record when work starts and ends. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
 asks for a wake-up. The [Ops worker](../../../apps/ops/src/worker.ts) registers
 the jobs and starts the watcher that compares saved changes with running
@@ -24,10 +24,8 @@ activity by following saved events across the assistant’s chats.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat requests"] -.-> main["libs/computers/main<br/>public computer operations"]
-  worker["apps/ops<br/>background worker"] -.-> main
-  main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
-  server -.->|records turns| lifecycle
+  server["apps/server<br/>chat requests"] -.->|resume and record turns| lifecycle["libs/computers/lifecycle<br/>claims and activity"]
+  worker["apps/ops<br/>background worker"] -.->|claim and pause| lifecycle
   lifecycle -.-> chat["libs/conversations<br/>turn eligibility and payer"]
   lifecycle -.-> people["libs/people<br/>personal assistant ID and departure checks"]
   lifecycle -.-> store["libs/event-store<br/>NATS JetStream history"]

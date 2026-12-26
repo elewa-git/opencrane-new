@@ -10,7 +10,7 @@ import { until } from '@opencrane/authz/testing';
 import { SandboxClient } from '@opencrane/isolation';
 import { envelope } from '@opencrane/event-store/model-event';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { history, resumeComputer, watchComputers } from '@opencrane/computers';
+import { history, resumeComputer, watchComputers } from '@opencrane/computers-lifecycle';
 
 const privateKeyEncoding = 'pkcs8';
 const publicKeyEncoding = 'spki';

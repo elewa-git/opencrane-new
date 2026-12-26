@@ -136,7 +136,7 @@ apps/server/src/computers/view-timing.ts,Split,apps/server/src/computers/ + libs
 apps/server/src/computers/view.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
 apps/server/src/computers/writer-lease.ts,Move,libs/computers/viewing/src/control/,Computers / Viewing and control,0,Manage requests for control and the lifecycle of the current writer.
 apps/server/src/effects/routes.ts,Split,apps/server/src/effects/ + libs/models/main/src/budgets/settlement/,Models and spending / Budget and settlement,0,Keep effect routes. Share settlement evidence and resolution operations with accounting.
-apps/server/src/egress/domains.ts,Split,apps/server/src/egress/ + libs/computers/main/src/destinations/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
+apps/server/src/egress/domains.ts,Split,libs/admin/permissions/src/egress/ + libs/computers/destinations/src/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/files/artifacts.ts,Split,apps/server/src/files/ + libs/files/submission/src/,Files / Submission,0,Keep WebSocket retrieval in Server. Pass the bytes to the same submission operation as browser uploads.
 apps/server/src/files/commands.ts,Move,libs/files/submission/src/,Files / Submission,1,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
 apps/server/src/files/delivery.ts,Keep,apps/server/src/files/,App wiring,0,Keep socket transfer and acknowledgement in the process that owns the connection.
@@ -385,7 +385,7 @@ libs/models/src/descendant-admission.ts,Move,libs/conversations/main/src/turns/c
 libs/models/src/egress-admission.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/egress-capability.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/egress-client-hello.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
-libs/models/src/egress-domains.ts,Move,libs/computers/main/src/destinations/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/egress-domains.ts,Move,libs/computers/destinations/src/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/egress-gateway.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/egress-guard.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/egress-history.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.

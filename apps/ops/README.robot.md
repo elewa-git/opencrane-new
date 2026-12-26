@@ -85,7 +85,7 @@ is a fixture, and hosted execution remains closed.
 
 [Server tests](../server/test/README.md) import `SandboxClient` from
 `@opencrane/isolation` and the lifecycle handlers, computer history, suspend and
-resume functions from `@opencrane/computers`. They use
+resume functions from `@opencrane/computers-lifecycle`. They use
 [`@opencrane/memory-changes/cleanup`](../../libs/memory/changes/README.md)
 for memory cleanup.
 
@@ -337,7 +337,7 @@ dispatcher NATS credentials for delivery and `COMMAND_NATS_*` credentials for th
 single conditional appends made by reactions. `KUBECONFIG`, `KUBE_NAMESPACE`,
 `TOKEN_SIGNING_KEY_FILE` and `TOKEN_ISSUER` are required; the signing key is read by
 path and token values never enter events. The worker registers `lifecycleHandlers`
-and starts `watchComputers` from `@opencrane/computers`. The watcher reads events
+and starts `watchComputers` from `@opencrane/computers-lifecycle`. The watcher reads events
 in order and checks activity before pausing a computer.
 `COMPUTER_IDLE_MS` defaults to 15 minutes.
 A new member's personal computer stays awake for up to an hour from joining.

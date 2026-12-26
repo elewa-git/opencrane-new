@@ -5,7 +5,7 @@ import { tokenIssuer } from '@opencrane/auth/tokens';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { expect } from 'vitest';
-import { history } from '@opencrane/computers';
+import { history } from '@opencrane/computers-lifecycle';
 
 export async function computerFixture({ suspended = true, assistantId = 'assistant' } = {}) {
   const nats = await natsFixture();

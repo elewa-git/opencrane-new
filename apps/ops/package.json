@@ -22,7 +22,7 @@
     "@opencrane/agents-personal-onboarding": "0.1.0",
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
-    "@opencrane/computers": "0.1.0",
+    "@opencrane/computers-lifecycle": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-agents": "0.1.0",

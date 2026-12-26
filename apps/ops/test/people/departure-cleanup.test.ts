@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz/testing';
-import { field, history, lifecycleHandlers } from '@opencrane/computers';
+import { field, history, lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { AssistantEventType } from '@opencrane/events-agents';

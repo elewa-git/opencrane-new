@@ -27,7 +27,7 @@ import { createLogger } from '@opencrane/observability';
 import { scanNightlyMemory } from './nightly-memory.ts';
 import { memoryPrepareHandler } from '@opencrane/handlers';
 import { SandboxClient } from '@opencrane/isolation';
-import { lifecycleHandlers, watchComputers } from '@opencrane/computers';
+import { lifecycleHandlers, watchComputers } from '@opencrane/computers-lifecycle';
 import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { departureCleanupHandler } from './departure-cleanup.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';

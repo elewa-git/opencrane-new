@@ -16,7 +16,7 @@ check the member’s chat access and find the current computer. The
 The [browser contract](../../protocol/computers/viewing/src/lease-values.ts) sets the time
 limit used by both the viewing service and the desktop display.
 Viewing confirms the Pod identity and opens a stream through Kubernetes. Server uses the
-[main package](../main/README.md) to pass desktop messages to Viewing.
+[stream checks](src/rfb.ts) to keep keyboard and mouse input out of a read-only view.
 A screenshot uses a separate connection that closes when capture ends.
 
 Viewing assembles pictures in memory. The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
@@ -28,9 +28,7 @@ computer and the work the member asked to stop.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>authorised desktop connections"] -.-> main["libs/computers/main<br/>public computer operations"]
-  main -.-> viewing["libs/computers/viewing<br/>desktop messages and pictures"]
-  server -.->|checks access, expiry and pause receipts| viewing
+  server["apps/server<br/>authorised desktop connections"] -.->|check access and stream| viewing["libs/computers/viewing<br/>desktop messages and pictures"]
   viewing -.-> access["Auth, Conversations and People<br/>computer and membership checks"]
   viewing -.-> protocol["Protocol<br/>viewing permission and time limit"]
   viewing -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
@@ -95,7 +93,7 @@ Given an authenticated desktop connection, read one picture. The caller
 still has to check the file before publishing it.
 
 ```ts
-import { captureDesktop } from '@opencrane/computers-viewing';
+import { captureDesktop } from '@opencrane/computers-viewing/capture';
 
 const { bytes, width, height } = await captureDesktop(desktop);
 ```

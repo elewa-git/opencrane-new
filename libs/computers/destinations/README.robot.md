@@ -6,8 +6,8 @@ For people, read [README.md](README.md) first.
 
 The [settings route](../../admin/permissions/src/egress/domains.ts) and
 [its test](../../../apps/server/test/tools/access/egress-domains.test.ts) use
-`@opencrane/computers-destinations` directly. Keep the operations out of
-`@opencrane/computers`. The [dependency checks](../../../.dependency-cruiser.cjs)
+`@opencrane/computers-destinations` directly.
+The [dependency checks](../../../.dependency-cruiser.cjs)
 restrict the package to those callers. The [route registration](../../admin/permissions/src/models/access-routes.ts)
 checks the session, organisation and silo, checks the origin of a write
 and resolves the member. Replies use `cache-control: no-store`.

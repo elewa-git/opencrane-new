@@ -10,7 +10,7 @@ import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
-import { history } from '@opencrane/computers';
+import { history } from '@opencrane/computers-lifecycle';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { reportPosition } from '../src/chat/reports.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';

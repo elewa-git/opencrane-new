@@ -4,7 +4,9 @@ For people, read [README.md](README.md) first.
 
 ## Lifecycle
 
-Import from `@opencrane/computers-lifecycle` or the public `@opencrane/computers` entry point.
+Import [computer operations](src/lifecycle.ts) from `@opencrane/computers-lifecycle`.
+The worker uses the same module for `CredentialSink` and `ComputerWatchOptions`.
+Use `@opencrane/computers-lifecycle/activity` to check when work last kept a computer awake.
 The library reads no environment settings.
 Ops registers both handlers returned by `lifecycleHandlers`. The first creates a
 personal assistant when requested and still allowed by membership. The second
@@ -31,7 +33,8 @@ computer history in chat polling and closure. The existing read counts follow
 ## Departure
 
 [Ops](../../../apps/ops/src/departure-cleanup.ts) calls
-[`suspendPersonalComputers`](src/departure.ts) for the personal assistants found by
+[`suspendPersonalComputers`](src/departure.ts) from `@opencrane/computers-lifecycle/departure`
+for the personal assistants found by
 [People](../../people/main/README.robot.md#departure-cleanup). Read only their
 computer streams using the job deadline and a combined limit of 10,000 events.
 

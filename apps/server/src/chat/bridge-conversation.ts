@@ -25,7 +25,7 @@ import type { WebSocket } from 'ws';
 import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
-import { resumeComputer } from '@opencrane/computers';
+import { resumeComputer } from '@opencrane/computers-lifecycle';
 import { TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { requiredExecutionMode } from '@opencrane/conversations/admission';
 import type { ExecutionMode } from '@opencrane/conversations/admission/types';

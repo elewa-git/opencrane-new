@@ -9,8 +9,8 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { registerHandler } from '@opencrane/handlers';
 import type { Query } from '@opencrane/projections/db';
-import { field } from '@opencrane/computers';
-import { suspendPersonalComputers } from '@opencrane/computers';
+import { field } from '@opencrane/computers-lifecycle';
+import { suspendPersonalComputers } from '@opencrane/computers-lifecycle/departure';
 import {
   actor, type Change, readHistory, savedDeparture, cleanupInputs, personalAssistants,
   grantChanges, appendChanges, cleanupId,

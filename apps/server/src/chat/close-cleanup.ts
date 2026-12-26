@@ -16,7 +16,7 @@ import type { ChatRows } from '@opencrane/conversations/bridge-input/types';
 import type { Assistant, SavedTurns } from '@opencrane/conversations/closure-history/types';
 import { turnData, privateExits, postedInputs, savedTurns, conversationSequence, recoverableTerminal }
   from '@opencrane/conversations/closure-history';
-import { history } from '@opencrane/computers';
+import { history } from '@opencrane/computers-lifecycle';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 

@@ -2,7 +2,7 @@
 import { once } from 'node:events';
 import { mock } from 'node:test';
 
-import * as lifecycle from '@opencrane/computers';
+import * as lifecycle from '@opencrane/computers-lifecycle';
 import * as eventStore from '@opencrane/event-store/jetstream';
 import * as nats from '@opencrane/event-store/nats-connection';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
@@ -25,7 +25,7 @@ async function failedWatcher(): Promise<void>
 
 if (process.env['WORKER_TEST_FAULT'] === WorkerFault.Watcher) {
   const lifecycleExports = { ...lifecycle, watchComputers: failedWatcher };
-  mock.module('@opencrane/computers', { namedExports: lifecycleExports });
+  mock.module('@opencrane/computers-lifecycle', { namedExports: lifecycleExports });
 }
 
 /** Delay the scan failure until the parent can observe how the worker shuts down. */

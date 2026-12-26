@@ -29,7 +29,7 @@ import { groups, readGroups } from '@opencrane/projections/groups';
 import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { lifecycleHandlers } from '@opencrane/computers';
+import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import * as privateHistory from '@opencrane/conversations-context/private';
 import { turnMessage } from '@opencrane/conversations/bridge-input';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';

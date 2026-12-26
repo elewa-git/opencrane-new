@@ -42,8 +42,8 @@ const register = 'function departureCleanupHandler() { return savedDeparture(); 
 const shared = '  actor, type Change, readHistory, savedDeparture, cleanupInputs, personalAssistants,\n' +
   '  grantChanges, appendChanges, cleanupId,\n';
 const handlerBody = [
-  "import { field } from '@opencrane/computers';",
-  "import { suspendPersonalComputers } from '@opencrane/computers';",
+  "import { field } from '@opencrane/computers-lifecycle';",
+  "import { suspendPersonalComputers } from '@opencrane/computers-lifecycle/departure';",
   "import {\n" + shared + "} from '@opencrane/people/departure';",
   register, receipt,
 ].join('\n');
@@ -152,6 +152,8 @@ const changes = [
   [reads, handler, 'return savedDeparture()', 'return true'],
   [writers, computers, 'resource }', 'resource: other }'],
   [reads, handler, 'people/departure', 'people/other'],
+  [reads, handler, 'computers-lifecycle/departure', 'computers'],
+  [writers, handler, 'computers-lifecycle/departure', 'computers-lifecycle/other'],
   [writers, computers, 'readHistory, appendChanges', 'readHistory, other as appendChanges'],
   [reads, computers, 'field, suspendComputer', 'field, field, suspendComputer'],
   [writers, people, 'type Change,', 'Change,'],

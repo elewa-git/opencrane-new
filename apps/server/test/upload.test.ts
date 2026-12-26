@@ -474,7 +474,7 @@ async function rebuildScannedUploads()
       link.socket.terminate();
       await once(link.socket, 'close');
       await link.settled();
-      const { suspendComputer, resumeComputer } = await import('@opencrane/computers');
+      const { suspendComputer, resumeComputer } = await import('@opencrane/computers-lifecycle');
       const latest = (await lastComputerRecord()).event;
       assert.strictEqual((await suspendComputer(nats.store, { computerId: 'computer', assistantId: 'assistant', latest })).type, 'computer.suspended');
       await computer.pause(); await computer.resume(); await computer.restart();

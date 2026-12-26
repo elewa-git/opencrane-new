@@ -8,7 +8,7 @@ import type { bridgeControl } from '../bridge/bridge-control.ts';
 import { watchTakeoverDeadline } from '../bridge/bridge-deadline.ts';
 import { forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';
 import type { Logger } from '@opencrane/observability';
-import { history } from '@opencrane/computers';
+import { history } from '@opencrane/computers-lifecycle';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import type { chatHistory } from '@opencrane/conversations/commands';
 import { readChatStopRows } from '@opencrane/conversations/chat-summary';

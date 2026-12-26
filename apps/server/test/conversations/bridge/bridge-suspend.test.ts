@@ -4,7 +4,7 @@ import { assert, expect, it } from 'vitest';
 import type { RawData } from 'ws';
 import { z } from 'zod';
 import { until } from '@opencrane/authz/testing';
-import { suspendComputer } from '@opencrane/computers';
+import { suspendComputer } from '@opencrane/computers-lifecycle';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';

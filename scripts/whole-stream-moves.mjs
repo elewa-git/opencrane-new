@@ -332,7 +332,7 @@ export function movedDeparture(key, before, after) {
   const dispatcher = {
     content: readFileSync(handler, 'utf8'),
     wiring: [
-      "import { suspendPersonalComputers } from '@opencrane/computers';",
+      "import { suspendPersonalComputers } from '@opencrane/computers-lifecycle/departure';",
       "import {\n" + shared + "} from '@opencrane/people/departure';",
     ],
   };

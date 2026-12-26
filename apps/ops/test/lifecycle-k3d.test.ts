@@ -19,7 +19,8 @@ import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { rebuildComputersProjection } from '@opencrane/projections/rebuild';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { SandboxClient } from '@opencrane/isolation';
-import { field, history, lifecycleHandlers, resumeComputer, suspendComputer, watchComputers } from '@opencrane/computers';
+import { field, history, lifecycleHandlers, resumeComputer, suspendComputer, watchComputers }
+  from '@opencrane/computers-lifecycle';
 
 const execFile = promisify(execFileCallback);
 const live = process.env['LIFECYCLE_K3D'] === '1' && Boolean(process.env['PG_TEST_URL']);

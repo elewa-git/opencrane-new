@@ -6,7 +6,7 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import { requestControl, startRequesterWriter, renewRequesterWriter,
   returnRequesterWriter, requesterWriterSlot }
   from '@opencrane/computers-viewing/control';
-import { writerProxyInstanceId } from '@opencrane/computers';
+import { writerProxyInstanceId } from '@opencrane/computers-viewing/writer-lease';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { viewAccess } from '@opencrane/computers-viewing/access';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
