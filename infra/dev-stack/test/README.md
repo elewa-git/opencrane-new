@@ -10,6 +10,9 @@ user sees in the tests next to each journey.
 
 ## Main files
 
+- [Personal key checks](key-check.ts) give Server and Gateway tests separate
+  certificates and an encrypted loopback connection on a fresh port.
+
 - [Private forwarding](budget-forwarding.mjs) tests the TCP relay on two loopback
   addresses. It checks Budget forwarding, the Compose command route and the
   isolation of Approver and packaged Gateway commands without starting a stack.
