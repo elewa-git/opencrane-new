@@ -11,8 +11,8 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 
-import { AccessRole, MessageField } from './conversations/examples.ts';
-import { Discovery, readReview as review, ToolExample } from './tools/catalogue/review/examples.ts';
+import { AccessRole, MessageField } from '../../../conversations/examples.ts';
+import { Discovery, readReview as review, ToolExample } from './examples.ts';
 
 type DeclaredCost = number | string | null;
 type ReviewFields = typeof review | Omit<typeof review, 'stepUp'> | typeof invalidReviews[number];

@@ -2260,7 +2260,7 @@ and `accountMode: none`. Retries and worker restarts retain that saved reference
 During remote discovery, HTTP 401 records `discovery_sign_in` (needs input) and
 403 records `discovery_denied` (failed). Older `connection_required` records can
 mean either. Discovery uses no personal or company account.
-`test/tool-declarations.test.ts` covers parsing and policy. `test/integrations.test.ts`
+`test/tools/catalogue/review/tool-declarations.test.ts` covers parsing and policy. `test/integrations.test.ts`
 covers register → discovery → tools GET → exact Allow/Ask review and projection rebuild
 through product APIs, using the local TLS fixture and no seeded discovery for that server.
 Fresh-install qualification remains NOT RUN.

@@ -11,9 +11,9 @@ in the server’s advertised capabilities stops a previously permitted call befo
 
 - [Catalogue examples](examples.ts) define the read tool, its protocol version and the
   choices a reviewer can make.
-- [Tool declarations](../../../tool-declarations.test.ts) check incomplete, malformed
+- [Tool declarations](tool-declarations.test.ts) check incomplete, malformed
   and changed metadata.
-- [Remote dispatch](../../../remote-catalogue-dispatch.test.ts) checks a local tool
+- [Remote dispatch](remote-catalogue-dispatch.test.ts) checks a local tool
   server before and after a capability change or a catalogue refresh.
 
 ## How it connects
@@ -27,6 +27,5 @@ that a blocked call never reaches it.
 Use the [Server test services](../../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tool-declarations.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/remote-catalogue-dispatch.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/catalogue/review
 ```

@@ -259,7 +259,7 @@ sets the start for every expiry, capped at five minutes. Repeated cursors,
 duplicate accepted names or an oversized inventory fail the request.
 [Reply checks](../discovery/src/inventory.validator.ts) use the saved cost and review rules.
 [Refusal reasons](../discovery/src/inventory.types.ts) distinguish unusable definitions from
-failures of the complete request. The [declaration tests](../../../apps/server/test/tool-declarations.test.ts)
+failures of the complete request. The [declaration tests](../../../apps/server/test/tools/catalogue/review/tool-declarations.test.ts)
 cover exact zero costs, permission details and omitted fields.
 [Hosted capture](src/hosted/hosted-capture.ts) uses the supplied trusted transport
 and rechecks the exact Pod run and admission before saving a catalogue.

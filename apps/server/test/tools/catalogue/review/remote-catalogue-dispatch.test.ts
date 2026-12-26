@@ -20,9 +20,9 @@ import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 
-import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
-import { AccessRole, ActorId, GrantResource, SharedEvent, WorkStatus } from './conversations/examples.ts';
-import { Discovery, readReview, ToolExample } from './tools/catalogue/review/examples.ts';
+import { gatewayServices } from '../../../../../../infra/dev-stack/private-gateway.ts';
+import { AccessRole, ActorId, GrantResource, SharedEvent, WorkStatus } from '../../../conversations/examples.ts';
+import { Discovery, readReview, ToolExample } from './examples.ts';
 
 const nextCheckMs = 270_000;
 const shortLifetimeMs = 500;
