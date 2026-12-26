@@ -12,6 +12,7 @@ managed calls. Refuse the change while earlier spending remains unsettled.
 - [provider-routes.ts](provider-routes.ts) checks signed requests to test a connection.
 - [provider-gateway.ts](provider-gateway.ts) builds the routes for signed connection checks.
 - [provider-verification.ts](provider-verification.ts) tests whether the connection and model work.
+  [Verification types](provider-verification.types.ts) distinguish a skipped test from an unsent or paid attempt.
   The [verification agent](../../../../../agents/verification/README.md) sends the paid request.
   Both use the [same contract](../../../../../protocol/models/verification/README.md).
 - [provider-drain.ts](provider-drain.ts) pauses new work before switch-on.

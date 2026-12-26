@@ -27,6 +27,9 @@ import { appendProvider, providerAuthority, providerHistory, providerReceipt,
   ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission } from '../../selection/providers/providers.ts';
 import { costCents, isActiveModel, priceTableId } from '@opencrane/models-pricing';
 import { data as eventData } from '@opencrane/events-envelope/fields';
+import type {
+  AttemptOutcome, FailureOutcome, PaidOutcome, PricedCheck, UnsentOutcome, Verification,
+} from './provider-verification.types.ts';
 import type { ProviderVerificationOptions } from './provider-routes.types.ts';
 
 const providerContentSchema = z.object({
@@ -54,14 +57,7 @@ const providerResponseSchema = z.object({
 const providerModelListSchema = z.object({
   data: z.array(z.object({ id: z.string().min(1) })),
 });
-type Verification = z.infer<typeof providerVerificationSchema>;
-type PricedCheck = Extract<Verification, { action: typeof CheckAction.Test }>;
 type ProviderAnswer = z.infer<typeof providerResponseSchema>;
-type CheckOutcome = typeof ProviderCheckOutcome[keyof typeof ProviderCheckOutcome];
-type AttemptOutcome = Exclude<CheckOutcome, typeof ProviderCheckOutcome.Skipped>;
-type PaidOutcome = Exclude<AttemptOutcome, typeof ProviderCheckOutcome.BudgetRefused>;
-type FailureOutcome = Exclude<AttemptOutcome, typeof ProviderCheckOutcome.Pass>;
-type UnsentOutcome = Exclude<FailureOutcome, typeof ProviderCheckOutcome.Fail>;
 
 const RETRY_MARGIN_MS = 5_000;
 /** Bind a retry to the original member, provider revision and verification action. */
