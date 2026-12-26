@@ -1,3 +1,5 @@
+/** @file Check private service startup, budget replay, gateway recovery and failed usage ingestion. */
+
 /** @file Check private service startup, writer recovery and live gateway reloads. */
 import assert from 'node:assert/strict';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
@@ -28,6 +30,18 @@ import { tokenIssuer } from '@opencrane/auth/tokens';
 import {
   AccessRole, AssistantKind, SigningFormat, WorkStatus,
 } from './conversations/examples.ts';
+
+const processTimeoutMs = 60_000;
+const startupAttempts = 300;
+const usageAttempts = 100;
+const retryDelayMs = 100;
+const exitTimeoutMs = 5000;
+const reconnectTimeoutMs = 20_000;
+const routeTimeoutMs = 2000;
+const publicationWait = { timeout: 10_000 };
+const loaded = 'loaded';
+const securityAlert = 'security.alert_raised';
+const processReceipt = z.object({ processRef: z.string() });
 
 const modelsMain = resolve('infra/dev-stack/private-services.ts');
 const agentgateway = resolve('spikes/s0-1c-real-model-smoke/.tools/agentgateway-linux-amd64');
@@ -87,9 +101,11 @@ async function survivesSlowReply()
   }
 }
 
-it('keeps running through a slow NATS reply and ingests later usage', survivesSlowReply, 60_000);
+it('keeps running through a slow NATS reply and ingests later usage', survivesSlowReply, processTimeoutMs);
 
-it('stops with a non-zero exit when a usage line is malformed', async () => {
+/** Reject a malformed usage line after the first valid line has reached NATS. */
+async function exitsAfterMalformedUsage()
+{
   const nats = await natsFixture();
   const dbs = await databases();
   const fixture = await runningModelsFixture(nats, await dbs.postgres());
@@ -97,32 +113,42 @@ it('stops with a non-zero exit when a usage line is malformed', async () => {
     await waitForUsageEvent(nats.store, fixture.initialUsageId);
     await appendFile(fixture.usageFile, '{malformed usage line}\n');
     await waitForProcessExit(fixture.child);
-    expect(fixture.child.exitCode).toBe(1);
+    assert.equal(fixture.child.exitCode, 1);
   } finally {
     await stopModelsFixture(fixture);
     await nats.close();
     await dbs.close();
   }
-}, 60_000);
+}
 
-it('exits when NATS stays unavailable beyond the reconnect window', async () => {
+it('stops with a non-zero exit when a usage line is malformed',
+  exitsAfterMalformedUsage, processTimeoutMs);
+
+/** Stop the process when NATS cannot recover within its reconnect window. */
+async function exitsAfterLossOfNats()
+{
   const nats = await natsFixture();
   const dbs = await databases();
   const fixture = await runningModelsFixture(nats, await dbs.postgres());
   try {
     await waitForUsageEvent(nats.store, fixture.initialUsageId);
     await nats.stop();
-    await waitForProcessExit(fixture.child, 20_000);
-    expect(fixture.child.exitCode).toBe(1);
+    await waitForProcessExit(fixture.child, reconnectTimeoutMs);
+    assert.equal(fixture.child.exitCode, 1);
   } finally {
     await stopModelsFixture(fixture);
     await nats.close();
     await dbs.close();
   }
-}, 60_000);
+}
 
+it('exits when NATS stays unavailable beyond the reconnect window',
+  exitsAfterLossOfNats, processTimeoutMs);
+
+/** Start the private services on isolated ports and wait for gateway readiness. */
 async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>>, databaseUrl: string,
-  extraEnv: NodeJS.ProcessEnv = {}) {
+  extraEnv: NodeJS.ProcessEnv = {})
+{
   const directory = await mkdtemp(`${tmpdir()}/oc-models-retry-`);
   const key = createSigningKey();
   await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
@@ -172,16 +198,19 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
   };
 }
 
-async function waitForReadiness(child: ChildProcess, port: number) {
-  for (let attempt = 0; attempt < 300; attempt++) {
+/** Fail if the private services exit or never report readiness. */
+async function waitForReadiness(child: ChildProcess, port: number)
+{
+  for (let attempt = 0; attempt < startupAttempts; attempt++) {
     if (child.exitCode !== null || child.signalCode !== null) {
       throw new Error(`models process exited before readiness: ${child.exitCode}`);
     }
     try {
       const response = await fetch(`http://127.0.0.1:${port}/healthz/ready`);
-      if (response.status === 200) return;
+      if (response.status === 200)
+        return;
     } catch { /* The gateway is still starting. */ }
-    await delay(100);
+    await delay(retryDelayMs);
   }
   throw new Error('models readiness timed out');
 }
@@ -194,25 +223,41 @@ async function appendUsage(file: string, usage: FailedUsage)
   await appendFile(file, `${JSON.stringify(usage)}\n`);
 }
 
-async function waitForUsageEvent(store: Awaited<ReturnType<typeof natsFixture>>['store'], id: string) {
+/** Identify the security alert that records usage without a permit. */
+function isAlert(row: StoredEvent)
+{
+  return row.event.type === securityAlert;
+}
+
+/** Wait for the alert proving that ingestion continued after a failed request. */
+async function waitForUsageEvent(store: Awaited<ReturnType<typeof natsFixture>>['store'], id: string)
+{
   const subject = `security-${id}`;
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < usageAttempts; attempt++) {
     const rows = await history(store, subject, 'test');
-    if (rows.some(row => row.event.type === 'security.alert_raised')) return;
-    await delay(100);
+    if (rows.some(isAlert))
+      return;
+    await delay(retryDelayMs);
   }
   throw new Error('Later usage line was not ingested');
 }
 
-async function waitForProcessExit(child: ChildProcess, timeoutMs = 5000) {
-  if (child.exitCode !== null || child.signalCode !== null) return;
+/** Wait for shutdown without missing a child that has already exited. */
+async function waitForProcessExit(child: ChildProcess, timeoutMs = exitTimeoutMs)
+{
+  if (child.exitCode !== null || child.signalCode !== null)
+    return;
   await Promise.race([once(child, 'exit'), delay(timeoutMs)]);
 }
 
-async function stopModelsFixture(fixture: { child: ChildProcess; directory: string }) {
+type ModelsProcess = Awaited<ReturnType<typeof runningModelsFixture>>;
+
+/** Stop the test process and remove its temporary state and credentials. */
+async function stopModelsFixture(fixture: ModelsProcess)
+{
   if (fixture.child.exitCode === null && fixture.child.signalCode === null) {
     fixture.child.kill('SIGTERM');
-    await Promise.race([once(fixture.child, 'exit'), delay(5000)]);
+    await Promise.race([once(fixture.child, 'exit'), delay(exitTimeoutMs)]);
   }
   await rm(fixture.directory, { recursive: true, force: true });
 }
@@ -368,12 +413,17 @@ it.each(upgradeModes)(
   checksBudgetUpgrade, 40_000,
 );
 
-async function restartsLatestWithoutStartupTools() {
+/** Check two restarts reload only the latest recorded tool configuration. */
+async function restartsLatestWithoutStartupTools()
+{
   const nats = await natsFixture();
   const dbs = await databases();
   let requests = 0;
+
+  /** Count any traffic that unexpectedly reaches the startup route. */
   function record(_request: import('node:http').IncomingMessage,
-    response: import('node:http').ServerResponse) {
+    response: import('node:http').ServerResponse)
+  {
     requests += 1;
     response.end('{}');
   }
@@ -381,7 +431,8 @@ async function restartsLatestWithoutStartupTools() {
   upstream.listen(0, '127.0.0.1');
   await once(upstream, 'listening');
   const address = upstream.address();
-  if (!address || typeof address === 'string') throw new Error('No upstream port');
+  if (!address || typeof address === 'string')
+    throw new Error('No upstream port');
   const canary = { serverId: 'canary', connectionId: 'installed',
     upstream: `127.0.0.1:${address.port}`, generation: 'canary',
     revisionHeader: 'x-opencrane-mcp-revision' };
@@ -400,23 +451,29 @@ async function restartsLatestWithoutStartupTools() {
       const fixture = await runningModelsFixture(nats, databaseUrl, env);
       try {
         const response = await fetch(`http://127.0.0.1:${fixture.gatewayPort}/mcp/canary/installed`,
-          { method: 'POST', signal: AbortSignal.timeout(2000) });
-        expect(response.status).toBe(404);
-        async function observed() {
+          { method: 'POST', signal: AbortSignal.timeout(routeTimeoutMs) });
+        assert.equal(response.status, 404);
+
+        /** Require a fresh receipt for the most recent generation on each restart. */
+        async function observed()
+        {
           const rows = await history(nats.store, 'gateway-config-test', 'test');
-          expect(rows).toHaveLength(3 + restart);
-          const last = rows.at(-1)!;
-          expect(last.event.data).toMatchObject({ generation: 2, outcome: 'loaded' });
-          const data = z.object({ processRef: z.string() }).parse(last.event.data);
+          assert.equal(rows.length, 3 + restart);
+          const last = rows.at(-1);
+          assert.ok(last);
+          const receipt = { generation: 2, outcome: loaded };
+          assert.partialDeepStrictEqual(last.event.data, receipt);
+          const data = processReceipt.parse(last.event.data);
           identities.add(data.processRef);
         }
-        await expect.poll(observed, { timeout: 10_000 }).toBeUndefined();
+        const replay = expect.poll(observed, publicationWait);
+        await replay.toBeUndefined();
       } finally {
         await stopModelsFixture(fixture);
       }
     }
-    expect(identities.size).toBe(2);
-    expect(requests).toBe(0);
+    assert.equal(identities.size, 2);
+    assert.equal(requests, 0);
   } finally {
     upstream.close();
     upstream.closeAllConnections();
