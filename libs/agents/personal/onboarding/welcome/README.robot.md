@@ -17,6 +17,9 @@ receipt. `welcomeArchiveCommand` checks the completed welcome and previous archi
 
 ## Chat access
 
+Use the refusal from `@opencrane/protocol-agents-welcome/types` so that the chat
+validator recognises the same reason as the server guard.
+
 `requirePersonalWelcome` runs before a personal message or turn start. A missing
 completion raises `WelcomeRequired`. The [ordering cases](../../../../../apps/server/test/identity/welcome/welcome-ordering.test.ts)
 check that a refusal happens before any use of a Computer or Memory.

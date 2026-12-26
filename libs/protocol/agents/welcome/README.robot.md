@@ -13,7 +13,7 @@ start, answer or archive change that confirms a request.
 
 ## Personal chat
 
-Import `WelcomeRefusalReason` from `@opencrane/protocol-agents-welcome/types`.
+Import `WelcomeRefusal` and its type `WelcomeRefusalReason` from `@opencrane/protocol-agents-welcome/types`.
 A `welcome_required` response means the member must complete welcome before a
 personal message or turn can be saved.
 

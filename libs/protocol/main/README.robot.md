@@ -75,6 +75,10 @@ call that package directly.
 
 ## Welcome chat
 
+`chatMessageRefusalSchema` uses `WelcomeRefusal.Required` from
+`@opencrane/protocol-agents-welcome/types`. The web client can use this reason to offer
+a return to welcome without reading the server error message.
+
 [Welcome contracts](../agents/welcome/README.robot.md#welcome-chat) check the
 saved question, progress, commands and receipts for starting, answering and archiving
 the welcome. [Welcome tests](../agents/welcome/test/welcome.test.ts) use the direct package.

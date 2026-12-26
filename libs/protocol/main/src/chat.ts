@@ -1,4 +1,6 @@
+/** @file Check chat requests, saved message receipts and the replies Web can display. */
 import { z } from 'zod';
+import { WelcomeRefusal } from '@opencrane/protocol-agents-welcome/types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { memberRoleSchema } from '@opencrane/events-people-membership';
 import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
@@ -293,7 +295,7 @@ export const chatOriginSchema = z.discriminatedUnion('status', [
 ]);
 
 const messageRefusalSchema = z.strictObject({
-  status: z.literal('refused'), reason: z.enum(['welcome_required', 'personal_plan_refused']),
+  status: z.literal('refused'), reason: z.enum([WelcomeRefusal.Required, 'personal_plan_refused']),
 });
 
 export { messageRefusalSchema as chatMessageRefusalSchema };

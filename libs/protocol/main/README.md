@@ -35,6 +35,7 @@ flowchart LR
   web["apps/web<br/>browser app"] -.-> protocol["libs/protocol/main<br/>public message checks"]
   server["apps/server<br/>HTTP and live replies"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
+  protocol -.->|explain a blocked personal chat| welcome["Welcome refusal"]
   protocol -.-> json["JSON fields<br/>preserve extra details"]
   protocol -.-> events["libs/events<br/>record IDs, roles and cancellation reasons"]
 ```
@@ -50,6 +51,8 @@ flowchart LR
 - Name why a chat default choice was refused so the browser can show what to do.
 - Distinguish a trial from a tested plan. Include the chosen offer’s ID, the model for
   each payer and any current personal usage reading.
+- Check the [welcome refusal](../agents/welcome/src/commands.types.ts) before Web sends the
+  member back to an unfinished welcome.
 - Use [conversation defaults](../conversations/main/src/session-defaults.ts) for the initial chat mode.
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.

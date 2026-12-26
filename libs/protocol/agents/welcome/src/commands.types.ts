@@ -13,5 +13,11 @@ export type WelcomeArchiveCommand = z.input<typeof welcomeArchiveCommandSchema>;
 /** Use these checked fields to reopen the current welcome after a reload. */
 export type SavedWelcome = z.infer<typeof savedWelcomeSchema>;
 
+/** Tell Web why welcome has to resume before personal chat can start. */
+export const WelcomeRefusal = {
+  /** Require the member to finish the saved welcome before starting a turn. */
+  Required: 'welcome_required',
+} as const;
+
 /** Identify the refusal that sends a member back to an unfinished welcome. */
-export type WelcomeRefusalReason = 'welcome_required';
+export type WelcomeRefusalReason = typeof WelcomeRefusal[keyof typeof WelcomeRefusal];

@@ -13,6 +13,7 @@ The [completion worker](../completion/README.md) confirms the saved answer separ
 ```mermaid
 flowchart LR
   server["Server"] -.->|check a welcome| welcome["Welcome"]
+  welcome -.->|identify an unfinished welcome| refusal["Protocol · welcome refusal"]
   welcome -.->|resume last step| history["Onboarding history"]
   welcome -.->|save an answer| append["Onboarding write"]
   append -.->|append once| events["Event store"]
