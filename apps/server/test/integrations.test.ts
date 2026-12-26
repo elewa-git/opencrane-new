@@ -7,6 +7,8 @@ import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler'
 import {
   beginPrivateCall, checkSpendingEditor, checkSpendingEffects, observedCall,
 } from './support/budgets/spending-journey.ts';
+import { budgetEditor } from './support/budgets/limit-edits.ts';
+import { checkBudgetAccess } from './support/budgets/command-access.ts';
 import { integrationSessionHeaders } from './support/tools/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
@@ -125,7 +127,8 @@ async function mcp(serverId: string, type: string, data: Record<string, unknown>
 
 const headers = integrationSessionHeaders(config);
 
-beforeEach(async () => {
+async function startIntegrationServices()
+{
   dbs = await databases();
   nats = await natsFixture();
   id = 0;
@@ -173,7 +176,8 @@ beforeEach(async () => {
   });
   await append(assistant);
   await authorisation.handler.handle(assistant, pgDb(dbs.queue));
-  expect(await authorisation.actsFor('alice', 'personal-alice')).toMatchObject({ allowed: true });
+  const permission = await authorisation.actsFor('alice', 'personal-alice');
+  assert.equal(permission.allowed, true);
   await append(fixture('computer.claimed', 'computer-personal-alice', { assistantId: 'personal-alice',
     computerId: 'computer-alice', sandboxUid: 'sandbox-alice', generation: 1, tokenId: 'token:alice' }));
   await append(fixture('computer.ready', 'computer-personal-alice', { assistantId: 'personal-alice', computerId: 'computer-alice' }));
@@ -193,7 +197,9 @@ beforeEach(async () => {
   app = buildServer(config, { audit: { silo: 'test', store: nats.store, db: pgDb(dbs.queue), feed, binding: authorisation.binding }, integrations: { silo: 'test', store: nats.store, feed, catalogue, budget: { gatewayCommandUrl: decision.commandUrl, tokens }, modelDb: pgDb(dbs.queue), binding: authorisation.binding,
     now: () => new Date('2026-10-01T09:40:00Z') }, computers: { silo: 'test', store: nats.store, feed,
     computers: computerRows, binding: authorisation.binding, now: () => new Date('2026-10-01T09:40:00Z') } });
-}, 30_000);
+}
+
+beforeEach(startIntegrationServices, 30_000);
 
 afterEach(async () => {
   const results: PromiseSettledResult<void>[] = await Promise.allSettled([app?.close(), decision?.close()]);
@@ -620,7 +626,8 @@ async function retriesBudgetDuringIamLag() {
 it('budget commands are retryable while a current role waits for its IAM receipt',
   retriesBudgetDuringIamLag);
 
-it('lets Owner and Admin configure the one budget actor, refuses others and replays every ceiling', async () => {
+async function checkBudgetChanges()
+{
   const group = fixture('team.created', 'team-sales', {
     teamId: 'sales', name: 'Sales', createdBy: 'alice',
   });
@@ -629,52 +636,24 @@ it('lets Owner and Admin configure the one budget actor, refuses others and repl
     assistantId: 'shared-sales', ownerId: 'sales', kind: 'team', payingGroupId: 'sales',
   });
   await append(shared);
-  const url = '/api/org/models';
-  const payload = { commandId: 'budget-global', expectedSequence: actor.state.sequence, scope: 'global', ceilingCents: 30000, dailyCeilingCents: 2000, defaultPayingGroupId: 'installation-default' };
-  for (const sub of ['oidc-bob', 'oidc-mallory']) expect((await app.inject({ method: 'POST', url, headers: { ...headers(sub), origin: new URL(config.redirectUri).origin }, payload })).statusCode).toBe(403);
-  expect((await app.inject({ method: 'POST', url, headers: headers('oidc-alice'), payload })).statusCode).toBe(403);
-  for (const bad of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) expect((await app.inject({ method: 'POST', url, headers: { ...headers('oidc-alice'), origin: new URL(config.redirectUri).origin }, payload: { ...payload, ceilingCents: bad } })).statusCode).toBe(400);
-  const save = (sub: string, body: unknown) => app.inject({ method: 'POST', url, payload: JSON.stringify(body), headers: { ...headers(sub), origin: new URL(config.redirectUri).origin, 'content-type': 'application/json' } });
-  expect((await save('oidc-alice', payload)).statusCode).toBe(200);
-  expect((await save('oidc-alice', payload)).statusCode).toBe(200);
-  for (const scope of ['paying_group', 'assistant'] as const) {
-    const scopeId = scope === 'assistant' ? 'shared-sales' : 'sales';
-    const command = { commandId: `budget-${scope}`, expectedSequence: actor.state.sequence,
-      scope, scopeId, ceilingCents: 1000 };
-    expect((await save('oidc-amina', command)).statusCode).toBe(200);
-  }
+  const budget = budgetEditor(app, config, actor);
+  const payload = await budget.checkLimits();
   const before = actor.state;
-  await runner.rebuild(budgets); expect(await readBudget(pgDb(dbs.queue), 'test')).toEqual(before);
-  const reply = await app.inject({ url, headers: headers('oidc-amina') });
-  const ceilings = [
-    { scope: 'paying_group', scopeId: 'sales', ceilingCents: 1000 },
-    { scope: 'assistant', scopeId: 'shared-sales', ceilingCents: 1000 },
-  ];
-  expect(reply.json()).toMatchObject({ budget: { defaultPayingGroupId: 'installation-default',
-    ceilings } });
-  const race = await Promise.all(['first', 'second'].map(commandId => save('oidc-alice', { ...payload, commandId, expectedSequence: actor.state.sequence, ceilingCents: 40000 })));
-  expect(race.map(r => r.statusCode).sort()).toEqual([200, 409]);
-  const target = decision.commandUrl + '/budgets';
-  const requestHeaders = { 'content-type': 'application/json' };
-  const body = JSON.stringify(payload);
-  const unsigned = { method: 'POST', headers: requestHeaders, body };
-  const refused = await fetch(target, unsigned);
-  expect(refused.status).toBe(403);
-  await refused.body?.cancel();
-  const token = await tokens.budget({ silo: 'test', memberId: 'alice', commandDigest: createHash('sha256').update(JSON.stringify(payload)).digest('hex') });
-  const signedHeaders = { ...requestHeaders, authorization: `Bearer ${token.value}` };
-  const changed = { ...payload, ceilingCents: 1 };
-  const tampered = { method: 'POST', headers: signedHeaders, body: JSON.stringify(changed) };
-  const rejected = await fetch(target, tampered);
-  expect(rejected.status).toBe(403);
-  await rejected.body?.cancel();
+  await runner.rebuild(budgets);
+  const replayed = await readBudget(pgDb(dbs.queue), 'test');
+  assert.deepEqual(replayed, before);
+  await budget.checkReplayAndRace(payload);
+  await checkBudgetAccess(decision.commandUrl, tokens, payload);
   const eventHead = await nats.store.head();
-  await append(fixture('member.role_changed', 'member-alice', { memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'amina' }));
-  expect((await save('oidc-alice', { ...payload, commandId: 'stale-admin', expectedSequence: actor.state.sequence })).statusCode).toBe(403);
-  expect(await nats.store.head()).toBe(eventHead + 1);
-
-});
-
+  const revocation = fixture('member.role_changed', 'member-alice', {
+    memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'amina',
+  });
+  await append(revocation);
+  await budget.checkRevocation(payload);
+  assert.equal(await nats.store.head(), eventHead + 1);
+}
+it('lets Owner and Admin configure the one budget actor, refuses others and replays every ceiling',
+  checkBudgetChanges);
 
 async function checksAccessAfterBudgetHistory(change: string) {
   const read = nats.store.readStream.bind(nats.store);

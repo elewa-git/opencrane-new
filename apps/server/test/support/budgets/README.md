@@ -13,6 +13,10 @@ the refusal. The second save must use the corrected group.
 [Spending checks](spending-journey.ts) verify the saved amounts, the response
 shown in the editor and the controls at desktop and mobile widths.
 
+[Limit edits](limit-edits.ts) check who can save a limit, replay the change and race two saves.
+[Command checks](command-access.ts) send unsigned and altered limits to Agent Gateway.
+Both requests must be refused before either can reach the budget writer.
+
 ## How it connects
 
 [The integration tests](../../integrations.test.ts) run the browser against
