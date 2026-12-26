@@ -8,6 +8,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { verifyCommand } from '@opencrane/auth/command-capability';
+import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 import {
   providerCheckTimeoutMs,
   testBody,
@@ -92,7 +93,7 @@ async function checkRevision(store: EventStore, binding: Binding,
 }
 /** Save the request once so a retry can return its receipt without resending the check. */
 export async function requestProviderVerification(store: EventStore, binding: Binding,
-  memberId: string, raw: unknown) {
+  memberId: string, raw: UnverifiedCommand) {
   const input = providerVerificationSchema.parse(raw);
   const current = await checkRevision(store, binding, memberId, input);
   const data = requestedData(input, memberId);
@@ -122,7 +123,7 @@ export async function requestProviderVerification(store: EventStore, binding: Bi
 
 /** Keep invalid command passes on the same refusal path as other provider access failures. */
 export async function verifyProviderCapability(identity: DecisionIssuer,
-  silo: string, raw: unknown, authorization?: string) {
+  silo: string, raw: UnverifiedCommand, authorization?: string) {
   try {
     const checked = await verifyCommand(identity, raw, silo, authorization,
       'provider-verification');
@@ -133,7 +134,7 @@ export async function verifyProviderCapability(identity: DecisionIssuer,
 }
 /** Gateway admission consumes the attempt before any upstream bytes are sent. */
 export async function admitProviderVerification(actor: BudgetActor, binding: Binding,
-  memberId: string, raw: unknown, options: ProviderVerificationOptions,
+  memberId: string, raw: UnverifiedCommand, options: ProviderVerificationOptions,
   path: string, body: string, reservationId?: string) {
   const input = providerVerificationSchema.parse(raw);
   if (input.action === 'skip') {
@@ -239,7 +240,7 @@ async function recordResult(actor: BudgetActor, binding: Binding, memberId: stri
 }
 /** Send each new check once and recover interrupted attempts without repeating a paid call. */
 export async function runProviderVerification(actor: BudgetActor, binding: Binding,
-  memberId: string, raw: unknown, authorization: string,
+  memberId: string, raw: UnverifiedCommand, authorization: string,
   options: ProviderVerificationOptions) {
   const requested = await requestProviderVerification(actor.store, binding, memberId, raw);
   const { input, receipt } = requested;
@@ -361,7 +362,7 @@ function skipAuthorityForAdmittedAttempt() {
 }
 /** Record the paid test against the default payer before the gateway can dispatch it. */
 async function beginProviderTest(actor: BudgetActor, binding: Binding, memberId: string,
-  input: Extract<Verification, { action: 'test' }>, requestedEventId: string, raw: unknown) {
+  input: Extract<Verification, { action: 'test' }>, requestedEventId: string, raw: UnverifiedCommand) {
   const current = await checkRevision(actor.store, binding, memberId, input);
   const payingGroupId = actor.state.defaultPayingGroupId;
   if (!payingGroupId) {
