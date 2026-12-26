@@ -2,6 +2,22 @@
 
 ## Gateway reports
 
+Import [`gatewayUsageReport`](src/gateway-usage.ts) from
+`@opencrane/events-effects/gateway-usage`. The Gateway file reader uses the
+same three validators alongside its local refusal and tool records.
+Each report needs a permit UUID in `id` and exactly one of these forms.
+
+- Supply `inputTokens` and `outputTokens`. Optional `cachedInputTokens` and
+  `cacheWriteTokens` follow the existing [token rules](../models/usage/README.robot.md).
+- Use `outcome: "error"` for a provider error.
+- Use `uncertainReason: "transport_failure"` or `"missing_usage"` for an uncertain call.
+
+Reject extra fields, including model, price table and amount. Keep validation of
+the reservation, cache accounting and tariff with the
+[Budget writer](../../models/main/src/budgets/actor.ts).
+
+## Saved effects
+
 Use `EffectEventType.Observed`, `EffectEventType.Uncertain` and
 `EffectEventType.Resolved` to identify the three records.
 Import the [validators](src/effects.ts) from `@opencrane/events-effects`

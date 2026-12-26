@@ -18,7 +18,7 @@ They cannot make a call, release money or write to the event log.
 ```mermaid
 flowchart LR
   registry["libs/events/main<br/>record catalogue"] -.-> effects["libs/events/effects<br/>call outcomes"]
-  models["libs/models/main<br/>budget replay"] -.-> effects
+  models["Models<br/>usage and replay"] -.-> effects
   audit["libs/projections/main<br/>audit view"] -.-> effects
   effects -.-> choices
   effects -.-> fields["libs/events/fields<br/>money and identifiers"]
@@ -28,12 +28,17 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check [Gateway reports](src/gateway-usage.ts) before Budget calculates the charge.
 - Check the permit, computer, destination and cost of a completed call.
 - Share the recorded outcomes with the [public review checks](../../protocol/models/effects/README.md).
 - Identify why a charge is still uncertain.
 - Check the evidence for a final charge or the release of reserved money.
 
 ## Processes it handles
+
+Gateway supplies token counts or reports an error or missing usage. The writer
+gets the model and price from the saved reservation. Only the resulting event
+can include the final cost.
 
 A timeout can leave a reservation open. A person can use a provider receipt
 to confirm the amount or a dispatch record to show the request never went
@@ -46,6 +51,7 @@ Run these checks at the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-effects
+nice -n 10 npx vitest run libs/events/effects/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/registry.test.ts
 ```
 

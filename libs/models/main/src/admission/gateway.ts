@@ -1,6 +1,7 @@
 /** @file Configure Agent Gateway and record accepted usage for the budget writer. */
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256Hex } from '@opencrane/events-digest';
+import { GatewayUsage } from '@opencrane/events-effects/gateway-usage';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 import { recordToolObservation } from '../tool-dispatch.ts';
@@ -203,11 +204,10 @@ export function gatewayConfig(settings: GatewayRoutes)
 }
 const observation = z.union([
   toolObservationSchema,
-  z.object({ id: z.uuid(), uncertainReason: z.enum(['missing_usage', 'transport_failure']) }).strict(),
+  GatewayUsage.Uncertain,
   z.object({ id: z.uuid(), outcome: z.enum(['error', 'unknown']), reason: z.enum(['jwt_failed', 'dispatch_denied', 'observation_missing']) }).strict(),
-  z.object({ id: z.uuid(), inputTokens: z.int().nonnegative(), outputTokens: z.int().nonnegative(),
-    cachedInputTokens: z.int().nonnegative().optional(), cacheWriteTokens: z.int().nonnegative().optional() }).strict(),
-  z.object({ id: z.uuid(), outcome: z.literal('error') }).strict(),
+  GatewayUsage.Measured,
+  GatewayUsage.Failed,
 ]);
 
 /** Give both the polling and shutdown readers only the two reporting operations and the log. */
