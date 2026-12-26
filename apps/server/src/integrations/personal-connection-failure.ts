@@ -4,6 +4,8 @@ import type { FastifyRequest } from 'fastify';
 
 import { connectionFailureCauses } from '@opencrane/tools-credentials-personal/diagnostic';
 
+import { IntegrationStatus } from './integration-status.ts';
+
 /** Explain why Server cannot change or display a personal tool connection. */
 export const PersonalConnectionReason = {
   /** Ask the member to sign in again. */
@@ -21,7 +23,7 @@ export const PersonalConnectionReason = {
   /** Keep the current key when the account check fails. */
   IdentityUnverified: 'identity_unverified',
   /** Tell the caller that the operation could not finish. */
-  Unavailable: 'unavailable',
+  Unavailable: IntegrationStatus.Unavailable,
 } as const;
 
 /** Identify the operation that failed without including the member's private details. */
@@ -42,13 +44,11 @@ export const ConnectionOperation = {
 export type PersonalConnectionReason =
   typeof PersonalConnectionReason[keyof typeof PersonalConnectionReason];
 
-const refused = 'refused';
-
 /** Give the caller a public reason without exposing the private failure. */
 interface PersonalConnectionRefusal
 {
   /** Distinguish an invalid key and an unavailable service from a refused request. */
-  status: typeof refused | typeof PersonalConnectionReason.Unavailable |
+  status: typeof IntegrationStatus.Refused | typeof PersonalConnectionReason.Unavailable |
     typeof PersonalConnectionReason.IdentityUnverified;
   /** Indicate which check stopped the request. */
   reason: PersonalConnectionReason;
@@ -56,7 +56,7 @@ interface PersonalConnectionRefusal
 
 /** Return only the reason and status that the browser can act on. */
 export function personalConnectionRefusal(reason: PersonalConnectionReason,
-  status: PersonalConnectionRefusal['status'] = refused): PersonalConnectionRefusal
+  status: PersonalConnectionRefusal['status'] = IntegrationStatus.Refused): PersonalConnectionRefusal
 {
   if (reason === PersonalConnectionReason.Unavailable ||
       reason === PersonalConnectionReason.IdentityUnverified)

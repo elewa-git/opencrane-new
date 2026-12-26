@@ -2,6 +2,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
+import { IntegrationStatus } from './integration-status.ts';
 import type { PersonalConnectionReason } from './personal-connection-failure.ts';
 
 // A constructed ZodError may not inherit from Error. Both forms identify invalid input.
@@ -16,5 +17,8 @@ export function invalidBody(error: Error & { statusCode?: number }, _request: Fa
 {
   reply.header('cache-control', 'no-store');
   const statusCode = error.statusCode === 413 ? 413 : 400;
-  return reply.code(statusCode).send({ status: 'refused', ...(reason ? { reason } : {}) });
+  const status = IntegrationStatus.Refused;
+  const response = reason ? { status, reason } : { status };
+  reply.code(statusCode);
+  return reply.send(response);
 }
