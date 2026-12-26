@@ -8,6 +8,7 @@ Prepare OAuth consent, service credentials and local provider replies for accoun
 
 ## Main files
 
+- [Profile receipts](profiles/README.md) recover saved changes and check access during a read.
 - [Demo provider](demo/README.md) runs the private account checks in a separate process.
 - [Member sessions](personal-oauth.ts) tie the signed-in member to a local provider.
 - [OAuth consent](oauth-consent.ts) starts sign-in and returns the provider’s decision.

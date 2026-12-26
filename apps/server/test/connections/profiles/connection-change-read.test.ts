@@ -1,248 +1,246 @@
-import { createHash } from 'node:crypto';
-import { setTimeout as delay } from 'node:timers/promises';
-import { createEventStore } from '@opencrane/event-store/jetstream';
-import type { StoredEvent } from '@opencrane/event-store/contract';
+/** @file Recover saved connection changes without returning or resending credentials. */
+
+import assert from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
-import { createStore } from '@opencrane/authz/client';
-import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
-import { catalogueDigest } from '@opencrane/events-tools-revisions';
-import { saveBearerConnection } from '@opencrane/models/bearer-connections';
-import { envelope } from '@opencrane/event-store/model-event';
+
+import { ProfileControl } from '@opencrane/events-connections/profiles';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
-import { changePersonalConnection } from '../../../../../libs/models/main/src/bearer-connections.ts';
 import { pgDb } from '@opencrane/projections/postgres';
 import type { Db } from '@opencrane/projections/db';
-import { buildServer } from '../../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../support/process/events/duplicate-window.ts';
+import {
+  changePersonalConnection, saveBearerConnection,
+} from '@opencrane/models/bearer-connections';
 
-const config = testAuthConfig({ expectedOrgId: 'org-test' });
-const privateCanary = 'private-custody-canary';
-const material = 'synthetic-bearer-value';
-let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
-let fga: Awaited<ReturnType<typeof openfga>>;
-let storage: Awaited<ReturnType<typeof databases>>;
-let app: ReturnType<typeof buildServer>;
-let binding: Awaited<ReturnType<typeof createStore>>;
-let counter = 0;
-const logs: string[] = [];
-function write(line: string) {
-  logs.push(line);
-}
-const logDestination = { write };
-function startApp(store = nats.store) {
-  function memberId(_silo: string, _issuer: string, subject: string) {
-    return Promise.resolve(subject);
-  }
-  const memberReads = { silo: 'test', store, binding,
-    db: pgDb(storage.queue), feed: { memberId } };
-  return buildServer(config, { memberReads, logDestination });
-}
+import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
+import { ActorId, MessageField } from '../../conversations/examples.ts';
+import { AccountCommand, keySaveWindowMs } from '../account-examples.ts';
+import { ConnectionExample, changeReply, refusalReply } from '../access/profile-responses.ts';
+import {
+  unverifiedIdentity, ProfileEvent, BadRecord, installedConnection, closedAfterDeadline,
+  revokedChange, startupMs, administratorId,
+} from '../../support/connections/profiles/receipt-examples.ts';
+import {
+  privateCanary, material, nats, storage, app, binding, initialise, close, headers, savedProfile,
+  restart, restartWithNewConnection, get, readSubject, receiptUrl, stage, outcomes, checkAccess,
+} from '../../support/connections/profiles/receipt-server.ts';
 
-async function join(memberId: string) {
-  const role = memberId === 'admin' ? 'admin' : 'member';
-  const data = { memberId, role, email: `${memberId}@example.test`, displayName: memberId };
-  const event = envelope('test', `member-${memberId}`, 'member.joined', data);
-  const expectedSequence = await nats.store.head(event.subject);
-  await nats.store.append({ event, expectedSequence });
-  await memberAuthorisation(binding).handler.handle(event, pgDb(storage.queue));
-}
-async function initialise() {
-  nats = await shortDuplicateWindowFixture();
-  fga = await openfga();
-  storage = await databases();
-  binding = await createStore(fga.apiUrl, 'test');
-  for (const member of ['alice', 'bob', 'admin']) {
-    await join(member);
-  }
-  vi.stubEnv('LOG_LEVEL', 'info');
-  app = startApp();
-}
-beforeAll(initialise, 120_000);
-async function close() {
-  await app?.close();
-  await storage?.close();
-  await fga?.close();
-  await nats?.close();
-  vi.unstubAllEnvs();
-}
+beforeAll(initialise, startupMs);
 afterAll(close);
-function headers(memberId = 'alice', orgId = 'org-test') {
-  const now = Math.floor(Date.now() / 1000);
-  const session = { sub: memberId, orgId, roles: ['owner'], authTime: now, exp: now + 60 };
-  return { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
-}
-async function saved(serverId = `server${counter + 1}`, changeRef = `save${counter + 1}`) {
-  counter += 1;
-  const profileId = `profile${counter}`;
-  const subject = `connection-alice-${serverId}-${profileId}`;
-  const locator = 'https://example.test/mcp';
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(locator));
-  const data = { userId: 'alice', serverId, profile: profileId,
-    secretRef: `secret:${privateCanary}`, activation: {
-      connectionId: 'installed', ownerKind: 'personal', purpose: 'personal', generation: 1,
-      uid: privateCanary, resourceVersion: privateCanary, endpointDigest: hash.digest('hex'),
-      operationId: `save${counter}`, changedBy: 'alice', expectedSequence: 0,
-      appendUntil: Date.now() + 60_000, reason: 'bearer_create',
-    } };
-  const operationHash = createHash('sha256');
-  operationHash.update(JSON.stringify(['test', subject, changeRef]));
-  data.activation.operationId = operationHash.digest('hex');
-  const event = envelope('test', subject, 'connection.created', data, data.activation.operationId);
-  event.source = 'opencrane-server';
-  event.commandId = changeRef;
-  event.principal = { kind: 'human', id: 'alice' };
-  await nats.seed([event]);
-  const revision = await nats.store.head(subject);
-  const registered = envelope('test', `mcp-${serverId}`, 'mcp.server_registered',
-    { serverId, kind: 'remote', locator, registeredBy: 'admin' });
-  const now = Date.now();
-  const catalogue = { serverId, connectionId: 'installed', accountMode: 'personal',
-    tools: [], toolCount: 0, schemaDigest: catalogueDigest([]),
-    checkedAt: new Date(now).toISOString(), expiresAt: new Date(now + 300_000).toISOString() };
-  const discovered = envelope('test', registered.subject, 'mcp.server_discovered', catalogue);
-  await nats.seed([registered, discovered]);
-  const policyRevision = await nats.store.head(registered.subject);
-  const reviewed = envelope('test', registered.subject, 'mcp.server_reviewed', {
-    serverId, connectionId: 'installed', accountMode: 'personal', tools: [],
-    catalogueDigest: catalogue.schemaDigest, policyRevision, reviewedBy: 'admin',
-  });
-  reviewed.principal = { kind: 'human', id: 'admin' };
-  const published = envelope('test', registered.subject, 'mcp.server_published',
-    { serverId, publishedBy: 'admin' });
-  await nats.seed([reviewed, published]);
-  const url = `/api/my/tools/${serverId}/profiles/${profileId}`;
-  return { serverId, profileId, subject, event, data, revision, url, changeRef };
-}
-function receiptUrl(fixture: Awaited<ReturnType<typeof saved>>, changeRef = fixture.changeRef) {
-  return `${fixture.url}/changes/${changeRef}`;
-}
-async function get(url: string, member = 'alice') {
-  const response = await app.inject({ url, headers: headers(member) });
-  expect(response.headers['cache-control']).toBe('no-store');
-  expect(response.body).not.toContain(privateCanary);
-  expect(response.body).not.toContain(material);
-  expect(logs.join('\n')).not.toContain(privateCanary);
-  expect(logs.join('\n')).not.toContain(material);
-  return response;
-}
-function expectedReceipt(row: StoredEvent, action = 'create', generation: number | null = 1) {
-  return { status: 'confirmed', changeRef: row.event.commandId,
+
+/** Describe the recorded result using the original event and its saved position. */
+function expectedReceipt(
+  row: StoredEvent,
+  action: typeof AccountCommand.Create | typeof laterChanges[number] = AccountCommand.Create,
+  generation: number | null = 1,
+)
+{
+  return { status: ConnectionExample.Confirmed, changeRef: row.event.commandId,
     eventId: row.event.id, eventType: row.event.type, recordedAt: row.event.time,
-    sequence: row.sequence, action, generation, identityStatus: 'unverified' };
+    sequence: row.sequence, action, generation, identityStatus: unverifiedIdentity };
 }
-async function recoverOriginal(later: string) {
-  const fixture = await saved();
-  const input = { action: 'rotate' as const, serverId: fixture.serverId, connectionId: 'installed',
+
+const laterChanges = [AccountCommand.Rotate, ConnectionExample.Revoke] as const;
+
+/** Record a rotation whose acknowledgement is lost, then save a later profile change. */
+async function loseRotationReply(later: typeof laterChanges[number])
+{
+  const fixture = await savedProfile();
+  const input: Parameters<typeof saveBearerConnection>[4] = { action: AccountCommand.Rotate,
+    serverId: fixture.serverId, connectionId: installedConnection,
     profileId: fixture.profileId, changeRef: 'lost', expectedSequence: fixture.revision,
-    expectedGeneration: 1, appendUntil: Date.now() + 60_000 };
-  function stage() {
-    const identity = { reference: privateCanary, uid: privateCanary, resourceVersion: privateCanary };
-    return Promise.resolve({ status: 'staged' as const, identity });
-  }
-  const custody = { stage: vi.fn(stage) };
+    expectedGeneration: 1, appendUntil: Date.now() + keySaveWindowMs };
+  const stageCredential = vi.fn(stage);
+  const custody = { stage: stageCredential };
   const database = pgDb(storage.queue);
-  function waitForLock<Result>(name: string, work: (db: Db) => Promise<Result>) {
-    // Wait for the fixture lock so a busy host cannot replace the lost-reply check.
-    return database.lock!(name, work);
+
+  /** Hold the profile lock so contention cannot replace the lost reply under test. */
+  function waitForLock<Result>(name: string, work: (db: Db) => Promise<Result>)
+  {
+    assert.ok(typeof database.lock === 'function');
+    return database.lock(name, work);
   }
   const coordination = { lock: waitForLock };
-  async function save() {
-    return saveBearerConnection(nats.store, binding, 'alice', custody, input,
+
+  /** Rotate the key under the same lock used by the profile handler. */
+  async function save()
+  {
+    return saveBearerConnection(nats.store, binding, ActorId.Alice, custody, input,
       material, coordination);
   }
   const append = nats.store.append.bind(nats.store);
-  async function loseReply(command: Parameters<typeof append>[0]): Promise<never> {
+
+  /** Discard the acknowledgement after the command has been recorded. */
+  async function loseReply(command: Parameters<typeof append>[0]): Promise<never>
+  {
     await append(command);
     throw new Error('Lost reply');
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(loseReply);
-  await expect(save()).rejects.toThrow('Lost reply');
+  const loseReplySpy = vi.spyOn(nats.store, 'append');
+  loseReplySpy.mockImplementationOnce(loseReply);
+  const interrupted = expect(save());
+  await interrupted.rejects.toThrow('Lost reply');
   vi.restoreAllMocks();
   const rows = await history(nats.store, fixture.subject, 'test');
-  expect(JSON.stringify(rows)).not.toContain(material);
-  const original = rows[1]!;
-  if (later === 'rotate') {
+  const stringifyCheck = expect(JSON.stringify(rows));
+  stringifyCheck.not.toContain(material);
+  const original = rows[1];
+  assert.ok(original);
+  if (later === AccountCommand.Rotate) {
     input.changeRef = 'later';
     input.expectedSequence = original.sequence;
     input.expectedGeneration = 2;
     await save();
   } else {
-    const revoke = { action: 'revoke' as const, userId: 'alice', serverId: fixture.serverId,
+    const revoke: Parameters<typeof changePersonalConnection>[3] = { action: ProfileControl.Revoke,
+      userId: ActorId.Alice, serverId: fixture.serverId,
       profileId: fixture.profileId, changeRef: 'later', expectedSequence: original.sequence };
-    await changePersonalConnection(nats.store, binding, 'alice', revoke);
+    await changePersonalConnection(nats.store, binding, ActorId.Alice, revoke);
   }
+  return { fixture, custody, original };
+}
+
+/** Recover a lost reply even after another change and the duplicate window have passed. */
+async function recoverOriginal(later: typeof laterChanges[number])
+{
+  const { fixture, custody, original } = await loseRotationReply(later);
   await waitForDuplicateWindow(nats);
-  await app.close();
-  const connection = await nats.client('command');
-  const store = await createEventStore(connection);
-  app = startApp(store);
+  const store = await restartWithNewConnection();
   const noAppend = vi.spyOn(store, 'append');
   const noHead = vi.spyOn(store, 'head');
   const reads = vi.spyOn(store, 'readStream');
   custody.stage.mockClear();
   try {
     const response = await get(receiptUrl(fixture, 'lost'));
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual(expectedReceipt(original, 'rotate', 2));
+    assert.equal(response.statusCode, 200);
+    const jsonCheck = expect(changeReply(response));
+    jsonCheck.toEqual(expectedReceipt(original, AccountCommand.Rotate, 2));
     const latest = await history(nats.store, fixture.subject, 'test');
-    const last = latest.at(-1)!;
+    const last = latest.at(-1);
+    assert.ok(last);
     const latestResponse = await get(receiptUrl(fixture, 'later'));
-    expect(latestResponse.json()).toEqual(expectedReceipt(last, later,
-      later === 'rotate' ? 3 : null));
-    expect(noAppend).not.toHaveBeenCalled();
-    expect(noHead).not.toHaveBeenCalled();
-    expect(custody.stage).not.toHaveBeenCalled();
-    function subject(call: unknown[]) {
-      return call[0];
-    }
-    expect(reads.mock.calls.map(subject)).toEqual([
-      fixture.subject, 'member-alice', 'ownership-test',
-      fixture.subject, 'member-alice', 'ownership-test',
+    const jsonCheckAgain = expect(changeReply(latestResponse));
+    jsonCheckAgain.toEqual(expectedReceipt(last, later,
+      later === AccountCommand.Rotate ? 3 : null));
+    const noAppendCheck = expect(noAppend);
+    noAppendCheck.not.toHaveBeenCalled();
+    const noHeadCheck = expect(noHead);
+    noHeadCheck.not.toHaveBeenCalled();
+    const stageCheck = expect(custody.stage);
+    stageCheck.not.toHaveBeenCalled();
+    const streams = reads.mock.calls.map(readSubject);
+    const mapCheck = expect(streams);
+    mapCheck.toEqual([
+      fixture.subject, ConnectionExample.MemberStream, ConnectionExample.OwnershipStream,
+      fixture.subject, ConnectionExample.MemberStream, ConnectionExample.OwnershipStream,
     ]);
   } finally {
     vi.restoreAllMocks();
-    await app.close();
-    app = startApp();
+    await restart();
   }
 }
-it.each(['rotate', 'revoke'])(
+it.each(laterChanges)(
   'recovers the original lost save after %s, reader restart and deduplication expiry', recoverOriginal);
 
-async function isolation() {
-  const fixture = await saved();
+const extraQueryKey = 'extra';
+
+/** Keep receipts private and refuse requests that try to override the signed member. */
+async function isolation()
+{
+  const fixture = await savedProfile();
   const response = await get(receiptUrl(fixture));
   const rows = await history(nats.store, fixture.subject, 'test');
-  expect(response.json()).toEqual(expectedReceipt(rows[0]!));
-  await saved(fixture.serverId, fixture.changeRef);
-  await saved('another-server', fixture.changeRef);
-  for (const member of ['bob', 'admin']) {
-    expect((await get(receiptUrl(fixture), member)).json()).toEqual({ status: 'unknown' });
+  const jsonCheck = expect(changeReply(response));
+  const [original] = rows;
+  assert.ok(original);
+  jsonCheck.toEqual(expectedReceipt(original));
+  await savedProfile(fixture.serverId, fixture.changeRef);
+  await savedProfile('another-server', fixture.changeRef);
+  for (const member of [ActorId.Bob, administratorId]) {
+    const result = await get(receiptUrl(fixture), member);
+    const responseCheck = expect(refusalReply(result));
+    responseCheck.toEqual({ status: ConnectionExample.Unconfirmed });
   }
-  for (const url of [receiptUrl(fixture, 'missing'),
-    receiptUrl(fixture).replace(fixture.profileId, 'different'),
-    receiptUrl(fixture).replace(fixture.serverId, 'different')]) {
-    expect((await get(url)).json()).toEqual({ status: 'unknown' });
+  const originalUrl = receiptUrl(fixture);
+  for (const url of [receiptUrl(fixture, ConnectionExample.Missing),
+    originalUrl.replace(fixture.profileId, 'different'),
+    originalUrl.replace(fixture.serverId, 'different')]) {
+    const result = await get(url);
+    const responseCheck = expect(refusalReply(result));
+    responseCheck.toEqual({ status: ConnectionExample.Unconfirmed });
   }
-  for (const key of ['ownerId', 'userId', 'extra']) {
-    const refused = await get(`${receiptUrl(fixture)}?${key}=alice`, 'bob');
-    expect(refused.statusCode).toBe(400);
+  for (const key of ['ownerId', 'userId', extraQueryKey]) {
+    const refused = await get(`${receiptUrl(fixture)}?${key}=alice`, ActorId.Bob);
+    assert.equal(refused.statusCode, 400);
   }
   const body = await app.inject({ method: 'GET', url: receiptUrl(fixture),
-    headers: { ...headers(), 'content-type': 'application/json' }, payload: { ownerId: 'alice' } });
-  expect(body.statusCode).toBe(400);
-  expect(body.headers['cache-control']).toBe('no-store');
+    headers: { ...headers(), 'content-type': 'application/json' }, payload: { ownerId: ActorId.Alice } });
+  assert.equal(body.statusCode, 400);
+  assert.equal(body.headers['cache-control'], 'no-store');
 }
 it('keeps exact receipts private and refuses owner spoofing and extra input', isolation);
 
-async function corrupted(kind: string) {
-  const fixture = await saved();
+const corruptions = [BadRecord.Source, BadRecord.Principal, BadRecord.WrongEvent, BadRecord.Hash,
+  BadRecord.Reference, BadRecord.Subject, BadRecord.Owner, BadRecord.Server,
+  BadRecord.Profile, BadRecord.Activation, BadRecord.Malformed, BadRecord.Closed, BadRecord.Conflict,
+    BadRecord.ChangedBy,
+  BadRecord.Sequence, BadRecord.Generation, BadRecord.Time, BadRecord.Position, BadRecord.WrongPrincipal,
+  BadRecord.ClosureConflict, BadRecord.ActivationConflict] as const;
+
+/** Change only who made the request, its reference or the recorded time. */
+function corruptIdentity(event: StoredEvent['event'], kind: typeof corruptions[number])
+{
+  if (kind === BadRecord.Source)
+    event.source = 'other';
+  if (kind === BadRecord.Principal)
+    event.principal = { kind: MessageField.Human, id: ActorId.Bob };
+  if (kind === BadRecord.WrongEvent)
+    event.type = ProfileEvent.Refreshed;
+  if (kind === BadRecord.Hash)
+    event.id = 'wrong';
+  if (kind === BadRecord.Reference)
+    event.commandId = 'wrong';
+  if (kind === BadRecord.Subject)
+    event.subject = 'connection-alice-other-profile';
+  if (kind === BadRecord.Time)
+    event.time = privateCanary;
+  if (kind === BadRecord.WrongPrincipal)
+    event.principal = { kind: MessageField.System, id: ActorId.Alice };
+}
+
+/** Inject one inconsistency in the saved profile or its activation. */
+function corruptProfile(
+  data: Awaited<ReturnType<typeof savedProfile>>['data'],
+  kind: typeof corruptions[number],
+)
+{
+  if (kind === BadRecord.Owner)
+    data.userId = ActorId.Bob;
+  if (kind === BadRecord.Server)
+    data.serverId = 'other';
+  if (kind === BadRecord.Profile)
+    data.profile = 'other';
+  if (kind === BadRecord.Activation)
+    data.activation.operationId = 'wrong';
+  if (kind === BadRecord.Malformed)
+    data.activation.uid = '';
+  if (kind === BadRecord.ChangedBy)
+    data.activation.changedBy = ActorId.Bob;
+  if (kind === BadRecord.Sequence)
+    data.activation.expectedSequence = 123;
+  if (kind === BadRecord.Generation)
+    data.activation.generation = 2;
+}
+
+/** Never confirm an inconsistent or contradictory record. */
+async function corrupted(kind: typeof corruptions[number])
+{
+  const fixture = await savedProfile();
   const read = nats.store.readStream.bind(nats.store);
-  async function* changed(subject: string, from?: number, deadline?: number) {
+
+  /** Alter only the stream under test and leave the permission history intact. */
+  async function* changed(subject: string, from?: number, deadline?: number)
+  {
     for await (const row of read(subject, from, deadline)) {
       if (subject !== fixture.subject) {
         yield row;
@@ -250,148 +248,71 @@ async function corrupted(kind: string) {
       }
       const event = structuredClone(row.event);
       const data = structuredClone(fixture.data);
-      if (kind === 'source') {
-        event.source = 'other';
-      }
-      if (kind === 'principal') event.principal = { kind: 'human', id: 'bob' };
-      if (kind === 'type') {
-        event.type = 'connection.refreshed';
-      }
-      if (kind === 'hash') {
-        event.id = 'wrong';
-      }
-      if (kind === 'reference') {
-        event.commandId = 'wrong';
-      }
-      if (kind === 'subject') {
-        event.subject = 'connection-alice-other-profile';
-      }
-      if (kind === 'owner') {
-        data.userId = 'bob';
-      }
-      if (kind === 'server') {
-        data.serverId = 'other';
-      }
-      if (kind === 'profile') {
-        data.profile = 'other';
-      }
-      if (kind === 'activation') {
-        data.activation.operationId = 'wrong';
-      }
-      if (kind === 'malformed') {
-        data.activation.uid = '';
-      }
-      if (kind === 'changedBy') {
-        data.activation.changedBy = 'bob';
-      }
-      if (kind === 'expectedSequence') {
-        data.activation.expectedSequence = 123;
-      }
-      if (kind === 'generation') {
-        data.activation.generation = 2;
-      }
-      if (kind === 'time') {
-        event.time = privateCanary;
-      }
-      if (kind === 'position') {
+      corruptIdentity(event, kind);
+      corruptProfile(data, kind);
+      if (kind === BadRecord.Position)
         row.sequence = 0;
-      }
-      if (kind === 'principalKind') event.principal = { kind: 'system', id: 'alice' };
       event.data = data;
-      if (kind === 'closed' || kind === 'closureConflict') {
-        event.type = 'connection.operation_closed';
-        event.data = { userId: 'alice', serverId: fixture.serverId, profile: fixture.profileId,
+      if (kind === BadRecord.Closed || kind === BadRecord.ClosureConflict) {
+        event.type = ProfileEvent.Closed;
+        event.data = { userId: ActorId.Alice, serverId: fixture.serverId, profile: fixture.profileId,
           operationId: event.id, generation: 1, expectedSequence: 0,
-          appendUntil: 1, reason: 'append_deadline_passed' };
+          appendUntil: 1, reason: closedAfterDeadline };
       }
-      if (kind === 'closureConflict' || kind === 'activationConflict') {
+      if (kind === BadRecord.ClosureConflict || kind === BadRecord.ActivationConflict) {
         yield row;
         event.id = 'other';
         event.commandId = 'other';
       }
       yield { ...row, event };
-      if (kind === 'conflicting') {
+      if (kind === BadRecord.Conflict) {
         yield { sequence: row.sequence + 1, event: { ...event, id: 'other' } };
       }
     }
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(changed);
+  const changedSpy = vi.spyOn(nats.store, 'readStream');
+  changedSpy.mockImplementation(changed);
   try {
     const response = await get(receiptUrl(fixture));
-    expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ status: 'unknown' });
+    assert.equal(response.statusCode, 404);
+    const jsonCheck = expect(refusalReply(response));
+    jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
   } finally {
     vi.restoreAllMocks();
   }
 }
-it.each(['source', 'principal', 'type', 'hash', 'reference', 'subject', 'owner', 'server',
-  'profile', 'activation', 'malformed', 'closed', 'conflicting', 'changedBy',
-  'expectedSequence', 'generation', 'time', 'position', 'principalKind',
-  'closureConflict', 'activationConflict'])(
+it.each(corruptions)(
   'never confirms %s records or offers permission to resend', corrupted);
 
-async function loading(outcome: string) {
-  const fixture = await saved();
-  const read = nats.store.readStream.bind(nats.store);
-  const subjects: string[] = [];
-  let removed: ReturnType<typeof envelope> | undefined;
-  async function* duringLoad(subject: string, from?: number, deadline?: number) {
-    subjects.push(subject);
-    if (subject === fixture.subject) {
-      expect(deadline! - performance.now()).toBeGreaterThan(2_000);
-      expect(deadline! - performance.now()).toBeLessThanOrEqual(10_000);
-      if (outcome === 'slow') {
-        await delay(2_100);
-        await nats.seed([envelope('test', 'conversation-busy', 'conversation.closed',
-          { conversationId: 'busy', closedBy: 'alice' })]);
-      } else if (outcome !== 'failure') {
-        removed = envelope('test', 'member-alice', 'member.removed',
-          { memberId: 'alice', removedBy: 'admin' });
-        await nats.seed([removed]);
-      }
-      if (outcome === 'failed' || outcome === 'failure') {
-        throw new Error(privateCanary);
-      }
-      if (outcome === 'missing') {
-        return;
-      }
-    }
-    yield* read(subject, from, deadline);
-  }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(duringLoad);
-  try {
-    const response = await get(receiptUrl(fixture));
-    let expected = 403;
-    if (outcome === 'slow') {
-      expected = 200;
-    }
-    if (outcome === 'failure') {
-      expected = 503;
-    }
-    expect(response.statusCode).toBe(expected);
-    expect(subjects).toEqual([fixture.subject, 'member-alice', 'ownership-test']);
-  } finally {
-    vi.restoreAllMocks();
-    if (removed) {
-      await memberAuthorisation(binding).handler.handle(removed, pgDb(storage.queue));
-    }
-    await join('alice');
-  }
+/** Check membership after reading the receipt and before returning it. */
+async function loading(outcome: typeof outcomes[number])
+{
+  const fixture = await savedProfile();
+  await checkAccess(fixture, outcome);
 }
-it.each(['successful', 'missing', 'failed', 'failure', 'slow'])(
+it.each(outcomes)(
   'checks membership once after %s history; removal wins and busy chats do not interfere', loading);
 
-async function invalidRevoke(field: string) {
-  const fixture = await saved();
-  const input = { action: 'revoke' as const, userId: 'alice', serverId: fixture.serverId,
-    profileId: fixture.profileId, changeRef: 'revoked', expectedSequence: fixture.revision };
-  await changePersonalConnection(nats.store, binding, 'alice', input);
+const invalidFields = ['revokedBy', 'reason', BadRecord.Sequence] as const;
+
+/** Refuse a revocation whose recorded details do not match the original change. */
+async function invalidRevoke(field: typeof invalidFields[number])
+{
+  const fixture = await savedProfile();
+  const input: Parameters<typeof changePersonalConnection>[3] = { action: ProfileControl.Revoke,
+    userId: ActorId.Alice, serverId: fixture.serverId,
+    profileId: fixture.profileId, changeRef: revokedChange, expectedSequence: fixture.revision };
+  await changePersonalConnection(nats.store, binding, ActorId.Alice, input);
   const read = nats.store.readStream.bind(nats.store);
-  async function* altered(subject: string, from?: number, deadline?: number) {
+
+  /** Replace one revocation field before the reader sees it. */
+  async function* altered(subject: string, from?: number, deadline?: number)
+  {
     for await (const row of read(subject, from, deadline)) {
-      if (subject === fixture.subject && row.event.commandId === 'revoked') {
-        const data = { userId: 'alice', serverId: fixture.serverId, profile: fixture.profileId,
-          revokedBy: 'alice', reason: 'owner_requested', expectedSequence: fixture.revision,
+      if (subject === fixture.subject && row.event.commandId === revokedChange) {
+        const data = { userId: ActorId.Alice, serverId: fixture.serverId, profile: fixture.profileId,
+          revokedBy: ActorId.Alice, reason: ConnectionExample.OwnerRequested,
+            expectedSequence: fixture.revision,
           [field]: 'wrong' };
         yield { ...row, event: { ...row.event, data } };
       } else {
@@ -399,12 +320,15 @@ async function invalidRevoke(field: string) {
       }
     }
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(altered);
+  const alteredSpy = vi.spyOn(nats.store, 'readStream');
+  alteredSpy.mockImplementation(altered);
   try {
-    expect((await get(receiptUrl(fixture, 'revoked'))).json()).toEqual({ status: 'unknown' });
+    const result = await get(receiptUrl(fixture, revokedChange));
+    const responseCheck = expect(refusalReply(result));
+    responseCheck.toEqual({ status: ConnectionExample.Unconfirmed });
   } finally {
     vi.restoreAllMocks();
   }
 }
-it.each(['revokedBy', 'reason', 'expectedSequence'])(
+it.each(invalidFields)(
   'refuses owner revocation with invalid %s', invalidRevoke);

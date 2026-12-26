@@ -11,15 +11,19 @@ revocation requires a valid session.
 
 - [Account setup](personal-connection-setup.test.ts) checks when to offer a key or OAuth and
   which setup advice a member may see.
-- [connection-change-read.test.ts](connection-change-read.test.ts)
-- [connection-profile-list.test.ts](connection-profile-list.test.ts)
-- [connection-profile-revoke.test.ts](connection-profile-revoke.test.ts)
-- [connection-selection-change-read.test.ts](connection-selection-change-read.test.ts)
+- [Profile receipts](connection-change-read.test.ts) recover the original key change after
+  a lost reply, a later rotation or a member leaving the organisation.
+- [Profile lists](connection-profile-list.test.ts) keep saved account details private.
+- [Revocation](connection-profile-revoke.test.ts) checks who may withdraw a key.
+- [Selection receipts](connection-selection-change-read.test.ts) recover the saved choice
+  without selecting the account again.
 
 ## How it connects
 
-[Integration routes](../../../src/integrations/README.md) handle the requests. The tests
-supply sessions, grants and local tool responses.
+Server reads [profiles](../../../src/integrations/profiles/README.md) and checks
+[who can select a profile](../../../src/integrations/access/README.md). The
+[receipt fixture](../../support/connections/profiles/README.md) supplies sessions,
+saved account changes and delayed replies from the event store.
 
 ## How to run or test it
 
