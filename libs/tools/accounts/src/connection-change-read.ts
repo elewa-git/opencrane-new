@@ -1,6 +1,6 @@
 /** @file Recover a member’s original save, rotation or revocation receipt without reading a key. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { verifiedBearerAccount } from '@opencrane/models/connection-account';
+import { verifiedBearerAccount } from '@opencrane/tools-credentials-profiles/account';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';

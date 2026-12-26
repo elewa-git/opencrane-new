@@ -28,6 +28,7 @@ access before showing an account notice or offering a tool.
 | [Tool credentials](credentials/README.md) | Check [startup requirements](credentials/startup/README.md) and verify [personal keys](credentials/personal/README.md) before storage. |
 | [OAuth checks](credentials/oauth/README.md) | Check account settings, review revisions and saved renewals. |
 | [Personal key approval](credentials/approval/README.md) | Check the member’s saved grant without receiving the key. |
+| [Personal profiles](credentials/profiles/README.md) | Match the selected account and confirm a saved change. |
 | [Assistant consent](credentials/consent/README.md) | Check which assistants may use a selected personal account. |
 | [Personal verification](credentials/verification/README.md) | Protect the key and check the account reply before storage. |
 | [Hosted images](images/README.md) | Connect the dispatcher to an image worker using the [scan contract](images/contracts/README.md). |

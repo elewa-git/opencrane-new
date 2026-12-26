@@ -54,7 +54,7 @@ flowchart LR
   approver -.-> models["libs/models/main<br/>permissions and spending"]
   owner["apps/budget<br/>budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
-  models -.-> access["Authz, People and Tools<br/>grants, membership and assistant consent"]
+  models -.-> access["Authz, People and Tools<br/>membership, accounts and consent"]
   models -.-> history["libs/budgets, libs/events, libs/event-store and libs/projections<br/>limits, receipts and usage"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
@@ -65,6 +65,7 @@ flowchart LR
 - Report [provider readiness and saved changes](src/selection/providers/provider-change.ts)
   when an administrator opens settings or checks a lost reply.
 - Check current membership, model grants, permissions and the payer for the turn.
+- Use [profile checks](../../tools/credentials/profiles/README.md) before saving a personal account.
 - Check [assistant consent](../../tools/credentials/consent/README.md) before releasing a personal key.
 - Ask [Authz](../../authz/main/src/checks/mcp-position.ts) to check for changes before
   releasing a tool credential or sending a call.

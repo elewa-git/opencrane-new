@@ -14,6 +14,7 @@ and credential storage to [Secrets](../../secrets/README.md).
 Use [Startup credentials](startup/README.md) to check the declaration and
 record a refusal when a tool asks for a lasting secret.
 Use [Personal keys](personal/README.md) when a member connects or rotates a key.
+[Personal profiles](profiles/README.md) check the account identity and save profile changes.
 [Assistant consent](consent/README.md) checks which assistants can use the selected account.
 [OAuth checks](oauth/README.md) validate settings and replay a recorded renewal.
 [Private verification](verification/README.md) protects the candidate during the account check.

@@ -1,3 +1,4 @@
+/** @file Check membership and the registration before saving a personal profile change. */
 import { isDeepStrictEqual } from 'node:util';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';
@@ -7,7 +8,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { activeMember } from '@opencrane/people/member-authority';
-import { connectionAccount } from './connection-account.ts';
+import { connectionAccount } from './account.ts';
 
 export type ConnectionAccessCheck = () => Promise<Awaited<ReturnType<typeof authorityFence>>>;
 export interface ConnectionAppend {

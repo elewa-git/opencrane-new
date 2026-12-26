@@ -18,6 +18,7 @@ For company accounts, check that the verified profile still has its saved creden
 - [Member profiles](connection-profile-read.ts) show the owner’s current profile status.
 - [Admin reads](admin-profile.ts) check the current administrator after the
   [internal lookup](connection-profile-admin-read.ts), even if the profile is missing.
+  [Profile checks](../../credentials/profiles/README.md) identify the saved account for both readers.
 - [Profile changes](connection-change-read.ts) and [selections](connection-selection-change-read.ts)
   confirm the original request without repeating it.
 - [Admin blocks](connection-admin-disable-change-read.ts) confirm the original admin action.

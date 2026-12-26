@@ -1,6 +1,6 @@
 /** @file Read the saved profile for member and administrator checks within this package. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { connectionAccount } from '@opencrane/models/connection-account';
+import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

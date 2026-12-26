@@ -391,10 +391,11 @@ Tools uses that same digest to [record settings edits](../../../tools/accounts/R
 `connection.created` or `connection.refreshed` holds safe verification metadata beside
 its existing activation references. The stored key stays in the existing custody adapter.
 `selectedPersonalAccount` shares bearer and OAuth eligibility between selection, turn
-admission and release. `connection-account.ts` owns profile binding and account identity
-comparison. A changed account cannot restore a selected profile. Legacy unverified keys
-remain unavailable to the broker. The custody reader selects its explicit bearer format
-only after the existing broker checks and release audit; its default remains OAuth.
+admission and release. [Profiles](../../../tools/credentials/profiles/README.robot.md) compares
+the saved selection and account identity. A changed account cannot restore a selected
+profile. Legacy unverified keys remain unavailable to the broker. The custody reader
+selects its explicit bearer format only after the existing broker checks and release
+audit. Its default remains OAuth.
 
 ## Explicit personal account selection (P3-8 PR 4a; Part of #49)
 
@@ -453,11 +454,11 @@ schema and still requires `Selection conflict` without saving a choice.
 
 The [Tool account readers](../../../tools/accounts/README.robot.md#own-saved-profile-metadata)
 use the same rules for interpreting events as the commands and credential checks here.
-Models still needs these operations when a member saves an account, changes a choice
-or starts a tool. Keeping them here lets both packages use the same checks without
-asking Models to import Tools.
+[Profiles](../../../tools/credentials/profiles/README.robot.md) checks membership and
+confirms the saved event when [Models](bearer-connections.ts) requests a write.
+The following readers are shared with account lookups.
 
-- [connectionAccount and verifiedBearerAccount](connection-account.ts) interpret
+- [connectionAccount and verifiedBearerAccount](../../../tools/credentials/profiles/src/account.ts) interpret
   the saved activation. [Credential release](credential-release.ts) also checks this account.
 - [connectionServer](connection-server.ts) checks the reviewed server and endpoint.
   [Bearer saves](bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/src/oauth/oauth-refresh.ts) use it too.

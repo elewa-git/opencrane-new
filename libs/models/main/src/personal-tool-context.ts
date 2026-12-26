@@ -11,7 +11,7 @@ import { foldConnection } from './bearer-connections.ts';
 import { readConnectionSelection } from './connection-selection.ts';
 import { selectedPersonalAccount, type PersonalToolContext } from './personal-account.ts';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/tools-credentials-consent';
-import { connectionAccount } from './connection-account.ts';
+import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { readToolPolicy, toolPolicyFromRows } from './tool-policy.ts';
 

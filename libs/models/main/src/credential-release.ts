@@ -20,7 +20,7 @@ import { connectionServer } from './connection-server.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { selectedPersonalAccount } from './personal-account.ts';
 import { assistantMayUsePersonalKey } from '@opencrane/tools-credentials-consent';
-import { connectionAccount } from './connection-account.ts';
+import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { routineCompanyAskFacts, routineCompanyReleaseFacts }
   from './routine-company-release.ts';

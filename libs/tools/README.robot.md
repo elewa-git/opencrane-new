@@ -4,6 +4,12 @@ Use each operation through its own package export. Server and Ops supply
 network clients, deadlines and database connections. Agent Gateway owns
 the workers that discover remote tools and apply the approved catalogue.
 
+## Personal profile checks
+
+Import account comparisons from `@opencrane/tools-credentials-profiles/account`.
+Use [the conditional writer](credentials/profiles/README.robot.md#conditional-write)
+only after credential verification and staging have finished.
+
 ## Personal key approval
 
 Import `ApprovalChannel` from `@opencrane/tools-credentials-approval/channel`.

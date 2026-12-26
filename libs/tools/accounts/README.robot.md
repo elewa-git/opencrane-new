@@ -81,8 +81,9 @@ exercise the shared reader.
 The [Server routes](../../../apps/server/src/integrations/profiles/profile-routes.ts) supply
 the signed-in member and the requested profile.
 The [profile tests](../../../apps/server/test/connections/access/connection-profile-read.test.ts) use
-local NATS and OpenFGA. The [shared checks in Models](../../models/main/src/README.robot.md#shared-account-checks)
-interpret saved events for both reads and writes.
+local NATS and OpenFGA. Use the [account checks](../credentials/profiles/README.robot.md#identity)
+for the saved activation and the [Models readers](../../models/main/src/README.robot.md#shared-account-checks)
+for the server and profile history.
 
 `readOwnConnectionProfile` accepts the authenticated member separately from strict
 server/profile input. It loads exact profile, member/server control and server histories

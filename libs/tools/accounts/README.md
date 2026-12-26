@@ -26,23 +26,21 @@ The [personal key route](../../../apps/server/src/integrations/personal/personal
 uses [Personal keys](../credentials/personal/README.md) to check access and verify the account.
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the
 result of the check go into the saved profile.
-The [profile list route](../../../apps/server/src/integrations/profiles/profile-list-route.ts)
-supplies the signed-in member. Tools finds the profile references in PostgreSQL
-and reads their current status from the event log before checking membership.
-The [profile routes](../../../apps/server/src/integrations/profiles/profile-routes.ts) also use Tools to
-look up the original result of a change. [Models](../../models/main/src/README.robot.md#shared-account-checks)
-provides the same account and server checks used when saving a profile.
-The [routine check](../../../apps/server/src/routines/restrictions/routine-company-preflight.ts) also uses this package
-to confirm that a company account still has the saved credential it needs.
-The [Ops worker](../../../apps/ops/src/worker.ts) checks for unused private
-copies of credentials on startup and every 15 minutes. It also uses
-[Handlers](../../handlers/README.md) to respond to saved changes.
+The [profile list](../../../apps/server/src/integrations/profiles/profile-list-route.ts)
+uses PostgreSQL for references and the event log for status. Tools checks membership
+before returning the list or the [original result](../../../apps/server/src/integrations/profiles/profile-routes.ts)
+of a change. [Profiles](../credentials/profiles/README.md) checks account identity.
+[Models](../../models/main/src/README.robot.md#shared-account-checks) checks the server and selection.
+The [routine check](../../../apps/server/src/routines/restrictions/routine-company-preflight.ts)
+confirms the saved company credential.
+[Ops](../../../apps/ops/src/worker.ts) checks for unused credentials at startup and
+every 15 minutes. [Handlers](../../handlers/README.md) respond to saved changes.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>profiles and chat"] -.-> accounts["libs/tools/accounts<br/>personal and company connections"]
-  ops["apps/ops<br/>cleanup"] -.-> accounts
-  accounts -.-> models["libs/models<br/>account and policy checks"]
+  accounts -.-> profiles["Personal profiles<br/>account identity"]
+  accounts -.-> models["libs/models<br/>server and policy checks"]
   accounts -.-> isolation["libs/isolation<br/>checked HTTPS requests"]
   accounts -.-> secrets["libs/secrets<br/>credential storage"]
   accounts -->|looks up profile references| db["PostgreSQL<br/>profile index"]

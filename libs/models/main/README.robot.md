@@ -1220,6 +1220,8 @@ read the published registration for the requested connection. The
 [identity review](src/bearer-identity.ts) identifies its free, read-only tool
 and catalogue revision without accepting a key. Bind a checked subject to that
 review before saving a connection. Settings editors use `oauthConfigurationDigest`.
+Save a personal connection through the [profile writer](../../tools/credentials/profiles/README.robot.md#conditional-write).
+It confirms the recorded event before returning the change reference.
 Import `@opencrane/tools-credentials-consent` when reading the saved assistant
 list or releasing a key. The [consent rules](../../tools/credentials/consent/README.robot.md)
 preserve the original owner's access when an older selection has no list.

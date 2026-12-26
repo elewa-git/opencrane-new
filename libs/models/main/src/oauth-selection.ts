@@ -1,7 +1,8 @@
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';
-import { sameAccountIdentity, selectedProfileMatches } from './connection-account.ts';
+import { sameAccountIdentity, selectedProfileMatches }
+  from '@opencrane/tools-credentials-profiles/account';
 import { foldConnection } from './bearer-connections.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { toolPolicyFromRows } from './tool-policy.ts';

@@ -1,3 +1,4 @@
+/** @file Match the saved personal profile and verified account to a member’s selection. */
 import type { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';

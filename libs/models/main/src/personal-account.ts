@@ -3,7 +3,9 @@ import type { connectionCreatedDataSchema } from '@opencrane/events-connections/
 import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';
 import { foldConnection } from './bearer-connections.ts';
-import { connectionAccount, sameAccountIdentity, selectedProfileMatches } from './connection-account.ts';
+import {
+  connectionAccount, sameAccountIdentity, selectedProfileMatches,
+} from '@opencrane/tools-credentials-profiles/account';
 import { selectedOAuth, type OAuthConfigurationLoader } from './oauth-selection.ts';
 import { toolPolicyFromRows, toolPolicyExpiryMs } from './tool-policy.ts';
 

@@ -3,10 +3,10 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
-  requireConnectionEnabled, type ConnectionAccessCheck } from './connection-append.ts';
+  requireConnectionEnabled, type ConnectionAccessCheck } from '@opencrane/tools-credentials-profiles/append';
 import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
 import { reviewedIdentity, type identityEvidence } from './bearer-identity.ts';
-import { sameSavedAccount } from './connection-account.ts';
+import { sameSavedAccount } from '@opencrane/tools-credentials-profiles/account';
 import { isDeepStrictEqual } from 'node:util';
 import { refreshedOAuth, connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { z } from 'zod';

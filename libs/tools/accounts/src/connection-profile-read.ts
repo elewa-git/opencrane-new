@@ -13,7 +13,7 @@ const identitySchema = z.object({ userId: id, serverId: id, profile: id });
 import {
   personalProfileMetadataSchema as metadataSchema,
 } from '@opencrane/protocol/personal-connections';
-import { connectionAccount } from '@opencrane/models/connection-account';
+import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
 
 
 /** Read the caller's exact profile. Saved material never proves an upstream identity. */
