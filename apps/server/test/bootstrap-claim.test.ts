@@ -65,8 +65,13 @@ const claimAccepted = 'claimed';
 const firstOwnerEvent = 'silo.owner_bootstrapped';
 const humanPrincipal = 'human';
 const ClaimRole = {
+  Admin: 'admin',
   Owner: 'owner',
   Member: 'member',
+} as const;
+const MemberStatus = {
+  Invited: 'invited',
+  Joined: 'joined',
 } as const;
 const claimRefused = 'refused';
 const concurrentClaim = 'concurrent_claim';
@@ -212,52 +217,97 @@ it('refuses an existing owner even when that member came through the dev invitat
   expect(await nats.store.head()).toBe(1);
 });
 
-it('refuses an existing non-owner member without changing their identity binding or role', async () => {
+async function preservesExistingMemberIdentity()
+{
   const { event } = await import('@opencrane/event-store/testing');
-  const { databases } = await import('@opencrane/authz/testing');
-  const { connectMemberFeed, members, pgDb, ProjectionRunner } = await import('@opencrane/projections');
-  const { createLogger } = await import('@opencrane/observability');
   const dbs = await databases();
   const feed = await connectMemberFeed(String(dbs.queue.options.connectionString));
-  const runner = new ProjectionRunner(pgDb(dbs.queue), nats.store, createLogger('bootstrap-test', { level: 'silent' }));
+  const logger = createLogger('bootstrap-test', { level: 'silent' });
+  const runner = new ProjectionRunner(pgDb(dbs.queue), nats.store, logger);
   try {
     await runner.initialise(members);
-    const adminEvent = { ...event('joined-admin', 'member-admin', 'member.joined'),
-      silo: 'test', data: { memberId: 'admin', displayName: 'Admin',
-        email: 'admin@example.test', role: 'admin' } };
+    const adminEvent = {
+      ...event('joined-admin', 'member-admin', 'member.joined'),
+      silo: 'test',
+      data: {
+        memberId: 'admin', displayName: 'Admin', email: 'admin@example.test', role: ClaimRole.Admin,
+      },
+    };
     const adminCommand = { event: adminEvent, expectedSequence: 0 };
-    expect((await nats.store.append(adminCommand)).status).toBe('appended');
-    expect((await nats.store.append({ expectedSequence: 0, event: {
-      ...event('invite-alice', 'member-alice', 'member.invited'), silo: 'test',
-      data: { memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test', role: 'member',
-        invitedBy: 'admin', invitedIdentity: { issuer: config.issuerUrl, sub: session.sub },
-        expiresAt: new Date(clock.getTime() + 60_000).toISOString() },
-    } })).status).toBe('appended');
+    const admin = await nats.store.append(adminCommand);
+    assert.equal(admin.status, 'appended');
+    const invited = {
+      ...event('invite-alice', 'member-alice', 'member.invited'),
+      silo: 'test',
+      data: {
+        memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test',
+        role: ClaimRole.Member, invitedBy: 'admin',
+        invitedIdentity: { issuer: config.issuerUrl, sub: session.sub },
+        expiresAt: new Date(clock.getTime() + 60_000).toISOString(),
+      },
+    };
+    const invitation = await nats.store.append({ expectedSequence: 0, event: invited });
+    assert.equal(invitation.status, 'appended');
+
     const joiningSession = { ...session, authTime: Math.floor(clock.getTime() / 1000) };
-    const joined = await app.inject({ method: 'POST', url: '/members/join',
-      payload: { memberId: 'alice', invitationId: 'invite-alice', commandId: 'join-alice', displayName: 'Alice' },
-      headers: { origin: 'https://app.example.test', cookie: `${config.cookieName}=${encodeSession(config, joiningSession)}` } });
-    expect(joined.statusCode).toBe(200);
+    const join = {
+      method: 'POST' as const,
+      url: '/members/join',
+      payload: {
+        memberId: 'alice', invitationId: 'invite-alice', commandId: 'join-alice', displayName: 'Alice',
+      },
+      headers: {
+        origin: 'https://app.example.test',
+        cookie: `${config.cookieName}=${encodeSession(config, joiningSession)}`,
+      },
+    };
+    const joined = await app.inject(join);
+    assert.equal(joined.statusCode, 200);
+
     await runner.run(members);
-    expect(await feed.memberId('test', config.issuerUrl, session.sub)).toBe('alice');
-    const original = [{ position: 1, member: { memberId: 'admin',
-      email: 'admin@example.test', displayName: 'Admin', role: 'admin', status: 'joined' } },
-      { position: 2, member: { memberId: 'alice', email: 'alice@example.test', displayName: null,
-      role: 'member', status: 'invited' } }, { position: 3, member: { memberId: 'alice', email: 'alice@example.test',
-      displayName: 'Alice', role: 'member', status: 'joined' } }];
-    expect(await feed.read('test', 0)).toEqual(original);
+    await verifyMembership();
     const response = await claim();
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toEqual({ status: 'refused', reason: 'members_exist' });
-    expect(await nats.store.head()).toBe(3);
+    assert.equal(response.statusCode, 409);
+    const receipt = z.json();
+    const refusal = receipt.parse(response.json());
+    assert.deepEqual(refusal, { status: claimRefused, reason: existingMembers });
+    assert.equal(await nats.store.head(), 3);
     await runner.run(members);
-    expect(await feed.memberId('test', config.issuerUrl, session.sub)).toBe('alice');
-    expect(await feed.read('test', 0)).toEqual(original);
+    await verifyMembership();
     await runner.rebuild(members);
-    expect(await feed.memberId('test', config.issuerUrl, session.sub)).toBe('alice');
-    expect(await feed.read('test', 0)).toEqual(original);
-  } finally { await feed.close(); await dbs.close(); }
-});
+    await verifyMembership();
+  } finally {
+    await feed.close();
+    await dbs.close();
+  }
+
+  /** Compare all three feed entries before the claim, after refusal and after a full replay. */
+  async function verifyMembership()
+  {
+    const admin = {
+      memberId: 'admin', email: 'admin@example.test', displayName: 'Admin',
+      role: ClaimRole.Admin, status: MemberStatus.Joined,
+    };
+    const invited = {
+      memberId: 'alice', email: 'alice@example.test', displayName: null,
+      role: ClaimRole.Member, status: MemberStatus.Invited,
+    };
+    const joined = {
+      memberId: 'alice', email: 'alice@example.test', displayName: 'Alice',
+      role: ClaimRole.Member, status: MemberStatus.Joined,
+    };
+    const original = [
+      { position: 1, member: admin },
+      { position: 2, member: invited },
+      { position: 3, member: joined },
+    ];
+    assert.equal(await feed.memberId('test', config.issuerUrl, session.sub), 'alice');
+    assert.deepEqual(await feed.read('test', 0), original);
+  }
+}
+
+it('refuses an existing non-owner member without changing their identity binding or role',
+  preservesExistingMemberIdentity);
 
 it('refuses another organisation even when the dev identity exception allows it to sign in', async () => {
   await app.close();

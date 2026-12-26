@@ -13,7 +13,7 @@ import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { WebSocket, WebSocketServer } from 'ws';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { createLogger } from '@opencrane/observability';
@@ -25,7 +25,7 @@ import { connectBridge } from '../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation }
   from '../src/chat/bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
-import { listOpenConversations } from '@opencrane/projections';
+import { conversations, listOpenConversations } from '@opencrane/projections';
 import { viewFixture } from './support/viewing/view-fixture.ts';
 import { suspendComputer } from '@opencrane/computers';
 
@@ -218,17 +218,22 @@ it('fails each queued input once after close and keeps the original messages', a
   expect(test.frames.filter(isTurnOrFile)).toEqual([]);
 });
 
-it('keeps a closed agent session in the watcher list after projection catches up', async () => {
+async function watchesClosedAgentSession()
+{
   fixture = await bridgeFixture();
   const test = fixture;
   await test.append('conversation-chat', 'conversation.closed', {
     conversationId: 'chat', closedBy: 'alice',
   });
-  await test.runner.run((await import('@opencrane/projections')).conversations);
+  await test.runner.run(conversations);
 
   const candidates = await listOpenConversations(test.db, 'test');
-  expect(candidates.map(candidateId)).toContain('chat');
-});
+  const ids = candidates.map(candidateId);
+  assert.include(ids, 'chat');
+}
+
+it('keeps a closed agent session in the watcher list after projection catches up',
+  watchesClosedAgentSession);
 
 async function startFixtureTurn(test: Fixture, executionMode?: 'restricted') {
   const turn = {
