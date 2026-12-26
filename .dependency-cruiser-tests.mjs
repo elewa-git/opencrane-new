@@ -47,11 +47,15 @@ function _opsRoutineFixture(name, callers)
 const opsRoutineFixtures = [
   _opsRoutineFixture('clock', [
     '^apps/server/test/routines/session/routine-root\\.test\\.ts$',
-    '^apps/server/test/(memory-delivery|routine-composition|routine-sender)\\.test\\.ts$',
+    '^apps/server/test/memory-delivery\\.test\\.ts$',
+    '^apps/server/test/routines/composition/routine-composition\\.test\\.ts$',
+    '^apps/server/test/routines/sender/routine-sender\\.test\\.ts$',
   ]),
-  _opsRoutineFixture('claim', ['^apps/server/test/routine-session\\.test\\.ts$']),
+  _opsRoutineFixture('claim', [
+    '^apps/server/test/routines/session/routine-session\\.test\\.ts$',
+  ]),
   _opsRoutineFixture('handoff', [
-    '^apps/server/test/routine-handoff\\.test\\.ts$',
+    '^apps/server/test/routines/handoff/routine-handoff\\.test\\.ts$',
     '^apps/server/test/support/routines/delivery/routine-dispatch-observation\\.ts$',
   ]),
 ];

@@ -24,5 +24,5 @@ permits work.
 Use the [Server test services](../../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-sender.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/sender/routine-sender.test.ts
 ```

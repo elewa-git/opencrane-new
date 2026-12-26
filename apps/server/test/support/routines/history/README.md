@@ -14,8 +14,8 @@ of a one-cent request against an exhausted allowance.
 
 ## How it connects
 
-[Sender tests](../../../routine-sender.test.ts) and
-[session tests](../../../routine-session.test.ts) provide the event identifiers.
+[Sender tests](../../../routines/sender/routine-sender.test.ts) and
+[session tests](../../../routines/session/routine-session.test.ts) provide the event identifiers.
 The [sender fixtures](../README.md) check the Computer observes the refusal.
 
 ## How to run or test it
@@ -23,5 +23,5 @@ The [sender fixtures](../README.md) check the Computer observes the refusal.
 With the Server test services available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-sender.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/sender/routine-sender.test.ts
 ```

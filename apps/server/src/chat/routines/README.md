@@ -26,5 +26,5 @@ for recovery and Stop behaviour.
 With the [Server test services](../../../test/README.md) available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-handoff.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/handoff/routine-handoff.test.ts
 ```

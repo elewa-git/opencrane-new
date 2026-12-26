@@ -1612,7 +1612,7 @@ still causes `inviter_authority_ended` before this recovery. No second join is s
 `test/people/invitations/member-joined.test.ts` holds two accepts at this check and saves one join
 before the other reads the changed member stream.
 
-`test/routine-handoff.test.ts` retains real PostgreSQL leadership for final-release
+`test/routines/handoff/routine-handoff.test.ts` retains real PostgreSQL leadership for final-release
 checks. Normal dispatch fixtures hold access-check time while real services reply.
 The release matrix and scheduler success case also control native acquisition and
 probe timers with Vitest; the deadline case advances that clock explicitly.
@@ -6058,7 +6058,7 @@ reserved input preserves their 503, 403 and 401 responses. Path restrictions sti
 before conversation access. A retry from another worker id is refused. The trusted worker
 supplies a stable id across retries; its callback still proves current ownership. Errors contain only a
 fixed refusal. No event type or public preparation API is added.
-`test/routine-session.test.ts` covers recovery, refusals, timing and guarded replay.
+`test/routines/session/routine-session.test.ts` covers recovery, refusals, timing and guarded replay.
 There is no production caller. Execution stays unavailable. Scheduling, company
 profile checks, wake, Ask and activation remain later work. Root allocation is described below.
 Fresh-install qualification is NOT RUN. Own checks: [receipt](../../docs/process/p4-24-pr9a/receipt.md).
@@ -6080,7 +6080,7 @@ The bridge checks `routinePreparation` before pending work, lifecycle recovery, 
 delivery. The exclusion applies regardless of message author kind, including replayed
 history. Memory delivery wiring is unchanged. Root/budget admission, Stop and required
 Ask must be connected before any later enablement.
-`test/routine-session.test.ts` exercises both helpers, crash/retry recovery and
+`test/routines/session/routine-session.test.ts` exercises both helpers, crash/retry recovery and
 access loss, the actual bridge path and offline replay with effects forbidden. It also
 reads saved input without a chat key.
 Public WebSocket subscriptions share the HTTP reserved-id rule and send `refused`
@@ -6092,7 +6092,7 @@ reader checks creation before reading a first message. These checks also hide a
 marked preparation session whose id has no reserved prefix. Access checks and their
 deadlines are unchanged.
 
-`test/routine-session.test.ts` saves and projects the plaintext input, proves that the
+`test/routines/session/routine-session.test.ts` saves and projects the plaintext input, proves that the
 owner's underlying permissions permit reading, and exercises a real public socket
 starting after creation. It also checks HTTP history, paged history and list titles
 without conversation keys. `test/conversations/display/chat-display.test.ts` checks direct display refusals.
@@ -6135,7 +6135,7 @@ Admission recording is described below.
 Ask has no approval or bypass in this operation. Fresh-install qualification: NOT RUN.
 Prerequisite #747 merged at `54cb4ff7535c0bd16a6bcab16403eac66848548c`, including its
 WebSocket/history fix. Part of #106, P4-24 row 10 allocation only.
-`test/routine-session.test.ts` reuses preparation refusal cases for root allocation and covers
+`test/routines/session/routine-root.test.ts` reuses preparation refusal cases for root allocation and covers
 concurrency, lost replies, broker/actor restart, capped immutable allowances and changed choices.
 
 ### Checked routine activation admission
@@ -6164,7 +6164,7 @@ later work. Ask still refuses; live qualification is NOT RUN.
 
 Prerequisite #756 merged at `6ae020ae2a06dbd542f3d3e0e7ff814131055c1f`.
 Part of #106, P4-24 row 10, admission recording only. Tests are in
-`test/routine-session.test.ts` under `routine activation`.
+`test/routines/session/routine-root.test.ts` under `routine activation`.
 
 ### Read-only routine sender preparation
 
@@ -6215,7 +6215,7 @@ This conservative path does not recover uncertain work or renew a routine turn.
 Allowances and uncertain holds remain unchanged. Company dispatch, lifecycle Stop
 reactions and bound Ask (design rows 11–13) must precede automatic enablement.
 
-Part of #106, P4-24 PR 10d. `test/routine-sender.test.ts` uses real NATS/OpenFGA,
+Part of #106, P4-24 PR 10d. `test/routines/sender/routine-sender.test.ts` uses real NATS/OpenFGA,
 the WebSocket bridge and computer journal with a local recording execution driver.
 It covers duplicate senders, lost replies, restart and a controlled fourteen-second
 wake followed by changed authority. It also holds the saved start reply while Stop,
@@ -7162,7 +7162,7 @@ One conditional append saves `routine.run_stop_requested`. It keeps the due's ru
 and frozen revisions, using the current owner as actor. The schedule and active slot stay.
 Exact retries retain the original request and receipt beyond deduplication expiry.
 
-`test/routine-session.test.ts` advances the test clock by three seconds during history.
+`test/routines/session/routine-session.test.ts` advances the test clock by three seconds during history.
 The write must then receive a fresh two-second deadline. Compare the absolute deadline
 with `clock + 2000`: subtracting fractional times can round the difference above 2000.
 The `fractional-clock` case starts at 128000.004 ms and reproduces that rounding after
@@ -7180,7 +7180,7 @@ Missing allocation returns pending without creating a root. Retry after allocati
 failed budget save uses the same reference. The first budget reason remains permanent.
 Cleanup uses the same validated history as the owner command. A correctly bound repeat
 completion for an older run cannot prevent Stop for the current run. The regression in
-`test/routine-session.test.ts` finishes two runs, claims a third, repeats the first completion,
+`test/routines/session/routine-session.test.ts` finishes two runs, claims a third, repeats the first completion,
 then saves the owner's Stop and checks the budget record and retry after actor recovery.
 Pause and Retire each save one lifecycle event, without manufacturing an owner Stop request.
 Their `affectedRun` must match the run occupied before that event; current owner and
@@ -7310,7 +7310,7 @@ later work. Memory admission stays disabled. Fresh-install/live qualification: N
 
 Part of #106. The models process now checks saved routine prohibition directly.
 `applyRoutineStop` remains separate cleanup; delaying it grants no dispatch permission.
-`test/routine-session.test.ts` prepares, allocates and admits through the existing
+`test/routines/session/routine-root.test.ts` prepares, allocates and admits through the existing
 internal commands, then tests real decisions and a recording MCP server. These fixtures
 enable no route, scheduler, company call or automatic routine execution.
 
@@ -7527,7 +7527,7 @@ Uncertain work or money keeps the slot occupied.
 
 There is no production success caller or company sender. The public run list stays
 metadata-only. Replay never calls this command.
-`test/routine-sender.test.ts` joins the saved due, final release, scripted native
+`test/routines/sender/routine-sender.test.ts` joins the saved due, final release, scripted native
 start, company records, rooted settlement and native closure before calling finish.
 It checks repeated finish calls, private access for another member, missing proof
 and payer or assistant ceiling changes at the final release. The test switch remains
@@ -7832,9 +7832,9 @@ Block and a team grant revocation saved while a later position read is pending.
 It also checks all 84 combinations of six streams or the OAuth configuration and
 twelve read points, plus changes to each one between the company check and a
 conditional append.
-`test/routine-handoff.test.ts` checks post-wake refusal before allowance and no
+`test/routines/handoff/routine-handoff.test.ts` checks post-wake refusal before allowance and no
 preflight during disabled or replayed work. These tests use synthetic account evidence.
-`test/routine-composition.test.ts` supplies a synthetic preflight for its existing
+`test/routines/composition/routine-composition.test.ts` supplies a synthetic preflight for its existing
 delivery and recovery tests. It also refuses profile and opt-in changes during native
 preparation without saving an allowance, and a policy change during activation
 admission before turn delivery. It cannot prove live company custody.
@@ -7945,7 +7945,7 @@ conditional access check before the turn goes to the computer. Company result an
 settlement work remain separate. The source was based on main at
 `b077fddde5bccb8ed8d9e7d5471bdfaffac7759f`,
 which contains the saved-profile reader and credential use-time check.
-`test/routine-composition.test.ts` holds the custody recovery reply while it saves
+`test/routines/composition/routine-composition.test.ts` holds the custody recovery reply while it saves
 Stop, grant revocation or Block. Each case requires no turn frame.
 
 ## Credential custody in routine send authorisation
@@ -7989,7 +7989,7 @@ actor's serial queue. A delayed-publication case checks that the payer change is
 reached and normal time resumes. Slow host scheduling therefore cannot expire the
 access period before the intended change is injected.
 
-`test/routine-handoff.test.ts` starts with a saved checked due while delivery is off.
+`test/routines/handoff/routine-handoff.test.ts` starts with a saved checked due while delivery is off.
 It restarts NATS, enables the internal test delivery, then checks that one session,
 input, root and native start use the same occurrence. It checks that missed and skipped
 receipts never enter the callback. The final release cases change a ceiling, save Stop,

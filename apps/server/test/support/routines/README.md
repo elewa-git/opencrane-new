@@ -22,10 +22,10 @@ request another thread to check which turn may still use the original one.
 
 ## How it connects
 
-The [sender tests](../../routine-sender.test.ts) pass these values to the
+The [sender tests](../../routines/sender/routine-sender.test.ts) pass these values to the
 [Server sender](../../../src/routines/delivery/routine-sender.ts) and the Computer bridge.
 
 ## How to run or test it
 
 With the [Server test services](../../README.md) available, run
-`nice -n 10 npx vitest run apps/server/test/routine-sender.test.ts --maxWorkers=1`.
+`nice -n 10 npx vitest run apps/server/test/routines/sender/routine-sender.test.ts --maxWorkers=1`.

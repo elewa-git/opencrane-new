@@ -28,5 +28,5 @@ before a sender uses the allowance.
 Use the [Server test services](../../../test/README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-session.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/session
 ```

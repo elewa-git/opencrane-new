@@ -14,33 +14,33 @@ import { history } from '@opencrane/event-store/event-history';
 
 import {
   routineEvent as record, stoppedRoutineBudget,
-} from './support/routines/history/routine-event.ts';
-import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
+} from '../../support/routines/history/routine-event.ts';
+import { holdFixtureClock } from '../../../../ops/test/support/routine-clock.ts';
 import {
   conversationId, input, messageId, preparationIdentity, selection, turnId,
-} from './support/routines/sender-identity.ts';
-import { expectRoutineInput } from './support/routines/delivery/routine-prose.ts';
+} from '../../support/routines/sender-identity.ts';
+import { expectRoutineInput } from '../../support/routines/delivery/routine-prose.ts';
 import {
   exhaustRoutineBudget, setRoutineBudgetToZero,
-} from './support/routines/delivery/routine-spending.ts';
+} from '../../support/routines/delivery/routine-spending.ts';
 import {
   checkSlowPayerPublication, sendWithFixtureTime,
-} from './support/routines/delivery/routine-sender-clock.ts';
-import { pauseRoutine } from '../src/routines/management/routine-pause.ts';
-import { retireRoutine } from '../src/routines/management/routine-retire.ts';
-import { requestRoutineStop } from '../src/routines/management/routine-stop.ts';
-import { createRoutineSender } from '../src/routines/delivery/routine-sender.ts';
+} from '../../support/routines/delivery/routine-sender-clock.ts';
+import { pauseRoutine } from '../../../src/routines/management/routine-pause.ts';
+import { retireRoutine } from '../../../src/routines/management/routine-retire.ts';
+import { requestRoutineStop } from '../../../src/routines/management/routine-stop.ts';
+import { createRoutineSender } from '../../../src/routines/delivery/routine-sender.ts';
 import {
   nats, binding, actor, directory, preparedComputer, frameSchema, advanceWorkerTime,
   loseWorker, worker, forbidden, setup, cleanup, recordingComputer,
-} from './support/routines/sender-fixture.ts';
+} from '../../support/routines/sender-fixture.ts';
 import {
   admit, inspect, savedActivation, changes, sender, savedStarts, advanceWake,
-} from './support/routines/sender-admission.ts';
+} from '../../support/routines/sender-admission.ts';
 import {
   AccessRole, ActorId, SharedEvent, SessionFrame, Execution,
-} from './conversations/examples.ts';
-import { RoutineRecord, RoutineExample } from './routines/examples.ts';
+} from '../../conversations/examples.ts';
+import { RoutineRecord, RoutineExample } from '../examples.ts';
 
 const assistantResource = 'assistant';
 const boundRefused = 'bound_refused';

@@ -22,35 +22,35 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import {
   dispatchRoutineCandidates, withRoutineLeadership, runRoutineScheduler, captureSession,
   holdFixtureClock, withRoutineFixtureClock,
-} from '../../ops/test/support/routine-handoff.ts';
+} from '../../../../ops/test/support/routine-handoff.ts';
 import {
   dispatchForRelease, observeDispatch, waitForDispatchHandler,
-} from './support/routines/delivery/routine-dispatch-observation.ts';
+} from '../../support/routines/delivery/routine-dispatch-observation.ts';
 import {
   exhaustRoutineBudget, otherBudgetCall,
-} from './support/routines/delivery/routine-spending.ts';
-import { expectRoutineStreamProse } from './support/routines/delivery/routine-prose.ts';
-import { waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
-import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import * as credentials from '../src/chat/credentials/turn-credentials.ts';
-import * as routineSession from '../src/routines/preparation/routine-session.ts';
-import { stopUnconfirmedRoutine } from '../src/routines/delivery/routine-delivery-stop.ts';
+} from '../../support/routines/delivery/routine-spending.ts';
+import { expectRoutineStreamProse } from '../../support/routines/delivery/routine-prose.ts';
+import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
+import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import * as credentials from '../../../src/chat/credentials/turn-credentials.ts';
+import * as routineSession from '../../../src/routines/preparation/routine-session.ts';
+import { stopUnconfirmedRoutine } from '../../../src/routines/delivery/routine-delivery-stop.ts';
 import {
   createRoutineComposition, createRoutineDelivery,
-} from '../src/routines/delivery/routine-composition.ts';
-import { bindRoutineBudgetOwner } from '../src/routines/delivery/routine-delivery-owner.ts';
-import { createRoutineWake } from '../src/chat/routines/routine-wake.ts';
+} from '../../../src/routines/delivery/routine-composition.ts';
+import { bindRoutineBudgetOwner } from '../../../src/routines/delivery/routine-delivery-owner.ts';
+import { createRoutineWake } from '../../../src/chat/routines/routine-wake.ts';
 import {
   AccessRole, ActorId, SharedEvent, SessionFrame, GrantResource,
-} from './conversations/examples.ts';
-import { observeFrames } from './routines/bridge-frames.ts';
-import { RoutineRecord, RoutineExample } from './routines/examples.ts';
+} from '../../conversations/examples.ts';
+import { observeFrames } from '../bridge-frames.ts';
+import { RoutineRecord, RoutineExample } from '../examples.ts';
 import {
   nats, storage, runner, databaseUrl, leadershipLogger, leadershipLogs,
   dispatchObservation, stop, binding, actor, budgetOwner, wake, preparedComputer,
   proposedEvent, clock, record, forbidden, apply, setup, cleanup, useWake,
   loseBudgetOwnership, setTime, isResume,
-} from './routines/handoff/handoff-fixture.ts';
+} from './handoff-fixture.ts';
 
 const activeRoutine = 'active';
 const projectionStageName = 'projection';

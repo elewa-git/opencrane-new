@@ -27,25 +27,25 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 
-import { routineEvent as record } from './support/routines/history/routine-event.ts';
+import { routineEvent as record } from '../../support/routines/history/routine-event.ts';
 import {
   expectRoutineInputAuthorityCycles,
-} from './support/routines/delivery/routine-input-authority.ts';
-import { buildServer } from '../src/server.ts';
-import { attachWebSocketServer } from '../src/websocket.ts';
-import { chatRows } from '../src/chat/live/history.ts';
-import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { database } from '../../../libs/projections/main/test/database.ts';
-import { waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
-import { claimScheduledRoutine } from '../../ops/test/support/routine-claim.ts';
-import { applyRoutineStop } from '../src/routines/recovery/routine-stop-budget.ts';
-import { requestRoutineStop } from '../src/routines/management/routine-stop.ts';
-import { agentSession } from '../src/chat/reports.ts';
+} from '../../support/routines/delivery/routine-input-authority.ts';
+import { buildServer } from '../../../src/server.ts';
+import { attachWebSocketServer } from '../../../src/websocket.ts';
+import { chatRows } from '../../../src/chat/live/history.ts';
+import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { database } from '../../../../../libs/projections/main/test/database.ts';
+import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
+import { claimScheduledRoutine } from '../../../../ops/test/support/routine-claim.ts';
+import { applyRoutineStop } from '../../../src/routines/recovery/routine-stop-budget.ts';
+import { requestRoutineStop } from '../../../src/routines/management/routine-stop.ts';
+import { agentSession } from '../../../src/chat/reports.ts';
 import {
   AccessRole, ActorId, SharedEvent, SessionFrame, WorkStatus, MessageField,
-} from './conversations/examples.ts';
-import { SessionExample } from './routines/session/examples.ts';
-import { RoutineRecord, RoutineExample } from './routines/examples.ts';
+} from '../../conversations/examples.ts';
+import { SessionExample } from './examples.ts';
+import { RoutineRecord, RoutineExample } from '../examples.ts';
 import {
   selection, nats, fga, binding, privateText, input, conversationId, commandId,
   subject, clock, checkCurrent, forbiddenEffect, db, apply, definition, due, setup,
@@ -55,7 +55,7 @@ import {
   finishedStopRun, prohibit, lostAccess, controls, changesDuringWrite, changesBeforeReply,
     prepareInput, onAccessCheck,
   giveUpOwnership,
-} from './routines/session/session-fixture.ts';
+} from './session-fixture.ts';
 
 const claimPositionField = 'claimPosition';
 const authorCase = 'creation-author';

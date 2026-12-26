@@ -18,27 +18,27 @@ import { foldConnectionSelection } from '@opencrane/models/connection-selection'
 import { companySelectionFacts } from '@opencrane/models/company-selection';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 
-import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
-import { expectRoutineInput } from './support/routines/delivery/routine-prose.ts';
-import * as routineSession from '../src/routines/preparation/routine-session.ts';
+import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { holdFixtureClock } from '../../../../ops/test/support/routine-clock.ts';
+import { expectRoutineInput } from '../../support/routines/delivery/routine-prose.ts';
+import * as routineSession from '../../../src/routines/preparation/routine-session.ts';
 import {
   createRoutineComposition, createRoutineCompanyDelivery,
-} from '../src/routines/delivery/routine-composition.ts';
-import { bindRoutineBudgetOwner } from '../src/routines/delivery/routine-delivery-owner.ts';
-import { routineCompanyPreflightFromCustody } from '../src/routine-company-preflight.ts';
+} from '../../../src/routines/delivery/routine-composition.ts';
+import { bindRoutineBudgetOwner } from '../../../src/routines/delivery/routine-delivery-owner.ts';
+import { routineCompanyPreflightFromCustody } from '../../../src/routine-company-preflight.ts';
 import {
   AccessRole, ActorId, SharedEvent, SessionFrame, WorkStatus, Execution, MessageField,
   GrantResource,
-} from './conversations/examples.ts';
-import { observeFrames } from './routines/bridge-frames.ts';
-import { RoutineRecord, RoutineExample } from './routines/examples.ts';
+} from '../../conversations/examples.ts';
+import { observeFrames } from '../bridge-frames.ts';
+import { RoutineRecord, RoutineExample } from '../examples.ts';
 import {
   nats, binding, actor, preparedComputer, company, input, conversationId, messageId,
   turnId, rootId, proposedEvent, clock, checkCurrent, worker, record, forbidden,
   startBudget, releaseOwnership, setup, cleanup, advanceWake,
   syntheticConfirmCredentialUse, syntheticCompanyPreflight, compose, saved, sendPrepared,
-} from './routines/composition/composition-fixture.ts';
+} from './composition-fixture.ts';
 
 const readTool = 'read';
 const recoveredSecret = 'recovered';

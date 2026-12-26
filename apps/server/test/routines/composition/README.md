@@ -13,7 +13,7 @@ rechecks permission before it releases the message.
 
 - [Preparation fixture](composition-fixture.ts) creates the account, grants, budget writer
   and private Computer. It also closes the temporary services after each case.
-- [Delivery checks](../../routine-composition.test.ts) interrupt preparation and retry
+- [Delivery checks](routine-composition.test.ts) interrupt preparation and retry
   work using the events that were actually saved.
 
 ## How it connects
@@ -27,5 +27,5 @@ the difference between preparing a thread and starting a turn.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-composition.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/composition
 ```

@@ -9,7 +9,7 @@ to spend, the Computer changes or the request is cancelled.
 
 ## Main files
 
-- [Handoff](../../routine-handoff.test.ts) checks delivery, retries, spending limits and
+- [Handoff](routine-handoff.test.ts) checks delivery, retries, spending limits and
   recovery after a restart.
 - [Wake](wake.test.ts) covers cancellation, deadlines and replacement of a Computer.
 - [The fixture](handoff-fixture.ts) prepares the worker, access grants, saved events and
@@ -26,6 +26,5 @@ thread so the tests can detect an unexpected turn.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-handoff.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/handoff
 ```

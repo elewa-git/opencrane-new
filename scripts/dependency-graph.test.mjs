@@ -1056,7 +1056,9 @@ function _rejectsExplanationTests()
 test('refuses a direct tool explanation import in tests', _rejectsExplanationTests);
 // Ops tests own these controls. Only the existing routine scenarios also need them in Server.
 const clockFixture = "import '../../ops/test/support/routine-clock.ts';";
-const claimFixture = "import '../../ops/test/support/routine-claim.ts';";
+const routineClock = "import '../../../../ops/test/support/routine-clock.ts';";
+const routineClaim = "import '../../../../ops/test/support/routine-claim.ts';";
+const routineHandoff = "import '../../../../ops/test/support/routine-handoff.ts';";
 const handoffFixture = "import '../../ops/test/support/routine-handoff.ts';";
 
 /** Model the shared fixtures and a worker's private test helper. */
@@ -1076,12 +1078,11 @@ function _allowsOpsFixtures()
   library('isolation/main', '@opencrane/isolation');
   write('apps/ops/test/own.test.ts', "import './support/local.ts';");
   write('apps/server/test/memory-delivery.test.ts', clockFixture);
-  write('apps/server/test/routine-composition.test.ts', clockFixture);
-  write('apps/server/test/routine-sender.test.ts', clockFixture);
-  write('apps/server/test/routines/session/routine-root.test.ts',
-    "import '../../../../ops/test/support/routine-clock.ts';");
-  write('apps/server/test/routine-session.test.ts', claimFixture);
-  write('apps/server/test/routine-handoff.test.ts', handoffFixture);
+  write('apps/server/test/routines/composition/routine-composition.test.ts', routineClock);
+  write('apps/server/test/routines/sender/routine-sender.test.ts', routineClock);
+  write('apps/server/test/routines/session/routine-root.test.ts', routineClock);
+  write('apps/server/test/routines/session/routine-session.test.ts', routineClaim);
+  write('apps/server/test/routines/handoff/routine-handoff.test.ts', routineHandoff);
   write('apps/server/test/support/routines/delivery/routine-dispatch-observation.ts',
     "import '../../../../../ops/test/support/routine-handoff.ts';");
   write('apps/server/test/lifecycle.test.ts',
@@ -1099,7 +1100,8 @@ function _refusesOpsImports()
   write('apps/decisions/test/client.test.ts', "await import('../../ops/test/server.ts');");
   write('apps/server/test/support/worker.ts',
     "export type { State } from '../../../ops/test/support/local.ts';");
-  write('apps/server/test/routine-session.test.ts', "import '../../ops/test/support/local.ts';");
+  write('apps/server/test/routines/session/routine-session.test.ts',
+    "import '../../../../ops/test/support/local.ts';");
   const rule = 'apps-do-not-import-ops-tests';
   expect(ruleNames(['apps'], testConfig)).toEqual([rule, rule, rule, rule]);
 }
@@ -1110,10 +1112,9 @@ function _refusesCopiedFixtures()
 {
   _opsFixtures();
   write('apps/server/test/routine-session-copy.test.ts', clockFixture);
-  write('apps/server/test/routine-session.test.ts', clockFixture);
-  write('apps/server/test/routines/session/routine-root.test.ts',
-    "import '../../../../ops/test/support/routine-claim.ts';");
-  write('apps/server/test/routine-handoff.test.ts', claimFixture);
+  write('apps/server/test/routines/session/routine-session.test.ts', routineClock);
+  write('apps/server/test/routines/session/routine-root.test.ts', routineClaim);
+  write('apps/server/test/routines/handoff/routine-handoff.test.ts', routineClaim);
   write('apps/decisions/test/routine-handoff.test.ts', handoffFixture);
   write('apps/server/test/support/routine-dispatch-observation-copy.ts',
     "await import('../../../ops/test/support/routine-handoff.ts');");

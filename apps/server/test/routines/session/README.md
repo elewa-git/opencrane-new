@@ -10,7 +10,7 @@ stop or change of access prevents. Keep the scheduler disabled.
 
 ## Main files
 
-- [Session and input](../../routine-session.test.ts) checks the saved conversation,
+- [Session and input](routine-session.test.ts) checks the saved conversation,
   first message, privacy and the owner's right to stop the run.
 - [Allowance and activation](routine-root.test.ts) ties the spending limit and approval
   to the chosen Computer and thread.
@@ -31,6 +31,5 @@ and clock during tests. A local tool records whether a request reached it.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-session.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/session
 ```

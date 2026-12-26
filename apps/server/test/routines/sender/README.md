@@ -10,7 +10,7 @@ and must never charge for it twice.
 
 ## Main files
 
-- [Sending a turn](../../routine-sender.test.ts) covers retries, changed permissions
+- [Sending a turn](routine-sender.test.ts) covers retries, changed permissions
   and the final check before the Computer executes the request.
 - [Stopping and recovering](routine-stop-recovery.test.ts) checks acknowledgements,
   private output, saved receipts and the final charge.
@@ -26,6 +26,5 @@ replays the saved events in NATS before deciding whether it can finish the run.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-sender.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/sender
 ```

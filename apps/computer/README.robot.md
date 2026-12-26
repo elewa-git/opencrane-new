@@ -198,7 +198,7 @@ Successful native completion also retains `nativeTermination: turn_completed` wh
 the native turn id matches. Both direct replies and replies with files retain this
 evidence in the journal. The server can finish an already stopped routine as interrupted
 when completion reaches it before Stop polling. Unmatched replies carry no such evidence.
-`apps/server/test/routine-sender.test.ts` exercises these paths through the recording bridge.
+`apps/server/test/routines/sender/routine-sender.test.ts` exercises these paths through the recording bridge.
 
 ## Test dependencies
 
