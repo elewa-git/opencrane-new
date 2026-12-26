@@ -1,7 +1,11 @@
+/** @file Check which saved Computer and budget records permit a Routine to finish. */
+
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { z } from 'zod';
+
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { event, lostReplyStore } from '@opencrane/event-store/testing';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -17,195 +21,285 @@ import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
 import { routines } from '@opencrane/projections/routines';
+
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
 import * as sender from '../src/routines/delivery/routine-sender.ts';
 import * as cleanupCommands from '../src/routines/recovery/routine-stop-budget.ts';
+import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from './routines/examples.ts';
+import { ActorId, Execution } from './conversations/examples.ts';
 import { finishRoutine } from '../src/routines/recovery/routine-finish.ts';
+
+const completeHistory = '';
+const refusedFinish = { message: /^Routine finish refused$/u };
+const stopRequested = 'routine.run_stop_requested';
+const turnStarted = 'computer.turn_started';
+const turnClosed = 'computer.turn_closed';
+const caseNoAllocation = 'no allocation';
+const caseAllocation = 'allocation';
+const caseGeneration = 'generation';
+const caseNoStart = 'no start';
+const caseStartBinding = 'start binding';
+const caseNoBudgetStop = 'no budget stop';
+const budgetExhausted = 'allowance_exhausted';
+const caseNoClosure = 'no closure';
+const failedTurn = 'failed';
+const completedTurn = 'completed';
+const interruptedTurn = 'interrupted';
+const caseDescendant = 'descendant';
+const successfulRun = 'succeeded';
+const caseAgentCompleted = 'agent completed';
+const caseSocketLoss = 'socket loss';
+const caseTimeout = 'timeout';
+const sourceField = 'source';
+const principalField = 'principal';
+const caseSettlement = 'settlement';
+const caseChat = 'chat';
+const caseRoutineEdit = 'routine edit';
+const uncertainAppend = 'uncertain';
+const conflictingAppend = 'conflict';
+const unchangedRejection = 'conditional_rejection_unchanged';
+const caseThreadReuse = 'thread reuse';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let serial: number;
 let input: { routineId: string; occurrenceId: string;
   terminalEvidence: { eventId: string; position: number } };
-const objectSchema = z.record(z.string(), z.unknown());
-const definition = objectSchema.parse(getEventDefinition('routine.created')!.example);
-const created = { ...event('created', 'routine-orders', 'routine.created'),
-  commandId: 'created', source: 'opencrane-server',
-  principal: { kind: 'human' as const, id: 'alice' }, data: { ...definition, status: 'active' } };
-const due = { ...created, id: 'due', commandId: 'due', type: 'routine.due',
-  principal: { kind: 'system' as const, id: 'opencrane-server' },
-  data: getEventDefinition('routine.due')!.example };
+const definition = routineFields(RoutineRecord.Created);
+const created = { ...event('created', RoutineExample.RoutineStream, RoutineRecord.Created),
+  commandId: 'created', source: RoutineExample.Server,
+  principal: { kind: RoutineExample.Human, id: ActorId.Alice }, data: { ...definition, status: RoutineExample.Active } };
+const due = { ...created, id: 'due', commandId: 'due', type: RoutineRecord.Due,
+  principal: { kind: RoutineExample.System, id: RoutineExample.Server },
+  data: getEventDefinition(RoutineRecord.Due)!.example };
 const run = foldRoutine(foldRoutine(undefined, created), due).activeRun!;
 const root = { rootId: 'allocated-root', conversationId: run.conversationId,
   turnId: run.turnId, threadId: 'private-thread', requesterId: run.definition.ownerId,
   assistantId: run.definition.assistantId, payingGroupId: run.definition.payingGroupId,
   computerId: 'computer', generation: 1, allowanceCents: 1000 };
 const computerSubject = `computer-${root.assistantId}`;
-const turn = { ...root, task: 'chat_turn', messageId: run.messageId, executionMode: 'restricted' };
+const turn = { ...root, task: 'chat_turn', messageId: run.messageId, executionMode: Execution.Restricted };
 const { generation: _generation, allowanceCents: _allowance, ...started } = turn;
 const { executionMode: _mode, ...closedIdentity } = started;
-function record(subject: string, type: string, data: EventPayload): EventEnvelope {
+
+/** Attribute each saved fact to the service expected to produce it. */
+function record(subject: string, type: string, data: EventPayload): EventEnvelope
+{
   const id = `fixture-${++serial}`;
-  let actor = 'opencrane-server';
-  let kind: 'human' | 'system' = 'system';
-  if (type === 'routine.created' || type === 'routine.run_stop_requested') {
-    actor = 'alice';
-    kind = 'human';
-  } else if (type === 'computer.turn_started' || type === 'computer.turn_closed') {
+  let actor: string = RoutineExample.Server;
+  let kind: typeof RoutineExample.Human | typeof RoutineExample.System = RoutineExample.System;
+  if (type === RoutineRecord.Created || type === stopRequested) {
+    actor = ActorId.Alice;
+    kind = RoutineExample.Human;
+  } else if (type === turnStarted || type === turnClosed) {
     actor = 'turn-lifecycle';
   }
-  return { ...event(id, subject, type), commandId: id, source: 'opencrane-server',
+  return { ...event(id, subject, type), commandId: id, source: RoutineExample.Server,
     principal: { kind, id: actor }, data };
 }
-async function save(subject: string, type: string, data: EventPayload) {
+
+/** Seed the event and return its exact position for later checks. */
+async function save(subject: string, type: string, data: EventPayload)
+{
   const saved = record(subject, type, data);
   await nats.seed([saved]);
   return { eventId: saved.id, position: await nats.store.head(subject) };
 }
-async function setup() {
+
+/** Start with a due occurrence and a fresh event store. */
+async function setup()
+{
   serial = 0;
   nats = await shortDuplicateWindowFixture();
   await nats.seed([created]);
-  await save('routine-orders', 'routine.due', run);
-  input = { routineId: 'orders', occurrenceId: 'occurrence',
+  await save(RoutineExample.RoutineStream, RoutineRecord.Due, run);
+  input = { routineId: 'orders', occurrenceId: RoutineExample.Occurrence,
     terminalEvidence: { eventId: 'missing', position: 1 } };
 }
-async function cleanup() {
+
+/** Restore the real readers and close the temporary store. */
+async function cleanup()
+{
   vi.restoreAllMocks();
   await nats?.close();
 }
 beforeEach(setup);
 afterEach(cleanup);
-async function evidence(changes: Record<string, unknown> = {}, kind = '') {
-  if (kind !== 'no allocation') {
-    const allocation = kind === 'allocation' ? { ...root, requesterId: 'bob' } : root;
+
+/** Save the selected allocation, Computer start and closure for this run. */
+async function evidence(changes: EventPayload = {}, kind = completeHistory)
+{
+  if (kind !== caseNoAllocation) {
+    const allocation = kind === caseAllocation ? { ...root, requesterId: ActorId.Bob } : root;
     await save('budget-test', 'budget.root_allowance_set', allocation);
   }
   await save(computerSubject, 'computer.ready', { assistantId: root.assistantId,
-    computerId: root.computerId, generation: kind === 'generation' ? 2 : 1 });
-  if (kind !== 'no start') {
-    const start = kind === 'start binding' ? { ...started, threadId: 'other' } : started;
-    await save(computerSubject, 'computer.turn_started', start);
+    computerId: root.computerId, generation: kind === caseGeneration ? 2 : 1 });
+  if (kind !== caseNoStart) {
+    const start = kind === caseStartBinding ? { ...started, threadId: RoutineExample.Other } : started;
+    await save(computerSubject, turnStarted, start);
   }
-  await save('routine-orders', 'routine.run_stop_requested',
-    getEventDefinition('routine.run_stop_requested')!.example);
-  if (kind !== 'no budget stop') {
+  await save(RoutineExample.RoutineStream, stopRequested,
+    getEventDefinition(stopRequested)!.example);
+  if (kind !== caseNoBudgetStop) {
     await save('budget-test', 'budget.root_stopped', { rootId: root.rootId,
-      reason: 'allowance_exhausted', attemptedBoundCents: 1001, availableCents: 0 });
+      reason: budgetExhausted, attemptedBoundCents: 1001, availableCents: 0 });
   }
-  if (kind !== 'no closure') {
-    input.terminalEvidence = await save(computerSubject, 'computer.turn_closed',
-      { ...closedIdentity, status: 'failed', nativeTermination: 'turn_completed', ...changes });
+  if (kind !== caseNoClosure) {
+    input.terminalEvidence = await save(computerSubject, turnClosed,
+      { ...closedIdentity, status: failedTurn, nativeTermination: 'turn_completed', ...changes });
   }
 }
-function finish(store = nats.store, request = input, silo = 'test') {
+
+/** Try to finish the occurrence with the fixture’s saved evidence. */
+function finish(store = nats.store, request = input, silo: string = RoutineExample.Silo)
+{
   return finishRoutine(store, silo, request, { enabled: true });
 }
-async function folded() {
+
+/** Rebuild the Routine from the changes saved for this test. */
+async function folded()
+{
   let state: RoutineState | undefined;
   const completed = new Map<string, NonNullable<RoutineState['activeRun']>>();
-  for (const row of await history(nats.store, 'routine-orders', 'test')) {
+  for (const row of await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo)) {
     state = foldRoutineHistory(state, row.event, completed);
   }
   return state!;
 }
-async function refused(request = input, silo = 'test') {
+
+/** Refuse an invalid finish without adding any events. */
+async function refused(request = input, silo: string = RoutineExample.Silo)
+{
   const before = await nats.store.head();
-  await expect(finish(nats.store, request, silo)).rejects.toThrow(/^Routine finish refused$/u);
-  expect(await nats.store.head()).toBe(before);
-  expect((await folded()).activeRun).toEqual(run);
+  await assert.rejects(finish(nats.store, request, silo), refusedFinish);
+  assert.equal(await nats.store.head(), before);
+  const responseCheck = expect((await folded()).activeRun);
+  responseCheck.toEqual(run);
 }
-async function once(status: 'failed' | 'completed') {
+
+/** Keep a single result across concurrent commands and exact retries. */
+async function once(status: typeof failedTurn | typeof completedTurn)
+{
   await evidence({ status });
   const before = await nats.store.head();
   const [first, second] = await Promise.all([finish(), finish()]);
-  expect(second).toEqual(first);
+  const secondCheck = expect(second);
+  secondCheck.toEqual(first);
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
-  expect(await finish()).toEqual(first);
-  const rows = await history(nats.store, 'routine-orders', 'test');
-  expect(rows).toHaveLength(4);
-  expect(rows.at(-1)?.sequence).toBe(before + 1);
-  expect(rows.at(-1)?.event.data).toMatchObject({ rootId: run.rootId,
-    outcome: 'interrupted', terminalEvidence: input.terminalEvidence });
+  const finishCheck = expect(await finish());
+  finishCheck.toEqual(first);
+  const rows = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
+  assert.equal(rows.length, 4);
+  assert.equal(rows.at(-1)?.sequence, before + 1);
+  const atCheck = expect(rows.at(-1)?.event.data);
+  atCheck.toMatchObject({ rootId: run.rootId,
+    outcome: interruptedTurn, terminalEvidence: input.terminalEvidence });
   const state = await folded();
-  expect(state.activeRun).toBeNull();
-  expect(state.definition?.next).toEqual(run.slot);
-  expect(state.status).toBe('active');
-  expect(state.executionAvailable).toBe(false);
+  assert.equal(state.activeRun, null);
+  const nextCheck = expect(state.definition?.next);
+  nextCheck.toEqual(run.slot);
+  assert.equal(state.status, RoutineExample.Active);
+  assert.equal(state.executionAvailable, false);
 }
-it.each(['failed', 'completed'] as const)(
+it.each([failedTurn, completedTurn] as const)(
   'finishes a stopped %s turn once across concurrent calls, deduplication expiry and restart',
   once, 20_000);
-async function lostReply() {
+
+/** Retry a command after the event store lost its acknowledgement. */
+async function lostReply()
+{
   await evidence();
   const before = await nats.store.head();
   const lost = await lostReplyStore(nats.connection);
   lost.loseNextReply();
   const first = await finish(lost.store);
-  expect(await finish()).toEqual(first);
-  expect(await nats.store.head()).toBe(before + 1);
+  const finishCheck = expect(await finish());
+  finishCheck.toEqual(first);
+  assert.equal(await nats.store.head(), before + 1);
 }
 it('recovers the saved finish after losing the append reply', lostReply);
 const wrongFields = [
-  ['computerId', 'other'], ['threadId', 'other'], ['turnId', 'other'],
-  ['conversationId', 'other'], ['rootId', 'other'], ['requesterId', 'bob'],
-  ['payingGroupId', 'other'], ['assistantId', 'other'], ['messageId', 'other'],
+  ['computerId', RoutineExample.Other], ['threadId', RoutineExample.Other], ['turnId', RoutineExample.Other],
+  ['conversationId', RoutineExample.Other], ['rootId', RoutineExample.Other], ['requesterId', ActorId.Bob],
+  ['payingGroupId', RoutineExample.Other], ['assistantId', RoutineExample.Other], ['messageId', RoutineExample.Other],
   ['sharingClass', 'shared_only'],
 ] as const;
-async function wrongClosure(field: string, value: string) {
+
+/** Change one identity field in an otherwise valid Computer closure. */
+async function wrongClosure(field: string, value: string)
+{
   await evidence({ [field]: value });
   await refused();
 }
 it.each(wrongFields)('refuses closure with changed %s', wrongClosure);
-async function incomplete(kind: string) {
+
+/** Leave the occurrence in place when part of its proof is missing. */
+async function incomplete(kind: string)
+{
   await evidence({}, kind);
   await refused();
 }
-it.each(['no allocation', 'allocation', 'generation', 'start binding', 'no start', 'no budget stop',
-  'no closure'])('keeps the slot for %s', incomplete);
-async function wrongReference(kind: string) {
+it.each([caseNoAllocation, caseAllocation, caseGeneration, caseStartBinding, caseNoStart, caseNoBudgetStop,
+  caseNoClosure])('keeps the slot for %s', incomplete);
+
+/** Reject a command referring to a different deployment or occurrence. */
+async function wrongReference(kind: string)
+{
   await evidence();
-  if (kind === 'silo') {
-    await refused(input, 'other');
-  } else if (kind === 'occurrence') {
-    await refused({ ...input, occurrenceId: 'other' });
+  if (kind === RefusalCase.SiloField) {
+    await refused(input, RoutineExample.Other);
+  } else if (kind === RoutineExample.Occurrence) {
+    await refused({ ...input, occurrenceId: RoutineExample.Other });
   } else {
-    const terminalEvidence = { ...input.terminalEvidence, [kind]: kind === 'position' ? 1 : 'other' };
+    const terminalEvidence = { ...input.terminalEvidence, [kind]: kind === RefusalCase.Position ? 1 : RoutineExample.Other };
     await refused({ ...input, terminalEvidence });
   }
 }
-it.each(['silo', 'occurrence', 'eventId', 'position'])('refuses wrong %s', wrongReference);
-async function descendant(complete = false) {
-  const example = objectSchema.parse(getEventDefinition('delegation.started')!.example);
+it.each([RefusalCase.SiloField, RoutineExample.Occurrence, 'eventId', RefusalCase.Position])('refuses wrong %s', wrongReference);
+
+/** Add a delegation while the current run is still active. */
+async function descendant(complete = false)
+{
+  const example = routineFields('delegation.started');
   const { version: _version, computerAdmission: _admission, ...binding } = example;
   const data = { ...binding, ...root, task: 'native_descendant',
     rootTurnId: root.turnId, rootThreadId: root.threadId,
     parentTurnId: root.turnId, parentThreadId: root.threadId,
     turnId: 'child-turn', threadId: 'child-thread' };
   const { allowanceCents: _cents, ...child } = data;
-  const saved = record(computerSubject, 'computer.turn_started', child);
-  saved.principal = { kind: 'system', id: 'opencrane-server' };
+  const saved = record(computerSubject, turnStarted, child);
+  saved.principal = { kind: RoutineExample.System, id: RoutineExample.Server };
   await nats.seed([saved]);
   if (complete) {
     const closed = { ...saved, id: `child-close-${serial}`, commandId: `child-close-${serial}`,
-      type: 'computer.turn_closed', data: { ...child, status: 'failed' } };
+      type: turnClosed, data: { ...child, status: failedTurn } };
     await nats.seed([closed]);
   }
 }
-async function hasDescendant(complete: boolean) {
+
+/** Require the delegated work to finish before the parent can finish. */
+async function hasDescendant(complete: boolean)
+{
   await evidence();
   await descendant(complete);
   await refused();
 }
 it.each([false, true])('refuses descendant admission, including pending agreement: closed=%s',
   hasDescendant);
-async function appendRace(kind: string) {
+
+/** Change relevant evidence between the final check and the append. */
+async function appendRace(kind: string)
+{
   await evidence();
   const append = nats.store.append.bind(nats.store);
-  async function changed(command: AppendCommand) {
-    if (kind === 'descendant') {
+
+  /** Interrupt the selected event store operation to exercise recovery. */
+  async function changed(command: AppendCommand)
+  {
+    if (kind === caseDescendant) {
       await descendant();
     } else {
       await save(computerSubject, 'computer.ready', { assistantId: root.assistantId,
@@ -213,51 +307,73 @@ async function appendRace(kind: string) {
     }
     return append(command);
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(changed);
-  await expect(finish()).rejects.toThrow(/^Routine finish refused$/u);
-  expect((await folded()).activeRun).toEqual(run);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementationOnce(changed);
+  await assert.rejects(finish(), refusedFinish);
+  const responseCheck = expect((await folded()).activeRun);
+  responseCheck.toEqual(run);
 }
-it.each(['descendant', 'generation'])('rechecks %s changes inside append', appendRace);
-async function unavailableHistory(kind: string) {
+it.each([caseDescendant, caseGeneration])('rechecks %s changes inside append', appendRace);
+
+/** Refuse completion if the saved facts cannot be read. */
+async function unavailableHistory(kind: string)
+{
   await evidence();
   const read = nats.store.readStream.bind(nats.store);
-  async function* changed(subject: string, from = 1, deadline = Infinity) {
+
+  /** Interrupt the selected event store operation to exercise recovery. */
+  async function* changed(subject: string, from = 1, deadline = Infinity)
+  {
     if (subject === computerSubject) {
-      if (kind === 'failed') {
+      if (kind === failedTurn) {
         throw new Error('private-service-canary');
       }
-      vi.spyOn(performance, 'now').mockReturnValue(deadline + 1);
+      const nowSpy = vi.spyOn(performance, 'now');
+      nowSpy.mockReturnValue(deadline + 1);
     }
     yield* read(subject, from, deadline);
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(changed);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(changed);
   await refused();
 }
-it.each(['failed', 'slow'])('keeps the slot after %s history', unavailableHistory);
-async function defaultReplay() {
+it.each([failedTurn, 'slow'])('keeps the slot after %s history', unavailableHistory);
+
+/** Leave the run untouched while completion is disabled. */
+async function defaultReplay()
+{
   await evidence();
   const before = await nats.store.head();
-  expect(await finishRoutine(nats.store, 'test', input)).toEqual({ status: 'disabled' });
-  expect(await finishRoutine(nats.store, 'test', input, { enabled: true, replay: true }))
-    .toEqual({ status: 'disabled' });
-  expect(await nats.store.head()).toBe(before);
+  const finishRoutineCheck = expect(await finishRoutine(nats.store, RoutineExample.Silo, input));
+  finishRoutineCheck.toEqual({ status: RoutineExample.Disabled });
+  const finishRoutineCheckAgain = expect(await finishRoutine(nats.store, RoutineExample.Silo, input, { enabled: true, replay: true }));
+  finishRoutineCheckAgain
+    .toEqual({ status: RoutineExample.Disabled });
+  assert.equal(await nats.store.head(), before);
 }
 it('appends nothing by default or during replay', defaultReplay);
-async function lateClosure() {
+
+/** Do not let a late result for one occurrence complete its replacement. */
+async function lateClosure()
+{
   await evidence();
   const first = await finish();
   const replacement = { ...run, occurrenceId: 'b', conversationId: 'chat-b', turnId: 'turn-b',
     rootId: 'root-b', messageId: 'message-b' };
-  await save('routine-orders', 'routine.due', replacement);
+  await save(RoutineExample.RoutineStream, RoutineRecord.Due, replacement);
   const before = await nats.store.head();
-  expect(await finish()).toEqual(first);
-  await expect(finish(nats.store, { ...input, occurrenceId: 'b' }))
-    .rejects.toThrow(/^Routine finish refused$/u);
-  expect(await nats.store.head()).toBe(before);
-  expect((await folded()).activeRun).toEqual(replacement);
+  const finishCheck = expect(await finish());
+  finishCheck.toEqual(first);
+  await assert.rejects(finish(nats.store, { ...input, occurrenceId: 'b' }), refusedFinish);
+  assert.equal(await nats.store.head(), before);
+  const responseCheck = expect((await folded()).activeRun);
+  responseCheck.toEqual(replacement);
 }
 it('keeps B occupied when A closure arrives again', lateClosure);
-async function rebuild() {
+
+/** Compare the saved Routine and budget views before and after a rebuild. */
+async function rebuild()
+{
   await evidence();
   const storage = await database('pg');
   const logger = createLogger('routine-finish-test', { level: 'silent' });
@@ -269,9 +385,11 @@ async function rebuild() {
       amountCents: 210, payingGroupId: root.payingGroupId, assistantId: root.assistantId,
       rootId: root.rootId, modelCall: call });
     await finish();
-    const first = (await history(nats.store, 'routine-orders', 'test')).at(-1)!;
+    const priorRuns = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
+    const first = priorRuns.at(-1);
+    assert.ok(first);
     const duplicate = { ...first.event, id: 'duplicate-outcome', commandId: 'duplicate-outcome',
-      data: { ...objectSchema.parse(first.event.data), outcome: 'succeeded' } };
+      data: { ...savedEventFields.parse(first.event.data), outcome: successfulRun } };
     await nats.seed([duplicate]);
     const runner = new ProjectionRunner(storage.db, nats.reader, logger);
     await runner.initialise(routines);
@@ -279,9 +397,9 @@ async function rebuild() {
     await runner.run(routines);
     await runner.run(budgets);
     const before = await storage.db.query('SELECT * FROM routine_occurrences');
-    const money = await readBudget(storage.db, 'test');
-    expect(totals(money).reservedCents).toBe(0);
-    expect(money.roots[0]?.stop).toBeDefined();
+    const money = await readBudget(storage.db, RoutineExample.Silo);
+    assert.equal(totals(money).reservedCents, 0);
+    assert.notEqual(money.roots[0]?.stop, undefined);
     const append = vi.spyOn(nats.store, 'append');
     const stop = vi.spyOn(cleanupCommands, 'applyRoutineStop');
     const senderPreparation = vi.spyOn(sender, 'createRoutineSender');
@@ -289,20 +407,27 @@ async function rebuild() {
     for (let index = 0; index < 2; index++) {
       await rebuildRoutineProjection(storage.db, nats.reader, logger, { verify: true });
       await rebuildBudgetProjection(storage.db, nats.reader, logger, { verify: true });
-      expect((await storage.db.query('SELECT * FROM routine_occurrences')).rows).toEqual(before.rows);
-      expect(await readBudget(storage.db, 'test')).toEqual(money);
+      const responseCheck = expect((await storage.db.query('SELECT * FROM routine_occurrences')).rows);
+      responseCheck.toEqual(before.rows);
+      const readBudgetCheck = expect(await readBudget(storage.db, RoutineExample.Silo));
+      readBudgetCheck.toEqual(money);
     }
-    expect(append).not.toHaveBeenCalled();
-    expect(stop).not.toHaveBeenCalled();
-    expect(senderPreparation).not.toHaveBeenCalled();
-    expect(rootStop).not.toHaveBeenCalled();
-    expect((await folded()).lastRun?.outcome).toBe('interrupted');
+    const appendCheck = expect(append);
+    appendCheck.not.toHaveBeenCalled();
+    const stopCheck = expect(stop);
+    stopCheck.not.toHaveBeenCalled();
+    const senderPreparationCheck = expect(senderPreparation);
+    senderPreparationCheck.not.toHaveBeenCalled();
+    const rootStopCheck = expect(rootStop);
+    rootStopCheck.not.toHaveBeenCalled();
+    assert.equal((await folded()).lastRun?.outcome, interruptedTurn);
     await save('budget-test', 'budget.settled', { reservationId: 'hold', permitId: 'permit', settledCents: 260 });
     await runner.run(budgets);
     await rebuildBudgetProjection(storage.db, nats.reader, logger, { verify: true });
-    const settled = await readBudget(storage.db, 'test');
-    expect(settled.reservations[0]?.settledCents).toBe(260);
-    expect(settled.roots[0]?.stop).toEqual(money.roots[0]?.stop);
+    const settled = await readBudget(storage.db, RoutineExample.Silo);
+    assert.equal(settled.reservations[0]?.settledCents, 260);
+    const rebuiltStop = expect(settled.roots[0]?.stop);
+    rebuiltStop.toEqual(money.roots[0]?.stop);
   } finally {
     await storage.close();
   }
@@ -310,73 +435,90 @@ async function rebuild() {
 it('rebuilds without holding legacy estimates and preserves the stopped root and late cost',
   rebuild, 30_000);
 
-async function nonTerminal(kind: string) {
-  await evidence({}, 'no closure');
-  if (kind === 'agent completed') {
+/** Require a real terminal closure before releasing the slot. */
+async function nonTerminal(kind: string)
+{
+  await evidence({}, caseNoClosure);
+  if (kind === caseAgentCompleted) {
     input.terminalEvidence = await save(`conversation-${run.conversationId}`,
       'agent.turn_completed', { conversationId: run.conversationId, turnId: run.turnId });
-  } else if (kind === 'socket loss') {
+  } else if (kind === caseSocketLoss) {
     input.terminalEvidence = await save(computerSubject, 'computer.lost',
       { assistantId: root.assistantId, computerId: root.computerId });
-  } else if (kind === 'timeout') {
+  } else if (kind === caseTimeout) {
     input.terminalEvidence = await save('budget-test', 'budget.reservation_expired',
-      { reservationId: 'uncertain' });
+      { reservationId: uncertainAppend });
   } else {
     input.terminalEvidence.eventId = 'private_output_cleared';
   }
   await refused();
 }
-it.each(['agent completed', 'socket loss', 'timeout', 'output clearance'])(
+it.each([caseAgentCompleted, caseSocketLoss, caseTimeout, 'output clearance'])(
   'does not use %s as termination evidence', nonTerminal);
-async function forgedServerRecord(kind: string) {
-  await evidence({}, 'no closure');
-  const closed = record(computerSubject, 'computer.turn_closed', { ...started, status: 'failed', nativeTermination: 'turn_completed' });
-  if (kind === 'source') closed.source = 'computer';
-  if (kind === 'principal') closed.principal = { kind: 'system', id: 'computer' };
+
+/** Reject a closure attributed to a different service or principal. */
+async function forgedServerRecord(kind: string)
+{
+  await evidence({}, caseNoClosure);
+  const closed = record(computerSubject, turnClosed, { ...started, status: failedTurn, nativeTermination: 'turn_completed' });
+  if (kind === sourceField)
+    closed.source = 'computer';
+  if (kind === principalField)
+    closed.principal = { kind: RoutineExample.System, id: 'computer' };
   await nats.seed([closed]);
   input.terminalEvidence = { eventId: closed.id, position: await nats.store.head() };
   await refused();
 }
-it.each(['source', 'principal'])('refuses closure from a different %s', forgedServerRecord);
-async function reusedAllocation() {
+it.each([sourceField, principalField])('refuses closure from a different %s', forgedServerRecord);
+
+/** Refuse an allowance that predates the occurrence. */
+async function reusedAllocation()
+{
   await evidence();
   await finish();
-  await save('routine-orders', 'routine.due', { ...run, occurrenceId: 'reused' });
-  await expect(finish(nats.store, { ...input, occurrenceId: 'reused' }))
-    .rejects.toThrow(/^Routine finish refused$/u);
-  expect((await folded()).activeRun?.occurrenceId).toBe('reused');
+  await save(RoutineExample.RoutineStream, RoutineRecord.Due, { ...run, occurrenceId: 'reused' });
+  await assert.rejects(finish(nats.store, { ...input, occurrenceId: 'reused' }), refusedFinish);
+  assert.equal((await folded()).activeRun?.occurrenceId, 'reused');
 }
 it('refuses an allocation saved before the occurrence', reusedAllocation);
 
-async function unconfirmedClosure(status: 'failed' | 'completed') {
+/** Require confirmation that native work has stopped. */
+async function unconfirmedClosure(status: typeof failedTurn | typeof completedTurn)
+{
   await evidence({ status, nativeTermination: undefined });
   await refused();
 }
-it.each(['failed', 'completed'] as const)(
+it.each([failedTurn, completedTurn] as const)(
   'keeps the occurrence occupied when %s has no confirmed native termination',
   unconfirmedClosure);
 
 const neighbourRoot = { ...root, rootId: 'neighbour-root', conversationId: 'neighbour-chat',
   turnId: 'neighbour-turn', threadId: 'neighbour-thread' };
-type Neighbour = 'allocation' | 'settlement' | 'chat' | 'routine edit';
-async function saveNeighbour(kind: Neighbour) {
-  if (kind === 'allocation') {
+type Neighbour = typeof caseAllocation | typeof caseSettlement | typeof caseChat | typeof caseRoutineEdit;
+
+/** Save a change unrelated to the occupied run. */
+async function saveNeighbour(kind: Neighbour)
+{
+  if (kind === caseAllocation) {
     await save('budget-test', 'budget.root_allowance_set', neighbourRoot);
-  } else if (kind === 'settlement') {
+  } else if (kind === caseSettlement) {
     await save('budget-test', 'budget.settled', { reservationId: 'neighbour-hold',
       permitId: 'neighbour-permit', settledCents: 260 });
-  } else if (kind === 'routine edit') {
-    await save('routine-orders', 'routine.run_stop_requested',
-      getEventDefinition('routine.run_stop_requested')!.example);
+  } else if (kind === caseRoutineEdit) {
+    await save(RoutineExample.RoutineStream, stopRequested,
+      getEventDefinition(stopRequested)!.example);
   } else {
-    await save(computerSubject, 'computer.turn_started', { ...started,
+    await save(computerSubject, turnStarted, { ...started,
       rootId: neighbourRoot.rootId, conversationId: neighbourRoot.conversationId,
       turnId: neighbourRoot.turnId, threadId: neighbourRoot.threadId, messageId: 'neighbour-input' });
   }
 }
-async function neighbourEvidence(kind: Neighbour) {
+
+/** Prepare a second allocation and any required settlement. */
+async function neighbourEvidence(kind: Neighbour)
+{
   await evidence();
-  if (kind === 'settlement') {
+  if (kind === caseSettlement) {
     await save('budget-test', 'budget.root_allowance_set', neighbourRoot);
     await save('budget-test', 'budget.reserved', { reservationId: 'neighbour-hold',
       permitId: 'neighbour-permit', amountCents: 210, rootId: neighbourRoot.rootId,
@@ -384,88 +526,122 @@ async function neighbourEvidence(kind: Neighbour) {
   }
 }
 const neighbourCases = [
-  ['allocation', false], ['settlement', false], ['chat', false],
-  ['allocation', true], ['settlement', true], ['chat', true], ['routine edit', true],
+  [caseAllocation, false], [caseSettlement, false], [caseChat, false],
+  [caseAllocation, true], [caseSettlement, true], [caseChat, true], [caseRoutineEdit, true],
 ] as const;
-async function finishesWithNeighbour(kind: Neighbour, duringPublication: boolean) {
+
+/** Allow unrelated changes without losing the current result. */
+async function finishesWithNeighbour(kind: Neighbour, duringPublication: boolean)
+{
   await neighbourEvidence(kind);
   const append = nats.store.append.bind(nats.store);
   const deadlines: number[] = [];
   let injected = false;
-  async function appendWithNeighbour(command: AppendCommand) {
+
+  /** Interleave one neighbouring event with the finish attempt. */
+  async function appendWithNeighbour(command: AppendCommand)
+  {
     deadlines.push(command.deadline!);
-    if (injected) return append(command);
+    if (injected)
+      return append(command);
     injected = true;
     if (!duringPublication) {
       await saveNeighbour(kind);
       return append(command);
     }
-    async function checkThenChange() {
+
+    /** Write the selected change only after checking the original history. */
+    async function checkThenChange()
+    {
       await command.checkAccess!();
       await saveNeighbour(kind);
     }
     return append({ ...command, checkAccess: checkThenChange });
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(appendWithNeighbour);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(appendWithNeighbour);
   const result = await finish();
-  expect(result.status).toBe('confirmed');
-  expect((await folded()).activeRun).toBeNull();
-  const rows = await history(nats.store, 'routine-orders', 'test');
-  function isFinish(row: typeof rows[number]) {
-    return row.event.type === 'routine.run_finished';
+  assert.equal(result.status, RoutineExample.Confirmed);
+  assert.equal((await folded()).activeRun, null);
+  const rows = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
+
+  /** Count terminal records separately from other changes. */
+  function isFinish(row: typeof rows[number])
+  {
+    return row.event.type === RoutineRecord.Finished;
   }
-  expect(rows.filter(isFinish)).toHaveLength(1);
-  expect(new Set(deadlines).size).toBe(1);
-  if (duringPublication) expect(deadlines).toHaveLength(2);
+  assert.equal(rows.filter(isFinish).length, 1);
+  assert.equal(new Set(deadlines).size, 1);
+  if (duringPublication)
+    assert.equal(deadlines.length, 2);
 }
 it.each(neighbourCases)('finishes despite neighbouring %s, during publication=%s',
   finishesWithNeighbour);
 
-async function uncertainOrExpiredConflict(kind: 'uncertain' | 'expired') {
+/** Avoid resending after an uncertain acknowledgement or expired check. */
+async function uncertainOrExpiredConflict(kind: typeof uncertainAppend | typeof RefusalCase.Expired)
+{
   await evidence();
   const append = nats.store.append.bind(nats.store);
   let calls = 0;
-  async function changed(command: AppendCommand) {
+
+  /** Interrupt the selected event store operation to exercise recovery. */
+  async function changed(command: AppendCommand): Promise<AppendResult>
+  {
     calls++;
-    async function changeAfterCheck() {
+
+    /** Inject the conflicting evidence at the point of publication. */
+    async function changeAfterCheck()
+    {
       await command.checkAccess!();
-      await saveNeighbour('chat');
+      await saveNeighbour(caseChat);
     }
     const result = await append({ ...command, checkAccess: changeAfterCheck });
-    expect(result.status).toBe('conflict');
-    if (kind === 'expired') {
-      vi.spyOn(performance, 'now').mockReturnValue(command.deadline! + 1);
+    assert.equal(result.status, conflictingAppend);
+    if (kind === RefusalCase.Expired) {
+      const nowSpy = vi.spyOn(performance, 'now');
+      nowSpy.mockReturnValue(command.deadline! + 1);
       return result;
     }
-    return { status: 'conflict' as const, outcome: {
-      kind: 'conditional_rejection_unchanged' as const, rows: [], possiblyPublished: true } };
+    return { status: conflictingAppend, outcome: {
+      kind: unchangedRejection, rows: [], possiblyPublished: true } };
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(changed);
-  await expect(finish()).rejects.toThrow(/^Routine finish refused$/u);
-  expect(calls).toBe(1);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(changed);
+  await assert.rejects(finish(), refusedFinish);
+  assert.equal(calls, 1);
   vi.restoreAllMocks();
-  expect((await folded()).activeRun).toEqual(run);
+  const responseCheck = expect((await folded()).activeRun);
+  responseCheck.toEqual(run);
 }
-it.each(['uncertain', 'expired'] as const)(
+it.each([uncertainAppend, RefusalCase.Expired] as const)(
   'does not republish after an %s conflict', uncertainOrExpiredConflict);
 
-async function relevantChangeDuringRetry(kind: 'thread reuse' | 'allocation' | 'generation') {
+/** Do not retry a finish whose binding changed under the first attempt. */
+async function relevantChangeDuringRetry(kind: typeof caseThreadReuse | typeof caseAllocation | typeof caseGeneration)
+{
   await evidence();
   const append = nats.store.append.bind(nats.store);
   let calls = 0;
-  async function changed(command: AppendCommand) {
+
+  /** Interrupt the selected event store operation to exercise recovery. */
+  async function changed(command: AppendCommand): Promise<AppendResult>
+  {
     calls++;
     if (calls === 1) {
-      async function changeAfterCheck() {
+
+      /** Inject the conflicting evidence at the point of publication. */
+      async function changeAfterCheck()
+      {
         await command.checkAccess!();
-        await saveNeighbour('chat');
+        await saveNeighbour(caseChat);
       }
       return append({ ...command, checkAccess: changeAfterCheck });
     }
-    if (kind === 'thread reuse') {
-      await save(computerSubject, 'computer.turn_started', { ...started,
+    if (kind === caseThreadReuse) {
+      await save(computerSubject, turnStarted, { ...started,
         turnId: 'reused-thread-turn', messageId: 'other-input' });
-    } else if (kind === 'allocation') {
+    } else if (kind === caseAllocation) {
       await save('budget-test', 'budget.root_allowance_set', { ...root, allowanceCents: 2000 });
     } else {
       await save(computerSubject, 'computer.ready', { assistantId: root.assistantId,
@@ -473,30 +649,42 @@ async function relevantChangeDuringRetry(kind: 'thread reuse' | 'allocation' | '
     }
     return append(command);
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(changed);
-  await expect(finish()).rejects.toThrow(/^Routine finish refused$/u);
-  expect(calls).toBe(2);
-  expect((await folded()).activeRun).toEqual(run);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(changed);
+  await assert.rejects(finish(), refusedFinish);
+  assert.equal(calls, 2);
+  const responseCheck = expect((await folded()).activeRun);
+  responseCheck.toEqual(run);
 }
-it.each(['thread reuse', 'allocation', 'generation'] as const)(
+it.each([caseThreadReuse, caseAllocation, caseGeneration] as const)(
   'rechecks relevant %s changes on a publication retry', relevantChangeDuringRetry);
 
-async function staleFinishWorker() {
+/** Require ownership until the result has actually been saved. */
+async function staleFinishWorker()
+{
   await evidence();
   let current = true;
-  function requireCurrent() {
-    if (!current) throw new Error('Worker unavailable');
+
+  /** Reject work once the fixture gives up its lease. */
+  function requireCurrent()
+  {
+    if (!current)
+      throw new Error('Worker unavailable');
     return Promise.resolve();
   }
   const append = nats.store.append.bind(nats.store);
-  async function loseOwnership(command: AppendCommand) {
+
+  /** Withdraw the worker lease immediately before the append. */
+  async function loseOwnership(command: AppendCommand)
+  {
     current = false;
     return append(command);
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(loseOwnership);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementationOnce(loseOwnership);
   const options = { enabled: true, requireCurrent };
-  await expect(finishRoutine(nats.store, 'test', input, options))
-    .rejects.toThrow(/^Routine finish refused$/u);
-  expect((await folded()).activeRun).toEqual(run);
+  await assert.rejects(finishRoutine(nats.store, RoutineExample.Silo, input, options), refusedFinish);
+  const responseCheck = expect((await folded()).activeRun);
+  responseCheck.toEqual(run);
 }
 it('refuses a worker that loses ownership immediately before finish publication', staleFinishWorker);

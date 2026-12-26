@@ -1,4 +1,10 @@
+/** @file Check access, pagination and replay of a member’s Routine history. */
+
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
@@ -12,12 +18,37 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
 import { routines } from '@opencrane/projections/routines';
 import type { Db, Query } from '@opencrane/projections/db';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { database } from '../../../libs/projections/main/test/database.ts';
-import { buildServer } from '../src/server.ts';
+import { openfga } from '@opencrane/authz/testing';
 import { conversationListCursor } from '@opencrane/conversations/list-cursor';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+
+import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
+import { database } from '../../../libs/projections/main/test/database.ts';
+import { RoutineRecord, RoutineExample, RefusalCase } from './routines/examples.ts';
+import { ActorId, AccessRole } from './conversations/examples.ts';
+import { buildServer } from '../src/server.ts';
+
+const firstPage = '';
+const historyTimeoutMs = 10_000;
+const ordersRoutine = 'orders';
+const cancelledRun = 'cancelled';
+const missedRun = 'missed';
+const successfulRun = 'succeeded';
+const unavailablePage = 'unavailable';
+const historyOutage = 'history_unavailable';
+const acceptedPage = 'ok';
+const caseMissing = 'missing';
+const caseLagging = 'lagging';
+const caseGeneration = 'generation';
+const caseRoutine = 'routine';
+const caseCheckpoint = 'checkpoint';
+const caseFormer = 'former';
+const caseRemoved = 'removed';
+const caseOutsider = 'outsider';
+const caseReassign = 'reassign';
+const caseRebuild = 'rebuild';
+const caseChat = 'chat';
+const refusedPage = 'refused';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('routine-runs-test', { level: 'silent' });
@@ -28,51 +59,72 @@ let binding: Awaited<ReturnType<typeof createStore>>;
 let runner: ProjectionRunner;
 let app: ReturnType<typeof buildServer>;
 let db: Db;
-let serial: number;
+let serial = 0;
 let logs: string[];
-function write(line: string) { logs.push(line); }
-function memberId(_silo: string, _issuer: string, sub: string) { return Promise.resolve(sub); }
-function objectData(value: unknown) {
-  if (!value || typeof value !== 'object') throw new Error('Missing fixture data');
-  return value;
+
+/** Capture test diagnostics so a refusal cannot disclose the private input. */
+function write(line: string)
+{
+  logs.push(line);
 }
-function record(type: string, overrides: EventPayload = {}): EventEnvelope {
+
+/** Treat each signed session subject as its member identifier. */
+function memberId(_silo: string, _issuer: string, sub: string)
+{
+  return Promise.resolve(sub);
+}
+
+/** Give each run a stable actor, position and timestamp for pagination. */
+function record(type: string, overrides: EventPayload = {}): EventEnvelope
+{
   const example = getEventDefinition(type)?.example;
-  if (!example || typeof example !== 'object') throw new Error('Missing example');
-  const data = { ...example, ...overrides };
-  const candidate: unknown = Reflect.get(data, 'actorId');
+  if (!example || typeof example !== 'object')
+    throw new Error('Missing example');
+  const data: EventPayload = { ...example, ...overrides };
+  const candidate = data['actorId'];
   const actor = typeof candidate === 'string' ? candidate : undefined;
-  const principal = { kind: actor ? 'human' as const : 'system' as const,
-    id: actor ?? 'opencrane-server' };
-  return { ...event(`record-${++serial}`, 'routine-orders', type), data, principal,
-    source: 'opencrane-server', commandId: `change-${serial}`,
+  const principal = { kind: actor ? RoutineExample.Human : RoutineExample.System,
+    id: actor ?? RoutineExample.Server };
+  return { ...event(`record-${++serial}`, RoutineExample.RoutineStream, type), data, principal,
+    source: RoutineExample.Server, commandId: `change-${serial}`,
     time: new Date(Date.UTC(2026, 9, 11, 7, 0, serial)).toISOString() };
 }
-async function save(saved: EventEnvelope, project = true) {
+
+/** Add the event and optionally let the projection catch up. */
+async function save(saved: EventEnvelope, project = true)
+{
   await nats.seed([saved]);
   const auth = memberAuthorisation(binding, nats.store);
-  if (auth.handler.eventTypes.includes(saved.type)) await auth.handler.handle(saved, db);
-  if (project) await runner.run(routines);
+  if (auth.handler.eventTypes.includes(saved.type))
+    await auth.handler.handle(saved, db);
+  if (project)
+    await runner.run(routines);
 }
-async function setup() {
+
+/** Start the backing services and prepare a visible Routine with an owner. */
+async function setup()
+{
   serial = 0;
   logs = [];
   storage = await database('pg');
   db = storage.db;
   nats = await natsFixture();
   fga = await openfga();
-  binding = await createStore(fga.apiUrl, 'test');
+  binding = await createStore(fga.apiUrl, RoutineExample.Silo);
   runner = new ProjectionRunner(db, nats.reader, logger);
   await runner.initialise(routines);
-  for (const actor of ['alice', 'admin', 'bob']) await save(joinedMember(actor));
-  const owner = joinedMember('owner');
-  await save({ ...owner, data: { ...objectData(owner.data), role: 'owner' } });
-  await save(record('routine.created', { status: 'active' }));
-  const memberReads = { silo: 'test', store: nats.store, binding, db, feed: { memberId } };
+  for (const actor of [ActorId.Alice, AccessRole.Admin, ActorId.Bob]) await save(joinedMember(actor));
+  const owner = joinedMember(AccessRole.Owner);
+  await save({ ...owner, data: { ...savedEventFields.parse(owner.data), role: AccessRole.Owner } });
+  await save(record(RoutineRecord.Created, { status: RoutineExample.Active }));
+  const memberReads = { silo: RoutineExample.Silo, store: nats.store, binding, db, feed: { memberId } };
   app = buildServer(config, { memberReads, logDestination: { write } });
   app.log.level = 'info';
 }
-async function cleanup() {
+
+/** Release the request server and all disposable dependencies. */
+async function cleanup()
+{
   vi.restoreAllMocks();
   await app?.close();
   await fga?.close();
@@ -81,28 +133,50 @@ async function cleanup() {
 }
 beforeEach(setup, 30_000);
 afterEach(cleanup);
-function request(query = '', actor = 'alice', routineId = 'orders') {
+
+/** Request a page as the selected member using a real session cookie. */
+function request(query = firstPage, actor: string = ActorId.Alice, routineId: string = ordersRoutine)
+{
   const session = { sub: actor, orgId: 'org-test', roles: [], authTime: 1790856000, exp: 2000000000 };
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
   return app.inject({ method: 'GET', url: `/api/routines/${routineId}/runs?${query}`, headers });
 }
-type Page = { rows: Record<string, unknown>[]; next: string | null; executionAvailable: false };
-async function page(query = '', actor = 'alice') {
+
+const occurrence = z.string();
+const historyIdentity = z.object({ occurrenceId: occurrence.min(1) });
+const historyRecord = historyIdentity.catchall(z.json());
+const integer = z.int();
+const position = integer.nonnegative();
+const historyPage = z.strictObject({
+  rows: z.array(historyRecord),
+  next: z.nullable(z.string()),
+  sequence: position,
+  generation: position,
+  executionAvailable: z.literal(false),
+});
+const ownSchedules = z.object({ rows: z.array(savedEventFields) });
+
+/** Read a successful page and check the response and logs for private fields. */
+async function page(query = firstPage, actor: string = ActorId.Alice)
+{
   const response = await request(query, actor);
-  expect(response.statusCode).toBe(200);
-  expect(response.headers['cache-control']).toBe('no-store');
-  expect(response.body + logs.join('')).not.toMatch(
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.doesNotMatch(response.body + logs.join(''),
     /private-canary|ciphertext|key:1|orders-bot|conversationId|resultReference|Cents/u);
-  const result = response.json<Page>();
-  expect(result.executionAvailable).toBe(false);
+  const result = historyPage.parse(response.json());
+  assert.equal(result.executionAvailable, false);
   return result;
 }
-async function mixedPages() {
+
+/** Keep completed, skipped and missed occurrences ordered after replay. */
+async function mixedPages()
+{
   const expected: string[] = [];
-  const due = record('routine.due');
+  const due = record(RoutineRecord.Due);
   await save(due);
   const duePosition = await nats.store.head();
-  expected.push('occurrence');
+  expected.push(RoutineExample.Occurrence);
   const activated = record('routine.run_activation_admitted');
   await save(activated);
   const stopped = record('routine.run_stop_requested');
@@ -114,80 +188,106 @@ async function mixedPages() {
   }
   await save(record('routine.occurrences_missed', { count: 100_000 }));
   expected.push('missed:1:2026-10-09:2026-10-10');
-  const finished = record('routine.run_finished', {
+  const finished = record(RoutineRecord.Finished, {
     resultReference: { eventId: 'private-canary', position: 1 } });
   await save(finished);
   const before = await nats.store.head();
   const append = vi.spyOn(nats.store, 'append');
   const approval = vi.spyOn(models, 'readApproval');
-  const first = await page('limit=50', 'admin');
-  expect(first.rows).toHaveLength(50);
+  const first = await page('limit=50', AccessRole.Admin);
+  assert.equal(first.rows.length, 50);
   const rest = await page(`continuation=${first.next}`);
   const rows = [...first.rows, ...rest.rows];
-  function identity(row: Record<string, unknown>) { return row['occurrenceId']; }
-  expect(rows.map(identity)).toEqual(expected);
-  expect(rest.next).toBeNull();
-  expect(rows[0]).toMatchObject({ eventId: due.id, position: duePosition, recordedAt: due.time,
+
+  /** Compare occurrence identifiers independently of the rest of the returned row. */
+  function identity(row: z.infer<typeof historyRecord>)
+  {
+    return row['occurrenceId'];
+  }
+  const mapCheck = expect(rows.map(identity));
+  mapCheck.toEqual(expected);
+  assert.equal(rest.next, null);
+  const responseCheck = expect(rows[0]);
+  responseCheck.toMatchObject({ eventId: due.id, position: duePosition, recordedAt: due.time,
     activatedAt: activated.time, stopRequestedAt: stopped.time,
-    finishedAt: finished.time, outcome: 'cancelled' });
-  expect(rows.at(-1)).toMatchObject({ kind: 'missed', count: 100_000 });
-  expect((await page()).rows).toHaveLength(20);
-  expect((await page('limit=50', 'owner')).rows).toEqual(first.rows);
+    finishedAt: finished.time, outcome: cancelledRun });
+  const atCheck = expect(rows.at(-1));
+  atCheck.toMatchObject({ kind: missedRun, count: 100_000 });
+  assert.equal((await page()).rows.length, 20);
+  const ownerRows = expect((await page('limit=50', AccessRole.Owner)).rows);
+  ownerRows.toEqual(first.rows);
   await save({ ...finished, id: 'later-result', commandId: 'later-result',
-    data: { ...objectData(finished.data), outcome: 'succeeded' } });
+    data: { ...savedEventFields.parse(finished.data), outcome: successfulRun } });
   await save({ ...due, id: 'repeat-due', commandId: 'repeat-due' });
-  expect((await page('limit=50')).rows).toEqual(first.rows);
+  assert.deepEqual((await page('limit=50')).rows, first.rows);
   await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
-  expect((await page('limit=50')).rows).toEqual(first.rows);
-  expect((await request(`continuation=${first.next}`)).statusCode).toBe(409);
-  expect(append).not.toHaveBeenCalled();
-  expect(approval).not.toHaveBeenCalled();
-  expect(await nats.store.head()).toBe(before + 2);
+  assert.deepEqual((await page('limit=50')).rows, first.rows);
+  assert.equal((await request(`continuation=${first.next}`)).statusCode, 409);
+  const appendCheck = expect(append);
+  appendCheck.not.toHaveBeenCalled();
+  const approvalCheck = expect(approval);
+  approvalCheck.not.toHaveBeenCalled();
+  assert.equal(await nats.store.head(), before + 2);
 }
 it('pages mixed records, keeps ranges compact and preserves order and first results on replay',
   mixedPages, 30_000);
-async function completeRun(occurrenceId: string) {
+
+/** Save a due occurrence followed by its matching completion. */
+async function completeRun(occurrenceId: string)
+{
   const binding = { occurrenceId, rootId: `root-${occurrenceId}`,
     conversationId: `conversation-${occurrenceId}`, messageId: `message-${occurrenceId}`,
     turnId: `turn-${occurrenceId}` };
-  const due = record('routine.due', binding);
-  const finished = record('routine.run_finished', binding);
+  const due = record(RoutineRecord.Due, binding);
+  const finished = record(RoutineRecord.Finished, binding);
   await save(due);
   await save(finished);
   return finished;
 }
-async function ownRoutineList() {
-  const session = { sub: 'alice', orgId: 'org-test', roles: [],
+
+/** Read the member’s list independently from the run history. */
+async function ownRoutineList()
+{
+  const session = { sub: ActorId.Alice, orgId: 'org-test', roles: [],
     authTime: 1790856000, exp: 2000000000 };
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
   const response = await app.inject({ method: 'GET', url: '/api/routines?view=mine', headers });
-  expect(response.statusCode).toBe(200);
-  const result = response.json<Page>();
-  expect(result.rows).toHaveLength(1);
+  assert.equal(response.statusCode, 200);
+  const result = ownSchedules.parse(response.json());
+  assert.equal(result.rows.length, 1);
   return result.rows;
 }
-async function lateTerminalRecord() {
+
+/** Keep a duplicate result from replacing the first saved outcome. */
+async function lateTerminalRecord()
+{
   const firstFinished = await completeRun('run-a');
   const secondFinished = await completeRun('run-b');
   const listBefore = await ownRoutineList();
   const before = await page();
-  expect(before.rows).toHaveLength(2);
-  expect(before.rows[0]).toMatchObject({ occurrenceId: 'run-a', outcome: 'cancelled',
+  assert.equal(before.rows.length, 2);
+  const responseCheck = expect(before.rows[0]);
+  responseCheck.toMatchObject({ occurrenceId: 'run-a', outcome: cancelledRun,
     finishedAt: firstFinished.time });
-  expect(before.rows[1]).toMatchObject({ occurrenceId: 'run-b', outcome: 'cancelled',
+  const secondRun = expect(before.rows[1]);
+  secondRun.toMatchObject({ occurrenceId: 'run-b', outcome: cancelledRun,
     finishedAt: secondFinished.time });
-  const late = record('routine.run_finished', {
-    ...objectData(firstFinished.data), outcome: 'succeeded' });
+  const late = record(RoutineRecord.Finished, {
+    ...savedEventFields.parse(firstFinished.data), outcome: successfulRun });
   await save(late);
   const after = await page();
-  expect(after.rows).toEqual(before.rows);
-  expect(await ownRoutineList()).toEqual(listBefore);
-  expect((await request('', 'bob')).statusCode).toBe(403);
+  const rowsCheck = expect(after.rows);
+  rowsCheck.toEqual(before.rows);
+  const ownRoutineListCheck = expect(await ownRoutineList());
+  ownRoutineListCheck.toEqual(listBefore);
+  assert.equal((await request('', ActorId.Bob)).statusCode, 403);
   await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
   const rebuilt = await page();
-  expect(rebuilt.rows).toEqual(before.rows);
-  expect(await ownRoutineList()).toEqual(listBefore);
-  expect((await request('', 'bob')).statusCode).toBe(403);
+  const afterRebuild = expect(rebuilt.rows);
+  afterRebuild.toEqual(before.rows);
+  const ownRoutineListCheckAgain = expect(await ownRoutineList());
+  ownRoutineListCheckAgain.toEqual(listBefore);
+  assert.equal((await request('', ActorId.Bob)).statusCode, 403);
 }
 it('keeps both first outcomes readable after an older run finishes again and after rebuild',
   lateTerminalRecord);
@@ -201,59 +301,81 @@ const changedRunBindings = [
   ['scheduleRevision', 2],
   ['controlRevision', 2],
 ] as const;
-async function invalidLateTerminalRecord(field: string, value: string | number) {
+
+/** Ignore a later result that cannot refer to the original run. */
+async function invalidLateTerminalRecord(field: string, value: string | number)
+{
   const firstFinished = await completeRun('run-a');
   await completeRun('run-b');
   const before = await page();
-  expect(before.rows).toHaveLength(2);
-  const late = record('routine.run_finished', {
-    ...objectData(firstFinished.data), [field]: value });
+  assert.equal(before.rows.length, 2);
+  const late = record(RoutineRecord.Finished, {
+    ...savedEventFields.parse(firstFinished.data), [field]: value });
   await save(late, false);
   // Check access directly so a lagging projection cannot hide a missing binding check.
   const auth = memberAuthorisation(binding, nats.store);
-  const saved = await auth.loadRoutineAccess('alice', 'orders');
-  expect(await saved.check('read_metadata')).toEqual({ allowed: false,
-    status: 'unavailable', reason: 'history_unavailable' });
-  const denied = await auth.loadRoutineAccess('bob', 'orders');
-  expect(await denied.check('read_metadata')).toEqual({ allowed: false, status: 'ok' });
+  const saved = await auth.loadRoutineAccess(ActorId.Alice, ordersRoutine);
+  const checkCheck = expect(await saved.check('read_metadata'));
+  checkCheck.toEqual({ allowed: false,
+    status: unavailablePage, reason: historyOutage });
+  const denied = await auth.loadRoutineAccess(ActorId.Bob, ordersRoutine);
+  const checkCheckAgain = expect(await denied.check('read_metadata'));
+  checkCheckAgain.toEqual({ allowed: false, status: acceptedPage });
 }
 it.each(changedRunBindings)('refuses a late terminal record with a changed %s',
   invalidLateTerminalRecord);
 
-async function continuations() {
+/** Bind a continuation to its original Routine and projection generation. */
+async function continuations()
+{
   for (let index = 0; index < 3; index++) {
     await save(record('routine.occurrence_skipped', { occurrenceId: `skip-${index}` }));
   }
   const first = await page('limit=1');
-  const foreign = conversationListCursor(config.cookieSecret, ['routine-runs', 'foreign', 'orders']);
+  const foreign = conversationListCursor(config.cookieSecret, ['routine-runs', 'foreign', ordersRoutine]);
   for (const continuation of ['changed', `${first.next}x`, foreign.next([0, 1])]) {
-    expect((await request(`continuation=${continuation}`)).statusCode).toBe(409);
+    assert.equal((await request(`continuation=${continuation}`)).statusCode, 409);
   }
-  const created = routine('routine.created');
-  const other = { ...created, id: 'other', commandId: 'other', subject: 'routine-other',
-    data: { ...objectData(created.data), routineId: 'other' } };
+  const created = routine(RoutineRecord.Created);
+  const other = { ...created, id: RoutineExample.Other, commandId: RoutineExample.Other, subject: 'routine-other',
+    data: { ...savedEventFields.parse(created.data), routineId: RoutineExample.Other } };
   await save(other);
-  expect((await request(`continuation=${first.next}`, 'alice', 'other')).statusCode).toBe(409);
+  assert.equal((await request(`continuation=${first.next}`, ActorId.Alice, RoutineExample.Other)).statusCode, 409);
   for (const query of ['limit=51', 'limit=0', 'limit=1.5', 'limit=2&limit=3', 'extra=1']) {
-    expect((await request(query)).statusCode).toBe(400);
+    assert.equal((await request(query)).statusCode, 400);
   }
 }
 it('requires restart for altered and foreign continuations and rejects invalid bounds', continuations);
-async function unavailable(kind: string) {
-  if (kind === 'missing') await db.query('DROP TABLE routine_occurrences');
-  if (kind === 'lagging') await save(record('routine.occurrence_skipped'), false);
-  if (kind === 'generation') await db.query('DELETE FROM projection_generations');
-  if (kind === 'routine') await db.query('DROP TABLE routines');
-  if (kind === 'checkpoint') await db.query('DELETE FROM projection_checkpoints');
+
+/** Refuse an incomplete or stale projection rather than claiming there are no runs. */
+async function unavailable(kind: string)
+{
+  if (kind === caseMissing)
+    await db.query('DROP TABLE routine_occurrences');
+  if (kind === caseLagging)
+    await save(record('routine.occurrence_skipped'), false);
+  if (kind === caseGeneration)
+    await db.query('DELETE FROM projection_generations');
+  if (kind === caseRoutine)
+    await db.query('DROP TABLE routines');
+  if (kind === caseCheckpoint)
+    await db.query('DELETE FROM projection_checkpoints');
   const response = await request();
-  expect(response.statusCode).toBe(503);
-  expect(response.json()).toEqual({ status: 'unavailable' });
+  assert.equal(response.statusCode, 503);
+  const jsonCheck = expect(response.json());
+  jsonCheck.toEqual({ status: unavailablePage });
 }
-it.each(['missing', 'lagging', 'generation', 'routine', 'checkpoint'])('never reports an empty %s projection', unavailable);
-async function locked(table: string) {
+it.each([caseMissing, caseLagging, caseGeneration, caseRoutine, caseCheckpoint])('never reports an empty %s projection', unavailable);
+
+/** Ensure each blocked read ends before the caller’s deadline. */
+async function locked(table: string)
+{
   const acquired = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  async function hold(tx: Query) {
+
+  /** Hold the selected table until the history request has finished. */
+  async function hold(tx: Query)
+  {
     await tx.query(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`);
     acquired.resolve();
     await release.promise;
@@ -262,138 +384,200 @@ async function locked(table: string) {
   await acquired.promise;
   try {
     const response = await request();
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'unavailable' });
+    assert.equal(response.statusCode, 503);
+    const jsonCheck = expect(response.json());
+    jsonCheck.toEqual({ status: unavailablePage });
   } finally {
     release.resolve();
     await pending;
   }
-  expect((await page()).rows).toEqual([]);
+  const responseCheck = expect((await page()).rows);
+  responseCheck.toEqual([]);
 }
 it.each(['routine_occurrences', 'projection_checkpoints', 'projection_generations'])(
   'bounds blocked %s reads before checking access', locked, 15_000);
-async function refusal(kind: string) {
-  let actor = 'bob';
-  if (kind === 'former') {
-    await save(routine('routine.reassigned', 'bob'));
-    actor = 'alice';
+
+/** Give an unauthorised reader the same response during normal operation and outages. */
+async function refusal(kind: string)
+{
+  let actor: string = ActorId.Bob;
+  if (kind === caseFormer) {
+    await save(routine(RoutineRecord.Reassigned, ActorId.Bob));
+    actor = ActorId.Alice;
   }
-  if (kind === 'removed') {
-    await save(event('removed', 'member-alice', 'member.removed'));
-    actor = 'alice';
+  if (kind === caseRemoved) {
+    await save(event(caseRemoved, RoutineExample.MemberStream, 'member.removed'));
+    actor = ActorId.Alice;
   }
-  if (kind === 'demoted') {
-    const demotion = { ...event('demoted', 'member-admin', 'member.role_changed'),
-      data: { memberId: 'admin', previousRole: 'admin', newRole: 'member', changedBy: 'owner' } };
+  if (kind === RefusalCase.Demoted) {
+    const demotion = { ...event(RefusalCase.Demoted, 'member-admin', 'member.role_changed'),
+      data: { memberId: AccessRole.Admin, previousRole: AccessRole.Admin, newRole: AccessRole.Member, changedBy: AccessRole.Owner } };
     await save(demotion);
-    actor = 'admin';
+    actor = AccessRole.Admin;
   }
-  if (kind === 'outsider') actor = 'outsider';
-  const missing = await request('', actor, 'missing');
-  expect(missing.statusCode).toBe(403);
-  expect((await request('', actor)).body).toBe(missing.body);
-  expect((await request('continuation=changed', actor)).body).toBe(missing.body);
+  if (kind === caseOutsider)
+    actor = caseOutsider;
+  const missing = await request('', actor, caseMissing);
+  assert.equal(missing.statusCode, 403);
+  assert.equal((await request('', actor)).body, missing.body);
+  assert.equal((await request('continuation=changed', actor)).body, missing.body);
   const read = nats.store.readStream.bind(nats.store);
-  async function* fail(subject: string, from?: number, deadline?: number) {
-    if (subject === 'routine-orders') throw new Error('private-canary');
+
+  /** Interrupt history loading only for the requested Routine. */
+  async function* fail(subject: string, from?: number, deadline?: number)
+  {
+    if (subject === RoutineExample.RoutineStream)
+      throw new Error('private-canary');
     yield* read(subject, from, deadline);
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(fail);
-  expect((await request('', 'owner')).statusCode).toBe(503);
-  expect((await request('', actor)).body).toBe(missing.body);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(fail);
+  assert.equal((await request('', AccessRole.Owner)).statusCode, 503);
+  assert.equal((await request('', actor)).body, missing.body);
   await db.query('DROP TABLE routine_occurrences');
-  expect((await request('', actor)).body).toBe(missing.body);
-  expect(logs.join('')).not.toContain('private-canary');
+  assert.equal((await request('', actor)).body, missing.body);
+  const joinCheck = expect(logs.join(''));
+  joinCheck.not.toContain('private-canary');
 }
-it.each(['ordinary', 'former', 'removed', 'demoted', 'outsider'])(
+it.each(['ordinary', caseFormer, caseRemoved, RefusalCase.Demoted, caseOutsider])(
   'gives equal refusals to %s readers after successful and failed loading', refusal);
-async function duringPage(kind: string) {
+
+/** Recheck access and generation after fetching the selected page. */
+async function duringPage(kind: string)
+{
   const original = db.query.bind(db);
-  async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
-    if (options) expect(options.deadline).toBeLessThanOrEqual(performance.now() + 10_000);
-    const result = await original<Row>(sql, values, options);
+
+  /** Keep the original query limits and interleave the selected change during the read. */
+  async function query<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  )
+  {
+    if (options)
+      assert.ok(options.deadline <= performance.now() + historyTimeoutMs);
+    const result = await original(sql, values, options);
     if (sql.includes('FROM routine_occurrences')) {
-      expect(values?.at(-1)).toBe(21);
-      if (kind === 'reassign') await nats.seed([routine('routine.reassigned', 'bob')]);
-      if (kind === 'rebuild') await rebuildRoutineProjection(db, nats.reader, logger);
-      if (kind === 'chat') await nats.seed([event('chat', 'conversation-unrelated')]);
+      assert.equal(values?.at(-1), 21);
+      if (kind === caseReassign)
+        await nats.seed([routine(RoutineRecord.Reassigned, ActorId.Bob)]);
+      if (kind === caseRebuild)
+        await rebuildRoutineProjection(db, nats.reader, logger);
+      if (kind === caseChat)
+        await nats.seed([event(caseChat, 'conversation-unrelated')]);
     }
     return result;
   }
-  vi.spyOn(db, 'query').mockImplementation(query);
+  const querySpy = vi.spyOn(db, 'query');
+  querySpy.mockImplementation(query);
   const response = await request();
   const expected: Record<string, number> = { reassign: 403, rebuild: 409, chat: 200 };
-  expect(response.statusCode).toBe(expected[kind]);
+  assert.equal(response.statusCode, expected[kind]);
 }
-it.each(['reassign', 'rebuild', 'chat'])('checks access and generation after %s during loading', duringPage);
+it.each([caseReassign, caseRebuild, caseChat])('checks access and generation after %s during loading', duringPage);
 
-async function slowHistory() {
+/** Check the history and access deadlines independently. */
+async function slowHistory()
+{
   const read = nats.store.readStream.bind(nats.store);
   const now = performance.now.bind(performance);
   let elapsed = 0;
-  function clock() { return now() + elapsed; }
-  vi.spyOn(performance, 'now').mockImplementation(clock);
-  async function* slow(subject: string, from?: number, deadline?: number) {
-    expect(subject).toMatch(/^(routine-orders|member-alice|ownership-test)$/u);
-    expect(deadline).toBeGreaterThan(clock());
-    expect(deadline).toBeLessThanOrEqual(clock() + 10_000);
-    yield* read(subject, from, deadline);
-    if (subject === 'routine-orders') elapsed += 3000;
+
+  /** Measure the elapsed time controlled by this fixture. */
+  function clock()
+  {
+    return now() + elapsed;
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(slow);
-  expect((await page()).rows).toEqual([]);
+  const nowSpy = vi.spyOn(performance, 'now');
+  nowSpy.mockImplementation(clock);
+
+  /** Delay only the routine history while preserving the reader’s time limit. */
+  async function* slow(subject: string, from?: number, deadline?: number)
+  {
+    assert.match(subject, /^(routine-orders|member-alice|ownership-test)$/u);
+    assert.ok(deadline && deadline > clock());
+    assert.ok(deadline <= clock() + historyTimeoutMs);
+    yield* read(subject, from, deadline);
+    if (subject === RoutineExample.RoutineStream)
+      elapsed += 3000;
+  }
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(slow);
+  const responseCheck = expect((await page()).rows);
+  responseCheck.toEqual([]);
 }
 it('allows slow bounded history without a write deadline or unrelated chat reads', slowHistory);
 
-async function finalProjectionCheck() {
+/** Require a new page if replay replaces the projection during a read. */
+async function finalProjectionCheck()
+{
   const read = nats.store.readStream.bind(nats.store);
-  async function* replace(subject: string, from?: number, deadline?: number) {
+
+  /** Rebuild the projection before the request performs its last check. */
+  async function* replace(subject: string, from?: number, deadline?: number)
+  {
     yield* read(subject, from, deadline);
-    if (subject === 'routine-orders') await rebuildRoutineProjection(db, nats.reader, logger);
+    if (subject === RoutineExample.RoutineStream)
+      await rebuildRoutineProjection(db, nats.reader, logger);
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(replace);
-  expect((await request()).statusCode).toBe(409);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(replace);
+  assert.equal((await request()).statusCode, 409);
 }
 it('requires restart when replay replaces the projection during history loading', finalProjectionCheck);
 
-async function latestMembership() {
+/** Respect a removal even if the final database check fails. */
+async function latestMembership()
+{
   const original = db.query.bind(db);
   let progressReads = 0;
-  async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
-    const result = await original<Row>(sql, values, options);
+
+  /** Keep the original query limits and interleave the selected change during the read. */
+  async function query<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  )
+  {
+    const result = await original(sql, values, options);
     if (sql.includes('JOIN routines')) {
       progressReads += 1;
       if (progressReads === 2) {
-        await nats.seed([event('removed', 'member-alice', 'member.removed')]);
+        await nats.seed([event(caseRemoved, RoutineExample.MemberStream, 'member.removed')]);
         throw new Error('private-canary');
       }
     }
     return result;
   }
-  vi.spyOn(db, 'query').mockImplementation(query);
+  const querySpy = vi.spyOn(db, 'query');
+  querySpy.mockImplementation(query);
   const response = await request();
-  expect(response.statusCode).toBe(403);
-  expect(response.json()).toEqual({ status: 'refused' });
-  expect(logs.join('') + response.body).not.toContain('private-canary');
+  assert.equal(response.statusCode, 403);
+  const jsonCheck = expect(response.json());
+  jsonCheck.toEqual({ status: refusedPage });
+  const joinCheck = expect(logs.join('') + response.body);
+  joinCheck.not.toContain('private-canary');
 }
 it('loads current membership after the final projection check even when it fails', latestMembership);
 
-async function finalReassignment() {
+/** Refuse the previous owner before the updated access projection arrives. */
+async function finalReassignment()
+{
   const original = db.query.bind(db);
   let progressReads = 0;
-  async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
-    const result = await original<Row>(sql, values, options);
+
+  /** Keep the original query limits and interleave the selected change during the read. */
+  async function query<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  )
+  {
+    const result = await original(sql, values, options);
     if (sql.includes('JOIN routines') && ++progressReads === 2) {
-      await nats.seed([routine('routine.reassigned', 'bob')]);
+      await nats.seed([routine(RoutineRecord.Reassigned, ActorId.Bob)]);
     }
     return result;
   }
-  vi.spyOn(db, 'query').mockImplementation(query);
+  const querySpy = vi.spyOn(db, 'query');
+  querySpy.mockImplementation(query);
   const response = await request();
-  expect(response.statusCode).toBe(403);
-  expect(response.json()).toEqual({ status: 'refused' });
+  assert.equal(response.statusCode, 403);
+  const jsonCheck = expect(response.json());
+  jsonCheck.toEqual({ status: refusedPage });
 }
 it('refuses reassignment during the final page check before IAM catches up', finalReassignment);
