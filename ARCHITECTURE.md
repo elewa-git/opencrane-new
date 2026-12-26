@@ -365,9 +365,20 @@ passes the unsaved candidate to a [private Gateway listener](apps/agent-gateway/
 [Approver](apps/approver/src/personal-key.ts) receives identifiers and a revision.
 The [verification agent](libs/agents/personal/verification/src/check.ts) runs as
 a function inside Gateway. It can only ask for the approved tool with empty
-arguments. [Gateway](apps/agent-gateway/src/credentials/identity.ts) confirms
-the grant again after resolving the destination. The adapter runs in the same
-process. Approver and Gateway still share the budget leader's process.
+arguments. [Gateway](apps/agent-gateway/src/credentials/identity.ts) resolves
+the reviewed address and asks for a final permission check. The two seconds
+allowed for that check include the time to authenticate the MCP over HTTPS.
+If the check takes too long or the catalogue expires, the adapter closes the
+connection without sending the key. The overall request timeout still applies.
+
+The installed stack still runs Gateway, its adapter and Approver in the budget
+leader's process. The [separate listener tests](apps/approver/test/approval-exchange.test.ts)
+give [Gateway](apps/agent-gateway/src/credentials/approval.ts) and
+[Approver](apps/approver/src/approval.ts) their own certificates. Approver sees
+the silo, member, server, connection and saved revision. Both services look up
+the reviewed tool independently. They compare its digest and finish the check
+on the same encrypted connection. A lost connection cancels the request.
+Those tests run on loopback. Separate Pods still need live qualification.
 
 For ordinary agent requests the
 [credential broker](libs/models/main/src/credential-broker.ts) already checks

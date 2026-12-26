@@ -1,6 +1,7 @@
 - Save and rotate personal MCP keys on Server. A verification agent requests
   the approved identity tool through Agent Gateway. Check access before sending
-  the key and again before recording the account. Keep the key out of events
+  the key and again before recording the account. If the review expires while
+  the tool is connecting, stop before sending the key. Keep it out of events
   and logs. Give each installation a private, mutually authenticated connection.
 - Send signed budget, provider, personal plan and child start commands to
   Agent Gateway on a private port for each installation. Approver returns
