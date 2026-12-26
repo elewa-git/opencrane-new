@@ -27,6 +27,6 @@ See the [detailed guide](README.robot.md) for the effect of retiring a provider.
 ## How to run or test it
 
 Start the [Models test services](../../../README.robot.md#run-and-test) and run
-`nice -n 10 npx vitest run apps/server/test/provider-binding-guards.test.ts`
+`nice -n 10 npx vitest run apps/server/test/models/providers/provider-binding-guards.test.ts`
 from the repository root. For saved changes and permission checks, run
 `nice -n 10 npx vitest run apps/server/test/providers.test.ts apps/server/test/models/access/provider-switch-on.test.ts`.

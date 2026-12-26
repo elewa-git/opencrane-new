@@ -807,7 +807,7 @@ its provider history before considering the automatic choice. A missing event
 throws so the dispatcher retries. Verification before model selection can still
 finish without a choice; a saved choice or pause remains final.
 
-`apps/server/test/provider-binding-guards.test.ts` covers concurrent same-id requests,
+`apps/server/test/models/providers/provider-binding-guards.test.ts` covers concurrent same-id requests,
 actor reuse, the reserved reaction id, explicit initial defaults, independent source
 and target access checks, key references, registry support, access rechecks, history
 ordering and changing reads, pause preservation, replay and status reads after role loss.

@@ -23,21 +23,21 @@ import { providerHistory, providerSecretRef } from '@opencrane/models/providers'
 import { providerForbiddenSchema } from '@opencrane/protocol-models-providers/refusals';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   chatDefaultCommand, chatModel, chatVerification,
-} from './support/conversations/chat-default.ts';
+} from '../../support/conversations/chat-default.ts';
 import type {
   BindingSubmission, ProviderCommandEvent,
-} from './models/providers/provider.types.ts';
-import { readBindings, readProviderReceipt } from './support/models/provider-choices.ts';
+} from './provider.types.ts';
+import { readBindings, readProviderReceipt } from '../../support/models/provider-choices.ts';
 import {
   AccessRole, AssistantKind, HttpMethod, SharedEvent,
-} from './conversations/examples.ts';
-import { AuditEvent, Principal } from './audit/choices.ts';
-import { BindingExample, ProviderEvent, ProviderExample } from './models/providers/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
-import { readFailure } from './tools/integrations/support/access-replies.ts';
+} from '../../conversations/examples.ts';
+import { AuditEvent, Principal } from '../../audit/choices.ts';
+import { BindingExample, ProviderEvent, ProviderExample } from './examples.ts';
+import { IntegrationExample } from '../../tools/integrations/support/examples.ts';
+import { readFailure } from '../../tools/integrations/support/access-replies.ts';
 
 const fixtureTimeoutMs = 120_000;
 const setupTimeoutMs = 30_000;
