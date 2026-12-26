@@ -42,8 +42,7 @@ flowchart LR
   tools["libs/tools<br/>accounts and catalogue"] -.-> isolation
   ops["apps/ops<br/>background workers"] -.->|manages computers and tools| isolation
   server["apps/server<br/>chat and personal Memory"] -.->|checks Pods, keys and installation| isolation
-  isolation -->|looks up addresses| dns["DNS<br/>site address lookup"]
-  isolation -->|connects to checked address| site["Remote site<br/>HTTPS service"]
+  isolation -->|checks DNS and connects to a verified address| site["Remote site<br/>HTTPS service"]
   ops -->|manages workloads| kube["Kubernetes<br/>computers and tool servers"]
   server -->|checks Pods and delivers credentials| kube
 ```

@@ -36,6 +36,15 @@ fresh review. The shared launcher still checks permission in the same process.
 
 ## How to run or test it
 
+Start the deadline before asking for final confirmation. Time spent waiting
+for Approver counts towards the time left to authenticate the tool.
+
+```ts
+import { confirmationWindowMs } from '@opencrane/tools-credentials-approval/channel';
+
+const deadline = performance.now() + confirmationWindowMs;
+```
+
 Run these checks from the repository root. The listener tests use local sockets
 and temporary certificates from OpenSSL.
 
