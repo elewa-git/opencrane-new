@@ -1,45 +1,67 @@
+/** @file Renew a member’s selected tool account only during trusted turn preparation. */
 import { randomUUID } from 'node:crypto';
+
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import { connectionRefreshStartedDataSchema } from '@opencrane/events-connections/oauth';
 import { sha256Hex } from '@opencrane/events-digest';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
-import type { StoredEvent } from '@opencrane/event-store/contract';
+import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import type { Db } from '@opencrane/projections/db';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
-import { requirePersonalConnectionAccess }
-  from '@opencrane/models/connection-selection';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { currentMembership } from '@opencrane/people/ownership/state';
+import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
+
 import type { PersonalOAuthRefreshOptions } from '../options.types.ts';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
-import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
 
 /** Start each account history with a separate list. */
-function emptyRecords(): StoredEvent[] {
+function emptyRecords(): StoredEvent[]
+{
   return [];
 }
+
 /** Keep the original order for checking the saved selection. */
-function addRecord(records: StoredEvent[], row: StoredEvent) {
+function addRecord(records: StoredEvent[], row: StoredEvent)
+{
   records.push(row);
 }
+
 /** Give each read its own list to inspect. */
-function copyRecords(records: StoredEvent[]) {
+function copyRecords(records: StoredEvent[])
+{
   return records.slice();
 }
+
+/** Bound the number of personal profile and selection streams cached for repeated reads. */
+const maximumCachedStreams = 64;
+
+/** A saved attempt lets the worker claim this refresh and send it once. */
+const savedAttempt = 'saved';
+
+/** Keep separate histories so updates to one account cannot alter a different selection. */
 const refreshRecords: SummaryKind<StoredEvent[]> = {
-  name: 'personal-oauth-refresh-records', keep: 64, empty: emptyRecords, add: addRecord,
+  name: 'personal-oauth-refresh-records',
+  keep: maximumCachedStreams,
+  empty: emptyRecords,
+  add: addRecord,
 };
+
 /** Limit each account history read to ten seconds. */
-function readRecords(options: PersonalOAuthRefreshOptions, subject: string) {
+function readRecords(options: PersonalOAuthRefreshOptions, subject: string)
+{
   return readStreamSummary(options.store, options.binding.silo, subject,
     refreshRecords, performance.now() + 10_000, copyRecords);
 }
 
 /** Refresh only from trusted turn preparation, never from a status read or event replay. */
-export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions) {
+export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions)
+{
   /** Renew only a selected personal account that is due. */
-  async function refresh(userId: string, serverId: string) {
+  async function refresh(userId: string, serverId: string)
+  {
     const subject = `connection-selection-${userId}-${serverId}`;
     const rows = await readRecords(options, subject);
     const originalChoice = foldConnectionSelection(rows);
@@ -55,7 +77,8 @@ export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions) {
       return;
     }
     /** Check access and the current choice again while holding the lock. */
-    async function renew(locked: Db) {
+    async function renew(locked: Db)
+    {
       // Read and claim under the profile lock. Release the session before calling the provider.
       await requirePersonalConnectionAccess(options.store, options.binding, userId, serverId);
       const currentRows = await readRecords(options, subject);
@@ -79,7 +102,8 @@ export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions) {
 
 /** Recover a saved attempt or claim a new one for this member. */
 async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: string,
-  serverId: string, profileId: string) {
+  serverId: string, profileId: string)
+{
   const { store, binding, custody, loadConfiguration, db } = options;
   const subject = `connection-${userId}-${serverId}-${profileId}`;
   const rows = await readRecords(options, subject);
@@ -91,13 +115,21 @@ async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: stri
   const membership = await currentMembership(store, binding.silo, userId,
     undefined, performance.now() + 10_000);
   // Bind this server-side renewal to the saved profile without reading a browser cookie.
-  const session = { siloId: binding.silo, userId,
+  const session = {
+    siloId: binding.silo,
+    userId,
     sessionDigest: sha256Hex(subject),
-    memberRevision: membership.positions.get(`member-${userId}`) };
-  const input = { userId, serverId,
-    profileId, connectionId: activation.connectionId,
-    changeRef: randomUUID(), expectedSequence: state.sequence,
-    expectedGeneration: activation.generation };
+    memberRevision: membership.positions.get(`member-${userId}`),
+  };
+  const input = {
+    userId,
+    serverId,
+    profileId,
+    connectionId: activation.connectionId,
+    changeRef: randomUUID(),
+    expectedSequence: state.sequence,
+    expectedGeneration: activation.generation,
+  };
   if (state.refreshAttempt) {
     // Recover a saved private reply after restart; never send the same refresh token again.
     const attempt = connectionRefreshStartedDataSchema.parse(state.refreshAttempt.event.data);
@@ -106,7 +138,7 @@ async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: stri
   }
   const started = await startPersonalOAuthRefresh(store, binding, session, custody, input,
     loadConfiguration, db);
-  if (started.status !== 'saved') {
+  if (started.status !== savedAttempt) {
     return;
   }
   const claim = await claimPersonalOAuthRefresh(store, binding, session, custody, input,
@@ -115,7 +147,8 @@ async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: stri
 }
 
 /** Require a renewable verified account before taking the lock. */
-function dueActivation(state: ReturnType<typeof foldConnection>) {
+function dueActivation(state: ReturnType<typeof foldConnection>)
+{
   const activation = state.data?.activation;
   if (activation?.reason !== 'oauth_confirmed' ||
       !oauthRefreshDue(activation.account.expiresAt)) {
