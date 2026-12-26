@@ -16,7 +16,7 @@ the reason supplied by the WebSocket.
 ## How it connects
 
 [Bridge tests](../../bridge-replay.test.ts) supply validators for their own
-messages. [Shutdown tests](../../shutdown.test.ts) check the close code when
+messages. [Shutdown tests](../../process/shutdown.test.ts) check the close code when
 Server receives a signal.
 
 ## How to run or test it
@@ -24,5 +24,5 @@ Server receives a signal.
 From the root with NATS available, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/socket-inbox.test.ts apps/server/test/shutdown.test.ts
+nice -n 10 npm test -- apps/server/test/conversations/realtime/socket-inbox.test.ts apps/server/test/process/shutdown.test.ts
 ```

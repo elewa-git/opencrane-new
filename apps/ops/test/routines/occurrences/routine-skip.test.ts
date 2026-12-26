@@ -11,7 +11,7 @@ import { TupleClient, objectId } from '../../../../../libs/authz/main/src/client
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../../server/test/support/duplicate-window.ts';
+  from '../../../../server/test/support/process/events/duplicate-window.ts';
 import { routineAsk } from '../../../../server/test/support/routine-ask.ts';
 import { claimRoutineDue } from '../../../src/routines/occurrences/routine-due.ts';
 import { withRoutineLeadership } from '../../../src/routines/dispatch/routine-leadership.ts';

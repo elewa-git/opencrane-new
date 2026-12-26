@@ -17,7 +17,7 @@ import { conversations } from '@opencrane/projections';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
 import { summonFixture } from '../../../support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import {
   ChatEvent, Content, Reply, SocketCommand, ChildEvent, ChatAccess, ChildFailure,
 } from '../wire-examples.ts';

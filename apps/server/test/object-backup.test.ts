@@ -13,7 +13,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { collectEventBackup } from '../../../infra/package/event-backup.ts';
 import { readBackupObject } from '../../../infra/package/event-restore.ts';
-import { stalledStorage } from './support/stalled-storage.ts';
+import { stalledStorage } from './support/recovery/stalled-storage.ts';
 import { collectObjectBackup } from '../../../infra/package/object-backup.ts';
 import { uploadServices } from './support/uploads/upload-services.ts';
 

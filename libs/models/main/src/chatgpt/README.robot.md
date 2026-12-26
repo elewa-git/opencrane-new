@@ -164,7 +164,7 @@ refuses the selection. For a match, return a separate digest of the grant owner,
 consent ID, conversation, turn and model. The owner identifies the registration,
 silo and member. The private consent ID stays inside Models. No live transport is enabled.
 
-The [server test](../../../../../apps/server/test/personal-plan-turn.test.ts) uses
+The [server test](../../../../../apps/server/test/models/plans/personal-plan-turn.test.ts) uses
 [the models process setup](../../../../../apps/server/src/models-route.ts) with a simulated provider.
 It starts one decision service with `chatGptGrants`, replacing only the HTTP socket.
 Signed linking, the first test message, availability and later replies share that store.
@@ -197,7 +197,7 @@ The [server fixture](../../test/support/private-chat.ts) follows the generated r
 memory. It stops company sends at the paid decision and uses the simulated provider
 for personal replies. It does not run the gateway binary.
 
-The [gateway test](../../../../../apps/server/test/personal-plan-memory-gateway.test.ts) runs the
+The [gateway test](../../../../../apps/server/test/models/plans/personal-plan-memory-gateway.test.ts) runs the
 pinned binary. For MCP, Models checks the signed plan choice against the saved turn,
 message, member and grant. The ordinary tool and Memory checks still apply. Revoking
 the assistant's Memory access stops another read. Only the Models process handles

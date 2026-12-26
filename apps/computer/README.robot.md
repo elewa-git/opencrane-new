@@ -1216,7 +1216,7 @@ Node must not receive the native vendor executable as a script. The model and MC
 supervisor also starts native executors and Python stop helpers; those are not Node
 processes. No launch copies `process.execArgv` or accepts extra Node flags.
 
-`apps/server/test/bridge-credentials.test.ts` uses the existing disposable computer
+`apps/server/test/conversations/bridge/reports/bridge-credentials.test.ts` uses the existing disposable computer
 fixture, exact template capabilities, UIDs 1000–1003, signed fixture credentials and
 the stub provider. It covers public-key and identity storage, private/wrong-curve/
 mismatched key refusal, legacy delivery, unauthorised replacement, file changes, issuer expiry,

@@ -11,7 +11,7 @@ import { BudgetActor } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/duplicate-window.ts';
+import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
 import { finishRoutine } from '../src/routine-finish.ts';
 
 const objectSchema = z.record(z.string(), z.unknown());

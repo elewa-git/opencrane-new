@@ -31,5 +31,5 @@ signed-in member and requests a stream when the access check succeeds.
 Run from the repository root with the [test services](../README.robot.md#tests).
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/screenshots.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/desktop/screenshots.test.ts
 ```

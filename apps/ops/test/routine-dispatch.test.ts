@@ -17,7 +17,7 @@ import { event } from '@opencrane/event-store/testing';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../server/test/support/duplicate-window.ts';
+  from '../../server/test/support/process/events/duplicate-window.ts';
 import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import { SandboxClient } from '@opencrane/isolation';

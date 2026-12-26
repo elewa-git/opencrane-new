@@ -27,7 +27,7 @@ the storage package never depends on its caller in Files.
 ## Verification
 
 [Lease tests](../../../scripts/storage-lease.test.mjs) use a local HTTP server.
-[Failure tests](../../../apps/server/test/file-storage-failures.test.ts) cover
+[Failure tests](../../../apps/server/test/files/delivery/file-storage-failures.test.ts) cover
 HTTP 503 and unexpected response bodies. [Package tests](../../../scripts/package-storage.test.mjs)
 require Docker and run the packaged MinIO binary with temporary credentials.
 The [runtime licences](../../../apps/server/README.robot.md#file-upload-runtime-licences)

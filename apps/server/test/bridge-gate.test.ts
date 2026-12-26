@@ -21,7 +21,7 @@ import { fixture as computerFixture } from '../../computer/test/bridge/bridge-ga
 import type { StopExecution, StopInput } from '@opencrane/computers';
 import { SandboxClient } from '@opencrane/isolation';
 import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
-import { takeoverClock, waitForControl } from './support/takeover-clock.ts';
+import { takeoverClock, waitForControl } from './support/desktop/takeover-clock.ts';
 import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
 import { savePausing } from '@opencrane/computers-viewing/pausing';
 import { readyBridgePass } from '../src/chat/bridge/bridge-control.ts';

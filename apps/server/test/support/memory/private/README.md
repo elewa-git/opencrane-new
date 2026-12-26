@@ -20,4 +20,4 @@ from a saved fact. Keep tool delivery and permission checks on the real services
 ## How to run or test it
 
 With the [Server test services](../../../README.md) running, use
-`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/personal-plan-memory-gateway.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/plans/personal-plan-memory-gateway.test.ts`.

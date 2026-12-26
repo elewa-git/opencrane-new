@@ -71,13 +71,13 @@ Server sends Stop to the matching computer.
 ## How to run or test it
 
 Run from the repository root. The [record checks](../../events/main/test/recorded-context.test.ts)
-and [proof tests](../../../apps/server/test/memory-recall-proof.test.ts) run locally.
+and [proof tests](../../../apps/server/test/memory/recall/memory-recall-proof.test.ts) run locally.
 The reference and delivery tests use the [Server test services](../../../apps/server/README.md#how-to-run-or-test-it).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-recall
-nice -n 10 npx vitest run libs/events/main/test/recorded-context.test.ts apps/server/test/memory-recall-proof.test.ts
-nice -n 10 npm test -- apps/server/test/recall-references.test.ts apps/server/test/memory-initial-delivery.test.ts
+nice -n 10 npx vitest run libs/events/main/test/recorded-context.test.ts apps/server/test/memory/recall/memory-recall-proof.test.ts
+nice -n 10 npm test -- apps/server/test/memory/recall/recall-references.test.ts apps/server/test/memory-initial-delivery.test.ts
 ```
 
 Before filling a ten-fact page, [preparation](src/preparation.ts) reserves

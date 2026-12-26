@@ -42,8 +42,8 @@ exactly zero, even when decoding a small exponent would round it to zero.
 The [reply examples](test/remote.test.ts) check the original identifier,
 exact amounts, duplicate keys and invalid UTF-8.
 
-Run the [client tests](../../../apps/server/test/mcp-discovery.test.ts),
+Run the [client tests](../../../apps/server/test/tools/catalogue/mcp-discovery.test.ts),
 [declaration checks](../../../apps/server/test/tool-declarations.test.ts)
-and [inventory tests](../../../apps/server/test/inventory.test.ts). The
+and [inventory tests](../../../apps/server/test/tools/catalogue/inventory.test.ts). The
 [fixture](../../../tests/fixtures/demo-mcp/README.md) also calls the reader
 against a locally served catalogue.

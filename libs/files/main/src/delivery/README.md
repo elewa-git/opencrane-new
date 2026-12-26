@@ -31,5 +31,5 @@ Use Docker, the test NATS server and a disposable database in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/upload.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/screenshots.test.ts apps/server/test/assistant-files.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/computers/desktop/screenshots.test.ts apps/server/test/assistant-files.test.ts
 ```

@@ -102,7 +102,7 @@ The caller chooses the endpoint, checks permission and sets the deadline.
 Keep network overrides out of request data. Reject redirects, session headers,
 non-200 responses and replies beyond the caller's limit. Require JSON except
 for a revocation reply. Only discovery distinguishes 401 from 403.
-The [discovery tests](../../../apps/server/test/mcp-discovery.test.ts) and
+The [discovery tests](../../../apps/server/test/tools/catalogue/mcp-discovery.test.ts) and
 [sign-in tests](../../tools/accounts/test/oauth-exchange.test.ts) exercise
 the address, certificate, size and cancellation checks with local services.
 

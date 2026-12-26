@@ -30,6 +30,6 @@ thread isolation, while Server tests check the grant and tool choices.
 From the repository root, run each side with the same checkout.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/private-memory-catalogue.test.ts
+nice -n 10 npx vitest run apps/server/test/memory/tools/private-memory-catalogue.test.ts
 nice -n 10 npx vitest run apps/computer/test/private/private-thread-loads.test.ts
 ```

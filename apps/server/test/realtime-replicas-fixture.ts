@@ -12,7 +12,7 @@ import { onTestFinished } from 'vitest';
 import { WebSocket } from 'ws';
 import { startServer, TEST_OIDC_ENV } from './support/process/process.ts';
 import { ProcessOutput, type RunningServer } from './support/process/process.types.ts';
-import { checkReplicas, type Delivery } from './realtime-replicas-check.ts';
+import { checkReplicas, type Delivery } from './conversations/realtime/replicas/realtime-replicas-check.ts';
 
 interface ReplicaOptions {
   silo?: string;

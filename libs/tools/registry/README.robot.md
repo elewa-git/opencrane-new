@@ -21,5 +21,5 @@ invalid address without discarding other addresses in the listing.
 Keep the first 20 distinct HTTPS addresses in the order supplied.
 Search never contacts those addresses. Registration checks DNS separately.
 
-Run `nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/registry-search.test.ts`
+Run `nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/catalogue/registry-search.test.ts`
 to exercise the limits and access checks with local responses.

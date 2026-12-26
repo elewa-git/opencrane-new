@@ -9,6 +9,12 @@ Check that the server sets a deadline on every lookup during a maintenance read.
 
 ## Main files
 
+- [Exact recall](recall/README.md)
+- [Private turn reports](reports/README.md)
+- [Memory requests](requests/README.md)
+- [Memory startup](startup/README.md)
+- [Private Memory tools](tools/README.md)
+
 [Source outage](source-outage.ts) interrupts the message lookup for one request.
 [Maintenance queries](maintenance-queries.ts) records the membership and Computer
 lookups. Both fixtures leave the server's access decisions intact.

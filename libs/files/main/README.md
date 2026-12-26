@@ -65,7 +65,7 @@ Run from the repository root. These tests use a worker thread and a local HTTP s
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/files
-nice -n 10 npx vitest run apps/server/test/file-reasons.test.ts scripts/storage-lease.test.mjs
+nice -n 10 npx vitest run apps/server/test/files/requests/file-reasons.test.ts scripts/storage-lease.test.mjs
 ```
 
 Check whether the file list has caught up before showing it. Use the signed-in

@@ -46,7 +46,7 @@ and sends safe links to the owning pages. The read starts no work.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/org-overview.test.ts` for row rules.
+Run `nice -n 10 npx vitest run apps/server/test/administration/org-overview.test.ts` for row rules.
 The [server guide](../../README.md) explains how to run the service.
 
 ## Where to read more

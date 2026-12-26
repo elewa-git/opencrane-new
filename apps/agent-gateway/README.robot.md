@@ -59,7 +59,7 @@ position only after its discovery check finishes. A failed read or discovery kee
 unfinished work pending.
 Restart reads from the beginning and reconciles unfinished registrations. Terminal
 evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds the register.
-[The history test](../server/test/install-worker-history.test.ts) checks 1,000 old catalogue checks across repeated
+[The history test](../server/test/tools/installation/install-worker-history.test.ts) checks 1,000 old catalogue checks across repeated
 runs and an interrupted read. Each old event is delivered once while the worker runs.
 
 ## Catalogue refresh

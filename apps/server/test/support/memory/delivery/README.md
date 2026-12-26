@@ -23,4 +23,4 @@ The request still passes through the gateway and the Server's signature and righ
 ## How to run or test it
 
 With the [Server test services](../../../README.md) running, use
-`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/recall-backend-delivery.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/recall/recall-backend-delivery.test.ts`.

@@ -1,0 +1,26 @@
+# Routine requests
+
+Check the saved choices that control scheduled work.
+
+## What it is responsible for
+
+Exercise existing requests, access decisions and delivery receipts within the test
+installation. Leave automatic scheduling disabled.
+
+## Main files
+
+- [Routine visibility and status](availability/README.md)
+- [Routine delivery and consent](delivery/README.md)
+
+## How it connects
+
+[Routine fixtures](../support/routines/README.md) provide a recorded run and the Computer
+that can receive it.
+
+## How to run or test it
+
+Use the [Server test services](../README.md) and run from the repository root.
+
+```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines
+```

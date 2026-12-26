@@ -1,7 +1,7 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event } from '@opencrane/event-store/testing';
 import { routineEvent as record } from './support/routine-event.ts';
-import { expectRoutineInputAuthorityCycles } from './support/routine-input-authority.ts';
+import { expectRoutineInputAuthorityCycles } from './support/routines/delivery/routine-input-authority.ts';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { holdFixtureClock, withRoutineFixtureClock }
   from '../../ops/test/support/routine-clock.ts';
@@ -45,7 +45,7 @@ import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fix
 import { TupleClient, objectId } from '../../../libs/authz/main/src/client.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
+  from './support/process/events/duplicate-window.ts';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { claimScheduledRoutine } from '../../ops/test/support/routine-claim.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';

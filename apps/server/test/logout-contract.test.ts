@@ -1,4 +1,4 @@
-import { record as asRecord } from './record.ts';
+import { record as asRecord } from './support/requests/record.ts';
 // The route must keep unsafe provider URLs out of navigation and logs.
 // Real provider behaviour is checked by auth-flow and the dev-stack journey.
 import { afterEach, describe, expect, it, vi } from 'vitest';

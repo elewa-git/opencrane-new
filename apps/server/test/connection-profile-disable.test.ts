@@ -9,7 +9,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { FastifyRequest } from 'fastify';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
+  from './support/process/events/duplicate-window.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { saveBearerConnection } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';

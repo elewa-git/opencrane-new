@@ -47,7 +47,7 @@ Run from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/admin-overview
-nice -n 10 npx vitest run --maxWorkers=1 libs/admin/overview/test apps/server/test/org-overview.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/admin/overview/test apps/server/test/administration/org-overview.test.ts
 ```
 
 Keep an unavailable source visible even when it supplied no rows.

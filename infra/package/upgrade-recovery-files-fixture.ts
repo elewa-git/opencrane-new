@@ -6,7 +6,7 @@ import { conversations, files, members, ProjectionRunner, type Db } from '@openc
 import { rebuildMembers } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
 import { fixture, logger } from '@opencrane/handlers/testing';
-import { restoreStorage } from '../../apps/server/test/support/restore-storage.ts';
+import { restoreStorage } from '../../apps/server/test/support/recovery/restore-storage.ts';
 import { recoveryCapture } from './upgrade-recovery-capture-fixture.ts';
 import { restoreRecoveryBackup } from './recovery-restore.ts';
 import { recoveryCustody } from './upgrade-recovery-custody-fixture.ts';

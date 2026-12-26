@@ -24,11 +24,11 @@ import { dispatchRoutineCandidates, withRoutineLeadership, runRoutineScheduler, 
   from '../../ops/test/support/routine-handoff.ts';
 import { dispatchForRelease, observeDispatch, reportDispatchFailure, traceRoutineAppends,
   waitForDispatchHandler,
-  type RoutineDispatchObservation } from './support/routine-dispatch-observation.ts';
-import { exhaustRoutineBudget, otherBudgetCall } from './support/routine-spending.ts';
-import { expectRoutineStreamProse } from './support/routine-prose.ts';
+  type RoutineDispatchObservation } from './support/routines/delivery/routine-dispatch-observation.ts';
+import { exhaustRoutineBudget, otherBudgetCall } from './support/routines/delivery/routine-spending.ts';
+import { expectRoutineStreamProse } from './support/routines/delivery/routine-prose.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
+  from './support/process/events/duplicate-window.ts';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { computerChannel } from '../../computer/test/support/bridge/channel.ts';

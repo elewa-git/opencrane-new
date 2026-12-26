@@ -18,7 +18,7 @@ scenario choose whether to update the personal settings projection.
 
 The [survey routes](../../survey-http.test.ts) use the test identity provider.
 [Chat setup](../../personal-chat-setup.test.ts) and
-[welcome ordering](../../welcome-ordering.test.ts) use the event catalogue
+[welcome ordering](../../identity/welcome/welcome-ordering.test.ts) use the event catalogue
 and the same survey history reader as Server.
 
 ## How to run or test it

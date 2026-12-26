@@ -13,7 +13,7 @@ import { applyProvider, pgDb, providers, routines, ProjectionRunner,
 import { createLogger } from '@opencrane/observability';
 import { providerDefaultHandler, providerHistory, providerSecretRef } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';
-import { chatDefaultCommand, chatModel, chatVerification } from './support/chat-default.ts';
+import { chatDefaultCommand, chatModel, chatVerification } from './support/conversations/chat-default.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const configOptions = { expectedOrgId: 'org-acme' };

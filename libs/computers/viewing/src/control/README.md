@@ -33,5 +33,5 @@ The production switch for taking control remains off.
 Run from the repository root with the NATS test server available.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/writer-lease.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/control/writer-lease.test.ts
 ```

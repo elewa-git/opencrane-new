@@ -10,9 +10,9 @@ import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
 import {
   conversationId, input, messageId, preparationIdentity, selection, turnId,
 } from './support/routines/sender-identity.ts';
-import { expectRoutineInput } from './support/routine-prose.ts';
-import { exhaustRoutineBudget, setRoutineBudgetToZero } from './support/routine-spending.ts';
-import { checkSlowPayerPublication, sendWithFixtureTime } from './support/routine-sender-clock.ts';
+import { expectRoutineInput } from './support/routines/delivery/routine-prose.ts';
+import { exhaustRoutineBudget, setRoutineBudgetToZero } from './support/routines/delivery/routine-spending.ts';
+import { checkSlowPayerPublication, sendWithFixtureTime } from './support/routines/delivery/routine-sender-clock.ts';
 import { pauseRoutine } from '../src/routine-pause.ts';
 import { retireRoutine } from '../src/routine-retire.ts';
 import { finishRoutine } from '../src/routine-finish.ts';

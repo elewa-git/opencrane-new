@@ -52,7 +52,7 @@ blocks further use even if a renewal reply arrives later.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/personal-oauth-routes.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/connections/oauth/personal-oauth-routes.test.ts`
 from the repository root with the local NATS and PostgreSQL fixtures.
 Run `nice -n 10 npx vitest run apps/server/test/routine-company-preflight.test.ts`
 to check incomplete edits.

@@ -399,7 +399,7 @@ Each repeated run starts these commands together, with `nice -n 10` and
 
 ```sh
 npx vitest run libs/models/main/test/connection-selection.test.ts \
-  apps/server/test/connection-selection-change-read.test.ts \
+  apps/server/test/connections/profiles/connection-selection-change-read.test.ts \
   libs/models/main/test/connection-stage-lock.test.ts --maxWorkers=2
 npx vitest run libs/projections/main/test/streaming.test.ts \
   libs/projections/main/test/runner.test.ts --maxWorkers=2

@@ -32,7 +32,7 @@ Verify current member and server access before calling `verifyBearerIdentity`.
 The only permitted identity tool is the read-only tool selected by the admin.
 After Secrets stores the key, check access again. A lost grant prevents the
 [connection command](../../models/main/src/bearer-connections.ts) from recording an active key.
-The [personal key tests](../../../apps/server/test/personal-key-turn.test.ts)
+The [personal key tests](../../../apps/server/test/connections/credentials/personal-key-turn.test.ts)
 cover revocation during storage and at the append.
 
 ## Personal profiles
@@ -43,7 +43,7 @@ Models supplies the saved selection. Tools reads profile metadata. People checks
 membership once after preparation, including for failed or empty pages.
 The [Server route](../../../apps/server/src/integrations/profile-list-route.ts)
 returns 403 on refusal, 409 when the member needs to restart paging, and 503 on
-dependency failure. The [profile tests](../../../apps/server/test/connection-profile-list.test.ts)
+dependency failure. The [profile tests](../../../apps/server/test/connections/profiles/connection-profile-list.test.ts)
 use local NATS, PostgreSQL and OpenFGA.
 
 [personalConnectionMethod](src/personal-connection-setup.ts) checks settings for
@@ -69,7 +69,7 @@ Only the chat reader and its [setup tests](../../../apps/server/test/personal-co
 can import the [individual check](src/personal-connection-hint.ts). The tests use
 `@opencrane/tools-accounts/testing/needs`. Other callers must use
 `@opencrane/tools-accounts/personal/needs` for the membership check.
-The [notice tests](../../../apps/server/test/personal-key-notice.test.ts) and
+The [notice tests](../../../apps/server/test/connections/credentials/personal-key-notice.test.ts) and
 [consent tests](../../../apps/server/test/personal-key-consent.test.ts)
 exercise the shared reader.
 
@@ -196,7 +196,7 @@ The receipt records `enabled`, `sequence` and `changeRef`. It confirms a saved c
 It grants no permission to use the account or release credentials.
 
 The [command tests](../../models/main/test/company-opt-in.test.ts) and
-[route tests](../../../apps/server/test/company-opt-in-write.test.ts) cover changed
+[route tests](../../../apps/server/test/routines/delivery/company-opt-in-write.test.ts) cover changed
 admin access, conflicting retries and a new installation of the server.
 Use the [Models test services](../../models/main/README.robot.md#run-and-test).
 
@@ -243,7 +243,7 @@ and the check for an available sign-in method. The path alone cannot validate a 
 Server still reads the session and the saved handoff. The
 [sign-in code](src/oauth/personal-oauth-actions.ts) checks
 for an earlier receipt before attempting the exchange. A recovered reply still needs
-its original verified account. Run `nice -n 10 npx vitest run apps/server/test/personal-oauth-recovery.test.ts`
+its original verified account. Run `nice -n 10 npx vitest run apps/server/test/connections/oauth/personal-oauth-recovery.test.ts`
 to check refusals and recovery.
 
 ## Private callback claim

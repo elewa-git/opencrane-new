@@ -37,10 +37,10 @@ for each store and conversation.
 
 Run [the write priority test](../../../../turns/test/write-priority.test.ts)
 from the repository root. This test checks independent Stops in two chats.
-The [saved upload checks](../../../../../../apps/server/test/saved-upload-guards.test.ts)
+The [saved upload checks](../../../../../../apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts)
 cover restrictions on shared assistant files.
 
 ```sh
 nice -n 10 npx vitest run libs/conversations/turns/test/write-priority.test.ts
-nice -n 10 npx vitest run apps/server/test/saved-upload-guards.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts
 ```

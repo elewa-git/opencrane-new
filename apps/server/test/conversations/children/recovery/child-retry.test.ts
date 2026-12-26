@@ -1,5 +1,5 @@
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { buildServer } from '../../../../src/server.ts';
 import { createEventStore } from '@opencrane/event-store/jetstream';

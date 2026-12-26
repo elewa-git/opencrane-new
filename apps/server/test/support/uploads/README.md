@@ -19,7 +19,7 @@ the services when the calling test finishes.
 ## How it connects
 
 The [upload suite](../../upload.test.ts) uses the real file storage client.
-The [scanner checks](../../file-scanner.test.ts) can substitute an unresponsive
+The [scanner checks](../../files/delivery/file-scanner.test.ts) can substitute an unresponsive
 daemon to verify that Server reports an outage.
 
 ## How to run or test it
@@ -28,5 +28,5 @@ Run the scanner checks from the repository root. The full upload suite
 also needs Docker and the Computer test image.
 
 ```sh
-nice -n 10 npm test -- apps/server/test/file-scanner.test.ts
+nice -n 10 npm test -- apps/server/test/files/delivery/file-scanner.test.ts
 ```

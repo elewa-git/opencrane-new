@@ -2,7 +2,7 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { setTimeout as delay } from 'node:timers/promises';
 import { takeoverClock, waitForControl, trackPauseObservations }
-  from './support/takeover-clock.ts';
+  from './support/desktop/takeover-clock.ts';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { savePausing } from '@opencrane/computers-viewing/pausing';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

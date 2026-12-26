@@ -1,4 +1,4 @@
-import { record as asRecord } from './record.ts';
+import { record as asRecord } from './support/requests/record.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // The telemetry SDK is replaced by one whose flush fails, as it does when the

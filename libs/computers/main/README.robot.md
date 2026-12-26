@@ -41,5 +41,5 @@ identifier are the original bindings from Viewing. See the
 ## Tests
 
 The [caller tests](README.md#how-to-run-or-test-it) exercise both groups through
-the public package. The [screenshot tests](../../../apps/server/test/screenshots.test.ts)
+the public package. The [screenshot tests](../../../apps/server/test/computers/desktop/screenshots.test.ts)
 also require the [Viewing test services](../viewing/README.robot.md#tests).

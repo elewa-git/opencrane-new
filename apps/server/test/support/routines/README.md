@@ -9,6 +9,8 @@ request another thread to check which turn may still use the original one.
 
 ## Main files
 
+- [Routine delivery fixtures](delivery/README.md)
+
 [Sender identity](sender-identity.ts) supplies the run, chat, message and turn
 identifiers. Each test updates the selected thread after preparation.
 

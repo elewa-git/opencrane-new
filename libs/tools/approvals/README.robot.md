@@ -95,11 +95,11 @@ and missing fields without starting a service.
 They also require a current approval and a final
 retry request from Server before checking the dispatch evidence.
 The following tests use local PostgreSQL, NATS and OpenFGA fixtures.
-[Listing tests](../../../apps/server/test/approval-listing-reads.test.ts) cover
+[Listing tests](../../../apps/server/test/tools/approvals/approval-listing-reads.test.ts) cover
 a large history and a stopped audit projection.
 [Route tests](../../../apps/server/test/approvals.test.ts) check lost access,
 a different recorded call, a missing decision and a retry across two tabs.
 [Bridge tests](../../../apps/server/test/bridge-approvals.test.ts) cover
 replacement computers and unproved dispatch outcomes.
-[Retained calls](../../../apps/server/test/bridge-retained-call.test.ts)
+[Retained calls](../../../apps/server/test/conversations/bridge/bridge-retained-call.test.ts)
 check the computer generation.

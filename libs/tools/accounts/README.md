@@ -143,8 +143,8 @@ export function prepareForChat(memberId: string, renew: RenewAccount)
 ## Where to read more
 
 - [Tools and accounts](../README.md) explains how the packages fit together.
-- [Key tests](../../../apps/server/test/personal-key-turn.test.ts) cover a revoked grant during a save.
-- [Personal profile tests](../../../apps/server/test/connection-profile-list.test.ts) cover paging and removal.
+- [Key tests](../../../apps/server/test/connections/credentials/personal-key-turn.test.ts) cover a revoked grant during a save.
+- [Personal profile tests](../../../apps/server/test/connections/profiles/connection-profile-list.test.ts) cover paging and removal.
 - [Source guide](src/README.md) links the bridge and renewal operation.
 - [Renewal rules](README.robot.md) explain ordering and errors.
 - [Secrets](../../secrets/README.md) explains who holds credentials.

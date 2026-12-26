@@ -32,4 +32,4 @@ supply their own storage and permission checks.
 ## How to run or test it
 
 From the repository root, with the test NATS binary installed, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/bridge-file-access.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/bridge/access/bridge-file-access.test.ts`.

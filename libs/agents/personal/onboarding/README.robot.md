@@ -88,5 +88,5 @@ with reason `welcome_required`. Return an assistant ID for plan selection
 only when the same member owns the assistant and created the chat without
 a paying group. Other chat modes receive no assistant ID from this check.
 
-[Ordering tests](../../../../apps/server/test/welcome-ordering.test.ts)
+[Ordering tests](../../../../apps/server/test/identity/welcome/welcome-ordering.test.ts)
 exercise the refusal before any use of the computer or Memory.

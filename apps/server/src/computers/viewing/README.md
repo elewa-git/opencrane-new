@@ -29,5 +29,5 @@ the notices Web uses to hide an expired picture.
 Run the ticket and delivery tests from the repository root.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/view-sessions.test.ts apps/server/test/view-delivery.test.ts
+nice -n 10 npx vitest run apps/server/test/view-sessions.test.ts apps/server/test/computers/viewing/delivery/view-delivery.test.ts
 ```

@@ -10,6 +10,9 @@ and the reply that another participant receives.
 
 ## Main files
 
+- [Computer bridge lifetime](bridge/README.md)
+- [Live updates](realtime/README.md)
+
 [Wire examples](examples.ts) keep saved values and assertions independent of the service code.
 
 [Side conversations](children/README.md) exercise a request to continue a

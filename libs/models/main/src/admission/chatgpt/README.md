@@ -62,4 +62,4 @@ nice -n 10 npx vitest run libs/models/main/test/chatgpt-link.test.ts \
 See the [account guide](../../chatgpt/README.md#how-to-run-or-test-it) for the
 services needed by the route tests. To check the browser callback and private
 message confirmation together, run
-`nice -n 10 npx vitest run apps/server/test/personal-plan.test.ts apps/server/test/personal-plan-turn.test.ts`.
+`nice -n 10 npx vitest run apps/server/test/models/plans/personal-plan.test.ts apps/server/test/models/plans/personal-plan-turn.test.ts`.

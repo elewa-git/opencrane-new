@@ -27,7 +27,7 @@ the same event store and recovery file as a member's save.
 
 ## How to run or test it
 
-Run the [Remember](../../../../../apps/server/test/remember-backend-delivery.test.ts),
+Run the [Remember](../../../../../apps/server/test/memory/tools/remember-backend-delivery.test.ts),
 [Correct](../../../../../apps/server/test/correct-backend-delivery.test.ts)
 and [Forget](../../../../../apps/server/test/forget-backend-delivery.test.ts)
 tests with the [Server services](../../../../../apps/server/README.md#how-to-run-or-test-it).

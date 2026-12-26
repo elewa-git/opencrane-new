@@ -14,7 +14,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
 import { database } from '../../../libs/projections/main/test/database.ts';
-import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/duplicate-window.ts';
+import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
 import * as sender from '../src/routine-sender.ts';
 import * as cleanupCommands from '../src/routine-stop-budget.ts';
 import { finishRoutine } from '../src/routine-finish.ts';

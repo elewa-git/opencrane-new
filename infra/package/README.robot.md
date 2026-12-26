@@ -2127,7 +2127,7 @@ arguments. Directory creation and every later setup failure return
 `Disposable storage provisioning refused`. Cleanup still attempts container and
 directory removal; cleanup failures cannot replace the provisioning refusal.
 Explicit `close` failures return `Disposable storage cleanup refused`.
-`apps/server/test/disposable-object-target.test.ts` observes the real Docker launch
+`apps/server/test/recovery/objects/disposable-object-target.test.ts` observes the real Docker launch
 arguments and injects directory, file and Docker failures, including simultaneous
 setup and cleanup failures. It uses disposable MinIO and removes its containers
 and volumes even when the injected cleanup fails.
@@ -2370,7 +2370,7 @@ child termination and directory removal even if an earlier step fails. Explicit
 cleanup failures return `Recovery event target cleanup refused`; cleanup cannot
 replace a startup refusal. Only that registered connection, server identity and
 running child can be claimed, once.
-`apps/server/test/recovery-event-target.test.ts` inspects the real spawn arguments
+`apps/server/test/recovery/recovery-event-target.test.ts` inspects the real spawn arguments
 and injects setup and cleanup failures, including simultaneous failures.
 The file target must come from `provisionDisposableObjectTarget(silo)`. Host
 administrators and the operator's private archive directories remain trusted.

@@ -51,7 +51,7 @@ PostgreSQL and OpenFGA in Docker.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/budgets-choices
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budget-choices.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budgets/admission/budget-choices.test.ts
 ```
 
 Use the authenticated silo's page options and the validated query. Check

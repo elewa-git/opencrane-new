@@ -721,7 +721,7 @@ function restrictPermissionRoutes()
   write('libs/admin/requests/test/permission-calls.test.ts', register);
   write('libs/admin/permissions/src/models/access-routes.ts', register);
   write('apps/server/src/server.ts', settings);
-  write('apps/server/test/permission-routes.test.ts', settings);
+  write('apps/server/test/tools/access/permission-routes.test.ts', settings);
   write('apps/admin-api/src/permission-setter/listener.ts', settings);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
 
@@ -776,7 +776,7 @@ function _usesGrantHandler()
   });
   write('libs/admin/permissions/src/integrations/access-changes.ts', 'export const grant = 1;');
   write('libs/admin/permissions/src/models/access-routes.ts', grantHandler);
-  write('apps/server/test/support/personal-key.ts', grantHandler);
+  write('apps/server/test/support/connections/personal-key.ts', grantHandler);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
 
@@ -832,7 +832,7 @@ function _destinationSettings()
   library('computers/destinations', '@opencrane/computers-destinations');
   write('libs/computers/destinations/src/index.ts', 'export const setDomains = 1;');
   write('libs/admin/permissions/src/egress/domains.ts', destinationImport);
-  write('apps/server/test/egress-domains.test.ts', destinationTestImport);
+  write('apps/server/test/tools/access/egress-domains.test.ts', destinationTestImport);
 }
 
 /** Check both scans against the original callers. */
@@ -877,7 +877,7 @@ function _personalToolPermissions()
   });
   write('libs/tools/catalogue/src/policy/tool-permissions.ts', 'export const setPersonalToolChoice = 1;');
   write('apps/server/src/integrations/tool-permissions.ts', personalToolChoice);
-  write('apps/server/test/approval-tool-choices.test.ts', personalToolChoice);
+  write('apps/server/test/tools/approvals/approval-tool-choices.test.ts', personalToolChoice);
   write('libs/models/main/test/personal-tool-execution.test.ts', personalToolChoice);
 }
 
@@ -987,8 +987,8 @@ function _allowsOpsFixtures()
   write('apps/server/test/routine-sender.test.ts', clockFixture);
   write('apps/server/test/routine-session.test.ts', clockFixture + '\n' + claimFixture);
   write('apps/server/test/routine-handoff.test.ts', handoffFixture);
-  write('apps/server/test/support/routine-dispatch-observation.ts',
-    "import '../../../ops/test/support/routine-handoff.ts';");
+  write('apps/server/test/support/routines/delivery/routine-dispatch-observation.ts',
+    "import '../../../../../ops/test/support/routine-handoff.ts';");
   write('apps/server/test/lifecycle.test.ts',
     "import '@opencrane/isolation'; await import('@opencrane/computers');");
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
@@ -1058,8 +1058,8 @@ function _allowsPauseOperations()
   write('apps/server/src/chat/turns/bridge-poll.ts', pauseTimeImport);
   write('apps/server/test/bridge-control.test.ts', pausingImport);
   write('apps/server/test/bridge-gate.test.ts', pausingImport);
-  write('apps/server/test/bridge-pausing.test.ts', pausingImport);
-  write('apps/server/test/bridge-deadline.test.ts', both);
+  write('apps/server/test/conversations/bridge/bridge-pausing.test.ts', pausingImport);
+  write('apps/server/test/conversations/bridge/access/bridge-deadline.test.ts', both);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
 }
@@ -1083,8 +1083,8 @@ function _refusesPauseTests()
   _pauseFixtures();
   write('apps/server/test/bridge-control-copy.test.ts',
     "await import('@opencrane/computers-viewing/pausing');");
-  write('apps/server/test/bridge-pausing.test.ts', pauseTimeImport);
-  write('apps/server/test/bridge-deadline.test.ts',
+  write('apps/server/test/conversations/bridge/bridge-pausing.test.ts', pauseTimeImport);
+  write('apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
     "import '../../../libs/computers/viewing/src/control/bridge-pause-time.ts';");
   const rules = ruleNames(['apps'], testConfig);
   expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);
@@ -1216,7 +1216,7 @@ function _allowsMessageDelivery()
 {
   _bridgeMessageFixture();
   write('apps/server/src/chat/bridge-conversation.ts', bridgeMessageImport);
-  write('apps/server/test/saved-upload-guards.test.ts', bridgeMessageImport);
+  write('apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/shared/shared-assistant.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/turns/tools/turn-tools.test.ts', bridgeMessageImport);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);

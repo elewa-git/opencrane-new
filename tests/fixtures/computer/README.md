@@ -34,5 +34,5 @@ Run from the repository root with Docker available and
 `COMPUTER_TEST_IMAGE` set to the local test image.
 
 ```sh
-nice -n 10 npm test -- apps/server/test/bridge-credentials.test.ts
+nice -n 10 npm test -- apps/server/test/conversations/bridge/reports/bridge-credentials.test.ts
 ```

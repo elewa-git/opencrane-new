@@ -196,9 +196,9 @@ function refusesOtherFailures() {
 function usesHelperPins() {
   const sources = [
     'apps/server/test/support/uploads/upload-services.ts',
-    'apps/server/test/support/restore-storage.ts',
+    'apps/server/test/support/recovery/restore-storage.ts',
     'apps/server/test/support/bridge-pod.ts',
-    'apps/server/test/object-restore.test.ts',
+    'apps/server/test/recovery/objects/object-restore.test.ts',
     'libs/authz/main/test/services.ts',
     'infra/package/disposable-object-target.ts',
     'infra/clamav/Dockerfile',

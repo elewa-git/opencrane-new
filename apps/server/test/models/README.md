@@ -1,0 +1,26 @@
+# Model configuration
+
+Follow the model settings behind a member’s chat.
+
+## What it is responsible for
+
+Check provider configuration separately from a member’s choice of personal plan and its
+limits.
+
+## Main files
+
+- [Model access and configuration](access/README.md)
+- [Personal model plans](plans/README.md)
+
+## How it connects
+
+[Model routes](../../src/models/README.md) expose the settings and status to a signed-in
+member.
+
+## How to run or test it
+
+Use the [Server test services](../README.md) and run from the repository root.
+
+```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models
+```

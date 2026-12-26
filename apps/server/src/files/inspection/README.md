@@ -31,5 +31,5 @@ that the person can still see the desktop.
 Run the [worker tests](../../../test/inspection/README.md) from the repository root.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/inspection apps/server/test/file-reasons.test.ts
+nice -n 10 npx vitest run apps/server/test/inspection apps/server/test/files/requests/file-reasons.test.ts
 ```

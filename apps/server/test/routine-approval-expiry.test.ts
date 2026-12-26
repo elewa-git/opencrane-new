@@ -5,7 +5,7 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import { readApproval } from '@opencrane/models';
 import { expireRoutineApproval } from '../src/routine-approval-expiry.ts';
 import { expiryFixture } from './support/routine-expiry.ts';
-import { waitForDuplicateWindow } from './support/duplicate-window.ts';
+import { waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
 
 let fixture: Awaited<ReturnType<typeof expiryFixture>>;
 async function setup() { fixture = await expiryFixture(); }

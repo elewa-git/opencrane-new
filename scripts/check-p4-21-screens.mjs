@@ -4,7 +4,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { acceptsProviderVerification }
-  from '../apps/server/test/support/provider-verification-fixture.ts';
+  from '../apps/server/test/support/tools/provider-verification-fixture.ts';
 
 const output = resolve('docs/process/p4-21-screens');
 const build = resolve('apps/web/dist/web/browser');

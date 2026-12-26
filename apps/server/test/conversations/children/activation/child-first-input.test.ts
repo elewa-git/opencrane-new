@@ -19,7 +19,7 @@ import { createLogger } from '@opencrane/observability';
 import { conversations, computers, pgDb, ProjectionRunner }
   from '@opencrane/projections';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import {
   ChatEvent, Content, Reply, ChildEvent, ChatAccess, MessageField,
 } from '../wire-examples.ts';

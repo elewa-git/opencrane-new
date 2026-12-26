@@ -118,7 +118,7 @@ PostgreSQL database in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-catalogue
-nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/ops/test/gateway/gateway-configuration.test.ts
+nice -n 10 npx vitest run apps/server/test/tools/catalogue/inventory.test.ts apps/ops/test/gateway/gateway-configuration.test.ts
 ```
 
 Identify a remote server consistently within the same silo before registration.

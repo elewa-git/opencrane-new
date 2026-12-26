@@ -448,7 +448,7 @@ editor calls the same queries without a spending deadline.
 
 Run `npm run replay -- model-access --verify` to rebuild grants and assistant names
 beside the live tables and switch them under the projection lock. Replay reads only
-events and performs no reactions or outside calls. `apps/server/test/model-access.test.ts`
+events and performs no reactions or outside calls. `apps/server/test/models/access/model-access.test.ts`
 checks grant sources, revoked history, candidate pages, access refusal and replay.
 
 ## Computer state for chat
@@ -1124,7 +1124,7 @@ Existing installations affected by the first-publication defect need an MCP cata
 rebuild. Replaying the original matching receipt repairs the saved policy without
 creating a new publication or changing grants. The bridge continues to read current
 events and refuses an unpublished, withdrawn or changed policy even while the catalogue
-projection is behind. `apps/server/test/integration-publication.test.ts` covers the
+projection is behind. `apps/server/test/tools/catalogue/integration-publication.test.ts` covers the
 fresh order, replay, withdrawal, stale generations, expired evidence and both grant sides
 with real NATS, PostgreSQL, OpenFGA, gateway and WebSocket fixtures.
 Fresh-install live qualification after this correction remains NOT RUN.

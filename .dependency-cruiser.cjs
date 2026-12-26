@@ -210,7 +210,7 @@ const domainHandler = 'libs/admin/permissions/src/egress/domains.ts';
 const computerDestinations = _restrictedEntry('destinations-only-in-settings-route-and-test',
   'libs/computers/destinations/src/index.ts', [
     domainHandler,
-    'apps/server/test/egress-domains.test.ts',
+    'apps/server/test/tools/access/egress-domains.test.ts',
   ]);
 
 // Keep pause receipts and failures with the signed bridge and its independent deadline watcher.
@@ -220,8 +220,8 @@ const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline'
     'apps/server/src/chat/bridge/bridge-deadline.ts',
     'apps/server/test/bridge-control.test.ts',
     'apps/server/test/bridge-gate.test.ts',
-    'apps/server/test/bridge-deadline.test.ts',
-    'apps/server/test/bridge-pausing.test.ts',
+    'apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
+    'apps/server/test/conversations/bridge/bridge-pausing.test.ts',
   ]);
 
 // Only existing bridge callers can check or clear a request's remaining time.
@@ -230,7 +230,7 @@ const pauseObservations = _restrictedEntry('pause-observations-only-in-bridge',
     'apps/server/src/chat/bridge/bridge-control.ts',
     'apps/server/src/chat/bridge/bridge-deadline.ts',
     'apps/server/src/chat/turns/bridge-poll.ts',
-    'apps/server/test/bridge-deadline.test.ts',
+    'apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
   ]);
 
 // Expose the absolute deadline only to the writer and the two public observation functions.
@@ -279,7 +279,7 @@ const closureHistory = _restrictedEntry('closure-history-only-in-closed-chat-rec
 const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
   'libs/conversations/main/src/turns/messages/bridge-input.ts', [
     'apps/server/src/chat/bridge-conversation.ts',
-    'apps/server/test/saved-upload-guards.test.ts',
+    'apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts',
     'apps/server/test/conversations/shared/shared-assistant.test.ts',
     'apps/server/test/conversations/turns/tools/turn-tools.test.ts',
   ]);
@@ -288,7 +288,7 @@ const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
 const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route-and-tests',
   'libs/tools/catalogue/src/policy/tool-permissions.ts', [
     'apps/server/src/integrations/tool-permissions.ts',
-    'apps/server/test/approval-tool-choices.test.ts',
+    'apps/server/test/tools/approvals/approval-tool-choices.test.ts',
     'libs/models/main/test/personal-tool-execution.test.ts',
   ]);
 
@@ -318,7 +318,7 @@ const adminSettings = _restrictedEntry('admin-settings-only-at-checked-entry-poi
   settingsRoute, [
     'apps/admin-api/src/permission-setter/listener.ts',
     'apps/server/src/server.ts',
-    'apps/server/test/permission-routes.test.ts',
+    'apps/server/test/tools/access/permission-routes.test.ts',
   ]);
 
 const permissionRoutes = _restrictedEntry('permission-routes-only-in-admin-settings-and-test',
@@ -339,7 +339,7 @@ const toolGrantReads = _restrictedEntry('tool-grant-reads-only-in-admin-settings
 
 // Only the browser route and the personal credential fixture supply an authenticated caller.
 const toolGrantHandler = _restrictedEntry('tool-grant-handler-only-in-settings-and-fixture',
-  toolChanges, [settingsRoute, 'apps/server/test/support/personal-key.ts']);
+  toolChanges, [settingsRoute, 'apps/server/test/support/connections/personal-key.ts']);
 
 // Keep target checks and the conditional append behind the original grant route.
 const catalogueChanges = _restrictedEntry('catalogue-grant-changes-only-in-route',

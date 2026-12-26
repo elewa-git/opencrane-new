@@ -25,5 +25,5 @@ restart leaves the last approval in effect.
 Run from the repository root with NATS and a disposable PostgreSQL database.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/approved-persona.test.ts apps/server/test/package-memory-turn.test.ts
+nice -n 10 npx vitest run apps/server/test/approved-persona.test.ts apps/server/test/memory/startup/package-memory-turn.test.ts
 ```

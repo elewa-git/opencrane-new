@@ -76,19 +76,19 @@ restore permission to send input.
 ## How to run or test it
 
 Run from the repository root with the [test NATS binary](../../../scripts/fetch-nats.sh).
-The [pause tests](../../../apps/server/test/bridge-pausing.test.ts) cover
-mismatched replies and the [deadline tests](../../../apps/server/test/bridge-deadline.test.ts)
+The [pause tests](../../../apps/server/test/conversations/bridge/bridge-pausing.test.ts) cover
+mismatched replies and the [deadline tests](../../../apps/server/test/conversations/bridge/access/bridge-deadline.test.ts)
 check that a change to the system clock cannot extend a running request.
-The [writer tests](../../../apps/server/test/writer-lease.test.ts) cover input
-checks and expiry. The [timing tests](../../../apps/server/test/live-view-timings.test.ts)
-and [screenshot tests](../../../apps/server/test/screenshots.test.ts) also need
+The [writer tests](../../../apps/server/test/computers/control/writer-lease.test.ts) cover input
+checks and expiry. The [timing tests](../../../apps/server/test/computers/viewing/delivery/live-view-timings.test.ts)
+and [screenshot tests](../../../apps/server/test/computers/desktop/screenshots.test.ts) also need
 Docker and a disposable PostgreSQL server in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers-viewing
-nice -n 10 npx vitest run apps/server/test/bridge-pausing.test.ts apps/server/test/bridge-deadline.test.ts
-nice -n 10 npx vitest run apps/server/test/live-view-timings.test.ts
-nice -n 10 npx vitest run apps/server/test/writer-lease.test.ts apps/server/test/screenshots.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/bridge/bridge-pausing.test.ts apps/server/test/conversations/bridge/access/bridge-deadline.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/viewing/delivery/live-view-timings.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/control/writer-lease.test.ts apps/server/test/computers/desktop/screenshots.test.ts
 ```
 
 Given an authenticated desktop connection, read one picture. The caller

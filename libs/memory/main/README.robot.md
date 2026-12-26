@@ -107,9 +107,9 @@ with PostgreSQL, NATS JetStream and OpenFGA. Run from the repository root.
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm run typecheck -w @opencrane/server
 nice -n 10 npm run lint:reads
-nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts apps/server/test/recall-references.test.ts
-nice -n 10 npm test -- apps/server/test/initial-memory-refusal.test.ts
-nice -n 10 npm test -- apps/server/test/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
+nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts apps/server/test/memory/recall/recall-references.test.ts
+nice -n 10 npm test -- apps/server/test/memory/requests/initial-memory-refusal.test.ts
+nice -n 10 npm test -- apps/server/test/identity/welcome/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
 ```
 
 The onboarding cases cover personal access. The Memory suite covers group

@@ -12,7 +12,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
+  from './support/process/events/duplicate-window.ts';
 import { bridgeApprovals } from '../src/chat/bridge-approvals.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

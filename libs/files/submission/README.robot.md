@@ -20,7 +20,7 @@ and the stack to 4 MiB. An Office archive and any embedded workbook share the
 The worker sends a fixed reason in the error cause. [inspectionReason](src/inspection-refusal.ts)
 checks the code and falls back to `invalid_file`. See the
 [upload API](../../../docs/architecture/upload-api.md) for the public codes and
-[server checks](../../../apps/server/test/file-reasons.test.ts) for examples.
+[server checks](../../../apps/server/test/files/requests/file-reasons.test.ts) for examples.
 
 ## Scanner
 
@@ -89,7 +89,7 @@ returns the fixed reason. Other failures reach Server so the publication can
 resume. Server records the result in the conversation.
 
 Run [assistant publication](../../../apps/server/test/assistant-files.test.ts)
-and [receipt checks](../../../apps/server/test/file-upload-failures.test.ts)
+and [receipt checks](../../../apps/server/test/files/delivery/file-upload-failures.test.ts)
 with Docker, the test NATS binary and a disposable PostgreSQL database in `PG_TEST_URL`.
 
 ## Conversation records
@@ -105,6 +105,6 @@ When a caller supplies an access check, bind it to the append with a two-second
 deadline. A retry must match the earlier command. Return the saved warning
 even when a later scan would give a different verdict.
 
-Run [command refusals](../../../apps/server/test/file-command-refusals.test.ts)
+Run [command refusals](../../../apps/server/test/files/requests/file-command-refusals.test.ts)
 and [upload retries](../../../apps/server/test/upload.test.ts) with the test
 NATS server, Docker and a disposable PostgreSQL database in `PG_TEST_URL`.

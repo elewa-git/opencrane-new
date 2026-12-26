@@ -4,7 +4,7 @@ import { routineEvent as record } from '../routine-event.ts';
 import { expect } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { input, selection, SenderIdentity, SenderTurn } from './sender-identity.ts';
-import { advanceRoutineFixtureClock, sendWithFixtureTime } from '../routine-sender-clock.ts';
+import { advanceRoutineFixtureClock, sendWithFixtureTime } from './delivery/routine-sender-clock.ts';
 import { createRoutineSender, inspectRoutineSender } from '../../../src/routine-sender.ts';
 import { grantStream } from '@opencrane/authz';
 import { history } from '@opencrane/event-store/event-history';

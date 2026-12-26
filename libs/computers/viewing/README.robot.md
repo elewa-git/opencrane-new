@@ -38,7 +38,7 @@ takes more than 1,200 ms. Pause when permission expires, even if the timer
 has been delayed. Resume only with at least 500 ms left. Refuse a changed
 computer immediately. End a view after ten seconds without confirmation.
 
-The [lease tests](../../../apps/server/test/view-lease.test.ts) use a
+The [lease tests](../../../apps/server/test/computers/viewing/delivery/view-lease.test.ts) use a
 controllable clock to cover expiry, overlapping checks and lost access.
 
 ## Server inputs
@@ -73,8 +73,8 @@ it. A new process must start from the saved time again.
 
 If the request expires in `requested` or `pausing`, `saveFailed` has a
 separate ten seconds to record `pause_timeout`. Each read back of a saved
-event has its own ten seconds. [Pause tests](../../../apps/server/test/bridge-pausing.test.ts)
-check the replies and [deadline tests](../../../apps/server/test/bridge-deadline.test.ts)
+event has its own ten seconds. [Pause tests](../../../apps/server/test/conversations/bridge/bridge-pausing.test.ts)
+check the replies and [deadline tests](../../../apps/server/test/conversations/bridge/access/bridge-deadline.test.ts)
 cover clock changes and cleanup.
 
 ## Desktop connection
@@ -92,14 +92,14 @@ inside the Pod. The connection closes with its child process.
 `@opencrane/computers-viewing/stop-executor` supplies `executorStop` to the
 chat bridge. The command ignores stderr, stops after 15 seconds and rejects
 outputs above 16,384 bytes. It accepts JSON and keeps the original keys.
-The [transport tests](../../../apps/server/test/executor-stop.test.ts) check
+The [transport tests](../../../apps/server/test/computers/desktop/executor-stop.test.ts) check
 that unexpected fields reach the strict receipt check. The bridge pairs
 the reply with the current bridge epoch after checking that the connection
 and time limit still allow the transition.
 
-The [connection fixture](../../../apps/server/test/desktop-connection.test.ts)
+The [connection fixture](../../../apps/server/test/computers/desktop/desktop-connection.test.ts)
 checks the Pod lookup and stream with a local command. The
-[live check](../../../apps/server/test/live-view-k3d.test.ts) needs k3d.
+[live check](../../../apps/server/test/computers/viewing/pods/live-view-k3d.test.ts) needs k3d.
 
 ## Timing
 
@@ -123,8 +123,8 @@ includes the phase and the time of the check. These values do not renew access.
 
 `checkOutcome` reports `unavailable` only for `ViewCheckUnavailable` and
 `denied` for other errors. `checkFailureDetails` includes the unavailable
-check's boundary without its message. See the [timing tests](../../../apps/server/test/live-view-timings.test.ts)
-and [outage tests](../../../apps/server/test/live-view-unavailable.test.ts).
+check's boundary without its message. See the [timing tests](../../../apps/server/test/computers/viewing/delivery/live-view-timings.test.ts)
+and [outage tests](../../../apps/server/test/computers/viewing/live-view-unavailable.test.ts).
 
 ## Desktop traffic
 
@@ -162,5 +162,5 @@ PostgreSQL server in `PG_TEST_URL`. They start an OpenFGA service for access che
 Screenshot tests start MinIO and ClamAV for storage and scanning.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/screenshots.test.ts apps/server/test/live-view.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/desktop/screenshots.test.ts apps/server/test/computers/viewing/live-view.test.ts
 ```

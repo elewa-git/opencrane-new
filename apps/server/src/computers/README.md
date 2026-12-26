@@ -72,5 +72,5 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/live-view.test.ts
+nice -n 10 npm test -- apps/server/test/computers/viewing/live-view.test.ts
 ```

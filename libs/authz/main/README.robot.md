@@ -338,7 +338,7 @@ history failed and the permission service confirmed access. It never adds that
 reason for refused or unavailable permission checks. Retirement uses it to report
 broken history to permitted readers while still refusing permission-service outages.
 The simpler `routine(...)` result keeps only its existing `allowed` and `status` fields.
-The HTTP regressions in `apps/server/test/routine-reads.test.ts` cover ordinary
+The HTTP regressions in `apps/server/test/routines/availability/routine-reads.test.ts` cover ordinary
 non-readers and former owners before and after partial history arrives.
 
 Access history keeps each completed run's original binding while loading the stream.

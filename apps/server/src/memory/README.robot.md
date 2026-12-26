@@ -166,7 +166,7 @@ wrong owner, missing fact, later scope position or changed generation refuses de
 The signed pass checks the loaded graph with live keys and a single timestamp per
 confirmation. It reads no scope events for this page.
 
-The joined [backend fixture](../../test/recall-backend-delivery.test.ts) uses the same
+The joined [backend fixture](../../test/memory/recall/recall-backend-delivery.test.ts) uses the same
 MCP handlers and signed gateway contexts as production. Its response observer reads the
 saved conversation evidence before the first result bytes leave the backend. Holding,
 refusing or losing the append response cannot return fact text; an unknown append can

@@ -42,5 +42,5 @@ Server must still check screenshot access before retrieving the object.
 ## Verification
 
 Run the [caller tests](README.md#how-to-run-or-test-it). The
-[storage failure tests](../../../apps/server/test/file-storage-failures.test.ts)
+[storage failure tests](../../../apps/server/test/files/delivery/file-storage-failures.test.ts)
 check that callers recognise a storage outage through the public class.

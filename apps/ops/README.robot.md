@@ -183,7 +183,7 @@ Set the same directory setting on `apps/server` to enable memory reads. Without 
 while a required read table is behind, routes return HTTP 503 with
 `{status: "unavailable", reason: "memory_unavailable"}`. Invalid custody stops the worker
 and logs the failure; restore the directory and deletion markers before restarting it.
-`apps/server/test/memory-worker.test.ts` starts the real worker with disposable NATS,
+`apps/server/test/memory/startup/memory-worker.test.ts` starts the real worker with disposable NATS,
 PostgreSQL and OpenFGA, and checks fresh empty reads and missing configuration.
 
 ## Rebuild conversations offline

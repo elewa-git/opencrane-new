@@ -53,7 +53,7 @@ Run from the repository root. The route tests use Fastify in memory.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/admin-requests
-nice -n 10 npx vitest run libs/admin/requests/test apps/server/test/permission-routes.test.ts
+nice -n 10 npx vitest run libs/admin/requests/test apps/server/test/tools/access/permission-routes.test.ts
 ```
 
 Supply the host's Fastify instance, sign-in settings, [operations](src/permission-routes.types.ts)

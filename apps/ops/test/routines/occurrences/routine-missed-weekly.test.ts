@@ -9,7 +9,7 @@ import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../../server/test/support/duplicate-window.ts';
+  from '../../../../server/test/support/process/events/duplicate-window.ts';
 import { claimRoutineDue } from '../../../src/routines/occurrences/routine-due.ts';
 import { recordRoutineMissed } from '../../../src/routines/occurrences/routine-missed.ts';
 

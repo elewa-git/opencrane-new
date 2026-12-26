@@ -25,5 +25,5 @@ shows when to send a stop.
 With the [Server test services](../../../test/README.md) available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budget-stop-status.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budgets/stops/budget-stop-status.test.ts
 ```

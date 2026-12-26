@@ -10,6 +10,8 @@ evidence out of the reply, including when permission changes during a read.
 
 ## Main files
 
+- [Browser history](audit-browser.test.ts) checks what an administrator can see on screen.
+
 - [Saved values](choices.ts) keep test roles and outcomes independent of the service constants.
 - [Event examples](example.ts) fill in the saved fields shared by both suites.
 - [Dispatch](audit-dispatch.test.ts) follows requests and attempts to contact a provider.

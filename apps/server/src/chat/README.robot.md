@@ -296,7 +296,7 @@ reply before adding another. Released text is never retained.
 
 One close listener covers every reply on the computer connection. Clear the
 delivered identities first, then wipe both pending buffers. Each pending reply
-also expires if its recipient disconnects. The [disconnect test](../../test/private-output-cleanup.test.ts)
+also expires if its recipient disconnects. The [disconnect test](../../test/conversations/bridge/reports/private-output-cleanup.test.ts)
 checks that a late release cannot read history after the computer disconnects.
 
 The checked memoryBridge withdrawal sends a strict id-only clearance to that original
@@ -385,7 +385,7 @@ discovery. That fixture does not call a model or recall facts. The backend fixtu
 now checks delivery through the real gateway. Those isolated-thread helpers keep their
 deployment checks. Fixtures do not qualify deployment.
 
-`test/personal-correct-forget-native.test.ts` loads the four reviewed definitions on
+`test/memory/tools/personal-correct-forget-native.test.ts` loads the four reviewed definitions on
 one personal native thread. It corrects a loaded fact, starts a new native thread to
 recall the replacement, then forgets that revision. It loses the append reply and
 reads the accepted original command status. The existing Correct and Forget backend
@@ -393,7 +393,7 @@ files check late replies, refused identities, Stop and later recall after forget
 
 ## Real backend recall fixture
 
-`test/recall-backend-delivery.test.ts` sends a saved personal turn through the production
+`test/memory/recall/recall-backend-delivery.test.ts` sends a saved personal turn through the production
 sender, catalogue assembler, authenticated bridge, private loader and local MCP proxy.
 A scripted native peer calls the real gateway and memory backend. NATS, PostgreSQL and
 OpenFGA are disposable services. Saved admission and deployment observations are fixtures;
@@ -424,7 +424,7 @@ credential command and closes its socket. An opening shared with another caller
 can continue for that caller, but the cancelled wake cannot use it.
 Bridge report recovery carries the same wake signal and deadline through budget
 refusal reads and the decision append. A delayed read cannot save a decision
-after the wake ends. The held read test is in `test/bridge-opening.test.ts`.
+after the wake ends. The held read test is in `test/conversations/bridge/bridge-opening.test.ts`.
 
 The bridge completes a routine sender's one-use wait only after the matching start
 is saved and its existing credential acknowledgement path finishes without refusal.

@@ -57,12 +57,12 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [drawing tests](../../apps/server/test/svg-upload.test.ts)
+Run from the repository root. The [drawing tests](../../apps/server/test/files/requests/svg-upload.test.ts)
 exercise inspection and refusal without a storage service or scanner.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/files
-nice -n 10 npx vitest run apps/server/test/svg-upload.test.ts
+nice -n 10 npx vitest run apps/server/test/files/requests/svg-upload.test.ts
 ```
 
 Check whether the file list has caught up before showing it. Use the signed-in

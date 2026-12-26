@@ -10,7 +10,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { providerDefaultHandler, providerSecretRef,
   providerTurnAdmission } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';
-import { chatVerification } from './support/chat-default.ts';
+import { chatVerification } from './support/conversations/chat-default.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

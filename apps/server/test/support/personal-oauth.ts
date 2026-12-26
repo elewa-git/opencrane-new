@@ -14,9 +14,9 @@ const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],
 export async function personalOAuthFixture(accessToken?: string,
   beforeRefresh?: () => Promise<void>,
   runtime?: Awaited<ReturnType<typeof fixture>>) {
-  const { personalKeyFixture } = await import('./personal-key.ts');
-  const { oauthTestCustody } = await import('./oauth-custody.ts');
-  const { localOAuthProvider } = await import('./oauth-provider.ts');
+  const { personalKeyFixture } = await import('./connections/personal-key.ts');
+  const { oauthTestCustody } = await import('./connections/oauth-custody.ts');
+  const { localOAuthProvider } = await import('./connections/oauth-provider.ts');
   const { remoteFixture } = await import('@opencrane/models/testing/remote-mcp');
   const callbackUri = 'https://app.example.test/api/my/tools/oauth/callback';
   const setup = await personalKeyFixture(runtime);

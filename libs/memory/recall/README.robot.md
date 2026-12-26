@@ -17,8 +17,8 @@ may save content. Use the saved conversation, assistant kind and message
 settings. A report cannot choose its own privacy rules.
 
 [Server](../../../apps/server/src/chat/reports.ts) still validates reports,
-publishes files and records lost output without the text. Check [refusals](../../../apps/server/test/memory-report-boundaries.test.ts)
-and [replay](../../../apps/server/test/memory-reports.test.ts) together.
+publishes files and records lost output without the text. Check [refusals](../../../apps/server/test/memory/reports/memory-report-boundaries.test.ts)
+and [replay](../../../apps/server/test/memory/reports/memory-reports.test.ts) together.
 
 ## Withdrawing loaded facts
 
@@ -34,7 +34,7 @@ Recover an existing receipt before checking for another cause. Append
 A conflict or concurrent closure requires a fresh read. Import `confirmedBinding` and `identityFields` from
 `@opencrane/memory-recall/stop`. Require the saved event on the original
 private conversation and check its requester and assistant. Server matches
-the live connection to the saved turn and sends Stop. See the [withdrawal tests](../../../apps/server/test/memory-invalidation.test.ts)
+the live connection to the saved turn and sends Stop. See the [withdrawal tests](../../../apps/server/test/memory/requests/memory-invalidation.test.ts)
 and the [access checks](../../../apps/server/test/memory-delivery.test.ts).
 
 ## Initial access and preview
@@ -134,9 +134,9 @@ facts supplied when the turn began. The proof alone never grants access.
 
 ## Tests
 
-The [reference tests](../../../apps/server/test/recall-references.test.ts)
+The [reference tests](../../../apps/server/test/memory/recall/recall-references.test.ts)
 compare the result with saved history. The
-[proof tests](../../../apps/server/test/memory-recall-proof.test.ts)
+[proof tests](../../../apps/server/test/memory/recall/memory-recall-proof.test.ts)
 check the binding, payload and references. The
 [private tool tests](../../../apps/server/test/memory-mcp.test.ts) exercise
 the callers and their permission checks.

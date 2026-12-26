@@ -17,7 +17,7 @@ import { BudgetActor, budgets, rootTotals } from '@opencrane/models';
 import { conversations } from '@opencrane/projections';
 import { summonFixture } from '../../../support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import {
   ChatEvent, Reply, ChildEvent, ChatAccess, MessageField, ChildFailure,
 } from '../wire-examples.ts';

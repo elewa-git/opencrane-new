@@ -22,5 +22,5 @@ verified account and the reference to its key. The member still has to select it
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/personal-key-turn.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/connections/credentials/personal-key-turn.test.ts`
 from the repository root with local PostgreSQL, NATS and OpenFGA fixtures.

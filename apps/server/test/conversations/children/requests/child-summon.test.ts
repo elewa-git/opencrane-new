@@ -23,7 +23,7 @@ import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { watchChildRequests } from '../../../../src/chat/children/child-recovery.ts';
 import { summonFixture } from '../../../support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import {
   ChatEvent, Person, Mode, Reply, ChildEvent, ChatAccess, ChildFailure,
   StartWire,

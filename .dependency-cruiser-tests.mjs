@@ -49,7 +49,7 @@ const opsRoutineFixtures = [
   _opsRoutineFixture('claim', [session]),
   _opsRoutineFixture('handoff', [
     '^apps/server/test/routine-handoff\\.test\\.ts$',
-    '^apps/server/test/support/routine-dispatch-observation\\.ts$',
+    '^apps/server/test/support/routines/delivery/routine-dispatch-observation\\.ts$',
   ]),
 ];
 

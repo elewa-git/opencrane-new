@@ -9,7 +9,7 @@ import { pgDb, providers, ProjectionRunner, rebuildProviderProjection } from '@o
 import { createLogger } from '@opencrane/observability';
 import { providerSecretRef } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';
-import { chatModel, chatVerification } from './support/chat-default.ts';
+import { chatModel, chatVerification } from './support/conversations/chat-default.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 afterEach(vi.restoreAllMocks);
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });

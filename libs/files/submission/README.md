@@ -70,7 +70,7 @@ disposable PostgreSQL database in `PG_TEST_URL`.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/files-submission
 nice -n 10 npx vitest run apps/server/test/assistant-files.test.ts
-nice -n 10 npx vitest run apps/server/test/office-upload.test.ts scripts/upload-scanner.test.mjs
+nice -n 10 npx vitest run apps/server/test/files/requests/office-upload.test.ts scripts/upload-scanner.test.mjs
 ```
 
 Use the same identity when a member retries an upload after losing the reply.

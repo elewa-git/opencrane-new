@@ -217,7 +217,7 @@ including sends without a reservation. Expired holds and unknown settlements sta
 A released hold and a settled paid send each allow the command to complete.
 
 PR 4f adds command-specific settlement, release, duplicate usage, redelivery and
-restart/replay proofs in `apps/server/test/provider-switch-on.test.ts`. Controlled
+restart/replay proofs in `apps/server/test/models/access/provider-switch-on.test.ts`. Controlled
 barriers place completion after the captured history position and conflicting
 settlement immediately before append. Both refuse with 409. A retry after unchanged
 settlement or release returns the original receipt, including after a lost reply.

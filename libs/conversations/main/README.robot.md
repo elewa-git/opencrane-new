@@ -167,7 +167,7 @@ the member's own plan. An untested account gives a trial choice only.
 check the selected model and grants again before confirming the offer.
 Server retains the verification service, final message check and logging.
 See [setup order](../../../apps/server/test/personal-chat-setup.test.ts) and
-[plan selection](../../../apps/server/test/personal-plan-turn.test.ts).
+[plan selection](../../../apps/server/test/models/plans/personal-plan-turn.test.ts).
 
 The chat response includes the disabled
 [Memory status](src/sessions/memory-admission.ts). It does not load facts.
@@ -365,7 +365,7 @@ started. The conditional append still uses the latest conversation position,
 excluding membership rows. See [closure and recovery tests](../../../apps/server/test/bridge-control.test.ts).
 
 See [changes to a side chat](../../../apps/server/test/conversations/children/requests/child-participants.test.ts)
-and [closure after departure](../../../apps/server/test/orphan-close.test.ts).
+and [closure after departure](../../../apps/server/test/conversations/bridge/access/orphan-close.test.ts).
 
 ## Message commands
 
@@ -400,7 +400,7 @@ and recognise file delivery only for the current computer. A turn can use
 only permitted uploads from before the message, narrowed to its selected
 file IDs when present. Send at most the last 100 and report how many were
 omitted. Server handles sockets, object reads, current control checks
-and signing. See [the upload restrictions](../../../apps/server/test/saved-upload-guards.test.ts)
+and signing. See [the upload restrictions](../../../apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts)
 and [budget stops](../../../apps/server/test/bridge-budget-stop.test.ts).
 
 ## Showing messages
@@ -586,7 +586,7 @@ Preserve the parsed field order because replay checks digests saved before an up
 Check the complete Computer report before reading its payload. Each report
 kind has a fixed set of fields for the saved event. Server checks the
 requester, turn, Memory policy and report sequence. It also decides whether
-to publish files and whether a replay needs a new event. The [tool tests](../../../apps/server/test/tool-reports.test.ts)
+to publish files and whether a replay needs a new event. The [tool tests](../../../apps/server/test/conversations/bridge/reports/tool-reports.test.ts)
 cover forged reports and [shared chat tests](../../../apps/server/test/conversations/shared/shared-child-reports.test.ts)
 check the admitted turn.
 

@@ -25,5 +25,5 @@ Use `authorityFence` from `@opencrane/authz/checks/authority` to check the membe
 stream again at the conditional append. A request requires an active member.
 A decision requires administrator access. If the accepted tool has changed,
 throw before saving `addon.decided`. The request stays open.
-The [route tests](../../../apps/server/test/addon-requests.test.ts)
+The [route tests](../../../apps/server/test/tools/access/addon-requests.test.ts)
 cover that race, unsafe fields, private lists and replay from saved events.

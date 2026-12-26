@@ -7,7 +7,7 @@ import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler'
 import {
   beginPrivateCall, checkSpendingEditor, checkSpendingEffects, observedCall,
 } from './support/spending-journey.ts';
-import { integrationSessionHeaders } from './support/integration-session.ts';
+import { integrationSessionHeaders } from './support/tools/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
 import type { AppendCommand } from '@opencrane/event-store/contract';

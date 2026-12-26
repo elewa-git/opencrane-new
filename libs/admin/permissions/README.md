@@ -56,8 +56,8 @@ The third needs the [Server test services](../../../apps/server/test/README.md).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/admin-permissions
-nice -n 10 npx vitest run apps/server/test/permission-routes.test.ts
-nice -n 10 npx vitest run apps/server/test/model-access.test.ts apps/server/test/integration-access.test.ts apps/server/test/egress-domains.test.ts
+nice -n 10 npx vitest run apps/server/test/tools/access/permission-routes.test.ts
+nice -n 10 npx vitest run apps/server/test/models/access/model-access.test.ts apps/server/test/integration-access.test.ts apps/server/test/tools/access/egress-domains.test.ts
 ```
 
 Use the host's Fastify instance, sign-in settings and membership services.

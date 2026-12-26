@@ -5,7 +5,7 @@ For people, read [README.md](README.md) first.
 ## Callers
 
 The [settings route](../../admin/permissions/src/egress/domains.ts) and
-[its test](../../../apps/server/test/egress-domains.test.ts) use
+[its test](../../../apps/server/test/tools/access/egress-domains.test.ts) use
 `@opencrane/computers-destinations` directly. Keep the operations out of
 `@opencrane/computers`. The [dependency checks](../../../.dependency-cruiser.cjs)
 restrict the package to those callers. The [route registration](../../admin/permissions/src/models/access-routes.ts)

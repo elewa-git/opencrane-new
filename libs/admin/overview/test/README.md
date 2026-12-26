@@ -13,7 +13,7 @@ Check exact cursor bytes, the first unseen task and the response to invalid inpu
 ## How it connects
 
 Vitest calls [the page builder](../src/rows.ts) in memory.
-[Server tests](../../../../apps/server/test/org-overview.test.ts) check how sources supply rows.
+[Server tests](../../../../apps/server/test/administration/org-overview.test.ts) check how sources supply rows.
 
 ## How to run or test it
 

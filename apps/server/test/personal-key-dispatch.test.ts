@@ -7,7 +7,7 @@ import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configurat
 import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { changeConnectionSelection } from '@opencrane/models';
 import { history } from '@opencrane/event-store/event-history';
-import { personalKeyFixture } from './support/personal-key.ts';
+import { personalKeyFixture } from './support/connections/personal-key.ts';
 
 async function releaseOwnVerifiedKey() {
   const runtime = await fixture();

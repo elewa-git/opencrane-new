@@ -40,7 +40,7 @@ asks [Startup credentials](../credentials/startup/README.robot.md) to save
 a refusal against the original event position. The status reader only
 explains that decision.
 
-Run `nice -n 10 npx vitest run apps/server/test/mcp-discovery.test.ts` and the
+Run `nice -n 10 npx vitest run apps/server/test/tools/catalogue/mcp-discovery.test.ts` and the
 [startup checks](../../../apps/server/test/startup-mcp.test.ts) with the test services.
 
 ## Remote catalogue
@@ -57,7 +57,7 @@ request id. The caller receives `resultJson`.
 `prepareRemote` and `exchangeRemote`. Tools validates the inventory.
 The [monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) runs on the current budget leader.
 Agent Gateway supplies the monitor to the private launcher.
-See the [inventory tests](../../../apps/server/test/inventory.test.ts)
+See the [inventory tests](../../../apps/server/test/tools/catalogue/inventory.test.ts)
 and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).
 
 ## Personal tool choices
@@ -82,7 +82,7 @@ member, server and tool. Recheck access at the one conditional append of
 deadline from the access check. A saved Allow cannot release a call that
 already needs its own approval.
 
-[Approval tests](../../../apps/server/test/approval-tool-choices.test.ts)
+[Approval tests](../../../apps/server/test/tools/approvals/approval-tool-choices.test.ts)
 exercise the admin rule and existing approval. The
 [execution test](../../models/main/test/personal-tool-execution.test.ts)
 checks that a saved Block prevents dispatch and Ask requires approval.

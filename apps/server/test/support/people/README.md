@@ -19,7 +19,7 @@ exactly when the member loses access.
 ## How it connects
 
 The [invitation tests](../../people/invitations/README.md) check the first
-member read. The [gateway test](../../removal-gateway.test.ts) and
+member read. The [gateway test](../../tools/access/removal-gateway.test.ts) and
 [viewer test](../../live-view-activity.test.ts) exercise revocation through
 Server and OpenFGA. Each test owns its own services and assertions.
 

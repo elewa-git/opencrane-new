@@ -5,7 +5,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/models';
-import { shortDuplicateWindowFixture } from './duplicate-window.ts';
+import { shortDuplicateWindowFixture } from './process/events/duplicate-window.ts';
 import { routineAsk } from './routine-ask.ts';
 
 function example(type: string) {
