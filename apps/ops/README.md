@@ -18,6 +18,7 @@ The workers and server share the [Isolation library](../../libs/isolation/README
 to check each computer and give it short-lived access. The [worker](src/worker/README.md)
 runs the Kubernetes commands for computers and stops a
 [personal tool server](../../GLOSSARY.md#mcp-server-tool-server) after checking the saved run.
+[Secrets](../../libs/secrets/README.md) supplies the references for private credentials.
 
 ```mermaid
 flowchart LR
@@ -28,7 +29,6 @@ flowchart LR
   ops -->|checks each file| scanner["Private ClamAV service"]
   ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership, image checks and gateway settings"]
   ops -.-> agents["libs/agents, libs/computers and libs/memory<br/>welcome, computers and Memory checks"]
-  ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and workload checks"]
 ```
 
 ## What it is responsible for
