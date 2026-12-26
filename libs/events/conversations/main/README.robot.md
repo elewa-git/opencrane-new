@@ -17,7 +17,8 @@ also rejects the reserved `provider-` prefix.
 
 Import `ConversationEventType` from `@opencrane/events-conversations/names`.
 The [event names](src/chat-event-type.ts) identify creation, changes to
-participation, posted messages, stop requests and closure.
+participation, posted messages, stop requests and closure. They also distinguish
+a member's archive choice from an advance in that member's read position.
 Import `conversationEventId` from `@opencrane/events-conversations/identity`
 to check the recorded ID against a current or earlier conversation subject.
 [Membership](../membership/README.robot.md) checks group and child audiences.

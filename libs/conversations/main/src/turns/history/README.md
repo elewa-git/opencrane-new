@@ -33,7 +33,8 @@ uses the same list and search.
 - [History options](rows.types.ts) let Server supply the current dispatcher status.
 - [public-history.ts](public-history.ts) checks creation details even when a page starts later.
 - [reads.ts](reads.ts) checks active colleagues and looks up saved chat commands.
-- [state.ts](state.ts) saves each member's read position and archive choice for the current join.
+- [state.ts](state.ts) saves each member's read position and archive choice
+  for the current join under their distinct [event names](../../../../../events/conversations/main/src/chat-event-type.ts).
 - [list-welcome.ts](list-welcome.ts) selects the member's completed welcome for their chat list.
 - [list-summary.ts](list-summary.ts) finds the first visible message and the current chat status.
 - [list-cursor.ts](list-cursor.ts) signs the position for the next page and checks it on return.

@@ -10,14 +10,18 @@ For example, creating a chat and posting its first message leave different recor
 This [conversation protocol](../README.md) package supplies the names used in
 [Web state](../../../../apps/web/state/conversations/README.md). Server selects the
 fields a member can see and [Protocol](../../main/src/chat.ts) checks the row
-before a store decides how to display it.
+before a store decides how to display it. The browser reads the same names
+as the writers of [saved events](../../../events/README.md).
 
 ```mermaid
 flowchart LR
   store["Web stores"] -.-> names["Transcript and receipt names"]
-  display["Message display"] -.-> names
+  display["Message and file readers"] -.-> names
   store -.-> rows["Protocol row checks"]
-  files["Saved upload reader"] -.-> names
+  names -.-> chat["Conversation changes"]
+  names -.-> reports["Computer reports"]
+  names -.-> decisions["Decisions"]
+  names -.-> uploads["File changes"]
 ```
 
 ## What it is responsible for

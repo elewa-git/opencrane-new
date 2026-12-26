@@ -1,45 +1,50 @@
 /** @file Identify saved changes that confirm browser commands and displayed messages. */
 
+import { ConversationEventType } from '@opencrane/events-conversations/names';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { DecisionEventType } from '@opencrane/events-decisions';
+import { FileEventType } from '@opencrane/events-files/names';
+
 /** Confirm the saved event matches the change being checked. */
 export const ConversationEvent = {
   /** The requested conversation now exists. */
-  Created: 'conversation.created',
+  Created: ConversationEventType.Created,
   /** The message was recorded, independently of delivery. */
-  Posted: 'message.posted',
+  Posted: ConversationEventType.MessagePosted,
   /** The member's archive choice was saved. */
-  Archived: 'conversation.archive_set',
+  Archived: ConversationEventType.ArchiveSet,
   /** Confirm how far this member has read in the current join. */
-  Read: 'conversation.read_advanced',
+  Read: ConversationEventType.ReadAdvanced,
   /** Stop accepting messages for the closed conversation. */
-  Closed: 'conversation.closed',
+  Closed: ConversationEventType.Closed,
   /** Offer a saved attachment to members of this conversation. */
-  FileUploaded: 'file.uploaded',
+  FileUploaded: FileEventType.Uploaded,
   /** Remove a refused screenshot from the list of pending captures. */
-  FileRejected: 'file.rejected',
+  FileRejected: FileEventType.Rejected,
   /** Apply a file change reported by the assistant’s computer. */
-  FileChanged: 'agent.file_changed',
+  FileChanged: FileEventType.Changed,
   /** Record the start of a tool call that passed through the gateway. */
-  ToolStarted: 'agent.tool_call_started',
+  ToolStarted: ComputerReportType.ToolCallStarted,
   /** Match the tool result to its start by the saved call id. */
-  ToolFinished: 'agent.tool_call_finished',
+  ToolFinished: ComputerReportType.ToolCallFinished,
   /** Show that a computer asked for unsupported consent without gaining access. */
-  NativeConsentRefused: 'agent.native_consent_refused',
+  NativeConsentRefused: ComputerReportType.NativeConsentRefused,
   /** Explain a command’s recorded exit code without displaying private output. */
-  CommandRan: 'agent.command_ran',
+  CommandRan: ComputerReportType.CommandRan,
   /** Identify the first report for a new assistant reply. */
-  TurnStarted: 'agent.turn_started',
+  TurnStarted: ComputerReportType.TurnStarted,
   /** Record that the member asked to interrupt the current reply. */
-  StopRequested: 'agent.turn_stop_requested',
+  StopRequested: ConversationEventType.TurnStopRequested,
   /** Confirm an assistant turn has finished. */
-  TurnCompleted: 'agent.turn_completed',
+  TurnCompleted: ComputerReportType.TurnCompleted,
   /** Distinguish an interrupted or failed turn from a complete one. */
-  TurnFailed: 'agent.turn_failed',
+  TurnFailed: ComputerReportType.TurnFailed,
   /** Withdraw private output that the computer can no longer supply. */
-  OutputLost: 'agent.output_lost',
+  OutputLost: ComputerReportType.OutputLost,
   /** Record the permission or budget decision that applies to this turn. */
-  DecisionRecorded: 'decision.recorded',
+  DecisionRecorded: DecisionEventType.Recorded,
   /** Append a fragment of the assistant’s visible reply. */
-  MessagePart: 'agent.message_delta',
+  MessagePart: ComputerReportType.MessageDelta,
   /** Advance the read position only for the completed assistant message. */
-  AssistantMessage: 'agent.message_completed',
+  AssistantMessage: ComputerReportType.MessageCompleted,
 } as const;

@@ -11,7 +11,8 @@ Check identifiers, event subjects and personal preferences without querying anot
 - [Modes](modes.ts) names the three kinds of conversation.
 - [IDs](ids.ts) checks the strings that appear in chat subjects.
 - [Subjects](conversation.ts) match an event subject to the chat and member.
-- [Event names](chat-event-type.ts) list recorded changes for writers and readers.
+- [Event names](chat-event-type.ts) distinguish messages, participation,
+  preferences, stop requests and closure.
 - [Preferences](preferences.ts) checks read positions and archive settings.
 
 ## How it connects

@@ -430,6 +430,19 @@ function checkChatChoices()
 
 test('checks conversation creation, Stop, posting and named aliases', checkChatChoices);
 
+/** Track the member’s archive choice and read position under their distinct event names. */
+function checkPreferenceChoices()
+{
+  const archive = 'serverEvent({ type: Chat.ArchiveSet, data });';
+  const read = 'serverEvent({ type: Chat.ReadAdvanced, data });';
+  const archiveType = recordedType(conversationAlias + archive);
+  const readType = recordedType(conversationAlias + read);
+  expect(archiveType).toBe('conversation.archive_set');
+  expect(readType).toBe('conversation.read_advanced');
+}
+
+test('recognises the two saved conversation preferences', checkPreferenceChoices);
+
 /** Reject lookalikes even if they use the same key or come from another Events export. */
 function checkChatLookalikes()
 {

@@ -1,3 +1,6 @@
+/** @file Save and check a member's read position and archive choice for the current join. */
+
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as preferenceHash } from '@opencrane/events-digest';
 import { inheritedChildSubjects } from '../child-access.ts';
@@ -85,10 +88,10 @@ function preferenceEvent(options: ChatOptions, memberId: string,
   let type: string;
   let data: z.infer<typeof preferenceData>;
   if (input.action === 'archive') {
-    type = 'conversation.archive_set';
+    type = ConversationEventType.ArchiveSet;
     data = { ...common, archived: input.archived };
   } else {
-    type = 'conversation.read_advanced';
+    type = ConversationEventType.ReadAdvanced;
     data = { ...common, throughPosition: input.throughPosition,
       throughEventId: input.throughEventId };
   }
