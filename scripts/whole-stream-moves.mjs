@@ -40,7 +40,7 @@ function contentAtMove(file, revision)
 }
 
 /** Check the actual declaration so a comment or string cannot stand in for a type or export. */
-export function hasStatement(file, expected, revision) {
+function hasStatement(file, expected, revision) {
   const content = contentAtMove(file, revision);
   if (!content)
     return false;
