@@ -1,3 +1,4 @@
+import { testBody } from '@opencrane/protocol-models-providers/verification';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
@@ -58,11 +59,6 @@ const RETRY_MARGIN_MS = 5_000;
 export interface ProviderVerificationOptions {
   secrets: ProviderSecrets;
   gatewayUrl: string;
-}
-/** Use one small, fixed prompt so the gateway can reject a changed test request. */
-function testBody(model: string) {
-  return { model, input: 'Reply with OK.', max_output_tokens: 16, stream: false,
-    store: false, service_tier: 'default' };
 }
 /** Bind a retry to the original member, provider revision and verification action. */
 function requestedData(input: Verification, memberId: string) {

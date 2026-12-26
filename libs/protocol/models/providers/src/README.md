@@ -8,6 +8,7 @@ Check the fields a screen uses. The server still checks who may read or change a
 
 ## Main files
 
+- [Verification](verification.ts) builds the only request accepted for a paid model test.
 - [Registry](registry.ts) checks connections, model lists and change receipts.
 - [Usage](model-usage.ts) checks saved choices and assistant names.
 - [Refusals](refusals.ts) checks why an operation failed.
