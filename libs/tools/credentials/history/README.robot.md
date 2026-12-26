@@ -37,7 +37,9 @@ operation ID and generation so a delayed replacement cannot use them again.
 
 ## Checks
 
-[Bearer saves](../../../models/main/test/bearer-connections.test.ts) exercise
+[Recorded confirmations](test/confirmation.test.ts) keep the consent and
+renewal IDs independent of the current calculation. Check that each claim
+accepts only its own confirmation. [Bearer saves](../../../models/main/test/bearer-connections.test.ts) exercise
 rotation and closure. [Personal accounts](../../../models/main/test/personal-account.test.ts)
 check identity changes independently of the selection rule.
 [OAuth selection](../../../models/main/test/oauth-selection.test.ts) checks

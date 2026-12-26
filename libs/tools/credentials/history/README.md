@@ -58,6 +58,7 @@ for the rotation and sign-in tests.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/credentials/history
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/credentials/history/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/bearer-connections.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/oauth-selection.test.ts
 ```
@@ -65,4 +66,4 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/oauth-selection.t
 ## Where to read more
 
 See [Tool credentials](../README.md), [source files](src/README.md),
-[replay rules](README.robot.md) and [OAuth checks](../oauth/README.md).
+[replay rules](README.robot.md), [examples](test/README.md) and [OAuth checks](../oauth/README.md).
