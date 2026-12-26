@@ -193,6 +193,7 @@
                 "@opencrane/memory-history",
                 "@opencrane/memory-preparation",
                 "@opencrane/memory-recall",
+                "@opencrane/memory-write-admission",
                 "@opencrane/models",
                 "@opencrane/models-decision-audit",
                 "@opencrane/models-decision-request",

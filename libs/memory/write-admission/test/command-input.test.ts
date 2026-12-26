@@ -1,3 +1,4 @@
+/** @file Check that both Memory input paths honour the same validator. */
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { memoryForgetCommandSchema } from '@opencrane/protocol-memory-changes/forget';

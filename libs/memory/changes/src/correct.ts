@@ -7,8 +7,8 @@ import type {
   MemoryAgentCorrectionCommand,
   MemoryCorrectionCommand as Input,
 } from '@opencrane/protocol-memory-changes/types';
-import { readChangeTarget, readCommandBody } from './command-input.ts';
-import type { MemoryInput } from './command-input.types.ts';
+import { readChangeTarget, readCommandBody } from '@opencrane/memory-write-admission/command-input';
+import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { memoryReferences } from '@opencrane/memory/references';
@@ -23,7 +23,7 @@ import { MemoryConflict } from '@opencrane/memory-history';
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';
 import { JournalStage } from '@opencrane/memory-command-recovery/command-history.types';
 import { commandReference, commandHistory } from '@opencrane/memory-command-recovery/command-history';
-import { acquireMemoryWrite, MemoryBusy } from './admission.ts';
+import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-write-admission/admission';
 import { changeReceipt } from './forget.ts';
 import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';
 import type { AgentChange, WriteAuthority } from '@opencrane/memory-change-access/change-authority.types';

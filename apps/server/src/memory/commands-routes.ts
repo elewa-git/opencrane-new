@@ -10,7 +10,7 @@ import { remember, readCommand, changeParams, reconcileCommands } from '@opencra
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget, readAgentChange } from '@opencrane/memory-changes/forget';
 import { bindMaintenance } from '@opencrane/memory-changes/maintenance';
-import { MemoryBusy } from '@opencrane/memory-changes';
+import { MemoryBusy } from '@opencrane/memory-write-admission/admission';
 import { limits, readParams } from '@opencrane/memory-history';
 
 type SaveResult = Awaited<ReturnType<typeof remember>>;

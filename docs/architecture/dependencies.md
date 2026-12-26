@@ -162,7 +162,8 @@ The app then supplies an answer or operation.
 5. Remaining Conversations packages, Agents, Computers, Files, remaining Tools packages, Admin
 6. Memory History, [change access](../../libs/memory/change-access/README.md)
    and Recall. [Command recovery](../../libs/memory/command-recovery/README.md)
-   also comes before Changes. Routines follow when reopened
+   and [write admission](../../libs/memory/write-admission/README.md) also
+   come before Changes. Routines follow when reopened
 
 The certificate issuer uses only Node file and path operations. The caller supplies
 the OpenSSL launcher. NATS setup can sign its peers without loading stored

@@ -31,7 +31,7 @@ checking. The saved events determine whether a change took effect.
 flowchart LR
   server["apps/server<br/>requests and nightly preparation"] -.-> changes["libs/memory/changes<br/>writes and recovery"]
   changes -.-> checks["libs/memory/change-access<br/>source and membership checks"]
-  changes -.-> recall["libs/memory/recall<br/>facts already delivered"]
+  changes -.-> queue["libs/memory/write-admission<br/>queue and request checks"]
   changes -.-> recovery["libs/memory/command-recovery<br/>find the original attempt"]
   ops["apps/ops<br/>cleanup jobs"] -.-> changes
   changes -.-> store["libs/event-store<br/>commands and receipts"]
@@ -50,8 +50,8 @@ flowchart LR
 - [Prepare one night](src/maintenance/README.md) against the original settings
   and selected facts. Ask Models to set a 100-cent spending limit once.
   Setting the limit does not start work or charge the member.
-- Share write capacity across members and prevent overlapping writes by one
-  member to the same scope.
+- Reserve a place with [write admission](../write-admission/README.md) and
+  release it when the command finishes.
 - Ask [change access](../change-access/README.md) to check each source and
   confirm permission before correcting or hiding a fact.
 - Check the facts the assistant received and confirm membership again after
@@ -82,34 +82,28 @@ how much could be spent. It does not show what was charged.
 
 ## How to run or test it
 
-Run from the repository root. The [write limit tests](../../../apps/server/test/memory/requests/memory-write-admission.test.ts)
+Run from the repository root. The [write limit tests](../write-admission/test/memory-write-admission.test.ts)
 use an in-process clock.
 The wider [Server tests](../../../apps/server/README.md#how-to-run-or-test-it)
 need local services.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
-nice -n 10 npx vitest run apps/server/test/memory/requests/memory-write-admission.test.ts
+nice -n 10 npx vitest run libs/memory/write-admission/test/memory-write-admission.test.ts
 nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 ```
 
-The same member cannot reserve two writes to one scope at once.
-This example exercises the queue without saving a fact. Release the place
-even if the check fails. The [save command](src/commands.ts) already manages
-its own place.
+[Write admission](../write-admission/README.md#how-to-run-or-test-it) shows
+how to reserve and release a place without saving a fact. At startup, Server
+can check pending commands using its existing Memory settings.
 
 ```ts
-import { rejects } from 'node:assert/strict';
-import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-changes';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
+import { reconcileCommands } from '@opencrane/memory-changes/commands';
 
-const release = await acquireMemoryWrite('demo', 'jo', 'personal');
-try
+export async function recoverInterruptedWrites(options: MemoryOptions)
 {
-  await rejects(acquireMemoryWrite('demo', 'jo', 'personal'), MemoryBusy);
-}
-finally
-{
-  release();
+  await reconcileCommands(options);
 }
 ```
 

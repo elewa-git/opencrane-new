@@ -1,5 +1,6 @@
+/** @file Check write capacity, per-member waits and queue order without starting Server. */
 import { afterEach, expect, it, vi } from 'vitest';
-import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-changes';
+import { acquireMemoryWrite, MemoryBusy } from '../src/admission.ts';
 
 const releases: (() => void)[] = [];
 function cleanup() {

@@ -10,14 +10,14 @@ member writes a fact.
 ## Main files
 
 - [initial-memory-refusal.test.ts](initial-memory-refusal.test.ts)
-- [memory-write-admission.test.ts](memory-write-admission.test.ts)
 - [memory-http-errors.test.ts](memory-http-errors.test.ts)
 - [memory-invalidation.test.ts](memory-invalidation.test.ts)
 
 ## How it connects
 
 [Memory routes](../../../src/memory/README.md) check the session and pass the request to the
-configured Memory services.
+configured Memory services. [Write admission](../../../../../libs/memory/write-admission/test/README.md)
+checks the queue with a controlled clock.
 
 ## How to run or test it
 

@@ -162,6 +162,8 @@ access to its source. Both the label and the link must then disappear.
 [Change access](libs/memory/change-access/README.md) checks a proposed source
 against the requester’s current rights. It also confirms permission for
 a correction or deletion before the command records it.
+[Write admission](libs/memory/write-admission/README.md) manages the queue
+and applies the command’s input checks after authorisation.
 [Memory changes](libs/memory/changes/README.md) saves each change.
 [Command recovery](libs/memory/command-recovery/README.md) finds the original
 request after a lost reply. Its local recovery file holds no fact text.
@@ -204,6 +206,9 @@ flowchart LR
   changes -->|current membership| people
   changes -->|checks fact references| memory
   changes -->|checks provider and budget for maintenance| models
+  server -->|handles a full queue| writeAdmission["Memory write admission"]
+  changes -->|reserves a place and reads the request| writeAdmission
+  writeAdmission -->|uses the same refusal for an invalid path| memory
   changes -->|interrupted writes| recovery["Memory command recovery"]
   recovery -->|finds the original command| store
   changes -->|saves a fact change| store

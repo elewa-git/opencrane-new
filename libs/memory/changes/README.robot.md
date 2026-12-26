@@ -2,12 +2,8 @@
 
 ## Callers and limits
 
-Import `acquireMemoryWrite` and `MemoryBusy` from `@opencrane/memory-changes`.
-Saves, corrections and deletions share this queue in each Server process. Always release the returned
-place when the operation ends. The process admits four active writes and
-eight waiting writes. Each member can have one active and one waiting write.
-The same member cannot reserve the same scope twice. A waiting write has
-100 ms. On release, the first eligible waiter takes the free place.
+Reserve a place using [write admission](../write-admission/README.robot.md).
+Release it on success or failure.
 
 [Server](../../../apps/server/README.robot.md) owns the HTTP status and supplies
 the database and event store. Corrections and deletions take a command lock
@@ -54,14 +50,8 @@ the [private tool reply](../main/README.robot.md#private-tool-replies).
 
 ## Reading a request
 
-Use [the command reader](src/command-input.ts) for paths and bodies. Server
-passes a function that applies the requested Protocol validator. A private
-tool supplies a value which the reader checks against the same contract.
-Return the validator's output even when it has a different type from its input.
-
-A malformed path raises `MemoryRefused`. Check permission before asking for
-the body. A rejected body raises the original Zod validation error so Server
-can distinguish these responses without exposing private fields.
+Use the [command reader](../write-admission/README.robot.md#reading-a-request)
+for paths and bodies. Check permission before reading a body.
 
 ## Saving a fact
 
@@ -164,10 +154,10 @@ the budget event. Memory saves the result on the scope stream.
 ## Verification
 
 Run `nice -n 10 npm test -- libs/memory/changes/test` for the
-[input and evidence tests](test/README.md). Verify retries with the
+[evidence tests](test/README.md). Verify retries with the
 [command recovery tests](../command-recovery/test/README.md).
 
-[Write admission tests](../../../apps/server/test/memory/requests/memory-write-admission.test.ts)
+[Write admission tests](../write-admission/test/memory-write-admission.test.ts)
 exercise concurrency, expiry and release. [Server tests](../../../apps/server/test/memory/README.md)
 cover commands, source checks and recovery. [Tool tests](../../../apps/server/test/memory/mcp/README.md)
 cover agent changes and replay. Use the [Server setup](../../../apps/server/README.md#how-to-run-or-test-it)

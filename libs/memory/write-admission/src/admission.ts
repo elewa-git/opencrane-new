@@ -1,7 +1,9 @@
+/** @file Reserve a place for one Memory write without letting one member fill the queue. */
 const processLimit = 4;
 const queueLimit = 8;
 const waitMs = 100;
 
+/** Signal a duplicate, full queue or expired wait so Server can refuse this attempt. */
 export class MemoryBusy extends Error {}
 
 type Write = { member: string; pair: string };

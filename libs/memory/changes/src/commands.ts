@@ -2,8 +2,8 @@
 
 import { commandInput } from '@opencrane/protocol-memory-save';
 import type { MemorySaveCommand as Input } from '@opencrane/protocol-memory-save/types';
-import { readCommandBody } from './command-input.ts';
-import type { MemoryInput } from './command-input.types.ts';
+import { readCommandBody } from '@opencrane/memory-write-admission/command-input';
+import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
 import type { AgentWrite } from './commands.types.ts';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
 import { serverEvent } from '@opencrane/event-store/server-event';
@@ -31,7 +31,7 @@ import { commandJournal } from '@opencrane/memory-command-recovery/journal';
 import { commandReference, commandHistory } from '@opencrane/memory-command-recovery/command-history';
 import { JournalStage, type PrincipalKind } from '@opencrane/memory-command-recovery/command-history.types';
 import { changeReceipt } from './forget.ts';
-import { acquireMemoryWrite } from './admission.ts';
+import { acquireMemoryWrite } from '@opencrane/memory-write-admission/admission';
 import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory/operations';
 
 const identifier = recordIdSchema;

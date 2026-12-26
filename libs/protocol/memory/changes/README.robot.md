@@ -32,5 +32,5 @@ distinguishes a saved removal from completed cleanup.
 ## Verification
 
 [Request examples](test/memory-target.test.ts) cover both corrections,
-the removal fields and malformed paths. [Service tests](../../../memory/changes/test/command-input.test.ts)
+the removal fields and malformed paths. [Input tests](../../../memory/write-admission/test/command-input.test.ts)
 also cover an unreadable body.

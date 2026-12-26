@@ -1,32 +1,27 @@
-# Checking the input to a Memory command
+# Checking what an assistant received
 
-Check that the input to a Memory command matches the request and the facts
-an assistant received.
+Verify that an assistant can cite only the facts received in its turn.
 
 ## What it is responsible for
 
-Check the request before passing it to a command. An assistant must have
-received all the evidence it cites in the same turn.
+Check the turn and supporting facts before a save, correction or deletion.
 
 ## Main files
 
-- [command-input.test.ts](command-input.test.ts) checks both request readers and
-  direct commands. It verifies that the command receives the validator’s result.
-- [evidence.test.ts](evidence.test.ts) matches the turn and every fact the
-  assistant saw before a save, correction or deletion.
+[Evidence tests](evidence.test.ts) compare the request to the supporting
+facts recorded for the turn.
 
 ## How it connects
 
-The tests supply input readers and examples of facts from a turn.
-[Recovery tests](../../command-recovery/test/README.md) cover retries after a lost reply.
-[Change access tests](../../change-access/test/README.md) cover permission refusals.
-[Server tests](../../../../apps/server/test/memory/README.md) also cover
-recovery with the event store and database running.
+[Agent writes](../src/agent/README.md) checks the turn.
+[Write admission tests](../../write-admission/test/README.md) cover input
+validation. [Recovery tests](../../command-recovery/test/README.md)
+cover retries after a lost reply.
 
 ## How to run or test it
 
-Run from the repository root. These tests do not start any services.
+Run from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/memory/changes/test
+nice -n 10 npx vitest run libs/memory/changes/test
 ```

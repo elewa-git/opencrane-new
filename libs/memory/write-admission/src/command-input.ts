@@ -1,3 +1,4 @@
+/** @file Apply the Memory command validator when the caller is allowed to read the request. */
 import type { ZodType } from 'zod';
 import { MemoryRefused } from '@opencrane/memory';
 import { memoryChangeTargetSchema } from '@opencrane/protocol-memory-changes/target';

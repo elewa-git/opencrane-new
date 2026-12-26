@@ -5,10 +5,7 @@
   "type": "module",
   "description": "Save, correct and hide facts. Recover the result when a reply gets lost.",
   "license": "AGPL-3.0-or-later",
-  "main": "./src/admission.ts",
-  "types": "./src/admission.ts",
   "exports": {
-    ".": "./src/admission.ts",
     "./watch-revisions": "./src/watch-revisions.ts",
     "./nightly": "./src/maintenance/maintenance-preparation.ts",
     "./maintenance": "./src/maintenance/binding.ts",
@@ -40,6 +37,7 @@
     "@opencrane/memory-command-recovery": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
     "@opencrane/memory-recall": "0.1.0",
+    "@opencrane/memory-write-admission": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/people": "0.1.0",

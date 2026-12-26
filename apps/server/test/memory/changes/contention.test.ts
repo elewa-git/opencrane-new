@@ -4,7 +4,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
-import * as memoryAdmission from '@opencrane/memory-changes';
+import * as memoryAdmission from '@opencrane/memory-write-admission/admission';
 import { computers } from '@opencrane/projections/computers';
 import { groups } from '@opencrane/projections/groups';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';

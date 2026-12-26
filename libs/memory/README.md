@@ -15,7 +15,8 @@ Models checks whether the facts supplied to a turn are still current.
 Conversations uses the same package to rebuild what that turn received.
 [Memory history](history/README.md) reads the permitted page and checks
 the links back to chat. [Memory changes](changes/README.md) saves, corrects
-and hides facts. [Command recovery](command-recovery/README.md) finds
+and hides facts. [Write admission](write-admission/README.md) shares
+capacity among members. [Command recovery](command-recovery/README.md) finds
 the original receipt if a reply goes missing.
 [Recall](recall/README.md) checks the facts behind the page an assistant receives.
 [Change access](change-access/README.md) checks sources and confirms permission to
@@ -72,6 +73,7 @@ nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm run typecheck -w @opencrane/memory-history
 nice -n 10 npm run typecheck -w @opencrane/memory-change-access
 nice -n 10 npm run typecheck -w @opencrane/memory-command-recovery
+nice -n 10 npm run typecheck -w @opencrane/memory-write-admission
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
 nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 ```
@@ -84,7 +86,8 @@ nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 - [Preparation](preparation/README.md) checks the night requested by the dispatcher.
 - [Change access](change-access/README.md) checks the requester, their sources and current permission.
 - [Command recovery](command-recovery/README.md) tracks interrupted writes.
-- [Changes](changes/README.md) explains write limits, recovery and maintenance settings.
+- [Write admission](write-admission/README.md) manages the queue and request checks.
+- [Changes](changes/README.md) explains writes and maintenance settings.
 - [Memory contracts](../protocol/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.
 - [Implementation guide](README.robot.md) records the current packages and callers.

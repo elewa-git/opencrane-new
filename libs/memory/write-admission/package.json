@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/memory-write-admission",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reserve space for a Memory write and check its input when the caller has permission.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./admission": "./src/admission.ts",
+    "./command-input": "./src/command-input.ts",
+    "./command-input.types": "./src/command-input.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/protocol-memory-changes": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

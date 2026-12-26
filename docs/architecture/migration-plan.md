@@ -565,6 +565,7 @@ flowchart LR
   changes -->|checks sources and permission| checks["Change access"]
   checks -->|checks a cited message| history["History"]
   changes -->|checks the current fact| history
+  changes -->|reserves a place and reads the input| admission["Write admission"]
   changes -->|checks for a previous attempt| commandRecovery["Command recovery"]
   recall -->|checks the page position| history
   changes --> access["Memory access"]
