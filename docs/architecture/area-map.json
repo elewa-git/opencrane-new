@@ -203,6 +203,9 @@
           "name": "Tool catalogue",
           "paths": [
             "libs/tools/catalogue/src/",
+            "libs/tools/instances/main/src/commands.ts",
+            "libs/tools/instances/main/src/mcp-instance-observation.ts",
+            "libs/tools/instances/main/src/mcp-stop.ts",
             "libs/tools/addons/src/addon-requests.ts",
             "libs/tools/credentials/startup/src/hosted-registration-review.ts",
             "apps/agent-gateway/src/discovery/install-worker.ts"
