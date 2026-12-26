@@ -18,7 +18,7 @@ const referenceSchema = z.strictObject({ routineId: recordIdSchema,
   eventId: z.string().min(1).max(300), position: z.int().positive() });
 
 /** Apply saved Stop, Pause or Retire intent only in explicitly enabled live work. */
-export async function applyRoutineStop(store: EventStore, silo: string, raw: unknown,
+export async function applyRoutineStop(store: EventStore, silo: string, raw: z.input<typeof referenceSchema>,
   actor: BudgetActor, options: Options = {}) {
   if (options.enabled !== true || options.replay === true) {
     return { status: 'disabled' as const };

@@ -50,7 +50,7 @@ function receipt(row: StoredEvent, event: EventEnvelope) {
 }
 
 /** Save prohibition only. Apply budget Stop and connected interruption separately. */
-export async function pauseRoutineAfterDeactivation(store: EventStore, silo: string, raw: unknown) {
+export async function pauseRoutineAfterDeactivation(store: EventStore, silo: string, raw: Input) {
   try {
     const input = inputSchema.parse(raw);
     const identity = [silo, input.routineId, input.occurrenceId, input.cause];

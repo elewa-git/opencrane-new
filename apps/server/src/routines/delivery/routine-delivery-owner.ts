@@ -22,7 +22,7 @@ export function bindRoutineBudgetOwner(actor: BudgetActor, store: EventStore, si
   }
   let bySilo = owners.get(store);
   if (!bySilo) {
-    bySilo = new Map();
+    bySilo = new Map<string, RoutineBudgetOwner>();
     owners.set(store, bySilo);
   }
   const previous = bySilo.get(silo);

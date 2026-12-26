@@ -61,7 +61,7 @@ async function rows() {
   }
   return saved;
 }
-function retire(memberId = 'alice', request: unknown = input) {
+function retire(memberId = 'alice', request = input) {
   return retireRoutine(nats.store, binding, memberId, request);
 }
 async function savesOneRetirement(status: string) {

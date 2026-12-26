@@ -59,7 +59,7 @@ async function rows() {
   }
   return saved;
 }
-function pause(memberId = 'admin', request: unknown = input) {
+function pause(memberId = 'admin', request = input) {
   return pauseRoutineAsAdmin(nats.store, binding, memberId, request);
 }
 async function occupy() {

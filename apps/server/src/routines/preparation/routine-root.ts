@@ -52,7 +52,7 @@ async function checkComputerChanges(store: Arguments[0], assistantId: string,
 // Accept computer and thread choices only from trusted preparation, never a public request.
 /** Ask the budget owner to reserve the allowance and recheck the run before replying. */
 export async function allocateRoutineRoot(store: Arguments[0], worker: Arguments[1],
-  raw: unknown, actor: BudgetActor, selection: Selection, confirmCompany?: () => Promise<void>) {
+  raw: Arguments[2], actor: BudgetActor, selection: Selection, confirmCompany?: () => Promise<void>) {
   try {
     return await allocate(store, worker, raw, actor, selection, confirmCompany);
   } catch {
@@ -62,7 +62,7 @@ export async function allocateRoutineRoot(store: Arguments[0], worker: Arguments
 
 /** Attach the routine’s allowance to its prepared run and return a receipt after validation. */
 async function allocate(store: Arguments[0], worker: Arguments[1],
-  raw: unknown, actor: BudgetActor, selection: Selection,
+  raw: Arguments[2], actor: BudgetActor, selection: Selection,
   confirmCompany?: () => Promise<void>) {
   if (actor.store !== store || actor.silo !== worker.silo) {
     throw new Error('Routine root refused');
@@ -90,7 +90,7 @@ async function allocate(store: Arguments[0], worker: Arguments[1],
 
 /** Bind the run to a computer and provider and supply checks for changes before activation. */
 export async function loadRoutineRootPreparation(store: Arguments[0], worker: Arguments[1],
-  raw: unknown, selection: Selection, allowActivation = false) {
+  raw: Arguments[2], selection: Selection, allowActivation = false) {
   const selected = { threadId: selection.threadId, computerId: selection.computerId,
     generation: selection.generation };
   const input = await loadRoutineInput(store, worker, raw, allowActivation);

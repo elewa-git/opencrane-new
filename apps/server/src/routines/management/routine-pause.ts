@@ -95,7 +95,7 @@ function previousPause(rows: StoredEvent[], input: Input, memberId: string) {
 
 /** Save the pause and occupied run; budget cleanup uses this event separately. */
 export async function pauseRoutine(store: EventStore, binding: Binding,
-  memberId: string, raw: unknown) {
+  memberId: string, raw: Input) {
   try {
     const input = inputSchema.parse(raw);
     // Bind the reference to its target even after the transport forgets duplicate ids.

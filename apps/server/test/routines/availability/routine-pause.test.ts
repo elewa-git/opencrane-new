@@ -62,7 +62,7 @@ async function rows() {
   }
   return saved;
 }
-function pause(memberId = 'alice', request: unknown = input) {
+function pause(memberId = 'alice', request = input) {
   return pauseRoutine(nats.store, binding, memberId, request);
 }
 async function savesOnePause() {
@@ -336,7 +336,7 @@ async function removalRequest(memberId = 'alice', silo = 'test') {
   return { ...expected, occurrenceId: 'occurrence',
     cause: { eventId: removed.id, position: await nats.store.head(removed.subject) } };
 }
-async function accessPause(request: unknown) {
+async function accessPause(request: Parameters<typeof pauseRoutineAfterRemoval>[2]) {
   return pauseRoutineAfterRemoval(nats.store, 'test', request);
 }
 async function savesRemovalPause(restored: boolean) {

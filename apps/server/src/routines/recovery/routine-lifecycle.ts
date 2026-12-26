@@ -21,7 +21,7 @@ async function reconcileRoot(actor: BudgetActor, root: BudgetActor['state']['roo
   const rows = await history(actor.store, subject, actor.silo, performance.now() + 10_000);
   let state: RoutineState | undefined;
   const completed = new Map<string, NonNullable<RoutineState['activeRun']>>();
-  let source;
+  let source: (typeof rows)[number] | undefined;
   for (const row of rows) {
     state = foldRoutineHistory(state, row.event, completed);
     const affected = affectedRoutineOccurrence(row.event.type, row.event.data);

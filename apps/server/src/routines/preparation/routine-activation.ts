@@ -20,7 +20,7 @@ type Arguments = Parameters<typeof loadRoutineRootPreparation>;
 // Record only the admission. A saved receipt never grants a caller permission to send.
 /** Save admission and return only the receipt, which grants no permission to send. */
 export async function admitRoutineActivation(store: Arguments[0], worker: Arguments[1],
-  raw: unknown, selection: Arguments[3], senderAttemptId: string) {
+  raw: Arguments[2], selection: Arguments[3], senderAttemptId: string) {
   try {
     const checked = await admit(store, worker, raw, selection, senderAttemptId, true);
     return checked.receipt;
@@ -31,7 +31,7 @@ export async function admitRoutineActivation(store: Arguments[0], worker: Argume
 
 /** Inspect an existing activation without creating a missing admission. */
 export async function readRoutineActivation(store: Arguments[0], worker: Arguments[1],
-  raw: unknown, selection: Arguments[3], senderAttemptId: string) {
+  raw: Arguments[2], selection: Arguments[3], senderAttemptId: string) {
   return admit(store, worker, raw, selection, senderAttemptId, false);
 }
 
@@ -43,7 +43,7 @@ export async function claimRoutineActivation(...args: Parameters<typeof readRout
 
 /** Check the routine’s allowance and worker before recording or reading activation. */
 async function admit(store: Arguments[0], worker: Arguments[1],
-  raw: unknown, selection: Arguments[3], senderAttemptId: string, recordAdmission: boolean) {
+  raw: Arguments[2], selection: Arguments[3], senderAttemptId: string, recordAdmission: boolean) {
   recordIdSchema.parse(senderAttemptId);
   // Read growing budget history before preparation starts its access deadline.
   const budgetSubject = `budget-${worker.silo}`;

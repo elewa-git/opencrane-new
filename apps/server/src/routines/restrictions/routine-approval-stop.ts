@@ -51,7 +51,7 @@ function requireRun(state: RoutineState | undefined, input: z.infer<typeof input
 }
 
 /** Save Stop first. Retry budget and private-thread cleanup separately. */
-export async function stopRoutineAfterApproval(store: EventStore, silo: string, raw: unknown) {
+export async function stopRoutineAfterApproval(store: EventStore, silo: string, raw: z.input<typeof inputSchema>) {
   try {
     const input = inputSchema.parse(raw);
     const identity = [silo, input.routineId, input.occurrenceId];

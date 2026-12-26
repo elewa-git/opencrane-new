@@ -409,7 +409,7 @@ async function publishFinish(context: FinishContext) {
 }
 
 /** Release only an ended, stopped run. Leave scheduling and money to their own commands. */
-export async function finishRoutine(store: EventStore, silo: string, raw: unknown,
+export async function finishRoutine(store: EventStore, silo: string, raw: Input,
   options: { enabled?: boolean; replay?: boolean;
     requireCurrent?: () => Promise<void> } = {}) {
   if (options.enabled !== true || options.replay === true) {

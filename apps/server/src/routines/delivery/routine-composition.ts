@@ -87,7 +87,7 @@ export function createRoutineDelivery(store: Preparation[0], identity: DeliveryW
 // Keep this internal entry disabled until company calls and Ask are connected.
 /** Assemble a single sender for a prepared run only when delivery is explicitly enabled. */
 export function createRoutineComposition(options: Options,
-  store: Preparation[0], suppliedWorker: Preparation[1] & { signal?: AbortSignal }, raw: unknown,
+  store: Preparation[0], suppliedWorker: Preparation[1] & { signal?: AbortSignal }, raw: Preparation[2],
   actor: Preparation[3], senderAttemptId: string) {
   const enabled = options.enabled === true && options.replay !== true;
   const companyPreflight = options.companyPreflight;

@@ -199,7 +199,7 @@ async function reassignmentAccess(store: EventStore, binding: Binding,
 
 /** Change only the owner of paused work after its occupied run has ended. */
 export async function reassignRoutine(store: EventStore, binding: Binding,
-  memberId: string, raw: unknown) {
+  memberId: string, raw: Input) {
   try {
     const input = inputSchema.parse(raw);
     const { saved, successor, fresh } = await reassignmentAccess(store, binding, memberId, input);

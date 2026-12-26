@@ -144,7 +144,7 @@ async function loadAssistantPosition(store: EventStore, worker: Worker, run: Run
 
 /** Prepare only the private session. A receipt never authorises input or execution. */
 export async function prepareRoutineSession(store: EventStore,
-  worker: Worker, raw: unknown) {
+  worker: Worker, raw: z.input<typeof inputSchema>) {
   try {
     const saved = await loadRoutinePreparation(store, worker, raw);
     let attemptedAppend = false;
@@ -176,7 +176,7 @@ export async function prepareRoutineSession(store: EventStore,
 
 /** Prepare the session command and the access checks required at each later step. */
 export async function loadRoutinePreparation(store: EventStore,
-  worker: Worker, raw: unknown, allowActivation = false) {
+  worker: Worker, raw: z.input<typeof inputSchema>, allowActivation = false) {
   try {
     const input = inputSchema.parse(raw);
     const workerId = recordIdSchema.parse(worker.workerId);

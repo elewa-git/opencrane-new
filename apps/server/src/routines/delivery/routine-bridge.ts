@@ -13,6 +13,7 @@ import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
@@ -95,7 +96,7 @@ function matchesStartedTurn(root: Root, started: TrackedTurn['started']) {
 }
 
 /** Read the affected occurrence from a stop or other routine control event. */
-export function affectedRoutineOccurrence(type: string, value: unknown) {
+export function affectedRoutineOccurrence(type: string, value: StoredEvent['event']['data']) {
   if (type === 'routine.run_stop_requested') {
     return routineStopSchema.parse(value).occurrenceId;
   }
@@ -188,7 +189,7 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
     }
   }
   /** Recognise output clearance and apply it only to the matching conversation and thread. */
-  function receive(value: unknown) {
+  function receive(value: ComputerFrame) {
     const receipt = clearedData.safeParse(value);
     if (!receipt.success) {
       return false;

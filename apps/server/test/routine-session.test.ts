@@ -167,7 +167,7 @@ async function cleanup() {
 }
 beforeEach(setup, 30_000);
 afterEach(cleanup);
-function prepare(store = nats.store, request: unknown = input, workerId = 'routine-worker') {
+function prepare(store = nats.store, request: typeof input & { text?: string } = input, workerId = 'routine-worker') {
   const worker = { silo: 'test', binding, workerId, checkCurrent, now: clock };
   if (activationMode) {
     return admitRoutineActivation(store, worker, request, selection, 'sender-attempt');

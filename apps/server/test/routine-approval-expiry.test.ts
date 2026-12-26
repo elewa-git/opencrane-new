@@ -15,7 +15,7 @@ async function close() {
 }
 beforeEach(setup);
 afterEach(close);
-function expire(input: unknown = fixture.input, silo = 'test', replay = false) {
+function expire(input = fixture.input, silo = 'test', replay = false) {
   return expireRoutineApproval(fixture.nats.store, silo, input,
     { enabled: true, replay, now: fixture.now });
 }

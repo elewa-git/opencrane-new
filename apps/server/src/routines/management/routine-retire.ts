@@ -109,7 +109,7 @@ async function requireOwnerAccess(saved: RoutineAccess, memberId: string) {
 
 /** Save retirement and the occupied run; budget cleanup uses this event separately. */
 export async function retireRoutine(store: EventStore, binding: Binding,
-  memberId: string, raw: unknown) {
+  memberId: string, raw: Input) {
   try {
     const input = inputSchema.parse(raw);
     // Bind the reference to its target even after the transport forgets duplicate ids.

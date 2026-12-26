@@ -98,7 +98,7 @@ async function evidence(changes: Record<string, unknown> = {}, kind = '') {
       { ...closedIdentity, status: 'failed', nativeTermination: 'turn_completed', ...changes });
   }
 }
-function finish(store = nats.store, request: unknown = input, silo = 'test') {
+function finish(store = nats.store, request = input, silo = 'test') {
   return finishRoutine(store, silo, request, { enabled: true });
 }
 async function folded() {
@@ -109,7 +109,7 @@ async function folded() {
   }
   return state!;
 }
-async function refused(request: unknown = input, silo = 'test') {
+async function refused(request = input, silo = 'test') {
   const before = await nats.store.head();
   await expect(finish(nats.store, request, silo)).rejects.toThrow(/^Routine finish refused$/u);
   expect(await nats.store.head()).toBe(before);

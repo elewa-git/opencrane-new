@@ -69,7 +69,7 @@ async function cleanup() {
 }
 beforeEach(setup, 30_000);
 afterEach(cleanup);
-function reassign(memberId = 'admin', request: unknown = input) {
+function reassign(memberId = 'admin', request = input) {
   return reassignRoutine(nats.store, binding, memberId, request);
 }
 function rows() {

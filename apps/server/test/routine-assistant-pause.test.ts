@@ -48,7 +48,7 @@ async function cleanup() {
 }
 beforeEach(setup);
 afterEach(cleanup);
-function pause(request: unknown = input) {
+function pause(request = input) {
   return pauseRoutineAfterDeactivation(nats.store, 'test', request);
 }
 async function savesOnce() {
@@ -67,7 +67,7 @@ async function savesOnce() {
 it('saves one exact assistant pause and preserves the occupied run and schedule', savesOnce);
 
 async function refusesChangedInput(field: string) {
-  let value: unknown = 2;
+  let value: number | string | typeof input.cause = 2;
   if (field === 'occurrenceId') value = 'another';
   if (field === 'routineId') value = 'another';
   if (field === 'expectedPosition') value = 0;

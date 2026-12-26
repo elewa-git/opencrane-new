@@ -105,7 +105,7 @@ async function requireAdmin(store: EventStore, binding: Binding, memberId: strin
 
 /** Save the pause and occupied run; budget cleanup uses this event separately. */
 export async function pauseRoutineAsAdmin(store: EventStore, binding: Binding,
-  memberId: string, raw: unknown) {
+  memberId: string, raw: Input) {
   try {
     const input = inputSchema.parse(raw);
     const auth = memberAuthorisation(binding, store);

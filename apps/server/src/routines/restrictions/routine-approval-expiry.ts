@@ -98,7 +98,7 @@ async function inspect(store: EventStore, silo: string, input: Input, now: Date,
 }
 
 /** Expire one saved Ask internally. Stop and budget cleanup are separate commands. */
-export async function expireRoutineApproval(store: EventStore, silo: string, raw: unknown,
+export async function expireRoutineApproval(store: EventStore, silo: string, raw: Input,
   options: { enabled?: boolean; replay?: boolean; now?: () => Date } = {}) {
   if (options.enabled !== true || options.replay === true) return { status: 'disabled' as const };
   try {

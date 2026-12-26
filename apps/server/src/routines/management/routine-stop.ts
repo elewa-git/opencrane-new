@@ -90,7 +90,7 @@ function previousStop(rows: StoredEvent[], input: Input, memberId: string) {
 async function ownerAccess(store: EventStore, binding: Binding,
   memberId: string, routineId: string) {
   const auth = memberAuthorisation(binding, store);
-  let saved;
+  let saved: Awaited<ReturnType<typeof auth.loadRoutineAccess>>;
   try {
     saved = await auth.loadRoutineAccess(memberId, routineId);
   } catch {
@@ -106,7 +106,7 @@ async function ownerAccess(store: EventStore, binding: Binding,
 
 /** Save intent only; budget cleanup is a separate recoverable operation. */
 export async function requestRoutineStop(store: EventStore, binding: Binding,
-  memberId: string, raw: unknown) {
+  memberId: string, raw: Input) {
   try {
     const input = inputSchema.parse(raw);
     const saved = await ownerAccess(store, binding, memberId, input.routineId);
