@@ -42,7 +42,7 @@ export const toolReviewCommandSchema = reviewFields.extend(commandFields);
 
 /** Save the administrator’s review against the definitions they inspected. */
 export async function reviewToolPolicy(store: EventStore, binding: Binding, memberId: string,
-  serverId: string, raw: unknown) {
+  serverId: string, raw: z.input<typeof toolReviewCommandSchema>) {
   const command = toolReviewCommandSchema.parse(raw);
   const { commandId, expectedSequence, ...review } = command;
   const payload = { ...review, serverId, reviewedBy: memberId };
@@ -71,7 +71,7 @@ export const toolPublicationCommandSchema = z.strictObject({
 
 /** Record the intent to publish a reviewed catalogue. */
 export async function publishToolPolicy(store: EventStore, binding: Binding, memberId: string,
-  serverId: string, raw: unknown) {
+  serverId: string, raw: z.input<typeof toolPublicationCommandSchema>) {
   const command = toolPublicationCommandSchema.parse(raw);
   const rows = await history(store, `mcp-${serverId}`, binding.silo, performance.now() + 10_000);
   const state = foldPolicy(rows);
@@ -103,7 +103,7 @@ export async function publishToolPolicy(store: EventStore, binding: Binding, mem
 
 /** Save a mode change for the reviewed revision, requiring explicit evidence to allow or ask. */
 export async function setToolPolicy(store: EventStore, binding: Binding, memberId: string,
-  serverId: string, raw: unknown) {
+  serverId: string, raw: z.input<typeof toolModeCommandSchema>) {
   const command = toolModeCommandSchema.parse(raw);
   const deadline = performance.now() + 10_000;
   const rows = await history(store, `mcp-${serverId}`, binding.silo, deadline);
@@ -111,7 +111,7 @@ export async function setToolPolicy(store: EventStore, binding: Binding, memberI
   const payload = { serverId, connectionId: command.connectionId, toolName: command.toolName,
     toolRevision: command.toolRevision, mode: command.mode, setBy: memberId };
   /** Find the tool whose mode the administrator wants to change. */
-  function matchesName(tool: { name: string }) {
+  function matchesName(tool: Pick<typeof state.tools[number], 'name'>) {
     return tool.name === command.toolName;
   }
   const tool = state.tools.find(matchesName);
