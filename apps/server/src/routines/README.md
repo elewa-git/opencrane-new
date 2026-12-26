@@ -12,6 +12,7 @@ It does not confirm that the Computer has stopped or the budget has closed.
 
 - [Command inputs](command-inputs.ts) check saved revisions and evidence references.
 - [Execution types](execution.types.ts) keep the selected Computer, sender and budget checks together.
+- [Verification types](verification.types.ts) bind a saved run to its tool account and payer.
 - [Routine choices](choices.ts) name permissions, outcomes, replies and time limits.
 - [Reads](reads/README.md) return permitted metadata and run history.
 - [Management](management/README.md) checks an owner or administrator’s request.

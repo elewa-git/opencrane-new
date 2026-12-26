@@ -19,6 +19,11 @@ import {
 } from '@opencrane/events-tools-calls/dispatch';
 import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store/event-history';
+import type {
+  RoutineBudgetRoot as Root,
+  RoutineCompanyAccount as Definition,
+  RoutineModelCall,
+} from '../verification.types.ts';
 
 const reference = z.strictObject({ eventId: z.string().min(1), position: z.int().positive() });
 /** Match a request and its reservation to the saved result of the tool call. */
@@ -26,11 +31,6 @@ export const successEvidenceSchema = z.strictObject({
   requestId: z.uuid(), resultReference: reference, reservationId: z.string().min(1),
 });
 type Evidence = z.infer<typeof successEvidenceSchema>;
-type Root = { rootId: string; requesterId: string; assistantId: string;
-  computerId: string; generation: number; conversationId: string; turnId: string;
-  threadId: string; payingGroupId: string };
-type Definition = { connectionId: string; profileId: string; profileRevision: number;
-  connectionRevision: number; companyAccountId: string; ownerId: string };
 type Decision = z.infer<typeof decisionRecordedDataSchema>;
 
 /** Reject evidence that arrived after the original history deadline. */
@@ -42,8 +42,7 @@ async function read(store: EventStore, subject: string, silo: string, deadline: 
   return rows;
 }
 /** Find the saved event by its type, identifier and stream position. */
-function matchingRow(rows: StoredEvent[], type: string, referenceValue: {
-  eventId: string; position: number })
+function matchingRow(rows: StoredEvent[], type: string, referenceValue: Evidence['resultReference'])
 {
   /** Match the position and event identifier supplied by the caller. */
   function hasReference(candidate: StoredEvent)
@@ -132,8 +131,8 @@ function requireCompanyDecision(rows: StoredEvent[], evidence: Evidence, root: R
   return { decision, release, decisionPosition: decisions[0]!.sequence };
 }
 /** Require a confirmed response after the decision for the same call. */
-function requireUpstreamResult(rows: StoredEvent[], decision: {
-  callId?: string | undefined; serverId?: string | undefined; toolName?: string | undefined },
+function requireUpstreamResult(rows: StoredEvent[],
+  decision: Pick<Decision, 'callId' | 'serverId' | 'toolName'>,
   decisionPosition: number, evidence: Evidence, root: Root)
 {
   /** Match dispatch receipts for this request. */
@@ -207,9 +206,7 @@ function requireRootedPermit(rows: StoredEvent[], root: Root, evidence: Evidence
   return { permit, position: rooted[0]!.sequence };
 }
 /** Confirm the requester, assistant, turn and payer of the charge. */
-function requireModelCall(call: { requesterId: string; assistantId: string;
-  computerId: string; generation: number; conversationId: string; turnId: string;
-  threadId: string; payingGroupId: string }, root: Root)
+function requireModelCall(call: RoutineModelCall, root: Root)
 {
   if (call.requesterId !== root.requesterId || call.assistantId !== root.assistantId ||
       call.computerId !== root.computerId || call.generation !== root.generation ||
