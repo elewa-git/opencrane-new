@@ -16,25 +16,25 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { history, suspendComputer } from '@opencrane/computers-lifecycle';
 
-import { type AssistantReply } from './support/shared-assistant-messages.ts';
-import { socketClose } from './support/sockets/socket-close.ts';
-import { legacyChannel } from './support/bridge/legacy-journal.ts';
-import { expiryChannel, publishReadyComputer } from './support/bridge/expiry.ts';
-import { expectReplacement, finishHeldTurn } from './support/bridge/credential-checks.ts';
+import { type AssistantReply } from '../../../support/shared-assistant-messages.ts';
+import { socketClose } from '../../../support/sockets/socket-close.ts';
+import { legacyChannel } from '../../../support/bridge/legacy-journal.ts';
+import { expiryChannel, publishReadyComputer } from '../../../support/bridge/expiry.ts';
+import { expectReplacement, finishHeldTurn } from '../../../support/bridge/credential-checks.ts';
 import {
   BridgeExample,
-} from '../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
-import { SandboxClient } from '../src/computers/sandbox.ts';
-import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
-import { recordReport, reportPosition } from '../src/chat/reports/reports.ts';
+} from '../../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { SandboxClient } from '../../../../src/computers/sandbox.ts';
+import { connectBridge, watchBridges } from '../../../../src/chat/bridge.ts';
+import { recordReport, reportPosition } from '../../../../src/chat/reports/reports.ts';
 import {
   ActorId, SessionFrame, SharedEvent, WorkStatus, MessageField,
-} from './conversations/examples.ts';
+} from '../../examples.ts';
 import {
   alreadyUsed, missingReport, aliceChat, bobTurn, aliceTurn, computerStream,
   computerIdExample, assistantIdExample, resumedComputer,
-} from './support/bridge/recovery/examples.ts';
-import { bridgeTokens, replayFixture } from './support/bridge/recovery/computer.ts';
+} from '../../../support/bridge/recovery/examples.ts';
+import { bridgeTokens, replayFixture } from '../../../support/bridge/recovery/computer.ts';
 
 /** Keep one thread recovering while the other acknowledges a duplicate start. */
 async function acknowledgeDuplicates(closed: boolean)

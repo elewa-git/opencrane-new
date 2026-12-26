@@ -11,7 +11,7 @@ waiting for permission. Check that shutdown clears private work.
 
 ## Main files
 
-- [Delivery](../../../bridge-replay.test.ts) checks repeated reports, gaps in the
+- [Delivery](bridge-replay.test.ts) checks repeated reports, gaps in the
   Computer journal and reconnection after a credential expires.
 - [History](history.test.ts) checks that the bridge can find work after a temporary
   failure without repeatedly reading finished conversations.
@@ -35,6 +35,5 @@ PostgreSQL to check what the bridge can read from the conversation tables.
 Use the [Server test services](../../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/bridge-replay.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/bridge/replay
 ```

@@ -94,7 +94,7 @@ The tests are:
 - [Signer validation](../../libs/auth/main/test/provider-turn-validation.test.ts) and [existing token tests](../../libs/auth/main/test/tokens.test.ts).
 - [Stored turn and reservation validation](../../tests/events/budgets/test/provider-turn-validation.test.ts).
 - [Computer turn repeat and closure](../../apps/server/test/computers/computer-turns.test.ts).
-- [Bridge repeat and reconnect](../../apps/server/test/bridge-replay.test.ts).
+- [Bridge repeat and reconnect](../../apps/server/test/conversations/bridge/replay/admission.test.ts).
 
 The non-zero settlement test records one usage event, delivers it twice, restarts
 the budget actor and delivers it again. It checks one saved charge and the original

@@ -33,6 +33,5 @@ owns the test listener and journal.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/bridge-replay.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/bridge/replay
 ```

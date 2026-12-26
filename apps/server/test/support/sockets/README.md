@@ -16,7 +16,7 @@ the reason supplied by the WebSocket.
 
 ## How it connects
 
-[Bridge tests](../../bridge-replay.test.ts) supply validators for their own
+[Bridge tests](../../conversations/bridge/replay/bridge-replay.test.ts) supply validators for their own
 messages. [Shutdown tests](../../process/shutdown.test.ts) check the close code when
 Server receives a signal.
 
