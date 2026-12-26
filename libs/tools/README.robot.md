@@ -29,6 +29,12 @@ Use [the approval protocol](credentials/approval/README.robot.md) only between
 Gateway and Approver. [Verification](credentials/verification/README.robot.md)
 carries the candidate from Server to Gateway on a different connection.
 
+## Tool credential release
+
+Use the [release checks](credentials/release/README.robot.md) for an agent’s
+approved call. Supply the saved decision and account records. The checks never
+load a secret or consume the permission.
+
 ## Approvals
 
 Server imports `readOriginalCallStatus` and the `RetainedCall` reply type

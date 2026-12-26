@@ -461,7 +461,9 @@ confirms the saved event when [Models](bearer-connections.ts) requests a write.
 The following readers are shared with account lookups.
 
 - [connectionAccount and verifiedBearerAccount](../../../tools/credentials/profiles/src/account.ts) interpret
-  the saved activation. [Credential release](credential-release.ts) also checks this account.
+  the saved activation. [Credential release](credential-release.ts) passes the saved
+  decision and account to the [release checks](../../../tools/credentials/release/README.robot.md).
+  Keep the live access check and the conditional append in Models.
 - [connectionServer](../../../tools/credentials/registration/src/server.ts) checks the reviewed server and endpoint.
   [Bearer saves](bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/src/oauth/oauth-refresh.ts) use it too.
 - [connectionOperationId](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts) derives the original operation id

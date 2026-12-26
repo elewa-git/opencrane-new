@@ -22,6 +22,9 @@ Choose a model, check access before sending and account for usage afterwards.
   to decide whether consent still covers a tool call.
 - [Tool dispatch](mcp-dispatch.ts) checks the permit and passes remote responses to
   [Tools](../../../tools/remote/README.md) before replying to the computer.
+- [Credential release](credential-release.ts) reads the saved evidence and calls
+  [Tools](../../../tools/credentials/release/README.md) to check the decision and
+  account. The [broker](credential-broker.ts) can then send the credential once.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
 - [Key verification](../../../tools/credentials/registration/src/identity.ts) and [sign-in settings](../../../tools/credentials/oauth/src/oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).

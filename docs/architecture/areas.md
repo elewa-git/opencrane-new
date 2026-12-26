@@ -106,6 +106,10 @@ Start, resume or stop a computer. Set the allowed destinations. Ask Isolation to
 
 ### Tools and accounts
 
+For an approved tool call, [credential release checks](../../libs/tools/credentials/release/README.md)
+compare the saved decision, account and profile. The credential broker checks
+access again before it sends a key.
+
 Review tools, select an account, ask for consent and consume an approval once. Delegate secret material to Secrets.
 
 | Subdomain | Question | Proposed home | Starting example |
