@@ -3,7 +3,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import { IntegrationStatus } from './integration-status.ts';
-import type { PersonalConnectionReason } from './personal-connection-failure.ts';
+import type { PersonalConnectionReason } from './personal-connection.types.ts';
 
 // A constructed ZodError may not inherit from Error. Both forms identify invalid input.
 const failure = z.union([z.instanceof(Error), z.instanceof(z.ZodError), z.undefined()]);

@@ -33,7 +33,7 @@ export function saveOAuthHandoff(reply: FastifyReply, config: AuthConfig,
   reply.header('set-cookie', serializeCookie(cookieName(config), value, attributes));
 }
 export function readOAuthHandoff(request: FastifyRequest, config: AuthConfig,
-  identity: { siloId: string; userId: string }) {
+  identity: Pick<PersonalOAuthHandoff['session'], 'siloId' | 'userId'>) {
   const cookies = cookieValues(request.headers.cookie, cookieName(config));
   if (cookies.length !== 1) {
     throw new Error('OAuth handoff unavailable');
@@ -53,7 +53,7 @@ export function readOAuthHandoff(request: FastifyRequest, config: AuthConfig,
  * A status read can use the cookie alone.
  */
 export function sameAttempt(request: Pick<FastifyRequest, 'method' | 'headers'>,
-  input: { serverId: string; profileId: string }) {
+  input: Pick<PersonalOAuthHandoff['input'], 'serverId' | 'profileId'>) {
   const server = request.headers['x-opencrane-oauth-server'];
   const profile = request.headers['x-opencrane-oauth-profile'];
   if (request.method === 'GET' && server === undefined && profile === undefined) return true;

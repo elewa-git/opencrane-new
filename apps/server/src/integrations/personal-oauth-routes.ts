@@ -131,7 +131,7 @@ async function prepareHandoff(request: FastifyRequest, config: AuthConfig,
 }
 
 function trustedRequest(request: FastifyRequest, config: AuthConfig,
-  session: { sub: string; orgId: string }) {
+  session: Parameters<typeof isOrganisationSession>[1]) {
   if (!isOrganisationSession(config, session)) {
     return false;
   }

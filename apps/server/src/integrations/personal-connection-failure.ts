@@ -5,6 +5,7 @@ import type { FastifyRequest } from 'fastify';
 import { connectionFailureCauses } from '@opencrane/tools-credentials-personal/diagnostic';
 
 import { IntegrationStatus } from './integration-status.ts';
+import type { PersonalConnectionReason as RefusalReason } from './personal-connection.types.ts';
 
 /** Explain why Server cannot change or display a personal tool connection. */
 export const PersonalConnectionReason = {
@@ -40,10 +41,6 @@ export const ConnectionOperation = {
   Revoke: 'connection.revoke',
 } as const;
 
-/** Derive the accepted refusal reasons from the values sent to the browser. */
-export type PersonalConnectionReason =
-  typeof PersonalConnectionReason[keyof typeof PersonalConnectionReason];
-
 /** Give the caller a public reason without exposing the private failure. */
 interface PersonalConnectionRefusal
 {
@@ -51,11 +48,11 @@ interface PersonalConnectionRefusal
   status: typeof IntegrationStatus.Refused | typeof PersonalConnectionReason.Unavailable |
     typeof PersonalConnectionReason.IdentityUnverified;
   /** Indicate which check stopped the request. */
-  reason: PersonalConnectionReason;
+  reason: RefusalReason;
 }
 
 /** Return only the reason and status that the browser can act on. */
-export function personalConnectionRefusal(reason: PersonalConnectionReason,
+export function personalConnectionRefusal(reason: RefusalReason,
   status: PersonalConnectionRefusal['status'] = IntegrationStatus.Refused): PersonalConnectionRefusal
 {
   if (reason === PersonalConnectionReason.Unavailable ||

@@ -72,7 +72,7 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
       const saved = await readPersonalToolPermissions(available.db, available.silo, memberId, serverId);
       const rows: PersonalToolPermission[] = [];
       for (const tool of policy?.tools ?? []) {
-        function matchesTool(choice: { toolName: string }) {
+        function matchesTool(choice: Pick<PersonalToolPermission, 'toolName'>) {
           return choice.toolName === tool.name;
         }
         const choice = saved.find(matchesTool);
