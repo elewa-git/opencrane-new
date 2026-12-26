@@ -45,16 +45,11 @@ import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations
 import { resumeBridgeReports } from './bridge/bridge-resume.ts';
 import type { ChatOptions } from './options.ts';
 import type {
-  BridgeInput, BridgeOptions, ReportBatch, ReportQueue, WakeControl,
+  BridgeInput, BridgeOptions, ReportBatch, ReportDelivery, ReportQueue, WakeControl,
 } from './reports.types.ts';
 
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
-type ReportOptions = BridgeOptions & { routineStart: RoutineStart;
-  starts: ReturnType<typeof pendingRoutineStarts>;
-  recall: ReturnType<typeof recallBridge>;
-  output: ReturnType<typeof privateOutput>; memory: ReturnType<typeof memoryBridge>;
-  routines: ReturnType<typeof routineBridge>;
-  retained: ReturnType<typeof bridgeRetainedCalls> };
+type ReportOptions = BridgeOptions & ReportDelivery & { routineStart: RoutineStart };
 const receiptData = z.object({ type: z.enum(['artifact_chunk', FileFrame.Received, 'routine_prepared',
   'routine_prepare_refused']) });
 const reportDetails = z.object({

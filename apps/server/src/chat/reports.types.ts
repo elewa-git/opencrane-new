@@ -2,8 +2,31 @@
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 
+import type { memoryBridge } from '../memory/turns/bridge.ts';
+import type { routineBridge } from '../routines/delivery/routine-bridge.ts';
+import type { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
 import type { bridgeControl } from './bridge/bridge-control.ts';
 import type { ChatOptions } from './options.ts';
+import type { privateOutput } from './private-output.ts';
+import type { recallBridge } from './recall-bridge.ts';
+import type { pendingRoutineStarts } from './routine-start.ts';
+
+/** Keep the handlers for one Computer connection together while acknowledging reports. */
+export interface ReportDelivery
+{
+  /** Find the pending start that must receive this acknowledgement. */
+  starts: ReturnType<typeof pendingRoutineStarts>;
+  /** Match a recall reply to its original request. */
+  recall: ReturnType<typeof recallBridge>;
+  /** Release private output only after recording the report. */
+  output: ReturnType<typeof privateOutput>;
+  /** Route saved Memory requests to this Computer's handler. */
+  memory: ReturnType<typeof memoryBridge>;
+  /** Match a saved routine start to its authorised turn. */
+  routines: ReturnType<typeof routineBridge>;
+  /** Keep a waiting tool call available while approval is pending. */
+  retained: ReturnType<typeof bridgeRetainedCalls>;
+}
 
 /** Give each socket access to its silo and only the services available for this connection. */
 export type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
