@@ -5,9 +5,13 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type {
   CredentialRelease, PersonalCredentialRelease,
 } from '@opencrane/events-tools-credentials/types';
+import type { Db } from '@opencrane/projections/db';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
+import type {
+  OAuthConfigurationLoader, PreparePersonalOAuth,
+} from '@opencrane/tools-credentials-selection/types';
 
 import type { routineCompanyReleaseFacts } from './routine-company-release.ts';
 
@@ -80,4 +84,32 @@ export interface CredentialSendRequest
   sendAccess: (material: string) => Promise<void>;
   /** Reuse evidence prepared for this exact request before queuing. */
   prepared?: PreparedCredentialRelease | undefined;
+}
+
+/** Limit the broker to the profile lock, the selected credential and its operator settings. */
+export interface PersonalCredentialDispatch
+{
+  /** Renew a personal sign-in before confirming the selected account when supported. */
+  preparePersonalOAuth?: PreparePersonalOAuth;
+  /** Keep profile changes from replacing a credential while the broker sends it. */
+  db: Pick<Db, 'lock'>;
+  /** Read the credential for the approved profile generation from private custody. */
+  custody: Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
+  /** Check the sign-in settings against the selected account. */
+  loadConfiguration: OAuthConfigurationLoader;
+}
+
+/** Bind a single credential delivery to the approved request and its remaining lifetime. */
+export interface PersonalCredentialRequest
+{
+  /** Identify the permission recorded for this exact tool call. */
+  decisionId: string;
+  /** Match the saved account and tool to the member's approved release. */
+  release: PersonalCredentialRelease;
+  /** Refuse dispatch after this time on the monotonic clock in milliseconds. */
+  deadline: number;
+  /** Confirm that the caller still has permission to use the selected tool. */
+  confirmAccess: CredentialAccess['checkAccess'];
+  /** Pass the credential to the approved transport without retaining it. */
+  sendAccess: CredentialSendRequest['sendAccess'];
 }

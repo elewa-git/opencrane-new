@@ -1,26 +1,9 @@
-import type { OAuthConfigurationLoader, PreparePersonalOAuth }
-  from '@opencrane/tools-credentials-selection/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Db } from '@opencrane/projections/db';
-import type { PersonalCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
-import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+
 import { credentialBroker, credentialBrokerContext } from './credential-broker.ts';
-
-export interface PersonalCredentialDispatch {
-  preparePersonalOAuth?: PreparePersonalOAuth;
-  db: Pick<Db, 'lock'>;
-  custody: Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
-  loadConfiguration: OAuthConfigurationLoader;
-}
-
-
-export interface PersonalCredentialRequest {
-  decisionId: string;
-  release: Release;
-  deadline: number;
-  confirmAccess: () => Promise<void>;
-  sendAccess: (material: string) => Promise<void>;
-}
+import type {
+  PersonalCredentialDispatch, PersonalCredentialRequest,
+} from './credential-release.types.ts';
 
 /** Prepare this request's saved evidence before the shared budget queue. */
 export async function preparePersonalCredential(store: EventStore, silo: string,

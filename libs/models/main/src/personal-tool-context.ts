@@ -1,4 +1,4 @@
-import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
+import type { PersonalCredentialDispatch } from './credential-release.types.ts';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import type { z } from 'zod';
 import type { legacyTurnSchema } from './admission/decision-turn-token.ts';
