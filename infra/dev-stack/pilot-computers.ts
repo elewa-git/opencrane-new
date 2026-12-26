@@ -4,7 +4,8 @@ import {
   assertHomeOwnership,
   isFullySuspended,
 } from '@opencrane/isolation/workloads/kubernetes';
-import { ownedKubectl, type PackageOwner } from './packaged.ts';
+import { ownedKubectl } from './packaged.ts';
+import type { PackageOwner } from './packaged.types.ts';
 
 type NamedVolume = { name: string; [field: string]: unknown };
 type ComputerPod = {

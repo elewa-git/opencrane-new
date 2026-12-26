@@ -19,7 +19,8 @@ import { modelRuntimeSettings } from '../package/model-settings.ts';
 import { checkComputerImages, recordComputers, refreshComputers, replaceComputerTemplates,
   type SavedComputer } from './pilot-computers.ts';
 import { command, configureComputerGateway, installedValues, ownedKubectl,
-  releaseCommand, verifyReleaseKeys, waitForPilot, type PackageOwner } from './packaged.ts';
+  releaseCommand, verifyReleaseKeys, waitForPilot } from './packaged.ts';
+import type { PackageOwner } from './packaged.types.ts';
 
 type UpdateRecord = {
   id: string;

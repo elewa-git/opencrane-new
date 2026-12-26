@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { modelRuntimeSettings, type PackageModels } from '../package/model-settings.ts';
 import { packageRecord } from './package-record.validator.ts';
 import { installedSettings } from './package-settings.validator.ts';
-import { updateFixture, type PodVolumes } from './test/package-update-fixture.ts';
+import { updateFixture } from './test/package-update-fixture.ts';
+import type { PodVolumes } from './test/package-update-fixture.types.ts';
 
 const stub = 'stub';
 

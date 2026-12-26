@@ -3,7 +3,8 @@ import { createLogger } from '@opencrane/observability';
 import { checkComputerPullCoverage, computerPullNodes,
   type NodeIdentity } from './computer-image-pull.ts';
 import { PackageWarmUpRefused, type PackageWarmUpStep } from './package-error.ts';
-import { installedValues, ownedKubectl, type PackageOwner } from './packaged.ts';
+import { installedValues, ownedKubectl } from './packaged.ts';
+import type { PackageOwner } from './packaged.types.ts';
 import { runPilotBackup } from './pilot-update-backup.ts';
 
 const logger = createLogger('package-warm-up');

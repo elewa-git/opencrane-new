@@ -4,19 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
+import type { PodVolumes, FixtureOptions } from './package-update-fixture.types.ts';
+
 const execute = promisify(execFile);
-
-export type PodVolumes = {
-  volumes: object[];
-  containers: Array<{ volumeMounts: object[] }>;
-};
-
-export type FixtureOptions = {
-  slot?: string;
-  entry?: boolean;
-  fleet?: string;
-  runtime?: Record<string, string>;
-};
 
 const fixtureSource = `
       import { applyPilotUpdate, upgradePackage, rollbackPackage, verifyPackageOwner } from

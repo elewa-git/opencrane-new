@@ -1,4 +1,5 @@
 /** @file Verify the target and coordinate Helm operations for the installation owned by this slot. */
+import type { PackageOwner, JobCondition, RevisionState } from './packaged.types.ts';
 import type { PackageReview } from './package-review.ts';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -19,7 +20,7 @@ import { commandTimeout, type CommandLimits } from './command-limits.ts';
 import { secondary, stackId } from './identity.ts';
 import { targetConnection, targetRecorded } from './target.ts';
 import { checkCnpgInstallation } from './cnpg.ts';
-import { checkPackageHosts, type HostCheckOptions, type HostCheckRecord } from './package-hosts.ts';
+import { checkPackageHosts, type HostCheckOptions } from './package-hosts.ts';
 import { computerImagePullRefusal } from './package-error.ts';
 import { checkComputerPullCoverage, computerPullArguments, computerPullNodes,
   computerPullProcessTimeout } from './computer-image-pull.ts';
@@ -80,18 +81,6 @@ const privateHosts: Record<string, string> = {
 
 type Namespace = {
   metadata: { uid: string; annotations?: Record<string, string> };
-};
-export type PackageOwner = {
-  worktree: string;
-  slot: string;
-  context: string;
-  namespace: string;
-  namespaceUid: string;
-  release: string;
-  heartbeatAt: string;
-  releaseSecretUid?: string;
-  installId?: string;
-  hostPreflight?: HostCheckRecord;
 };
 type PackageValues = Parameters<typeof checkCnpgInstallation>[0] & PublicPackageValues & {
   images: Record<string, string>;
@@ -565,10 +554,10 @@ async function pilotUpgradeValues(owner: PackageOwner) {
 async function deployedRevision(owner: PackageOwner) {
   const output = await releaseCommand(owner, ['history', owner.release, '-o', 'json']);
   const history = packageRecord(output, helmHistory);
-  function deployed(entry: { status: string }) {
+  function deployed(entry: RevisionState) {
     return entry.status === 'deployed';
   }
-  function pending(entry: { status: string }) {
+  function pending(entry: RevisionState) {
     return entry.status.startsWith('pending-');
   }
   const revisions = history.filter(deployed);
@@ -788,11 +777,11 @@ async function ownedReleaseSecretUid(owner: PackageOwner) {
   return secret.metadata.uid;
 }
 
-function completed(condition: { type: string; status: string }) {
+function completed(condition: JobCondition) {
   return condition.type === 'Complete' && condition.status === 'True';
 }
 
-function failed(condition: { type: string; status: string }) {
+function failed(condition: JobCondition) {
   return condition.type === 'Failed' && condition.status === 'True';
 }
 
