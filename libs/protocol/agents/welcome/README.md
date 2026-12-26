@@ -30,7 +30,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Name the [refusal](src/refusal.types.ts) that returns a member to an unfinished welcome.
+- Name the [refusal](src/commands.types.ts) that returns a member to an unfinished welcome.
 - Check requests to open a welcome, answer its question or archive it.
 - Distinguish an unanswered question from an answer still waiting for completion.
 - Read a survey summary without exposing the member’s private answers.

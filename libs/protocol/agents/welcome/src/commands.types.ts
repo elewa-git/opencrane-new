@@ -1,4 +1,4 @@
-/** @file Describe the saved welcome and the changes a member can make to it. */
+/** @file Describe welcome requests, saved replies and the refusal that sends a member back. */
 
 import type { z } from 'zod';
 import type { welcomeCommandSchema } from './welcome-commands.ts';
@@ -12,3 +12,6 @@ export type WelcomeArchiveCommand = z.input<typeof welcomeArchiveCommandSchema>;
 
 /** Use these checked fields to reopen the current welcome after a reload. */
 export type SavedWelcome = z.infer<typeof savedWelcomeSchema>;
+
+/** Identify the refusal that sends a member back to an unfinished welcome. */
+export type WelcomeRefusalReason = 'welcome_required';

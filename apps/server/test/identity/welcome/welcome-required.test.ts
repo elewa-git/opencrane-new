@@ -2,7 +2,7 @@ import { expect, expectTypeOf, it } from 'vitest';
 import {
   WelcomeRequired,
 } from '@opencrane/agents-personal-onboarding-welcome/welcome-required';
-import type { WelcomeRefusalReason } from '@opencrane/protocol-agents-welcome/refusal';
+import type { WelcomeRefusalReason } from '@opencrane/protocol-agents-welcome/types';
 
 function carriesNamedReason() {
   const refusal = new WelcomeRequired();
