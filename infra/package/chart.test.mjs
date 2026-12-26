@@ -523,17 +523,25 @@ test('the computer can reach only the private gateway without DNS', () => {
   assert.doesNotMatch(config.data.gateway, /server|\.svc/u);
 });
 
+/** Supply the slot claim as text and the current namespace receipt as serialised JSON. */
+function ownerFiles(owner)
+{
+  /** Keep the same read boundary as the package ownership validator. */
+  async function read(path)
+  {
+    if (path.endsWith('/stack-owner'))
+      return `worktree=${owner.worktree}\n`;
+    assert.ok(path.endsWith('/package-owner.json'), path);
+    return JSON.stringify(owner);
+  }
+  return read;
+}
+
 test('the installer sets the computer gateway from a validated Service IP', async () => {
   let service = { spec: { type: 'ClusterIP', clusterIP: '10.43.0.27' } };
   const patches = [];
   const owner = { worktree: process.cwd(), slot: 'test', context: 'k3d-test-target',
     namespace: 'opencrane-package-test', namespaceUid: 'original', release: 'opencrane-package-test' };
-  async function readOwnerFixture() {
-    return owner;
-  }
-  async function readClaimFixture() {
-    return `worktree=${owner.worktree}\n`;
-  }
   async function targetConnectionFixture() {
     return { context: 'k3d-test-target', kubeconfig: '/tmp/package-test/target.kubeconfig' };
   }
@@ -560,7 +568,7 @@ test('the installer sets the computer gateway from a validated Service IP', asyn
   const configureGateway = await loadPrivateFunction('infra/dev-stack/packaged.ts',
     'configureComputerGateway', {
       'node:child_process': { execFile: executeFixture },
-      './bounded-input.ts': { readBoundedText: readClaimFixture, readBoundedJson: readOwnerFixture },
+      './bounded-input.ts': { readBoundedText: ownerFiles(owner) },
       './config.ts': { directory: '/tmp/package-test', root: process.cwd() },
       './identity.ts': { secondary: true, stackId: 'test' },
       './target.ts': { targetConnection: targetConnectionFixture },
@@ -727,16 +735,6 @@ async function refusesReplacedPackageNamespace() {
   const owner = { worktree: process.cwd(), slot: '1', context: 'k3d-test-target',
     namespace: 'opencrane-package-1', namespaceUid: 'original', release: 'opencrane-package-1' };
   const current = { ...owner };
-  async function readFileFixture(path) {
-    if (path.endsWith('/stack-owner')) {
-      return `worktree=${process.cwd()}\n`;
-    }
-    return JSON.stringify(current);
-  }
-  async function readJsonFixture(path) {
-    const contents = await readFileFixture(path);
-    return JSON.parse(contents);
-  }
   async function targetConnectionFixture() {
     return { context: current.context, kubeconfig: '/private/target.kubeconfig' };
   }
@@ -751,7 +749,7 @@ async function refusesReplacedPackageNamespace() {
   const connectionArgs = await loadPrivateFunction('infra/dev-stack/packaged.ts',
     'packageConnectionArgs', {
       'node:child_process': { execFile: executeFixture },
-      './bounded-input.ts': { readBoundedText: readFileFixture, readBoundedJson: readJsonFixture },
+      './bounded-input.ts': { readBoundedText: ownerFiles(current) },
       './config.ts': { directory: '/private/slot', root: process.cwd() },
       './identity.ts': { secondary: true, stackId: '1' },
       './target.ts': { targetConnection: targetConnectionFixture },
@@ -795,12 +793,9 @@ async function stopsOwnershipChild(kind, cancellation, dispatchDelayMs = 0) {
   }
   const started = new Promise(waitForStart);
   async function accessFixture() {}
-  async function readClaim() {
-    return `worktree=${owner.worktree}\n`;
-  }
   async function readRecord(path) {
-    if (path.endsWith('/target-owner.json')) return target;
-    return owner;
+    assert.ok(path.endsWith('/target-owner.json'), path);
+    return target;
   }
   function executeFixture(program, args, options, callback) {
     const timeoutSampledAt = sampledAt;
@@ -863,7 +858,7 @@ async function stopsOwnershipChild(kind, cancellation, dispatchDelayMs = 0) {
   const replacements = {
     'node:child_process': { execFile: executeFixture },
     'node:fs/promises': { access: accessFixture },
-    './bounded-input.ts': { readBoundedText: readClaim, readBoundedJson: readRecord },
+    './bounded-input.ts': { readBoundedText: ownerFiles(owner), readBoundedJson: readRecord },
     './config.ts': { directory: '/private/slot', root: owner.worktree },
     './identity.ts': { secondary: true, stackId: '1' },
     './command-limits.ts': { commandTimeout },
