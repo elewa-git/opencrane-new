@@ -1,9 +1,13 @@
-import { OpenFgaClient } from '@openfga/sdk';
+/** @file Check who can inspect profile metadata as an administrator without reading a credential. */
+
+import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
+import { createHash } from 'node:crypto';
+import { OpenFgaClient } from '@openfga/sdk';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import * as custody from '@opencrane/secrets/connection-custody';
-import { createHash } from 'node:crypto';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -12,10 +16,33 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
 import { pgDb } from '@opencrane/projections/postgres';
-import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-const config = testAuthConfig({ expectedOrgId: 'org-test' });
+import { buildServer } from '../src/server.ts';
+import { AccessRole, ActorId, SharedEvent, MessageField } from './conversations/examples.ts';
+import { AccountReview } from './connections/account-examples.ts';
+import {
+  ConnectionExample, checkPrivacy, refusalReply, adminReply,
+} from './connections/access/profile-responses.ts';
+
+const demotedMember = 'demoted';
+const accessDenied = 'denied';
+const controlFailure = 'control failed';
+const serverFailure = 'server failed';
+const userField = 'userId';
+const serverField = 'serverId';
+const profileField = 'profile';
+const subjectField = 'subject';
+const legacyProfile = 'legacy';
+const failedRequest = 'failed';
+const rotationCase = 'rotation';
+const invalidRecord = 'invalid';
+const installation = 'test';
+const validationFailure = 'validation';
+const successfulRequest = 'success';
+const uidField = 'uid';
+
+const config = testAuthConfig({ expectedOrgId: ConnectionExample.Organisation });
 const privateCanary = 'private-custody-canary';
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -24,44 +51,62 @@ let app: ReturnType<typeof buildServer>;
 let binding: Awaited<ReturnType<typeof createStore>>;
 let counter = 0;
 const logs: string[] = [];
-function write(line: string) {
+
+/** Save log lines so the test can detect accidental disclosure of credentials. */
+function write(line: string)
+{
   logs.push(line);
 }
 afterEach(vi.restoreAllMocks);
 
-async function join(memberId: string) {
-  let role = 'member';
-  if (memberId === 'admin' || memberId === 'owner') {
+/** Save the member and apply the same grant to the local authorisation service. */
+async function join(memberId: string)
+{
+  let role: string = AccessRole.Member;
+  if (memberId === AccessRole.Admin || memberId === AccessRole.Owner) {
     role = memberId;
   }
   const data = { memberId, role, email: `${memberId}@example.test`, displayName: memberId };
-  const event = envelope('test', `member-${memberId}`, 'member.joined', data);
+  const event = envelope(installation, `member-${memberId}`, SharedEvent.MemberJoined, data);
   const expectedSequence = await nats.store.head(event.subject);
   await nats.store.append({ event, expectedSequence });
-  await memberAuthorisation(binding).handler.handle(event, pgDb(storage.queue));
+  const permissions = memberAuthorisation(binding);
+  await permissions.handler.handle(event, pgDb(storage.queue));
 }
-async function initialise() {
+
+/** Start a private store, authorisation service and Server for the account tests. */
+async function initialise()
+{
   nats = await natsFixture();
   fga = await openfga();
   storage = await databases();
-  binding = await createStore(fga.apiUrl, 'test');
-  for (const member of ['alice', 'bob', 'admin', 'owner']) {
+  binding = await createStore(fga.apiUrl, installation);
+  for (const member of [ActorId.Alice, ActorId.Bob, AccessRole.Admin, AccessRole.Owner]) {
     await join(member);
   }
   vi.stubEnv('LOG_LEVEL', 'info');
   app = startApp();
 }
-function startApp() {
-  function memberId(_silo: string, _issuer: string, subject: string) {
-    return Promise.resolve(subject === 'unmapped' ? undefined : subject);
+
+/** Open the integration routes with the prepared identity and account services. */
+function startApp()
+{
+
+  /** Map only a known sign-in identity to a member in the test installation. */
+  function memberId(_silo: string, _issuer: string, subject: string)
+  {
+    return Promise.resolve(subject === ConnectionExample.Unmapped ? undefined : subject);
   }
-  const memberReads = { silo: 'test', store: nats.store, binding,
+  const memberReads = { silo: installation, store: nats.store, binding,
     db: pgDb(storage.queue), feed: { memberId } };
   return buildServer(config, { memberReads, logDestination: { write } });
 }
 
 beforeAll(initialise, 120_000);
-async function close() {
+
+/** Release the application and the test services it used. */
+async function close()
+{
   await app?.close();
   await storage?.close();
   await fga?.close();
@@ -69,58 +114,66 @@ async function close() {
   vi.unstubAllEnvs();
 }
 afterAll(close);
-function headers(memberId = 'admin', orgId = 'org-test') {
+
+/** Create the signed member session sent to the integration route. */
+function headers(memberId: string = AccessRole.Admin, orgId: string = ConnectionExample.Organisation)
+{
   const now = Math.floor(Date.now() / 1000);
-  const session = { sub: memberId, orgId, roles: ['owner'], authTime: now, exp: now + 60 };
+  const session = { sub: memberId, orgId, roles: [AccessRole.Owner], authTime: now, exp: now + 60 };
   return { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
 }
-async function saved(serverId = `server${counter + 1}`) {
+
+/** Record a personal profile and the reviewed server it belongs to. */
+async function saved(serverId = `server${counter + 1}`)
+{
   counter += 1;
   const profileId = `profile${counter}`;
   const subject = `connection-alice-${serverId}-${profileId}`;
   const locator = 'https://example.test/mcp';
   const hash = createHash('sha256');
   hash.update(JSON.stringify(locator));
-  const data = { userId: 'alice', serverId, profile: profileId,
+  const data = { userId: ActorId.Alice, serverId, profile: profileId,
     secretRef: `secret:${privateCanary}`, activation: {
-      connectionId: 'installed', ownerKind: 'personal', purpose: 'personal', generation: 1,
+      connectionId: 'installed', ownerKind: AccountReview.Personal, purpose: AccountReview.Personal,
+        generation: 1,
       uid: privateCanary, resourceVersion: privateCanary, endpointDigest: hash.digest('hex'),
-      operationId: `save${counter}`, changedBy: 'alice', expectedSequence: 0,
-      appendUntil: Date.now() + 60_000, reason: 'bearer_create',
+      operationId: `save${counter}`, changedBy: ActorId.Alice, expectedSequence: 0,
+      appendUntil: Date.now() + 60_000, reason: ConnectionExample.CreateToken,
     } };
-  const event = envelope('test', subject, 'connection.created', data, data.activation.operationId);
-  event.principal = { kind: 'human', id: 'alice' };
+  const event = envelope(installation, subject, 'connection.created', data, data.activation.operationId);
+  event.principal = { kind: MessageField.Human, id: ActorId.Alice };
   await nats.seed([event]);
   const revision = await nats.store.head(subject);
-  const registered = envelope('test', `mcp-${serverId}`, 'mcp.server_registered',
-    { serverId, kind: 'remote', locator, registeredBy: 'admin' });
+  const registered = envelope(installation, `mcp-${serverId}`, 'mcp.server_registered',
+    { serverId, kind: AccountReview.Remote, locator, registeredBy: AccessRole.Admin });
   const now = Date.now();
-  const catalogue = { serverId, connectionId: 'installed', accountMode: 'personal',
+  const catalogue = { serverId, connectionId: 'installed', accountMode: AccountReview.Personal,
     tools: [], toolCount: 0, schemaDigest: catalogueDigest([]),
     checkedAt: new Date(now).toISOString(), expiresAt: new Date(now + 300_000).toISOString() };
-  const discovered = envelope('test', registered.subject, 'mcp.server_discovered', catalogue);
+  const discovered = envelope(installation, registered.subject, 'mcp.server_discovered', catalogue);
   await nats.seed([registered, discovered]);
   const policyRevision = await nats.store.head(registered.subject);
-  const reviewed = envelope('test', registered.subject, 'mcp.server_reviewed', {
-    serverId, connectionId: 'installed', accountMode: 'personal', tools: [],
-    catalogueDigest: catalogue.schemaDigest, policyRevision, reviewedBy: 'admin',
+  const reviewed = envelope(installation, registered.subject, 'mcp.server_reviewed', {
+    serverId, connectionId: 'installed', accountMode: AccountReview.Personal, tools: [],
+    catalogueDigest: catalogue.schemaDigest, policyRevision, reviewedBy: AccessRole.Admin,
   });
-  reviewed.principal = { kind: 'human', id: 'admin' };
-  const published = envelope('test', registered.subject, 'mcp.server_published',
-    { serverId, publishedBy: 'admin' });
+  reviewed.principal = { kind: MessageField.Human, id: AccessRole.Admin };
+  const published = envelope(installation, registered.subject, 'mcp.server_published',
+    { serverId, publishedBy: AccessRole.Admin });
   await nats.seed([reviewed, published]);
   const url = `/api/integrations/${serverId}/members/alice/profiles/${profileId}`;
   return { serverId, profileId, subject, event, data, revision, url };
 }
-function privateOutput(response: { body: string; headers: Record<string, unknown> }) {
-  expect(response.headers['cache-control']).toBe('no-store');
-  expect(response.body).not.toContain(privateCanary);
-  expect(logs.join('\n')).not.toContain(privateCanary);
+
+/** Select only calls that check the administrator’s current permission. */
+function isPermissionCheck(call: Parameters<OpenFgaClient['check']>)
+{
+  return call[0].relation === AccessRole.Admin;
 }
-function isPermissionCheck(call: Parameters<OpenFgaClient['check']>) {
-  return call[0].relation === 'admin';
-}
-async function readsSafeMetadata(actor: string) {
+
+/** Verify that the read needs no secret, provider call or account write. */
+async function readsSafeMetadata(actor: string)
+{
   const fixture = await saved();
   const append = vi.spyOn(nats.store, 'append');
   const head = vi.spyOn(nats.store, 'head');
@@ -128,17 +181,21 @@ async function readsSafeMetadata(actor: string) {
   const provider = vi.spyOn(globalThis, 'fetch');
   const check = vi.spyOn(OpenFgaClient.prototype, 'check');
   const response = await app.inject({ url: fixture.url, headers: headers(actor) });
-  expect(response.statusCode).toBe(200);
-  expect(response.json()).toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
-    profileRevision: fixture.revision, controlRevision: 0, status: 'saved_unverified',
+  assert.equal(response.statusCode, 200);
+  const jsonCheck = expect(adminReply(response));
+  jsonCheck.toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
+    profileRevision: fixture.revision, controlRevision: 0, status: ConnectionExample.Unverified,
     generation: 1, adminBlocked: false, serverAvailable: true, callsAvailable: false });
-  privateOutput(response);
+  checkPrivacy(response, logs, privateCanary);
   const permissions = check.mock.calls.filter(isPermissionCheck);
-  expect(permissions).toHaveLength(1);
-  expect(check.mock.calls[0]?.[0].relation).toBe('admin');
-  expect(head).not.toHaveBeenCalled();
-  expect(append).not.toHaveBeenCalled();
-  expect(noCustody).not.toHaveBeenCalled();
+  assert.equal(permissions.length, 1);
+  assert.equal(check.mock.calls[0]?.[0].relation, AccessRole.Admin);
+  const headCheck = expect(head);
+  headCheck.not.toHaveBeenCalled();
+  const appendCheck = expect(append);
+  appendCheck.not.toHaveBeenCalled();
+  const noCustodyCheck = expect(noCustody);
+  noCustodyCheck.not.toHaveBeenCalled();
   for (const [request] of provider.mock.calls) {
     let address: string;
     if (request instanceof Request) {
@@ -146,48 +203,59 @@ async function readsSafeMetadata(actor: string) {
     } else {
       address = String(request);
     }
-    expect(address.startsWith(fga.apiUrl)).toBe(true);
+    assert.equal(address.startsWith(fga.apiUrl), true);
   }
 }
-it.each(['admin', 'owner'])('lets current %s inspect safe metadata without effects', readsSafeMetadata);
+it.each([AccessRole.Admin, AccessRole.Owner])('lets current %s inspect safe metadata without effects',
+  readsSafeMetadata);
 
-async function refusesSessions() {
+/** Keep the profile private when the session cannot administer this silo. */
+async function refusesSessions()
+{
   const fixture = await saved();
-  for (const actor of ['alice', 'bob', 'unmapped']) {
+  for (const actor of [ActorId.Alice, ActorId.Bob, ConnectionExample.Unmapped]) {
     for (const url of [fixture.url, `${fixture.url}-missing`]) {
       const response = await app.inject({ url, headers: headers(actor) });
-      expect(response.statusCode).toBe(403);
-      expect(response.json()).toEqual({ status: 'refused' });
-      privateOutput(response);
+      assert.equal(response.statusCode, 403);
+      const jsonCheck = expect(refusalReply(response));
+      jsonCheck.toEqual({ status: ConnectionExample.Refused });
+      checkPrivacy(response, logs, privateCanary);
     }
   }
-  const foreign = await app.inject({ url: fixture.url, headers: headers('admin', 'foreign') });
-  expect(foreign.statusCode).toBe(403);
-  privateOutput(foreign);
+  const foreign = await app.inject({ url: fixture.url, headers: headers(AccessRole.Admin,
+    ConnectionExample.OtherSilo) });
+  assert.equal(foreign.statusCode, 403);
+  checkPrivacy(foreign, logs, privateCanary);
   const anonymous = await app.inject({ url: fixture.url });
-  expect(anonymous.statusCode).toBe(401);
-  privateOutput(anonymous);
+  assert.equal(anonymous.statusCode, 401);
+  checkPrivacy(anonymous, logs, privateCanary);
 }
 it('ignores cookie roles and refuses members, unmapped and foreign sessions', refusesSessions);
 
-async function rejectsOverrides() {
+/** Reject identity overrides and unexpected body framing on a read. */
+async function rejectsOverrides()
+{
   const fixture = await saved();
-  for (const key of ['userId', 'ownerId', 'siloId', 'profileId', 'serverId']) {
+  for (const key of [userField, 'ownerId', 'siloId', 'profileId', serverField]) {
     const response = await app.inject({ url: `${fixture.url}?${key}=other`, headers: headers() });
-    expect(response.statusCode).toBe(400);
-    expect(response.json()).toEqual({ status: 'refused' });
-    privateOutput(response);
+    assert.equal(response.statusCode, 400);
+    const jsonCheck = expect(refusalReply(response));
+    jsonCheck.toEqual({ status: ConnectionExample.Refused });
+    checkPrivacy(response, logs, privateCanary);
   }
   for (const framing of [{ 'content-length': '1' }, { 'transfer-encoding': 'chunked' }]) {
     const response = await app.inject({ url: fixture.url, headers: { ...headers(), ...framing } });
-    expect(response.statusCode).toBe(400);
-    expect(response.json()).toEqual({ status: 'refused' });
-    privateOutput(response);
+    assert.equal(response.statusCode, 400);
+    const jsonCheck = expect(refusalReply(response));
+    jsonCheck.toEqual({ status: ConnectionExample.Refused });
+    checkPrivacy(response, logs, privateCanary);
   }
 }
 it('rejects identity overrides and both forms of GET body framing', rejectsOverrides);
 
-async function orderedAccess(outcome: string) {
+/** Recheck authority after a slow or failed account lookup. */
+async function orderedAccess(outcome: string)
+{
   const fixture = await saved();
   const read = nats.store.readStream.bind(nats.store);
   const client = new OpenFgaClient(binding);
@@ -196,107 +264,132 @@ async function orderedAccess(outcome: string) {
   const deadlines: number[] = [];
   let permissionChecks = 0;
   let changed: ReturnType<typeof envelope> | undefined;
-  async function permission(...args: Parameters<typeof check>) {
-    if (args[0].relation === 'admin') {
+
+  /** Observe or interrupt the authority check for this request. */
+  async function permission(...args: Parameters<typeof check>)
+  {
+    if (args[0].relation === AccessRole.Admin) {
       permissionChecks += 1;
-      expect(subjects).toContain(fixture.subject);
+      const subjectsCheck = expect(subjects);
+      subjectsCheck.toContain(fixture.subject);
       if (permissionChecks > 1) {
         throw new Error(privateCanary);
       }
-      if (outcome === 'denied') {
+      if (outcome === accessDenied) {
         return { ...await check(...args), allowed: false };
       }
     }
     return check(...args);
   }
-  async function* prepare(subject: string, from?: number, deadline?: number) {
+
+  /** Apply an intervening access change while loading the requested profile. */
+  async function* prepare(subject: string, from?: number, deadline?: number)
+  {
     subjects.push(subject);
-    if (!subject.startsWith('member-') && subject !== 'ownership-test') {
+    if (!subject.startsWith('member-') && subject !== ConnectionExample.OwnershipStream) {
       deadlines.push(deadline!);
-      expect(deadline! - performance.now()).toBeLessThanOrEqual(10_000);
-      expect(deadline! - performance.now()).toBeGreaterThan(0);
+      assert.ok(deadline! - performance.now() <= 10_000);
+      assert.ok(deadline! - performance.now() > 0);
     }
     if (subject === fixture.subject) {
-      if (outcome.startsWith('demoted') || outcome === 'removed') {
-        let data: EventPayload = { memberId: 'admin', previousRole: 'admin',
-          newRole: 'member', changedBy: 'owner' };
-        let type = 'member.role_changed';
-        if (outcome === 'removed') {
-          type = 'member.removed';
-          data = { memberId: 'admin', removedBy: 'owner' };
+      if (outcome.startsWith(demotedMember) || outcome === ConnectionExample.Removed) {
+        let data: EventPayload = { memberId: AccessRole.Admin, previousRole: AccessRole.Admin,
+          newRole: AccessRole.Member, changedBy: AccessRole.Owner };
+        let type: string = SharedEvent.MemberRoleChanged;
+        if (outcome === ConnectionExample.Removed) {
+          type = ConnectionExample.MemberRemoved;
+          data = { memberId: AccessRole.Admin, removedBy: AccessRole.Owner };
         }
-        changed = envelope('test', 'member-admin', type, data);
+        changed = envelope(installation, ConnectionExample.AdminStream, type, data);
         await nats.seed([changed]);
       }
-      if (outcome === 'slow') {
+      if (outcome === ConnectionExample.SlowRead) {
         await delay(2_100);
-        const chat = envelope('test', 'conversation-busy', 'conversation.closed',
-          { conversationId: 'busy', closedBy: 'alice' });
+        const chat = envelope(installation, 'conversation-busy', 'conversation.closed',
+          { conversationId: 'busy', closedBy: ActorId.Alice });
         await nats.seed([chat]);
       }
-      if (outcome.endsWith('missing')) {
+      if (outcome.endsWith(ConnectionExample.Missing)) {
         return;
       }
     }
-    if ((subject === fixture.subject && outcome.endsWith('failed')) ||
-        (subject.startsWith('connection-control-') && outcome === 'control failed') ||
-        (subject.startsWith('mcp-') && outcome === 'server failed')) {
+    if ((subject === fixture.subject && outcome.endsWith(failedRequest)) ||
+        (subject.startsWith('connection-control-') && outcome === controlFailure) ||
+        (subject.startsWith('mcp-') && outcome === serverFailure)) {
       throw new Error(privateCanary);
     }
     yield* read(subject, from, deadline);
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(prepare);
-  vi.spyOn(OpenFgaClient.prototype, 'check').mockImplementation(permission);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(prepare);
+  const checkSpy = vi.spyOn(OpenFgaClient.prototype, 'check');
+  checkSpy.mockImplementation(permission);
   const head = vi.spyOn(nats.store, 'head');
   try {
     const response = await app.inject({ url: fixture.url, headers: headers() });
     let code = 200;
-    let status = 'saved_unverified';
-    if (outcome.startsWith('demoted') || outcome === 'removed' || outcome === 'denied') {
+    let status: string = ConnectionExample.Unverified;
+    if (outcome.startsWith(demotedMember) || outcome === ConnectionExample.Removed || outcome === accessDenied) {
       code = 403;
-      status = 'refused';
-    } else if (outcome.endsWith('failed')) {
+      status = ConnectionExample.Refused;
+    } else if (outcome.endsWith(failedRequest)) {
       code = 503;
-      status = 'unavailable';
-    } else if (outcome === 'missing') {
+      status = ConnectionExample.Unavailable;
+    } else if (outcome === ConnectionExample.Missing) {
       code = 404;
-      status = 'unknown';
+      status = ConnectionExample.Unconfirmed;
     }
-    expect(response.statusCode).toBe(code);
+    assert.equal(response.statusCode, code);
     if (code !== 200) {
-      expect(response.json()).toEqual({ status });
+      const jsonCheck = expect(refusalReply(response));
+      jsonCheck.toEqual({ status });
     }
-    privateOutput(response);
-    expect(subjects.filter(isAdminHistory)).toEqual(['member-admin']);
-    expect(subjects.slice(-2)).toEqual(['member-admin', 'ownership-test']);
-    expect(subjects[0]).toBe(fixture.subject);
-    expect(subjects).not.toContain('conversation-busy');
-    expect(new Set(deadlines).size).toBe(1);
-    expect(head).not.toHaveBeenCalled();
+    checkPrivacy(response, logs, privateCanary);
+    const filterCheck = expect(subjects.filter(isAdminHistory));
+    filterCheck.toEqual([ConnectionExample.AdminStream]);
+    const sliceCheck = expect(subjects.slice(-2));
+    sliceCheck.toEqual([ConnectionExample.AdminStream, ConnectionExample.OwnershipStream]);
+    assert.equal(subjects[0], fixture.subject);
+    const subjectsCheck = expect(subjects);
+    subjectsCheck.not.toContain('conversation-busy');
+    assert.equal(new Set(deadlines).size, 1);
+    const headCheck = expect(head);
+    headCheck.not.toHaveBeenCalled();
     let expectedChecks = 1;
-    if (outcome.startsWith('demoted') || outcome === 'removed') {
+    if (outcome.startsWith(demotedMember) || outcome === ConnectionExample.Removed) {
       expectedChecks = 0;
     }
-    expect(permissionChecks).toBe(expectedChecks);
+    assert.equal(permissionChecks, expectedChecks);
   } finally {
     vi.restoreAllMocks();
     if (changed) {
-      await memberAuthorisation(binding).handler.handle(changed, pgDb(storage.queue));
+      const permissions = memberAuthorisation(binding);
+      await permissions.handler.handle(changed, pgDb(storage.queue));
     }
-    await join('admin');
+    await join(AccessRole.Admin);
   }
 }
-function isAdminHistory(subject: string) {
-  return subject === 'member-admin';
+
+/** Identify the membership records used to authorise this administrator. */
+function isAdminHistory(subject: string)
+{
+  return subject === ConnectionExample.AdminStream;
 }
-it.each(['success', 'missing', 'failed', 'control failed', 'server failed', 'denied',
-  'demoted', 'demoted failed', 'demoted missing', 'removed', 'slow'])(
+it.each([successfulRequest, ConnectionExample.Missing, failedRequest, controlFailure, serverFailure,
+  accessDenied,
+  demotedMember, 'demoted failed', 'demoted missing', ConnectionExample.Removed,
+    ConnectionExample.SlowRead])(
   'checks current access once after %s history without a write check', orderedAccess);
 
-async function rejectsInvalidHistory(kind: string) {
+/** Refuse to use profile data that belongs to another account or installation. */
+async function rejectsInvalidHistory(kind: string)
+{
   const fixture = await saved();
   const read = nats.store.readStream.bind(nats.store);
-  async function* corrupt(subject: string, from?: number, deadline?: number) {
+
+  /** Present a changed saved record while retaining unrelated history. */
+  async function* corrupt(subject: string, from?: number, deadline?: number)
+  {
     for await (const row of read(subject, from, deadline)) {
       if (subject !== fixture.subject) {
         yield row;
@@ -306,76 +399,85 @@ async function rejectsInvalidHistory(kind: string) {
       const data: Record<string, EventPayload[string]> = { ...fixture.data };
       const activation: Record<string, EventPayload[string]> = { ...fixture.data.activation };
       data['activation'] = activation;
-      if (['userId', 'serverId', 'profile'].includes(kind)) {
-        data[kind] = 'foreign';
-      } else if (kind === 'silo') {
-        event.silo = 'foreign';
-      } else if (kind === 'subject') {
+      if ([userField, serverField, profileField].includes(kind)) {
+        data[kind] = ConnectionExample.OtherSilo;
+      } else if (kind === ConnectionExample.SiloField) {
+        event.silo = ConnectionExample.OtherSilo;
+      } else if (kind === subjectField) {
         event.subject = 'connection-foreign';
-      } else if (kind === 'legacy') {
+      } else if (kind === legacyProfile) {
         delete data['activation'];
-      } else if (kind === 'company' || kind === 'validation') {
+      } else if (kind === ConnectionExample.Company || kind === validationFailure) {
         activation['ownerKind'] = kind;
         activation['purpose'] = kind;
-      } else if (kind === 'uid') {
+      } else if (kind === uidField) {
         activation[kind] = '';
       } else {
-        activation[kind] = 'invalid';
+        activation[kind] = invalidRecord;
       }
       event.data = data;
       yield { ...row, event };
     }
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(corrupt);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(corrupt);
   const response = await app.inject({ url: fixture.url, headers: headers() });
-  if (kind === 'silo') {
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'unavailable' });
+  if (kind === ConnectionExample.SiloField) {
+    assert.equal(response.statusCode, 503);
+    const jsonCheck = expect(refusalReply(response));
+    jsonCheck.toEqual({ status: ConnectionExample.Unavailable });
   } else {
-    expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ status: 'unknown' });
+    assert.equal(response.statusCode, 404);
+    const jsonCheck = expect(refusalReply(response));
+    jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
   }
-  privateOutput(response);
+  checkPrivacy(response, logs, privateCanary);
 }
-it.each(['userId', 'serverId', 'profile', 'silo', 'subject', 'legacy', 'company', 'validation',
-  'uid', 'generation', 'operationId', 'changedBy', 'expectedSequence'])(
+it.each([userField, serverField, profileField, ConnectionExample.SiloField, subjectField,
+  legacyProfile, ConnectionExample.Company, validationFailure,
+  uidField, 'generation', 'operationId', 'changedBy', 'expectedSequence'])(
   'reveals no bindings for a target with invalid %s', rejectsInvalidHistory);
 
-async function lifecycle(action: string) {
+/** Read the current profile after a credential rotation, withdrawal or block. */
+async function lifecycle(action: string)
+{
   const fixture = await saved();
   let generation: number | null = 1;
-  let status = 'saved_unverified';
+  let status: string = ConnectionExample.Unverified;
   let serverAvailable = true;
   let controlRevision = 0;
-  let event;
-  if (action === 'rotation') {
+  let event: ReturnType<typeof envelope>;
+  if (action === rotationCase) {
     const activation = { ...fixture.data.activation, generation: 2,
-      operationId: `rotate${counter}`, reason: 'bearer_rotation', expectedSequence: fixture.revision };
-    event = envelope('test', fixture.subject, 'connection.refreshed',
+      operationId: `rotate${counter}`, reason: ConnectionExample.RotateToken,
+        expectedSequence: fixture.revision };
+    event = envelope(installation, fixture.subject, 'connection.refreshed',
       { ...fixture.data, activation }, activation.operationId);
-    event.principal = { kind: 'human', id: 'alice' };
+    event.principal = { kind: MessageField.Human, id: ActorId.Alice };
     generation = 2;
-  } else if (action === 'revoke') {
-    event = envelope('test', fixture.subject, 'connection.revoked', {
-      userId: 'alice', serverId: fixture.serverId, profile: fixture.profileId,
-      revokedBy: 'alice', reason: 'owner_requested', expectedSequence: fixture.revision,
+  } else if (action === ConnectionExample.Revoke) {
+    event = envelope(installation, fixture.subject, 'connection.revoked', {
+      userId: ActorId.Alice, serverId: fixture.serverId, profile: fixture.profileId,
+      revokedBy: ActorId.Alice, reason: ConnectionExample.OwnerRequested, expectedSequence: fixture.revision,
     });
     generation = null;
-    status = 'unavailable';
+    status = ConnectionExample.Unavailable;
     serverAvailable = false;
   } else {
-    event = envelope('test', `connection-control-alice-${fixture.serverId}`, 'connection.disabled', {
-      userId: 'alice', serverId: fixture.serverId, profile: fixture.profileId,
-      disabledBy: 'admin', reason: 'admin_disabled', expectedSequence: 0,
+    event = envelope(installation, `connection-control-alice-${fixture.serverId}`,
+      ConnectionExample.BlockedAccount, {
+      userId: ActorId.Alice, serverId: fixture.serverId, profile: fixture.profileId,
+      disabledBy: AccessRole.Admin, reason: ConnectionExample.BlockedByAdmin, expectedSequence: 0,
     });
   }
   await nats.seed([event]);
   const profileRevision = await nats.store.head(fixture.subject);
-  if (action === 'disable') {
+  if (action === ConnectionExample.Disable) {
     controlRevision = await nats.store.head(event.subject);
     const reconnect = await saved(fixture.serverId);
     const blocked = await app.inject({ url: reconnect.url, headers: headers() });
-    expect(blocked.json()).toMatchObject({ adminBlocked: true, controlRevision,
+    const jsonCheck = expect(adminReply(blocked));
+    jsonCheck.toMatchObject({ adminBlocked: true, controlRevision,
       callsAvailable: false });
   }
   const append = vi.spyOn(nats.store, 'append');
@@ -384,14 +486,17 @@ async function lifecycle(action: string) {
     await app.close();
     app = startApp();
     const response = await app.inject({ url: fixture.url, headers: headers() });
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
+    assert.equal(response.statusCode, 200);
+    const jsonCheck = expect(adminReply(response));
+    jsonCheck.toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
       profileRevision, controlRevision, status, generation, serverAvailable,
-      adminBlocked: action === 'disable', callsAvailable: false });
-    privateOutput(response);
+      adminBlocked: action === ConnectionExample.Disable, callsAvailable: false });
+    checkPrivacy(response, logs, privateCanary);
   }
-  expect(append).not.toHaveBeenCalled();
-  expect(noCustody).not.toHaveBeenCalled();
+  const appendCheck = expect(append);
+  appendCheck.not.toHaveBeenCalled();
+  const noCustodyCheck = expect(noCustody);
+  noCustodyCheck.not.toHaveBeenCalled();
 }
-it.each(['rotation', 'revoke', 'disable'])(
+it.each([rotationCase, ConnectionExample.Revoke, ConnectionExample.Disable])(
   'replays %s with exact profile and control revisions and no effects', lifecycle);

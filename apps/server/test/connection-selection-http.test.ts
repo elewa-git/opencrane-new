@@ -1,13 +1,15 @@
-import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+/** @file Exercise profile selection, clearance and the assistants allowed to use the chosen account. */
+
+import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { changePersonalConnection, foldConnection }
-  from '../../../libs/models/main/src/bearer-connections.ts';
 import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -15,13 +17,38 @@ import { history } from '@opencrane/event-store/event-history';
 import * as models from '@opencrane/tools-catalogue/instances/commands';
 import * as custody from '@opencrane/secrets/connection-custody';
 import { pgDb } from '@opencrane/projections/postgres';
-import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/process/events/duplicate-window.ts';
-import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 
-const config = testAuthConfig({ expectedOrgId: 'org-test' });
+import {
+  changePersonalConnection, foldConnection,
+} from '../../../libs/models/main/src/bearer-connections.ts';
+import { buildServer } from '../src/server.ts';
+import {
+  shortDuplicateWindowFixture, waitForDuplicateWindow,
+} from './support/process/events/duplicate-window.ts';
+import {
+  oauthSelectionFixture,
+} from '../../../libs/models/main/test/support/oauth-selection.ts';
+import {
+  AccessRole, ActorId, SharedEvent, MessageField, GrantResource, HttpMethod,
+} from './conversations/examples.ts';
+import { AccountReview, AccountCommand } from './connections/account-examples.ts';
+import {
+  ConnectionExample, checkPrivacy, refusalReply, commandReply, changeReply,
+} from './connections/access/profile-responses.ts';
+
+const profileField = 'profile';
+const installation = 'test';
+const validationFailure = 'validation';
+const automaticChoice = 'automatic';
+const removeMember = 'remove';
+const grantCase = 'grant';
+const chatCase = 'chat';
+const selectionSaved = 'connection.selected';
+const changedInput = 'conflict';
+const staleChoice = 'stale';
+
+const config = testAuthConfig({ expectedOrgId: ConnectionExample.Organisation });
 const privateCanary = 'private-custody-canary';
 const material = 'synthetic-bearer-value';
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
@@ -31,13 +58,22 @@ let app: ReturnType<typeof buildServer>;
 let binding: Awaited<ReturnType<typeof createStore>>;
 let counter = 0;
 const logs: string[] = [];
-function write(line: string) {
+
+/** Save log lines so the test can detect accidental disclosure of credentials. */
+function write(line: string)
+{
   logs.push(line);
 }
 const logDestination = { write };
-function startApp(store = nats.store, silo = 'test',
-  loadOAuthConfiguration?: OAuthConfigurationLoader) {
-  function memberId(_silo: string, _issuer: string, subject: string) {
+
+/** Open the integration routes with the prepared identity and account services. */
+function startApp(store = nats.store, silo = installation,
+  loadOAuthConfiguration?: OAuthConfigurationLoader)
+{
+
+  /** Map only a known sign-in identity to a member in the test installation. */
+  function memberId(_silo: string, _issuer: string, subject: string)
+  {
     return Promise.resolve(subject);
   }
   const memberReads = { silo, store, binding,
@@ -46,27 +82,36 @@ function startApp(store = nats.store, silo = 'test',
   return buildServer(config, { memberReads, logDestination });
 }
 
-async function join(memberId: string) {
-  const role = memberId === 'admin' ? 'admin' : 'member';
+/** Save the member and apply the same grant to the local authorisation service. */
+async function join(memberId: string)
+{
+  const role = memberId === AccessRole.Admin ? AccessRole.Admin : AccessRole.Member;
   const data = { memberId, role, email: `${memberId}@example.test`, displayName: memberId };
-  const event = envelope('test', `member-${memberId}`, 'member.joined', data);
+  const event = envelope(installation, `member-${memberId}`, SharedEvent.MemberJoined, data);
   const expectedSequence = await nats.store.head(event.subject);
   await nats.store.append({ event, expectedSequence });
-  await memberAuthorisation(binding).handler.handle(event, pgDb(storage.queue));
+  const permissions = memberAuthorisation(binding);
+  await permissions.handler.handle(event, pgDb(storage.queue));
 }
-async function initialise() {
+
+/** Start a private store, authorisation service and Server for the account tests. */
+async function initialise()
+{
   nats = await shortDuplicateWindowFixture();
   fga = await openfga();
   storage = await databases();
-  binding = await createStore(fga.apiUrl, 'test');
-  for (const member of ['alice', 'bob', 'admin']) {
+  binding = await createStore(fga.apiUrl, installation);
+  for (const member of [ActorId.Alice, ActorId.Bob, AccessRole.Admin]) {
     await join(member);
   }
   vi.stubEnv('LOG_LEVEL', 'info');
   app = startApp();
 }
 beforeAll(initialise, 120_000);
-async function close() {
+
+/** Release the application and the test services it used. */
+async function close()
+{
   await app?.close();
   await storage?.close();
   await fga?.close();
@@ -74,12 +119,19 @@ async function close() {
   vi.unstubAllEnvs();
 }
 afterAll(close);
-function headers(memberId = 'alice', orgId = 'org-test') {
+
+/** Create the signed member session sent to the integration route. */
+function headers(memberId: string = ActorId.Alice, orgId: string = ConnectionExample.Organisation)
+{
   const now = Math.floor(Date.now() / 1000);
-  const session = { sub: memberId, orgId, roles: ['owner'], authTime: now, exp: now + 60 };
-  return { origin: new URL(config.redirectUri).origin, cookie: `${config.cookieName}=${encodeSession(config, session)}` };
+  const session = { sub: memberId, orgId, roles: [AccessRole.Owner], authTime: now, exp: now + 60 };
+  return { origin: new URL(config.redirectUri).origin,
+    cookie: `${config.cookieName}=${encodeSession(config, session)}` };
 }
-async function saved() {
+
+/** Record a personal profile and the reviewed server it belongs to. */
+async function saved()
+{
   counter += 1;
   const serverId = `server${counter}`;
   const changeRef = `save${counter}`;
@@ -88,100 +140,121 @@ async function saved() {
   const locator = 'https://example.test/mcp';
   const hash = createHash('sha256');
   hash.update(JSON.stringify(locator));
-  const data = { userId: 'alice', serverId, profile: profileId,
+  const data = { userId: ActorId.Alice, serverId, profile: profileId,
     secretRef: `secret:${privateCanary}`, activation: {
-      connectionId: 'installed', ownerKind: 'personal', purpose: 'personal', generation: 1,
+      connectionId: 'installed', ownerKind: AccountReview.Personal, purpose: AccountReview.Personal,
+        generation: 1,
       uid: privateCanary, resourceVersion: privateCanary, endpointDigest: hash.digest('hex'),
-      operationId: `save${counter}`, changedBy: 'alice', expectedSequence: 0,
-      appendUntil: Date.now() + 60_000, reason: 'bearer_create',
+      operationId: `save${counter}`, changedBy: ActorId.Alice, expectedSequence: 0,
+      appendUntil: Date.now() + 60_000, reason: ConnectionExample.CreateToken,
     } };
   const operationHash = createHash('sha256');
-  operationHash.update(JSON.stringify(['test', subject, changeRef]));
+  operationHash.update(JSON.stringify([installation, subject, changeRef]));
   data.activation.operationId = operationHash.digest('hex');
-  const event = envelope('test', subject, 'connection.created', data, data.activation.operationId);
+  const event = envelope(installation, subject, 'connection.created', data, data.activation.operationId);
   event.source = 'opencrane-server';
   event.commandId = changeRef;
-  event.principal = { kind: 'human', id: 'alice' };
+  event.principal = { kind: MessageField.Human, id: ActorId.Alice };
   await nats.seed([event]);
   const revision = await nats.store.head(subject);
-  const registered = envelope('test', `mcp-${serverId}`, 'mcp.server_registered',
-    { serverId, kind: 'remote', locator, registeredBy: 'admin' });
+  const registered = envelope(installation, `mcp-${serverId}`, 'mcp.server_registered',
+    { serverId, kind: AccountReview.Remote, locator, registeredBy: AccessRole.Admin });
   const now = Date.now();
-  const catalogue = { serverId, connectionId: 'installed', accountMode: 'personal',
+  const catalogue = { serverId, connectionId: 'installed', accountMode: AccountReview.Personal,
     tools: [], toolCount: 0, schemaDigest: catalogueDigest([]),
     checkedAt: new Date(now).toISOString(), expiresAt: new Date(now + 300_000).toISOString() };
-  const discovered = envelope('test', registered.subject, 'mcp.server_discovered', catalogue);
+  const discovered = envelope(installation, registered.subject, 'mcp.server_discovered', catalogue);
   await nats.seed([registered, discovered]);
   const policyRevision = await nats.store.head(registered.subject);
-  const reviewed = envelope('test', registered.subject, 'mcp.server_reviewed', {
-    serverId, connectionId: 'installed', accountMode: 'personal', tools: [],
-    catalogueDigest: catalogue.schemaDigest, policyRevision, reviewedBy: 'admin',
+  const reviewed = envelope(installation, registered.subject, 'mcp.server_reviewed', {
+    serverId, connectionId: 'installed', accountMode: AccountReview.Personal, tools: [],
+    catalogueDigest: catalogue.schemaDigest, policyRevision, reviewedBy: AccessRole.Admin,
   });
-  reviewed.principal = { kind: 'human', id: 'admin' };
-  const published = envelope('test', registered.subject, 'mcp.server_published',
-    { serverId, publishedBy: 'admin' });
+  reviewed.principal = { kind: MessageField.Human, id: AccessRole.Admin };
+  const published = envelope(installation, registered.subject, 'mcp.server_published',
+    { serverId, publishedBy: AccessRole.Admin });
   await nats.seed([reviewed, published]);
-  const grant = envelope('test', grantStream('mcp_server', serverId), 'grant.given', {
-    resourceType: 'mcp_server', resourceId: serverId, granteeKind: 'member',
-    granteeId: 'alice', grantedBy: 'admin',
+  const grant = envelope(installation, grantStream(GrantResource.ToolServer, serverId),
+    SharedEvent.GrantGiven, {
+    resourceType: GrantResource.ToolServer, resourceId: serverId, granteeKind: AccessRole.Member,
+    granteeId: ActorId.Alice, grantedBy: AccessRole.Admin,
   });
   await nats.seed([grant]);
-  await memberAuthorisation(binding).handler.handle(grant, pgDb(storage.queue));
+  const permissions = memberAuthorisation(binding);
+  await permissions.handler.handle(grant, pgDb(storage.queue));
   const url = `/api/my/tools/${serverId}/selection`;
   return { serverId, profileId, subject, revision, url, changeRef };
 }
 
-function selection(fixture: Awaited<ReturnType<typeof saved>>) {
-  return { action: 'select', connectionId: 'installed', changeRef: 'choice', expectedSequence: 0,
+/** Bind the requested choice to the saved profile revision. */
+function selection(fixture: Awaited<ReturnType<typeof saved>>)
+{
+  return { action: AccountCommand.Select, connectionId: 'installed', changeRef: 'choice',
+    expectedSequence: 0,
     profileId: fixture.profileId, profileRevision: fixture.revision };
 }
-async function post(url: string, payload: object | string, requestHeaders = headers()) {
-  const response = await app.inject({ method: 'POST', url, payload, headers: requestHeaders });
-  expect(response.headers['cache-control']).toBe('no-store');
-  expect(response.body).not.toContain(privateCanary);
-  expect(response.body).not.toContain(material);
-  expect(logs.join('\n')).not.toContain(privateCanary);
-  expect(logs.join('\n')).not.toContain(material);
+
+/** Submit the change and check that no private credential reached the response or logs. */
+async function post(url: string, payload: object | string, requestHeaders = headers())
+{
+  const response = await app.inject({ method: HttpMethod.Write, url, payload, headers: requestHeaders });
+  checkPrivacy(response, logs, privateCanary);
+  checkPrivacy(response, logs, material);
   return response;
 }
-async function savesOnce() {
+
+/** Replay the same selection and clearance without additional writes. */
+async function savesOnce()
+{
   const fixture = await saved();
   const input = selection(fixture);
   const response = await post(fixture.url, input);
-  expect(response.statusCode).toBe(200);
-  const selected = response.json<{ sequence: number }>();
-  expect(selected).toEqual({ status: 'selected', sequence: await nats.store.head(`connection-selection-alice-${fixture.serverId}`),
+  assert.equal(response.statusCode, 200);
+  const selected = commandReply(response);
+  const selectedCheck = expect(selected);
+  selectedCheck.toEqual({ status: ConnectionExample.Selected,
+    sequence: await nats.store.head(`connection-selection-alice-${fixture.serverId}`),
     changeRef: 'choice' });
-  const clear = { action: 'clear', connectionId: 'installed', changeRef: 'clear',
+  const clear = { action: ConnectionExample.Clear, connectionId: 'installed',
+    changeRef: ConnectionExample.Clear,
     expectedSequence: selected.sequence };
   const cleared = await post(fixture.url, clear);
-  expect(cleared.statusCode).toBe(200);
-  expect(cleared.json()).toEqual({ status: 'cleared', sequence: await nats.store.head(`connection-selection-alice-${fixture.serverId}`),
-    changeRef: 'clear' });
+  assert.equal(cleared.statusCode, 200);
+  const jsonCheck = expect(commandReply(cleared));
+  jsonCheck.toEqual({ status: ConnectionExample.Cleared,
+    sequence: await nats.store.head(`connection-selection-alice-${fixture.serverId}`),
+    changeRef: ConnectionExample.Clear });
   const position = await nats.store.head();
-  expect((await post(fixture.url, input)).json()).toEqual(selected);
-  expect((await post(fixture.url, clear)).json()).toEqual(cleared.json());
-  expect(await nats.store.head()).toBe(position);
-  const rows = await history(nats.store, `connection-selection-alice-${fixture.serverId}`, 'test');
-  expect(rows).toHaveLength(2);
-  expect(JSON.stringify(rows)).not.toContain(privateCanary);
+  const responseCheck = expect(commandReply((await post(fixture.url, input))));
+  responseCheck.toEqual(selected);
+  const repeatedClear = expect(commandReply((await post(fixture.url, clear))));
+  repeatedClear.toEqual(commandReply(cleared));
+  assert.equal(await nats.store.head(), position);
+  const rows = await history(nats.store, `connection-selection-alice-${fixture.serverId}`, installation);
+  assert.equal(rows.length, 2);
+  const stringifyCheck = expect(JSON.stringify(rows));
+  stringifyCheck.not.toContain(privateCanary);
 }
 it('saves an explicit select and clear once and returns their original receipts', savesOnce);
 
-async function selectsOAuth() {
+/** Select an OAuth profile and recover its saved change after a restart. */
+async function selectsOAuth()
+{
   const fixture = await saved();
-  const oauth = await oauthSelectionFixture(nats, 'alice', fixture.serverId);
+  const oauth = await oauthSelectionFixture(nats, ActorId.Alice, fixture.serverId);
   const { serverId: _serverId, ...input } = oauth.command;
-  expect((await post(fixture.url, input)).statusCode).toBe(409);
+  assert.equal((await post(fixture.url, input)).statusCode, 409);
   await app.close();
-  app = startApp(nats.store, 'test', oauth.loadConfiguration);
+  app = startApp(nats.store, installation, oauth.loadConfiguration);
   try {
-    expect((await post(fixture.url, input)).statusCode).toBe(200);
+    assert.equal((await post(fixture.url, input)).statusCode, 200);
     const recovered = await app.inject({ url: `${fixture.url}/changes/choice`, headers: headers() });
-    expect(recovered.json()).toMatchObject({ action: 'select', profileId: 'oauth',
+    const jsonCheck = expect(changeReply(recovered));
+    jsonCheck.toMatchObject({ action: AccountCommand.Select, profileId: 'oauth',
       profileRevision: oauth.revision });
-    expect(recovered.body).not.toContain('synthetic');
-    expect((await post(fixture.url, input, headers('bob'))).statusCode).toBe(403);
+    const bodyCheck = expect(recovered.body);
+    bodyCheck.not.toContain('synthetic');
+    assert.equal((await post(fixture.url, input, headers(ActorId.Bob))).statusCode, 403);
   } finally {
     await app.close();
     app = startApp();
@@ -189,282 +262,342 @@ async function selectsOAuth() {
 }
 it('selects verified OAuth through trusted configuration and recovers a safe receipt', selectsOAuth);
 
-async function rejectsInput(patch: object) {
+/** Refuse an invalid selection without saving a change. */
+async function rejectsInput(patch: object)
+{
   const fixture = await saved();
   const position = await nats.store.head();
   const response = await post(fixture.url, { ...selection(fixture), ...patch });
-  expect(response.statusCode).toBe(400);
-  expect(response.json()).toEqual({ status: 'refused' });
-  expect(await nats.store.head()).toBe(position);
+  assert.equal(response.statusCode, 400);
+  const jsonCheck = expect(refusalReply(response));
+  jsonCheck.toEqual({ status: ConnectionExample.Refused });
+  assert.equal(await nats.store.head(), position);
 }
-it.each([{ extra: privateCanary }, { label: material }, { userId: 'alice' }, { ownerId: 'alice' }, { ownerKind: 'validation' },
-  { silo: 'test' }, { serverId: 'other' }, { action: 'automatic' }, { action: 'clear' },
+it.each([{ extra: privateCanary }, { label: material }, { userId: ActorId.Alice },
+  { ownerId: ActorId.Alice }, { ownerKind: validationFailure },
+  { silo: installation }, { serverId: 'other' }, { action: automaticChoice },
+    { action: ConnectionExample.Clear },
   { profileId: '' }, { changeRef: 'bad ref' }, { connectionId: 'x'.repeat(201) },
   { expectedSequence: -1 }, { expectedSequence: 0.5 }, { profileRevision: 0 }])(
   'refuses invalid or overridden fields %j without saving', rejectsInput);
 
-async function boundary() {
+/** Check that the request stays inside the signed-in member’s authority. */
+async function boundary()
+{
   const fixture = await saved();
   const input = selection(fixture);
   const position = await nats.store.head();
   const anonymous = { origin: headers().origin, cookie: '' };
-  expect((await post(fixture.url, input, anonymous)).statusCode).toBe(401);
-  expect((await post(fixture.url, input, headers('alice', 'foreign'))).statusCode).toBe(403);
+  assert.equal((await post(fixture.url, input, anonymous)).statusCode, 401);
+  assert.equal((await post(fixture.url, input, headers(ActorId.Alice,
+    ConnectionExample.OtherSilo))).statusCode, 403);
   for (const origin of ['', 'https://foreign.test', `${headers().origin}/`]) {
-    expect((await post(fixture.url, input, { ...headers(), origin })).statusCode).toBe(403);
+    assert.equal((await post(fixture.url, input, { ...headers(), origin })).statusCode, 403);
   }
-  for (const member of ['bob', 'admin']) {
-    expect((await post(fixture.url, input, headers(member))).statusCode).toBe(403);
-    const forged = { ...input, userId: 'alice' };
-    expect((await post(fixture.url, forged, headers(member))).statusCode).toBe(400);
+  for (const member of [ActorId.Bob, AccessRole.Admin]) {
+    assert.equal((await post(fixture.url, input, headers(member))).statusCode, 403);
+    const forged = { ...input, userId: ActorId.Alice };
+    assert.equal((await post(fixture.url, forged, headers(member))).statusCode, 400);
   }
-  expect((await post(`${fixture.url}?changeRef=other`, input)).statusCode).toBe(400);
-  expect((await post(fixture.url.replace(fixture.serverId, 'bad%20id'), input)).statusCode).toBe(400);
+  assert.equal((await post(`${fixture.url}?changeRef=other`, input)).statusCode, 400);
+  assert.equal((await post(fixture.url.replace(fixture.serverId, 'bad%20id'), input)).statusCode, 400);
   const jsonHeaders = { ...headers(), 'content-type': 'application/json' };
   for (const body of ['{', 'null', '[]']) {
-    expect((await post(fixture.url, body, jsonHeaders)).statusCode).toBe(400);
+    assert.equal((await post(fixture.url, body, jsonHeaders)).statusCode, 400);
   }
-  expect((await post(fixture.url, 'x'.repeat(24 * 1024 + 1), jsonHeaders)).statusCode).toBe(413);
+  assert.equal((await post(fixture.url, 'x'.repeat(24 * 1024 + 1), jsonHeaders)).statusCode, 413);
   await app.close();
-  app = startApp(nats.store, 'foreign');
-  expect((await post(fixture.url, input)).statusCode).toBe(403);
+  app = startApp(nats.store, ConnectionExample.OtherSilo);
+  assert.equal((await post(fixture.url, input)).statusCode, 403);
   await app.close();
   app = startApp();
-  expect(await nats.store.head()).toBe(position);
+  assert.equal(await nats.store.head(), position);
 }
 it('requires the own session, silo and exact Origin and bounded JSON without query fields', boundary);
 
-async function stale(patch: object) {
+/** Reject a saved choice that no longer matches the profile revision. */
+async function stale(patch: object)
+{
   const fixture = await saved();
   const position = await nats.store.head();
   const response = await post(fixture.url, { ...selection(fixture), ...patch });
-  expect(response.statusCode).toBe(409);
-  expect(response.json()).toEqual({ status: 'refused' });
-  expect(await nats.store.head()).toBe(position);
+  assert.equal(response.statusCode, 409);
+  const jsonCheck = expect(refusalReply(response));
+  jsonCheck.toEqual({ status: ConnectionExample.Refused });
+  assert.equal(await nats.store.head(), position);
 }
-it.each([{ expectedSequence: 1 }, { profileRevision: 1 }, { profileId: 'missing' },
+it.each([{ expectedSequence: 1 }, { profileRevision: 1 }, { profileId: ConnectionExample.Missing },
   { connectionId: 'other' }])('refuses stale selection facts %j', stale);
 
-async function recover(lost: boolean) {
+/** Recover the original saved receipt after a restart and a lost reply. */
+async function recover(lost: boolean)
+{
   const fixture = await saved();
   const input = selection(fixture);
   const append = nats.store.append.bind(nats.store);
-  async function loseReply(command: Parameters<typeof append>[0]): Promise<never> {
+
+  /** Save the change before simulating a lost acknowledgement. */
+  async function loseReply(command: Parameters<typeof append>[0]): Promise<never>
+  {
     await append(command);
     throw new Error(privateCanary);
   }
   if (lost) {
-    vi.spyOn(nats.store, 'append').mockImplementationOnce(loseReply);
+    const appendSpy = vi.spyOn(nats.store, 'append');
+    appendSpy.mockImplementationOnce(loseReply);
   }
   const first = await post(fixture.url, input);
-  expect(first.statusCode).toBe(lost ? 503 : 200);
+  assert.equal(first.statusCode, lost ? 503 : 200);
   vi.restoreAllMocks();
   const url = `${fixture.url}/changes/choice`;
   const recovered = await app.inject({ url, headers: headers() });
-  expect(recovered.statusCode).toBe(200);
-  const original = recovered.json<{ sequence: number }>();
-  expect(original).toMatchObject({ status: 'confirmed', action: 'select', changeRef: 'choice',
+  assert.equal(recovered.statusCode, 200);
+  const original = changeReply(recovered);
+  const originalCheck = expect(original);
+  originalCheck.toMatchObject({ status: ConnectionExample.Confirmed, action: AccountCommand.Select,
+    changeRef: 'choice',
     profileId: fixture.profileId, profileRevision: fixture.revision });
-  const clear = { action: 'clear', connectionId: 'installed', changeRef: 'clear',
+  const clear = { action: ConnectionExample.Clear, connectionId: 'installed',
+    changeRef: ConnectionExample.Clear,
     expectedSequence: original.sequence };
   const cleared = await post(fixture.url, clear);
-  expect(cleared.statusCode).toBe(200);
+  assert.equal(cleared.statusCode, 200);
   await waitForDuplicateWindow(nats);
   const position = await nats.store.head();
   const noAppend = vi.spyOn(nats.store, 'append');
   try {
     const retry = await post(fixture.url, input);
-    expect(retry.json()).toEqual({ status: 'selected', sequence: original.sequence,
+    const jsonCheck = expect(commandReply(retry));
+    jsonCheck.toEqual({ status: ConnectionExample.Selected, sequence: original.sequence,
       changeRef: 'choice' });
-    expect((await post(fixture.url, clear)).json()).toEqual(cleared.json());
-    expect((await post(fixture.url, { ...input, profileId: 'other' })).statusCode).toBe(409);
-    expect((await post(fixture.url, { ...clear, changeRef: 'choice' })).statusCode).toBe(409);
-    expect((await post(fixture.url, { ...input, changeRef: 'new' })).statusCode).toBe(409);
-    expect(noAppend).not.toHaveBeenCalled();
-    expect(await nats.store.head()).toBe(position);
+    const responseCheck = expect(commandReply((await post(fixture.url, clear))));
+    responseCheck.toEqual(commandReply(cleared));
+    assert.equal((await post(fixture.url, { ...input, profileId: 'other' })).statusCode, 409);
+    assert.equal((await post(fixture.url, { ...clear, changeRef: 'choice' })).statusCode, 409);
+    assert.equal((await post(fixture.url, { ...input, changeRef: 'new' })).statusCode, 409);
+    const noAppendCheck = expect(noAppend);
+    noAppendCheck.not.toHaveBeenCalled();
+    assert.equal(await nats.store.head(), position);
     const missing = await app.inject({ url: `${fixture.url}/changes/missing`, headers: headers() });
-    expect(missing.statusCode).toBe(404);
-    expect(missing.json()).toEqual({ status: 'unknown' });
+    assert.equal(missing.statusCode, 404);
+    const missingReceipt = expect(refusalReply(missing));
+    missingReceipt.toEqual({ status: ConnectionExample.Unconfirmed });
   } finally {
     vi.restoreAllMocks();
   }
 }
 it.each([false, true])('recovers the original after later changes and expiry (lost reply: %s)', recover);
 
-async function unknownAppend() {
+/** Handle an uncertain append without publishing a second choice. */
+async function unknownAppend()
+{
   const fixture = await saved();
   const position = await nats.store.head();
   const append = vi.spyOn(nats.store, 'append');
-  append.mockResolvedValueOnce({ status: 'unavailable', cause: new Error(privateCanary) });
+  append.mockResolvedValueOnce({ status: ConnectionExample.Unavailable, cause: new Error(privateCanary) });
   try {
     const response = await post(fixture.url, selection(fixture));
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'unavailable' });
-    expect(append).toHaveBeenCalledTimes(1);
-    expect(await nats.store.head()).toBe(position);
+    assert.equal(response.statusCode, 503);
+    const jsonCheck = expect(refusalReply(response));
+    jsonCheck.toEqual({ status: ConnectionExample.Unavailable });
+    assert.equal(append.mock.calls.length, 1);
+    assert.equal(await nats.store.head(), position);
     const url = `${fixture.url}/changes/choice`;
     const missing = await app.inject({ url, headers: headers() });
-    expect(missing.json()).toEqual({ status: 'unknown' });
+    const missingReceipt = expect(refusalReply(missing));
+    missingReceipt.toEqual({ status: ConnectionExample.Unconfirmed });
   } finally {
     vi.restoreAllMocks();
   }
 }
 it('keeps an unconfirmed append unavailable without automatically resending', unknownAppend);
 
-async function unavailableProfile(kind: string) {
+/** Reject a selection based on a profile the member can no longer use. */
+async function unavailableProfile(kind: string)
+{
   const fixture = await saved();
-  if (kind === 'revoke' || kind === 'disable') {
-    const expectedSequence = kind === 'disable' ? 0 : fixture.revision;
-    const actor = kind === 'disable' ? 'admin' : 'alice';
-    const input = { action: kind, userId: 'alice', serverId: fixture.serverId,
+  if (kind === ConnectionExample.Revoke || kind === ConnectionExample.Disable) {
+    const expectedSequence = kind === ConnectionExample.Disable ? 0 : fixture.revision;
+    const actor = kind === ConnectionExample.Disable ? AccessRole.Admin : ActorId.Alice;
+    const input = { action: kind, userId: ActorId.Alice, serverId: fixture.serverId,
       profileId: fixture.profileId, changeRef: kind, expectedSequence };
     await changePersonalConnection(nats.store, binding, actor, input);
   }
-  const rows = await history(nats.store, fixture.subject, 'test');
+  const rows = await history(nats.store, fixture.subject, installation);
   const row = rows[0]!;
   const profile = connectionCreatedDataSchema.parse(row.event.data);
-  if (kind === 'foreign') {
-    profile.userId = 'bob';
-    profile.activation!.changedBy = 'bob';
+  if (kind === ConnectionExample.OtherSilo) {
+    profile.userId = ActorId.Bob;
+    profile.activation!.changedBy = ActorId.Bob;
     row.event.subject = `connection-bob-${fixture.serverId}-${fixture.profileId}`;
-    row.event.principal = { kind: 'human', id: 'bob' };
+    row.event.principal = { kind: MessageField.Human, id: ActorId.Bob };
     row.event.data = profile;
-    expect(foldConnection(rows).status).toBe('saved_unverified');
-  } else if (kind === 'company' || kind === 'validation') {
+    assert.equal(foldConnection(rows).status, ConnectionExample.Unverified);
+  } else if (kind === ConnectionExample.Company || kind === validationFailure) {
     row.event.data = { ...profile, activation: { ...profile.activation, ownerKind: kind } };
   }
   const read = nats.store.readStream.bind(nats.store);
-  async function* replace(subject: string, from?: number, deadline?: number) {
+
+  /** Substitute the selected saved record while preserving the rest of the stream. */
+  async function* replace(subject: string, from?: number, deadline?: number)
+  {
     if (subject === fixture.subject) {
       yield* rows;
       return;
     }
     yield* read(subject, from, deadline);
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(replace);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(replace);
   const position = await nats.store.head();
   try {
-    expect((await post(fixture.url, selection(fixture))).statusCode).toBe(409);
-    expect(await nats.store.head()).toBe(position);
+    assert.equal((await post(fixture.url, selection(fixture))).statusCode, 409);
+    assert.equal(await nats.store.head(), position);
   } finally {
     vi.restoreAllMocks();
   }
 }
-it.each(['foreign', 'company', 'validation', 'revoke', 'disable'])(
+it.each([ConnectionExample.OtherSilo, ConnectionExample.Company, validationFailure,
+  ConnectionExample.Revoke, ConnectionExample.Disable])(
   'refuses a %s profile without saving or choosing another account', unavailableProfile);
 
-async function accessRace(kind: string) {
+/** Change the member’s access just before the selection is saved. */
+async function accessRace(kind: string)
+{
   const fixture = await saved();
   const read = nats.store.readStream.bind(nats.store);
   const append = nats.store.append.bind(nats.store);
   let delayed = false;
   let removal: ReturnType<typeof envelope> | undefined;
-  async function* load(subject: string, from?: number, deadline?: number) {
-    expect(subject).not.toMatch(/^conversation-/u);
+
+  /** Control when the route sees an intervening event or failed read. */
+  async function* load(subject: string, from?: number, deadline?: number)
+  {
+    assert.doesNotMatch(subject, /^conversation-/u);
     if (!delayed && subject === fixture.subject) {
       delayed = true;
-      expect(deadline! - performance.now()).toBeGreaterThan(2_000);
+      assert.ok(deadline! - performance.now() > 2_000);
       await delay(2_100);
-      await nats.seed([envelope('test', 'conversation-busy', 'conversation.closed',
-        { conversationId: 'busy', closedBy: 'alice' })]);
+      await nats.seed([envelope(installation, 'conversation-busy', 'conversation.closed',
+        { conversationId: 'busy', closedBy: ActorId.Alice })]);
     }
     yield* read(subject, from, deadline);
   }
-  async function race(command: Parameters<typeof append>[0]) {
-    expect(command.deadline! - performance.now()).toBeLessThanOrEqual(2_000);
-    if (kind === 'remove') {
-      removal = envelope('test', 'member-alice', 'member.removed',
-        { memberId: 'alice', removedBy: 'admin' });
+
+  /** Apply the competing change at the conditional write. */
+  async function race(command: Parameters<typeof append>[0])
+  {
+    assert.ok(command.deadline! - performance.now() <= 2_000);
+    if (kind === removeMember) {
+      removal = envelope(installation, ConnectionExample.MemberStream, ConnectionExample.MemberRemoved,
+        { memberId: ActorId.Alice, removedBy: AccessRole.Admin });
       await nats.seed([removal]);
-    } else if (kind === 'grant') {
-      const event = envelope('test', grantStream('mcp_server', fixture.serverId), 'grant.revoked', {
-        resourceType: 'mcp_server', resourceId: fixture.serverId, granteeKind: 'member',
-        granteeId: 'alice', revokedBy: 'admin',
+    } else if (kind === grantCase) {
+      const event = envelope(installation, grantStream(GrantResource.ToolServer, fixture.serverId),
+        'grant.revoked', {
+        resourceType: GrantResource.ToolServer, resourceId: fixture.serverId, granteeKind: AccessRole.Member,
+        granteeId: ActorId.Alice, revokedBy: AccessRole.Admin,
       });
       await nats.seed([event]);
     } else {
-      await nats.seed([envelope('test', 'conversation-busy', 'conversation.closed',
-        { conversationId: 'busy', closedBy: 'alice' })]);
+      await nats.seed([envelope(installation, 'conversation-busy', 'conversation.closed',
+        { conversationId: 'busy', closedBy: ActorId.Alice })]);
     }
     return append(command);
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(load);
-  vi.spyOn(nats.store, 'append').mockImplementation(race);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(load);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(race);
   try {
     const response = await post(fixture.url, selection(fixture));
-    expect(response.statusCode).toBe(kind === 'chat' ? 200 : 503);
+    assert.equal(response.statusCode, kind === chatCase ? 200 : 503);
     const subject = `connection-selection-alice-${fixture.serverId}`;
-    const rows = await history(nats.store, subject, 'test');
-    expect(rows).toHaveLength(kind === 'chat' ? 1 : 0);
+    const rows = await history(nats.store, subject, installation);
+    assert.equal(rows.length, kind === chatCase ? 1 : 0);
   } finally {
     vi.restoreAllMocks();
     if (removal) {
-      await memberAuthorisation(binding).handler.handle(removal, pgDb(storage.queue));
-      await join('alice');
+      const permissions = memberAuthorisation(binding);
+      await permissions.handler.handle(removal, pgDb(storage.queue));
+      await join(ActorId.Alice);
     }
   }
 }
-it.each(['remove', 'grant', 'chat'])(
+it.each([removeMember, grantCase, chatCase])(
   'loads slow history before the short access check and handles a %s race', accessRace);
 
-async function clearReplacement() {
+/** Keep a repeated clearance from removing a later selection. */
+async function clearReplacement()
+{
   const fixture = await saved();
   const selected = await post(fixture.url, selection(fixture));
-  expect(selected.statusCode).toBe(200);
-  const event = envelope('test', `mcp-${fixture.serverId}`, 'mcp.server_registered', {
-    serverId: fixture.serverId, kind: 'remote', locator: 'https://replacement.test/mcp',
-    registeredBy: 'admin',
+  assert.equal(selected.statusCode, 200);
+  const event = envelope(installation, `mcp-${fixture.serverId}`, 'mcp.server_registered', {
+    serverId: fixture.serverId, kind: AccountReview.Remote, locator: 'https://replacement.test/mcp',
+    registeredBy: AccessRole.Admin,
   });
   await nats.seed([event]);
-  const input = { action: 'clear', connectionId: 'installed', changeRef: 'clear',
-    expectedSequence: selected.json<{ sequence: number }>().sequence };
-  expect((await post(fixture.url, input)).statusCode).toBe(200);
+  const input = { action: ConnectionExample.Clear, connectionId: 'installed',
+    changeRef: ConnectionExample.Clear,
+    expectedSequence: commandReply(selected).sequence };
+  assert.equal((await post(fixture.url, input)).statusCode, 200);
 }
 it('can still clear the saved choice after installation replacement', clearReplacement);
 
-
-async function noExternalEffects() {
+/** Save a choice without a credential lookup, provider call or Computer wake. */
+async function noExternalEffects()
+{
   const fixture = await saved();
   const append = vi.spyOn(nats.store, 'append');
   const provider = vi.spyOn(globalThis, 'fetch');
   const credentials = vi.spyOn(custody, 'connectionCustody');
   const wake = vi.spyOn(models, 'mcpInstanceCommand');
   try {
-    expect((await post(fixture.url, selection(fixture))).statusCode).toBe(200);
-    expect(append).toHaveBeenCalledTimes(1);
-    expect(append.mock.calls[0]![0].event).toMatchObject({ type: 'connection.selected' });
-    expect(provider).not.toHaveBeenCalled();
-    expect(credentials).not.toHaveBeenCalled();
-    expect(wake).not.toHaveBeenCalled();
+    assert.equal((await post(fixture.url, selection(fixture))).statusCode, 200);
+    assert.equal(append.mock.calls.length, 1);
+    const eventCheck = expect(append.mock.calls[0]![0].event);
+    eventCheck.toMatchObject({ type: selectionSaved });
+    const providerCheck = expect(provider);
+    providerCheck.not.toHaveBeenCalled();
+    const credentialsCheck = expect(credentials);
+    credentialsCheck.not.toHaveBeenCalled();
+    const wakeCheck = expect(wake);
+    wakeCheck.not.toHaveBeenCalled();
   } finally {
     vi.restoreAllMocks();
   }
 }
 it('saves only the choice, with no custody, provider, credential release or wake calls', noExternalEffects);
 
-
-async function anotherMemberWithToolAccess(member: string) {
+/** Grant a different member tool access without sharing this profile. */
+async function anotherMemberWithToolAccess(member: string)
+{
   const fixture = await saved();
-  const grant = envelope('test', grantStream('mcp_server', fixture.serverId), 'grant.given', {
-    resourceType: 'mcp_server', resourceId: fixture.serverId, granteeKind: 'member',
-    granteeId: member, grantedBy: 'admin',
+  const grant = envelope(installation, grantStream(GrantResource.ToolServer, fixture.serverId),
+    SharedEvent.GrantGiven, {
+    resourceType: GrantResource.ToolServer, resourceId: fixture.serverId, granteeKind: AccessRole.Member,
+    granteeId: member, grantedBy: AccessRole.Admin,
   });
   await nats.seed([grant]);
-  await memberAuthorisation(binding).handler.handle(grant, pgDb(storage.queue));
+  const permissions = memberAuthorisation(binding);
+  await permissions.handler.handle(grant, pgDb(storage.queue));
   const position = await nats.store.head();
-  expect((await post(fixture.url, selection(fixture), headers(member))).statusCode).toBe(409);
-  expect(await nats.store.head()).toBe(position);
+  assert.equal((await post(fixture.url, selection(fixture), headers(member))).statusCode, 409);
+  assert.equal(await nats.store.head(), position);
 }
-it.each(['bob', 'admin'])('tool access does not let %s select Alice’s profile',
+it.each([ActorId.Bob, AccessRole.Admin])('tool access does not let %s select Alice’s profile',
   anotherMemberWithToolAccess);
 
-async function historyFailureAfterRemoval(kind: string, removed: boolean) {
+/** Hide an account history failure after the requester loses access. */
+async function historyFailureAfterRemoval(kind: string, removed: boolean)
+{
   const fixture = await saved();
   const input = selection(fixture);
   const requestHeaders = headers();
-  expect((await post(fixture.url, input, requestHeaders)).statusCode).toBe(200);
-  const removal = envelope('test', 'member-alice', 'member.removed',
-    { memberId: 'alice', removedBy: 'admin' });
+  assert.equal((await post(fixture.url, input, requestHeaders)).statusCode, 200);
+  const removal = envelope(installation, ConnectionExample.MemberStream, ConnectionExample.MemberRemoved,
+    { memberId: ActorId.Alice, removedBy: AccessRole.Admin });
   if (removed) {
     // Keep the session and access projection unchanged while recording the removal.
     await nats.seed([removal]);
@@ -478,89 +611,112 @@ async function historyFailureAfterRemoval(kind: string, removed: boolean) {
   };
   const subjects: string[] = [];
   const read = nats.store.readStream.bind(nats.store);
-  async function* failHistory(subject: string, from?: number, deadline?: number) {
+
+  /** Fail the selected history read while recording which streams were checked. */
+  async function* failHistory(subject: string, from?: number, deadline?: number)
+  {
     subjects.push(subject);
     if (subject === failedSubjects[kind]) {
       throw new Error(privateCanary);
     }
     yield* read(subject, from, deadline);
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(failHistory);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(failHistory);
   try {
     let retry = input;
     let expectedStatus = 503;
-    let expectedBody = { status: 'unavailable' };
-    if (kind === 'conflict') {
+    let expectedBody: { status: string } = { status: ConnectionExample.Unavailable };
+    if (kind === changedInput) {
       retry = { ...input, profileId: 'other' };
       expectedStatus = 409;
-      expectedBody = { status: 'refused' };
+      expectedBody = { status: ConnectionExample.Refused };
     }
     if (removed) {
       expectedStatus = 403;
-      expectedBody = { status: 'refused' };
+      expectedBody = { status: ConnectionExample.Refused };
     }
     const response = await post(fixture.url, retry, requestHeaders);
-    expect(response.statusCode).toBe(expectedStatus);
-    expect(response.json()).toEqual(expectedBody);
-    expect(await nats.store.head()).toBe(position);
-    function isMembership(subject: string) {
-      return subject === 'member-alice';
+    assert.equal(response.statusCode, expectedStatus);
+    const jsonCheck = expect(refusalReply(response));
+    jsonCheck.toEqual(expectedBody);
+    assert.equal(await nats.store.head(), position);
+
+    /** Select only membership lookups from the observed subjects. */
+    function isMembership(subject: string)
+    {
+      return subject === ConnectionExample.MemberStream;
     }
     const membershipReads = subjects.filter(isMembership);
-    expect(membershipReads).toEqual(['member-alice']);
-    expect(subjects[0]).toBe(selectionSubject);
+    const membershipReadsCheck = expect(membershipReads);
+    membershipReadsCheck.toEqual([ConnectionExample.MemberStream]);
+    assert.equal(subjects[0], selectionSubject);
   } finally {
     vi.restoreAllMocks();
     if (removed) {
-      await memberAuthorisation(binding).handler.handle(removal, pgDb(storage.queue));
-      await join('alice');
+      const permissions = memberAuthorisation(binding);
+      await permissions.handler.handle(removal, pgDb(storage.queue));
+      await join(ActorId.Alice);
     }
   }
 }
 it.each([
-  ['conflict', true], ['selection', true], ['server', true], ['profile', true],
-  ['conflict', false], ['selection', false], ['server', false], ['profile', false],
+  [changedInput, true], ['selection', true], ['server', true], [profileField, true],
+  [changedInput, false], ['selection', false], ['server', false], [profileField, false],
 ])('checks current access before exposing %s history errors (removed: %s)',
   historyFailureAfterRemoval);
 
-async function ownerOnlyAssistantList() {
+/** Keep control of the list of approved assistants with the profile owner. */
+async function ownerOnlyAssistantList()
+{
   const fixture = await saved();
   const input = { ...selection(fixture), allowedAssistantIds: [] };
   const first = await post(fixture.url, input);
-  expect(first.statusCode).toBe(200);
-  const sequence = first.json<{ sequence: number }>().sequence;
+  assert.equal(first.statusCode, 200);
+  const sequence = commandReply(first).sequence;
   const changed = { ...input, expectedSequence: sequence, changeRef: 'allow-own',
     allowedAssistantIds: ['own-assistant'] };
   const before = await nats.store.head();
-  expect((await post(fixture.url, changed, headers('admin'))).statusCode).toBe(403);
-  expect((await post(fixture.url, { ...changed, userId: 'alice' }, headers('admin'))).statusCode)
-    .toBe(400);
-  expect(await nats.store.head()).toBe(before);
+  assert.equal((await post(fixture.url, changed, headers(AccessRole.Admin))).statusCode, 403);
+  assert.equal((await post(fixture.url, { ...changed, userId: ActorId.Alice },
+    headers(AccessRole.Admin))).statusCode, 400);
+  assert.equal(await nats.store.head(), before);
   const result = await post(fixture.url, changed);
-  expect(result.statusCode).toBe(200);
-  expect(result.json<{ sequence: number }>().sequence).toBeGreaterThan(sequence);
-  const rows = await history(nats.store, `connection-selection-alice-${fixture.serverId}`, 'test');
-  expect(rows).toHaveLength(2);
-  expect(rows[0]?.event.data).toMatchObject({ allowedAssistantIds: [] });
-  expect(rows[1]?.event.data).toMatchObject({ allowedAssistantIds: ['own-assistant'] });
-  expect((await post(fixture.url, { ...changed, changeRef: 'stale' })).statusCode).toBe(409);
+  assert.equal(result.statusCode, 200);
+  assert.ok(commandReply(result).sequence > sequence);
+  const rows = await history(nats.store, `connection-selection-alice-${fixture.serverId}`, installation);
+  assert.equal(rows.length, 2);
+  const dataCheck = expect(rows[0]?.event.data);
+  dataCheck.toMatchObject({ allowedAssistantIds: [] });
+  const updatedAssistants = expect(rows[1]?.event.data);
+  updatedAssistants.toMatchObject({ allowedAssistantIds: ['own-assistant'] });
+  assert.equal((await post(fixture.url, { ...changed, changeRef: staleChoice })).statusCode, 409);
 }
 it('only the signed-in owner can save the assistant list with one conditional append',
   ownerOnlyAssistantList);
 
-function maximumAssistantId(_value: unknown, index: number) {
+/** Make one distinct assistant identifier at the allowed length. */
+function maximumAssistantId(index: number)
+{
   return `assistant-${index}`.padEnd(200, 'a');
 }
-async function maximumAssistantList() {
+
+/** Exercise the largest valid assistant list through the HTTP route. */
+async function maximumAssistantList()
+{
   const fixture = await saved();
-  const allowedAssistantIds = Array.from({ length: 100 }, maximumAssistantId);
+  const allowedAssistantIds: string[] = [];
+  for (let index = 0; index < 100; index++) {
+    allowedAssistantIds.push(maximumAssistantId(index));
+  }
   const input = { ...selection(fixture), allowedAssistantIds };
-  expect(Buffer.byteLength(JSON.stringify(input))).toBeGreaterThan(4096);
+  assert.ok(Buffer.byteLength(JSON.stringify(input)) > 4096);
   const response = await post(fixture.url, input);
-  expect(response.statusCode).toBe(200);
-  const rows = await history(nats.store, `connection-selection-alice-${fixture.serverId}`, 'test');
-  expect(rows).toHaveLength(1);
-  expect(rows[0]?.event.data).toMatchObject({ allowedAssistantIds });
+  assert.equal(response.statusCode, 200);
+  const rows = await history(nats.store, `connection-selection-alice-${fixture.serverId}`, installation);
+  assert.equal(rows.length, 1);
+  const dataCheck = expect(rows[0]?.event.data);
+  dataCheck.toMatchObject({ allowedAssistantIds });
 }
 it('accepts the advertised maximum assistant list through the bounded HTTP route',
   maximumAssistantList);

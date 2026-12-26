@@ -13,6 +13,7 @@ external replies within the test providers.
 - [Personal credentials](credentials/README.md)
 - [OAuth consent and delivery](oauth/README.md)
 - [Connection profiles](profiles/README.md)
+- [Profile access, blocking and selection](access/README.md)
 - [Test login provider](provider/README.md)
 
 ## How it connects
