@@ -19,6 +19,7 @@
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-changes": "0.1.0",
     "@opencrane/handlers-jobs": "0.1.0",
     "@opencrane/handlers-recovery": "0.1.0",
     "@opencrane/projections": "0.1.0",

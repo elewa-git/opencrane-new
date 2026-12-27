@@ -131,7 +131,7 @@ for the rules that apply when adding a dependency.
 | [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `files` |
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `conversations`, `event-store`, `event-store-receipts`, `events`, `events-agents`, `events-conversations-membership`, `events-definitions`, `events-digest`, `events-files`, `events-people-membership`, `files`, `files-inspection`, `files-scanning` |
 | [`libs/handlers/jobs`](../../libs/handlers/jobs/README.md) | `handlers-jobs` | `projections` |
-| [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `events-conversations`, `events-envelope`, `handlers-jobs`, `handlers-recovery`, `observability`, `observability-handlers`, `projections` |
+| [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `events-conversations`, `events-envelope`, `events-memory-changes`, `handlers-jobs`, `handlers-recovery`, `observability`, `observability-handlers`, `projections` |
 | [`libs/handlers/recovery`](../../libs/handlers/recovery/README.md) | `handlers-recovery` | `event-store`, `observability`, `projections` |
 | [`libs/handlers/selection`](../../libs/handlers/selection/README.md) | `handlers-selection` | `events` |
 | [`libs/isolation/main`](../../libs/isolation/main/README.md) | `isolation` | `auth`, `event-store`, `events-digest`, `events-egress`, `projections` |

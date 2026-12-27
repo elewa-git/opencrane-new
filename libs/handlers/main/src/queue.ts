@@ -1,26 +1,72 @@
 /** @file Run saved handler jobs in order and keep receipts with their database changes. */
-import { handlerJobKey } from './job-key.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { isDeepStrictEqual } from 'node:util';
-import { PgBoss, type Queue, type JobWithMetadata } from "pg-boss";
+import {
+  PgBoss, policies, scheduleMissedPolicies, states, type JobWithMetadata, type Queue,
+} from 'pg-boss';
+
 import { HandlerQueue } from '@opencrane/events/handlers';
-import { parseEventByType } from "@opencrane/events/parse";
-import type { EventEnvelope } from "@opencrane/events-envelope/types";
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import { runHandler } from '@opencrane/observability-handlers';
-import type { Query } from "@opencrane/projections/db";
+import type { Query } from '@opencrane/projections/db';
+
+import { withinAttempt } from './attempt.ts';
+import { handlerJobKey } from './job-key.ts';
 import type { QueueRow, QueueStartup, QueueValue, RuntimeOptions } from './queue.types.ts';
-import { withinAttempt } from "./attempt.ts";
-import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
+import { checkHandlers, type Handler, type HandlerAttempt } from './registration.ts';
 
 /** Reserve one slot per handler to leave database connections for Server and other workers. */
 export const handlerWorkerConcurrency = 1;
 
+const defaultRetryLimit = 5;
+const initialRetrySeconds = 1;
+const pollIntervalSeconds = 0.5;
+const shutdownTimeoutMs = 10_000;
+const defaultLifetimeSeconds = 60;
+const hostedImageLifetimeSeconds = 1_200;
+// A zero retention limit tells pg-boss to leave failed jobs available for recovery.
+const keepFailedJobs = 0;
+const nightlyQueue = 'dream-nightly';
+const nightlySchedule = '0 2 * * *';
+
+// Only these messages may reach stored job errors for private cleanup and welcome work.
+const memoryCleanupFailure = 'Memory cleanup attempt failed';
+const connectionCleanupFailure = 'Connection cleanup attempt failed';
+const welcomeFailure = 'Welcome completion attempt failed';
+
+/** Give the hosted image inspector time to finish the scan before its claim expires. */
+function jobLifetimeSeconds(name: Handler['name']): number
+{
+  if (name === HandlerQueue.CheckHostedImage)
+    return hostedImageLifetimeSeconds;
+
+  return defaultLifetimeSeconds;
+}
+
+/** Use the same diagnostic queue when registering and processing failed deliveries. */
+function failedQueue(name: Handler['name']): string
+{
+  return `${name}-dead`;
+}
+
+/** Keep retained failures visible until a replay succeeds. */
+function hasFailed(job: JobWithMetadata<EventEnvelope>): boolean
+{
+  return job.state === states.failed;
+}
+
 /** Run pg-boss statements on the same connection as the saved event. */
-function transactionAdapter(tx: Query) {
-  return {
-    /** Send the statement and its values through the existing transaction. */
-    executeSql: (sql: string, values?: QueueValue[]) => tx.query<QueueRow>(sql, values),
-  };
+function transactionAdapter(tx: Query)
+{
+  /** Send the statement and its values through the existing transaction. */
+  function executeSql(sql: string, values?: QueueValue[])
+  {
+    return tx.query<QueueRow>(sql, values);
+  }
+
+  return { executeSql };
 }
 
 /**
@@ -31,7 +77,8 @@ async function retainJob(
   tx: Query,
   name: string,
   id: string,
-): Promise<void> {
+): Promise<void>
+{
   await tx.query(
     "UPDATE pgboss.job SET keep_until = 'infinity', created_on = clock_timestamp() " +
       "WHERE name = $1 AND id = $2",
@@ -40,7 +87,8 @@ async function retainJob(
 }
 
 /** Use a dedicated pg-boss schema in the supplied silo database. */
-export class HandlerRuntime {
+export class HandlerRuntime
+{
   private scheduler: PgBoss | undefined;
   private startup: QueueStartup | undefined;
   private readonly enqueueDatabase = new AsyncLocalStorage<Query>();
@@ -49,7 +97,8 @@ export class HandlerRuntime {
   /** Read the configured handlers, installation and retry limits for this runtime. */
   readonly options: RuntimeOptions;
   /** Reject conflicting registrations before creating the queue client. */
-  constructor(options: RuntimeOptions) {
+  constructor(options: RuntimeOptions)
+  {
     checkHandlers(options.handlers);
     this.options = options;
     const executeSql = this.executeSql.bind(this);
@@ -57,7 +106,8 @@ export class HandlerRuntime {
     const bossOptions = { db: database, schedule: false };
     this.boss = new PgBoss(bossOptions);
     /** Report a queue failure to the worker logger. */
-    function queueFailed(err: Error) {
+    function queueFailed(err: Error)
+    {
       const fields = { err };
       options.logger.error(fields, "handler.queue_failed");
     }
@@ -85,25 +135,25 @@ export class HandlerRuntime {
   }
 
   /** Create each handler queue and reload its retry settings before workers begin polling. */
-  async start(): Promise<void> {
+  async start(): Promise<void>
+  {
     await this.startBoss();
     await this.options.db.query(`CREATE TABLE IF NOT EXISTS handler_receipts (
       handler TEXT NOT NULL, event_id TEXT NOT NULL, PRIMARY KEY (handler, event_id))`);
     for (const handler of this.options.handlers) {
-      await this.ensureQueue(`${handler.name}-dead`, {
-        policy: "standard",
-        deleteAfterSeconds: 0,
-      });
-      await this.ensureQueue(handler.name, {
-        policy: "key_strict_fifo",
-        deadLetter: `${handler.name}-dead`,
-        deleteAfterSeconds: 0,
-        retryLimit: this.options.retryLimit ?? 5,
-        retryDelay: this.options.retryDelay ?? 1,
+      const deadLetter = failedQueue(handler.name);
+      const failureSettings = { policy: policies.standard, deleteAfterSeconds: keepFailedJobs };
+      await this.ensureQueue(deadLetter, failureSettings);
+      const queueSettings = {
+        policy: policies.key_strict_fifo,
+        deadLetter,
+        deleteAfterSeconds: keepFailedJobs,
+        retryLimit: this.options.retryLimit ?? defaultRetryLimit,
+        retryDelay: this.options.retryDelay ?? initialRetrySeconds,
         retryBackoff: true,
-        expireInSeconds: this.options.expireInSeconds ??
-          (handler.name === HandlerQueue.CheckHostedImage ? 1_200 : 60),
-      });
+        expireInSeconds: this.options.expireInSeconds ?? jobLifetimeSeconds(handler.name),
+      };
+      await this.ensureQueue(handler.name, queueSettings);
     }
     // Reload settings once after queue creation empties pg-boss's cache. Otherwise
     // every poller can request the same settings at once before any work starts.
@@ -129,7 +179,8 @@ export class HandlerRuntime {
   private async ensureQueue(
     name: string,
     options: Omit<Queue, "name">,
-  ): Promise<void> {
+  ): Promise<void>
+  {
     await this.boss.createQueue(name, options);
     const queue = await this.boss.getQueue(name);
     for (const [key, value] of Object.entries(options)) {
@@ -140,11 +191,13 @@ export class HandlerRuntime {
   }
 
   /** Queue a live event inside the transaction that advances its dispatcher. */
-  async enqueue(handler: Handler, event: EventEnvelope, tx: Query): Promise<void> {
+  async enqueue(handler: Handler, event: EventEnvelope, tx: Query): Promise<void>
+  {
     const singletonKey = handlerJobKey(handler.name, event);
     const boss = this.boss;
     /** Send through the active transaction with the ordering key for this event. */
-    function send() {
+    function send()
+    {
       const sendOptions = { singletonKey, db: transactionAdapter(tx) };
       return boss.send(handler.name, event, sendOptions);
     }
@@ -155,14 +208,16 @@ export class HandlerRuntime {
     await retainJob(tx, handler.name, id);
   }
 
-  /** Hold historical jobs until the scan has finished and workers can use the new subscriptions. */
+  /** Hold historical jobs until the scan finishes and workers can use the new subscriptions. */
   async enqueueBatch(handler: Handler, events: EventEnvelope[], tx: Query,
-    queuedBefore: number): Promise<number> {
+    queuedBefore: number): Promise<number>
+  {
     if (!events.length) {
       return 0;
     }
     /** Keep the same ordering key for historical and live deliveries. */
-    function job(event: EventEnvelope) {
+    function job(event: EventEnvelope)
+    {
       const singletonKey = handlerJobKey(handler.name, event);
       return { data: event, singletonKey };
     }
@@ -170,7 +225,8 @@ export class HandlerRuntime {
     const options = { db: transactionAdapter(tx), returnId: true };
     const boss = this.boss;
     /** Request the saved job IDs so the batch can be held until the upgrade completes. */
-    function insert() {
+    function insert()
+    {
       return boss.insert(handler.name, jobs, options);
     }
     const ids = await this.enqueueDatabase.run(tx, insert);
@@ -191,37 +247,46 @@ export class HandlerRuntime {
   }
 
   /** Start a poller for each registered reaction and its optional failure handler. */
-  async work(concurrency = handlerWorkerConcurrency): Promise<void> {
+  async work(concurrency = handlerWorkerConcurrency): Promise<void>
+  {
     for (const handler of this.options.handlers) {
       const workOptions = {
         includeMetadata: true,
         batchSize: 1,
         localConcurrency: concurrency,
-        pollingIntervalSeconds: 0.5,
+        pollingIntervalSeconds: pollIntervalSeconds,
       } as const;
       /** Run the claimed job in the transaction that records its receipt. */
-      const processJobs = async (jobs: JobWithMetadata<EventEnvelope>[]) => {
+      const processJobs = async (jobs: JobWithMetadata<EventEnvelope>[]) =>
+      {
         const job = jobs[0];
-        if (job) await this.apply(handler, job);
+        if (job)
+          await this.apply(handler, job);
       };
       /** Check the original job before recording that retries have run out. */
-      const processDeadJobs = async (jobs: JobWithMetadata<EventEnvelope>[]) => {
+      const processDeadJobs = async (jobs: JobWithMetadata<EventEnvelope>[]) =>
+      {
         const job = jobs[0];
-        if (job) await this.recordExhaustion(handler, job);
+        if (job)
+          await this.recordExhaustion(handler, job);
       };
       await this.boss.work<EventEnvelope, void, typeof workOptions>(
         handler.name, workOptions, processJobs,
       );
       if (handler.exhausted) {
         await this.boss.work<EventEnvelope, void, typeof workOptions>(
-          `${handler.name}-dead`, workOptions, processDeadJobs,
+          failedQueue(handler.name), workOptions, processDeadJobs,
         );
       }
     }
   }
 
   /** Reject a failed delivery from another installation, handler or event stream. */
-  private async recordExhaustion(handler: Handler, job: JobWithMetadata<EventEnvelope>): Promise<void> {
+  private async recordExhaustion(
+    handler: Handler,
+    job: JobWithMetadata<EventEnvelope>,
+  ): Promise<void>
+  {
     const parsed = parseEventByType(job.data);
     const originalId = job.sourceId;
     if (!parsed.success || !originalId || !handler.eventTypes.includes(parsed.event.type) ||
@@ -238,9 +303,11 @@ export class HandlerRuntime {
     event: EventEnvelope,
     originalId: string,
     expectedData: EventEnvelope = event,
-  ): Promise<boolean> {
+  ): Promise<boolean>
+  {
     if (handler.name !== HandlerQueue.CleanupMemory ||
-        (event.type !== 'memory.forgotten' && event.type !== 'memory.corrected') ||
+        (event.type !== MemoryChangeEventType.Forgotten &&
+          event.type !== MemoryChangeEventType.Corrected) ||
         event.silo !== this.options.silo) {
       throw new Error('Invalid cleanup original');
     }
@@ -249,10 +316,11 @@ export class HandlerRuntime {
       [handler.name, originalId],
     );
     const saved = original.rows[0];
-    if (saved?.state !== 'failed' || !isDeepStrictEqual(saved.data, expectedData)) {
+    if (saved?.state !== states.failed || !isDeepStrictEqual(saved.data, expectedData)) {
       return false;
     }
-    if (!handler.exhausted) throw new Error('Cleanup exhaustion handler missing');
+    if (!handler.exhausted)
+      throw new Error('Cleanup exhaustion handler missing');
     const appended = await handler.exhausted(event);
     if (appended) {
       const fields = { changeId: event.id,
@@ -266,7 +334,8 @@ export class HandlerRuntime {
   private async apply(
     handler: Handler,
     job: JobWithMetadata<EventEnvelope>,
-  ): Promise<void> {
+  ): Promise<void>
+  {
     const parsed = parseEventByType(job.data);
     if (
       !parsed.success ||
@@ -279,14 +348,15 @@ export class HandlerRuntime {
     const event = parsed.event;
     const database = this.options.db;
     /** Hold the claim until the receipt and its effects commit together. */
-    async function attempt(tx: Query, context: HandlerAttempt) {
+    async function attempt(tx: Query, context: HandlerAttempt)
+    {
       // Hold this attempt until commit, so expiry or replay cannot start
       // another SQL writer while the transaction is running.
       const claim = await tx.query<{ state: string; retry_count: number }>(
         'SELECT state, retry_count FROM pgboss.job WHERE name = $1 AND id = $2 FOR UPDATE',
         [handler.name, job.id],
       );
-      if (claim.rows[0]?.state !== 'active' || claim.rows[0].retry_count !== job.retryCount) {
+      if (claim.rows[0]?.state !== states.active || claim.rows[0].retry_count !== job.retryCount) {
         throw new Error('Handler attempt lost its claim');
       }
       const receipt = await tx.query<{ event_id: string }>(
@@ -299,11 +369,13 @@ export class HandlerRuntime {
       job.signal.throwIfAborted();
     }
     /** Limit the work to the remaining claim time and stop if the job is cancelled. */
-    async function transactionWork(transaction: Query) {
+    async function transactionWork(transaction: Query)
+    {
       await withinAttempt(transaction, job.signal, job.expireInSeconds, attempt);
     }
     /** Commit the receipt only if the handler completes. */
-    async function perform() {
+    async function perform()
+    {
       await database.transaction(transactionWork);
     }
     if (handler.name === HandlerQueue.CleanupMemory ||
@@ -313,7 +385,7 @@ export class HandlerRuntime {
         await perform();
       } catch {
         const failure = handler.name === HandlerQueue.CleanupMemory
-          ? 'Memory cleanup attempt failed' : 'Connection cleanup attempt failed';
+          ? memoryCleanupFailure : connectionCleanupFailure;
         throw new Error(failure);
       }
       return;
@@ -323,7 +395,7 @@ export class HandlerRuntime {
       try {
         await perform();
       } catch {
-        throw new Error('Welcome completion attempt failed');
+        throw new Error(welcomeFailure);
       }
       return;
     }
@@ -332,24 +404,26 @@ export class HandlerRuntime {
     await runHandler(this.options.logger, run, perform);
   }
 
-  /** Keep failed originals as the lasting failure list after diagnostic copies expire. */
-  async deadLetters(name: Handler["name"]) {
-    return (await this.boss.findJobs<EventEnvelope>(name)).filter(
-      (job) => job.state === "failed",
-    );
+  /** List failed jobs even after their diagnostic copies expire. */
+  async deadLetters(name: Handler["name"])
+  {
+    const jobs = await this.boss.findJobs<EventEnvelope>(name);
+    return jobs.filter(hasFailed);
   }
 
-  /** Retry the original first job; never retry its copy after later jobs. */
-  async replay(name: Handler["name"], id: string, options = { resetRetries: false }): Promise<void> {
+  /** Retry the original failed job to preserve the order of later deliveries. */
+  async replay(name: Handler["name"], id: string, options = { resetRetries: false }): Promise<void>
+  {
     const boss = this.boss;
-    const retryLimit = this.options.retryLimit ?? 5;
+    const retryLimit = this.options.retryLimit ?? defaultRetryLimit;
     /** Lock the retained job before resetting its retry allowance. */
-    async function retryOriginal(tx: Query) {
+    async function retryOriginal(tx: Query)
+    {
       const result = await tx.query<{ state: string }>(
         "SELECT state FROM pgboss.job WHERE name = $1 AND id = $2 FOR UPDATE",
         [name, id],
       );
-      if (result.rows[0]?.state !== "failed") {
+      if (result.rows[0]?.state !== states.failed) {
         throw new Error("Dead-letter head not found");
       }
       const retryOptions = { db: transactionAdapter(tx) };
@@ -367,7 +441,8 @@ export class HandlerRuntime {
   }
 
   /** Register the nightly Memory worker before starting its clock and catch-up scan. */
-  async startNightly(scan: (occurrence: Date) => Promise<void>): Promise<void> {
+  async startNightly(scan: (occurrence: Date) => Promise<void>): Promise<void>
+  {
     await scheduleNightly(this.boss, this.options.silo, scan);
     const database = transactionAdapter(this.options.db);
     const schedulerOptions = { db: database, supervise: false };
@@ -375,7 +450,8 @@ export class HandlerRuntime {
     this.scheduler = scheduler;
     const logger = this.options.logger;
     /** Report scheduler errors to the same logger as the worker. */
-    function failed(err: Error) {
+    function failed(err: Error)
+    {
       const fields = { err };
       logger.error(fields, 'Nightly scheduler failed');
     }
@@ -383,41 +459,51 @@ export class HandlerRuntime {
     // Start the native timekeeper only after the host has registered its workers and manifest.
     await scheduler.start();
     const payload = { silo: this.options.silo };
-    await this.boss.send('dream-nightly', payload);
+    await this.boss.send(nightlyQueue, payload);
   }
 
   /** Stop the nightly clock before waiting for active jobs to finish. */
-  async stop(): Promise<void> {
+  async stop(): Promise<void>
+  {
     await this.scheduler?.stop();
-    await this.boss.stop({ graceful: true, timeout: 10_000 });
+    const stopOptions = { graceful: true, timeout: shutdownTimeoutMs };
+    await this.boss.stop(stopOptions);
   }
 }
 
 /** Remove failed triggers only after each original night has been scanned. */
 async function recoverNightly(boss: PgBoss, silo: string,
-  scan: (occurrence: Date) => Promise<void>) {
+  scan: (occurrence: Date) => Promise<void>)
+{
   const payload = { silo };
   const options = { data: payload };
-  const jobs = await boss.findJobs<{ silo: string }>('dream-nightly', options);
+  const jobs = await boss.findJobs<{ silo: string }>(nightlyQueue, options);
   for (const job of jobs) {
-    if (job.state !== 'failed') {
+    if (job.state !== states.failed) {
       continue;
     }
     // Keep the failed trigger until every scope has a saved result for its original night.
     await scan(job.createdOn);
-    await boss.deleteJob('dream-nightly', job.id);
+    await boss.deleteJob(nightlyQueue, job.id);
   }
 }
 
 /** Schedule a single nightly Memory scan in UTC and retain missed work for recovery. */
 export async function scheduleNightly(boss: PgBoss, silo: string,
-  scan: (occurrence: Date) => Promise<void>) {
+  scan: (occurrence: Date) => Promise<void>)
+{
   // Retain exhausted triggers so startup or a later night can recover them.
-  const queue = { retryLimit: 5, retryDelay: 1, retryBackoff: true, deleteAfterSeconds: 0 };
-  await boss.createQueue('dream-nightly', queue);
-  await boss.updateQueue('dream-nightly', queue);
+  const queue = {
+    retryLimit: defaultRetryLimit,
+    retryDelay: initialRetrySeconds,
+    retryBackoff: true,
+    deleteAfterSeconds: keepFailedJobs,
+  };
+  await boss.createQueue(nightlyQueue, queue);
+  await boss.updateQueue(nightlyQueue, queue);
   /** Complete earlier scans for this installation before scanning the current night. */
-  async function deliver(jobs: JobWithMetadata<{ silo: string }>[]) {
+  async function deliver(jobs: JobWithMetadata<{ silo: string }>[])
+  {
     for (const job of jobs) {
       if (job.data.silo !== silo) {
         throw new Error('Foreign nightly trigger');
@@ -427,8 +513,8 @@ export async function scheduleNightly(boss: PgBoss, silo: string,
     }
   }
   const workOptions = { includeMetadata: true } as const;
-  await boss.work('dream-nightly', workOptions, deliver);
-  const options = { tz: 'UTC', key: silo, missed: 'skip' as const };
+  await boss.work(nightlyQueue, workOptions, deliver);
+  const options = { tz: 'UTC', key: silo, missed: scheduleMissedPolicies.skip };
   const payload = { silo };
-  await boss.schedule('dream-nightly', '0 2 * * *', payload, options);
+  await boss.schedule(nightlyQueue, nightlySchedule, payload, options);
 }
