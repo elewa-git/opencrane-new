@@ -457,6 +457,15 @@ storage, startup files and replacement ordering. Keep the gateway configuration,
 usage files and cursor with their owner. Check worker settings, packaged
 discovery and the service addresses before changing any live traffic.
 
+The packaged identity listener already accepts an encrypted request from Server.
+The default installation still lacks the connection secret store, so a member
+cannot save a personal MCP key. Keep the configuration and profile lock on Server.
+Give only the adapter for the approved MCP access to the stored credential for
+that call. Never mount the keyring in shared runtime settings or give it to
+Budget or Approver. Exercise a new connection, a rotation, a failed check and
+the first permitted call after an upgrade. Confirm that a failed rotation leaves
+the prior connection usable and that a read-only restore cannot save a key.
+
 Check the [Server launch command](../../apps/server/package.json), development
 [stack](../../infra/dev-stack/stack.ts), [secondary launcher](../../infra/dev-stack/secondary-models.ts)
 and [Compose override](../../infra/dev-stack/compose.secondary.yaml).

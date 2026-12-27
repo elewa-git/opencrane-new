@@ -81,6 +81,14 @@ runs the models container beside Server in one Pod. For personal key checks the 
 starts [separate Approver replicas](infra/package/chart/templates/approver.yaml).
 The [five independent deployments](#application-responsibilities) are the target.
 
+**Personal MCP keys are unavailable on a fresh packaged installation.**
+The chart configures the private identity check. It does not provision the
+[secret store](libs/secrets/main/src/custody/connection-custody.ts) that
+[Server](apps/server/src/main.ts) needs to save a connection. The save route
+returns HTTP 503 before verification. The [development stack](infra/dev-stack/connection-custody-setup.ts)
+configures that store separately. Keep its keyring out of the shared models container
+where Budget and the general Approver still run.
+
 ### Private requests in a packaged installation
 
 | Caller today | What happens today |
@@ -89,8 +97,8 @@ The [five independent deployments](#application-responsibilities) are the target
 | [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation uses the [private Agent Gateway listener](apps/agent-gateway/src/maintenance-listener.ts). |
 | [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
 | [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) | Agent Gateway checks new registrations and refreshes catalogues under the budget lease. |
-| [Personal settings on Server](apps/server/src/integrations/personal/personal-key-routes.ts) | Sends a candidate key to Gateway over mutually authenticated TLS. Server saves the connection only after [verification and a fresh access check](#who-sets-a-personal-mcp-key-and-who-uses-it). |
-| [Verification agent](libs/agents/personal/verification/src/check.ts) | Requests one read-only identity check. Gateway asks [Approver](apps/approver/src/personal-key.ts) about the saved references. Only the [Gateway adapter](apps/agent-gateway/src/credentials/identity.ts) puts the key on the request to the reviewed MCP. |
+| [Personal settings on Server](apps/server/src/integrations/personal/personal-key-routes.ts) | Refuses to save or rotate a key without the secret store. With the store configured, Server requires [verification and a fresh access check](#who-sets-a-personal-mcp-key-and-who-uses-it) before saving the reference. |
+| [Verification agent](libs/agents/personal/verification/src/check.ts) | When verification is available, requests one read-only identity check. Gateway asks [Approver](apps/approver/src/personal-key.ts) about the saved references. Only the [Gateway adapter](apps/agent-gateway/src/credentials/identity.ts) puts the key on the request to the reviewed MCP. |
 
 ## Business and platform libraries
 
