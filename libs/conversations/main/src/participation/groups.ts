@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { ChatCommand } from '@opencrane/conversations-commands/types';
+import type { chatGroupSnapshotSchema } from '@opencrane/protocol/chat';
 import {
   accountResponseSchema, memberGroupLimit,
 } from '@opencrane/protocol-people-members';
@@ -23,6 +25,10 @@ const querySchema = z.object({
   after: chatIdSchema.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 }).strict();
+type GroupCreation = Extract<ChatCommand, { participantIds: string[] }>;
+type GroupReview = Pick<GroupCreation, 'groupId' | 'groupSnapshotPosition' | 'participantIds'>;
+type GroupChoice = Pick<Awaited<ReturnType<typeof groupFacts>>, 'groupId' | 'name'>;
+type GroupMember = z.infer<typeof chatGroupSnapshotSchema>['members'][number];
 type AccountGroup = NonNullable<AccountResponse['groups']>[number];
 type GroupJoin = { eventId: string; source: AccountGroup['membershipSource'] };
 const membershipSource = accountResponseSchema.shape.groups.unwrap().element.shape.membershipSource;
@@ -150,7 +156,7 @@ export async function chatGroups(options: ParticipationOptions, memberId: string
       ORDER BY g.group_id LIMIT $5`,
     [options.silo, memberId, input.after ?? '', input.q, input.limit + 1]);
   const page = candidates.rows.slice(0, input.limit);
-  const rows = [];
+  const rows: GroupChoice[] = [];
   for (const candidate of page) {
     try {
       const facts = await groupFacts(options, candidate.group_id);
@@ -169,13 +175,13 @@ export async function chatGroups(options: ParticipationOptions, memberId: string
 export async function chatGroupSnapshot(options: ParticipationOptions, memberId: string, groupId: string) {
   const facts = await groupFacts(options, groupId);
   await ownGroup(options, memberId, facts);
-  const candidates = await options.db.query<{ memberId: string; displayName: string | null }>(
+  const candidates = await options.db.query<GroupMember>(
     `SELECT member_id AS "memberId", display_name AS "displayName" FROM members
       WHERE silo = $1 AND member_id = ANY($2::text[]) ORDER BY member_id`,
     [options.silo, [...facts.joins.keys()]]);
   const names = new Map<string, string | null>();
   for (const candidate of candidates.rows) names.set(candidate.memberId, candidate.displayName);
-  const members = [];
+  const members: GroupMember[] = [];
   const ids = [...facts.joins.keys()].sort();
   for (const memberId of ids) {
     try {
@@ -193,12 +199,11 @@ export async function chatGroupSnapshot(options: ParticipationOptions, memberId:
 
 /** Reject a changed group or participant list before creating the chat. */
 export async function reviewedGroup(options: ParticipationOptions, memberId: string,
-  input: { groupId?: string | undefined; groupSnapshotPosition?: number | undefined;
-    participantIds: string[] }) {
+  input: GroupReview) {
   if (!input.groupId) return;
   const snapshot = await chatGroupSnapshot(options, memberId, input.groupId);
   /** Use the saved member ID even if the display name changed. */
-  function memberIdFor(member: (typeof snapshot.members)[number]) {
+  function memberIdFor(member: GroupMember) {
     return member.memberId;
   }
   const ids = snapshot.members.map(memberIdFor);
