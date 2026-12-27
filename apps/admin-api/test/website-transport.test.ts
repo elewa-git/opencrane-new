@@ -26,8 +26,9 @@ import {
 } from '../../../infra/dev-stack/key-check-certificates.ts';
 import { localService } from '../../../infra/dev-stack/test/service-name.ts';
 import {
-  websiteChannels, websiteEndpoint, websiteRoleVolume,
+  websiteChannels, websiteEndpoint,
 } from '../../../infra/dev-stack/test/website-permission.ts';
+import { websiteRoleVolume } from '../../../infra/dev-stack/test/website-role-volume.ts';
 
 afterEach(vi.restoreAllMocks);
 

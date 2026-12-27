@@ -1,8 +1,4 @@
 /** @file Connect the website permission operations only for tests on a disposable silo. */
-import { chmod, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
 import { onTestFinished } from 'vitest';
 
 import type { Binding } from '@opencrane/authz/client';
@@ -24,6 +20,7 @@ import { startPrivateHttps } from '../../../apps/agent-gateway/src/private-http.
 import { startWebsiteApprover } from '../../../apps/approver/src/permissions/website-listener.ts';
 import { websiteApproval } from '../../../apps/approver/src/permissions/websites.ts';
 import { temporaryWebsiteCredentials } from '../key-check-certificates.ts';
+import { websiteRoleVolume } from './website-role-volume.ts';
 
 /** Give each test listener its own Gateway and Approver with access to the shared policy history. */
 export function testWebsitePermission(store: EventStore, binding: Binding)
@@ -120,47 +117,4 @@ export async function websiteChannels(
   const { admin } = await connectGateway(silo, roles, port);
   const check = configuredWebsiteClient(admin, WebsiteService.Gateway);
   return { check };
-}
-
-/** Model one immutable Kubernetes Secret. Only this role's private key belongs in its directory. */
-export async function websiteRoleVolume(identity: WebsiteIdentity)
-{
-  const base = await realpath(tmpdir());
-  const root = await mkdtemp(join(base, 'website-role-'));
-  const generation = '..2026_10_01_00_00_00.123456789';
-  const revision = join(root, generation);
-  const active = '..data';
-  const files = {
-    'ca.crt': identity.local.ca,
-    'tls.crt': identity.local.cert,
-    'tls.key': identity.local.key,
-    'peer.crt': identity.peer,
-  };
-
-  /** Erase the whole role, including the private key, even if preparation fails. */
-  async function close()
-  {
-    const options = { force: true, recursive: true };
-    await rm(root, options);
-  }
-
-  try
-  {
-    await mkdir(revision);
-    for (const [name, bytes] of Object.entries(files))
-    {
-      const file = join(revision, name);
-      const permissions = { mode: 0o440 };
-      await writeFile(file, bytes, permissions);
-      await chmod(file, permissions.mode);
-      await symlink(join(active, name), join(root, name));
-    }
-    await symlink(generation, join(root, active));
-    return { root, revision, close };
-  }
-  catch (error)
-  {
-    await close();
-    throw error;
-  }
 }
