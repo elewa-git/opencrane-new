@@ -1,18 +1,27 @@
-import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+/** @file Check the signed administrator and the writer lease before changing a spending limit. */
+
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
-import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
-import type { BudgetCommandAuthority } from '../admission/decision-operations.types.ts';
-import { BudgetActor } from './actor.ts';
-import { currentMembership } from '@opencrane/people/ownership/state';
-import { budgetSummary } from '@opencrane/budgets-replay/totals';
-import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { BudgetChoiceRefused, spendingChoiceUnavailable } from '@opencrane/budgets-choices/refusal';
 import { budgetScope } from '@opencrane/budgets-choices/scope';
+import { budgetSummary } from '@opencrane/budgets-replay/totals';
+import { wrongSilo } from '@opencrane/event-store/event-history';
+import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
+
+import type { BudgetCommandAuthority } from '../admission/decision-operations.types.ts';
+import { BudgetActor } from './actor.ts';
+
+/** Bound membership history separately from the final access check. */
+const membershipReadTimeoutMs = 10_000;
 
 /** Apply the signed spending choice only while the member still has admin access. */
 export async function configureBudget(
-  actor: BudgetActor, authority: BudgetCommandAuthority, raw: UnverifiedCommand, authorization?: string,
+  actor: BudgetActor, authority: BudgetCommandAuthority,
+  raw: UnverifiedCommand, authorization?: string,
 )
 {
   const { binding, identity, requireLease } = authority;
@@ -21,8 +30,10 @@ export async function configureBudget(
     throw new CommandAccessRefused('Access changed');
   }
   let fresh: Awaited<ReturnType<typeof authorityFence>> | undefined;
+
   /** Pin membership and resource revisions once, then recheck them before each write. */
-  async function confirmAccess(newCommand = false) {
+  async function confirmAccess(newCommand = false)
+  {
     if (!fresh) {
       let choiceUnavailable = false;
       let scopePositions = new Map<string, number>();
@@ -32,14 +43,14 @@ export async function configureBudget(
         }
       } catch (error) {
         if (error instanceof MemberAccessRefused ||
-            (error instanceof Error && error.message === 'Wrong silo')) {
+            (error instanceof Error && error.message === wrongSilo)) {
           choiceUnavailable = true;
         } else {
           throw error;
         }
       }
       const membership = await currentMembership(actor.store, actor.silo, checked.memberId,
-        undefined, performance.now() + 10_000);
+        undefined, performance.now() + membershipReadTimeoutMs);
       const subjects = [...membership.positions.keys(), ...scopePositions.keys()];
       fresh = await authorityFence(actor.store, performance.now(), subjects);
       // Refuse changes saved between loading the choices and starting the write check.
@@ -48,9 +59,9 @@ export async function configureBudget(
           choiceUnavailable = true;
         }
       }
-      const authority = { requiredRole: 'admin' as const, fresh, membership };
+      const access = { requiredRole: RequiredMemberPermission.Admin, fresh, membership };
       try {
-        await activeMember(actor.store, binding, checked.memberId, authority);
+        await activeMember(actor.store, binding, checked.memberId, access);
       } catch (error) {
         if (error instanceof MemberAccessRefused) {
           throw new CommandAccessRefused(error.message);
@@ -66,11 +77,15 @@ export async function configureBudget(
     await requireLease(fresh.deadline);
     await fresh();
   }
+
   /** Let history preparation start the deadline that the write must also respect. */
-  function currentDeadline() {
+  function currentDeadline()
+  {
     return fresh?.deadline;
   }
-  Object.defineProperty(confirmAccess, 'deadline', { get: currentDeadline });
+
+  const descriptor = { get: currentDeadline };
+  Object.defineProperty(confirmAccess, 'deadline', descriptor);
   const { commandId, expectedSequence, ...payload } = budgetCommandSchema.parse(raw);
   const configuration = { ...payload, setBy: checked.memberId };
   const result = await actor.configure(configuration, commandId, expectedSequence, confirmAccess);
