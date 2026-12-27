@@ -213,11 +213,20 @@ projection; invitation delivery is outside this package.
 
 `mcpCatalogue` projects registration, discovery, rejection, publication, removal,
 tool modes and tool drift into `mcp_catalogue` and `mcp_tool_modes`. Tool drift leaves
-the server quarantined for review. A rejected remote server shows Needs input for
+the server quarantined for review. [CatalogueStage](src/mcp-catalogue.ts)
+maps the event types to `registered`, `discovered`, `rejected`, `published`,
+`unpublished` and `tools_changed`. A publication blocked by policy stays
+`discovered`. An unfamiliar saved lifecycle has the `unknown` status when
+no policy or discovery result takes precedence.
+[RemoteRefusal](../../events/egress/README.robot.md#remote-https-failures)
+names HTTPS failures. A rejected remote server shows Needs input for
 `discovery_sign_in` or the older ambiguous `connection_required`, and Access denied
 for `discovery_denied`. `connectMcpCatalogue` maps those stored facts into
 [register rows](../../protocol/tools/register/README.robot.md) with
 [shared status names](../../protocol/status/README.robot.md).
+The catalogue reference takes precedence over the locator. Remote entries
+show the host and port. Package entries show the image and the first 12
+digest characters. Publication and withdrawal times use UTC.
 Import `McpCatalogueRow` from `@opencrane/projections/mcp-catalogue.types`.
 The register checks the policy JSON against `toolPolicySchema` before reading its tools.
 It counts [Allow and Ask](../../events/tools/catalogue/src/modes.ts)

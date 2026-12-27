@@ -54,6 +54,7 @@ flowchart LR
 - Read [posted messages](../../events/conversations/turns/src/messages.ts) into chat history.
 - Keep activity, files and each person's private list choices.
   Keep checks used to share files out of the message list, including rows saved by older workers.
+- Show the catalogue entry, remote host or short image digest. Keep private URL paths hidden.
 - Keep tool reviews, publication records and provider choices separate from permission to act.
   Rebuild [startup restrictions](../../events/tools/credentials/README.md) from the registration.
   Accept installation review only for the exact built-in Memory tool definitions.
