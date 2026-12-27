@@ -6,10 +6,18 @@ import { z } from 'zod';
 
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
+import { createLogger } from '@opencrane/observability';
+import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
+
+import { decisionHandler } from '../src/decision.ts';
+import { mcpDispatch, toolDispatchServices } from '../src/mcp-dispatch.ts';
+import { toolReceiver } from '../src/mcp-dispatch-request.ts';
 
 import { body, catalogue, permit, publishedFixture, send }
   from './support/mcp-dispatch-fixture.ts';
+import { send as submit } from './support/model-request.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
+import { listen } from './support/test-decision.ts';
 
 /** Match the recorded event name independently of the writer. */
 const dispatchStarted = 'tool.dispatch_started';
@@ -135,24 +143,137 @@ async function checkRefusal(response: Response)
   assert.strictEqual(reply, '{}');
 }
 
-/** A rejected upload cannot leave a working permit for the approved body. */
-async function refusesReplay(upload: string)
+const toolPath = '/dispatch/mcp/fixture/installed';
+const incompleteJson = '{"unfinished":';
+type Setup = Awaited<ReturnType<typeof publishedFixture>>['setup'];
+
+/** Check the only operation available to the receiver before it reads the body. */
+async function consumesBeforeParsing()
+{
+  const token = 'single-use-example';
+  const calls: string[] = [];
+
+  /** Stand in for an issuer that has no permit for these bytes. */
+  function take(value: string)
+  {
+    calls.push(value);
+    return undefined;
+  }
+
+  /** A malformed upload must stop before a tool can receive it. */
+  function unexpectedDelivery(): Promise<void>
+  {
+    calls.push('delivered');
+    const failure = new Error('Malformed upload reached the delivery step');
+    return Promise.reject(failure);
+  }
+
+  const receive = toolReceiver(unexpectedDelivery, take);
+  const headers = { 'x-opencrane-mcp-permit': token };
+  const response = await submit(receive, toolPath, headers, incompleteJson);
+  assert.strictEqual(response.status, 403);
+  assert.deepEqual(calls, [token]);
+}
+
+it('asks the issuer to spend a permit even when the upload cannot parse', consumesBeforeParsing);
+
+/** Give the original request helper a second private address without changing a live fixture. */
+function atReceiver(setup: Setup, dispatchUrl: string, decisionUrl = setup.options.decisionUrl)
+{
+  const options = { ...setup.options, decisionUrl, dispatchUrl };
+  return { ...setup, options };
+}
+
+/** Bind two private sockets to one issuer without exposing its permits to either test client. */
+async function sharedIssuer()
+{
+  const { setup, headers, constants } = await publishedFixture();
+  const { actor, identity, binding, dispatchOptions } = setup;
+  const services = toolDispatchServices(actor);
+  const gateway = mcpDispatch(services, dispatchOptions);
+  const preparationRoute = memoryPreparation(dispatchOptions.routes);
+  const permits = { ...gateway.permits, preparationRoute };
+  const logger = createLogger('gateway-decision');
+  const settings = { dispatchOptions, permits, logger };
+  const handler = decisionHandler(actor, identity, binding, settings);
+  const approver = await listen(handler);
+  onTestFinished(approver.close);
+  const first = await listen(gateway.receive);
+  onTestFinished(first.close);
+  const second = await listen(gateway.receive);
+  onTestFinished(second.close);
+  const original = atReceiver(setup, first.url, approver.url);
+  const sibling = atReceiver(setup, second.url, approver.url);
+  const approved = { ...headers, ...constants };
+  return { original, sibling, approved };
+}
+
+/** Only one complete upload may win, even when the issuer serves two listening sockets. */
+async function racesReceivers()
+{
+  const { original, sibling, approved } = await sharedIssuer();
+  const token = await permit(original, approved);
+  const first = send(original, token);
+  const second = send(sibling, token);
+  const [left, right] = await Promise.all([first, second]);
+  const success = left.status === 200 ? left : right;
+  const refused = left.status === 200 ? right : left;
+  assert.strictEqual(success.status, 200);
+  await success.text();
+  await checkRefusal(refused);
+  assert.strictEqual(original.received(), 1);
+}
+
+it('allows only one receiver to use the same permit', racesReceivers);
+
+/** A fresh issuer cannot reload a permit from the same actor, publication or saved history. */
+async function refusesOldPermits()
 {
   const { setup, headers, constants } = await publishedFixture();
   const approved = { ...headers, ...constants };
-  const token = await permit(setup, approved);
-  const invalid = await send(setup, token, upload);
-  const replay = await send(setup, token);
+  const spent = await permit(setup, approved);
+  const sent = await send(setup, spent);
+  assert.strictEqual(sent.status, 200);
+  await sent.text();
+  const unused = await permit(setup, approved);
+  const services = toolDispatchServices(setup.actor);
+  const replacement = mcpDispatch(services, setup.dispatchOptions);
+  const socket = await listen(replacement.receive);
+  onTestFinished(socket.close);
+  const restarted = atReceiver(setup, socket.url);
+  const spentAgain = await send(restarted, spent);
+  await checkRefusal(spentAgain);
+  const old = await send(restarted, unused);
+  await checkRefusal(old);
+  assert.strictEqual(setup.received(), 1);
+  // Prove expiry did not cause the refusal by presenting the unused permit to its live issuer.
+  const accepted = await send(setup, unused);
+  assert.strictEqual(accepted.status, 200);
+  await accepted.text();
+  assert.strictEqual(setup.received(), 2);
+}
+
+it('cannot restore spent or unused permits under a replacement issuer', refusesOldPermits);
+
+/** A rejected upload cannot leave a working permit for the approved body. */
+async function refusesReplay(upload: string)
+{
+  const { original, sibling, approved } = await sharedIssuer();
+  const token = await permit(original, approved);
+  const invalid = await send(original, token, upload);
+  const otherSocket = await send(sibling, token);
+  const replay = await send(original, token);
   await checkRefusal(invalid);
+  await checkRefusal(otherSocket);
   await checkRefusal(replay);
-  const sent = setup.received();
+  const sent = original.received();
   assert.strictEqual(sent, 0);
 }
 
 /** Fail parsing before a body digest can be compared with the approved request. */
 async function malformedUpload()
 {
-  await refusesReplay('{"unfinished":');
+  await refusesReplay(incompleteJson);
 }
 
 /** Send a valid JSON value one byte over the private request limit. */
@@ -166,10 +287,9 @@ async function oversizedUpload()
 /** The listener must reserve the first request even while its body is still in transit. */
 async function refusesConcurrentUpload()
 {
-  const { setup, headers, constants } = await publishedFixture();
-  const approved = { ...headers, ...constants };
-  const token = await permit(setup, approved);
-  const url = setup.options.dispatchUrl + '/dispatch/mcp/fixture/installed';
+  const { original, sibling, approved } = await sharedIssuer();
+  const token = await permit(original, approved);
+  const url = original.options.dispatchUrl + toolPath;
   const firstHeaders = {
     'x-opencrane-mcp-permit': token,
     'content-length': Buffer.byteLength(body),
@@ -184,9 +304,9 @@ async function refusesConcurrentUpload()
   {
     first.flushHeaders();
     await ready.promise;
-    const replay = await send(setup, token);
+    const replay = await send(sibling, token);
     await checkRefusal(replay);
-    const sent = setup.received();
+    const sent = original.received();
     assert.strictEqual(sent, 0);
   }
   finally

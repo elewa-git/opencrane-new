@@ -20,7 +20,7 @@ type DeliverTool = (
 ) => Promise<void>;
 
 /** Keep the receiver independent of the permit issuer and the network adapter. */
-export function toolReceiver(deliver: DeliverTool, consumer: PermitConsumer)
+export function toolReceiver(deliver: DeliverTool, take: PermitConsumer)
 {
   /** Refuse unrelated paths before reading the body or consuming a permit. */
   function receive(req: IncomingMessage, res: ServerResponse): void
@@ -31,7 +31,7 @@ export function toolReceiver(deliver: DeliverTool, consumer: PermitConsumer)
       res.end();
       return;
     }
-    void dispatchRequest(req, res, deliver, consumer);
+    void dispatchRequest(req, res, deliver, take);
   }
 
   return receive;
@@ -39,10 +39,10 @@ export function toolReceiver(deliver: DeliverTool, consumer: PermitConsumer)
 
 /** Pass the exact tool request to the dispatcher and return only a safe refusal on failure. */
 async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
-  deliver: DeliverTool, consumer: PermitConsumer)
+  deliver: DeliverTool, take: PermitConsumer)
 {
   try {
-    const selected = takePermit(req, consumer);
+    const selected = takePermit(req, take);
     // Keep the approved bytes intact. A leading byte order mark must not disappear.
     const bytes = await readSignedBytes(req);
     const body = bytes.toString('utf8');
@@ -79,14 +79,12 @@ export function dispatchDigest(body: string)
 }
 
 /** Spend the permit before waiting for the body, even if the upload never finishes. */
-function takePermit(req: IncomingMessage, consumer: PermitConsumer)
+function takePermit(req: IncomingMessage, take: PermitConsumer)
 {
   const token = req.headers[toolPermitHeader];
   if (typeof token !== 'string')
     return undefined;
-  const selected = consumer.pending.get(token);
-  consumer.pending.delete(token);
-  return selected;
+  return take(token);
 }
 
 /** Recheck ownership, expiry, body and headers once the full request has arrived. */

@@ -305,7 +305,13 @@ Logs: `/tmp/p3-6-pr2-review-red.log`, `/tmp/p3-6-pr2-review-green.log`,
 
 ## Checks for ordered MCP send admission
 
-[Dispatch start](dispatch-start.test.ts) saves the same start twice in JetStream.
+[Dispatch start](dispatch-start.test.ts) uses two private sockets with a single
+issuer in one process. Only the first request may use the permit, even if it
+stalls before uploading the body. A replacement issuer with the same actor
+refuses both used and unused tokens. Present the unused token to the original
+issuer to prove that it was still live.
+
+The same suite saves the same start twice in JetStream.
 It gives Gateway the second receipt, with and without its local recovery details.
 For both hosted and remote routes the first request and its replay must return
 403, send no bytes to the tool and leave only the decision and the original start.

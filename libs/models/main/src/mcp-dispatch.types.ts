@@ -158,13 +158,8 @@ export interface McpDispatchOptions {
   credentialDispatch?: PersonalCredentialDispatch;
 }
 
-/** Keep the outstanding permits for one silo together. */
-export interface PermitConsumer {
-  /** Remove the permit on the first attempt, including a refused attempt. */
-  pending: Map<string, Permit>;
-  /** Require a permit from this installation. */
-  silo: string;
-}
+/** Remove one issued permit synchronously, before the receiver reads the body. */
+export type PermitConsumer = (token: string) => Permit | undefined;
 
 /** Bind admission and any refusal to the request that consumed the permit. */
 export interface McpDispatchAttempt

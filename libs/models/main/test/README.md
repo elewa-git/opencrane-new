@@ -59,8 +59,9 @@ concurrent calls can finish and that the next paid call stops at the limit.
   and the account metadata. [Gateway tests](../../../../apps/agent-gateway/test/credentials/README.md)
   check the request and reply.
 - [Private requests](../../decision-request/test/README.md) check the byte limit, encoding and ambiguous keys.
-- [Dispatch start](dispatch-start.test.ts) checks that only the caller that saved
-  a new start can send the request or record a refusal against it.
+- [Dispatch start](dispatch-start.test.ts) checks that two sockets share a
+  single attempt and a fresh issuer rejects old permits. Only the caller that
+  saved a new start can send the request or record a refusal against it.
 - [Dispatch evidence](../../../tools/dispatch/test/observation.test.ts) distinguishes an unsent request from an uncertain reply.
 - [Memory policy](memory-policy.test.ts) compares a local read with a received
   Recall and checks that the policy lookup makes no HTTP request.

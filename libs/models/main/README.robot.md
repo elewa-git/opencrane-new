@@ -750,8 +750,11 @@ Part b adds `tool.dispatch_started` after `mcp.dispatch_admitted` for intent-bac
 publications only. Its fixed id is `<requestId>:tool-dispatch-started` on
 `decision-<requestId>`. One conditional append requires the decision to remain the
 latest event. An earlier outcome or any failed or uncertain save refuses the call.
-The receiver spends the permit in memory as soon as it recognises the tool
-path, before reading the body. A slow upload cannot reserve a second attempt.
+The [issuer](src/mcp-dispatch.ts) owns the pending permits and signing key.
+The [receiver](src/mcp-dispatch-request.ts) asks it to spend the token
+synchronously on a recognised tool path, before reading the body. Two
+sockets using the same issuer compete for the same permit. A slow upload
+cannot reserve a second attempt.
 After reading, require the original digest, current access and unexpired
 permit. Use [the exact byte reader](../decision-request/README.robot.md)
 to reject an added byte order mark before comparing the digest.

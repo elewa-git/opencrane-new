@@ -202,7 +202,14 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   const logger = createLogger('mcp-dispatch');
   const signingKey = randomBytes(permitSigningKeyBytes);
   const pending = new Map<string, Permit>();
-  const consumer = { pending, silo };
+
+  /** Spend the first attempt even if its body is incomplete or the upload fails. */
+  function take(token: string): Permit | undefined
+  {
+    const selected = pending.get(token);
+    pending.delete(token);
+    return selected;
+  }
 
   /** Read the generation that Gateway has confirmed it can serve. */
   function acknowledged()
@@ -279,7 +286,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   )
   {
     const startedAt = performance.now();
-    const permit = requirePermit(req, body, selected, consumer.silo);
+    const permit = requirePermit(req, body, selected, silo);
     const expectedPath = `${toolDispatchPrefix}${permit.route.serverId}/${permit.route.connectionId}`;
     if (req.url !== expectedPath)
       throw new Error('MCP dispatch route refused');
@@ -547,5 +554,5 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   const permits = { bindPolicy, setPermit, acknowledged };
-  return { permits, receive: toolReceiver(handle, consumer) };
+  return { permits, receive: toolReceiver(handle, take) };
 }
