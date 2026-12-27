@@ -1,7 +1,7 @@
 /** @file Read the selected account and assemble a member’s page of saved profiles. */
 import { z } from 'zod';
 
-import { conversationListCursor, ConversationListChanged } from '@opencrane/projections-pagination';
+import { listCursor, ListChanged } from '@opencrane/projections-pagination';
 import { history } from '@opencrane/event-store/event-history';
 import { personalConnectionCreation } from '@opencrane/events-connections/accounts';
 import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
@@ -164,12 +164,12 @@ async function loadPage(options: GroupOptions, memberId: string, serverId: strin
   await requireIndexedCreations(options, checkpoint.sequence, position, deadline);
   const identity = [listPurpose, options.silo, memberId, serverId,
     query.limit, query.status, position];
-  const cursor = conversationListCursor(secret, identity, query.cursor);
+  const cursor = listCursor(secret, identity, query.cursor);
   let after = 0;
   if (query.cursor !== undefined) {
     if (cursor.before[0] !== checkpoint.generation)
     {
-      throw new ConversationListChanged();
+      throw new ListChanged();
     }
     after = cursor.before[1];
   }
@@ -184,14 +184,14 @@ async function loadPage(options: GroupOptions, memberId: string, serverId: strin
   const current = await options.store.head(profileStreams, deadline);
   if (current !== position)
   {
-    throw new ConversationListChanged();
+    throw new ListChanged();
   }
   let next: string | null = null;
   if (candidates.length > query.limit) {
     const last = candidates[query.limit - 1];
     if (!last)
     {
-      throw new ConversationListChanged();
+      throw new ListChanged();
     }
     next = cursor.next([checkpoint.generation, last.position]);
   }

@@ -8,7 +8,7 @@ import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { readRoutineMetadata } from './routine-read.ts';
 import { readRoutineRuns, routineRunsQuery } from './routine-runs.ts';
-import { ConversationListChanged } from '@opencrane/projections-pagination';
+import { ListChanged } from '@opencrane/projections-pagination';
 import { readRoutineList, routineListQuery } from './routine-list.ts';
 
 const parameters = z.object({ routineId: recordIdSchema.optional() }).strict();
@@ -62,7 +62,7 @@ export function registerRoutineReads(app: FastifyInstance, config: AuthConfig,
       if (error instanceof MemberAccessRefused) {
         return reply.code(403).send({ status: 'refused' });
       }
-      if (error instanceof ConversationListChanged) {
+      if (error instanceof ListChanged) {
         return reply.code(409).send({ status: 'restart' });
       }
       return reply.code(503).send({ status: 'unavailable' });

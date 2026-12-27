@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { ConversationListChanged } from '@opencrane/projections-pagination';
+import { ListChanged } from '@opencrane/projections-pagination';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
@@ -62,7 +62,7 @@ export function registerConnectionProfileList(app: FastifyInstance, config: Auth
       {
         return sendIntegrationFailure(reply, 403);
       }
-      if (error instanceof ConversationListChanged)
+      if (error instanceof ListChanged)
       {
         return sendIntegrationFailure(reply, 409);
       }

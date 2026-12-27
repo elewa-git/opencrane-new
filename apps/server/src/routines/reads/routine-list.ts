@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { conversationListCursor, ConversationListChanged } from '@opencrane/projections-pagination';
+import { listCursor, ListChanged } from '@opencrane/projections-pagination';
 import { RequiredMemberPermission, unavailableMemberCheck } from '@opencrane/people/member-permissions';
 
 import { routineMetadataSchema } from './routine-read.ts';
@@ -89,11 +89,11 @@ async function loadPage(options: GroupOptions, memberId: string, query: ListQuer
   const scope = listScope(options.silo, memberId, query.view);
   const position = await listPosition(options, scope, deadline);
   const identity = ['routine-list', options.silo, memberId, query.view, query.limit, position];
-  const cursor = conversationListCursor(secret, identity, query.continuation);
+  const cursor = listCursor(secret, identity, query.continuation);
   let after = 0;
   if (query.continuation !== undefined) {
     if (cursor.before[0] !== before.generation)
-      throw new ConversationListChanged();
+      throw new ListChanged();
     after = cursor.before[1];
   }
   // Select only public facts, including from JSON. Never fetch private definitions or run data.
@@ -123,7 +123,7 @@ async function readableMetadata(record: RoutineRow,
     throw new Error(routineListUnavailable);
   const savedOwner = saved.state?.definition?.definition.ownerId;
   if (savedOwner !== undefined && savedOwner !== record['ownerId']) {
-    throw new ConversationListChanged();
+    throw new ListChanged();
   }
   if (!permission.allowed || savedOwner === undefined)
     return undefined;
@@ -135,7 +135,7 @@ async function readableMetadata(record: RoutineRow,
   const latest = saved.rows.at(-1)?.sequence;
   // Compare with loaded history: a duplicate outcome need not update the projected row.
   if (latest === undefined || latest > checkpoint || loaded.value !== latest) {
-    throw new ConversationListChanged();
+    throw new ListChanged();
   }
   const { position: _position, ...metadata } = candidate;
   return metadata;
@@ -161,7 +161,7 @@ async function authorisedPage(options: GroupOptions, memberId: string,
   const current = await progress(options, deadline);
   const latestPosition = await listPosition(options, page.scope, deadline);
   if (current.generation !== page.generation || latestPosition !== page.position) {
-    throw new ConversationListChanged();
+    throw new ListChanged();
   }
   const positions: PromiseSettledResult<number>[] = [];
   for (const { candidate } of prepared) {

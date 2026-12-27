@@ -52,9 +52,9 @@ nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/direct/l
 Use the same secret and list details on the next request.
 
 ```ts
-import { conversationListCursor } from '@opencrane/projections-pagination';
+import { listCursor } from '@opencrane/projections-pagination';
 
-const page = conversationListCursor(secret, identity, cursor);
+const page = listCursor(secret, identity, cursor);
 const continuation = page.next(lastVisiblePosition);
 ```
 

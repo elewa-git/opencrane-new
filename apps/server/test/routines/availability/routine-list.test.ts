@@ -14,7 +14,7 @@ import type { Db, Query } from '@opencrane/projections/db';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../../../libs/projections/main/test/database.ts';
-import { conversationListCursor } from '@opencrane/projections-pagination';
+import { listCursor } from '@opencrane/projections-pagination';
 import { routineMetadataSchema } from '../../../src/routines/reads/routine-read.ts';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
@@ -227,7 +227,7 @@ async function continuations(view: string, actor: string) {
   const otherAdmin = { ...joined, data: { ...joined.data, role: 'admin' } };
   await save(otherAdmin);
   const first = await page('limit=1', actor, view);
-  const foreign = conversationListCursor(config.cookieSecret,
+  const foreign = listCursor(config.cookieSecret,
     ['routine-list', 'foreign', actor, view, 1, await nats.store.head('routine-*')]);
   for (const continuation of ['changed', `${first.next}x`, foreign.next([0, 1])]) {
     const changed = await request(`limit=1&continuation=${continuation}`, actor, 'org-test', view);

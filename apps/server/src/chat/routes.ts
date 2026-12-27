@@ -35,7 +35,7 @@ import {
   GroupSnapshotTooLarge,
 } from '@opencrane/conversations/groups';
 import { ConversationListIncomplete } from '@opencrane/projections-conversations-list/order';
-import { ConversationListChanged } from '@opencrane/projections-pagination';
+import { ListChanged } from '@opencrane/projections-pagination';
 import { participantCommand, participantList } from '@opencrane/conversations/participants';
 import {
   ParticipationApplying as ChatAccessApplying,
@@ -456,7 +456,7 @@ function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: Error)
     reply.code(503);
     return reply.send(incomplete);
   }
-  if (error instanceof ConversationListChanged) {
+  if (error instanceof ListChanged) {
     const changed = { status: chatListChangedSchema.shape.status.value };
     reply.code(409);
     return reply.send(changed);

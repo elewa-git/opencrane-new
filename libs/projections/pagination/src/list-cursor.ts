@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 
 /** Tell the caller to reload when a page token is invalid or belongs to another list. */
-export class ConversationListChanged extends Error
+export class ListChanged extends Error
 {
 }
 
@@ -18,7 +18,7 @@ function signature(secret: string, encoded: string)
 }
 
 /** Continue a page only when the caller's list still matches the saved token. */
-export function conversationListCursor(secret: string,
+export function listCursor(secret: string,
   identity: readonly (string | number | null)[], cursor?: string)
 {
   const binding = sha256HexOfJson(identity);
@@ -44,12 +44,12 @@ function readPosition(secret: string, binding: string, cursor: string): [number,
   try {
     const [encoded, suppliedSignature, extra] = cursor.split('.');
     if (!encoded || !suppliedSignature || extra !== undefined) {
-      throw new ConversationListChanged();
+      throw new ListChanged();
     }
     const expected = signature(secret, encoded);
     const supplied = Buffer.from(suppliedSignature, 'base64url');
     if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-      throw new ConversationListChanged();
+      throw new ListChanged();
     }
     const bytes = Buffer.from(encoded, 'base64url');
     const payload = bytes.toString();
@@ -57,6 +57,6 @@ function readPosition(secret: string, binding: string, cursor: string): [number,
     const saved = schema.parse(JSON.parse(payload));
     return [saved[1], saved[2]];
   } catch {
-    throw new ConversationListChanged();
+    throw new ListChanged();
   }
 }

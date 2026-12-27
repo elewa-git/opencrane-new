@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 import { assert, it } from 'vitest';
 
-import { conversationListCursor, ConversationListChanged } from '@opencrane/projections-pagination';
+import { listCursor, ListChanged } from '@opencrane/projections-pagination';
 
 const identity = ['first-installation', 'member-a', 'recent', 'books', 20, 'revision-1', null];
 
@@ -11,11 +11,11 @@ const identity = ['first-installation', 'member-a', 'recent', 'books', 20, 'revi
 function continueFromSavedPosition()
 {
   const secret = randomUUID();
-  const first = conversationListCursor(secret, identity);
+  const first = listCursor(secret, identity);
   const start = [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
   assert.deepEqual(first.before, start);
   const token = first.next([0, 5]);
-  const page = conversationListCursor(secret, identity, token);
+  const page = listCursor(secret, identity, token);
   assert.deepEqual(page.before, [0, 5]);
 }
 
@@ -23,7 +23,7 @@ function continueFromSavedPosition()
 function rejectDifferentView()
 {
   const secret = randomUUID();
-  const page = conversationListCursor(secret, identity);
+  const page = listCursor(secret, identity);
   const token = page.next([7, 91]);
   const other = randomUUID();
   const changed = ['first-installation', 'member-a', 'recent', 'music', 20, 'revision-1', null];
@@ -31,27 +31,27 @@ function rejectDifferentView()
   /** Simulate another installation reading a token with the same filters. */
   function otherInstallation()
   {
-    conversationListCursor(other, identity, token);
+    listCursor(other, identity, token);
   }
 
   /** Simulate the caller starting a different search. */
   function anotherList()
   {
-    conversationListCursor(secret, changed, token);
+    listCursor(secret, changed, token);
   }
 
-  const restart = new ConversationListChanged();
+  const restart = new ListChanged();
   assert.equal(restart.name, 'Error');
   assert.equal(restart.message, '');
-  assert.throws(otherInstallation, ConversationListChanged);
-  assert.throws(anotherList, ConversationListChanged);
+  assert.throws(otherInstallation, ListChanged);
+  assert.throws(anotherList, ListChanged);
 }
 
 /** Reject invalid pairs even if the issuing code signed them by mistake. */
 function rejectInvalidPositions()
 {
   const secret = randomUUID();
-  const page = conversationListCursor(secret, identity);
+  const page = listCursor(secret, identity);
   const valid = page.next([2, 4]);
   const invalid = [
     '',
@@ -65,10 +65,10 @@ function rejectInvalidPositions()
     /** Do not treat a bad token as the first page. */
     function invalidContinuation()
     {
-      conversationListCursor(secret, identity, cursor);
+      listCursor(secret, identity, cursor);
     }
 
-    assert.throws(invalidContinuation, ConversationListChanged);
+    assert.throws(invalidContinuation, ListChanged);
   }
 }
 

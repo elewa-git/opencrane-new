@@ -14,7 +14,7 @@ import {
   newestListMatch,
   ConversationListIncomplete,
 } from '@opencrane/projections-conversations-list/order';
-import { conversationListCursor, ConversationListChanged } from '@opencrane/projections-pagination';
+import { listCursor, ListChanged } from '@opencrane/projections-pagination';
 import { summary } from '@opencrane/conversations/list-summary';
 import { welcomeListChoice } from '@opencrane/conversations/list-welcome';
 import {
@@ -101,13 +101,13 @@ async function visibleListMatches(
     try {
       const access = await readParticipation(row.conversationId);
       if (access.joinEventId !== candidate.joinEventId)
-        throw new ConversationListChanged();
+        throw new ListChanged();
       chatDisplayData(ConversationEventType.Created, access.created);
       if (row.mode === ConversationMode.Assistant && !('contextKind' in access.created)) {
         await readPrivate(row.conversationId, access.creation.event);
       }
       if (access.accessPosition !== candidate.participationPosition) {
-        throw new ConversationListChanged();
+        throw new ListChanged();
       }
       visibleCandidates.push(candidate);
       const preference = listPreference(access.joinEventId, candidate.state);
@@ -189,17 +189,17 @@ export async function conversationList(
   const welcomeRevision = welcome?.revision ?? null;
   const identity = [options.silo, memberId, query.section, query.q, query.limit,
     revision, welcomeRevision];
-  const cursor = conversationListCursor(secret, identity, query.cursor);
+  const cursor = listCursor(secret, identity, query.cursor);
   const currentCandidates = await conversationListCandidates(options.db, options.silo, memberId);
   if (currentCandidates.length === conversationListScanLimit)
     throw new ConversationListIncomplete();
   const currentVisible = currentCandidates.filter(isVisible);
   const currentRevision = await conversationListRevision(options.db, currentVisible);
   if (currentRevision !== revision)
-    throw new ConversationListChanged();
+    throw new ListChanged();
   const currentWelcome = await welcomeListChoice(options, memberId);
   if ((currentWelcome?.revision ?? null) !== welcomeRevision) {
-    throw new ConversationListChanged();
+    throw new ListChanged();
   }
   const member = { memberId };
   await chatAccess(options, member);

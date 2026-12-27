@@ -2,7 +2,7 @@
 
 ## Server use
 
-Import `conversationListCursor` and `ConversationListChanged` from
+Import `listCursor` and `ListChanged` from
 `@opencrane/projections-pagination`. This Node module holds no state between
 requests. Pass the installation's current secret and the same ordered
 identity fields on every page. The caller remains responsible for checking
@@ -32,7 +32,7 @@ for compatibility. A dot separates the encoded array and the base64url signature
 Check the two parts and signature before parsing the data. The expected
 digest must match. The first position is a non-negative integer and the
 second a positive integer. Reject a mismatched or malformed token with
-`ConversationListChanged`. Never continue on the first page silently.
+`ListChanged`. Never continue on the first page silently.
 
 ## Verification
 

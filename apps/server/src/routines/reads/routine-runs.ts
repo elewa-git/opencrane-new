@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { unavailableMemberCheck } from '@opencrane/people/member-permissions';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { conversationListCursor, ConversationListChanged } from '@opencrane/projections-pagination';
+import { listCursor, ListChanged } from '@opencrane/projections-pagination';
 import {
   RoutineEventType,
   routineControlSchema,
@@ -77,12 +77,12 @@ async function loadPage(options: GroupOptions, routineId: string,
 {
   const deadline = performance.now() + evidenceTimeoutMs;
   const identity = ['routine-runs', options.silo, routineId];
-  const cursor = conversationListCursor(secret, identity, query.continuation);
+  const cursor = listCursor(secret, identity, query.continuation);
   const before = await progress(options, routineId, deadline);
   let after = 0;
   if (query.continuation !== undefined) {
     if (cursor.before[0] !== before.generation)
-      throw new ConversationListChanged();
+      throw new ListChanged();
     after = cursor.before[1];
   }
   // Select only metadata, including from JSON. Never load frozen definitions or private links.
@@ -166,7 +166,7 @@ export async function readRoutineRuns(options: GroupOptions, memberId: string, r
     const current = await progress(options, routineId, performance.now() + progressTimeoutMs);
     const page = loaded.value;
     if (current.generation !== page.generation)
-      throw new ConversationListChanged();
+      throw new ListChanged();
     if (position === 0 || page.sequence < position)
       throw new Error(routineRunsUnavailable);
     return page;

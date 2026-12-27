@@ -226,7 +226,7 @@ turn summary. [The message tests](../../../apps/server/test/conversations/summar
 also cover malformed events that Event Store refuses before replay.
 
 The list query accepts 1 to 50 items and defaults to 20. A signed
-cursor bound to a different list raises `ConversationListChanged`.
+cursor bound to a different list raises `ListChanged`.
 
 ## Chat lists and personal choices
 
