@@ -11,8 +11,8 @@ expires, the other services can still be available for the turn.
 The [Server chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
 asks the [account helper](src/prepare-oauth-tool-servers.ts) to prepare a turn.
 [Ops](../../../apps/ops/src/worker.ts) checks which private credentials are safe to remove.
-Server and its [models process](../../../apps/server/src/models-main.ts)
-supply connections for [renewal](src/oauth/oauth-refresh-runtime.ts).
+Server prepares [renewal](src/oauth/oauth-refresh-runtime.ts) for chat.
+[Agent Gateway](../../../apps/agent-gateway/src/credentials/personal-dispatch.ts) prepares it for tool calls.
 The bridge checks permission separately for each tool.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
@@ -44,7 +44,7 @@ flowchart LR
   server["apps/server<br/>profiles and chat"] -.-> accounts["libs/tools/accounts<br/>personal and company connections"]
   accounts -->|checks registration and history| profiles["Tool credentials"]
   accounts -->|checks account selection| models["Models"]
-  accounts -.-> isolation["libs/isolation<br/>checked HTTPS requests"]
+  gateway["apps/agent-gateway<br/>personal tool calls"] -->|requests renewal| accounts
   accounts -.-> secrets["libs/secrets<br/>credential storage"]
   accounts -->|reads profiles and checks page tokens| views["Projections<br/>PostgreSQL index and pagination"]
   accounts -.-> store["libs/event-store<br/>saved account changes"]
@@ -123,7 +123,7 @@ Run from the repository root with the [Server test services](../../../apps/serve
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-accounts
 nice -n 10 npx vitest run --maxWorkers=1 bridge-turn-tools.test.ts connection-profile-read.test.ts
-nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 connection-custody.test.ts libs/tools/accounts/test/renewal
 ```
 
 The bridge supplies a renewal function and checks which services remain available.

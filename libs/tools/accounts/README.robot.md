@@ -17,6 +17,7 @@ administrator check and `/oauth/revoke` for the signed-in member's request.
 | Server routes | `/options`, `/profile-list`, `/own-profile`, `/own-change`, `/selection-change`, `/admin-disable` |
 | Company account checks | `/company/profile`, `/company/opt-in` |
 | Server startup and sign-in | `/configuration`, `/oauth/actions`, `/oauth/callback`, `/oauth/configuration`, `/oauth/context`, `/oauth/handoff`, `/oauth/refresh` |
+| Agent Gateway dispatch | `/configuration`, `/oauth/refresh`, `/options`, `/personal/setup` |
 | Account setup and chat notices | `/personal/setup`, `/personal/needs` |
 | Chat bridge | `/prepare-oauth-tool-servers` |
 | Ops worker | `/cleanup`, `/scan` |
@@ -606,9 +607,12 @@ finish before the original two-second access check. Membership, policy, configur
 profile position and admin block are checked again at publication. No conversation is watched.
 Replay retains account, generation and attempt; OAuth stays unavailable to bearer paths.
 
-[Server](../../../apps/server/src/main.ts) and the
-[models process](../../../apps/server/src/models-main.ts) construct
-[personalOAuthRefresh](src/oauth/oauth-refresh-runtime.ts) for live calls.
+[Server](../../../apps/server/src/main.ts) constructs
+[personalOAuthRefresh](src/oauth/oauth-refresh-runtime.ts) for the chat bridge.
+[Agent Gateway](../../../apps/agent-gateway/src/credentials/personal-dispatch.ts)
+constructs the same operation for personal tool calls. Both receive the original
+event clock and only the operations needed to read a stream, check its current
+position and append conditionally.
 [Renewal tests](test/renewal/README.md) check each operation using the shared
 [credential fixtures](../../../tests/fixtures/credentials/README.md). Revocation
 tests import only their synthetic setup via `@opencrane/tools-accounts/testing/renewal`.
