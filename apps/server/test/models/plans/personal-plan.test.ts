@@ -12,7 +12,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { chatGptResultSchema } from '@opencrane/protocol/chatgpt';
 
-import type { ProviderOptions } from '../../../src/providers/routes.ts';
+import type { ProviderOptions } from '../../../src/providers/routes.types.ts';
 import { buildServer } from '../../../src/server.ts';
 import { AccessRole, ActorId, HttpMethod } from '../../conversations/examples.ts';
 

@@ -31,14 +31,10 @@ import {
 } from '@opencrane/protocol-models-verification/request';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
-import type { ProviderSecrets } from '@opencrane/secrets-files/provider-secrets.types';
-import type { ProviderVerificationOptions } from '@opencrane/models/chatgpt-verification.types';
-import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 
-export interface ProviderOptions extends GroupOptions, ProviderVerificationOptions {
-  secrets?: ProviderSecrets;
-}
+import type { ProviderHandler, ProviderOptions, ProviderRoute } from './routes.types.ts';
+
 const id = recordIdSchema;
 const parameters = z.object({ providerId: id.optional() }).strict();
 const providerParameters = z.object({ providerId: id }).strict();
@@ -49,23 +45,23 @@ const keyInput = z.object({ commandId: id, expectedRevision: z.int().positive(),
 /** Apply the same session and permission checks to provider setup, tests and retirement. */
 export function registerProviderRoutes(app: FastifyInstance, config: AuthConfig,
   options?: ProviderOptions) {
-  app.get('/api/org/providers', handlerFor(read));
-  app.post('/api/org/providers', { bodyLimit: 8192 }, handlerFor(write));
-  app.get('/api/org/providers/:providerId', handlerFor(read));
-  app.get('/api/org/providers/:providerId/drain', handlerFor(drain));
-  app.post('/api/org/providers/:providerId/drain', { bodyLimit: 4096 }, handlerFor(drain));
-  app.post('/api/org/providers/:providerId/switch-on', { bodyLimit: 4096 }, handlerFor(switchOn));
-  app.get('/api/org/providers/:providerId/bindings', handlerFor(bindings));
-  app.get('/api/org/providers/:providerId/dependencies', handlerFor(dependencies));
-  app.post('/api/org/providers/:providerId/dependencies/preview',
+  app.get<ProviderRoute>('/api/org/providers', handlerFor(read));
+  app.post<ProviderRoute>('/api/org/providers', { bodyLimit: 8192 }, handlerFor(write));
+  app.get<ProviderRoute>('/api/org/providers/:providerId', handlerFor(read));
+  app.get<ProviderRoute>('/api/org/providers/:providerId/drain', handlerFor(drain));
+  app.post<ProviderRoute>('/api/org/providers/:providerId/drain', { bodyLimit: 4096 }, handlerFor(drain));
+  app.post<ProviderRoute>('/api/org/providers/:providerId/switch-on', { bodyLimit: 4096 }, handlerFor(switchOn));
+  app.get<ProviderRoute>('/api/org/providers/:providerId/bindings', handlerFor(bindings));
+  app.get<ProviderRoute>('/api/org/providers/:providerId/dependencies', handlerFor(dependencies));
+  app.post<ProviderRoute>('/api/org/providers/:providerId/dependencies/preview',
     { bodyLimit: 8192 }, handlerFor(dependencies));
-  app.post('/api/org/providers/:providerId/bindings', { bodyLimit: 4096 }, handlerFor(bindings));
-  app.get('/api/org/providers/:providerId/changes/:commandId', handlerFor(readStatus));
-  app.post('/api/org/providers/:providerId/key', { bodyLimit: 8192 }, handlerFor(writeKey));
-  app.post('/api/org/providers/:providerId/verify', { bodyLimit: 8192 }, handlerFor(verify));
+  app.post<ProviderRoute>('/api/org/providers/:providerId/bindings', { bodyLimit: 4096 }, handlerFor(bindings));
+  app.get<ProviderRoute>('/api/org/providers/:providerId/changes/:commandId', handlerFor(readStatus));
+  app.post<ProviderRoute>('/api/org/providers/:providerId/key', { bodyLimit: 8192 }, handlerFor(writeKey));
+  app.post<ProviderRoute>('/api/org/providers/:providerId/verify', { bodyLimit: 8192 }, handlerFor(verify));
   function handlerFor(action: ProviderHandler) {
     return handler;
-    async function handler(request: FastifyRequest, reply: FastifyReply) {
+    async function handler(request: FastifyRequest<ProviderRoute>, reply: FastifyReply) {
       reply.header('cache-control', 'no-store');
       const session = sessionFor(request, config, new Date());
       if (!session) {
@@ -109,10 +105,8 @@ export function registerProviderRoutes(app: FastifyInstance, config: AuthConfig,
     }
   }
 }
-type ProviderHandler = (request: FastifyRequest, reply: FastifyReply,
-  options: ProviderOptions, memberId: string) => Promise<unknown>;
-function trustedRequest(request: FastifyRequest, config: AuthConfig,
-  options: ProviderOptions, session: { sub: string; orgId: string }) {
+function trustedRequest(request: FastifyRequest<ProviderRoute>, config: AuthConfig,
+  options: ProviderOptions, session: Parameters<typeof isOrganisationSession>[1]) {
   if (!isOrganisationSession(config, session)) {
     return false;
   }
@@ -136,7 +130,7 @@ function errorCode(error: unknown) {
   }
   return 503;
 }
-async function write(request: FastifyRequest, reply: FastifyReply,
+async function write(request: FastifyRequest<ProviderRoute>, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   const body = commandBody.parse(request.body);
   if (body['action'] !== 'create' && body['action'] !== 'models') {
@@ -148,7 +142,7 @@ async function write(request: FastifyRequest, reply: FastifyReply,
 const verificationTimeoutMs = 20_000;
 
 /** Sign the reviewed provider command and keep paid tests on the private gateway. */
-async function verify(request: FastifyRequest, reply: FastifyReply,
+async function verify(request: FastifyRequest<ProviderRoute>, reply: FastifyReply,
   options: ProviderOptions, memberId: string)
 {
   const { providerId } = providerParameters.parse(request.params);
@@ -181,7 +175,7 @@ async function verify(request: FastifyRequest, reply: FastifyReply,
   reply.code(response.status);
   return reply.send(result);
 }
-async function read(request: FastifyRequest, reply: FastifyReply,
+async function read(request: FastifyRequest<ProviderRoute>, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   const input = parameters.parse(request.params);
@@ -190,12 +184,12 @@ async function read(request: FastifyRequest, reply: FastifyReply,
   return reply.send({ rows: publicRows, loadedAt: new Date().toISOString(),
     access: { grantsAvailable: true, reason: 'model_access_routes' } });
 }
-async function writeKey(request: FastifyRequest, reply: FastifyReply,
+async function writeKey(request: FastifyRequest<ProviderRoute>, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   const receipt = await saveKey(options, memberId, request.params, request.body);
   return reply.send(receipt);
 }
-async function readStatus(request: FastifyRequest, reply: FastifyReply,
+async function readStatus(request: FastifyRequest<ProviderRoute>, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   const input = changeParameters.parse(request.params);
   const deadline = performance.now() + 10_000;
@@ -203,7 +197,8 @@ async function readStatus(request: FastifyRequest, reply: FastifyReply,
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   return reply.code(result.status === 'not_found' ? 404 : 200).send(result);
 }
-async function saveKey(options: ProviderOptions, memberId: string, params: unknown, raw: unknown) {
+async function saveKey(options: ProviderOptions, memberId: string,
+  params: ProviderRoute['Params'], raw: ProviderRoute['Body']) {
   const { providerId } = providerParameters.parse(params);
   const input = keyInput.parse(raw);
   const fresh = await providerAuthority(options.store, options.binding, memberId);
@@ -269,7 +264,7 @@ async function cleanProviderSecrets(options: ProviderOptions, providerId: string
     await options.secrets.remove(reference);
   }
 }
-async function bindings(request: FastifyRequest, reply: FastifyReply,
+async function bindings(request: FastifyRequest<ProviderRoute>, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   const { providerId } = providerParameters.parse(request.params);
   if (request.method === 'POST') {
@@ -289,7 +284,7 @@ async function bindings(request: FastifyRequest, reply: FastifyReply,
   return reply.send(result);
 }
 
-async function dependencies(request: FastifyRequest, reply: FastifyReply,
+async function dependencies(request: FastifyRequest<ProviderRoute>, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   const { providerId } = providerParameters.parse(request.params);
   const query = z.object({ after: z.coerce.number().int().nonnegative().optional(),
@@ -306,7 +301,7 @@ async function dependencies(request: FastifyRequest, reply: FastifyReply,
   return reply.send(result);
 }
 
-async function drain(request: FastifyRequest, reply: FastifyReply,
+async function drain(request: FastifyRequest<ProviderRoute>, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   const { providerId } = providerParameters.parse(request.params);
   if (request.method === 'POST') {
@@ -319,7 +314,7 @@ async function drain(request: FastifyRequest, reply: FastifyReply,
 }
 
 /** Check the saved positions after verifying the session, origin and route. */
-async function switchOn(request: FastifyRequest, reply: FastifyReply,
+async function switchOn(request: FastifyRequest<ProviderRoute>, reply: FastifyReply,
   options: ProviderOptions, memberId: string)
 {
   const { providerId } = providerParameters.parse(request.params);

@@ -13,7 +13,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { sameOrigin } from '../members/guard.ts';
-import type { ProviderOptions } from './routes.ts';
+import type { ProviderOptions } from './routes.types.ts';
 
 const path = '/api/me/chatgpt';
 export const chatGptCallbackPath = path + '/callback';

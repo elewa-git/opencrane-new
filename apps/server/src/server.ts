@@ -17,7 +17,8 @@ import { registerInvitations } from './members/invitations/invitation-routes.ts'
 import { registerOwnershipRoutes } from './members/ownership-routes.ts';
 import { registerMemberReads } from './members/directory/read-routes.ts';
 import { chatGptCallbackPath, registerPersonalPlan } from './providers/personal-plan.ts';
-import { registerProviderRoutes, type ProviderOptions } from './providers/routes.ts';
+import { registerProviderRoutes } from './providers/routes.ts';
+import type { ProviderOptions } from './providers/routes.types.ts';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { registerModelAccessRoutes } from '@opencrane/admin-permissions/settings';
 import { registerCurrentEffects } from './models/spending/current-effects.ts';
