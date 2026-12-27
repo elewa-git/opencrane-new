@@ -10,7 +10,11 @@ import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures'
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
+import { configuredWebsiteClient } from '@opencrane/computers-website-permissions/configuration';
+import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
 import type { WebsiteConnection } from '@opencrane/computers-website-permissions/transport.types';
+import { wireSubject } from '@opencrane/event-store/contract';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 import type { GroupOptions } from '@opencrane/people/group-options';
@@ -41,6 +45,9 @@ const domainPath = '/api/org/egress/domains';
 const administrator = 'admin';
 const ordinaryMember = 'member';
 const siloId = 'test';
+const projectionUser = 'projection';
+const saveWebsites = 'egress.domains_set';
+const publish = 'publish';
 const account = 'owner';
 const fixtureDeadlineMs = 120_000;
 
@@ -97,7 +104,16 @@ async function services()
     OIDC_REDIRECT_URI: config.redirectUri,
     OIDC_COOKIE_SECRET: config.cookieSecret,
   };
-  return { permissions, env, reader: nats.reader };
+
+  /** Allow a test to stop only the read-only connection used by Approver. */
+  async function approvalReader()
+  {
+    const connection = await nats.client(projectionUser);
+    const reader = await createEventStore(connection);
+    return { reader, connection };
+  }
+
+  return { permissions, env, reader: nats.reader, approvalReader };
 }
 
 /** Each replica owns a different socket and borrows the same silo connections. */
@@ -292,7 +308,7 @@ async function blockedWebsiteChanges()
   assert.sameMembers(Reflect.ownKeys(request), fields);
   assert.equal(request.silo, siloId);
   assert.equal(request.memberId, 'alice');
-  assert.equal(request.operation, 'egress.domains_set');
+  assert.equal(request.operation, saveWebsites);
   assert.match(request.changeDigest, /^[a-f0-9]{64}$/u);
 }
 
@@ -302,9 +318,9 @@ it('refuses a website change when Gateway denies or cannot confirm the request',
 /** Recheck the same command on a second replica and reject a response from the original attempt. */
 async function checkedReplay()
 {
-  const { permissions } = await services();
+  const { permissions, reader } = await services();
   const { store, binding } = permissions;
-  const gateway = testWebsitePermission(store, binding);
+  const gateway = testWebsitePermission(reader, binding);
   const decisions: WebsitePermissionReply[] = [];
 
   async function observe(request: WebsitePermissionRequest, signal: AbortSignal)
@@ -316,7 +332,7 @@ async function checkedReplay()
 
   const first = await checkedListener(permissions, observe);
   const saved = await savedDomains(await write(first));
-  const second = await checkedListener(permissions, testWebsitePermission(store, binding));
+  const second = await checkedListener(permissions, testWebsitePermission(reader, binding));
   const replay = await savedDomains(await write(second));
   assert.deepEqual(replay, saved);
   assert.equal(await store.head(savedDomainStream), saved.sequence);
@@ -354,9 +370,9 @@ it('checks website replay on a second replica and rejects an earlier answer or d
 /** A saved demotion followed by reinstatement must invalidate the in-flight check. */
 async function changedPermission()
 {
-  const { permissions } = await services();
+  const { permissions, reader } = await services();
   const { store, binding } = permissions;
-  const gateway = testWebsitePermission(store, binding);
+  const gateway = testWebsitePermission(reader, binding);
 
   async function reappoint(request: WebsitePermissionRequest, signal: AbortSignal)
   {
@@ -384,9 +400,9 @@ it('refuses a website change after demotion and reinstatement during approval',
 /** A stale position or an unresponsive Gateway must leave the policy untouched. */
 async function staleWebsiteAnswer()
 {
-  const { permissions } = await services();
+  const { permissions, reader } = await services();
   const { store, binding } = permissions;
-  const gateway = testWebsitePermission(store, binding);
+  const gateway = testWebsitePermission(reader, binding);
   const observed: AbortSignal[] = [];
 
   for (const changedStream of ['member-alice', 'ownership-test'])
@@ -448,9 +464,9 @@ async function websiteAdmin(permissions: GroupOptions, gateway: WebsiteConnectio
 /** Both private peers must still be reachable when a caller confirms a previous change. */
 async function authenticatedWebsiteChange()
 {
-  const { permissions } = await services();
+  const { permissions, reader } = await services();
   const { store, binding } = permissions;
-  const peers = await testWebsiteServices(store, binding);
+  const peers = await testWebsiteServices(reader, binding);
   const first = await websiteAdmin(permissions, peers.admin);
   const second = await websiteAdmin(permissions, peers.admin);
   const saved = await savedDomains(await write(first));
@@ -471,10 +487,10 @@ it('saves through two authenticated website connections and refuses replay if ei
 /** Resolve only the private Services in this installation when checking a website update. */
 async function checkInstalledWebsites()
 {
-  const { permissions } = await services();
+  const { permissions, reader } = await services();
   const { store, binding } = permissions;
   const namespace = 'admin-7';
-  const peers = await testWebsiteServices(store, binding, namespace);
+  const peers = await testWebsiteServices(reader, binding, namespace);
   const invalid = { ...peers.admin, port: 0 };
   await rejects(websiteAdmin(permissions, invalid));
   const first = await websiteAdmin(permissions, peers.admin);
@@ -520,3 +536,77 @@ async function cancelledWebsiteRequest()
 
 it('aborts both website HTTPS connections when the original write check expires',
   cancelledWebsiteRequest, fixtureDeadlineMs);
+
+/** Require the broker's refusal for the exact website stream, independently of the write code. */
+async function verifyDeniedPublish(
+  connection: Parameters<typeof createEventStore>[0], subject: string,
+)
+{
+  const statuses = connection.status();
+  const failure = 'error';
+
+  async function rejected()
+  {
+    for await (const status of statuses)
+    {
+      if (status.type === failure)
+        throw status.error;
+    }
+    throw new Error('The projection connection ended before refusing the publish');
+  }
+
+  const refusal = rejected();
+  const name = 'PermissionViolationError';
+  const denied = { name, operation: publish, subject };
+  connection.publish(subject, '{}');
+  await rejects(refusal, denied);
+}
+
+/** Closing the projection connection must never allow a retry through the Admin writer. */
+async function independentWebsiteReader()
+{
+  const { permissions, approvalReader } = await services();
+  const { store, binding } = permissions;
+  const { reader, connection } = await approvalReader();
+  await verifyDeniedPublish(connection, wireSubject(savedDomainStream));
+  assert.equal(await reader.head(savedDomainStream), 0);
+  const peers = await testWebsiteServices(reader, binding);
+  const admin = await websiteAdmin(permissions, peers.admin);
+  const saved = await savedDomains(await write(admin));
+  assert.equal(await reader.head(savedDomainStream), saved.sequence);
+  await connection.close();
+  await expectRefusal(await write(admin), 503);
+  assert.equal(await store.head(savedDomainStream), saved.sequence);
+  const replacement = await approvalReader();
+  const current = await testWebsiteServices(replacement.reader, binding);
+  const confirmed = await websiteAdmin(permissions, current.admin);
+  const replay = await savedDomains(await write(confirmed));
+  assert.deepEqual(replay, saved);
+  assert.equal(await store.head(savedDomainStream), saved.sequence);
+}
+
+it('uses an independent projection connection that cannot publish website changes',
+  independentWebsiteReader, fixtureDeadlineMs);
+
+/** The saved demotion must stop a new decision even before OpenFGA applies the change. */
+async function refuseStaleAssignment()
+{
+  const { permissions, reader } = await services();
+  const peers = await testWebsiteServices(reader, permissions.binding);
+  const check = configuredWebsiteClient(peers.admin, WebsiteService.Gateway);
+  const reference: WebsitePermissionRequest = {
+    memberId: 'alice', silo: siloId, operation: saveWebsites,
+    nonce: 'f7105fa9-6420-4313-bc56-d6c3c4b2621a', changeDigest: 'c'.repeat(64),
+  };
+  const signal = new AbortController().signal;
+  const allowed = await check(reference, signal);
+  assert.isTrue(allowed.allowed);
+  await demoteAdministrator(permissions);
+  const next = { ...reference, nonce: '433cf920-f4e7-408e-8088-540d0cce0831' };
+  const denied = await check(next, signal);
+  assert.isFalse(denied.allowed);
+  assert.equal(await permissions.store.head(savedDomainStream), 0);
+}
+
+it('reads the saved demotion over HTTPS even while the permission projection lags',
+  refuseStaleAssignment, fixtureDeadlineMs);

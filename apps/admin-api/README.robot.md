@@ -60,7 +60,10 @@ one authority for Admin API and Gateway, and another for Gateway and Approver.
 Each connection must present the pinned role certificate. The original write
 deadline includes both requests. Disconnecting Admin API stops Gateway's
 outstanding request. The fixture generates the four identities locally and
-removes their files before opening either port.
+removes their files before opening either port. Only Admin API uses the NATS
+command identity. The tests confirm that NATS rejects a website event from
+the projection identity and that losing that reader blocks an approved replay.
+The saved demotion still takes effect before OpenFGA catches up.
 
 ## Deployment
 

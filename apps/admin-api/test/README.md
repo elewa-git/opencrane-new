@@ -15,7 +15,10 @@ It also checks the matching [Gateway and Approver operations](../../../infra/dev
 on website changes, including replay, demotion, reinstatement and timeout.
 [Two private HTTPS connections](../../../libs/computers/website-permissions/README.md)
 let these tests disconnect either peer and check that expiry stops both requests.
-The tests verify the two Service names and the certificates on the actual app listeners.
+The tests verify the two Service names and certificates on the app listeners.
+Approver uses the read-only projection connection. NATS must refuse a publish
+to the website stream on that connection. Closing it must block a replay
+while Admin API can still read the saved change.
 [Transport tests](website-transport.test.ts) reject a foreign installation, an
 unexpected role, another request's answer and requests to check personal keys.
 They check the role before connecting and also send requests with untrusted
