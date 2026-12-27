@@ -18,6 +18,14 @@ import { fixture } from '../../../../../libs/models/main/test/fixture.ts';
 import { buildServer } from '../../../src/server.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import type { z } from 'zod';
+import type { providerBindingSchema } from '@opencrane/events-models-providers';
+import type { ProviderSwitchOnCommand } from '@opencrane/protocol-models-chat-default/types';
+import type { readProviderReceipt } from '../../support/models/provider-choices.ts';
+
+type BindingPatch = Partial<z.infer<typeof providerBindingSchema>>;
+type SwitchPatch = Partial<ProviderSwitchOnCommand>;
+type Receipt = ReturnType<typeof readProviderReceipt>;
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let setup: Awaited<ReturnType<typeof fixture>>;
@@ -27,7 +35,7 @@ const provider = { providerId: 'primary', revision: 3, changedBy: 'alice' };
 const turn = { assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
   turnId: 'legacy', threadId: 'legacy-thread', requesterId: 'alice', task: 'chat_turn' };
 
-async function choice(patch: Record<string, unknown> = {}, automatic = false) {
+async function choice(patch: BindingPatch = {}, automatic = false) {
   const data = { ...provider, kind: 'silo_default', dependantId: 'test', task: 'chat_turn',
     state: 'active', model: 'gpt-6-luna', expectedProviderSequence: 0,
     previousBindingSequence: 0, ...patch };
@@ -91,7 +99,7 @@ async function close() {
   await currentSetup?.close();
 }
 afterEach(close);
-function request(payload?: unknown, suffix = 'switch-on', sub = 'alice',
+function request(payload?: ProviderSwitchOnCommand, suffix = 'switch-on', sub = 'alice',
   origin = 'https://app.example.test', orgId = 'org-acme', providerId = 'primary') {
   const session = { sub, orgId, roles: ['owner'], authTime: 1, exp: 2000000000 };
   const cookie = `${config.cookieName}=${encodeSession(config, session)}`;
@@ -101,13 +109,13 @@ function request(payload?: unknown, suffix = 'switch-on', sub = 'alice',
     ...(payload === undefined ? {} : { payload: JSON.stringify(payload) }) };
   return app.inject(options);
 }
-async function input(patch: Record<string, unknown> = {}) {
+async function input(patch: SwitchPatch = {}) {
   const status = await request(undefined, 'drain');
   return { commandId: `switch-${++counter}`, expectedRevision: 3,
     expectedProviderSequence: await setup.nats.store.head('provider-*'),
     expectedDrainSequence: status.json<{ sequence: number }>().sequence, ...patch };
 }
-async function refused(code: number, patch: Record<string, unknown> = {}) {
+async function refused(code: number, patch: SwitchPatch = {}) {
   const command = await input(patch);
   const before = await setup.nats.store.head();
   expect((await request(command)).statusCode).toBe(code);
@@ -148,7 +156,7 @@ async function rejectsMalformedSwitchOn()
 
 it('checks switch-on request origin before validating the command', rejectsMalformedSwitchOn);
 
-async function stale(patch: Record<string, unknown>) {
+async function stale(patch: SwitchPatch) {
   await refused(409, patch);
 }
 it.each([{ expectedRevision: 2 }, { expectedProviderSequence: 0 },
@@ -164,7 +172,7 @@ async function missingDefault() {
   await refused(403);
 }
 it('requires a saved silo default', missingDefault);
-async function invalidDefault(patch: Record<string, unknown>, automatic: boolean) {
+async function invalidDefault(patch: BindingPatch, automatic: boolean) {
   if (patch['providerId'] === 'other') {
     await setup.append('provider-other', 'provider.created', { providerId: 'other', revision: 1,
       changedBy: 'alice', provider: 'openai', name: 'Other' });
@@ -545,7 +553,7 @@ async function spendingRecords() {
   return rows.filter(changesMoneyOrMode);
 }
 
-async function replaySwitch(command: Awaited<ReturnType<typeof input>>, receipt: unknown,
+async function replaySwitch(command: Awaited<ReturnType<typeof input>>, receipt: Receipt,
   reservationId: string, settledCents: number, effectId?: string) {
   await setup.runner.run(budgets);
   const before = await readBudget(setup.db, 'test');
