@@ -11,7 +11,9 @@ import {
   assistantSettingsChangedDataSchema,
 } from '@opencrane/events-agents';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
-import type { MemoryOptions, Scope } from './access.types.ts';
+import type {
+  ForgetAccess, MemoryOptions, Scope, ScopeCandidate, ScopeCheckpoint,
+} from './access.types.ts';
 
 export class MemoryRefused extends Error {}
 
@@ -25,7 +27,7 @@ const ownerIdentifier = recordIdSchema;
 /** Wait for the saved groups and assistants to appear before ruling out a scope. */
 async function requireScopeTables(options: MemoryOptions, deadline: number) {
   const scopeDb = options.scopeDb ?? options.db;
-  const result = await scopeDb.query<{ name: string; sequence: string }>(`
+  const result = await scopeDb.query<ScopeCheckpoint>(`
     SELECT name, sequence FROM projection_checkpoints WHERE name IN ('groups', 'computers')`,
   [], { deadline });
   const checkpoints = new Map<string, number>();
@@ -59,7 +61,7 @@ export async function resolveScope(options: MemoryOptions, requester: string, sc
   }
   // Use the same setup rows for empty, unknown and forbidden scopes. Ignore old id formats.
   await requireScopeTables(options, deadline);
-  const candidates = await options.db.query<{ kind: Scope['scopeKind']; id: string }>(`
+  const candidates = await options.db.query<ScopeCandidate>(`
     SELECT 'group' AS kind, group_id AS id FROM groups WHERE silo=$1
     UNION ALL SELECT 'assistant_notes', assistant_id FROM computers WHERE silo=$1`,
     [options.silo], { deadline });
@@ -138,7 +140,7 @@ export async function scopeAccess(options: MemoryOptions, requester: string, sco
 }
 
 /** Reject a removal unless the requester may forget this fact. */
-export function requireForgetAccess(access: { canForget: boolean }) {
+export function requireForgetAccess(access: ForgetAccess) {
   if (!access.canForget) {
     throw new MemoryRefused();
   }

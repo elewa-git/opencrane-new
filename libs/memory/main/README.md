@@ -12,7 +12,8 @@ This is the shared package for [Memory](../README.md).
 [Server](../../../apps/server/src/memory/README.md) calls the
 [access functions](src/access.ts) after identifying the requester.
 For an agent's tool request, Server first uses the [signature verifier](../tools/README.md)
-to match the request to the signed turn.
+to match the request to the signed turn. The verifier defines which issuer and
+public keys Server must supply through the Memory settings.
 [Models](../../models/main/README.md) checks access history before a call.
 [Operation logs](../operations/README.md) measure that work without identifying the requester.
 [Recorded facts](../recorded-facts/README.md) checks the revisions that
@@ -23,6 +24,7 @@ Each caller supplies its own connections. The package runs no service or job.
 flowchart LR
   server["apps/server<br/>member and tool requests"] -.-> memory["libs/memory/main<br/>scope checks"]
   models["libs/models<br/>access history"] -.-> memory
+  memory -.-> issuer["libs/memory/tools<br/>trusted issuer settings"]
   memory -.-> timings["libs/memory/operations<br/>read timings"]
   memory -.-> people["libs/people<br/>group membership"]
   memory -.-> authz["libs/authz<br/>applied grants"]

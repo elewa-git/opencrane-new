@@ -1,6 +1,6 @@
 /** @file Check that the gateway signed this Memory operation for the current turn and request. */
 
-import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
+import { createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 
 import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';
@@ -9,6 +9,7 @@ import type { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { memoryContextLifetimeMs, type personalMemoryTools } from '@opencrane/events/memory-recall';
 
+import type { MemoryIssuer } from './tool-context.types.ts';
 import { MemoryToolRefusal } from './tool-reply.types.ts';
 
 const millisecondsPerSecond = 1_000;
@@ -77,9 +78,6 @@ type MemoryRequestBinding = {
     params: { _meta: { threadId: string; callId: string } };
   };
 };
-
-/** A signed request must name the issuer whose public keys the service trusts. */
-type MemoryIssuer = { jwks: JSONWebKeySet; issuer: string };
 
 const refusalCode = z.enum(Object.values(MemoryToolRefusal));
 

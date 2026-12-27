@@ -1,8 +1,12 @@
 /** @file Describe the turn and permitted tool call checked by the signed request verifier. */
 
+import type { JSONWebKeySet } from 'jose';
 import type { z } from 'zod';
 
 import type { memoryContextClaims } from './tool-context.ts';
+
+/** A signed request must name the issuer whose public keys the service trusts. */
+export type MemoryIssuer = { jwks: JSONWebKeySet; issuer: string };
 
 /** Describe the fields bound to a single Memory tool request. */
 export type MemoryContext = z.infer<typeof memoryContextClaims>;

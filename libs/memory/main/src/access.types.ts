@@ -1,17 +1,45 @@
 /** @file Define whose facts a caller can request and how to check access. */
 import type { MemoryIdentity } from '@opencrane/events/memory';
+import type { MemoryIssuer } from '@opencrane/memory-tools/tool-context.types';
 import type { GroupOptions, ParticipationOptions } from '@opencrane/people/group-options';
 import type { Db } from '@opencrane/projections/db';
-import type { JSONWebKeySet } from 'jose';
+
+/** Identify the last event applied to a group or assistant projection. */
+export type ScopeCheckpoint = {
+  /** Name the projection that supplies the owners to look up. */
+  name: string;
+  /** Read later events from the position just after this one. */
+  sequence: string;
+};
+
+/** Identify an owner to compare with a requested scope id before checking access. */
+export type ScopeCandidate = {
+  /** Select the rule used to match this owner's scope. */
+  kind: Scope['scopeKind'];
+  /** Identify the group or assistant that owns this collection. */
+  id: string;
+};
+
+/** Request only the right required to forget a saved fact. */
+export type ForgetAccess = {
+  /** Permit removal only when the access check granted this right. */
+  canForget: boolean;
+};
 
 /** Check the source conversation with the same saved membership used by chat. */
 export type MemoryOptions = GroupOptions & {
+  /** Check the silo’s Memory keys here before reading or saving personal facts. */
   keyDirectory?: string;
+  /** Read projection checkpoints here when the fact query uses a separate database. */
   scopeDb?: GroupOptions['db'];
+  /** Reject signed tool calls prepared for a different Server process. */
   dispatchGeneration?: string;
+  /** Read saved facts and use the database lock when coordinating writes. */
   db: GroupOptions['db'] & Partial<Pick<Db, 'lock'>>;
+  /** Check current participation before returning a source message. */
   chat?: ParticipationOptions;
-  identity?: { jwks: JSONWebKeySet; issuer: string };
+  /** Verify the token issuer and signature before admitting a tool request. */
+  identity?: MemoryIssuer;
 };
 
 /** A scope identifies whose facts are being read or changed. */
