@@ -11,7 +11,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { history } from '@opencrane/event-store/event-history';
 import { buildServer } from '../../../src/server.ts';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
-import type { FileOptions } from '../../../src/files/routes.ts';
+import type { FileOptions } from '../../../src/files/routes.types.ts';
 import { uploadServices } from '../../support/uploads/upload-services.ts';
 import { sharedChildChat, teamViewChat, viewHeaders } from '../../support/viewing/view-requests.ts';
 

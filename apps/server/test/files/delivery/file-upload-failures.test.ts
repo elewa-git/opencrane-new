@@ -22,7 +22,7 @@ import { publishArtifacts } from '../../../src/files/artifacts.ts';
 import { fileCommand } from '@opencrane/files-submission/commands';
 import { FileRefusal, FileUnavailable } from '@opencrane/files/refusals';
 import { uploadFile } from '../../../src/files/inspection/upload.ts';
-import type { FileOptions } from '../../../src/files/routes.ts';
+import type { FileOptions } from '../../../src/files/routes.types.ts';
 import { scanFile as scanDaemon } from '../../support/uploads/clamd.ts';
 import { scanFile } from '@opencrane/files-scanning';
 import { buildServer } from '../../../src/server.ts';

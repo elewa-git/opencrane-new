@@ -68,6 +68,9 @@ reason the file could not be shared.
 | [Inspection](inspection/README.md) | Give uploads and assistant files the same document checks. |
 | [Delivery](delivery.ts) and [file messages](delivery.types.ts) | Send file bytes and check the computer's receipt. |
 
+[Route options](routes.types.ts) give Server the chat and storage access needed
+to register the routes. Submission receives only the operations it needs to save files.
+
 ## How it connects
 
 The [server](../../README.md) registers file requests. [Members](../members/README.md) and [chat](../chat/README.md) check access. Chat manages computer delivery; [computers](../computers/README.md) sends screenshots through these same upload checks. The [scanner service](../../../../infra/clamav/README.md) runs separately.

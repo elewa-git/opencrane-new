@@ -2,15 +2,18 @@
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { DocumentRefusal, FileChangeType, FileEventType } from '@opencrane/events-files/names';
-import {
-  publishArtifact, type Artifact, type Artifacts, type ArtifactPublication,
-} from '@opencrane/files-submission/assistant-file';
+import { publishArtifact } from '@opencrane/files-submission/assistant-file';
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
 import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
-import type { FileOptions } from '@opencrane/files-submission/options';
+import type {
+  Artifact,
+  ArtifactPublication,
+  Artifacts,
+  FileOptions,
+} from '@opencrane/files-submission/options';
 import { withInspection } from './inspection/upload.ts';
 
 /** Resume only the files saved for this turn and this exact publication. */

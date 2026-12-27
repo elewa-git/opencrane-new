@@ -34,7 +34,8 @@ import { registerBudgetStopRoutes } from './chat/budgets/budget-stops.ts';
 import { registerApprovalRoutes } from './chat/approvals/approvals.ts';
 import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
 import { registerLiveView } from './computers/view.ts';
-import { registerFileRoutes, type FileOptions } from './files/routes.ts';
+import { registerFileRoutes } from './files/routes.ts';
+import type { FileOptions } from './files/routes.types.ts';
 // Builds the Fastify instance. Kept separate from main.ts so tests can
 // build a server without binding a real port.
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance,

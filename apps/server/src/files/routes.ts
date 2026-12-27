@@ -12,7 +12,6 @@ import type {
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth/config';
-import type { ChatOptions } from '../chat/options.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
@@ -28,12 +27,8 @@ import {
   isDependencyOutage,
   parseFileInput,
 } from '@opencrane/files/refusals';
-import type { FileOptions as SubmissionOptions } from '@opencrane/files-submission/options';
 import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files-delivery';
-
-export interface FileOptions extends Omit<ChatOptions, 'keys'>, SubmissionOptions {
-  objects: Client;
-}
+import type { FileOptions } from './routes.types.ts';
 
 const id = recordIdSchema;
 const conversationParams = z.object({ conversationId: id });

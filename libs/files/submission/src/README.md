@@ -9,7 +9,7 @@ to return if a check fails.
 
 ## Main files
 
-- [Upload options](options.types.ts) describe file commands and upload inputs. They
+- [Upload options](options.types.ts) describe commands, assistant reports and uploads. They
   limit access to scanning, storage and event history.
 - [assistant-file.ts](assistant-file.ts) checks the bytes the assistant supplied for this turn.
 - [upload.ts](upload.ts) checks for a saved result, inspects the file and saves a clean upload.

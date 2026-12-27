@@ -14,7 +14,7 @@ import { tokenIssuer } from '@opencrane/auth/tokens';
 import { desktopConnection } from './computers/desktop/desktop.ts';
 import { storageClient } from '@opencrane/files-storage';
 import { scanFile } from '@opencrane/files-scanning';
-import type { FileOptions } from './files/routes.ts';
+import type { FileOptions } from './files/routes.types.ts';
 // Entry point: starts the Fastify server and attaches the WebSocket
 // server to its underlying HTTP server. Run with:
 //   node --experimental-strip-types src/main.ts

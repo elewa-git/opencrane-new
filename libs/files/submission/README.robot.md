@@ -67,7 +67,9 @@ infected bytes.
 ## Assistant files
 
 Use [`@opencrane/files-submission/assistant-file`](src/assistant-file.ts)
-for one file in a completed turn report. [Server](../../../apps/server/src/files/artifacts.ts)
+for one file in a completed turn report. Import the report types and
+`ArtifactPublication` from [the submission options](src/options.types.ts).
+[Server](../../../apps/server/src/files/artifacts.ts)
 records the original list and supplies the remaining byte allowance, turn ID,
 upload key and a function that reads the bytes from the computer.
 

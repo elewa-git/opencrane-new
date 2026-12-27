@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { fileEvents, fileUploadedDataSchema } from '@opencrane/events-files';
+import type { artifactListSchema, fileEvents, fileUploadedDataSchema } from '@opencrane/events-files';
 import type { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import type { FileEventType } from '@opencrane/events-files/names';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -79,3 +79,20 @@ export interface FileCommand
   /** Confirm the caller can still submit the file immediately before appending. */
   checkAccess?: () => Promise<void>;
 }
+
+/** Describe the Computer's ordered list of files and refusals for a completed turn. */
+export type Artifacts = ReturnType<typeof artifactListSchema.parse>;
+
+/** Only a report containing a file name can supply bytes for publication. */
+export type Artifact = Extract<Artifacts[number], {
+  /** Use the reported file name for the attachment once its bytes match. */
+  name: string;
+}>;
+
+/** Let Server publish a turn only when both file submission and Computer access are available. */
+export type ArtifactPublication = {
+  /** Check file access and save the result of the upload. */
+  files?: FileOptions;
+  /** Read the reported bytes from the Computer for the current turn. */
+  readArtifact?: (artifact: Artifact) => Promise<Buffer>;
+};

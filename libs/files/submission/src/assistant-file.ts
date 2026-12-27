@@ -1,18 +1,14 @@
 /** @file Verify a file from an assistant turn before offering it in the conversation. */
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256Hex } from '@opencrane/events-digest';
-import type { artifactListSchema } from '@opencrane/events-files';
 import { DocumentRefusal, FileScanResult } from '@opencrane/events-files/names';
 import { FileRefusal } from '@opencrane/files/refusals';
 import { uploadFile } from './upload.ts';
-import type { FileOptions, InspectedFileOptions } from './options.types.ts';
-
-type Artifacts = ReturnType<typeof artifactListSchema.parse>;
-type Artifact = Extract<Artifacts[number], { name: string }>;
-export type ArtifactPublication = {
-  files?: FileOptions;
-  readArtifact?: (artifact: Artifact) => Promise<Buffer>;
-};
+import type {
+  ArtifactPublication,
+  Artifacts,
+  InspectedFileOptions,
+} from './options.types.ts';
 
 /** Check the reported size and digest before submitting one file for this turn. */
 async function publishArtifact(files: InspectedFileOptions, readArtifact: NonNullable<ArtifactPublication['readArtifact']>,
@@ -41,5 +37,4 @@ async function publishArtifact(files: InspectedFileOptions, readArtifact: NonNul
   }
 }
 
-export type { Artifact, Artifacts };
 export { publishArtifact };

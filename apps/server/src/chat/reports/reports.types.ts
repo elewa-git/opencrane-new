@@ -5,7 +5,7 @@ import type { tokenIssuer } from '@opencrane/auth/tokens';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
+import type { ArtifactPublication } from '@opencrane/files-submission/options';
 
 import type { bridgeControl } from '../bridge/bridge-control.ts';
 import type { ChatOptions } from '../options.ts';
