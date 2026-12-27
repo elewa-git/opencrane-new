@@ -35,9 +35,10 @@ const maximumPageEntries = 25;
 const continuationSchema = textSchema.max(maximumContinuationLength);
 const candidates = z.array(messageJsonSchema);
 const storedToken = textSchema.max(maximumTokenCharacters);
-const secretType = 'Opaque';
+/** Use the Kubernetes Opaque format for both writing and verifying the stored token. */
+const opaqueSecret = 'Opaque';
 const secretSchema = z.object({
-  immutable: z.literal(true), type: z.literal(secretType),
+  immutable: z.literal(true), type: z.literal(opaqueSecret),
   metadata: z.object({ name: z.string(), namespace: z.string(), uid: requiredIdentifier,
     resourceVersion: requiredIdentifier, labels: z.record(z.string(), z.string()),
     annotations: z.record(z.string(), z.string()) }),
@@ -200,7 +201,7 @@ class ConnectionCustody
     const key = this.keys.get(this.currentKeyId)!;
     metadata.annotations[`${prefix}verifier`] = digest(key, checked, material);
     const materialBytes = Buffer.from(material);
-    const body = { apiVersion: 'v1', kind: 'Secret', immutable: true, type: secretType,
+    const body = { apiVersion: 'v1', kind: 'Secret', immutable: true, type: opaqueSecret,
       metadata: { name: nameFor(checked), namespace: this.namespace, ...metadata },
       data: { token: materialBytes.toString('base64') } };
     try {

@@ -14,6 +14,12 @@ const prefix = 'opencrane.ai/';
 /** Keep the same length in saved object names and labels across restarts. */
 const digestLength = 40;
 
+/** Keep only the recovery fields readable. Hash all other values before labelling the Secret. */
+const recoveryFields = [
+  'endpointDigest', 'operationId', 'expectedSequence', 'appendUntil',
+] satisfies (keyof CustodyStage)[];
+const annotationFields = new Set<string>(recoveryFields);
+
 /** Give retries of the same connection generation a stable storage name. */
 function nameFor(input: CustodyStage)
 {
@@ -36,7 +42,7 @@ function metadataFor(input: CustodyStage)
   const labels: Record<string, string> = { 'app.kubernetes.io/managed-by': 'opencrane-server' };
   const annotations: Record<string, string> = {};
   for (const [field, value] of Object.entries(input)) {
-    if (['endpointDigest', 'operationId', 'expectedSequence', 'appendUntil'].includes(field)) {
+    if (annotationFields.has(field)) {
       annotations[`${prefix}${field}`] = String(value);
     } else {
       const digest = sha256Hex(String(value));
