@@ -11,7 +11,8 @@ web addresses that can contain sign-in details.
 
 [Name examples](names.test.ts) distinguish a token count from a token.
 [Address examples](redact.test.ts) compare the output with independent
-paths and messages.
+paths and messages. These include a member change path without a query and
+the fixed Fastify suffix for a missing route.
 
 ## How it connects
 
