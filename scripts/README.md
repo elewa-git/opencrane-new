@@ -167,7 +167,10 @@ path only if the package name, version and integrity match one installation.
 Other workspaces keep their normal module lookup.
 
 The compiler checks that each key in a TypeScript `Pick` names a field on the
-selected type. It still reports strings used as choices and keys it cannot
+selected type, including when an interface extends `Pick`. A local
+`audit:style` follows imports to check those fields and reports only the
+files you selected.
+It still reports strings used as choices and keys it cannot
 verify, including keys of an open dictionary or a locally defined `Pick`.
 The string `'unknown'` may be a wire value. Import it from the domain that
 defines the outcome. The TypeScript type with that spelling is forbidden.

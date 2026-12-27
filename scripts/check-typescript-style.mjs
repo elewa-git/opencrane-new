@@ -307,15 +307,25 @@ function _literalType(literal, checker)
     return 'discriminant';
 }
 
+/** Find the utility type in a type reference or an interface's list of base types. */
+function _utilityName(reference)
+{
+  if (ts.isTypeReferenceNode(reference))
+    return reference.typeName;
+  if (ts.isExpressionWithTypeArguments(reference) && ts.isHeritageClause(reference.parent) &&
+      ts.isInterfaceDeclaration(reference.parent.parent))
+    return reference.expression;
+}
+
 /** Recognise a named field selected by TypeScript's Pick only when the compiler can prove it. */
 function _pickedField(keys, literal, checker)
 {
   const reference = keys.parent;
-  if (!checker || !ts.isTypeReferenceNode(reference) || reference.typeArguments?.[1] !== keys)
+  if (!checker || reference.typeArguments?.[1] !== keys)
     return false;
 
-  const name = reference.typeName;
-  if (!ts.isIdentifier(name) || name.text !== 'Pick')
+  const name = _utilityName(reference);
+  if (!name || !ts.isIdentifier(name) || name.text !== 'Pick')
     return false;
 
   const symbol = checker.getSymbolAtLocation(name);
@@ -435,8 +445,10 @@ function _main(args)
   const files = _sourceFiles(paths);
   if (!files.length)
     throw new Error('No TypeScript files matched the selected paths.');
-  // Contract checks and decision audits need local import bindings, without loading dependencies.
-  const options = { noLib: true, noResolve: true, types: [] };
+  // Resolve imported types for field checks. Only report findings in the requested files.
+  const options = audit
+    ? { module: ts.ModuleKind.NodeNext, strict: true, noEmit: true, types: [] }
+    : { noLib: true, noResolve: true, types: [] };
   const program = contracts || audit ? ts.createProgram(files, options) : undefined;
   const totals = { any: 0, unknown: 0, schemas: 0 };
   for (const file of files)

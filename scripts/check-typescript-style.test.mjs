@@ -87,6 +87,29 @@ function _auditBranches()
   expect(result.stdout).not.toMatch(/outside|Tell the user|'string'/);
 }
 
+function _auditSelectedFields()
+{
+  const account = "export interface Account { db: object; network?: object; status: 'ready' | 'held' }";
+  _write('account.ts', account);
+  _write('reader.ts', [
+    "import type { Account } from './account.ts';",
+    "interface Renewal extends Pick<Account, 'db' | 'network'> {}",
+    "type Summary = Pick<Account, 'db' | 'status'>;",
+    "interface Dictionary extends Pick<Record<string, number>, 'left' | 'right'> {}",
+    "type Direction = 'left' | 'right';",
+  ].join('\n'));
+  const result = _check('--audit', 'reader.ts');
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('Checked 1 TypeScript files');
+  expect(result.stdout).not.toContain('account.ts:');
+  expect(result.stdout).not.toContain('reader.ts:2 union');
+  expect(result.stdout).not.toContain('reader.ts:3 union');
+  expect(result.stdout).toContain("reader.ts:4 union 'left'");
+  expect(result.stdout).toContain("reader.ts:5 union 'right'");
+}
+
+test('checks imported field names without reporting unselected files', _auditSelectedFields);
+
 function _auditWrappedArrays()
 {
   _write('states.ts', [

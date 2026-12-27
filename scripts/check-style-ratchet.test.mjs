@@ -93,10 +93,14 @@ function distinguishFieldNames()
     "type Dynamic = Pick<Record<string, number>, 'left' | 'right'>;",
     "type Status = 'type' | 'source';",
     "type Command = Pick<{ status: 'open' | 'closed' }, 'status'>;",
+    "interface Reader extends Pick<Saved, 'type' | 'source'> {}",
+    "interface Loose extends Pick<Record<string, number>, 'left' | 'right'> {}",
+    "interface Choice extends Pick<{ status: 'open' | 'closed' }, 'status'> {}",
   ].join('\n'));
   write(handler, [
     'type Pick<Row, Status> = { row: Row; status: Status };',
     "export type Reply = Pick<{ type: string; source: string }, 'type' | 'source'>;",
+    "export interface Shadow extends Pick<{ type: string; source: string }, 'type' | 'source'> {}",
   ].join('\n'));
   const result = check(base);
   expect(result.status).toBe(1);
@@ -104,10 +108,28 @@ function distinguishFieldNames()
   expect(result.stderr).toContain(fixture + ':3 literal union');
   expect(result.stderr).toContain(fixture + ':4 literal union');
   expect(result.stderr).toContain(fixture + ':5 literal union');
+  expect(result.stderr).not.toContain(fixture + ':6 literal union');
+  expect(result.stderr).toContain(fixture + ':7 literal union');
+  expect(result.stderr).toContain(fixture + ':8 literal union');
   expect(result.stderr).toContain(handler + ':2 literal union');
+  expect(result.stderr).toContain(handler + ':3 literal union');
 }
 
 test('distinguishes verified Pick field names from decision values', distinguishFieldNames);
+
+function rejectMissingField()
+{
+  const base = commitBase(repository);
+  write(fixture, [
+    'type Saved = { type: string; source: string };',
+    "interface Reader extends Pick<Saved, 'type' | 'soruce'> {}",
+  ].join('\n'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('TS2344');
+}
+
+test('rejects a missing field in an inherited Pick during compilation', rejectMissingField);
 
 function rejectSubstitution()
 {
