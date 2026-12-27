@@ -1,6 +1,7 @@
 /** @file Run the permission setter as a process with its own connections and shutdown signals. */
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
+import { serviceLogCause } from '@opencrane/observability/sanitize';
 import { connectMemberFeed, connectProjectionDb } from '@opencrane/projections/postgres';
 
 import { startAdminApi } from './permission-setter/listener.ts';
@@ -78,8 +79,9 @@ try
 {
   await run();
 }
-catch (err)
+catch (cause)
 {
+  const err = serviceLogCause.parse(cause);
   logger.error({ err }, 'Admin API stopped after a failure');
   process.exitCode = 1;
 }
