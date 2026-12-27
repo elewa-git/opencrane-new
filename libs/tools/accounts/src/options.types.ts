@@ -18,6 +18,31 @@ export type ConnectionCleanupStore = Pick<Store, 'recover' | 'remove' | 'retire'
 /** Allow the scheduled scan to find private copies before applying the same cleanup rules. */
 export type ConnectionScanStore = ConnectionCleanupStore & Pick<Store, 'candidates'>;
 
+/** Report only counts for a completed page, without exposing credential identities. */
+export interface ConnectionScanCounts
+{
+  /** Count every candidate, including copies owned by other silos. */
+  examined: number;
+  /** Count only removals that the credential store confirmed. */
+  deleted: number;
+}
+
+/** Run one serial maintenance loop for the dispatcher that owns this installation. */
+export interface ConnectionScanOptions
+{
+  /** Check only copies belonging to this silo. */
+  silo: string;
+  /** Stop before another page and let the current page finish. */
+  signal: AbortSignal;
+  /** Accept a shorter interval in tests. An omitted value uses the production interval. */
+  intervalMs?: number | undefined;
+  /** Report completed pages through the dispatcher's existing logger. */
+  logger: {
+    /** Record counts and a fixed message without printing the page continuation. */
+    info(counts: ConnectionScanCounts, message: string): void;
+  };
+}
+
 /** Bind the sign-in attempt to the member’s profile lock. */
 export interface PersonalOAuthDependencies
 {
