@@ -1,22 +1,52 @@
-import { sha256HexOfJson } from '@opencrane/events-digest';
-import type { EventStore } from '@opencrane/event-store/jetstream';
+/** @file Keep active credentials and remove a private copy only when its history permits it. */
+
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
-import type { Db } from '@opencrane/projections/db';
-import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import type { ConnectionStage, CustodyStage } from '@opencrane/secrets-stages/types';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { envelope } from '@opencrane/event-store/model-event';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import {
+  ActivationReason, connectionCreatedDataSchema,
+} from '@opencrane/events-connections/accounts';
+import { ProfileEventType, ProfileReason } from '@opencrane/events-connections/profiles';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import type { Db } from '@opencrane/projections/db';
+import { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import type { ConnectionStage, CustodyStage } from '@opencrane/secrets-stages/types';
+import {
+  companyStage, CustodyStatus, listedCandidates, personalStage,
+} from '@opencrane/secrets-stages/values';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
+
 import type { ConnectionCleanupStore, ConnectionScanStore } from './options.types.ts';
 import { retireExpiredAccess } from './release/oauth-access-expiry.ts';
 
-const retained = { status: 'retained' as const };
+/** Bound each history read and each attempt to close an expired operation. */
+export const maintenanceTimeoutMs = 10_000;
+
+/** Leave the copy for a later attempt when ownership or removal remains uncertain. */
+export const credentialRetained = 'retained';
+
+/** No private copy remains for the saved operation. */
+const credentialAbsent = 'absent';
+
+/** Report whether the next scan can continue from this page. */
+export const ScanPageStatus = {
+  /** A list failure leaves the same page to be checked on a later pass. */
+  Uncertain: 'unknown',
+  /** Every listed copy has been considered and the counts may be logged. */
+  Scanned: 'scanned',
+} as const;
+
+const retained = { status: credentialRetained } as const;
+const profileStatus = personalProfileMetadataSchema.shape.status.enum;
 
 /** Reconcile one private candidate during live maintenance, never during event replay. */
 export async function reconcileConnectionStage(store: EventStore, db: Pick<Db, 'lock'>,
-  custody: ConnectionCleanupStore, input: CustodyStage) {
-  if (input.purpose === 'company') {
+  custody: ConnectionCleanupStore, input: CustodyStage)
+{
+  if (input.purpose === companyStage) {
     return retained;
   }
   const stage = input;
@@ -25,10 +55,12 @@ export async function reconcileConnectionStage(store: EventStore, db: Pick<Db, '
     return retained;
   }
   /** Read current ownership under the profile lock before removing any private copy. */
-  async function reconcile() {
+  async function reconcile()
+  {
     // Read under the lock before rebuilding missing private records from saved identities.
     const subject = `connection-${stage.userId}-${stage.serverId}-${stage.profileId}`;
-    let rows = await history(store, subject, stage.siloId, performance.now() + 10_000);
+    const deadline = performance.now() + maintenanceTimeoutMs;
+    let rows = await history(store, subject, stage.siloId, deadline);
     if (stage.attemptId !== undefined) {
       return retireExpiredAccess(custody, rows, stage);
     }
@@ -38,10 +70,11 @@ export async function reconcileConnectionStage(store: EventStore, db: Pick<Db, '
     }
     const original = savedIdentity(rows, stage);
     const recovered = await custody.recover(stage, original);
-    if (recovered.status === 'not_found' && original) {
-      return { status: 'absent' as const };
+    if (recovered.status === CustodyStatus.NotFound && original) {
+      return { status: credentialAbsent } as const;
     }
-    if (recovered.status !== 'recovered' || !recovered.identity || stage.purpose !== 'personal') {
+    if (recovered.status !== CustodyStatus.Recovered ||
+        !recovered.identity || stage.purpose !== personalStage) {
       return retained;
     }
     let state = foldConnection(rows);
@@ -54,7 +87,7 @@ export async function reconcileConnectionStage(store: EventStore, db: Pick<Db, '
       if (!await closeOperation(store, stage, subject, rows)) {
         return retained;
       }
-      rows = await history(store, subject, stage.siloId, performance.now() + 10_000);
+      rows = await history(store, subject, stage.siloId, performance.now() + maintenanceTimeoutMs);
       state = foldConnection(rows);
     }
     // Require a saved conflict, not a timeout. It defeats even a publish still in flight.
@@ -62,10 +95,10 @@ export async function reconcileConnectionStage(store: EventStore, db: Pick<Db, '
       return retained;
     }
     const removed = await custody.remove(stage, recovered.identity);
-    if (removed.status !== 'deleted') {
+    if (removed.status !== CustodyStatus.Deleted) {
       return retained;
     }
-    return { status: 'deleted' as const };
+    return { status: CustodyStatus.Deleted } as const;
   }
   try {
     return await withConnectionStage(db, stage, reconcile);
@@ -77,24 +110,28 @@ export async function reconcileConnectionStage(store: EventStore, db: Pick<Db, '
 
 /** Keep a copy when its expected account history cannot be proved. */
 function hasSavedConflict(state: ReturnType<typeof foldConnection>, rows: StoredEvent[],
-  stage: ConnectionStage) {
+  stage: ConnectionStage)
+{
   if (state.sequence <= stage.expectedSequence) {
     return false;
   }
   const lastType = rows.at(-1)?.event.type;
-  return state.status === 'saved_unverified' || lastType === 'connection.revoked' ||
+  return state.status === profileStatus.saved_unverified ||
+    lastType === ProfileEventType.Revoked ||
     state.closedOperations.includes(stage.operationId);
 }
 
 /** Leave saved provider credentials for separate revocation. */
-function isOAuthGeneration(row: StoredEvent) {
+function isOAuthGeneration(row: StoredEvent)
+{
   const parsed = connectionCreatedDataSchema.safeParse(row.event.data);
-  return parsed.success && parsed.data.activation?.reason === 'oauth_confirmed';
+  return parsed.success && parsed.data.activation?.reason === ActivationReason.OAuthConfirmed;
 }
 
 /** Keep the selected credential and any copy that can still be saved. */
 function currentOrPending(state: ReturnType<typeof foldConnection>, reference: string,
-  stage: ConnectionStage, confirmed: boolean) {
+  stage: ConnectionStage, confirmed: boolean)
+{
   if (state.data?.secretRef === reference) {
     return true;
   }
@@ -103,14 +140,15 @@ function currentOrPending(state: ReturnType<typeof foldConnection>, reference: s
 
 /** Close the expected append position before deleting an unused private copy. */
 async function closeOperation(store: EventStore, stage: ConnectionStage,
-  subject: string, rows: StoredEvent[]) {
-  const eventId = sha256HexOfJson([stage.siloId, subject, 'connection.operation_closed',
+  subject: string, rows: StoredEvent[])
+{
+  const eventId = sha256HexOfJson([stage.siloId, subject, ProfileEventType.OperationClosed,
     stage.operationId]);
   const data = { userId: stage.userId, serverId: stage.serverId, profile: stage.profileId,
     operationId: stage.operationId, generation: stage.generation,
     expectedSequence: stage.expectedSequence, appendUntil: stage.appendUntil,
-    reason: 'append_deadline_passed' };
-  const event = envelope(stage.siloId, subject, 'connection.operation_closed', data,
+    reason: ProfileReason.AppendDeadlinePassed };
+  const event = envelope(stage.siloId, subject, ProfileEventType.OperationClosed, data,
     eventId, new Date(Date.now()));
   const proposed = { event, sequence: stage.expectedSequence + 1 };
   const state = foldConnection([...rows, proposed]);
@@ -118,15 +156,17 @@ async function closeOperation(store: EventStore, stage: ConnectionStage,
     return false;
   }
   const command = { event, expectedSequence: stage.expectedSequence,
-    historyChecked: true as const, deadline: performance.now() + 10_000 };
+    historyChecked: true as const, deadline: performance.now() + maintenanceTimeoutMs };
   const result = await store.append(command);
-  return result.status === 'appended';
+  return result.status === AppendStatus.Appended;
 }
 
 /** Trust only an activation that matches all fields of the private record. */
-function savedIdentity(rows: StoredEvent[], stage: ConnectionStage) {
+function savedIdentity(rows: StoredEvent[], stage: ConnectionStage)
+{
   /** Locate the event that first recorded this operation. */
-  function originalOperation(row: StoredEvent) {
+  function originalOperation(row: StoredEvent)
+  {
     return row.event.id === stage.operationId;
   }
   const index = rows.findIndex(originalOperation);
@@ -154,14 +194,15 @@ function savedIdentity(rows: StoredEvent[], stage: ConnectionStage) {
     resourceVersion: activation.resourceVersion };
 }
 
-/** Advance one bounded live scan. Keep the continuation private and retry failed pages unchanged. */
+/** Advance one scan page. Keep the continuation private and retry failed pages unchanged. */
 export async function reconcileConnectionPage(store: EventStore, db: Pick<Db, 'lock'>,
   custody: ConnectionScanStore,
-  silo: string, continuation?: string) {
+  silo: string, continuation?: string)
+{
   try {
     const page = await custody.candidates(continuation);
-    if (page.status !== 'listed') {
-      return { status: 'unknown' as const };
+    if (page.status !== listedCandidates) {
+      return { status: ScanPageStatus.Uncertain } as const;
     }
     let deleted = 0;
     for (const stage of page.stages) {
@@ -170,13 +211,13 @@ export async function reconcileConnectionPage(store: EventStore, db: Pick<Db, 'l
         continue;
       }
       const result = await reconcileConnectionStage(store, db, custody, stage);
-      if (result.status === 'deleted') {
+      if (result.status === CustodyStatus.Deleted) {
         deleted += 1;
       }
     }
-    return { status: 'scanned' as const, examined: page.stages.length,
-      deleted, continuation: page.continuation };
+    return { status: ScanPageStatus.Scanned, examined: page.stages.length,
+      deleted, continuation: page.continuation } as const;
   } catch {
-    return { status: 'unknown' as const };
+    return { status: ScanPageStatus.Uncertain } as const;
   }
 }

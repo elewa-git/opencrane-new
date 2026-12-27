@@ -36,8 +36,8 @@ the [original result](../../../apps/server/src/integrations/profiles/profile-rou
 [Models](../../models/main/src/README.robot.md#shared-account-checks) checks the selected profile.
 The [routine check](../../../apps/server/src/routines/restrictions/routine-company-preflight.ts)
 confirms the saved company credential.
-[Ops](../../../apps/ops/src/worker.ts) checks for unused credentials at startup and
-every 15 minutes. [Handlers](../../handlers/README.md) respond to saved changes.
+[Ops](../../../apps/ops/src/worker.ts) checks at startup and every 15 minutes.
+[Handlers](../../handlers/README.md) use the [cleanup queue](../../events/main/src/handlers.ts) after changes.
 
 ```mermaid
 flowchart LR

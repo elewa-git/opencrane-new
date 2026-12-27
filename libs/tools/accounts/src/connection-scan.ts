@@ -1,7 +1,10 @@
+/** @file Scan private credential copies serially and stop before the next page on shutdown. */
+
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Db } from '@opencrane/projections/db';
+
+import { reconcileConnectionPage, ScanPageStatus } from './connection-reconciliation.ts';
 import type { ConnectionScanOptions, ConnectionScanStore } from './options.types.ts';
-import { reconcileConnectionPage } from './connection-reconciliation.ts';
 
 const scanIntervalMs = 15 * 60 * 1000;
 
@@ -15,10 +18,11 @@ export async function scanConnections(
   let continuation: string | undefined;
   let previousUnknown = false;
   /** Keep the next page private and stop on the first uncertain result. */
-  async function pass() {
+  async function pass()
+  {
     while (!signal.aborted) {
       const page = await reconcileConnectionPage(store, db, custody, silo, continuation);
-      if (page.status === 'unknown') {
+      if (page.status === ScanPageStatus.Uncertain) {
         if (previousUnknown) {
           continuation = undefined;
         }
@@ -36,7 +40,8 @@ export async function scanConnections(
   }
   let tick = Promise.withResolvers<void>();
   /** Wake the waiting scan when its interval ends or Ops shuts down. */
-  function wake() {
+  function wake()
+  {
     tick.resolve();
   }
   const timer = setInterval(wake, intervalMs);

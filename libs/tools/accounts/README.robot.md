@@ -845,7 +845,11 @@ to the existing individual reconciler. This change does not migrate those Secret
 
 [Ops](../../../apps/ops/src/worker.ts) registers the
 [cleanup job](src/connection-cleanup.ts) through Handlers.
-`connectionCleanupHandler` subscribes to saved owner revocations and bearer rotations.
+`connectionCleanupHandler` registers
+[`HandlerQueue.CleanupConnection`](../../events/main/src/handlers.ts) for saved
+owner revocations and bearer rotations. [Credential status](../../secrets/stages/src/connection-custody-values.ts)
+distinguishes a missing copy from a failed read. The handler and scheduled scan
+allow ten seconds per history read or closure append.
 It verifies the exact trigger against profile history and sends each superseded saved
 activation to `reconcileConnectionStage`. It never calls the provider or releases material.
 A confirmed activation occupies its append position, so its superseded material can be
