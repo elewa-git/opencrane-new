@@ -1,33 +1,54 @@
+/** @file Refuse invalid commands before reading chat history or recording a delivery. */
+import assert from 'node:assert/strict';
+import { it } from 'vitest';
+import { ZodError } from 'zod';
+
 import { systemClock } from '@opencrane/event-store/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { expect, it } from 'vitest';
 import { fileCommand } from '@opencrane/files-submission/commands';
 import { FileRefusal } from '@opencrane/files/refusals';
 
-async function malformedCommand() {
+async function malformedCommand()
+{
   const store = {
     clock: systemClock,
-    async *readStream() {
+    async *readStream()
+    {
       await Promise.resolve();
-      yield* [] as StoredEvent[];
+      const rows: StoredEvent[] = [];
+      yield* rows;
       throw new Error('Malformed input must be refused before reading');
     },
-    async append() {
+    async append()
+    {
       await Promise.resolve();
       throw new Error('Malformed input must be refused before appending');
     },
   } satisfies Pick<EventStore, 'readStream' | 'append' | 'clock'>;
   const malformed = { conversationId: 'conversation' };
-  const command = fileCommand(store, { silo: 'test', memberId: 'alice', eventId: 'malformed',
-    type: 'file.uploaded', value: malformed });
-  await expect(command).rejects.toBeInstanceOf(FileRefusal);
-  await expect(command).rejects.toMatchObject({ kind: 'invalid_request', statusCode: 400 });
+  const command = {
+    silo: 'test',
+    memberId: 'alice',
+    eventId: 'malformed',
+    type: 'file.uploaded',
+    value: malformed,
+  } as const;
+  try {
+    await fileCommand(store, command);
+    assert.fail('An incomplete upload must be refused');
+  } catch (error) {
+    assert.ok(error instanceof FileRefusal);
+    assert.equal(error.kind, 'invalid_request');
+    assert.equal(error.statusCode, 400);
+    assert.ok(error.cause instanceof ZodError);
+  }
 }
 
 it('refuses malformed command input with typed 400 before reading or appending', malformedCommand);
 
-it('returns a typed 403 refusal for delivery without a matching upload', async () => {
+async function missingUpload()
+{
   const conversation: StoredEvent = {
     sequence: 1,
     event: {
@@ -57,28 +78,41 @@ it('returns a typed 403 refusal for delivery without a matching upload', async (
   ]);
   const store = {
     clock: systemClock,
-    async *readStream(subject: string) {
+    async *readStream(subject: string)
+    {
       await Promise.resolve();
       for (const row of rowsBySubject.get(subject) ?? []) {
         yield row;
       }
     },
-    async append(_command: Parameters<EventStore['append']>[0]) {
+    async append(_command: Parameters<EventStore['append']>[0])
+    {
       await Promise.resolve();
       throw new Error('Delivery refusal must happen before append');
     },
   } satisfies Pick<EventStore, 'readStream' | 'append' | 'clock'>;
 
-  let refusal: unknown;
+  const value = {
+    conversationId: 'conversation',
+    fileId: 'missing-file',
+    computerId: 'computer',
+    sha256: 'a'.repeat(64),
+  };
+  const command = {
+    silo: 'test',
+    memberId: 'alice',
+    eventId: 'delivery-event',
+    type: 'file.delivered',
+    value,
+  } as const;
   try {
-    const value = { conversationId: 'conversation', fileId: 'missing-file',
-      computerId: 'computer', sha256: 'a'.repeat(64) };
-    await fileCommand(store, { silo: 'test', memberId: 'alice', eventId: 'delivery-event',
-      type: 'file.delivered', value });
+    await fileCommand(store, command);
+    assert.fail('A delivery must name a saved upload');
   } catch (error) {
-    refusal = error;
+    assert.ok(error instanceof FileRefusal);
+    assert.equal(error.kind, 'delivery_refused');
+    assert.equal(error.statusCode, 403);
   }
+}
 
-  expect(refusal).toBeInstanceOf(FileRefusal);
-  expect(refusal).toMatchObject({ kind: 'delivery_refused', statusCode: 403 });
-});
+it('returns a typed 403 refusal for delivery without a matching upload', missingUpload);
