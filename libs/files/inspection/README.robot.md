@@ -19,6 +19,12 @@ signals readiness. The worker limits old and young generations to 64 and 16 MiB
 and the stack to 4 MiB. An Office archive and any embedded workbook share the
 80 MiB expanded size and 2,000 part limits.
 
+The SVG and Office readers check one level of XML at a time. Before accepting
+a relationship, [the link reader](src/office-relationships.ts) resolves its
+namespace and checks each attribute as text. Only external hyperlinks using
+HTTP, HTTPS or email are allowed. Embedded objects and macros still cause a
+refusal even when their names are escaped in metadata.
+
 For a plain text upload the parser checks each decoded character in turn.
 Building an array of every character can exhaust the worker on a 20 MiB
 report. The [large text tests](../../../apps/server/test/inspection/plain-text.test.ts)

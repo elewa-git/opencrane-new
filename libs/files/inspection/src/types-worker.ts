@@ -2,7 +2,7 @@
 
 import { DocumentRefusal } from '@opencrane/events-files/names';
 import { AttachmentMime } from '@opencrane/events-files/delivery';
-import { inspectRelationships } from './office-relationships.ts';
+import { inspectRelationships, xmlObjectSchema } from './office-relationships.ts';
 import { InspectionMessage, InspectionRefusal, inspectionReason } from './inspection-refusal.ts';
 import { z } from 'zod';
 import * as cfb from 'cfb';
@@ -180,8 +180,8 @@ function inspectSvg(bytes: Buffer): string {
     throw new InspectionRefusal(DocumentRefusal.InvalidFile, InspectionMessage.UnsupportedFormat);
   }
   const parser = new XMLParser();
-  const document: unknown = parser.parse(text);
-  if (!document || typeof document !== 'object' || !('svg' in document)) {
+  const document = xmlObjectSchema.safeParse(parser.parse(text));
+  if (!document.success || !('svg' in document.data)) {
     throw new InspectionRefusal(DocumentRefusal.ContentMismatch, InspectionMessage.UnsupportedFormat);
   }
   return 'image/svg+xml';
@@ -327,7 +327,7 @@ async function inspectOfficeXml(zip: ZipFile, entry: Entry, main: string) {
   // Parse the small metadata parts so escaped attributes cannot conceal active content.
   const options = { ignoreAttributes: false, parseAttributeValue: false, htmlEntities: true };
   const parser = new XMLParser(options);
-  const metadata: unknown = parser.parse(text);
+  const metadata = xmlObjectSchema.parse(parser.parse(text));
   const decoded = JSON.stringify(metadata);
   inspectActiveContent(decoded);
   if (isRelationships) {
