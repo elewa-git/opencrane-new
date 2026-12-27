@@ -15,6 +15,18 @@ it('accepts a complete correction and retains the explicit legacy parser', funct
   expect(parseEventByType({ ...correction, data }).success).toBe(true);
 });
 
+const correctionReasons = ['human', 'merge', 'contradiction', 'expiry'];
+
+function acceptsReason(reason: string)
+{
+  const data = { ...correction.data, reason };
+  const event = { ...correction, data };
+  const parsed = parseEventByType(event);
+  const accepted = expect(parsed.success);
+  accepted.toBe(true);
+}
+it.each(correctionReasons)('accepts an existing correction reason %s', acceptsReason);
+
 const invalid = [
   { keyId: 'key:old' }, { ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0' },
   { expectedRevision: 2 }, { revision: Number.MAX_SAFE_INTEGER + 1 },

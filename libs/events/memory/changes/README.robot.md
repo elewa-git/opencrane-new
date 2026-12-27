@@ -11,6 +11,10 @@ Import `MemoryChangeEventType` from `@opencrane/events-memory-changes`.
 | `Forgotten` | `memory.forgotten` |
 | `CleanupRecorded` | `memory.cleanup_recorded` |
 
+Use `MemoryCorrectionReason` from the same package for the saved reason.
+The accepted values remain `human`, `merge`, `contradiction` and `expiry`.
+Keep [wire examples](../../main/test/memory-correction.test.ts) independent.
+
 Only corrections and requests to forget trigger `cleanup-memory`.
 The receipt names the original change. It cannot trigger more cleanup.
 Keep the [examples](../../main/test/memory-cleanup.test.ts) independent

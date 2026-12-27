@@ -11,3 +11,15 @@ export const MemoryChangeEventType = {
   /** Record whether cleanup finished for the original correction or removal. */
   CleanupRecorded: 'memory.cleanup_recorded',
 } as const;
+
+/** Preserve the reason saved with each replacement when replaying a correction. */
+export const MemoryCorrectionReason = {
+  /** A member supplied the replacement. */
+  Human: 'human',
+  /** A replacement combines earlier observations. */
+  Merge: 'merge',
+  /** A newer observation conflicts with the saved fact. */
+  Contradiction: 'contradiction',
+  /** A replacement records that the fact has expired. */
+  Expiry: 'expiry',
+} as const;

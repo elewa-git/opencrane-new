@@ -1,5 +1,5 @@
 /** @file Validate memory revisions, removal requests and nightly maintenance records. */
-import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
+import { MemoryChangeEventType, MemoryCorrectionReason } from '@opencrane/events-memory-changes';
 import { DIGEST_EXAMPLE } from '@opencrane/events-definitions/example';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 /// <reference lib="dom" />
@@ -90,10 +90,11 @@ const writtenType = writtenEnvelope.extend({ type: z.literal(MemoryChangeEventTy
 /** Read a saved memory while preserving support for records from before versioning. */
 export const memoryWrittenEventSchema = writtenType
   .refine(validWritten, 'Invalid memory scope, metadata or event size');
+const correctionReasons = Object.values(MemoryCorrectionReason);
 const memoryCorrectedV1Schema = memoryWrittenV1Schema.extend({
   revision, expectedRevision: revision,
   supersedes: z.strictObject({ memoryId: identifier, revision }),
-  reason: z.enum(['human', 'merge', 'contradiction', 'expiry']),
+  reason: z.enum(correctionReasons),
 });
 /** Accept a current correction or the earlier payload used during replay. */
 export const memoryCorrectedDataSchema = z.union([legacyWritten, memoryCorrectedV1Schema]);

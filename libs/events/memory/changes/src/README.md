@@ -9,7 +9,7 @@ Give the same meaning to each event name when saving and replaying it.
 ## Main files
 
 [Memory changes](memory-changes.ts) names writes, corrections, requests to
-forget and cleanup receipts.
+forget and cleanup receipts. It also lists the reasons for replacing a saved fact.
 
 ## How it connects
 

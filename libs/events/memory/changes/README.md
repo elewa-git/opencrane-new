@@ -25,6 +25,8 @@ flowchart LR
 
 Keep each name stable across a write, a retry and a replay. The
 [Memory schemas](../../main/src/memory.ts) check the payload and author.
+A correction also records why the fact changed. This package owns the reasons
+used for a member’s edit, a merge, a contradiction and an expiry.
 The names alone grant no access to a fact.
 
 ## Processes it handles
