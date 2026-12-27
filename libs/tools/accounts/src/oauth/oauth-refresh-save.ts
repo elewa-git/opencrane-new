@@ -15,7 +15,7 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { PersonalOAuthRefreshOptions, RenewalEvents } from '../options.types.ts';
 import type { RenewalSession } from './personal-oauth-context.types.ts';
-import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refresh-worker.ts';

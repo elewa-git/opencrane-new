@@ -13,8 +13,10 @@ import { metadataFor, nameFor, prefix, recordFor } from '@opencrane/secrets-stag
 import { readResponse, decodeToken, matchesMetadata } from './connection-custody-response.ts';
 import { connectionStageJournal } from './connection-stage-journal.ts';
 
-import { custodyStageSchema, connectionIdentifierSchema as identifier,
-  type ConnectionStage, type CompanyConnectionStage, type CustodyStage } from '@opencrane/secrets-stages/stage';
+import { custodyStageSchema, connectionIdentifierSchema as identifier }
+  from '@opencrane/secrets-stages/stage';
+import type { ConnectionStage, CompanyConnectionStage, CustodyStage }
+  from '@opencrane/secrets-stages/types';
 interface ConnectionIdentity { reference: string; uid: string; resourceVersion: string }
 interface Result {
   status: 'staged' | 'recovered' | 'conflict' | 'unknown' | 'not_found' | 'deleted';

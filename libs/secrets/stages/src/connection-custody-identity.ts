@@ -5,7 +5,7 @@
 
 import { sha256Hex } from '@opencrane/events-digest';
 
-import type { CustodyStage } from './connection-custody-stage.ts';
+import type { CustodyStage } from './connection-custody-stage.types.ts';
 
 /** Separate OpenCrane labels and annotations from Kubernetes metadata. */
 const prefix = 'opencrane.ai/';

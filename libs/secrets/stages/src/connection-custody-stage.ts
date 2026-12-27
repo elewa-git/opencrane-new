@@ -27,8 +27,6 @@ const stageFields = {
   attemptDigest: digestSchema.optional(),
 };
 const stageSchema = z.strictObject(stageFields);
-/** Describe a member’s sign-in attempt, key check or active credential. */
-export type ConnectionStage = z.infer<typeof stageSchema>;
 const personalOwnerFields = { userId: true } as const;
 const stageWithoutPersonalOwnerSchema = stageSchema.omit(personalOwnerFields);
 const companyStageFields = {
@@ -39,9 +37,5 @@ const companyStageFields = {
   optInRevision: positiveIntegerSchema,
 };
 const companyStageSchema = stageWithoutPersonalOwnerSchema.extend(companyStageFields);
-/** Bind an organisation credential to the custodian and policy revisions. */
-export type CompanyConnectionStage = z.infer<typeof companyStageSchema>;
-/** Allow storage to check both personal and organisation credentials. */
-export type CustodyStage = ConnectionStage | CompanyConnectionStage;
 /** Check the ownership fields before looking up a pending credential. */
 export const custodyStageSchema = z.union([stageSchema, companyStageSchema]);

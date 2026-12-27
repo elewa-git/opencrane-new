@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Import the pending operation from `@opencrane/secrets-stages/stage`. The
+Import the pending operation from `@opencrane/secrets-stages/types`. The
 [stage schema](src/connection-custody-stage.ts) checks personal and company
 ownership separately. A personal operation carries a user ID. A company
 operation identifies a custodian and two revisions. The store also checks the

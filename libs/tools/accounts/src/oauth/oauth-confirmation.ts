@@ -12,7 +12,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { PersonalOAuthDependencies } from '../options.types.ts';
-import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { verifyOAuthIdentity } from './oauth-identity.ts';

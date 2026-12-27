@@ -1,7 +1,7 @@
 /** @file Check that a private credential still belongs to its recorded operation. */
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { CustodyStage } from './connection-custody-stage.ts';
+import type { CustodyStage } from './connection-custody-stage.types.ts';
 
 /** Bind the credential to all the details of the operation that prepared it. */
 export function digest(key: Buffer, input: CustodyStage, material: string) {
