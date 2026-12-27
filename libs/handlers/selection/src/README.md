@@ -1,6 +1,14 @@
 # Choosing background jobs
 
-The dispatcher and upgrade command need the same ordered list of enabled reactions.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Handlers](../../README.md) › [Worker selection](../README.md) › Choosing background jobs
+
+**Starting background workers**
+
+Read the settings → **List enabled jobs** → Worker adds the job code
+
+Before background work begins, the system needs to know which jobs this installation has
+switched on. This code turns the current settings into one ordered list, so startup and
+upgrades work from the same choices.
 
 ## What it is responsible for
 

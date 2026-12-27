@@ -1,9 +1,17 @@
 # Saved request and file digests
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Saved request and file digests
+
+**Comparing files, commands and receipts**
+
+Supply checked bytes or text → **Compute repeatable SHA-256 digest** → Compare identities across readers
+
 ## What this is
 
-Identify saved requests, files and receipts from their exact bytes.
-A digest is a short value that lets two readers check that they saw the same content.
+Services need a reliable way to confirm they saw the exact same file, signed command or
+installation receipt. This package turns supplied bytes or text into a repeatable short
+digest in memory without loading the event registry. Every calculation runs locally while
+callers handle access checks and record storage.
 
 ## Where it fits
 
@@ -20,6 +28,13 @@ flowchart LR
   reader["Tool JSON reader"] -.-> digest
   digest -.-> crypto["Node crypto"]
 ```
+
+### Business logic
+
+- Signed commands keep the field order from JavaScript's JSON encoding, and installation
+  receipts keep their required prefix.
+- Tool arguments whose numbers must keep their original spelling should pass through the
+  lossless JSON reader before comparison.
 
 ## What it is responsible for
 

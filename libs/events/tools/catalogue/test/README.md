@@ -1,6 +1,15 @@
 # Tool catalogue examples
 
-Check saved records from the first list of tools through review and publication.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Tool catalogue records](../README.md) › Tool catalogue examples
+
+**Adding a tool server to an organisation**
+
+Take a saved tool list → **Compare it with known examples** → Confirm both formats remain readable
+
+Installations already hold saved tool lists, reviews and publications in earlier and current
+formats. These examples check that both formats can still be read. A failure could mean that
+an existing record has become unreadable, or that an inspection longer than five minutes is
+being accepted.
 
 ## What it is responsible for
 
@@ -14,6 +23,9 @@ limits and defaults in the saved tool review.
 [Catalogue tests](catalogue.test.ts) compare the earlier and current wire formats.
 
 ## How it connects
+
+Maintainers run these examples when the catalogue checks change, and the fixed sample
+records reveal an accidental change to a stored name, limit or default.
 
 The examples check [discovery](../src/discovery.ts) and inspection names,
 then exercise the [review](../src/review.ts) and

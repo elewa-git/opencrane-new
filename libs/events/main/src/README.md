@@ -1,7 +1,15 @@
 # Event definition implementation
 
-Every producer and reader needs the same definition of a saved change. This code checks the common
-record fields and the data specific to each kind of event.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Main](../README.md) › Event definition implementation
+
+**Recording and replaying system changes**
+
+Define shared record fields → **Register each event payload** → Look up checks during replay
+
+A saved change is only useful if the service reading it understands it in the same way as
+the service that wrote it. This source folder collects the event definitions into one
+registry, covering the shared record fields and the data specific to each kind of change. It
+also provides a way to find a definition by its event name.
 
 ## What it is responsible for
 

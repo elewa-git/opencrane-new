@@ -1,6 +1,14 @@
 # Gateway event checks
 
-Distinguish a requested route change from a confirmed load.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Gateway route confirmations](../README.md) › Gateway event checks
+
+**Making a published tool available**
+
+Request new gateway routes → **Check the request and confirmation** → Read each server's receipt
+
+A request to change routes and proof that the change loaded are separate facts. These
+definitions check both, along with a receipt for each tool server. Readers can then tell a
+change that was only requested from one that a gateway process confirmed.
 
 ## What it is responsible for
 
@@ -17,6 +25,12 @@ and each tool server's receipt.
 [Catalogue review](../../catalogue/src/review.ts) defines the fields of each entry.
 [Shared fields](../../../fields/src/fields.ts) check each identifier and digest.
 The [registry](../../../main/src/registry.ts) reads the three event definitions.
+
+### Business logic
+
+- The confirmation covers the whole configuration, while each receipt covers one tool
+  server.
+- A confirmation also needs its position in the event stream.
 
 ## How to run or test it
 

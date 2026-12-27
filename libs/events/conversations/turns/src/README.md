@@ -1,6 +1,15 @@
 # Turn validators
 
-Check the fields saved when an assistant works on a conversation.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Assistant turns](../README.md) › Turn validators
+
+**Validating assistant turn records**
+
+Load author and text rules → **Check lifecycle and messages** → Attach validators in registry
+
+Readers rebuild an assistant's turn from its saved records, so each record needs the right
+fields. These files check starts, interruptions, stop requests and outcomes separately from
+posted messages, replies and reasoning summaries. The caller decides whether a turn can
+start or continue.
 
 ## What it is responsible for
 

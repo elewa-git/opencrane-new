@@ -1,6 +1,16 @@
 # Refused work and stopped allowances
 
-Keep the saved forms of a refused turn and a stopped root readable on replay.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Budget events](../../README.md) › [Main](../README.md) › Refused work and stopped allowances
+
+**Testing budget refusal and stop replay**
+
+Load refusal and stop examples → **Check causes and earlier events** → Report any wrong result
+
+When an existing stop prevents a turn from proceeding, the saved refusal must identify that
+stop, the conversation and the turn. These tests check those links, all five stop causes and
+which limits support daily stops. They also check that a stop triggered by an earlier change
+identifies the original event. A failure warns that replay could reject a valid record or
+lose the reason why work stopped.
 
 ## What it is responsible for
 

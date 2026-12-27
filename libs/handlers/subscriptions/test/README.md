@@ -1,6 +1,15 @@
 # Worker subscription tests
 
-Check how the worker compares installed and proposed event subscriptions.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Handlers](../../README.md) › [Worker subscriptions](../README.md) › Worker subscription tests
+
+**Upgrading background workers**
+
+Supply old and new lists → **Check the reported changes** → Catch a wrong upgrade plan
+
+An upgrade plan depends on knowing exactly which event subscriptions changed. These tests
+cover additions, removals, ordering, older queue names and malformed lists, and check each
+worker against the event catalogue. A failure could mean that an upgrade misses earlier
+events, overlooks a retired job or accepts bad data before replay begins.
 
 ## What it is responsible for
 

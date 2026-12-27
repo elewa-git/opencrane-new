@@ -1,6 +1,15 @@
 # Conversation text examples
 
-Check what a reader gets from an event that also carries other fields.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Conversation text](../README.md) › Conversation text examples
+
+**Verifying conversation text checks**
+
+Supply sample records → **Compare the returned text** → Refuse invalid or oversized values
+
+A reader must get back exactly the text that was saved, even when the event carries other
+fields. These tests check that spaces are kept and that invalid characters, non-text values
+and messages over the limit are refused. They would also catch a length limit that counts
+some Unicode characters differently from the saved text.
 
 ## What it is responsible for
 

@@ -1,10 +1,16 @@
 # Model usage records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Model events](../README.md) › Model usage records
+
+**Accounting for AI model spending**
+
+Model reports its usage → **Check the token counts** → Calculate the charge
+
 ## What this is
 
-Check the token counts and price table identifier saved for a model call.
-A token is a small unit of text that a model reads or writes. These counts
-let the budget writer check how much a call cost.
+Every AI model call uses tokens, the small units of text a model reads and writes. Someone
+checking the bill later needs reliable counts and the price table that applied. This package
+checks those details so the cost can be worked out again from saved events.
 
 ## Where it fits
 
@@ -21,6 +27,13 @@ flowchart LR
   models["libs/models/main<br/>spending and replay"] -.-> usage
   usage -.-> zod["Zod<br/>field checks"]
 ```
+
+### Business logic
+
+- Counts for tokens read from or written to a cache are optional, but they are checked when
+  present.
+- Every record must name its price table, and any extra field causes a rejection.
+- Passing the check shows that the fields are valid, but it does not charge a payer.
 
 ## What it is responsible for
 

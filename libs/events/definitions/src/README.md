@@ -1,6 +1,14 @@
 # Describing a saved change
 
-The event catalogue needs the same fields for every entry.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Event definitions](../README.md) › Describing a saved change
+
+**Building catalogue event definitions**
+
+Pair schema with example → **Collect entries in registry** → Check records before writing
+
+Each kind of saved change has a name so readers know which definition applies. Contributors
+can run its working example through new code to check that records in that form can still be
+read. Without this, an update could leave people unable to read older records.
 
 ## What it is responsible for
 

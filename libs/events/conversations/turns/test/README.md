@@ -1,6 +1,16 @@
 # Turn record examples
 
-Keep older turns readable while checking the fields that new records supply.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Assistant turns](../README.md) › Turn record examples
+
+**Testing assistant turn compatibility**
+
+Change turn validation rules → **Run accepted and malformed examples** → Keep older turns readable
+
+Conversations can contain turns saved in an earlier format, and readers must still be able
+to open them. These tests try valid and malformed records for execution choices, outcomes,
+posted messages and both kinds of stop. They would catch a change that makes older turns
+unreadable, accepts a plan reference without a digest or allows turn fields that do not
+belong on a post.
 
 ## What it is responsible for
 

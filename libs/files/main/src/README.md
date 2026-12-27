@@ -1,6 +1,14 @@
 # File errors
 
-Keep the meaning of a file error consistent across routes and storage clients.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Files](../../README.md) › [Shared file refusals](../README.md) › File errors
+
+**Explaining a failed file request**
+
+Catch the file problem → **Choose the shared error** → Send a safe reply
+
+A rejected file and a broken connection need different replies. This code defines the errors
+that tell them apart and keeps their meaning the same wherever files are handled. Server can
+then give the member a safe reason.
 
 ## What it is responsible for
 
@@ -16,6 +24,11 @@ recognises transport errors that indicate an unavailable service.
 [Server routes](../../../../apps/server/src/files/routes.ts) check the error
 class. [Submission](../../submission/src/upload.ts) can attach the reason
 returned by [Inspection](../../inspection/src/inspection-refusal.ts).
+
+### Business logic
+
+- Invalid input is translated into a safe refusal.
+- Connection errors that indicate an unavailable service are treated as an outage.
 
 ## How to run or test it
 

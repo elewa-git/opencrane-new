@@ -1,6 +1,15 @@
 # Text examples
 
-Check the characters PostgreSQL accepts in JSONB without opening a database.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Common event fields](../README.md) › Text examples
+
+**Saving messages and reports**
+
+Write a message → **Test its characters** → Rebuild the chat history
+
+A message that the database cannot store would cause trouble when a worker rebuilds the chat
+history. These tests try sample text against the shared check without opening a database.
+Spaces and properly paired characters, such as those used for emoji, should come through
+intact.
 
 ## What it is responsible for
 
@@ -16,6 +25,18 @@ strings to the [text schema](../src/storage-safe-text.ts).
 
 The [event tests](../../../../tests/events/registry/test/conversation-plaintext.test.ts) check the
 same restrictions on messages, approvals, command previews and routine instructions.
+
+### Business logic
+
+- A failure on valid text means ordinary messages could be changed or refused.
+- A failure on invalid text means characters the database cannot store could reach a worker.
+
+<details>
+<summary>Technical details</summary>
+
+Check the characters PostgreSQL accepts in JSONB without opening a database.
+
+</details>
 
 ## How to run or test it
 

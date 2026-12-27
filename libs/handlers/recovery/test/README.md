@@ -1,7 +1,14 @@
 # Event recovery tests
 
-Check that temporary failures allow a retry and that other errors reach
-the caller.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Handlers](../../README.md) › [Interrupted event reads](../README.md) › Event recovery tests
+
+**Acting on a saved event**
+
+Simulate a failed read → **Count retries and delays** → Confirm the worker's response
+
+A worker should wait out a short outage but report a real problem promptly. These tests
+control the clock and count attempts to check both cases. A failure could mean that a worker
+gives up too soon, ignores a shutdown request or hides a gap in the event log.
 
 ## What it is responsible for
 

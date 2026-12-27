@@ -1,6 +1,15 @@
 # Fact changes and cleanup
 
-Distinguish a change to a fact from the worker's confirmation of removal.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Memory event checks](../../README.md) › [Memory change events](../README.md) › Fact changes and cleanup
+
+**Updating or forgetting saved facts**
+
+Choose the matching event name → **Save the change or receipt** → Recognise the name on replay
+
+A request to forget a fact is different from proof that its old content has been removed, so
+each needs its own event name. This source folder defines the names for writes, corrections,
+forget requests and cleanup receipts. It also lists the reasons for replacing a fact, so
+code that saves a change and code that replays it can use the same meanings.
 
 ## What it is responsible for
 

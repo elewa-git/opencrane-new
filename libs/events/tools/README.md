@@ -1,6 +1,14 @@
 # Tool events
 
-A saved tool catalogue lets the website and event readers agree on the tools a server reported.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Tool events
+
+**Keeping records of assistant tools**
+
+Server reports its tools → **Check the tool record** → Website reads the catalogue
+
+Before a member can review a tool, the website needs a reliable account of what its server
+offers. These records keep that catalogue consistent for everyone who reads it. They also
+cover the later history, including approvals, credential use, calls and hosted servers.
 
 ## What it is responsible for
 
@@ -28,6 +36,10 @@ The [event registry](../main/src/mcp-events.ts) and
 [website contract](../../protocol/tools/policy/src/integrations.ts) read the same fields.
 The [approval card](../../protocol/tools/approvals/src/approvals.ts) uses the same cancellation reasons as the
 [event registry](../main/src/registry.ts). [Models](../../models/main/README.md) checks a release against the approved request and account.
+
+### Business logic
+
+- Tools decides whether to accept a catalogue change.
 
 ## How to run or test it
 

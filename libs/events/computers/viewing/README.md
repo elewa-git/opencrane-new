@@ -1,12 +1,17 @@
 # Desktop viewing events
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Computer events](../README.md) › Desktop viewing events
+
+**Watching an assistant's desktop**
+
+Ask to view the desktop → **Check the viewing record** → Save the session or refusal
+
 ## What this is
 
-Check read-only desktop sessions, refusals and the reasons a view stopped.
-A member may need to see an assistant's screen without taking control of its
-keyboard or mouse. A separate request lets the member send input for a limited
-time. The Computer must first stop work and provide
-[proof that the desktop is ready](../control/src/stop-proof.ts).
+A member may want to watch an assistant's screen while it works, leaving the keyboard and
+mouse alone. Each viewing session, refusal and stop needs a clear record so the history
+shows who could watch and why a view ended. This library checks those records in memory and
+leaves the connection and pictures to other parts.
 
 ## Where it fits
 
@@ -24,6 +29,27 @@ flowchart LR
   registry -.-> viewing
   viewing -.-> fields["Shared fields<br/>identifier checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was the view admitted?"} -->|Yes| yesPath["Record session and later stop"]
+  decision -->|No| noPath["Record a refused attempt"]
+```
+
+- Every session names the Computer generation, member, assistant and conversation, and its
+  expiry must include a time zone.
+- A refused request is saved as an attempt, even when the conversation could not be
+  identified.
+
+<details>
+<summary>Technical details</summary>
+
+The installed viewer is read-only. The code also checks separate requests for temporary control, but that feature is switched off in ordinary use. Any handover would first need the Computer to stop work and provide
+[proof that the desktop is ready](../control/src/stop-proof.ts).
+
+</details>
 
 ## What it is responsible for
 

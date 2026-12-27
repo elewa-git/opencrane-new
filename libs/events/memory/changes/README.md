@@ -1,10 +1,17 @@
 # Memory change events
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Memory event checks](../README.md) › Memory change events
+
+**Updating or forgetting saved facts**
+
+Record correction or forget request → **Recognise the shared event name** → Worker removes keys and saves receipt
+
 ## What this is
 
-Identify a saved fact, a correction, a request to forget or a cleanup receipt.
-A request to forget hides a fact. A separate receipt tells the reader
-whether the worker finished removing the old content.
+When someone corrects a saved fact or asks OpenCrane to forget it, hiding the entry happens
+separately from erasing old storage keys. This package defines the fixed event names for
+writes, corrections, forget requests and cleanup receipts, plus the reasons a fact changed.
+Holding only constants, it opens no connections, starts no workers and grants no access.
 
 ## Where it fits
 
@@ -20,6 +27,15 @@ flowchart LR
   jobs["Handler subscriptions"] -.-> names
   worker["Memory cleanup in Ops"] -.-> names
 ```
+
+### Business logic
+
+- Event names stay the same across writes, retries and replays, while separate Memory checks
+  cover each record's data and author.
+- A forget request hides a fact, but only a later cleanup receipt shows whether the worker
+  finished removing the old content.
+- A correction must state why the fact changed, such as a member's edit, a merge, a
+  contradiction or an expiry.
 
 ## What it is responsible for
 

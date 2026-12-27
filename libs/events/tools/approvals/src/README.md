@@ -1,6 +1,14 @@
 # Approval fields
 
-Check a saved decision or cancellation before showing it on a card.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Tool approval records](../README.md) › Approval fields
+
+**Approving an assistant's tool call**
+
+Member makes a choice → **Check the saved answer** → Update the approval card
+
+An approval card should show the right person's choice against the right request. This
+source folder defines the saved fields for decisions, expiry, use and cancellation. Readers
+check them before showing the result.
 
 ## What it is responsible for
 
@@ -19,6 +27,11 @@ record that holds it.
 
 The [registry](../../../main/src/registry.ts) checks the record. The
 [card contract](../../../../protocol/tools/approvals/src/approvals.ts) checks the reason.
+
+### Business logic
+
+- Each choice must identify the member and the approval it belongs to.
+- The caller decides when to cancel.
 
 ## How to run or test it
 

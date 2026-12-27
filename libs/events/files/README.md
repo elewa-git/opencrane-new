@@ -1,10 +1,16 @@
 # File events and delivery messages
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › File events and delivery messages
+
+**Sharing a file with an assistant**
+
+Record the scanned upload → **Send the file to the Computer** → Record the delivery result
+
 ## What this is
 
-Check file publication, upload and delivery records shared by Server and Computer.
-A file can be available to a conversation before the Computer confirms delivery.
-The two records let readers distinguish those moments.
+A file can appear in a conversation before it has reached the assistant's Computer. This
+package checks separate records for those two moments. Readers can then tell whether a file
+is available, delivered or refused.
 
 ## Where it fits
 
@@ -24,6 +30,11 @@ flowchart LR
   computer["Computer"] -.-> names
   server -->|file blocks and receipt| computer
 ```
+
+### Business logic
+
+- Server and Computer check access, move the bytes and save the receipt, because these
+  checks only run in memory.
 
 ## What it is responsible for
 

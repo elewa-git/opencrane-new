@@ -1,10 +1,17 @@
 # Outbound connections
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Outbound connections
+
+**Controlling which websites an assistant can reach**
+
+Save the allowed websites → **Check the requested host** → Record the closed connection
+
 ## What this is
 
-Check which public hosts an assistant may contact and what the relay recorded.
-An organisation can limit browsing to a list of websites. A separate rule can
-name one HTTPS host and port for a person, assistant or the organisation.
+An organisation may want its assistants to browse only certain websites. This package checks
+the saved list of public websites and the report made after a connection closes. That report
+comes from the relay, which opens the connection for the assistant. A separate rule can name
+one secure host and port for a person, an assistant or the whole organisation.
 
 ## Where it fits
 
@@ -27,6 +34,15 @@ flowchart LR
   relay["Models<br/>relay a connection"] -.-> result["Egress<br/>connection result"]
   result -.-> host
 ```
+
+### Business logic
+
+- Internal names are refused, and hostnames and ports must be valid.
+- A name typed in capitals is saved in lower case, and each website list records who changed
+  it.
+- A connection report gives the connection time and bytes exchanged, and its permit must
+  match the one in the receipt.
+- Reading a saved rule grants no access and opens no connection.
 
 ## What it is responsible for
 

@@ -1,6 +1,15 @@
 # Gateway route examples
 
-Check how a publication request differs from proof that a process loaded its routes.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Gateway route confirmations](../README.md) › Gateway route examples
+
+**Making a published tool available**
+
+Request a route change → **Compare sample requests and receipts** → Catch a mismatched receipt
+
+An assistant should use a route only after the gateway has loaded it. These examples check
+the version details and reject a receipt that belongs to another record. A failure could
+mean that a request is being mistaken for proof, or that a receipt is being accepted for the
+wrong record.
 
 ## What it is responsible for
 

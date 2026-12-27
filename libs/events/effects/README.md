@@ -1,12 +1,17 @@
 # External call outcomes
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › External call outcomes
+
+**Paying for an assistant's external calls**
+
+Reserve money for a call → **Check the reported outcome** → Settle or release the reservation
+
 ## What this is
 
-Check what happened to an external call and how an uncertain charge was resolved.
-An effect is a call made on an assistant's behalf. The gateway may
-see a completed call or lose contact before learning what it cost. This
-[Events](../README.md) package checks the records for both cases and the
-evidence a person supplies to settle an uncertain charge.
+When an assistant calls an outside service, money is reserved before the final cost is
+known. The call may finish normally, or contact may be lost before the cost arrives. This
+package checks the record of what happened and the evidence a person supplies to settle an
+uncertain charge.
 
 ## Where it fits
 
@@ -25,6 +30,30 @@ flowchart LR
   review["Protocol spending<br/>public charge details"] -.-> choices["libs/events/effects/values<br/>outcomes and evidence"]
   effects -.-> usage["libs/events/models/usage<br/>token counts"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the gateway report token counts?"} -->|Yes| yesPath["Budget calculates the charge"]
+  decision -->|No| noPath["Charge may stay undecided"]
+```
+
+- The gateway reports token counts, an error or missing usage, and Budget calculates the
+  charge from the model and price in the saved reservation.
+- Releasing reserved money must record a cost of zero cents, and the settlement code
+  separately checks the person's authority.
+
+<details>
+<summary>Technical details</summary>
+
+Check what happened to an external call and how an uncertain charge was resolved.
+An effect is a call made on an assistant's behalf. The gateway may
+see a completed call or lose contact before learning what it cost. This
+[Events](../README.md) package checks the records for both cases and the
+evidence a person supplies to settle an uncertain charge.
+
+</details>
 
 ## What it is responsible for
 

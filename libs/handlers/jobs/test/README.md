@@ -1,6 +1,15 @@
 # Failed job tests
 
-These tests exercise the reports and cancellation against PostgreSQL.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Handlers](../../README.md) › [Failed jobs](../README.md) › Failed job tests
+
+**Handling a failed background job**
+
+Create sample failures → **Check the report** → Try the cancellation
+
+An operator relies on the failure report before cancelling anything. These tests fill a
+PostgreSQL queue with failures out of order, a diagnostic copy and an active job, then check
+what is listed and what can be cancelled. A failure here could mean that an operator sees
+the wrong jobs, or that a cancellation affects work it should leave alone.
 
 ## What it is responsible for
 
@@ -18,6 +27,10 @@ The [queue operations](../src/README.md) use a disposable database from
 [Projections](../../../projections/main/test/database.ts).
 The [upgrade tests](../../main/test/upgrade.test.ts) run the real Ops commands
 against a queue created by pg-boss.
+
+### Business logic
+
+- The same failed job can be cancelled only once.
 
 ## How to run or test it
 

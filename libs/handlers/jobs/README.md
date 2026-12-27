@@ -1,9 +1,17 @@
 # Failed jobs
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Handlers](../README.md) › Failed jobs
+
+**Handling a failed background job**
+
+Retries run out → **Review the failed job** → Cancel or keep it
+
 ## What this is
 
-List and cancel failed jobs without touching diagnostic copies. An operator
-can see why a worker stopped retrying before deciding whether to cancel a job.
+Background work, such as setting up an assistant for a new member, sometimes keeps failing
+until the worker stops retrying. An operator then needs to see what went wrong before
+deciding what to do. This package lists those failed jobs and can cancel one at the
+operator's request.
 
 ## Where it fits
 
@@ -20,6 +28,13 @@ flowchart LR
   upgrade["Subscription upgrade"] -->|requests the short report| jobs
   jobs -->|lists originals or cancels one| postgres["PostgreSQL queue"]
 ```
+
+### Business logic
+
+- Looking at the report changes nothing in the queue.
+- The copy of a failed job kept for diagnosis is left out of the list and cannot be
+  cancelled.
+- Cancelling a job leaves the saved records of completed work in place.
 
 ## What it is responsible for
 

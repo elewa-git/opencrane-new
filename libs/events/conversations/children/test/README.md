@@ -1,6 +1,15 @@
 # Child publication tests
 
-Check which updates need a saved result.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Child conversation records](../README.md) › Child publication tests
+
+**Handing work to a separate chat**
+
+Finish the child work → **Test the shared update** → Publish to the parent
+
+People reading the parent chat should be able to trace a reviewed result to the work that
+produced it. These tests remove each source field in turn and also try ordinary progress
+updates written by a person. A failure could mean that a result appears without its source,
+or that a member's simple progress update is wrongly blocked.
 
 ## What it is responsible for
 

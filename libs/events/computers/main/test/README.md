@@ -1,6 +1,16 @@
 # Recognising Computer state changes
 
-Check which recorded events can change the Computer used by an assistant.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Computer events](../../README.md) › [Computer lifecycle and profiles](../README.md) › Recognising Computer state changes
+
+**Testing Computer lifecycle recognition**
+
+Load saved event examples → **Run both lifecycle checks** → Report any wrong result
+
+Recovery depends on knowing which events changed the state of a Computer. These tests keep
+chat, desktop viewing and control requests separate from the six state changes used for
+recovery. They also check token references on new claims and accept older readiness and
+resume records that have no generation. A failure warns that ordinary activity could be
+mistaken for a state change or that a valid older record could be rejected.
 
 ## What it is responsible for
 

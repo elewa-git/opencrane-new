@@ -1,6 +1,16 @@
 # Native refusal tests
 
-Pin the safe fields for a request the Computer cannot grant.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Conversation activity](../README.md) › Native refusal tests
+
+**Following an assistant's work in chat**
+
+Receive an unsupported request → **Test the refusal record** → Save the safe outcome
+
+Sometimes an assistant's Computer receives a request that it cannot grant, and the chat
+needs a safe record of the refusal. These tests try every known request kind, an unknown
+kind, an unexpected field and an attempted approval. A failure could mean that private
+request text reaches the history, that a refusal is recorded as permission, or that a
+genuine refusal cannot be saved.
 
 ## What it is responsible for
 

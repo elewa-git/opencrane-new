@@ -1,12 +1,17 @@
 # Connection records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Connection events](../README.md) › Connection records
+
+**Connecting accounts to assistants**
+
+Connect a tool account → **Check account and choice** → List available accounts
+
 ## What this is
 
-Check saved tool accounts, profile choices and references to stored credentials.
-A member can have two accounts on the same tool server. Choosing one records
-the profile and its revision so a later request can check that exact choice.
-The record identifies the secret without containing the credential itself.
-A company account can have a saved key while its identity still needs checking.
+A member might have a work calendar and a personal calendar on the same tool server. The
+saved choice must show exactly which account they picked and which revision of it. These
+checks confirm those details and the name of the stored credential, while the credential
+itself stays elsewhere.
 
 ## Where it fits
 
@@ -33,6 +38,19 @@ flowchart LR
   profiles -.->|check key names| refs["Secret references"]
   providers["Providers"] -.->|check the saved reference| refs
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the member clearing their saved choice?"} -->|Yes| yesPath["Clear it without a revision"]
+  decision -->|No| noPath["Save the chosen profile and its revision"]
+```
+
+- A personal profile needs a matching activation record before Tools returns a receipt for a
+  specific credential generation.
+- A sign-in attempt is recorded separately from a successful account change.
+- The caller must check current access before using a saved choice.
 
 ## What it is responsible for
 

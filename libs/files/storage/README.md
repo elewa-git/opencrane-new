@@ -1,10 +1,17 @@
 # File storage
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Files](../README.md) › File storage
+
+**Keeping conversation files**
+
+Accept the checked file → **Transfer its original bytes** → Serve or back it up
+
 ## What this is
 
-Connect to MinIO using the current short-lived storage credentials.
-In the [Files domain](../README.md), this package transfers the original
-bytes. The conversation history records where the file was saved.
+A shared file has to remain available after the upload finishes, whether a member downloads
+it or an operator backs it up. File storage moves the original contents to and from MinIO,
+the private file store. The conversation history separately records where each file was
+saved.
 
 ## Where it fits
 
@@ -29,6 +36,24 @@ flowchart LR
   storage -.->|shares the outage error| files["Files<br/>shared errors"]
   storage -->|transfers bytes| minio["MinIO"]
 ```
+
+### Business logic
+
+- Current credentials are read for every request, so a running client can use renewed ones.
+- Credentials are refused if they have expired, have more than 15 minutes left or lack any
+  key.
+- Stopping one backup cancels its own download, while another reader can continue.
+- Downloaded files are streamed. Other responses, including error messages, have size
+  limits.
+
+<details>
+<summary>Technical details</summary>
+
+Connect to MinIO using the current short-lived storage credentials.
+In the [Files domain](../README.md), this package transfers the original
+bytes. The conversation history records where the file was saved.
+
+</details>
 
 ## What it is responsible for
 

@@ -1,6 +1,14 @@
 # Shared field checks
 
-Event writers and readers need to agree on what counts as one cent or a digest.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Common event fields](../README.md) › Shared field checks
+
+**Recording changes in OpenCrane**
+
+Receive a field value → **Apply the shared check** → Use it in an event
+
+Two parts of OpenCrane could disagree about an amount if each had its own idea of a cent.
+These source files hold one set of checks for money, identifiers, digests, reason codes and
+text. They also give the budget editor and its requests the same choices of payer.
 
 ## What it is responsible for
 
@@ -20,6 +28,12 @@ The shared `hasNoNul` check also protects team and assistant names during replay
 
 [Event definitions](../../main/src/data.ts) compose the checks with their own fields.
 The [package guide](../README.md) explains how to use them.
+
+### Business logic
+
+- Record identifiers may use only a restricted alphabet.
+- Text that PostgreSQL cannot store as JSON data is refused, and team and assistant names
+  cannot contain a NUL character.
 
 ## How to run or test it
 

@@ -1,6 +1,15 @@
 # Text validation
 
-Keep the same acceptance rules whenever a member supplies personal text.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Memory event checks](../../README.md) › [Memory text](../README.md) › Text validation
+
+**Saving and reading personal text**
+
+Pass supplied personal text → **Run local encoding and code checks** → Return unchanged valid text
+
+Personal answers, facts and personas should meet the same rules wherever they are checked.
+This source folder holds the shared check for text size and control characters. It also
+confirms that text stays the same after being converted to stored bytes and back, and it
+never alters the text it accepts.
 
 ## What it is responsible for
 

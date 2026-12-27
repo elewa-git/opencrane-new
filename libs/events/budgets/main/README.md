@@ -1,11 +1,18 @@
 # Budget events
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Budget events](../README.md) › Main
+
+**Checking spending limits and charges**
+
+Read a saved budget record → **Check its limit, stop or charge** → Use it to rebuild spending
+
 ## What this is
 
-Check turn allowances, spending limits, stops and settlements during budget replay.
-
-An allowance limits what one turn can spend. A ceiling limits spending across
-a silo, a paying group or an assistant. Both amounts are whole euro cents.
+An allowance limits what one turn and its child calls can spend. A ceiling limits spending
+across a silo, a paying group or an assistant. Both are recorded in whole euro cents. These
+checks keep the records readable so that replay can explain what was spent and why work
+stopped. The budget writer decides whether a call can proceed, and these checks cannot
+reserve money or approve a call.
 
 ## Where it fits
 
@@ -25,6 +32,14 @@ flowchart LR
   budgets -.-> fields["Fields<br/>identifiers and cents"]
   budgets -.-> usage["Model usage<br/>price table and counts"]
 ```
+
+### Business logic
+
+- When a ceiling stops work, the record names the limit, the period and the affected turn so
+  that a later refusal can refer to the same stop.
+- A settlement records the final cost of a call, so replay can tell a charge from a call
+  that never left the silo.
+- Earlier records without provider or retry details remain readable.
 
 ## What it is responsible for
 

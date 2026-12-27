@@ -1,10 +1,18 @@
 # Budget records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Budget events](../README.md) › Budget records
+
+**Checking model call reservations**
+
+Draft reservation or dispatch → **Validate payer and provider link** → Save or replay budget stream
+
 ## What this is
 
-Check reservations against the selected provider and register the budget events for replay.
-A saved reservation identifies the paying group and assistant. A dispatch record
-links one permitted send to the chosen model and price table.
+The budget writer needs a clear record of who will pay for a model call and which call was
+allowed to go out. A reservation names the paying group and assistant. A dispatch record
+links one permitted send to its model and price table. These checks keep both records
+readable during replay, alongside registered definitions for the other budget events. Other
+services remain responsible for permission, sending and payment.
 
 ## Where it fits
 
@@ -23,6 +31,13 @@ flowchart LR
   records -.-> provider["Provider choice"]
   records -.-> fields["Event fields and definitions"]
 ```
+
+### Business logic
+
+- A saved provider choice must include both the provider and the position of the event that
+  selected it.
+- Older records may leave out both provider fields, so past calls remain readable after a
+  silo changes provider.
 
 ## What it is responsible for
 

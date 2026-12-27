@@ -1,7 +1,15 @@
 # Event definition tests
 
-These tests catch changes to the record format before a producer writes an event another service
-cannot read.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Main](../README.md) › Event definition tests
+
+**Recording and replaying system changes**
+
+Update an event definition → **Run registry and payload tests** → Verify storage compatibility separately
+
+These tests exercise the shared envelope and individual event definitions with valid and
+malformed examples across chats, tools, budgets and memory. A failure means a producer could
+write a record another service cannot read, round a revision, or let private text enter
+restricted records.
 
 ## What it is responsible for
 

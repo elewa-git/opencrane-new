@@ -1,6 +1,15 @@
 # Membership examples
 
-These tests keep earlier records readable while checking that invalid records fail.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [People events](../../README.md) › [Membership records](../README.md) › Membership examples
+
+**Managing an organisation's members**
+
+Choose a saved example → **Run the membership checks** → Compare the result
+
+Membership history is useful only if old records still open and faulty ones are caught.
+These tests try fixed examples of invitations, acceptances, role changes and teams. A
+failure could mean that an earlier role has become unreadable, an invalid value is accepted
+or a private invitation field is no longer protected.
 
 ## What it is responsible for
 

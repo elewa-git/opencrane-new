@@ -1,6 +1,15 @@
 # Tool credential examples
 
-Keep independent records so a mistaken wire value changes the result of a test.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Tool credential records](../README.md) › Tool credential examples
+
+**Giving a tool access to an account**
+
+Declare how credentials are renewed → **Try accepted and refused examples** → Catch an unsafe declaration
+
+A hosted tool should start only when its credential arrangements are acceptable. These
+examples cover both renewal methods, lifetime limits and declarations that contain a raw
+credential. A failure could mean that a secret is being accepted in a declaration, or that
+an unsuitable tool is passing the startup review.
 
 ## What it is responsible for
 

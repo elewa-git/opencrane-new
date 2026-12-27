@@ -1,10 +1,16 @@
 # Conversation activity
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Conversation events](../README.md) › Conversation activity
+
+**Following an assistant's work in chat**
+
+Run a command → **Check the activity report** → Show its label in chat
+
 ## What this is
 
-Check what a Computer reports about commands and private replies.
-A conversation can show that a command finished without storing its arguments.
-It can also record that part of a reply is missing.
+A member watching a chat should be able to see that a command finished without its private
+details being exposed. They should also learn when part of a reply is missing. These checks
+decide which details a Computer's activity report may leave in the conversation.
 
 ## Where it fits
 
@@ -25,6 +31,13 @@ flowchart LR
   activity -.-> fields["Event fields and definitions"]
   activity -.-> calls["Tool call IDs"]
 ```
+
+### Business logic
+
+- Tool call records leave out arguments, responses and error text.
+- A finished command is saved with its digest and exit code, and may include a masked
+  preview.
+- When a request is refused, the record leaves out the arguments of that request.
 
 ## What it is responsible for
 

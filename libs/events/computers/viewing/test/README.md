@@ -1,6 +1,16 @@
 # Desktop view examples
 
-Check that records distinguish attempts, active sessions and stops.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Computer events](../../README.md) › [Desktop viewing events](../README.md) › Desktop view examples
+
+**Watching an assistant's desktop**
+
+Choose example records → **Try sessions and refusals** → Check expiry and reasons
+
+A member's viewing history is useful only if attempts, active sessions and stops stay
+distinct. These examples try a view with a clear time zone, a stop after access changes and
+a failure before any conversation is known. A failing test would mean that a valid view
+could be rejected, or that the history could confuse a refusal with a session that really
+opened.
 
 ## What it is responsible for
 

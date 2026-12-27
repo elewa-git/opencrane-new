@@ -1,10 +1,16 @@
 # Resource grant events
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Resource grant events
+
+**Sharing resources with a team**
+
+Choose a resource and recipient → **Check the grant record** → Review or withdraw access
+
 ## What this is
 
-Check records that give or withdraw access to a shared resource.
-For example, an admin can let a team use a model. When someone later
-leaves the team, OpenCrane still needs to know who received the grant.
+An admin might let a team use a model, and later someone leaves that team. OpenCrane still
+needs to know who received the access and who gave it. This package checks the records that
+give or withdraw access to a shared resource.
 
 ## Where it fits
 
@@ -21,6 +27,17 @@ flowchart LR
   cleanup["Departure cleanup"] -.-> grants
   grants -.-> fields["Shared field checks"]
 ```
+
+### Business logic
+
+- Each record names the resource, who gave or withdrew access, and the member, team or
+  assistant concerned.
+- Some earlier withdrawals recorded only the recipient's identifier, and they remain
+  readable without the kind of recipient.
+- Older grants keep their original way of converting identifiers, so a worker can still find
+  the matching team receipts.
+- A valid record grants nothing by itself. The caller must match it to the request and check
+  current permission.
 
 ## What it is responsible for
 

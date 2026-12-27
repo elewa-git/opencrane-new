@@ -1,6 +1,15 @@
 # Lossless JSON tests
 
-Check the format shared by tool requests and approval records.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Lossless JSON for tools](../README.md) › Lossless JSON tests
+
+**Approving a tool call**
+
+Change the JSON reader → **Run local reader examples** → Confirm digest and rejection behaviour
+
+These local tests verify the exact comparison text and digests produced for tool requests
+and approval records without an external tool server. A failure means distinct number
+spellings could merge, array order could shift, or ambiguous field names and malformed
+strings could pass unchecked.
 
 ## What it is responsible for
 

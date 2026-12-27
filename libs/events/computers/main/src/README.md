@@ -1,6 +1,15 @@
 # Computer record validators
 
-Keep the fields used to record a Computer and its profile independent of the running service.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Computer events](../../README.md) › [Computer lifecycle and profiles](../README.md) › Computer record validators
+
+**Checking saved Computer records**
+
+Receive a saved Computer event → **Run the matching record validator** → Return checked fields to replay
+
+Readers need to understand a Computer's history even when that Computer is not running. Four
+modules here check changes to its state, its image and built-in tools, earlier changes of
+control and child turns. The child turn checks also cover which conversation data the turn
+can use and the evidence for its final outcome.
 
 ## What it is responsible for
 

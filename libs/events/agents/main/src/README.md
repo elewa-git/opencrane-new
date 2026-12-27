@@ -1,6 +1,15 @@
 # Reading assistant records
 
-Check the data attached to an assistant change.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Agent event checks](../../README.md) › [Assistant records](../README.md) › Reading assistant records
+
+**Validating assistant change records**
+
+Receive an assistant record → **Run the check for its event** → Return the checked fields
+
+Anyone reading an assistant's history needs to know who owns it, what access it started with
+and which settings changed. The code here checks those details in memory. It also reads the
+smaller set of identity details needed for a session. The calling application remains
+responsible for permissions and for saving changes.
 
 ## What it is responsible for
 

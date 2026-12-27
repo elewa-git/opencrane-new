@@ -1,11 +1,17 @@
 # Shared file refusals
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Files](../README.md) › Shared file refusals
+
+**Explaining a failed file request**
+
+Attempt a file action → **Classify the failure** → Show a safe reply
+
 ## What this is
 
-Give file requests the same refusal codes and service errors across the silo.
-A member may lose access to a chat between selecting a file and sending it.
-The [Files domain](../README.md) must refuse that request without disclosing
-whether an attachment exists.
+A member may lose access to a chat between choosing a file and sending it. They need a clear
+reply that gives away nothing about what the chat contains. This package gives every file
+service the same set of refusals and outage errors, so similar problems receive consistent
+answers.
 
 ## Where it fits
 
@@ -22,6 +28,27 @@ flowchart LR
   storage["Storage<br/>object client"] -.->|reports outage| files
   server -->|returns safe status| web["Web<br/>chat attachments"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did an unavailable service cause the failure?"} -->|Yes| yesPath["Report a service outage"]
+  decision -->|No| noPath["Return the matching refusal"]
+```
+
+- If storage stops responding, the member can be told that the file service is unavailable
+  without seeing its address.
+
+<details>
+<summary>Technical details</summary>
+
+Give file requests the same refusal codes and service errors across the silo.
+A member may lose access to a chat between selecting a file and sending it.
+The [Files domain](../README.md) must refuse that request without disclosing
+whether an attachment exists.
+
+</details>
 
 ## What it is responsible for
 

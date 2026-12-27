@@ -1,6 +1,14 @@
 # Shared record checks
 
-Read a record without opening a connection to the event log.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Event envelope](../README.md) › Shared record checks
+
+**Recording changes in OpenCrane**
+
+Receive a saved record → **Check its common fields** → Pass its data to the reader
+
+Someone reading a saved change first needs to trust its basic details, such as when it
+happened. These source files check those details and the data the reader expects. The work
+happens in memory, without contacting the event log.
 
 ## What it is responsible for
 
@@ -19,6 +27,17 @@ the schema supplied by a caller.
 [Definitions](../../definitions/src/definition.types.ts) describes saved data
 when a reader has no more specific schema. [Events](../../main/src/parse.ts) supplies the domain validator. This package
 uses Zod in memory and does not read the event log.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the reader know the expected format?"} -->|Yes| yesPath["Check the expected fields"]
+  decision -->|No| noPath["Use the general description"]
+```
+
+- Identifiers and the order of earlier reports must be valid, and details of the person or
+  process are checked when supplied.
 
 ## How to run or test it
 

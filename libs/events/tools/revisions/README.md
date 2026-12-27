@@ -1,10 +1,16 @@
 # Tool catalogue revisions
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Tool catalogue revisions
+
+**Checking whether a reviewed tool has changed**
+
+Discover a server's tool list → **Compare it with saved versions** → Decide what needs another review
+
 ## What this is
 
-Check that a saved tool list still matches its definitions and reviews.
-A revision identifies one version of a tool. A review also covers the recorded
-price in cents and the information shown to the reviewer.
+A tool can change after someone has reviewed it. This package checks that a saved tool list
+still matches its definitions and reviews, so a later change can be noticed. A review also
+covers the recorded price in cents and the information the reviewer saw.
 
 ## Where it fits
 
@@ -22,6 +28,13 @@ flowchart LR
   revision -.-> records["Catalogue types"]
   revision -.-> json["Lossless JSON"]
 ```
+
+### Business logic
+
+- Every tool name in a list must be distinct and match its saved definition.
+- When a later list differs, the caller decides which tools need another review.
+- A server's declared revision requirement is read exactly, without rounding large numbers.
+- Passing these checks grants no permission to send a call to a tool.
 
 ## What it is responsible for
 

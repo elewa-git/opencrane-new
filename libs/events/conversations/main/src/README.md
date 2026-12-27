@@ -1,6 +1,15 @@
 # Conversation fields
 
-New conversations and replayed events must agree on the people and the history they refer to.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Conversation records](../README.md) › Conversation fields
+
+**Keeping conversation history accurate**
+
+Create or update a chat → **Check people and identifiers** → Rebuild the history
+
+A message must point to the same chat and the right people when it is first saved and when
+it is replayed months later. These definitions check the identifiers, event subjects and
+personal preferences that make this possible. They work from the record alone, without
+asking another service.
 
 ## What it is responsible for
 
@@ -19,6 +28,13 @@ Check identifiers, event subjects and personal preferences without querying anot
 The [package guide](../README.md) explains how Protocol and the event registry
 use these Zod checks. The [event envelope](../../../envelope/README.md) identifies the writer.
 [Membership](../../membership/src/preferences.ts) checks the archive and read fields for one join.
+
+### Business logic
+
+- A conversation must use one of the three named modes.
+- An event subject must match the chat and member it refers to.
+- Messages, participation, preferences, stop requests and closure each have distinct event
+  names.
 
 ## How to run or test it
 

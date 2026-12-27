@@ -1,13 +1,56 @@
 # Handlers
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Handlers](../README.md) › Main
+
+**Acting on a saved event**
+
+Read the saved event → **Queue the enabled jobs** → Run and record each job
+
 ## What this is
+
+When a member joins, they may need permissions, an assistant and access to the default AI
+models. This package saves a list of the background jobs that the installation has enabled
+for that event, then runs them using code supplied by Ops. Because the list is saved, the
+workers can carry on after a restart.
+
+## Where it fits
+
+```mermaid
+flowchart LR
+  ops["apps/ops<br/>worker selection"] -.->|registers enabled jobs| handlers["libs/handlers/main<br/>background job queue"]
+  nats["NATS JetStream<br/>saved event log"] -->|delivers events| handlers
+  handlers -->|confirms queued work| nats
+  handlers -.-> events["Events and Event Store<br/>subscriptions and decoding"]
+  handlers -.->|compare saved jobs| subscriptions["Subscription checks"]
+  handlers -->|saves jobs and position| pg["PostgreSQL<br/>job storage"]
+  handlers -->|runs registered permission job| authz["libs/authz/main<br/>permission updates"]
+  handlers -->|runs registered Memory job| memory["libs/memory/preparation<br/>request to Agent Gateway"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Subscriptions unchanged?"} -->|Yes| yesPath["Resume queued jobs"]
+  decision -->|No| noPath["Wait for upgrade"]
+```
+
+- Related jobs, such as changes for one member, run in order while unrelated jobs can run
+  alongside them.
+- Failed work is retried within the limits set for that job, and a job that runs out of
+  retries stays on the list for an operator to review.
+- Completion is saved together with a job's table changes, so a repeat does not apply those
+  changes twice.
+- That protection covers the table changes only and does not promise that a call to another
+  service happens just once.
+
+<details>
+<summary>Technical details</summary>
 
 Queue and run background reactions to events.
 That work is called a [reaction](../../../GLOSSARY.md#reaction-handler), such as
 creating an assistant after a member joins. A saved job list lets the workers
 continue after a restart and retry work that fails.
-
-## Where it fits
 
 [Handlers](../README.md) belongs to the [Record domain](../../../docs/architecture/areas.md#record).
 It runs inside the Ops worker.
@@ -34,17 +77,7 @@ checks the request before allowing preparation.
 The queue uses [handler recording](../../observability/handlers/README.md)
 to log attempts when it can share the event details safely.
 
-```mermaid
-flowchart LR
-  ops["apps/ops<br/>worker selection"] -.->|registers enabled jobs| handlers["libs/handlers/main<br/>background job queue"]
-  nats["NATS JetStream<br/>saved event log"] -->|delivers events| handlers
-  handlers -->|confirms queued work| nats
-  handlers -.-> events["Events and Event Store<br/>subscriptions and decoding"]
-  handlers -.->|compare saved jobs| subscriptions["Subscription checks"]
-  handlers -->|saves jobs and position| pg["PostgreSQL<br/>job storage"]
-  handlers -->|runs registered permission job| authz["libs/authz/main<br/>permission updates"]
-  handlers -->|runs registered Memory job| memory["libs/memory/preparation<br/>request to Agent Gateway"]
-```
+</details>
 
 ## What it is responsible for
 

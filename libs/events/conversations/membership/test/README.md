@@ -1,6 +1,15 @@
 # Saved conversation preferences
 
-Check what a member can save for a particular stay in a conversation.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Conversation membership](../README.md) › Saved conversation preferences
+
+**Testing saved member preferences**
+
+Supply archive and read examples → **Check required identifiers** → Refuse invalid or mixed fields
+
+A member can leave a conversation and rejoin later, so archive and last-read choices must
+belong to one specific time they joined. These tests check that every saved choice names
+that join. If a faulty record passed, choices from an earlier visit could wrongly apply
+after the member returns.
 
 ## What it is responsible for
 

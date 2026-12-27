@@ -1,7 +1,15 @@
 # Background job tests
 
-These checks exercise what happens to queued work when a worker cannot start, loses its event feed
-or restarts.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Handlers](../../README.md) › [Main](../README.md) › Background job tests
+
+**Acting on a saved event**
+
+Start or interrupt a worker → **Check when work resumes** → Check nightly work is queued once
+
+Workers can restart, lose their event feed or fail to start while jobs are waiting. These
+tests recreate those problems and check that dispatch recovers. A failure could mean that
+work starts too early, stays stuck after an interruption or is scheduled twice for the same
+night.
 
 ## What it is responsible for
 

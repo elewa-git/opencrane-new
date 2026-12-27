@@ -1,11 +1,16 @@
 # Tool approval records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Tool approval records
+
+**Approving an assistant's tool call**
+
+Member reviews the call → **Check the recorded answer** → Caller checks if it can run
+
 ## What this is
 
-Check tool approval decisions, cancellations and their recorded reasons.
-A decision identifies the member who approved or rejected the tool call.
-A cancellation has a separate record. For example, if work stops before the
-member decides, the approval card can show why the call can no longer run.
+After a member approves or rejects a tool call, others need to know who decided and what
+they chose. Work may also stop before anyone answers. This package checks both kinds of
+record so an approval card can explain what happened.
 
 ## Where it fits
 
@@ -22,6 +27,15 @@ flowchart LR
   cancellation -.-> fields["Event fields<br/>non-empty identifier"]
   cancellation -.-> zod["Zod<br/>validate values"]
 ```
+
+### Business logic
+
+- An approval does not run the tool, because the caller must still check whether it can run.
+- Cancellation and expiry are recorded separately, and each must identify the approval it
+  ended.
+- A recognised cancellation reason can appear on the card, while an older record without one
+  leaves it absent.
+- When an approval is used, the record identifies the permit that used it.
 
 ## What it is responsible for
 

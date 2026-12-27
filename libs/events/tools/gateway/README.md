@@ -1,10 +1,16 @@
 # Gateway route confirmations
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Gateway route confirmations
+
+**Making a published tool available**
+
+Publish the reviewed tools → **Confirm the gateway loaded them** → Check the route before a call
+
 ## What this is
 
-Check the requested gateway routes and what the running gateway confirms.
-Publishing a tool server starts a change. Before an assistant can use a
-route, the agent gateway must confirm the exact configuration it loaded.
+Publishing a tool server only starts the change. The gateway that carries tool calls must
+load the new routes before an assistant can use them. These records show what was requested
+and exactly what the running gateway confirmed.
 
 ## Where it fits
 
@@ -26,6 +32,19 @@ flowchart LR
   models["Models<br/>check a call"] -.-> checks
   table["Projections<br/>publication status"] -.-> checks
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the running gateway confirmed this version?"} -->|Yes| yesPath["Continue with the call checks"]
+  decision -->|No| noPath["Keep the route unavailable"]
+```
+
+- All routes are prepared together as one numbered version that includes every reviewed
+  entry.
+- A restart clears the live confirmation, so the running process must be checked before a
+  route is used again.
 
 ## What it is responsible for
 

@@ -1,6 +1,15 @@
 # Approval examples
 
-Keep saved reasons readable across changes to the approval card.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Tool approval records](../README.md) › Approval examples
+
+**Approving an assistant's tool call**
+
+Load a saved answer → **Run the approval checks** → Compare the result
+
+Approval cards change over time, but the reasons already saved must stay readable. These
+tests check member decisions and cancellations, including records made before reasons
+existed. A failure could mean that an old cancellation can no longer be read, the deciding
+member is not properly identified or an unrelated reason is accepted.
 
 ## What it is responsible for
 

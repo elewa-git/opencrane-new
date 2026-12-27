@@ -1,6 +1,15 @@
 # Digest implementation
 
-Keep saved identities stable across Node services.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Saved request and file digests](../README.md) › Digest implementation
+
+**Hashing files, commands and receipts**
+
+Choose the expected format → **Hash bytes, JSON or receipt text** → Return the digest
+
+Node services must calculate the same digest for the same content, or saved records will no
+longer match. These files provide one function each for raw bytes, JSON and receipt text,
+and describe the JSON values a caller may supply. The caller chooses the format the saved
+record expects and checks the fields before treating them as a command.
 
 ## What it is responsible for
 

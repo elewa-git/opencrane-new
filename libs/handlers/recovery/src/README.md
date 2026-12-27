@@ -1,7 +1,14 @@
 # Event read recovery
 
-Recover a request for events without repeating the work performed after
-that request succeeds.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Handlers](../../README.md) › [Interrupted event reads](../README.md) › Event read recovery
+
+**Acting on a saved event**
+
+Event request fails → **Repeat only the request** → Return the result or error
+
+A request for the next event may fail because the store is briefly unavailable or slow to
+answer. This code repeats only that request, so the work that follows a successful read is
+not repeated.
 
 ## What it is responsible for
 
@@ -20,6 +27,18 @@ a time and stop when the caller cancels it.
 The [Ops projector](../../../../apps/ops/src/projector/README.md) controls
 the lifetime of a read. The [dispatcher](../../main/src/dispatcher.ts)
 supplies its own check for failed pulls and acknowledgements.
+
+### Business logic
+
+- Retrying stops when the request succeeds, the limit is reached or the caller cancels.
+
+<details>
+<summary>Technical details</summary>
+
+Recover a request for events without repeating the work performed after
+that request succeeds.
+
+</details>
 
 ## How to run or test it
 

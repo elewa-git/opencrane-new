@@ -1,11 +1,16 @@
 # Ownership records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [People events](../README.md) › Ownership records
+
+**Appointing an organisation owner**
+
+Owner selects a member → **Check the ownership record** → Confirm the appointment
+
 ## What this is
 
-Check saved changes to the list of organisation owners.
-An owner can appoint another member without giving up their own role.
-The request and its confirmation are separate records. A new request on
-its own gives the selected member no extra rights.
+An organisation may need another owner while its current owner keeps their role. The
+appointment is saved first and confirmed separately, so the history shows both stages. This
+package checks those records, along with the first owner list and any owner stepping down.
 
 ## Where it fits
 
@@ -23,6 +28,20 @@ flowchart LR
   records -.-> definitions["Definitions<br/>name and stream"]
   records -.-> zod["Zod<br/>validate the data"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the new appointment confirmed?"} -->|Yes| yesPath["Member becomes an owner"]
+  decision -->|No| noPath["No extra rights yet"]
+```
+
+- A new appointment names the chosen member and the requesting owner, but grants no extra
+  rights until it is confirmed.
+- The confirmation worker checks that the member is still active, and the confirmation names
+  the original appointment.
+- Appointments saved before confirmation was required keep their effect.
 
 ## What it is responsible for
 

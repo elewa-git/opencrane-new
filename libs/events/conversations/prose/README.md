@@ -1,10 +1,17 @@
 # Conversation text
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Conversation events](../README.md) › Conversation text
+
+**Saving and replaying conversation text**
+
+Check access and event kind → **Validate text for storage** → Copy utterance into chat history
+
 ## What this is
 
-Check the text saved in conversations before readers display or replay it.
-A message, a summary and the instructions for a routine can carry different
-fields. The text in each must follow the same storage rules.
+Messages, summaries and routine instructions carry different surrounding fields, yet their
+text must obey the same storage rules before display or replay. This package checks
+conversation text in memory so oversized entries and unusable text stop before entering chat
+history. Every check opens no external connections.
 
 ## Where it fits
 
@@ -19,6 +26,10 @@ flowchart LR
   readers["Conversation readers"] -.-> prose
   prose -.-> fields["Storage rules"]
 ```
+
+### Business logic
+
+- Reading the utterance returns only the text and leaves out the other fields on the record.
 
 ## What it is responsible for
 

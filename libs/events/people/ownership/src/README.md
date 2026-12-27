@@ -1,6 +1,14 @@
 # Ownership event checks
 
-Keep an appointment distinct from its confirmation when reading saved events.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [People events](../../README.md) › [Ownership records](../README.md) › Ownership event checks
+
+**Appointing an organisation owner**
+
+Owner appoints a member → **Check the appointment record** → Match its confirmation
+
+Choosing a new owner and confirming that choice are two separate moments in the saved
+history. This source folder defines how each one is recorded, so a reader can tell them
+apart. It also covers the first owner list and owners stepping down.
 
 ## What it is responsible for
 

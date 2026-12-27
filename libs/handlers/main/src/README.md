@@ -1,7 +1,14 @@
 # Background job implementation
 
-A saved change can trigger work that must survive a process restart. These modules dispatch events
-to jobs and track the outcome of each attempt.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Handlers](../../README.md) › [Main](../README.md) › Background job implementation
+
+**Acting on a saved event**
+
+Receive a saved event → **Queue and run jobs** → Record each outcome
+
+A saved change, such as a new member joining, can lead to work that must survive a restart.
+This code queues the enabled jobs that respond to the change, runs them and records how each
+attempt went.
 
 ## What it is responsible for
 
@@ -30,6 +37,19 @@ The [operations process](../../../../apps/ops/README.md) starts the workers. The
 library](../../../models/README.md) owns the decisions its jobs make about AI access.
 
 See the [handlers guide](../README.md) for the wider context.
+
+### Business logic
+
+- Repeated deliveries of an event are recognised by the job's identity.
+- Temporary interruptions can be retried, and processing resumes from saved progress.
+
+<details>
+<summary>Technical details</summary>
+
+A saved change can trigger work that must survive a process restart. These modules dispatch events
+to jobs and track the outcome of each attempt.
+
+</details>
 
 ## How to run or test it
 

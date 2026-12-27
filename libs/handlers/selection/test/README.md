@@ -1,6 +1,15 @@
 # Worker selection tests
 
-Check the list that Ops uses to start and upgrade background jobs.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Handlers](../../README.md) › [Worker selection](../README.md) › Worker selection tests
+
+**Starting background workers**
+
+Provide sample settings → **Compare the chosen jobs** → Catch a wrong selection
+
+A small settings mistake can change which background jobs an installation runs. These tests
+compare the chosen names and their order with independent examples, including blank settings
+and a connection store that fails to open. A failure could mean that a needed job is
+missing, or that a job starts without the service it depends on.
 
 ## What it is responsible for
 

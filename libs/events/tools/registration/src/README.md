@@ -1,6 +1,14 @@
 # Registered tool sources
 
-Read the source attached to a tool server when it was added.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Tool server registration](../README.md) › Registered tool sources
+
+**Adding a tool server to an organisation**
+
+Member registers a server → **Check its address or image** → List it in the catalogue
+
+An organisation can add a tool server by giving a remote address or an image to install. The
+recorded source says which kind of server it is, so OpenCrane knows how to check the address
+or image. These files keep the source names the same in the event log and the catalogue.
 
 ## What it is responsible for
 
@@ -21,6 +29,14 @@ later change to that server.
 The [registration checks](server.ts) and
 [catalogue projection](../../../../projections/main/src/mcp-catalogue.ts)
 import these values directly.
+
+### Business logic
+
+- The address or image must suit the source recorded for the server.
+- A hosted image also has its Linux architecture checked for installation, scanning and
+  discovery.
+- An installation is tied to the member who registered the server, and each later change
+  must belong to that server's stream.
 
 ## How to run or test it
 

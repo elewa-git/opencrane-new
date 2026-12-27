@@ -1,11 +1,16 @@
 # Permission and tool dispatch records
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Permission and tool dispatch records
+
+**Separating permission from tool dispatch**
+
+Read the event name → **Check the matching fields** → Show the decision outcome
+
 ## What this is
 
-Identify saved permission decisions and tool dispatch records.
-A member may see that a tool call was allowed before the tool ever receives it.
-Use these event names to distinguish the permission decision from the saved
-account of the call.
+A chat reader needs to know what each saved record proves. One shows that a tool call was
+allowed, and another shows that its permit was used to start a request. Neither proves that
+the request was sent, arrived or ran.
 
 ## Where it fits
 
@@ -26,6 +31,13 @@ flowchart LR
   records -.-> credentials["Credential release checks"]
   records -.-> fields["Event fields and definitions"]
 ```
+
+### Business logic
+
+- Event names, routes and outcomes stay stable for existing silos, and a pending decision
+  stays distinct from an approval.
+- A consumed approval identifies the request that used it but cannot prove that a tool
+  replied.
 
 ## What it is responsible for
 

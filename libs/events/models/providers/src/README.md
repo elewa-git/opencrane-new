@@ -1,6 +1,15 @@
 # Provider event checks
 
-A saved connection and its verification attempts share the same provider ID and revision.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Model events](../../README.md) › [Model provider records](../README.md) › Provider event checks
+
+**Managing silo model providers**
+
+Receive a provider record → **Check its settings and identifiers** → Caller checks permission and funds
+
+This source folder holds the validators for provider settings, verification results,
+retirement events, managed calls and turn bindings. It also adds a model identifier check
+that allows dots excluded from ordinary record identifiers, leaving permission and budget
+checks to callers.
 
 ## What it is responsible for
 

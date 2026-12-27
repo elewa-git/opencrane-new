@@ -1,6 +1,14 @@
 # Membership checks
 
-The same fields must work when a new event is written and when earlier events are read.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [People events](../../README.md) › [Membership records](../README.md) › Membership checks
+
+**Managing an organisation's members**
+
+Request a membership change → **Check its recorded fields** → Save or replay it
+
+A role change saved today must still make sense when the member list is rebuilt later. This
+source folder defines the checks for organisation, member and team changes. New events and
+earlier ones pass through the same definitions.
 
 ## What it is responsible for
 
@@ -19,6 +27,11 @@ Leave access decisions and the act of saving a change to the caller.
 [Definitions](../../../definitions/README.md) pairs the checks with event names.
 The [registry](../../../main/src/registry.ts) uses them during saves and replay.
 [Ownership](../../ownership/README.md) supplies the confirmation used for earlier roles.
+
+### Business logic
+
+- Each kind of change has its own check, including refusals and departures.
+- The caller decides who has access and carries out the save.
 
 ## How to run or test it
 

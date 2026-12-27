@@ -1,6 +1,14 @@
 # Saved instance checks
 
-These definitions identify the run that a member started or a worker observed.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Tool server instances](../README.md) › Saved instance checks
+
+**Running a member's tool server**
+
+Start or observe a run → **Check its saved record** → Rebuild the server status
+
+A member may start the same tool server more than once. These definitions identify which run
+was started, observed or stopped, and check who wrote the record. They also list the states
+a run may have.
 
 ## What it is responsible for
 
@@ -16,6 +24,11 @@ event definitions and the permitted states.
 The [registry](../../../main/src/registry.ts) reads the examples.
 [Tool commands](../../../../tools/instances/main/src/README.md) use the same
 event names when recording what happened.
+
+### Business logic
+
+- A record must carry the expected fields and come from the permitted writer.
+- Callers remain responsible for managing the running copy and deciding who may stop it.
 
 ## How to run or test it
 

@@ -1,6 +1,14 @@
 # Comparing worker subscriptions
 
-Read two manifests and report changed event names for each background job.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Handlers](../../README.md) › [Worker subscriptions](../README.md) › Comparing worker subscriptions
+
+**Upgrading background workers**
+
+Read both subscription lists → **Find changes per job** → Return the differences
+
+During an upgrade, a job may start or stop responding to certain events. This code checks
+the saved and proposed lists, then reports which event names were added or removed for each
+job.
 
 ## What it is responsible for
 
@@ -16,6 +24,11 @@ Validate the saved lists and compare each job without reading events or opening 
 
 [Dispatcher startup](../../main/src/dispatcher.ts) and [upgrades](../../main/src/upgrade.ts)
 call the same comparison. The [package guide](../README.md) describes the operator workflow.
+
+### Business logic
+
+- Live jobs must match the event catalogue, which sets the events that should create work
+  for each job.
 
 ## How to run or test it
 

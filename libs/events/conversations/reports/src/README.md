@@ -1,6 +1,15 @@
 # Report names
 
-The agent and the chat reader need to recognise the same saved changes.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Computer reports](../README.md) › Report names
+
+**Defining Computer report names**
+
+List accepted report names → **Attach safe labels and types** → Match saved conversation activity
+
+Agents and chat readers need to recognise the same saved changes. These files list the
+thirteen report names accepted from a Computer. They also provide labels for refused
+requests, failed turns and commands without exposing command arguments. The caller checks
+who can send or read each report.
 
 ## What it is responsible for
 

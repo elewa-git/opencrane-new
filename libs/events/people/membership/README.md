@@ -1,10 +1,16 @@
 # Membership records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [People events](../README.md) › Membership records
+
+**Managing an organisation's members**
+
+A member's role changes → **Check the saved change** → Rebuild the member list
+
 ## What this is
 
-Validate organisation, member and team changes for event writers and readers.
-An invitation reserves a member ID before the person joins.
-If a role later changes, the record carries both the old and new role.
+When someone is invited to an organisation, a member ID is reserved before they join. Later
+changes to their role or teams must remain clear to anyone rebuilding the history. This
+package checks those saved changes, including both the old and new role.
 
 ## Where it fits
 
@@ -23,6 +29,12 @@ flowchart LR
   records -.-> fields["Event fields<br/>names, IDs and reasons"]
   records -.-> zod["Zod<br/>check records"]
 ```
+
+### Business logic
+
+- Separate code in People checks whether the person responding may use the invitation.
+- A role change records the old and new role, so access checks can tell when a role was
+  granted or lost.
 
 ## What it is responsible for
 

@@ -1,6 +1,14 @@
 # File submission
 
-Check a document before the server stores it as a chat attachment.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Files](../../README.md) › [File submission](../README.md) › Source
+
+**Sharing a file in a conversation**
+
+Receive the document → **Inspect and scan it** → Save the clean attachment
+
+A document needs checking before it is saved as a chat attachment. This code looks for an
+earlier saved result, requests the format check and virus scan, and saves a clean upload.
+When a check fails, it gives Server a safe reason to return.
 
 ## What it is responsible for
 

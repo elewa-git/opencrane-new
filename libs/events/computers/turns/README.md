@@ -1,9 +1,17 @@
 # Computer turn records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Computer events](../README.md) › Computer turn records
+
+**Recording Computer turns**
+
+Server records the turn → **Check task, provider and outcome** → See whether work is running
+
 ## What this is
 
-Check the task and the provider saved when a Computer turn starts or ends.
-A Computer can handle an ordinary chat turn or a task delegated by a parent turn.
+The Computer lifecycle needs turn records to decide whether work is still running. Server
+records each turn before work begins, and a later event reports the outcome. These checks
+cover ordinary chat turns and tasks delegated by a parent turn. They read saved details in
+memory and never start work or contact a provider.
 
 ## Where it fits
 
@@ -20,6 +28,11 @@ flowchart LR
   turns -.-> provider["Saved provider choice"]
   turns -.-> fields["Conversation turn fields"]
 ```
+
+### Business logic
+
+- Older chat turns without a recorded provider choice remain readable.
+- The final status must suit the kind of task that ran.
 
 ## What it is responsible for
 

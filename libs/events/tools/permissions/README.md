@@ -1,10 +1,16 @@
 # Personal tool permissions
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Personal tool permissions
+
+**Choosing how an assistant uses tools**
+
+Set the administrator's rule → **Save the member's choice** → Check both before a call
+
 ## What this is
 
-Check a saved tool choice and apply the stricter of the member and administrator rules.
-A member can ask for confirmation or block a call. Selecting Allow cannot
-grant access that the administrator has withheld.
+A member may want an assistant to ask before using a tool, or never use it at all. These
+checks save that choice and compare it with the administrator's rule. The stricter of the
+two applies to the next call.
 
 ## Where it fits
 
@@ -23,6 +29,19 @@ flowchart LR
   checks -.-> modes["Tool policy<br/>allowed modes"]
   checks -.-> fields["Event fields<br/>member and server IDs"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does either rule block the tool?"} -->|Yes| yesPath["Block the call"]
+  decision -->|No| noPath["Apply the stricter remaining rule"]
+```
+
+- Selecting Allow cannot grant access that the administrator has withheld.
+- With no personal choice, the administrator's rule applies.
+- A saved choice must name the member, server, tool and mode, together with the last change
+  the member saw.
 
 ## What it is responsible for
 

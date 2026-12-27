@@ -1,13 +1,16 @@
 # Common event fields
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Common event fields
+
+**Recording changes in OpenCrane**
+
+Enter a price or message → **Check the common values** → Save or replay the change
+
 ## What this is
 
-Check common event fields before saving or replaying a change.
-A price of 150 means €1.50. The same check protects a provider receipt,
-a budget reservation and a tool catalogue from fractional cents.
-A separate text check rejects characters that PostgreSQL cannot store
-when a worker rebuilds the chat history. The Computer and Server share
-the [record ID check](src/ids.ts) so that both accept the same upload references.
+A price of 150 should mean €1.50 wherever it appears. This package gives budgets, provider
+receipts and tool catalogues the same check for money, and gives other records shared checks
+for names and text. Bad values can then be caught before they are saved or replayed.
 
 ## Where it fits
 
@@ -26,6 +29,26 @@ flowchart LR
   chat["Conversations<br/>messages and reports"] -.-> fields
   fields -.-> zod["Zod<br/>input validation"]
 ```
+
+### Business logic
+
+- Money is held in whole euro cents, so negative and fractional prices are refused.
+- Text that PostgreSQL cannot store is refused, while ordinary text and emoji pass
+  unchanged. Conversations adds its own length limit.
+- When an original value must stay private, the record holds a digest, which is a short
+  value worked out from it.
+
+<details>
+<summary>Technical details</summary>
+
+Check common event fields before saving or replaying a change.
+A price of 150 means €1.50. The same check protects a provider receipt,
+a budget reservation and a tool catalogue from fractional cents.
+A separate text check rejects characters that PostgreSQL cannot store
+when a worker rebuilds the chat history. The Computer and Server share
+the [record ID check](src/ids.ts) so that both accept the same upload references.
+
+</details>
 
 ## What it is responsible for
 

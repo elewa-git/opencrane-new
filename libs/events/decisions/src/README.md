@@ -1,6 +1,14 @@
 # Decision event names
 
-Readers and writers must agree on which rows describe a decision or a dispatch.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Permission and tool dispatch records](../README.md) › Decision event names
+
+**Defining decision and dispatch records**
+
+List routes and outcomes → **Check decision and credential fields** → Link checks to registry examples
+
+The registry and the chat reader must use the same event names. Each name tells the reader
+which fields to check. If the names differed, the reader could check the wrong fields and
+mistake a permission for a permit being used.
 
 ## What it is responsible for
 

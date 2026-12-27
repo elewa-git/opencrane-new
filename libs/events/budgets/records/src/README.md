@@ -1,6 +1,15 @@
 # Saved budget records
 
-These files check reservations and describe every record in a silo's budget stream.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Budget events](../../README.md) › [Budget records](../README.md) › Saved budget records
+
+**Registering and checking budget records**
+
+Find the budget event name → **Run its matching check** → Return the checked record
+
+Replay needs to know which check belongs to each budget event. One module here pairs every
+budget event name with its check and an example. The other checks a saved reservation, the
+call allowed to go out and the provider choice. The budget writer still decides whether to
+allow a call and how much to charge.
 
 ## What it is responsible for
 

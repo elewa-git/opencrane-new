@@ -1,6 +1,14 @@
 # Document readers
 
-Check one file inside the worker that Server starts for an upload.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Files](../../README.md) › [File inspection](../README.md) › Document readers
+
+**Uploading a file to a conversation**
+
+Start a separate worker → **Read the file contents** → Return type or refusal
+
+An Office document can hide unsafe links or other documents inside it. These readers examine
+one uploaded file at a time and limit the work spent on embedded content. The upload can
+then move on to scanning or stop with a clear reason.
 
 ## What it is responsible for
 

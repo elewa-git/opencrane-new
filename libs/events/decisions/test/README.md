@@ -1,6 +1,15 @@
 # Saved event examples
 
-Keep old permission and dispatch records readable.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Permission and tool dispatch records](../README.md) › Saved event examples
+
+**Guarding decision record compatibility**
+
+Update decision event modules → **Compare exports against saved examples** → Keep historical logs readable
+
+These tests compare exported decision names against saved examples so a changed name is
+caught even when readers and writers adopt the new spelling together. Separate checks verify
+historical call identifiers, control characters, routes and outcomes. A failure means
+existing silos could no longer read old permission and dispatch records.
 
 ## What it is responsible for
 

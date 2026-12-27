@@ -1,7 +1,15 @@
 # Connection events
 
-A connection gives a tool or model provider a way to use an account. Its
-saved records identify the account and refer to credentials held separately.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Connection events
+
+**Connecting accounts to assistants**
+
+Connect an account → **Check the saved details** → Choose it for a tool
+
+An assistant may need a member's calendar account or a company's model provider to do its
+work. The saved record shows which account is meant and points to credentials held
+elsewhere. These shared checks keep those details consistent whenever a service saves or
+reads a change.
 
 ## What it is responsible for
 
@@ -19,6 +27,10 @@ checks whether a caller may use it.
 
 The [Events registry](../main/src/registry.ts) uses the checks when a service
 saves or reads a change. The checks run without a connection to the secret store.
+
+### Business logic
+
+- Each account change identifies the account's owner and its revision.
 
 ## How to run or test it
 

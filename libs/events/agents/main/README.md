@@ -1,10 +1,18 @@
 # Assistant records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Agent event checks](../README.md) › Assistant records
+
+**Setting up and updating assistants**
+
+Draft an assistant change → **Check owner, grants and settings** → Save or replay the record
+
 ## What this is
 
-Check the creation, initial grants and settings of an assistant.
-A personal assistant belongs to a member. A shared assistant belongs to
-a team and can start with access to selected models and tool servers.
+An administrator can create a shared assistant for a team and give it access to chosen
+models and tool servers from the start. A personal assistant belongs to one member. These
+checks make sure the saved records say who owns the assistant, what access it was given and
+which settings changed. The calling application still checks who may create assistants and
+grant access.
 
 ## Where it fits
 
@@ -27,6 +35,17 @@ flowchart LR
   protocol["Conversation responses"] -.-> assistant
   sessions["Sessions<br/>owner and payer"] -.-> assistant
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the grant for a model?"} -->|Yes| yesPath["Check the provider's model name"]
+  decision -->|No| noPath["Check the stricter tool server identifier"]
+```
+
+- Older session records remain readable without the fields that a new creation record must
+  supply.
 
 ## What it is responsible for
 

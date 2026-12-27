@@ -1,6 +1,15 @@
 # Revision checks
 
-Check each saved tool definition before using a catalogue or a review.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Tool catalogue revisions](../README.md) › Revision checks
+
+**Checking tool definitions against the catalogue**
+
+Discover a server's tool list → **Check each saved definition** → Save the checked list
+
+A review is only useful if the tool is still the one that was reviewed. These checks compare
+each saved definition with its catalogue entry and calculate a short fingerprint, called a
+digest, for tools and reviews. They also read the revision requirement declared by the
+server.
 
 ## What it is responsible for
 
@@ -16,6 +25,11 @@ and the digest of the complete list.
 The checks use [catalogue types](../../catalogue/src/discovery.ts) and the
 [lossless reader](../../../json/src/lossless-json.ts). The
 [event store](../../../../event-store/main/src/contract.ts) calls them before writing.
+
+### Business logic
+
+- The digest must match the complete list, so a change to one tool affects the result for
+  the whole list.
 
 ## How to run or test it
 

@@ -1,6 +1,14 @@
 # Reading a call outcome
 
-A completed call and a charge that needs review use different records.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [External call outcomes](../README.md) › Reading a call outcome
+
+**Paying for an assistant's external calls**
+
+Receive the gateway's report → **Check the evidence** → Use the cost during replay
+
+A finished call has a known result, while a lost connection can leave its cost in doubt.
+These source files keep the two cases in different records. They check evidence from the
+gateway or a person before anyone rebuilding the history relies on the cost.
 
 ## What it is responsible for
 
@@ -19,6 +27,10 @@ checked report. [effects.ts](effects.ts) names and checks observed, uncertain an
 Use [shared fields](../../fields/README.md) for money and references, and
 [model usage](../../models/usage/README.md) for token counts. The
 [registry](../../main/src/registry.ts) pairs each check with a saved example.
+
+### Business logic
+
+- A charge that was uncertain and later resolved has its own kind of record.
 
 ## How to run or test it
 

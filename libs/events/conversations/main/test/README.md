@@ -1,6 +1,15 @@
 # Conversation identities
 
-Check whether a saved change belongs to the conversation and member it names.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Conversation records](../README.md) › Conversation identities
+
+**Keeping conversation history accurate**
+
+Save a member's choice → **Test who it belongs to** → Replay it safely
+
+A saved change should affect only the conversation and member it names. These tests try
+current and earlier subjects, incomplete records, commands without a member and attempts to
+record someone else's choice. A failure could mean that older history becomes unreadable, or
+that one person's archive or read setting is changed by another.
 
 ## What it is responsible for
 

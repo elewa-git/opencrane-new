@@ -1,10 +1,16 @@
 # Event envelope
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Event envelope
+
+**Recording changes in OpenCrane**
+
+Make a change → **Check its shared details** → Read its specific data
+
 ## What this is
 
-Check the fields every saved change carries. The envelope tells a reader
-what happened, when it happened and which stream and customer it belongs to.
-The event's own validator describes the data inside that envelope.
+When a member sends a message, a worker may need to find and process that change later.
+Every saved change therefore carries common details, much like the outside of an envelope.
+They tell a reader what happened, when, and which customer and stream it belongs to.
 
 ## Where it fits
 
@@ -26,6 +32,14 @@ flowchart LR
   worker["Ops<br/>process a saved change"] -.-> envelope
   server["Server<br/>read a command result"] -.-> envelope
 ```
+
+### Business logic
+
+- Every record needs a valid id, type, source, time, subject and silo, which identifies the
+  customer's installation.
+- Details about the person or process behind a change are optional, but are checked when
+  present.
+- A source or a person's name alone grants no access, because Authz makes that decision.
 
 ## What it is responsible for
 

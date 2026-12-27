@@ -1,6 +1,14 @@
 # Resource grant validators
 
-Check grants whether a member, a team or an assistant received access.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Resource grant events](../README.md) › Resource grant validators
+
+**Sharing resources with a team**
+
+Give or withdraw access → **Check who and what changed** → Show the resulting access
+
+Access may be given to one member, a whole team or an assistant. These source files check
+what was recorded when an admin or automated process gave or withdrew it. Callers remain
+responsible for deciding who may act.
 
 ## What it is responsible for
 
@@ -26,6 +34,12 @@ when replaying an existing installation.
 
 The [event registry](../../main/src/mcp-events.ts) and access readers use
 the same schemas. Their identifiers follow the [shared field rules](../../fields/README.md).
+
+### Business logic
+
+- Grants and withdrawals have separate checks, so earlier withdrawals can omit the kind of
+  recipient.
+- Older team and grant receipts are found with the original identifiers.
 
 ## How to run or test it
 

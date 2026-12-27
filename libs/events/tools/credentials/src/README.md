@@ -1,6 +1,14 @@
 # Tool credential checks
 
-The installer and the reader of a saved tool decision need different evidence.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Tool events](../../README.md) › [Tool credential records](../README.md) › Tool credential checks
+
+**Giving a tool access to an account**
+
+Check the startup declaration → **Confirm account access for a call** → Check the saved release details
+
+Starting a hosted tool and using an account for one call raise different questions. One set
+of checks covers how a credential is delivered and renewed at startup. The other covers
+which personal or company account a call used.
 
 ## What it is responsible for
 
@@ -20,6 +28,10 @@ a call. Neither schema loads a credential or contacts a tool.
 startup. [Models](../../../../models/main/src/credential-broker.ts) confirms access to
 the specific account and request. The [request reference](../../../fields/src/fields.ts)
 uses the same format as the event envelope.
+
+### Business logic
+
+- Refusal reasons use a fixed set of names, so every reader can recognise the same reason.
 
 ## How to run or test it
 

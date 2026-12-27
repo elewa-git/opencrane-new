@@ -1,18 +1,18 @@
 # Computer lifecycle and profiles
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Computer events](../README.md) › Computer lifecycle and profiles
+
+**Tracking Computer lifecycle and profiles**
+
+Record Computer state or profile → **Validate lifecycle, profile or delegation** → Rebuild state and delegation history
+
 ## What this is
 
-Check recorded Computer lifecycle changes, profiles and earlier changes of control.
-
-An assistant runs on an isolated Computer. The silo records when that
-Computer is claimed, ready, suspended, resumed, lost or retired. A [desktop
-view](../viewing/README.md) lets a member watch the screen for a limited
-time. Taking control requires a separate decision.
-
-[Lifecycle checks](src/lifecycle.ts) let Auth and Server identify the last
-change to the Computer without counting someone watching its desktop.
-[Delegation checks](src/delegation.ts) let readers trace a child turn back
-to the Computer and parent turn that started it.
+An assistant runs on an isolated Computer, and the silo records when that Computer is
+claimed, ready, suspended, resumed, lost or retired. These checks keep that history readable
+so that Auth and Server can identify the last change to the Computer. They also cover its
+tool profile, earlier changes of control and child turns started by other work. The Computer
+application runs the actual processes.
 
 ## Where it fits
 
@@ -32,6 +32,31 @@ flowchart LR
   computers -.-> envelope["Event envelope<br/>stream and writer"]
   computers -.-> turns["Conversation turns<br/>sharing and outcomes"]
 ```
+
+### Business logic
+
+- Claim and resume records hold a reference to the token and never the token itself.
+- A profile change lists every built-in tool, so readers can rebuild the list from one
+  event.
+- A child turn cannot name itself as its parent.
+- Watching the desktop does not count as a change to the Computer's state.
+
+<details>
+<summary>Technical details</summary>
+
+Check recorded Computer lifecycle changes, profiles and earlier changes of control.
+
+An assistant runs on an isolated Computer. The silo records when that
+Computer is claimed, ready, suspended, resumed, lost or retired. A [desktop
+view](../viewing/README.md) lets a member watch the screen for a limited
+time. Taking control requires a separate decision.
+
+[Lifecycle checks](src/lifecycle.ts) let Auth and Server identify the last
+change to the Computer without counting someone watching its desktop.
+[Delegation checks](src/delegation.ts) let readers trace a child turn back
+to the Computer and parent turn that started it.
+
+</details>
 
 ## What it is responsible for
 

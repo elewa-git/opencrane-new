@@ -1,11 +1,17 @@
 # Assistant turns
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Conversation events](../README.md) › Assistant turns
+
+**Recording assistant turns**
+
+Post authored message → **Validate turn records** → Track stops and outcomes
+
 ## What this is
 
-Check the events that record an assistant turn in a conversation.
-A turn is one attempt to answer a message. Readers need to know which
-reply belongs to it, whether the reply is complete and why work stopped.
-A post can also stand alone when nobody asks an assistant to reply.
+Each attempt by an assistant to answer a message forms one turn, while standalone posts need
+no assistant reply. This package checks post, reply, reasoning summary, stop and outcome
+records in memory so readers know which replies belong together and why work stopped. It
+opens no connections and never starts or stops a Computer.
 
 ## Where it fits
 
@@ -25,6 +31,18 @@ flowchart LR
   checks -.-> fields["Shared fields"]
   checks -.-> envelope["Event author kinds"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the message linked to the start of an assistant turn?"} -->|Yes| yesPath["Follow that turn's replies and outcome"]
+  decision -->|No| noPath["Treat it as a standalone message"]
+```
+
+- The start of a turn identifies the assistant, and its replies and final outcome refer to
+  the same turn.
+- A member's request to stop stays distinct from a budget stop.
 
 ## What it is responsible for
 

@@ -1,9 +1,17 @@
 # Interrupted event reads
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Handlers](../README.md) › Interrupted event reads
+
+**Acting on a saved event**
+
+Request the next event → **Retry a brief outage** → Return the result or error
+
 ## What this is
 
-Keep a worker running when its connection to the event log briefly fails.
-Stop after four retries so an operator can investigate a lasting outage.
+A worker can briefly lose its connection to the event log while waiting for something to do.
+This package repeats the failed request, so a short interruption need not stop the worker.
+After four retries it stops and passes the error back, so an operator can investigate a
+lasting outage.
 
 ## Where it fits
 
@@ -20,6 +28,12 @@ flowchart LR
   retry -->|recognises an outage| store["Event Store"]
   retry -->|recognises a read timeout| tables["Projections"]
 ```
+
+### Business logic
+
+- Only temporary failures lead to another attempt, with a wait and a progress report each
+  time.
+- A shutdown request ends the retries.
 
 ## What it is responsible for
 

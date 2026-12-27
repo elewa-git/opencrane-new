@@ -1,10 +1,16 @@
 # Hosted image records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Hosted image records
+
+**Checking a hosted tool image**
+
+Register the tool image → **Record its scan and results** → Review the evidence
+
 ## What this is
 
-Check claims, retries and the four receipts for a hosted tool image.
-An image packages the software a tool server runs. A reader needs to know
-which version was checked and whether every required check passed.
+A hosted tool arrives as an image, which is a package containing the software it runs.
+Before relying on that package, a reader needs to know which version was checked and what
+each check found. These records hold the scan claims, retries and four results.
 
 ## Where it fits
 
@@ -21,6 +27,12 @@ flowchart LR
   records -.-> fields["Server identifiers"]
   records -.-> registration["Registered platform"]
 ```
+
+### Business logic
+
+- Signature, licence, vulnerability and malware results must all refer to the same image.
+- After one check fails, later checks may be skipped, and the record says so.
+- A refusal is recorded separately from a check that could not finish.
 
 ## What it is responsible for
 

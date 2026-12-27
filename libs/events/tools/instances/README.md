@@ -1,10 +1,16 @@
 # Tool server instances
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Tool server instances
+
+**Running a member's tool server**
+
+Request a server start → **Record what the worker observes** → Record any stop request
+
 ## What this is
 
-Check start requests, worker observations and stops for one run of a tool server.
-An instance is a member's copy of a tool server. Its run number distinguishes
-a restart from a delayed report about the previous run.
+Each member can have their own running copy of a tool server. After a restart, a late report
+about the old copy could be mistaken for news about the new one. These records give every
+run a number, so each start, report and stop refers to the right copy.
 
 ## Where it fits
 
@@ -24,6 +30,20 @@ flowchart LR
   records -.-> fields["Identifiers and event definitions"]
   records -.-> envelope["Event writer and stream"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the report match this run?"} -->|Yes| yesPath["Continue checking the report"]
+  decision -->|No| noPath["Reject the mismatched report"]
+```
+
+- A start request names the member's connection, the access used, the intended workload and
+  a deadline.
+- A saved report or stop must come from the correct writer and identify the correct run.
+- When a worker cannot find the running copy, its state stays uncertain because absence
+  alone cannot confirm a successful stop.
 
 ## What it is responsible for
 

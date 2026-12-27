@@ -1,6 +1,15 @@
 # Checking saved budget changes
 
-Use the checks for the record being read. They run without a network connection.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Budget events](../../README.md) › [Main](../README.md) › Checking saved budget changes
+
+**Validating saved budget stream records**
+
+Read a budget record → **Check its limit, allowance or charge** → Return the checked fields
+
+Replay can explain past spending only if the saved amounts and identifiers are valid. The
+code here checks spending limits, reasons for a stop, turn allowances, retries, expired
+reservations and final charges. It keeps no running balance because the budget writer owns
+the balances and decides whether to spend.
 
 ## What it is responsible for
 
@@ -24,6 +33,13 @@ saved ceilings, spending stops and requests from Web.
 The [event registry](../../records/src/budget-events.ts) checks these records
 against [shared fields](../../../fields/README.md) and
 [model usage](../../../models/usage/README.md) during replay.
+
+<details>
+<summary>Technical details</summary>
+
+Use the checks for the record being read. They run without a network connection.
+
+</details>
 
 ## How to run or test it
 

@@ -1,10 +1,16 @@
 # File delivery
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Files](../README.md) › File delivery
+
+**Sharing files in a conversation**
+
+Save the checked upload → **List files the member can see** → Send the authorised bytes
+
 ## What this is
 
-List the files a member can see and match each request to its saved upload.
-A member who has left and rejoined a conversation can only see files from
-their current membership.
+Someone opening a conversation expects to find the files shared there, including one
+uploaded moments ago. File delivery builds that list and matches each request to its saved
+upload. It runs after a file has been saved and before any contents are sent.
 
 ## Where it fits
 
@@ -25,6 +31,22 @@ flowchart LR
   bridge["Server chat bridge"] -.-> delivery
   server -.-> storage["Storage<br/>authorised file bytes"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the request match a saved upload the member can see?"} -->|Yes| yesPath["Server can fetch the bytes"]
+  decision -->|No| noPath["The request is refused"]
+```
+
+- If a recent upload is missing from the list, Server waits for it to appear. A new message
+  alone causes no delay.
+- The creator sees every file available since joining, while other authorised participants
+  see only screenshots. Their list request is refused if there are none.
+- Someone who left and rejoined sees only files from their current membership.
+- When a file is due to go to a Computer, an earlier receipt counts only if it names both
+  that file and that Computer.
 
 ## What it is responsible for
 

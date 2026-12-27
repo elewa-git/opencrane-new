@@ -1,8 +1,15 @@
 # Computer events
 
-An assistant works on an isolated Computer. A member can watch its desktop
-without changing whether the Computer is available for work. Taking control
-requires a separate request and proof that the Computer has stopped work.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Computer events
+
+**Recording Computer and desktop activity**
+
+Record Computer or desktop activity → **Check the saved record** → Use the history for recovery
+
+An assistant works on an isolated Computer, and its saved history is used to recover that
+Computer and explain desktop access. This area checks records of the Computer's state, its
+tools, its turns and each desktop session. Watching the desktop is recorded separately from
+taking control, which needs proof that the Computer has stopped work.
 
 ## What it is responsible for
 

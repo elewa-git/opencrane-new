@@ -1,10 +1,16 @@
 # Conversation membership
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Conversation events](../README.md) › Conversation membership
+
+**Keeping track of who is in a chat**
+
+Choose the participants → **Check the membership record** → Rebuild each chat list
+
 ## What this is
 
-Check the creation and membership of direct chats, groups and shared child conversations.
-A record keeps the original audience so a reader can rebuild it even after
-a team changes.
+Teams change, yet a chat's history should still show who was included when it began. These
+checks cover the people recorded when a direct chat, group or shared child conversation is
+created. They also cover later joins, departures and closures.
 
 ## Where it fits
 
@@ -23,6 +29,12 @@ flowchart LR
   membership -.-> chats["Conversation IDs and modes"]
   membership -.-> fields["Shared identifiers"]
 ```
+
+### Business logic
+
+- A direct chat needs two different participants, and every group must include its creator.
+- A new group can have at most 97 people, while older groups of up to 100 can still be read.
+- The first joins in a child chat must come before the parent message.
 
 ## What it is responsible for
 

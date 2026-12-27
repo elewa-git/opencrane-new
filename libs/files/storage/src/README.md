@@ -1,6 +1,15 @@
 # File storage
 
-Read and write attachments in MinIO using the latest short-lived credentials.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Files](../../README.md) › [File storage](../README.md) › Source
+
+**Keeping conversation files**
+
+Read the current credentials → **Connect to private storage** → Store or retrieve the attachment
+
+Attachments are kept in a private store that is opened with short-lived credentials. This
+code reads the latest credentials for each request, so transfers can continue after a
+renewal. It is a good starting point when a renewal fails or storage gives an unexpected
+response.
 
 ## What it is responsible for
 
@@ -22,6 +31,17 @@ The [server](../../../../apps/server/src/main.ts) supplies the storage address
 and the file containing the current credentials. The [upload route](../../../../apps/server/src/files/routes.ts)
 stores accepted bytes. [Backup](../../../../infra/package/object-backup.ts) uses
 the same client to retrieve them.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the credentials pass the key and expiry checks?"} -->|Yes| yesPath["Use them for this request"]
+  decision -->|No| noPath["Refuse the credentials"]
+```
+
+- Each download has its own time limit and cancellation, so stopping a backup leaves other
+  readers running.
 
 ## How to run or test it
 

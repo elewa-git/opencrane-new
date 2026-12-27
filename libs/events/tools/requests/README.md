@@ -1,10 +1,17 @@
 # Tool requests
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Tool requests
+
+**Asking an organisation for a new tool**
+
+Member describes the tool needed → **Check the request and answer** → Member reads the outcome
+
 ## What this is
 
-Check a member’s request for a tool and the administrator’s answer.
-A request describes a need. The answer either identifies a tool the organisation
-added or explains why the request was declined.
+A member may need a tool the organisation has not added, such as a calendar. They describe
+the need, and an administrator either points to an added tool or explains why the request
+was declined. This package checks that both the request and the answer are complete and tied
+to the right person.
 
 ## Where it fits
 
@@ -22,6 +29,18 @@ flowchart LR
   requests -.-> fields["Identifiers and safe text"]
   requests -.-> envelope["Event writer and stream"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the administrator's answer add a tool?"} -->|Yes| yesPath["The answer must include the server ID"]
+  decision -->|No| noPath["The answer must give a reason"]
+```
+
+- A request carries a name and a purpose, and the member may include a link.
+- The administrator's answer is recorded with the member's original request, which must
+  belong to the person named in the saved event.
 
 ## What it is responsible for
 

@@ -1,6 +1,15 @@
 # Membership fields
 
-Read the audience at creation and the record of a later change.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Conversation membership](../README.md) › Membership fields
+
+**Managing conversation membership**
+
+Supply conversation identifiers → **Check membership and audience fields** → Rebuild audience for participation
+
+Readers need to know who was in a conversation at the start and who later joined or left.
+These files define the fields for creating or closing a conversation and for changing its
+participants. They also check group limits, the order of joins in a child conversation and
+the preferences a member saves for one stay.
 
 ## What it is responsible for
 
@@ -18,6 +27,10 @@ Its reader returns participant IDs from a checked creation record.
 
 [Conversation fields](../../main/README.md) supplies identifiers and conversation modes.
 [Participation](../../../../conversations/main/src/participation/README.md) reads the audience.
+
+### Business logic
+
+- Archive flags and read positions remain tied to one join event.
 
 ## How to run or test it
 

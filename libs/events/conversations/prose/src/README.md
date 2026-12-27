@@ -1,6 +1,15 @@
 # Checking conversation text
 
-Keep the limits for a message consistent when it is saved and read.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Conversation events](../../README.md) › [Conversation text](../README.md) › Checking conversation text
+
+**Checking conversation text**
+
+Check conversation access → **Validate or extract text** → Prepare next turn
+
+A message accepted when saved should not fail its checks when an assistant's next turn needs
+it. Using the same limits for message text in both places prevents that mismatch. If the
+limits differed, a saved message could be refused later and the assistant could miss what
+someone wrote.
 
 ## What it is responsible for
 

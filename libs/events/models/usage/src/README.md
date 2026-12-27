@@ -1,6 +1,14 @@
 # Token counts
 
-The event writer and budget reader need the same fields to check usage after a restart.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Model events](../../README.md) › [Model usage records](../README.md) › Token counts
+
+**Accounting for AI model spending**
+
+Receive reported usage → **Validate each usage field** → Models prices the usage
+
+A charge may need checking again after a restart, long after the model replied. This source
+folder holds the single definition of a valid usage record. The event writer and budget
+reader therefore read the same counts in the same way.
 
 ## What it is responsible for
 
@@ -15,6 +23,10 @@ Check the usage fields in memory. Leave pricing to Models.
 [Events](../../../main/README.md) and
 [Models](../../../../models/main/src/budgets/README.md) import the schema directly.
 It uses Zod to reject unexpected fields and invalid counts.
+
+### Business logic
+
+- A record must identify its price table, while pricing itself stays with Models.
 
 ## How to run or test it
 

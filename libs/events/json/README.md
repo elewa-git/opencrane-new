@@ -1,10 +1,17 @@
 # Lossless JSON for tools
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Lossless JSON for tools
+
+**Approving a tool call**
+
+Receive tool request text → **Check values and digest** → Caller checks fields and permission
+
 ## What this is
 
-Read tool requests without changing the spelling of their numbers.
-The reader can tell `1`, `1.0` and `1e0` apart even when a JavaScript number would
-give all three the same value.
+Reviewing a tool call requires proof that the exact input a member approved matches what
+runs. Ordinary number parsing treats 1, 1.0 and 1e0 as identical, hiding changes in tool
+arguments. This library reads request text in memory while keeping number spellings, array
+order and key order intact.
 
 ## Where it fits
 
@@ -20,6 +27,24 @@ flowchart LR
   reader -.-> digest["Saved digests"]
   reader -.-> zod["Zod string check"]
 ```
+
+### Business logic
+
+- Each message must hold one complete value with distinct field names, rejecting duplicate
+  keys or broken text.
+- Digests sort object keys for fair comparison while preserving exact number spelling and
+  array order.
+- Reading a request grants no permission on its own, as callers still inspect domain fields
+  and authorise execution.
+
+<details>
+<summary>Technical details</summary>
+
+Read tool requests without changing the spelling of their numbers.
+The reader can tell `1`, `1.0` and `1e0` apart even when a JavaScript number would
+give all three the same value.
+
+</details>
 
 ## What it is responsible for
 

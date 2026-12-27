@@ -1,14 +1,48 @@
 # Events
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Main
+
+**Recording and replaying system changes**
+
+Receive a saved record → **Check event type and fields** → Return the result to the caller
+
 ## What this is
+
+Every OpenCrane service must agree on what a saved change carries, from membership updates
+to Allow, Ask or Block tool choices. This library checks each event in memory and keeps
+older records readable during replay. Validation alone saves nothing, grants no access and
+starts no work.
+
+## Where it fits
+
+```mermaid
+flowchart LR
+  store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
+  handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
+  events -.-> agents["libs/events/agents<br/>assistants and personal answers"]
+  events -.-> budgets["libs/events/budgets<br/>spending records"]
+  events -.-> computers["Computer records<br/>lifecycle, views and reports"]
+  events -.-> fields["libs/events/fields<br/>shared value checks"]
+  events -.-> tools["libs/events/tools<br/>tool discovery and credential checks"]
+```
+
+### Business logic
+
+- A reader that handles one kind of record can use its direct check without loading every
+  event type.
+- Older turns may lack a saved provider choice, and a provider ID alone cannot show which
+  saved choice was used.
+- A separate list names the jobs that follow each change, and Handlers uses it to find which
+  events trigger a job.
+
+<details>
+<summary>Technical details</summary>
 
 The list of every kind of event OpenCrane records, and the exact data each one carries.
 An [event](../../../GLOSSARY.md#event) is a saved record of something that happened.
 This library checks the records and their data. It keeps older records readable.
 It includes add-on requests and each person’s Allow, Ask or Block choices for tools.
 It does not save events or decide who may act.
-
-## Where it fits
 
 [Events](../README.md) defines the records shared across OpenCrane.
 In the [Record domain](../../../docs/architecture/areas.md#record), this
@@ -51,16 +85,7 @@ When [Authz](../../authz/main/src/members.ts) registers its permission job,
 trigger it. [Projections](../../projections/README.md)
 uses the same records to build tables for readers.
 
-```mermaid
-flowchart LR
-  store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
-  handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
-  events -.-> agents["libs/events/agents<br/>assistants and personal answers"]
-  events -.-> budgets["libs/events/budgets<br/>spending records"]
-  events -.-> computers["Computer records<br/>lifecycle, views and reports"]
-  events -.-> fields["libs/events/fields<br/>shared value checks"]
-  events -.-> tools["libs/events/tools<br/>tool discovery and credential checks"]
-```
+</details>
 
 ## What it is responsible for
 

@@ -1,7 +1,14 @@
 # File lists and saved uploads
 
-Check which files a member can see from their current place in the chat.
-A new upload can still be missing from the list while the read table catches up.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Files](../../README.md) › [File delivery](../README.md) › File lists and saved uploads
+
+**Sharing files in a conversation**
+
+Confirm conversation membership → **Find visible saved uploads** → Retrieve the authorised bytes
+
+A file uploaded a moment ago may be saved before it reaches the list a member sees. This
+code spots that gap and works out which files the member may see from their current place in
+the chat.
 
 ## What it is responsible for
 
@@ -30,6 +37,12 @@ Use the [shared refusal](../../main/src/refusals.ts) if access fails.
 Server uses [Storage](../../storage/src/README.md) to retrieve the authorised bytes.
 The check uses the saved rows in PostgreSQL and the conversation stream in
 [NATS JetStream](../../../event-store/README.md).
+
+### Business logic
+
+- A missing upload in another chat does not delay this chat's list.
+- Files from before the current join are excluded, and participants other than the creator
+  can list only screenshots.
 
 ## How to run or test it
 

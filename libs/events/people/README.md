@@ -1,7 +1,14 @@
 # People events
 
-A member can join an organisation, change role and work in several teams.
-These records describe the changes that other services need to replay.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › People events
+
+**Managing an organisation's members**
+
+A member's role changes → **Check the saved change** → Rebuild the member list
+
+Someone may join an organisation, change role and work in several teams. Other services need
+a dependable history of those changes to show who belongs where. These records describe each
+change, from an invitation to an owner stepping down.
 
 ## What it is responsible for
 
@@ -20,6 +27,10 @@ confirmations and owners stepping down.
 The [registry](../main/src/registry.ts) combines the ownership records with
 [membership records](membership/src/records.ts). [Projections](../../projections/main/src/members.ts) reads
 the saved changes to rebuild the list of members.
+
+### Business logic
+
+- People decides who may make a change, while these checks cover only the saved fields.
 
 ## How to run or test it
 

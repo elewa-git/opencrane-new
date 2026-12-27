@@ -1,9 +1,17 @@
 # Memory text
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Memory event checks](../README.md) › Memory text
+
+**Saving and reading personal text**
+
+Receive personal or persona text → **Check encoding and control codes** → Store or use accepted text
+
 ## What this is
 
-Check the text of personal answers, approved personas and remembered facts.
-The text must survive a round trip through UTF-8 without changing.
+Personal answers, remembered facts and approved personas move across storage, encryption and
+chat turns, so corrupt or oversized strings must be caught early. This package verifies in
+memory that text fits UTF-8 byte limits and survives encoding and decoding unchanged. Making
+no service calls, it leaves access control and encryption to callers.
 
 ## Where it fits
 
@@ -20,6 +28,22 @@ flowchart LR
   turn["Use a persona"] -.-> check
   check -.-> zod["Zod"]
 ```
+
+### Business logic
+
+- Text is encoded to UTF-8 and decoded back, failing if the round trip changes any character
+  or exceeds byte limits.
+- Tabs and newlines remain allowed for formatting, whereas other control codes below 32 are
+  refused.
+- Empty text is refused.
+
+<details>
+<summary>Technical details</summary>
+
+Check the text of personal answers, approved personas and remembered facts.
+The text must survive a round trip through UTF-8 without changing.
+
+</details>
 
 ## What it is responsible for
 

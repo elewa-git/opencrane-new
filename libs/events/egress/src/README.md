@@ -1,6 +1,14 @@
 # Destination and receipt checks
 
-Check a proposed host separately from what the relay actually did.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Outbound connections](../README.md) › Destination and receipt checks
+
+**Controlling which websites an assistant can reach**
+
+Propose a destination → **Check the host and port** → Check the relay's receipt
+
+Permission to contact a website and proof that a connection happened are two different
+facts. These source files check them separately. Destinations, website lists and connection
+receipts therefore stay readable when saved history is replayed.
 
 ## What it is responsible for
 
@@ -19,6 +27,13 @@ receipts readable during replay.
 [Event metadata](../../envelope/README.md) identifies the actor and stream.
 [Shared fields](../../fields/README.md) check identifiers and request references.
 [The registry](../../main/src/registry.ts) collects the saved records.
+
+### Business logic
+
+- A destination needs a public host and a valid port, and refused secure requests carry a
+  named reason.
+- Every website list change must name its author and belong to the right stream.
+- A connection record must have a matching permit and valid times.
 
 ## How to run or test it
 

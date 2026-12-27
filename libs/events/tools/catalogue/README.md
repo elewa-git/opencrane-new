@@ -1,10 +1,17 @@
 # Tool catalogue records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Tool catalogue records
+
+**Adding a tool server to an organisation**
+
+Inspect the server's tools → **Review accounts and access modes** → Publish the reviewed list
+
 ## What this is
 
-Check the tools a server reports, the review and the publication of the catalogue.
-An administrator can see which tools were accepted and why others were rejected.
-A saved catalogue alone grants no permission to use a tool.
+An administrator needs to know what a new server offers before anyone relies on it. These
+checks cover the list of tools the server reports, the administrator's review and the final
+publication. The administrator can see which tools were accepted and why others were
+rejected.
 
 ## Where it fits
 
@@ -23,6 +30,21 @@ flowchart LR
   discovery -.-> platforms["Registration<br/>hosted image platforms"]
   discovery -.-> fields["Fields<br/>cents and identifiers"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the request match the reviewed revision and settings?"} -->|Yes| yesPath["Continue with publication"]
+  decision -->|No| noPath["Reject the publication request"]
+```
+
+- An inspection may last at most five minutes, and a failed one records its reason without
+  extending the earlier expiry.
+- A dated record with a missing expiry is rejected and a retry cannot repair it, while older
+  records with neither date stay readable.
+- A publication request must match the revision and settings the administrator reviewed.
+- Publishing the list gives no member permission to run a tool.
 
 ## What it is responsible for
 

@@ -1,9 +1,16 @@
 # Conversation records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Conversation events](../README.md) › Conversation records
+
+**Keeping conversation history accurate**
+
+Change a chat setting → **Match member and conversation** → Replay the saved change
+
 ## What this is
 
-Check conversation identifiers, saved event subjects and member preferences.
-Confirm who changed an archive setting or read position before replaying it.
+When a member archives a chat, that choice should affect their own list and nobody else's.
+These checks confirm which conversation a saved change belongs to and who made it. They run
+before the change is replayed, using only the data in the record.
 
 ## Where it fits
 
@@ -24,6 +31,13 @@ flowchart LR
   store["Event Store<br/>checked writes"] -.-> events
   store -->|saves changes| log["NATS JetStream<br/>event log"]
 ```
+
+### Business logic
+
+- An identifier is rejected if it could change how the event log reads an event's subject. A
+  space in a chat ID is one example.
+- The conversation ID must match the event stream that saved the change.
+- An archive or read choice must come from the person whose setting it changes.
 
 ## What it is responsible for
 

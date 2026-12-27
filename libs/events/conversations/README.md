@@ -1,7 +1,15 @@
 # Conversation events
 
-An assistant can send text, tool progress and the outcome of a turn to the
-same conversation. Each report needs a name that writers and readers agree on.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Conversation events
+
+**Holding a conversation with an assistant**
+
+Send a message → **Check each report** → Show the saved chat
+
+While answering a question, an assistant may send text, show progress on a tool and then
+report that it has finished. Everything that writes or reads the chat must agree on what
+each report is called and what it contains. These checks provide those shared names and
+fields.
 
 ## What it is responsible for
 

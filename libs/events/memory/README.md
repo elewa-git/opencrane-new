@@ -1,7 +1,16 @@
 # Memory event checks
 
-People supply personal information during welcome and later when saving facts.
-The same limits must apply when another part of OpenCrane reads that text.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Memory event checks
+
+**Saving and recalling personal facts**
+
+Receive personal text or edits → **Check text and record fields** → Let Memory decide access
+
+People give personal details during welcome and later when they save facts, and several
+parts of OpenCrane read that text. This group of packages gives Memory, onboarding and
+Computers the same text limits. It also gives the event registry and cleanup worker the same
+names for fact changes, and checks which facts a private turn refers to without copying
+their text.
 
 ## What it is responsible for
 

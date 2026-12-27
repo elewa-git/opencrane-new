@@ -1,10 +1,16 @@
 # File inspection
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Files](../README.md) › File inspection
+
+**Uploading a file to a conversation**
+
+Receive the uploaded file → **Check its real format** → Ask for a virus scan
+
 ## What this is
 
-Identify uploaded file contents and report a safe reason when inspection fails.
-A filename can hide a different format. This [Files](../README.md) package
-checks the bytes before Submission asks for a virus scan.
+A file named as a report can contain something quite different. File inspection looks at the
+contents and checks whether they agree with the name. It does this before the virus scan, so
+an unsuitable file is stopped early with a safe reason.
 
 ## Where it fits
 
@@ -21,6 +27,29 @@ flowchart LR
   worker -->|media type or refusal| server
   submission["Submission<br/>upload checks"] -.->|reads a code| reasons
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the contents pass inspection?"} -->|Yes| yesPath["Continue to the virus scan"]
+  decision -->|No| noPath["Refuse with a safe reason"]
+```
+
+- The same checks cover member uploads, screenshots and assistant files.
+- A document containing a macro is refused before any bytes reach the scanner or storage,
+  and the reason can be recorded.
+- An unrecognised error becomes a general invalid file refusal, so the member sees a safe
+  message without internal details.
+
+<details>
+<summary>Technical details</summary>
+
+Identify uploaded file contents and report a safe reason when inspection fails.
+A filename can hide a different format. This [Files](../README.md) package
+checks the bytes before Submission asks for a virus scan.
+
+</details>
 
 ## What it is responsible for
 

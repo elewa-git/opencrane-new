@@ -1,6 +1,15 @@
 # Event payload checks
 
-Check the inputs that writers can send to the event catalogue.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Event definitions](../README.md) › Event payload checks
+
+**Testing event payload types**
+
+Define shared payload types → **Run type checks on examples** → Accept valid catalogue inputs
+
+These tests verify the payload shapes writers can send to the event catalogue, accepting
+nested records and optional fields while rejecting top-level lists, functions, dates and
+unsupported numbers. Named events still check their own rules separately. A failure means
+runtime objects or unrepresentable values could slip past payload type checks.
 
 ## What it is responsible for
 

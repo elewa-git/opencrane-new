@@ -1,6 +1,15 @@
 # Provider record examples
 
-Keep the saved provider settings readable as the request contracts change.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Model events](../../README.md) › [Model provider records](../README.md) › Provider record examples
+
+**Managing silo model providers**
+
+Update provider request contracts → **Run pinned provider examples** → Confirm older settings stay readable
+
+Saved provider settings must stay readable when the rules for new requests change. These
+tests compare the saved choices with separately written examples covering model names, key
+references, prices in cents and retirement decisions. A failure warns that a change may stop
+older settings being read or alter choices that Protocol also uses.
 
 ## What it is responsible for
 

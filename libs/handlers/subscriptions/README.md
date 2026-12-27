@@ -1,13 +1,16 @@
 # Worker subscriptions
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Handlers](../README.md) › Worker subscriptions
+
+**Upgrading background workers**
+
+Load the saved subscriptions → **Compare them with the release** → Report what changed
+
 ## What this is
 
-Compare saved and proposed event subscriptions before starting or upgrading workers.
-
-Check that each live job subscribes to exactly the events in the catalogue.
-A subscription tells the dispatcher which saved events should create work for a job.
-When a release changes those subscriptions, an operator needs to know which events
-to replay and which jobs should stop receiving them.
+A new release may change which events trigger a background job. An operator then needs to
+know which earlier events to replay and which jobs should stop receiving them. This package
+compares the saved and proposed subscriptions and lists the differences for each job.
 
 ## Where it fits
 
@@ -24,6 +27,25 @@ flowchart LR
   upgrade["Offline upgrade"] -->|Saved and proposed lists| checks
   checks -->|Events added and removed per job| plan["Dispatcher upgrade plan"]
 ```
+
+### Business logic
+
+- Each live job must subscribe to exactly the events in the catalogue, in the same order.
+- Duplicate jobs and lists with unreadable job or event names are rejected.
+- A retired job can still be compared by its old name, without a running copy.
+- The comparison only reports differences and does not replay events or change the queue.
+
+<details>
+<summary>Technical details</summary>
+
+Compare saved and proposed event subscriptions before starting or upgrading workers.
+
+Check that each live job subscribes to exactly the events in the catalogue.
+A subscription tells the dispatcher which saved events should create work for a job.
+When a release changes those subscriptions, an operator needs to know which events
+to replay and which jobs should stop receiving them.
+
+</details>
 
 ## What it is responsible for
 

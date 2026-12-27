@@ -1,10 +1,16 @@
 # Tool call records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Tool call records
+
+**Running a tool for an assistant**
+
+Tool call is allowed → **Check the call evidence** → Record the outcome
+
 ## What this is
 
-Check tool call identifiers and the evidence recorded when a call is sent.
-A missing reply can mean the tool ran. A reader needs the saved evidence
-before deciding whether another attempt would repeat work.
+When an assistant uses a tool, the reply can be lost even though the tool ran. Trying again
+without evidence could repeat the work. This package checks the saved evidence of what was
+allowed, that sending started and which outcome was reported.
 
 ## Where it fits
 
@@ -28,6 +34,25 @@ flowchart LR
   approvals["Approval reader"] -.-> dispatch
   dispatch -.-> text
 ```
+
+### Business logic
+
+- The record must identify the exact versions of the tool and its server that the call was
+  allowed to use.
+- Each start records the tool, connection and revision, and a reported outcome must identify
+  that original start.
+- An uncertain result is kept separate from a confirmed refusal, because the tool may have
+  run.
+- The calling services decide whether to admit, send or retry a call.
+
+<details>
+<summary>Technical details</summary>
+
+Check tool call identifiers and the evidence recorded when a call is sent.
+A missing reply can mean the tool ran. A reader needs the saved evidence
+before deciding whether another attempt would repeat work.
+
+</details>
 
 ## What it is responsible for
 

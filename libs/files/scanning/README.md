@@ -1,10 +1,17 @@
 # File scanning
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Files](../README.md) › File scanning
+
+**Uploading a file to a conversation**
+
+Check the file format → **Scan for viruses** → Recheck access and save
+
 ## What this is
 
-Check an upload against an approved virus list and verify that the reply matches the file.
-A clean file can still need a warning when the scanner used an old virus list.
-The [Files domain](../README.md) needs to keep that result separate from an infection.
+An uploaded report could carry malware even when its format looks right. File scanning sends
+the contents to a virus checker and checks that the reply belongs to that exact file. The
+result also shows whether the virus list was overdue, because a file with no malware found
+may then need a warning.
 
 ## Where it fits
 
@@ -25,6 +32,22 @@ flowchart LR
   scan -.->|signs request| auth["Auth<br/>short-lived token"]
   scan -->|sends file bytes| clam["ClamAV<br/>virus check"]
 ```
+
+### Business logic
+
+- If no malware is found in a member's file but the virus list is overdue, the saved
+  attachment can carry a warning.
+- The reply must match the request and the file, including its size and the digest that
+  identifies its contents.
+
+<details>
+<summary>Technical details</summary>
+
+Check an upload against an approved virus list and verify that the reply matches the file.
+A clean file can still need a warning when the scanner used an old virus list.
+The [Files domain](../README.md) needs to keep that result separate from an infection.
+
+</details>
 
 ## What it is responsible for
 

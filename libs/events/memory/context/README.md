@@ -1,10 +1,17 @@
 # Memory references for a private turn
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Memory event checks](../README.md) › Memory references for a private turn
+
+**Tracking facts in private chats**
+
+Supply facts to a turn → **Check the saved references** → Check the record again on replay
+
 ## What this is
 
-Validate the saved references to facts supplied during one private turn.
-Each record identifies a conversation and a set of revisions. The text
-of the facts stays out of the event.
+OpenCrane needs a record of which facts were supplied to an assistant in a private chat,
+without copying personal text into the event log. This library checks records that link a
+turn and its conversation to particular fact revisions. The calling application must still
+check the original turn and current access rights before sharing any text.
 
 ## Where it fits
 
@@ -22,6 +29,14 @@ flowchart LR
   context -.-> envelope["libs/events/envelope<br/>shared fields"]
   context -.-> fields["libs/events/fields<br/>record identifiers"]
 ```
+
+### Business logic
+
+- Each record identifies the turn, conversation, input generation, action, fact revisions
+  and size, but never includes the fact text.
+- A record fails if it comes from the wrong writer, names a different conversation or
+  exceeds the limits for its action.
+- When access ends, the withdrawal record must give a reason and add no new facts.
 
 ## What it is responsible for
 

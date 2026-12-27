@@ -1,10 +1,17 @@
 # Computer reports
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Conversation events](../README.md) › Computer reports
+
+**Reporting agent activity from a Computer**
+
+Send agent activity report → **Check report name and turn** → Write record to event log
+
 ## What this is
 
-Name the reports an agent can send to a conversation from its Computer.
-For example, a reader uses different names for the first piece of a reply
-and the complete message.
+Agents on a Computer report progress during work, separating early reply fragments from
+finished messages. This package shares thirteen stable report names and safe labels across
+browsers and installations without loading the event registry. Importing these values loads
+no validators and grants no write permission.
 
 ## Where it fits
 
@@ -24,6 +31,15 @@ flowchart LR
   activity["Activity<br/>saved commands and replies"] -.-> reports
   protocol["Protocol<br/>chat replies"] -.-> reports
 ```
+
+### Business logic
+
+- Command activity leaves out the command's arguments, and failure reasons leave out the
+  provider's error text.
+- A record of a refused Codex request leaves out its arguments and does not count as
+  permission.
+- If the Computer restarts before Server saves the complete reply, it can report the loss
+  with the original conversation and turn identifiers but without the missing text.
 
 ## What it is responsible for
 

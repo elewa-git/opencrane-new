@@ -1,10 +1,16 @@
 # Tool approval requests
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Tool approval requests
+
+**Approving an assistant's tool call**
+
+Assistant proposes a call → **Check the approval request** → Member decides
+
 ## What this is
 
-Check which tool call a member is being asked to approve.
-The request keeps the review and a digest of the arguments so a later
-decision can refer to the same call.
+An assistant may need a member's approval before it uses a tool. The member and any later
+reader must be looking at the same call. This package checks the saved request, including
+the reviewed text and a digest, which acts as a fingerprint of the call's arguments.
 
 ## Where it fits
 
@@ -21,6 +27,13 @@ flowchart LR
   request -.-> fields["Event fields"]
   request -.-> routine["Routine details"]
 ```
+
+### Business logic
+
+- The reviewed text, its digest and the tool revision stay together so a later decision
+  refers to the same call.
+- A request grants no permission to run the tool, and the member's answer is recorded
+  separately.
 
 ## What it is responsible for
 

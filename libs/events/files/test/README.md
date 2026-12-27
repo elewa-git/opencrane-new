@@ -1,6 +1,14 @@
 # File contract examples
 
-Keep new and older delivery receipts readable together.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [File events and delivery messages](../README.md) › File contract examples
+
+**Sharing a file with an assistant**
+
+Upload or refuse a file → **Test the resulting record** → Read old and new receipts
+
+Older delivery receipts must stay readable as the file format grows. These tests send
+independent examples through the file checks without needing a file store. They also try the
+exact limits on bytes, file names and screenshots.
 
 ## What it is responsible for
 
@@ -17,6 +25,13 @@ Check each refusal reason and the precise limits on bytes, file names and screen
 
 These examples need no object store. [Server delivery tests](../../../../apps/server/test/files/delivery/file-delivery.test.ts)
 exercise the WebSocket exchange separately.
+
+### Business logic
+
+- A failure could mean that a scan warning is lost from an uploaded file, or that a refused
+  file keeps a storage key.
+- It could also mean that another file is accepted after sixteen, when only a refusal may
+  follow.
 
 ## How to run or test it
 

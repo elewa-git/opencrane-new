@@ -1,6 +1,14 @@
 # Desktop control records
 
-Keep saved permission to send input separate from a request to watch a desktop.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Computer events](../../README.md) › [Desktop control events](../README.md) › Desktop control records
+
+**Defining desktop control events and proofs**
+
+Use the shared stop messages → **Check the saved control record** → Return the checked fields
+
+A different Computer could take over the same job, and a handover meant for the earlier one
+might then be accepted by mistake. Saved control records therefore name a generation, which
+must match. The site currently allows watching only.
 
 ## What it is responsible for
 

@@ -1,10 +1,16 @@
 # Desktop control events
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Computer events](../README.md) › Desktop control events
+
+**Recording control of a Computer desktop**
+
+Record the control request → **Check the signed stop receipt** → Record the lease and its end
+
 ## What this is
 
-Check transfers of desktop control, signed stop receipts and lease expiry.
-A member needs a control lease to send keyboard or mouse input. A
-[read-only view](../viewing/README.md) cannot grant that permission.
+This package defines and checks the fields of saved control records. They cover the request,
+the signed proof that the Computer stopped working and the control lease, which is limited
+in time. Ordinary use allows read-only watching, so watching must never grant control.
 
 ## Where it fits
 
@@ -24,6 +30,25 @@ flowchart LR
   control -.-> definitions["Definitions<br/>event records"]
   control -.-> fields["Fields<br/>identifiers"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the proxy confirm closure?"} -->|Yes| yesPath["Record a confirmed end"]
+  decision -->|No| noPath["Record an uncertain outcome"]
+```
+
+- Renewing a control lease cannot extend its original expiry time.
+
+<details>
+<summary>Technical details</summary>
+
+Check transfers of desktop control, signed stop receipts and lease expiry.
+A member needs a control lease to send keyboard or mouse input. A
+[read-only view](../viewing/README.md) cannot grant that permission.
+
+</details>
 
 ## What it is responsible for
 

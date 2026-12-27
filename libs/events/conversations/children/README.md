@@ -1,10 +1,17 @@
 # Child conversation records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Conversation events](../README.md) › Child conversation records
+
+**Handing work to a separate chat**
+
+Request a child conversation → **Check request and result** → Share the update back
+
 ## What this is
 
-Check requests to start a child conversation and publish a reviewed result to its parent.
-A member can ask an assistant to work in a separate chat. The member chooses who
-joins it, which group pays and which update to share back.
+A member may want an assistant to research something in a separate chat while the main
+discussion carries on. They choose who joins, which group pays and which update comes back.
+These checks keep the request, the start of work and the shared result linked to the
+original conversation.
 
 ## Where it fits
 
@@ -25,6 +32,19 @@ flowchart LR
   child -.-> turns["Posted message text"]
   child -.-> events["Event envelopes and examples"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is this a final result?"} -->|Yes| yesPath["Require result and turn references"]
+  decision -->|No| noPath["Allow a plain progress update"]
+```
+
+- The request must match the parent message and the saved record of who joined the chat.
+- Each retry must identify a saved failure, and the number of attempts is limited.
+- Activation can only follow the creation of the child and its first saved input. The caller
+  still checks whether the assistant may start.
 
 ## What it is responsible for
 

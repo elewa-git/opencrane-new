@@ -1,11 +1,17 @@
 # Model provider records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Model events](../README.md) › Model provider records
+
+**Managing silo model providers**
+
+Change or test a connection → **Validate provider event records** → Admit turns or rebuild choices
+
 ## What this is
 
-Check the records that connect a silo to a model provider.
-When an administrator changes a key, a successful test of the previous key
-cannot prove the replacement works. Each check therefore names the revision
-of the connection it tested.
+Replacing a provider key means earlier passes prove nothing about the new secret. This
+package checks connection settings, verification attempts, model choices and retirements in
+memory so each test stays tied to its revision. It contacts no provider, secret store or
+log, leaving call admission to Models.
 
 ## Where it fits
 
@@ -25,6 +31,20 @@ flowchart LR
   records -.-> definitions["Definitions<br/>event names and streams"]
   records -.-> zod["Zod<br/>validate the data"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"When retiring a connection, is this assistant being paused?"} -->|Yes| yesPath["Record the pause and keep the same model"]
+  decision -->|No| noPath["Record the replacement choice"]
+```
+
+- A verification request, its dispatch and its result share one attempt ID, and a paid check
+  can also name a reservation and its final cost in euro cents.
+- A turn record keeps the provider together with the saved position of the choice that
+  selected it, while older records without that pair stay readable.
+- A retirement record cannot contain conflicting choices for the same assistant.
 
 ## What it is responsible for
 

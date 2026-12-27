@@ -1,10 +1,16 @@
 # Worker selection
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Handlers](../README.md) › Worker selection
+
+**Starting background workers**
+
+Read installation settings → **Choose the enabled jobs** → Pass the list to the caller
+
 ## What this is
 
-Choose the background jobs enabled in one installation.
-For example, a worker can settle spending without starting nightly Memory
-preparation. Each job needs its own service address.
+Installations do not all need the same background work. One may settle spending without
+preparing Memory overnight, for example. This package works out which jobs an installation
+should run, using the settings and service addresses it has.
 
 ## Where it fits
 
@@ -22,6 +28,11 @@ flowchart LR
   selection -.-> events["Events<br/>registered queue names"]
   selection -->|Ordered names| callers["Worker startup and upgrade checks"]
 ```
+
+### Business logic
+
+- Jobs needed by every installation are always included, in their established order.
+- Choosing a job does not start it or contact the service it needs.
 
 ## What it is responsible for
 

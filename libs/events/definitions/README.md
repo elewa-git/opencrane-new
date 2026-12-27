@@ -1,9 +1,17 @@
 # Event definitions
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Event definitions
+
+**Defining events for the catalogue**
+
+Describe domain event with example → **Collect definitions in event registry** → Validate writes in Event Store
+
 ## What this is
 
-Pair each event name and stream with its data check and a working example.
-For example, a record of a new message needs a conversation, the author and the text.
+Each domain event needs a name, stream, description, data check and working example, such as
+a message naming its conversation, author and text. This package pairs every check with its
+example so TypeScript compares their shapes while domains avoid loading one another's
+examples. Building a definition opens no connection, registers nothing and saves nothing.
 
 ## Where it fits
 
@@ -22,6 +30,11 @@ flowchart LR
   store["Event Store<br/>checked writes"] -.-> registry
   store -->|saves changes| log["NATS JetStream<br/>event log"]
 ```
+
+### Business logic
+
+- TypeScript checks the fields of each example, while registry tests run the data check to
+  catch errors that only show up at runtime.
 
 ## What it is responsible for
 

@@ -1,6 +1,15 @@
 # Control lease examples
 
-Check when Server can rely on proof that the member has stopped sending input.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Computer events](../../README.md) › [Desktop control events](../README.md) › Control lease examples
+
+**Testing desktop control lease transitions**
+
+Load control record examples → **Run the saved event checks** → Report any wrong result
+
+Server must know when it can rely on proof that a member has stopped sending input. These
+tests use fixed examples of earlier control records, valid leases, renewals and uncertain
+closures. A failure warns that an uncertain closure could be treated as confirmed or that a
+valid lease record could become unreadable.
 
 ## What it is responsible for
 

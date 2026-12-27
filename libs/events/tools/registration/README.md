@@ -1,10 +1,16 @@
 # Tool server registration
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Tool server registration
+
+**Adding a tool server to an organisation**
+
+Choose a service or image → **Register where the tool comes from** → Inspect the tools it offers
+
 ## What this is
 
-Identify a tool server by a remote address or a pinned image.
-When an administrator registers a server, its source determines what its
-address means and what the organisation will have to check before using it.
+An organisation can add a tool that runs elsewhere, or host one from a packaged image. The
+two need different checks before use. Registration records which kind was chosen and
+identifies the exact address or image.
 
 ## Where it fits
 
@@ -25,6 +31,18 @@ flowchart LR
   registration -.-> zod["Zod address checks"]
   view -->|Show address or image| settings["Organisation settings"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the tool hosted from an image?"} -->|Yes| yesPath["Check its registry and digest"]
+  decision -->|No| noPath["Check its remote address"]
+```
+
+- Image checks start only when the named member also issued the recorded command.
+- If no version is reported, a hosted tool is shown by part of its digest, while a remote
+  service shows its host without the full address.
 
 ## What it is responsible for
 

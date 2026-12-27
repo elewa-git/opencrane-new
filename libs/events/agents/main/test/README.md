@@ -1,6 +1,15 @@
 # Examples of saved assistant records
 
-Keep earlier creation records readable and reject unsupported fields.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Events](../../../README.md) › [Agent event checks](../../README.md) › [Assistant records](../README.md) › Examples of saved assistant records
+
+**Verifying assistant record compatibility**
+
+Load fixed assistant examples → **Run public checks in memory** → Report any wrong result
+
+This test folder checks fixed examples covering each accepted assistant kind, limits on
+names and grants, settings updates and earlier creation records. A failure warns that older
+assistant records could stop replaying cleanly or that unsupported fields could slip past
+validation undetected.
 
 ## What it is responsible for
 

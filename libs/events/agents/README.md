@@ -1,7 +1,15 @@
 # Agent event checks
 
-An assistant can belong to a member or run for a group. Commands and readers need
-the same record of who owns it and what access was granted at creation.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Events](../README.md) › Agent event checks
+
+**Recording assistant and onboarding changes**
+
+Record an agent change → **Check its saved fields** → Read it during replay
+
+When someone sets up an assistant or completes onboarding, commands and history readers must
+agree on what happened. This area checks saved ownership, starting access grants and
+settings for personal or group assistants, alongside a member's survey steps, persona
+revisions and welcome answers.
 
 ## What it is responsible for
 

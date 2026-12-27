@@ -1,10 +1,16 @@
 # Tool credential records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Tool events](../README.md) › Tool credential records
+
+**Giving a tool access to an account**
+
+Register the hosted tool → **Check how it receives credentials** → Record each release for a call
+
 ## What this is
 
-Check how a hosted tool receives credentials at startup and what the silo
-records when it releases a credential for one call. The records identify
-the account and the request without exposing a password or token.
+Some tools need a password or token before they can work with an account. These records show
+what a hosted tool asks for at startup and which account and request a later release served.
+The password or token itself never appears in them.
 
 ## Where it fits
 
@@ -26,6 +32,15 @@ flowchart LR
   events -.-> startup
   release -.-> fields["Events<br/>request references"]
 ```
+
+### Business logic
+
+- A tool that needs a lasting token is refused, and its declaration stays readable so the
+  administrator can see why.
+- After a restart, a worker reads the saved declaration again and restores the same
+  restriction.
+- Replaying a release cannot send the credential again, and reading a record grants no
+  access.
 
 ## What it is responsible for
 
