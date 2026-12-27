@@ -34,7 +34,7 @@ function providerSignIn(service: PersonalOAuthDependencies): PersonalOAuthDepend
 }
 
 /** Keep account changes out of the options shared by member and permission readers. */
-function membership(options: GroupOptions)
+export function accountMembership(options: GroupOptions)
 {
   const { silo, store, binding, db, feed } = options;
   return { silo, store, binding, db, feed };
@@ -43,17 +43,17 @@ function membership(options: GroupOptions)
 /** Let readers check which forms can be offered without passing either credential store. */
 export function accountReaders(options: GroupOptions): GroupOptions
 {
-  const member = membership(options);
+  const member = accountMembership(options);
   const services = connectionServices(options);
   return { ...member, ...services };
 }
 
-/** Select the key form, sign-in and read dependencies separately before registering routes. */
+/** Select separate settings for readers and both forms before building Server. */
 export function accountRoutes(options: AccountRouteOptions)
 {
   const readers = accountReaders(options);
-  const keys: PersonalKeyOptions = membership(options);
-  const oauth: PersonalOAuthOptions = membership(options);
+  const keys: PersonalKeyOptions = accountMembership(options);
+  const oauth: PersonalOAuthOptions = accountMembership(options);
   if (readers.loadOAuthConfiguration)
   {
     keys.loadOAuthConfiguration = readers.loadOAuthConfiguration;
@@ -65,5 +65,5 @@ export function accountRoutes(options: AccountRouteOptions)
     keys.personalKeys = keySubmission(options.personalKeys);
   if (options.personalOAuth)
     oauth.personalOAuth = providerSignIn(options.personalOAuth);
-  return { readers, keys, oauth };
+  return { memberReads: readers, personalKeySettings: keys, personalOAuthSettings: oauth };
 }

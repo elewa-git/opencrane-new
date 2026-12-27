@@ -1,4 +1,4 @@
-/** @file Check that Server passes the bridge's waiting-call reader to the live chat routes. */
+/** @file Check which operations Server startup gives to chat and personal settings routes. */
 
 import assert from 'node:assert/strict';
 import { afterEach, it, vi } from 'vitest';
@@ -38,6 +38,43 @@ async function secretsModule(
 {
   const secrets = await importOriginal();
   return { ...secrets, providerSecrets: vi.fn<typeof secrets.providerSecrets>() };
+}
+
+/** Require startup to bind the installed operations without using a credential. */
+function unexpectedCredentialAccess(): never
+{
+  throw new Error('Unexpected credential operation during startup');
+}
+
+/** Supply a store with more operations than any one route should receive. */
+function custodyModule()
+{
+  /** Let the real startup code select which handlers receive each operation. */
+  function connectionCustodyFromFile()
+  {
+    const custody = {
+      readAccessMaterial: unexpectedCredentialAccess,
+      readRefreshMaterial: unexpectedCredentialAccess,
+      stage: unexpectedCredentialAccess,
+      prepareAttempt: unexpectedCredentialAccess,
+      readAttempt: unexpectedCredentialAccess,
+      recover: unexpectedCredentialAccess,
+      claimSend: unexpectedCredentialAccess,
+    };
+    return Promise.resolve(custody);
+  }
+  return { connectionCustodyFromFile };
+}
+
+/** Enable the key form without contacting Gateway. */
+function verificationModule()
+{
+  /** Supply the identity check that the key route requires. */
+  function installedKeyCheck()
+  {
+    return Promise.resolve(unexpectedCredentialAccess);
+  }
+  return { installedKeyCheck };
 }
 
 /** Keep the startup message local to this test. */
@@ -160,6 +197,8 @@ function shutdownModule()
 vi.mock('@opencrane/auth/config', authModule);
 vi.mock('@opencrane/people/ownership/state', peopleModule);
 vi.mock('@opencrane/secrets/provider-secrets', secretsModule);
+vi.mock('@opencrane/secrets/connection-custody-file', custodyModule);
+vi.mock('@opencrane/tools-credentials-verification/client', verificationModule);
 vi.mock('@opencrane/observability', loggingModule);
 vi.mock('@opencrane/event-store/jetstream', eventModule);
 vi.mock('@opencrane/projections/postgres', projectionModule);
@@ -182,10 +221,10 @@ function resetServer()
 
 afterEach(resetServer);
 
-/** Start the entry point with chat enabled and check the identity of its bridge reader. */
-async function installsBridgeReaderOnProductionRoutes()
+/** Install the same chat and membership services for each isolated startup. */
+function fixtureEnvironment()
 {
-  process.env = {
+  return {
     ...originalEnvironment,
     NATS_URL: 'nats://fixture',
     SILO_ID: 'test',
@@ -197,8 +236,15 @@ async function installsBridgeReaderOnProductionRoutes()
     NODE_ENV: 'test',
     MINIO_CREDENTIALS_FILE: '',
     MEMORY_KEY_DIRECTORY: '',
+    CONNECTION_CUSTODY_FILE: '',
+    MCP_OAUTH_CONFIGURATION_FILE: '',
   };
+}
 
+/** Start the entry point with chat enabled and check the identity of its bridge reader. */
+async function installsBridgeReaderOnProductionRoutes()
+{
+  process.env = fixtureEnvironment();
   await import('../../../src/main.ts');
 
   assert.equal(serverOptions?.chat?.retainedCall, read);
@@ -206,3 +252,26 @@ async function installsBridgeReaderOnProductionRoutes()
 
 it('passes the installed bridge reader to production chat routes',
   installsBridgeReaderOnProductionRoutes);
+
+/** Check the options before route registration can discard any unexpected operations. */
+async function separateCredentialSettings()
+{
+  process.env = { ...fixtureEnvironment(), CONNECTION_CUSTODY_FILE: 'fixture' };
+  await import('../../../src/main.ts');
+
+  const readers = serverOptions?.memberReads;
+  assert.ok(readers?.personalKeys && readers.personalOAuth);
+  assert.deepEqual(Object.keys(readers.personalKeys), ['db']);
+  assert.deepEqual(Object.keys(readers.personalOAuth), ['db']);
+  const keys = serverOptions?.personalKeySettings;
+  const provider = serverOptions?.personalOAuthSettings;
+  assert.ok(keys?.personalKeys && provider?.personalOAuth);
+  assert.deepEqual(Object.keys(keys.personalKeys.custody), ['stage']);
+  assert.ok(keys.personalOAuth);
+  assert.deepEqual(Object.keys(keys.personalOAuth), ['db']);
+  const methods = Object.keys(provider.personalOAuth.custody);
+  methods.sort();
+  assert.deepEqual(methods, ['claimSend', 'prepareAttempt', 'readAttempt', 'recover', 'stage']);
+  assert.equal(provider.personalKeys, undefined);
+}
+it('separates key and sign-in operations before building Server', separateCredentialSettings);

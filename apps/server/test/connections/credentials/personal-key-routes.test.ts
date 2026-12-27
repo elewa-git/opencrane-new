@@ -15,7 +15,8 @@ import * as keyRoutes from '../../../src/integrations/personal/personal-key-rout
 import * as needsRoutes from '../../../src/integrations/access/personal-needs-route.ts';
 import * as providerRoutes from '../../../src/integrations/personal/personal-oauth-routes.ts';
 import * as profileRoutes from '../../../src/integrations/profiles/profile-routes.ts';
-import { registerRoutes } from '../../../src/server.ts';
+import { accountRoutes } from '../../../src/runtime/account-settings.ts';
+import { type BuildServerOptions, registerRoutes } from '../../../src/server.ts';
 import { ActorId, HttpMethod } from '../../conversations/examples.ts';
 import { personalKeyFixture } from '../../support/connections/personal-key.ts';
 import { readFailure } from '../../tools/integrations/support/access-replies.ts';
@@ -377,6 +378,12 @@ it('reads the member selection exactly once without testing or storing a key',
 /** Fail type checking if a key handler or a sign-in hint can read a saved credential. */
 function keyRoutePermissions()
 {
+  type MemberReads = NonNullable<BuildServerOptions['memberReads']>;
+  const keyReader = expectTypeOf<keyof NonNullable<MemberReads['personalKeys']>>();
+  keyReader.toEqualTypeOf<'db'>();
+  const signInReader = expectTypeOf<keyof NonNullable<MemberReads['personalOAuth']>>();
+  signInReader.toEqualTypeOf<'db'>();
+
   type KeyOptions = NonNullable<Parameters<typeof keyRoutes.registerPersonalKeyRoutes>[2]>;
   type KeyService = NonNullable<KeyOptions['personalKeys']>;
   const custody = expectTypeOf<keyof KeyService['custody']>();
@@ -404,10 +411,62 @@ function unexpectedOperation(): never
   throw new Error('Unexpected private operation');
 }
 
-/** Check the actual objects injected into the handlers, including methods hidden by their types. */
-async function separateAccountServices()
+/** Keep both forms registered when the installation has no credential service. */
+async function checkDisabledForms(test: RouteFixture, options: BuildServerOptions,
+  inactiveStatus: number)
+{
+  const app = Fastify();
+  registerRoutes(app, config, options);
+  const key = { url: test.path, payload: test.payload };
+  const consent = {
+    url: `/api/my/tools/${test.setup.serverId}/oauth/consent`,
+    payload: { connectionId: test.payload.connectionId },
+  };
+  try
+  {
+    for (const form of [key, consent])
+    {
+      const inactive = test.headers({ sub: 'unresolved' });
+      const denied = { ...form, method: HttpMethod.Write, headers: inactive };
+      const refusal = await app.inject(denied);
+      assert.equal(refusal.statusCode, inactiveStatus);
+      const active = { ...form, method: HttpMethod.Write, headers: test.headers() };
+      const unavailable = await app.inject(active);
+      assert.equal(unavailable.statusCode, 503);
+    }
+  }
+  finally
+  {
+    await app.close();
+  }
+}
+
+/** Check membership before refusing an unavailable service whenever member reads are installed. */
+async function disabledAccountServices()
 {
   const test = await routeFixture();
+  const { silo, store, binding, db, feed } = test.options;
+  const memberReads = { silo, store, binding, db, feed };
+  const before = test.setup.remote.connections();
+  await checkDisabledForms(test, {}, 503);
+  await checkDisabledForms(test, { memberReads }, 403);
+  const disabled = accountRoutes(memberReads);
+  await checkDisabledForms(test, disabled, 403);
+  assert.equal(test.stage.mock.calls.length, 0);
+  assert.equal(test.setup.remote.connections(), before);
+}
+it('checks both forms when credential services or membership are absent',
+  disabledAccountServices, fixtureTimeoutMs);
+
+/** Keep installation settings available to each form without sharing the underlying store. */
+function accountServices(test: RouteFixture)
+{
+  /** This installation uses a key without a provider configuration. */
+  function loadConfiguration()
+  {
+    return Promise.resolve(undefined);
+  }
+  const loadOAuthConfiguration = vi.fn(loadConfiguration);
   const custody = {
     stage: test.stage,
     readAccessMaterial: unexpectedOperation,
@@ -419,8 +478,19 @@ async function separateAccountServices()
     recover: unexpectedOperation,
   };
   const verify = vi.fn(test.setup.verify);
-  const service = { custody, db: test.setup.db, verify };
-  const options = { ...test.options, personalKeys: service, personalOAuth: service };
+  const network = { request: unexpectedOperation };
+  const service = { custody, db: test.setup.db, verify, network };
+  const options = {
+    ...test.options, loadOAuthConfiguration, personalKeys: service, personalOAuth: service,
+  };
+  return { options, verify, service, custody };
+}
+
+/** Check the actual objects injected into the handlers, including methods hidden by their types. */
+async function separateAccountServices()
+{
+  const test = await routeFixture();
+  const { options, verify, service, custody } = accountServices(test);
   const keys = vi.spyOn(keyRoutes, 'registerPersonalKeyRoutes');
   const oauth = vi.spyOn(providerRoutes, 'registerPersonalOAuthRoutes');
   const hints = vi.spyOn(needsRoutes, 'registerPersonalConnectionNeeds');
@@ -428,7 +498,11 @@ async function separateAccountServices()
   const app = Fastify();
   try
   {
-    const services = { memberReads: options };
+    const services = accountRoutes(options);
+    const readers = services.memberReads;
+    assert.ok(readers?.personalKeys && readers.personalOAuth && readers.loadOAuthConfiguration);
+    assert.deepEqual(Object.keys(readers.personalKeys), ['db']);
+    assert.deepEqual(Object.keys(readers.personalOAuth), ['db']);
     registerRoutes(app, config, services);
     const form = keys.mock.calls[0]?.[2];
     const provider = oauth.mock.calls[0]?.[2];
@@ -436,6 +510,11 @@ async function separateAccountServices()
     const profilesRead = profiles.mock.calls[0]?.[2];
     assert.ok(form?.personalKeys);
     assert.ok(provider?.personalOAuth);
+    assert.equal(form, services.personalKeySettings);
+    assert.equal(provider, services.personalOAuthSettings);
+    assert.equal(form.loadOAuthConfiguration, readers.loadOAuthConfiguration);
+    assert.equal(provider.loadOAuthConfiguration, readers.loadOAuthConfiguration);
+    assert.equal(provider.personalOAuth.network, service.network);
     assert.ok(hint?.personalKeys && hint.personalOAuth);
     assert.ok(profilesRead?.personalKeys && profilesRead.personalOAuth);
     assert.deepEqual(Object.keys(profilesRead.personalKeys), ['db']);

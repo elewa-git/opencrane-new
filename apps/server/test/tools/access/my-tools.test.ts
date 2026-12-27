@@ -22,6 +22,7 @@ import {
 import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 
+import { accountRoutes } from '../../../src/runtime/account-settings.ts';
 import { buildServer } from '../../../src/server.ts';
 import {
   AccountCommand, AccountHint, AccountReview, keySaveWindowMs, stagedKey,
@@ -84,12 +85,14 @@ async function listFixture(mode: AccountMode, supportKeys = true)
   {
     return Promise.resolve(subject);
   }
-  const memberReads = {
+  const membership = {
     silo: 'test', binding: setup.binding, store: setup.nats.store,
     db: setup.db, feed: { memberId },
-    ...(supportKeys ? { personalKeys: keyDependencies(setup) } : {}),
   };
-  const app = buildServer(config, { memberReads, integrations: { ...memberReads, catalogue } });
+  const settings = supportKeys ? { ...membership, personalKeys: keyDependencies(setup) } : membership;
+  const accounts = accountRoutes(settings);
+  const integrations = { ...membership, catalogue };
+  const app = buildServer(config, { ...accounts, integrations });
 
   /** Stop accepting requests before closing the catalogue and stores. */
   async function closeApp()

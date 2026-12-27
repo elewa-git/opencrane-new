@@ -16,7 +16,8 @@ credential on a turn.
 - [personal-key-notice.test.ts](personal-key-notice.test.ts)
 - [Key routes](personal-key-routes.test.ts) check refusal and saved settings. They inspect
   the operations passed to each handler and exercise a submission through Gateway.
-  The Server type check also fails if the route can read keys or chat notices can stage them.
+  They check both forms with and without a member directory when credentials are
+  disabled. Type checks prevent readers from staging or retrieving a key.
 - [personal-key-turn.test.ts](personal-key-turn.test.ts)
 
 ## How it connects

@@ -5,9 +5,11 @@ let active connections finish when Server stops.
 
 ## What it is responsible for
 
-Bind the profile lock and each store method to its original owner. The key form
-can stage a verified submission. The OAuth form can complete a sign-in attempt.
-Readers can check which forms are available without receiving a store.
+Before [startup](../main.ts) builds Server, bind the profile lock and each
+store method to its original owner. The key form can stage a verified submission.
+The OAuth form can complete a sign-in attempt. Member reads can check which
+forms are available without receiving a store. If a form is disabled, its
+route still checks membership when Server has a member directory.
 
 Fastify sends request details to the logger. Keep the method, path, host
 and remote port. Remove query strings before writing any log entry.

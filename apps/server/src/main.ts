@@ -33,6 +33,7 @@ import {
   connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
 } from '@opencrane/projections/postgres';
 import { memoryProjectionDatabaseUrl } from '@opencrane/projections/memory-database';
+import { accountRoutes } from './runtime/account-settings.ts';
 import { installShutdown } from './runtime/shutdown.ts';
 import type { RealtimeOptions } from './realtime/realtime.types.ts';
 import { createLogger } from '@opencrane/observability';
@@ -125,14 +126,29 @@ const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
 const connectionCustody: AccountSetupCustody | undefined =
   custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
 const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;
-const keySettings: Pick<AccountRouteOptions, 'personalKeys'> =
-  connectionCustody && verifyPersonalKey && modelDb ? {
-    personalKeys: { custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey },
-  } : {};
-const oauthSettings: Pick<AccountRouteOptions, 'personalOAuth'> =
-  connectionCustody && modelDb ? {
-    personalOAuth: { custody: connectionCustody, db: modelDb.db },
-  } : {};
+
+/** Keep the combined store inside startup and pass each route only its own operations. */
+function installedAccountRoutes()
+{
+  if (!realtime || !events || !modelDb)
+    return {};
+  const settings: AccountRouteOptions = {
+    silo: realtime.binding.silo, store: events.store, db: modelDb.db,
+    feed: realtime.feed, binding: realtime.binding,
+  };
+  if (oauthFile)
+    settings.loadOAuthConfiguration = oauthConfigurationFromFile(oauthFile);
+  if (connectionCustody)
+    settings.personalOAuth = { custody: connectionCustody, db: modelDb.db };
+  if (connectionCustody && verifyPersonalKey)
+  {
+    settings.personalKeys = {
+      custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey,
+    };
+  }
+  return accountRoutes(settings);
+}
+
 let preparePersonalOAuth: PreparePersonalOAuth | undefined;
 if (chat && modelDb && connectionCustody && oauthFile) {
   const refreshOptions: PersonalOAuthRefreshOptions =
@@ -167,6 +183,7 @@ const membership = events && silo ? {
   store: events.store,
   ...(modelDb ? { db: modelDb.db } : {}),
 } : undefined;
+const accounts = installedAccountRoutes();
 const app = buildProductionServer(authConfig, {
   processOwnsTelemetry: true,
   readOnly,
@@ -184,13 +201,7 @@ const app = buildProductionServer(authConfig, {
     ...providerCommands,
   } } : {}),
   ...(realtime && events && modelDb ? { groups: { silo: realtime.binding.silo, store: events.store, db: modelDb.db, feed: realtime.feed, binding: realtime.binding } } : {}),
-  ...(realtime && events && modelDb ? { memberReads: {
-    silo: realtime.binding.silo, store: events.store, db: modelDb.db,
-    feed: realtime.feed, binding: realtime.binding,
-    ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-    ...keySettings,
-    ...oauthSettings,
-  } } : {}),
+  ...accounts,
   ...(realtime && events && modelDb ? { invitationEmail: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
     feed: realtime.feed, binding: realtime.binding,

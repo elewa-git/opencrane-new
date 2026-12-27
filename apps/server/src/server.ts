@@ -28,7 +28,9 @@ import { registerAssistantRoutes } from './assistants/routes.ts';
 import { registerScreenshots } from './computers/screenshots.ts';
 import { registerEffectRoutes } from './effects/routes.ts';
 import { registerGroupRoutes } from './members/group-routes.ts';
-import type { AccountRouteOptions, GroupOptions } from '@opencrane/tools-accounts/options';
+import type {
+  GroupOptions, PersonalKeyOptions, PersonalOAuthOptions,
+} from '@opencrane/tools-accounts/options';
 import { registerBootstrapRoutes } from './members/bootstrap.ts';
 import { registerBudgetStopRoutes } from './chat/budgets/budget-stops.ts';
 import { registerApprovalRoutes } from './chat/approvals/approvals.ts';
@@ -49,7 +51,7 @@ import { registerMemberRoutes, type MembershipOptions } from './members/routes.t
 import { registerIntegrationRoutes, type IntegrationOptions } from './integrations/routes.ts';
 import { registerMcpInstanceRoutes } from './integrations/instances/instance-routes.ts';
 import type { McpInstanceOptions } from './integrations/instances/instance.types.ts';
-import { accountRoutes } from './runtime/account-settings.ts';
+import { accountMembership } from './runtime/account-settings.ts';
 import { registerPersonalKeyRoutes } from './integrations/personal/personal-key-routes.ts';
 import { registerPersonalOAuthRoutes } from './integrations/personal/personal-oauth-routes.ts';
 import { registerConnectionProfileDisable } from './integrations/profiles/profile-disable-route.ts';
@@ -69,7 +71,12 @@ export interface BuildServerOptions {
   logDestination?: LogDestination;
   membership?: MembershipOptions;
   groups?: GroupOptions;
-  memberReads?: AccountRouteOptions;
+  /** Check membership and available sign-in methods without passing either credential store. */
+  memberReads?: GroupOptions;
+  /** Let the key form verify and stage a submitted key. */
+  personalKeySettings?: PersonalKeyOptions;
+  /** Give only the sign-in form the operations for a provider attempt. */
+  personalOAuthSettings?: PersonalOAuthOptions;
   invitationEmail?: InvitationEmailOptions;
   ownership?: GroupOptions;
   providers?: ProviderOptions;
@@ -118,13 +125,13 @@ export function registerRoutes(
   registerAuthRoutes(app, authConfig, options.onboarding);
   registerMemberRoutes(app, authConfig, options.membership);
   registerGroupRoutes(app, authConfig, options.groups);
-  const accounts = options.memberReads && accountRoutes(options.memberReads);
-  const readers = accounts?.readers;
+  const readers = options.memberReads;
+  const membership = readers && accountMembership(readers);
   registerMemberReads(app, authConfig, readers);
   registerRoutineReads(app, authConfig, readers);
   registerConnectionProfileRead(app, authConfig, readers, options.integrations?.catalogue);
-  registerPersonalKeyRoutes(app, authConfig, accounts?.keys);
-  registerPersonalOAuthRoutes(app, authConfig, accounts?.oauth);
+  registerPersonalKeyRoutes(app, authConfig, options.personalKeySettings ?? membership);
+  registerPersonalOAuthRoutes(app, authConfig, options.personalOAuthSettings ?? membership);
   registerConnectionProfileDisable(app, authConfig, readers);
   registerRoleRoutes(app, authConfig, readers);
   registerInvitationEmail(app, authConfig, options.invitationEmail);

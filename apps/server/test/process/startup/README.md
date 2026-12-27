@@ -13,8 +13,9 @@ how they handle a browser connection.
 - [Node process](main.test.ts) checks joining an organisation against NATS, missing TLS
   settings and redaction of request URLs.
 - [Server requests](server.test.ts) cover health checks, socket replies and log output.
-- [Waiting tool calls](main-retained-call.test.ts) check that an approval route can ask
-  the original Computer whether a call is still waiting.
+- [Route settings](main-retained-call.test.ts) check that an approval route can ask
+  the original Computer whether a call is still waiting. The same startup fixture
+  checks that readers receive no credential store and each form gets its own operations.
 
 ## How it connects
 

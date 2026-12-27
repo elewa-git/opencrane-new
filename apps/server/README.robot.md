@@ -6758,11 +6758,14 @@ The server, Models and dispatcher use `connectionCustodyFromFile` from
 `@opencrane/secrets` to load `CONNECTION_CUSTODY_FILE`.
 The server and Models also use `providerSecrets` from the same library for provider keys.
 Bearer choices need no OAuth configuration. Keys never enter replies or request logs.
-[Server startup](src/runtime/account-settings.ts) binds the store methods to
-their original receivers. The key handler receives verification, `stage` and
-the profile lock. The OAuth handler receives the private attempt methods for
-sign-in. [Read options](../../libs/tools/accounts/src/personal-connection-setup.ts)
-contain neither store. Renewal still runs separately in the same process when
+[Server startup](src/main.ts) [binds the store methods](src/runtime/account-settings.ts)
+to their original receivers before building the HTTP service. `memberReads` carries the
+[availability checks](../../libs/tools/accounts/src/personal-connection-setup.ts) for
+each form without either credential store. `personalKeySettings` supplies verification,
+`stage` and the profile lock. `personalOAuthSettings` supplies the private attempt methods
+for sign-in. When a form is unavailable, its route still checks membership if installed.
+An inactive member receives 403 and an active member receives 503. Both forms return
+503 if Server has no member directory. Renewal runs separately in the same process when
 configured and retains its previous access to stored generations.
 
 [Private dispatch](src/models/launch/personal-dispatch.ts) stays disabled without
