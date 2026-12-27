@@ -46,6 +46,12 @@ import { restartPorts, startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
+/** Count a confirmed zero charge as settled when waiting for either the original or replayed actor. */
+export function isSettled(reservation: BudgetActor['state']['reservations'][number])
+{
+  return reservation.settledCents !== undefined;
+}
+
 export let fga: Awaited<ReturnType<typeof openfga>>;
 beforeAll(async () => { fga = await openfga(); }, 120_000);
 afterAll(async () => { await fga.close(); });
@@ -357,12 +363,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
       {
         const usageReporter = localUsageReporter(actor);
         await ingestUsage(usageReporter, options.usageFile);
-        for (const reservation of actor.state.reservations)
-        {
-          if (reservation.settledCents === undefined)
-            return false;
-        }
-        return true;
+        return actor.state.reservations.every(isSettled);
       }
 
       await until(settledCalls);

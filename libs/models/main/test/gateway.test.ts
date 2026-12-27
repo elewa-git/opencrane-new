@@ -29,7 +29,9 @@ import { envelope } from '@opencrane/event-store/model-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 
-import { reviewCatalogue, catalogueEvidence, fixture, fga, toolEvidence, waitForModelGrants } from './fixture.ts';
+import {
+  reviewCatalogue, catalogueEvidence, fixture, fga, isSettled, toolEvidence, waitForModelGrants,
+} from './fixture.ts';
 
 import {
   explainModelCall, keepTrustedDecisions, refuseDuringAuditOutage, separateForgedRequests,
@@ -390,11 +392,6 @@ async function revokeAfterAllow(setup: GatewayFixture)
   const restoration = { ...grant, granteeKind: memberGrant, grantedBy: 'alice' } as const;
   const restored = await setup.append(subject, 'grant.given', restoration);
   await setup.auth.handler.handle(restored, setup.db);
-}
-
-function isSettled(reservation: Reservation)
-{
-  return reservation.settledCents !== undefined;
 }
 
 async function checkReleasedReservations(setup: GatewayFixture)
