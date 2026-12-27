@@ -1,30 +1,47 @@
-import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { z } from 'zod';
-import { auditRecordSchema } from '@opencrane/protocol-record-history';
-import type { AuditRecord } from '@opencrane/protocol-record-history/types';
-import type { Query } from '@opencrane/projections/db';
+/** @file Link a saved resolution to its current charge without hiding the original decision. */
 
-const position = z.coerce.number().int().nonnegative().safe();
+import { z } from 'zod';
+
+import { EffectEventType } from '@opencrane/events-effects';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import type { Query } from '@opencrane/projections/db';
+import { CallEvidence } from '@opencrane/protocol-models-spending/values';
+import { AccountingCheck, AuditActorKind, auditRecordSchema } from '@opencrane/protocol-record-history';
+import type { AuditRecord } from '@opencrane/protocol-record-history/types';
+
+import { budgetProjectionVersion, spendingPageTimeoutMs } from './accounting.types.ts';
+
+const number = z.coerce.number();
+const integer = number.int();
+const nonnegative = integer.nonnegative();
+const position = nonnegative.safe();
+const callEvidence = z.enum(Object.values(CallEvidence));
+const text = z.string();
+const nullableText = text.nullable();
+const source = auditRecordSchema.shape.source.enum;
+const evidence = auditRecordSchema.shape.status.enum;
 const snapshotSchema = z.object({
   permitId: recordIdSchema, metadata: auditRecordSchema,
-  version: z.number().int().min(7), sequence: position, generation: position,
-  callSilo: z.string().nullable(), reservationId: z.string().nullable(),
-  callPermitId: z.string().nullable(), callPosition: position.nullable(),
+  version: integer.min(budgetProjectionVersion), sequence: position, generation: position,
+  callSilo: nullableText, reservationId: nullableText,
+  callPermitId: nullableText, callPosition: position.nullable(),
   heldCents: position.nullable(), settledCents: position.nullable(),
-  state: z.enum(['held', 'settled', 'unknown', 'not_dispatched']).nullable(),
+  state: callEvidence.nullable(),
 });
 type CurrentAccounting = NonNullable<AuditRecord['currentAccounting']>;
 
 /** Only add accounting details to a recorded resolution by a person. */
-function checkedResolution(record: AuditRecord): boolean {
-  return record.type === 'effect.resolved' && record.savedOutcome !== undefined &&
-    record.actor?.kind === 'person' && record.source === 'authoritative' &&
-    record.status === 'recorded';
+function checkedResolution(record: AuditRecord): boolean
+{
+  return record.type === EffectEventType.Resolved && record.savedOutcome !== undefined &&
+    record.actor?.kind === AuditActorKind.Person && record.source === source.authoritative &&
+    record.status === evidence.recorded;
 }
 
 /** Check the original reservation and the current projection in one database snapshot. */
 async function readAccounting(db: Query, silo: string, record: AuditRecord,
-  deadline: number): Promise<CurrentAccounting> {
+  deadline: number): Promise<CurrentAccounting>
+{
   const checkedAt = new Date().toISOString();
   try {
     // Read the call and its progress together so a rebuild cannot mix two versions.
@@ -43,30 +60,31 @@ async function readAccounting(db: Query, silo: string, record: AuditRecord,
     [silo, record.eventId, record.position], { deadline });
     const parsed = snapshotSchema.safeParse(result.rows[0]);
     if (!parsed.success || !checkedResolution(parsed.data.metadata)) {
-      return { status: 'unavailable', checkedAt };
+      return { status: AccountingCheck.Unavailable, checkedAt };
     }
     const row = parsed.data;
     const progress = { checkedAt, sequence: row.sequence, generation: row.generation };
     if (row.sequence < record.position || row.callSilo === null) {
-      return { status: 'applying', ...progress };
+      return { status: AccountingCheck.Applying, ...progress };
     }
     if (row.callSilo !== silo || row.reservationId !== row.permitId ||
         row.callPermitId !== row.permitId || row.callPosition === null ||
         row.callPosition > row.sequence || row.heldCents === null || row.state === null) {
-      return { status: 'unavailable', checkedAt };
+      return { status: AccountingCheck.Unavailable, checkedAt };
     }
     // Describe current money only. Equal amounts and positions prove no causal link.
-    return { status: 'current', ...progress, state: row.state,
+    return { status: AccountingCheck.Current, ...progress, state: row.state,
       heldCents: row.heldCents, settledCents: row.settledCents };
   } catch {
     // Keep the saved choice readable without exposing database errors or private data.
-    return { status: 'unavailable', checkedAt };
+    return { status: AccountingCheck.Unavailable, checkedAt };
   }
 }
 
 /** Share the two-second lookup deadline across the whole page of audit records. */
-export async function readAccountingProgress(db: Query, silo: string, records: AuditRecord[]) {
-  const deadline = performance.now() + 2000;
+export async function readAccountingProgress(db: Query, silo: string, records: AuditRecord[])
+{
+  const deadline = performance.now() + spendingPageTimeoutMs;
   for (const record of records) {
     if (checkedResolution(record)) {
       record.currentAccounting = await readAccounting(db, silo, record, deadline);
