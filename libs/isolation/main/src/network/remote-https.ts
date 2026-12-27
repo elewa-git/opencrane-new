@@ -11,7 +11,8 @@ import { TLSSocket } from 'node:tls';
 import { isPublicAddress, remoteEndpoint } from './address-policy.ts';
 import {
   RemoteRefusal, RemoteReply,
-  type RemoteNetwork, type RemotePost, type RemoteResponseChecks, type RemoteSendDeadline,
+  type RemoteNetwork, type RemotePost, type RemoteRefusal as RemoteRefusalCode,
+  type RemoteResponseChecks, type RemoteSendDeadline,
 } from './remote-https.types.ts';
 
 const absentMime = '';
@@ -94,7 +95,7 @@ export function exchangeRemote(
     function receive(res: IncomingMessage)
     {
       /** Close a refused reply before reading more data. */
-      function refuse(code: RemoteRefusal)
+      function refuse(code: RemoteRefusalCode)
       {
         res.destroy();
         reject(new Error(code));
