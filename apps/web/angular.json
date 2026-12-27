@@ -308,7 +308,6 @@
                 "@opencrane/models-decisions-conversation",
                 "@opencrane/models-decisions-egress",
                 "@opencrane/models-decisions-handler",
-                "@opencrane/models-decisions-internal-routes",
                 "@opencrane/models-decisions-memory",
                 "@opencrane/models-decisions-model-admission",
                 "@opencrane/models-decisions-native-delegation",

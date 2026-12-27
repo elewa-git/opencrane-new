@@ -39,7 +39,7 @@ requests and wait for the server to stop.
 
 [Gateway commands](../gateway/service-commands/src/gateway-commands.ts) handle the four signed operations on a
 [separate listener](../../../apps/agent-gateway/README.robot.md#signed-service-commands).
-[Approver](internal-routes/src/decision-internal.ts) serves public keys and final provider permissions.
+[Approver](handler/src/decision-internal.ts) serves public keys and final provider permissions.
 It returns `404` for the signed command paths.
 
 The [handler](handler/src/decision.ts) can ask the local gateway to issue permits.

@@ -18,7 +18,7 @@ live services inside libraries were found. The list below puts boundary problems
 
 | Priority | Finding | Proposed destination |
 | --- | --- | --- |
-| 1 | The [permission handler](../../libs/models/decisions/handler/README.md) imports 39 packages from one source file of 551 lines. [Personal tool checks](../../libs/models/decisions/personal-tools/README.md) and [tool preparation](../../libs/models/decisions/tool-preparation/README.md) have no other production caller. | Split `decision.ts` by the kind of request, then keep the tool checks beside the tool branch in `libs/models/decisions/handler`. This changes function boundaries, so do it separately from file moves. |
+| 1 | The [permission handler](../../libs/models/decisions/handler/README.md) imports 39 packages, almost all from one 551-line source file. [Personal tool checks](../../libs/models/decisions/personal-tools/README.md) and [tool preparation](../../libs/models/decisions/tool-preparation/README.md) have no other production caller. | Split `decision.ts` by the kind of request, then keep the tool checks beside the tool branch in `libs/models/decisions/handler`. This changes function boundaries, so do it separately from file moves. |
 | 1 | [Computer lifecycle](../../libs/computers/lifecycle/README.md) still creates the personal assistant and imports 32 packages. | Move assistant creation to `libs/agents/identity` in the order set by the [migration plan](migration-plan.md#9-assistant-identity). |
 | 1 | [Delegated turns](../../libs/models/decisions/native-delegation/README.md) writes `delegation.started` for Conversations from the permission domain. | Supply the check to `libs/conversations/children` and let Conversations append the event. |
 | 1 | [Company release for saved routines](../../libs/tools/credentials/routine-release/README.md) keeps rules about Routines in Tools. | Move the run and definition checks to `libs/routines` when the owner reopens the feature. Pass the checked facts to the release. |
@@ -31,6 +31,9 @@ live services inside libraries were found. The list below puts boundary problems
 | 3 | `isAssistantCreated` appears in [model admission](../../libs/models/decisions/model-admission/src/decision-context.ts) and twice in provider changes. `refuse` in the routine release repeats [refusal.ts](../../libs/tools/credentials/release/src/refusal.ts). | `libs/events/agents` for the first. Settle the second when the routine rules move. |
 | 3 | [Computer destinations](../../libs/computers/destinations/README.md) keeps 203 lines of rules in `index.ts`, a name readers take for a forwarding file. | Rename it after the rule it checks. |
 | 4 | [service-access.mjs](../../scripts/ci/service-access.mjs) still lists retired `libs/models/main` paths beside the current ones. | Remove the retired entries once no open branch uses those paths. |
+
+The review also returned the [Gateway key and provider check](../../libs/models/decisions/handler/src/decision-internal.ts)
+to the permission handler. It was a 33-line package that only the handler imported.
 
 A package with one caller is acceptable when it protects a boundary. For example, the
 [credential broker](../../libs/tools/credentials/broker/README.md) has one caller so that nobody

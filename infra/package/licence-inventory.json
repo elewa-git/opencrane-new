@@ -254,7 +254,6 @@
         ["npm", "@opencrane/models-decisions-conversation", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/models-decisions-egress", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/models-decisions-handler", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
-        ["npm", "@opencrane/models-decisions-internal-routes", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/models-decisions-memory", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/models-decisions-model-admission", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/models-decisions-native-delegation", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],

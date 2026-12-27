@@ -9,7 +9,7 @@ const permissionPaths = [
   'libs/models/decisions/handler/src/decision.ts',
   'libs/models/decisions/activity/src/decision-activity.ts',
   'libs/models/decisions/egress/src/egress-admission.ts',
-  'libs/models/decisions/internal-routes/src/decision-internal.ts',
+  'libs/models/decisions/handler/src/decision-internal.ts',
   'libs/models/decisions/memory/src/memory-context.ts',
   'libs/models/decisions/model-admission/src/decision-context.ts',
   'libs/models/decisions/native-delegation/src/native-call-check.ts',

@@ -372,7 +372,6 @@
             "libs/models/decisions/egress/src/",
             "libs/models/decisions/memory/src/",
             "libs/models/decisions/tool-preparation/src/",
-            "libs/models/decisions/internal-routes/src/",
             "libs/models/chatgpt/account-routes/src/",
             "libs/models/chatgpt/stand-in-replies/src/",
             "libs/models/gateway/routes/src/",

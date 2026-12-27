@@ -25,7 +25,6 @@ import { DecisionAudit } from '@opencrane/models-decision-audit';
 import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 
 import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
-import { internalRoutes } from '@opencrane/models-decisions-internal-routes';
 import type {
   DecisionHandlerOptions, DecisionServiceIdentity, ToolPermitIssuer,
 } from '@opencrane/models-decisions-contracts';
@@ -62,6 +61,7 @@ import { prepareTurnAllocation } from '@opencrane/models-decisions-turn-claims/a
 import { priceTableId } from '@opencrane/models-pricing';
 import { personalToolAccess, toolAccessWithinDeadline } from '@opencrane/models-decisions-tool-preparation';
 import { personalToolPolicy } from '@opencrane/tools-personal-permissions';
+import { internalRoutes } from './decision-internal.ts';
 
 const decisionWindowMs = 2000;
 const loadedMemoryWindowMs = 10_000;
