@@ -5,7 +5,8 @@ import { z } from 'zod';
 /** Bound both the requested number of rows and the page Server may return. */
 export const maximumReportRows = 50;
 
-const defaultReportRows = 20;
+/** Use the same initial page size for HTTP reports and direct spending reads. */
+export const defaultReportRows = 20;
 const maximumContinuationLength = 4_000;
 const text = z.string();
 const nonEmpty = text.min(1);

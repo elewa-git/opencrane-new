@@ -1,53 +1,84 @@
+/** @file Project charges in reservation order and read bounded pages from the installed tables. */
+
 import { z } from 'zod';
-import { budgetReservedDataSchema } from '@opencrane/events-budgets-records/reservations';
-import { parseEventByType } from '@opencrane/events/parse';
-import { readEventFields } from '@opencrane/events-envelope/fields';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Projection } from '@opencrane/projections/runner';
-import type { Query } from '@opencrane/projections/db';
+
 import { applyBudget } from '@opencrane/budgets-replay';
 import { emptyBudget, stateSchema } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
+import { budgetReservedDataSchema } from '@opencrane/events-budgets-records/reservations';
+import { EffectEventType } from '@opencrane/events-effects';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import { readEventFields } from '@opencrane/events-envelope/fields';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { budgetEventPrefix, BudgetEventType } from '@opencrane/events-fields/budget';
+import { parseEventByType } from '@opencrane/events/parse';
 import { createBudgetCalls, createBudgetEffects, createCurrentEffects }
   from '@opencrane/projections/budgets/tables';
-import { currentEffectFields, currentEffectSchema,
-  currentEffectBudget, effectEvidence, effectOutcome, reportedCharge, updateCurrentEffectEvidence,
-} from './current-effects.ts';
-import { budgetProjectionVersion } from './accounting.types.ts';
+import type { Query } from '@opencrane/projections/db';
+import type { Projection } from '@opencrane/projections/runner';
+import { defaultReportRows, maximumReportRows } from '@opencrane/protocol-models-spending/queries';
+import { CallEvidence } from '@opencrane/protocol-models-spending/values';
+
+import { budgetProjectionVersion, spendingPageTimeoutMs } from './accounting.types.ts';
 import type { AccountingWrite, CurrentEffect, SpendingCall } from './accounting.types.ts';
+import {
+  currentEffectBudget, currentEffectFields, currentEffectSchema, effectEvidence,
+  effectOutcome, effectSubjectPrefix, reportedCharge, updateCurrentEffectEvidence,
+} from './current-effects.ts';
 
 type Reservation = BudgetState['reservations'][number];
-const budgetReferences = budgetReservedDataSchema.pick({
-  reservationId: true, permitId: true,
-}).partial().strip();
-const pageSchema = z.object({
-  after: z.int().nonnegative().default(0),
-  limit: z.int().min(1).max(50).default(20),
-  payingGroupId: z.string().min(1).optional(),
-  assistantId: z.string().min(1).optional(),
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/u).optional(),
-}).strict();
+
+const referenceFields = budgetReservedDataSchema.pick({ reservationId: true, permitId: true });
+const optionalReferences = referenceFields.partial();
+const budgetReferences = optionalReferences.strip();
+
+const integer = z.int();
+const offset = integer.nonnegative();
+const positive = integer.min(1);
+const pageSize = positive.max(maximumReportRows);
+const text = z.string();
+const identifier = text.min(1);
+const month = text.regex(/^\d{4}-(0[1-9]|1[0-2])$/u);
+const pageInput = z.object({
+  after: offset.default(0),
+  limit: pageSize.default(defaultReportRows),
+  payingGroupId: identifier.optional(),
+  assistantId: identifier.optional(),
+  month: month.optional(),
+});
+const pageSchema = pageInput.strict();
+
+const storedNumber = z.coerce.number<string | number>();
+const storedInteger = storedNumber.int();
+const nonnegative = storedInteger.nonnegative();
+const nullableText = text.nullable();
+const nullableCents = nonnegative.nullable();
 const callSchema = z.object({
-  silo: z.string(), reservationId: z.string(), permitId: z.string(),
-  position: z.coerce.number<string | number>().int().nonnegative(),
-  payingGroupId: z.string().nullable(), assistantId: z.string().nullable(),
-  reservedAt: z.string(), heldCents: z.coerce.number<string | number>().int().nonnegative(),
-  settledCents: z.coerce.number<string | number>().int().nonnegative().nullable(),
-  evidence: z.enum(['held', 'settled', 'unknown', 'not_dispatched']),
+  silo: text, reservationId: text, permitId: text,
+  position: nonnegative,
+  payingGroupId: nullableText, assistantId: nullableText,
+  reservedAt: text, heldCents: nonnegative, settledCents: nullableCents,
+  evidence: z.enum(Object.values(CallEvidence)),
 });
 
-const effectPageSchema = pageSchema.pick({ after: true, limit: true }).extend({
-  permitId: z.string().min(1).optional(),
-});
+const currentPageSchema = pageSchema.pick({ after: true, limit: true });
+const effectPageSchema = currentPageSchema.extend({ permitId: identifier.optional() });
 const effectSchema = z.object({
-  silo: z.string(), eventId: z.string(), permitId: z.string(),
-  position: z.coerce.number<string | number>().int().positive(), time: z.iso.datetime({ offset: true }),
-  type: z.enum(['effect.observed', 'effect.uncertain', 'effect.resolved']),
+  silo: text, eventId: text, permitId: text,
+  position: storedInteger.positive(), time: z.iso.datetime({ offset: true }),
+  type: z.enum(Object.values(EffectEventType)),
   outcome: effectOutcome.nullable(),
-  costCents: z.coerce.number<string | number>().int().nonnegative().nullable(),
-  settledCents: z.coerce.number<string | number>().int().nonnegative().nullable(),
-  resolvedBy: z.string().nullable(), changeRef: z.string().nullable(),
+  costCents: nullableCents, settledCents: nullableCents,
+  resolvedBy: nullableText, changeRef: nullableText,
 });
+
+/** Keep both date filters tied to the reservation's original UTC time. */
+const dayLength = 10;
+const monthLength = 7;
+
+/** Refuse a charge when the reader cannot prove its version and position. */
+const currentEffectsUnavailable = 'Current effects unavailable';
+
 /** Keep the sender and command together only when the saved resolution matches both. */
 async function saveBudgetEffect(db: Query, table: string, event: EventEnvelope, position: number)
 {
@@ -61,9 +92,9 @@ async function saveBudgetEffect(db: Query, table: string, event: EventEnvelope, 
   let resolvedBy: string | null = null;
   let changeRef: string | null = null;
   // Confirm the same server and human binding used by saved resolution receipts.
-  if (event.type === 'effect.resolved' && event.source === 'opencrane-server' &&
-      event.subject === `effect-${permitId}` && payload.reservationId === permitId &&
-      event.principal?.kind === 'human' && payload.resolvedBy === event.principal.id)
+  if (event.type === EffectEventType.Resolved && event.source === EventSource.Server &&
+      event.subject === `${effectSubjectPrefix}${permitId}` && payload.reservationId === permitId &&
+      event.principal?.kind === PrincipalKind.Human && payload.resolvedBy === event.principal.id)
   {
     resolvedBy = event.principal.id;
     changeRef = event.commandId ?? null;
@@ -87,13 +118,14 @@ function spendingEffect(row: z.input<typeof effectSchema>)
 
 /** Read saved records only. Callers must check finance access after loading, including failures. */
 export async function readSpendingEffects(db: Query, silo: string,
-  input: z.input<typeof effectPageSchema> = {}, deadline = performance.now() + 2000) {
+  input: z.input<typeof effectPageSchema> = {}, deadline = performance.now() + spendingPageTimeoutMs)
+{
   const page = effectPageSchema.parse(input);
   const options = { deadline };
   const progress = await db.query<{ version: number; sequence: string; generation: string }>(
     `SELECT version, sequence, generation FROM projection_versions
       JOIN projection_checkpoints USING (name) JOIN projection_generations USING (name)
-      WHERE name = $1`, ['model-budgets'], options);
+      WHERE name = $1`, [budgets.name], options);
   const saved = progress.rows[0];
   if (!saved || saved.version < budgetProjectionVersion) {
     throw new Error('Spending effects unavailable');
@@ -114,16 +146,21 @@ export async function readSpendingEffects(db: Query, silo: string,
   const selected = result.rows.slice(0, page.limit);
   const rows = selected.map(spendingEffect);
   let next: number | null = null;
-  if (result.rows.length > page.limit) next = rows.at(-1)!.position;
+  if (result.rows.length > page.limit)
+    next = rows.at(-1)!.position;
   return { rows, next, sequence: Number(saved.sequence), generation: Number(saved.generation) };
 }
 
 /** Distinguish an uncertain charge from a confirmed release of the hold. */
-function evidenceFor(reservation: Reservation): SpendingCall['evidence'] {
-  if (reservation.outcomeUnknown) return 'unknown';
-  if (reservation.outcome === 'not_dispatched') return 'not_dispatched';
-  if (reservation.settledCents !== undefined) return 'settled';
-  return 'held';
+function evidenceFor(reservation: Reservation): SpendingCall['evidence']
+{
+  if (reservation.outcomeUnknown)
+    return CallEvidence.Unknown;
+  if (reservation.outcome === CallEvidence.NotDispatched)
+    return CallEvidence.NotDispatched;
+  if (reservation.settledCents !== undefined)
+    return CallEvidence.Settled;
+  return CallEvidence.Held;
 }
 /** Update the reported charge without moving a call to the day its receipt arrived. */
 async function saveBudgetCall(write: AccountingWrite, table: string, position: number,
@@ -143,18 +180,20 @@ async function saveBudgetCall(write: AccountingWrite, table: string, position: n
 function spendingCall(input: z.input<typeof callSchema>): SpendingCall
 {
   const row = callSchema.parse(input);
-  return { ...row, day: row.reservedAt.slice(0, 10), month: row.reservedAt.slice(0, 7) };
+  return { ...row, day: row.reservedAt.slice(0, dayLength),
+    month: row.reservedAt.slice(0, monthLength) };
 }
 
 /** Read internal accounting only. Callers must check current finance access after loading. */
 export async function readSpendingCalls(db: Query, silo: string,
-  input: z.input<typeof pageSchema> = {}, deadline = performance.now() + 2000) {
+  input: z.input<typeof pageSchema> = {}, deadline = performance.now() + spendingPageTimeoutMs)
+{
   const page = pageSchema.parse(input);
   const options = { deadline };
   const progress = await db.query<{ version: number; sequence: string; generation: string }>(
     `SELECT version, sequence, generation FROM projection_versions
       JOIN projection_checkpoints USING (name) JOIN projection_generations USING (name)
-      WHERE name = $1`, ['model-budgets'], options);
+      WHERE name = $1`, [budgets.name], options);
   const saved = progress.rows[0];
   if (!saved || saved.version < budgetProjectionVersion) {
     throw new Error('Spending calls unavailable');
@@ -184,7 +223,8 @@ export async function readSpendingCalls(db: Query, silo: string,
   const selected = result.rows.slice(0, page.limit);
   const rows = selected.map(spendingCall);
   let next: number | null = null;
-  if (result.rows.length > page.limit) next = rows.at(-1)!.position;
+  if (result.rows.length > page.limit)
+    next = rows.at(-1)!.position;
   return { rows, next, sequence: Number(saved.sequence), generation: Number(saved.generation) };
 }
 
@@ -209,12 +249,14 @@ async function saveBudgetState(write: AccountingWrite, table: string, currentTab
 }
 
 /** Build the budget summary and the separate tables used to look up calls and their outcomes. */
-function budgetProjection(name: string, table: string): Projection {
+function budgetProjection(name: string, table: string): Projection
+{
   const callsTable = table.replace('model_budgets', 'model_budget_calls');
   const effectsTable = table.replace('model_budgets', 'model_budget_effects');
   const currentTable = table.replace('model_budgets', 'model_current_effects');
   /** Create the related spending indexes for the selected set of budget tables. */
-  async function create(db: Query) {
+  async function create(db: Query)
+  {
     await db.query(`CREATE TABLE IF NOT EXISTS ${table}
       (silo TEXT PRIMARY KEY, state JSONB NOT NULL)`);
     await createBudgetCalls(db, callsTable);
@@ -222,7 +264,8 @@ function budgetProjection(name: string, table: string): Projection {
     await createCurrentEffects(db, currentTable);
   }
   /** Remove all four tables together so replay cannot mix generations. */
-  async function drop(db: Query) {
+  async function drop(db: Query)
+  {
     await db.query(`DROP TABLE IF EXISTS ${table}, ${callsTable}, ${effectsTable}, ${currentTable}`);
   }
   /**
@@ -231,14 +274,14 @@ function budgetProjection(name: string, table: string): Projection {
    */
   async function apply(db: Query, event: EventEnvelope, position: number)
   {
-    if (event.type === 'effect.observed' || event.type === 'effect.uncertain' ||
-        event.type === 'effect.resolved')
+    if (event.type === EffectEventType.Observed || event.type === EffectEventType.Uncertain ||
+        event.type === EffectEventType.Resolved)
     {
       const evidence = await saveBudgetEffect(db, effectsTable, event, position);
       await updateCurrentEffectEvidence(db, currentTable, event, position, evidence);
       return;
     }
-    if (!event.type.startsWith('budget.'))
+    if (!event.type.startsWith(budgetEventPrefix))
       return;
     if (!parseEventByType(event).success)
       throw new Error('Invalid budget event');
@@ -260,7 +303,7 @@ function budgetProjection(name: string, table: string): Projection {
     applyBudget(state, event, position);
     const write = { db, silo: event.silo };
     let current: ReturnType<typeof currentEffectBudget> | undefined;
-    if (event.type === 'budget.reserved' || event.type === 'budget.settled')
+    if (event.type === BudgetEventType.Reserved || event.type === BudgetEventType.Settled)
     {
       /** Use the saved reservation identity when applying a hold or charge. */
       function matches(reservation: BudgetState['reservations'][number])
@@ -277,19 +320,23 @@ function budgetProjection(name: string, table: string): Projection {
   }
   return { name, create, drop, apply };
 }
+
+/** Read and update the spending tables used by the installed projection. */
 export const budgets = budgetProjection('model-budgets', 'model_budgets');
+
+/** Rebuild into temporary tables while operators verify the installed balances. */
 export const replayBudgets = budgetProjection('model-budgets-replay', 'model_budgets_replay');
 
-const currentPageSchema = pageSchema.pick({ after: true, limit: true });
 /** Refuse a page until the projection covers the requested log position. */
-async function currentEffectProgress(db: Query, sequence: number, deadline: number) {
+async function currentEffectProgress(db: Query, sequence: number, deadline: number)
+{
   const result = await db.query<{ version: number; sequence: string; generation: string }>(
     `SELECT version, sequence, generation FROM projection_versions
       JOIN projection_checkpoints USING (name) JOIN projection_generations USING (name)
       WHERE name = $1`, [budgets.name], { deadline });
   const saved = result.rows[0];
   if (!saved || saved.version < budgetProjectionVersion || Number(saved.sequence) < sequence) {
-    throw new Error('Current effects unavailable');
+    throw new Error(currentEffectsUnavailable);
   }
   return { sequence: Number(saved.sequence), generation: Number(saved.generation) };
 }
@@ -300,8 +347,9 @@ function currentEffect(row: z.input<typeof currentEffectSchema>)
 }
 /** Capture the required log position first; check finance access after loading, even on failure. */
 export async function readCurrentEffects(db: Query, silo: string, requiredSequence: number,
-  input: z.input<typeof currentPageSchema> = {}, deadline = performance.now() + 2000) {
-  z.int().nonnegative().parse(requiredSequence);
+  input: z.input<typeof currentPageSchema> = {}, deadline = performance.now() + spendingPageTimeoutMs)
+{
+  offset.parse(requiredSequence);
   const page = currentPageSchema.parse(input);
   const progress = await currentEffectProgress(db, requiredSequence, deadline);
   const result = await db.query<z.input<typeof currentEffectSchema>>(
@@ -312,9 +360,10 @@ export async function readCurrentEffects(db: Query, silo: string, requiredSequen
   const rows = selected.map(currentEffect);
   const after = await currentEffectProgress(db, requiredSequence, deadline);
   if (progress.generation !== after.generation) {
-    throw new Error('Current effects unavailable');
+    throw new Error(currentEffectsUnavailable);
   }
   let next: number | null = null;
-  if (result.rows.length > page.limit) next = rows.at(-1)!.position;
+  if (result.rows.length > page.limit)
+    next = rows.at(-1)!.position;
   return { rows, next, ...progress };
 }
