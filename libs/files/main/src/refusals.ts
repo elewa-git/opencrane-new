@@ -25,9 +25,9 @@ const fileRefusals = {
 
 type FileRefusalKind = keyof typeof fileRefusals;
 
-// Keep file upload refusal messages together in this module.
 /** Describe a refused request using the public status and message for its kind. */
-export class FileRefusal extends Error {
+export class FileRefusal extends Error
+{
   /** Tell callers why the file request failed. */
   readonly kind: FileRefusalKind;
   /** Return the same HTTP status from each file route. */
@@ -39,7 +39,8 @@ export class FileRefusal extends Error {
   constructor(
     kind: FileRefusalKind,
     options?: ErrorOptions & { reason?: InspectionRefusal['reason'] },
-  ) {
+  )
+  {
     const refusal = fileRefusals[kind];
     super(refusal.message, options);
     this.name = 'FileRefusal';
@@ -50,14 +51,16 @@ export class FileRefusal extends Error {
 }
 
 /** Signal a temporary outage without exposing the service error to the member. */
-export class FileUnavailable extends Error {
+export class FileUnavailable extends Error
+{
   /** Identify the service whose operation could not complete. */
   readonly kind: 'object_store' | 'event_store' | 'scanner';
   /** Let Server distinguish an unavailable dependency from a refused request. */
   readonly statusCode = 503;
 
   /** Identify the unavailable service without exposing its private error. */
-  constructor(kind: 'object_store' | 'event_store' | 'scanner', options?: ErrorOptions) {
+  constructor(kind: 'object_store' | 'event_store' | 'scanner', options?: ErrorOptions)
+  {
     super('Dependency unavailable', options);
     this.name = 'FileUnavailable';
     this.kind = kind;
@@ -65,7 +68,8 @@ export class FileUnavailable extends Error {
 }
 
 /** Recognise transport errors that should report an unavailable dependency. */
-export function isDependencyOutage(error: unknown) {
+export function isDependencyOutage(error: unknown)
+{
   if (!(error instanceof Error)) {
     return false;
   }
@@ -86,7 +90,8 @@ export function isDependencyOutage(error: unknown) {
 export function parseFileInput<Schema extends z.ZodType>(
   schema: Schema,
   value: unknown,
-): z.infer<Schema> {
+): z.infer<Schema>
+{
   try {
     return schema.parse(value);
   } catch (error) {

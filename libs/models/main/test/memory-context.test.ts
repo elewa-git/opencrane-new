@@ -1,4 +1,4 @@
-import { beforeAll, expect, it, vi } from 'vitest';
+import { assert, beforeAll, expect, it, vi } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
 import { parseMemoryRequest } from '../src/mcp.ts';
 import { MemoryToolRefused, verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
@@ -148,10 +148,10 @@ function acceptsInventory(method: string)
   const raw = JSON.stringify(body);
   const omitted = parseMemoryRequest(raw, withoutName);
   const empty = parseMemoryRequest(raw, emptyName);
-  expect(omitted.request.method).toBe(method);
-  expect(empty.request.method).toBe(method);
-  expect(omitted.input).toBeUndefined();
-  expect(empty.input).toBeUndefined();
+  assert.strictEqual(omitted.request.method, method);
+  assert.strictEqual(empty.request.method, method);
+  assert.isUndefined(omitted.input);
+  assert.isUndefined(empty.input);
 }
 
 it.each(['server/discover', 'tools/list'])('accepts an absent or empty tool name on %s',
