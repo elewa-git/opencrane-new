@@ -31,7 +31,7 @@ import {
 } from '@opencrane/protocol-models-verification/request';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
-import { type ProviderSecrets } from '@opencrane/secrets-files/provider-secrets';
+import type { ProviderSecrets } from '@opencrane/secrets-files/provider-secrets';
 import type { ProviderVerificationOptions } from '@opencrane/models/chatgpt-verification.types';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
