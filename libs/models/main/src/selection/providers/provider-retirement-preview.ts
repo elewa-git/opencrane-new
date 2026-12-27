@@ -8,7 +8,7 @@ import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { ProviderState } from '@opencrane/projections/providers';
+import type { ProviderState } from '@opencrane/projections-models-providers';
 import type { Query } from '@opencrane/projections/db';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';

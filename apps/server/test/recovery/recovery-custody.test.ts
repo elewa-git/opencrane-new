@@ -14,7 +14,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
-import * as projections from '@opencrane/projections/memory-keys';
+import * as projections from '@opencrane/projections-memory-key-custody';
 import * as postgres from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 

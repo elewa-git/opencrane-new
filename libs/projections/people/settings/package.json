@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/projections-people-settings",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild each member’s welcome progress from saved answers and approvals.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/personal-settings.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents-onboarding": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections-conversations-key-custody": "0.1.0"
+  }
+}

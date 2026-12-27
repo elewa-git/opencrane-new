@@ -16,7 +16,7 @@ import { privateCallers } from '@opencrane/models/private-callers';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { envelope } from '@opencrane/event-store/model-event';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';

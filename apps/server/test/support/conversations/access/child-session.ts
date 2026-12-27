@@ -9,7 +9,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { auditTrail } from '@opencrane/projections/audit';
 import { conversations } from '@opencrane/projections/conversations';
-import { files } from '@opencrane/projections/files';
+import { files } from '@opencrane/projections-files';
 import { sha256Hex } from '@opencrane/events-digest';
 
 import {

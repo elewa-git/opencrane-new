@@ -14,7 +14,7 @@ import { registerHandler } from '@opencrane/handlers/registration';
 import type { McpKubernetes } from '@opencrane/isolation-workloads-kubernetes/mcp';
 import {
   applyMcpInstance, McpInstancePhase, type McpInstanceState,
-} from '@opencrane/projections/mcp-instances';
+} from '@opencrane/projections-tools-instances';
 
 const maximumStopAttempts = 3;
 const observationWriteTimeoutMs = 10_000;

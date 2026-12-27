@@ -12,7 +12,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { event } from '@opencrane/event-store/testing';
 import { pgDb } from '@opencrane/projections/postgres';
-import { providers } from '@opencrane/projections/providers';
+import { providers } from '@opencrane/projections-models-providers';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import {

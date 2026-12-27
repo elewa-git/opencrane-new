@@ -6,7 +6,7 @@ import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { privateCallers } from '@opencrane/models/private-callers';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { buildPrivateTurnRecallTools } from '@opencrane/tools-offers/turn-tools';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 

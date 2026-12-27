@@ -67,7 +67,7 @@ a reservation and record its final cost in euro cents.
 
 **Retire a connection.** For each affected assistant, the record describes
 the previous choice and its replacement or pause. A pause keeps the same model.
-The [provider projection](../../../projections/main/src/providers.ts) uses
+The [provider projection](../../../projections/models/providers/src/providers.ts) uses
 these fields when it rebuilds the saved choices.
 
 ## How to run or test it

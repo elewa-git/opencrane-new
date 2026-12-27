@@ -25,7 +25,7 @@ import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineag
 import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
 import { memoryReadPermission } from '@opencrane/models/mcp';
 import { memoryRights } from '@opencrane/models/memory-context';
-import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { MemoryFactKind, MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 
 import {

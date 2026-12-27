@@ -10,8 +10,8 @@ import { envelope } from '@opencrane/event-store/model-event';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { memoryProjection } from '@opencrane/projections/memory';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { buildServer } from '../../../../../src/server.ts';
 import {

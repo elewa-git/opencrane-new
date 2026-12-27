@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture, countReads, expectNoWholeReads } from '@opencrane/event-store/testing';
-import { applyProvider } from '@opencrane/projections/providers';
+import { applyProvider } from '@opencrane/projections-models-providers';
 import { parseEventByType } from '@opencrane/events/parse';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 

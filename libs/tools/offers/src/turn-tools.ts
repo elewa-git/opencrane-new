@@ -7,7 +7,7 @@ import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns
 import { createLogger } from '@opencrane/observability';
 import { losslessJson } from '@opencrane/events-json';
 import type { privateCallers } from '@opencrane/models/private-callers';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
   memoryServerInfo, personalMemoryTools } from '@opencrane/events/memory-recall';
 import { ResourceSubject } from '@opencrane/authz/members';

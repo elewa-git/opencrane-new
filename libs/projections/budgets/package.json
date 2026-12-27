@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/projections-budgets",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Create spending tables and check rebuilt rows before switching to them.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./compare": "./src/compare.ts",
+    "./tables": "./src/tables.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

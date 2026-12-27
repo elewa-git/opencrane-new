@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import { mcpInstanceStartSchema } from '@opencrane/events-tools-instances';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections/mcp-instances';
+import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections-tools-instances';
 import { history, wrongSilo } from '@opencrane/event-store/event-history';
 
 import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-instances-results/refusal';

@@ -13,7 +13,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
-import { groups } from '@opencrane/projections/groups';
+import { groups } from '@opencrane/projections-people-groups';
 import { members } from '@opencrane/projections/members';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';

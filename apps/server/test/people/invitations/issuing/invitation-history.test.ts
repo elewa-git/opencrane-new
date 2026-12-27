@@ -12,7 +12,7 @@ import { createLogger } from '@opencrane/observability';
 import { refusalDigest } from '@opencrane/people/refusals';
 import type { joinInputSchema } from '@opencrane/people/join';
 import type { Query } from '@opencrane/projections/db';
-import { groups } from '@opencrane/projections/groups';
+import { groups } from '@opencrane/projections-people-groups';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { auditTrail } from '@opencrane/projections/audit';

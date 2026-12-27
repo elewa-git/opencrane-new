@@ -11,7 +11,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { event } from '@opencrane/event-store/testing';
 import { welcomeAnswerRecordedDataSchema } from '@opencrane/events-agents-onboarding';
 import { pgDb } from '@opencrane/projections/postgres';
-import { personalSettings, readSurvey } from '@opencrane/projections/personal-settings';
+import { personalSettings, readSurvey } from '@opencrane/projections-people-settings';
 import { conversations } from '@opencrane/projections/conversations';
 import {
   welcomeCompletionHandler,

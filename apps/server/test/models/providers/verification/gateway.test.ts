@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { providers } from '@opencrane/projections/providers';
+import { providers } from '@opencrane/projections-models-providers';
 
 import { AccessRole, HttpMethod } from '../../../conversations/examples.ts';
 import { ProviderExample, BindingExample } from '../examples.ts';

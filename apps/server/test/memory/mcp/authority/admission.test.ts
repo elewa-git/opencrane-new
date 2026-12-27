@@ -26,7 +26,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { envelope } from '@opencrane/event-store/model-event';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { buildServer } from '../../../../src/server.ts';
 import {
   AccessCase,

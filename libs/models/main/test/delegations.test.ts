@@ -10,7 +10,7 @@ import { createLogger } from '@opencrane/observability';
 import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
-import { delegations } from '@opencrane/projections/delegations';
+import { delegations } from '@opencrane/projections-delegations';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
 import { database } from '@opencrane/projections/testing';

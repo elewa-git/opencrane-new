@@ -9,7 +9,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { currentMembership } from '@opencrane/people/ownership/state';
-import { onboardingKeyIdentity, type conversationKeys } from '@opencrane/projections/keys';
+import { onboardingKeyIdentity, type conversationKeys } from '@opencrane/projections-conversations-key-custody';
 
 /** Limit the membership lookup after a delayed delivery or a replay. */
 const membershipDeadlineMs = 10_000;

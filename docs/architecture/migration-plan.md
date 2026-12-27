@@ -409,7 +409,7 @@ this path as qualified.
    Keep the dispatcher's private route to Budget when separating the Pods.
    The [writer](../../libs/models/main/src/budgets/README.md) checks the original
    evidence and applies a charge only once. Replay restores its holds, limits and
-   charges. [Projections](../../libs/projections/main/src/budgets/README.md)
+   charges. [Projections](../../libs/projections/budgets/README.md)
    rebuilds the spending views. Neither replay nor settlement can enable a send.
 
 The [private request reader](../../libs/models/decision-request/README.md)

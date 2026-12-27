@@ -23,18 +23,18 @@ change history.
   to the [tool register](mcp-catalogue.ts). It maps each event to the saved
   lifecycle and checks policy and discovery results before choosing a status.
   [Catalogue labels](../../tools/catalogue/README.md) describe the source and outcome.
-- [Budgets](budgets/README.md) prepares spending tables and compares replayed rows.
-- [`memory-keys.ts`](memory-keys.ts) checks the storage size and manages the key for each revision.
-- [`memory.ts`](memory.ts) indexes words and records the facts behind each revision.
+- [Budgets](../../budgets/README.md) prepares spending tables and compares replayed rows.
+- [`memory-keys.ts`](../../memory/key-custody/src/memory-keys.ts) checks the storage size and manages the key for each revision.
+- [`memory.ts`](../../memory/facts/src/memory.ts) indexes words and records the facts behind each revision.
 - [`runner.ts`](runner.ts) reads events and advances each projection.
   [Handler recording](../../../observability/handlers/README.md) measures individual attempts.
-- [`model-access.ts`](model-access.ts) lists possible recipients for grants and spending limits.
+- [`model-access.ts`](../../models/access/src/model-access.ts) lists possible recipients for grants and spending limits.
 - [`db.ts`](db.ts) defines the database operations available to projections.
 - [`pg.ts`](pg.ts) connects to PostgreSQL.
 - [`conversations.ts`](conversations.ts) builds the conversation view.
 - [`decision-conversation-index.ts`](decision-conversation-index.ts) finds saved facts for call checks.
 - [`audit.ts`](audit.ts) builds the change history.
-- [`delegations.ts`](delegations.ts) rebuilds parent and child turns from
+- [`delegations.ts`](../../delegations/src/delegations.ts) rebuilds parent and child turns from
   [Computer records](../../../events/computers/main/src/delegation.ts).
 - [`audit-filters.ts`](audit-filters.ts) selects recorded event types and filters the history.
 

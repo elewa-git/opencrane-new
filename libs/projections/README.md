@@ -108,7 +108,7 @@ Preview the words used to find a saved fact. This in-memory check returns
 `workshop` and `booking` without opening a database.
 
 ```ts
-import { memorySearchTerms } from '@opencrane/projections/memory';
+import { memorySearchTerms } from '@opencrane/projections-memory-facts';
 
 const terms = memorySearchTerms('Workshop booking');
 ```

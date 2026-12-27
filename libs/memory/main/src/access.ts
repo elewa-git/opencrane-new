@@ -14,7 +14,7 @@ import { GrantEventType, readFacts, writeFacts } from '@opencrane/events-grants/
 import { GranteeKind, granteeKindSchema } from '@opencrane/events-grants/recipients';
 import { teamCreated } from '@opencrane/events-people-membership';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 
 import type {

@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/projections-memory-maintenance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare the Memory tables and select saved facts for regular review.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory-maintenance.ts",
+    "./database": "./src/memory-database.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

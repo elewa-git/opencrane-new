@@ -47,7 +47,7 @@ person, group or assistant. Server calls this package in the same process.
 and requests to forget a fact. The service checks the member's
 [current access](../../people/README.md) before reading the request body.
 
-The [key library](../../projections/main/src/memory-keys.ts) measures how
+The [key library](../../projections/memory/key-custody/src/memory-keys.ts) measures how
 much space a saved fact needs. A request over the event size limit fails
 before this package creates a key.
 

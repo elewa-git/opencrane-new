@@ -17,7 +17,7 @@ import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { activeMember, readActiveMember } from '@opencrane/people/member-authority';
 import { currentMembership, ownershipSubject } from '@opencrane/people/ownership/state';
-import { McpInstancePhase } from '@opencrane/projections/mcp-instances';
+import { McpInstancePhase } from '@opencrane/projections-tools-instances';
 
 import { McpInstanceOutcome } from '@opencrane/tools-instances-results/outcome';
 import { readMcpInstance } from './mcp-instance.ts';

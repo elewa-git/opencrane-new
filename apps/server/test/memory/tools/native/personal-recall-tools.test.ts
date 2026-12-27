@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { expect, it } from 'vitest';
 
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import {
   buildPrivateTurnRecallTools, buildTurnTools,
 } from '@opencrane/tools-offers/turn-tools';

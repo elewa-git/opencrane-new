@@ -3,7 +3,7 @@ import { expect, onTestFinished, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { conversations } from '@opencrane/projections/conversations';
-import { files } from '@opencrane/projections/files';
+import { files } from '@opencrane/projections-files';
 import { members } from '@opencrane/projections/members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Db } from '@opencrane/projections/db';

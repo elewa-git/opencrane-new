@@ -13,9 +13,9 @@ import { createLogger } from '@opencrane/observability';
 import {
   budgetChoicesQuerySchema, budgetChoicesResponseSchema,
 } from '@opencrane/protocol-models-budgets';
-import { groups } from '@opencrane/projections/groups';
+import { groups } from '@opencrane/projections-people-groups';
 import { members } from '@opencrane/projections/members';
-import { modelAccess } from '@opencrane/projections/model-access';
+import { modelAccess } from '@opencrane/projections-models-access';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';

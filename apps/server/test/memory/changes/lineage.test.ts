@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 
 import {
   append, cleanup, directory, forget, get, keys, nats, path, projection, remember, runner,

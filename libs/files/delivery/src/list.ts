@@ -3,7 +3,7 @@ import { WrongSiloError } from '@opencrane/event-store/stream-summary';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { FileEventType } from '@opencrane/events-files/names';
 import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
-import { listFiles } from '@opencrane/projections/files';
+import { listFiles } from '@opencrane/projections-files';
 
 import type { FileListOptions, UploadProgress, UploadRow } from './list.types.ts';
 

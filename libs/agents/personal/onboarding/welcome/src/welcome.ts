@@ -27,7 +27,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentAdmission } from '@opencrane/people/ownership/state';
-import { onboardingKeyIdentity } from '@opencrane/projections/keys';
+import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
 import { chatAccess, writeChatAccess }
   from '@opencrane/conversations/access';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';

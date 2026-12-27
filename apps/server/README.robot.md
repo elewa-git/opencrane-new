@@ -2915,7 +2915,7 @@ OpenFGA for paging, refusals, lag, overflow, slow reads and replay equality.
 The departure case leaves Bob's grant in place and checks his separate departed
 status before and after replay. Referenced events with the wrong silo, event type
 or grantee return only 503 `unavailable`.
-`libs/projections/main/test/tool-grant-references.test.ts` checks the database's 101-row
+`libs/projections/models/access/test/tool-grant-references.test.ts` checks the database's 101-row
 limit and silo selection through the exported reader with real PostgreSQL.
 PARTIAL: `/facts`, the four-fact detail, actual Allowed for list UI and its consumers
 remain deferred. Existing publication status and access/explanation stay separate;

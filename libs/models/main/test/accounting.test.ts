@@ -24,7 +24,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { data } from '@opencrane/events-envelope/fields';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
-import { sameBudgetRows, sameRows } from '@opencrane/projections/budgets/compare';
+import { sameBudgetRows, sameRows } from '@opencrane/projections-budgets/compare';
 import type { Query } from '@opencrane/projections/db';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections/testing';

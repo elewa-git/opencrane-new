@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { delegations } from '@opencrane/projections/delegations';
+import { delegations } from '@opencrane/projections-delegations';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { parseEventByType } from '@opencrane/events/parse';
 import { tokenVerifier } from '@opencrane/auth/tokens';

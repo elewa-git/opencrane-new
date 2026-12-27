@@ -20,7 +20,7 @@ import { readApproval, decideApproval } from '@opencrane/models/approvals';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, fga } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { groups } from '@opencrane/projections/groups';
+import { groups } from '@opencrane/projections-people-groups';
 import { members } from '@opencrane/projections/members';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

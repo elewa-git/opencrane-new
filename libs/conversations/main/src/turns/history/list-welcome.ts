@@ -1,5 +1,5 @@
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
-import { readSurvey } from '@opencrane/projections/personal-settings';
+import { readSurvey } from '@opencrane/projections-people-settings';
 import { ParticipationApplying as ChatAccessApplying } from '../../participation/participation.ts';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 

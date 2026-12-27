@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 
 import { losslessJson } from '@opencrane/events-json';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 
 import { ActorId } from '../../../conversations/examples.ts';

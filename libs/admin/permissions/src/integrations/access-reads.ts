@@ -3,7 +3,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people/member-authority';
-import { readModelAccessCandidates } from '@opencrane/projections/model-access';
+import { readModelAccessCandidates } from '@opencrane/projections-models-access';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people/group-options';

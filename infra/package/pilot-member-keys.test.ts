@@ -1,7 +1,7 @@
 import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { conversationKeys } from '@opencrane/projections/keys';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { expect, it, onTestFinished } from 'vitest';
 import {
   captureMemberKeys, openMemberKeyArchive, restoreMemberKeys, verifyMemberKeys,

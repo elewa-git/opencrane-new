@@ -5,7 +5,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { chromium } from 'playwright';
 import { encodeSession } from '@opencrane/auth/session';
-import { files } from '@opencrane/projections/files';
+import { files } from '@opencrane/projections-files';
 import { conversations } from '@opencrane/projections/conversations';
 import { until } from '@opencrane/authz/testing';
 import { buildServer } from '../../../src/server.ts';

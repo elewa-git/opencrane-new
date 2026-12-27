@@ -56,7 +56,7 @@ files, computers, tools, personal tool choices, spending, routines and memory.
 The [catalogue](src/mcp-catalogue.ts) converts
 [saved rows](../tools/catalogue/README.md) to checked counts and status details for
 the [organisation register](../../protocol/tools/register/README.md).
-The [instance reader](src/mcp-instances.ts) follows a personal tool server
+The [instance reader](../tools/instances/src/mcp-instances.ts) follows a personal tool server
 from the request to start it through to its last worker report.
 The saved event log remains the record of what happened.
 
@@ -88,8 +88,8 @@ its own table without loading unrelated database adapters and rebuild commands.
 
 ## What it is responsible for
 
-- Prepare [spending tables](src/budgets/README.md) and compare them with a fresh replay.
-- List [teams and assistants](src/model-access.ts) for the access and spending editors.
+- Prepare [spending tables](../budgets/README.md) and compare them with a fresh replay.
+- List [teams and assistants](../models/access/src/model-access.ts) for the access and spending editors.
   The caller checks whether a listed resource is still available.
 - Turn saved events into tables and keep each worker's saved position with its changes.
 - Share the database through two-connection pools, unless a caller supplies its own limit.

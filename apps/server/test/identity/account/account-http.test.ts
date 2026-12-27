@@ -16,7 +16,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sha256Hex } from '@opencrane/events-digest';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { memberGroupLimit, accountResponseSchema } from '@opencrane/protocol-people-members';
-import { conversationKeys } from '@opencrane/projections/keys';
+import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { QueryDeadlineExceeded, type Query } from '@opencrane/projections/db';
 
 import { buildServer } from '../../../src/server.ts';

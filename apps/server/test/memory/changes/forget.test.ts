@@ -6,8 +6,8 @@ import { encodeSession } from '@opencrane/auth/session';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
-import * as projections from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
+import * as projections from '@opencrane/projections-memory-key-custody';
 
 import { buildServer } from '../../../src/server.ts';
 import {

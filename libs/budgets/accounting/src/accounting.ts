@@ -13,7 +13,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { budgetEventPrefix, BudgetEventType } from '@opencrane/events-fields/budget';
 import { parseEventByType } from '@opencrane/events/parse';
 import { createBudgetCalls, createBudgetEffects, createCurrentEffects }
-  from '@opencrane/projections/budgets/tables';
+  from '@opencrane/projections-budgets/tables';
 import type { Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/runner';
 import { defaultReportRows, maximumReportRows } from '@opencrane/protocol-models-spending/queries';

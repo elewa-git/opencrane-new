@@ -20,7 +20,7 @@ import { members } from '@opencrane/projections/members';
 import { routines } from '@opencrane/projections/routines';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../../../src/server.ts';
 import type { GroupOptions } from '@opencrane/people/group-options';

@@ -572,9 +572,28 @@
         {
           "name": "Projection and replay",
           "paths": [
+            "libs/projections/budgets/src/",
+            "libs/projections/connections/profiles/src/",
+            "libs/projections/conversations/children/src/",
+            "libs/projections/conversations/key-custody/src/",
+            "libs/projections/conversations/list/src/",
+            "libs/projections/delegations/src/",
+            "libs/projections/egress/src/",
+            "libs/projections/files/src/",
             "libs/projections/main/src/",
+            "libs/projections/memory/facts/src/",
             "libs/projections/memory/installation/src/",
+            "libs/projections/memory/key-custody/src/",
+            "libs/projections/memory/maintenance/src/",
+            "libs/projections/models/access/src/",
+            "libs/projections/models/providers/src/",
             "libs/projections/pagination/src/",
+            "libs/projections/people/groups/src/",
+            "libs/projections/people/settings/src/",
+            "libs/projections/tools/addons/src/",
+            "libs/projections/tools/catalogue/src/",
+            "libs/projections/tools/instances/src/",
+            "libs/projections/tools/permissions/src/",
             "libs/handlers/main/src/",
             "libs/handlers/selection/src/"
           ]

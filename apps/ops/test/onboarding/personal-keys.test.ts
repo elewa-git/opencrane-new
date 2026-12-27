@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { conversationKeys } from '@opencrane/projections/keys';
+import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { personalKeyHandler } from '@opencrane/secrets-onboarding/personal';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { lifecycleHandlers } from '@opencrane/computers-lifecycle';

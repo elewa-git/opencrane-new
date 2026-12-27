@@ -18,8 +18,8 @@ import {
 import { memoryContextClaims } from '@opencrane/memory-tools/tool-context';
 import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
-import { memoryProjection } from '@opencrane/projections/memory';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import { BridgeExample } from '../../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';

@@ -17,7 +17,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import {
   applyMcpInstance, McpInstancePhase, type McpInstanceState,
-} from '@opencrane/projections/mcp-instances';
+} from '@opencrane/projections-tools-instances';
 
 import { McpInstanceOutcome } from '@opencrane/tools-instances-results/outcome';
 import { readMcpInstance } from './mcp-instance.ts';

@@ -11,7 +11,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { members } from '@opencrane/projections/members';
-import { groups } from '@opencrane/projections/groups';
+import { groups } from '@opencrane/projections-people-groups';
 import { computers } from '@opencrane/projections/computers';
 import { conversations } from '@opencrane/projections/conversations';
 import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';

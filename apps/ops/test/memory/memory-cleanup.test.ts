@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
-import { memoryProjection, readMemoryFactIds } from '@opencrane/projections/memory';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
+import { memoryProjection, readMemoryFactIds } from '@opencrane/projections-memory-facts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import {
   memoryForgottenDataSchema,

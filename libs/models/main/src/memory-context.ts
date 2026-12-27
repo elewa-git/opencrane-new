@@ -13,7 +13,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { MemoryIdentity } from '@opencrane/events/memory';

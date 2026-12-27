@@ -10,8 +10,8 @@ import { providerSecretRef } from '@opencrane/models/providers';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { event } from '@opencrane/event-store/testing';
 import { pgDb } from '@opencrane/projections/postgres';
-import { providers } from '@opencrane/projections/providers';
-import { rebuildProviderProjection } from '@opencrane/projections/provider-rebuild';
+import { providers } from '@opencrane/projections-models-providers';
+import { rebuildProviderProjection } from '@opencrane/projections-models-providers/rebuild';
 import { providerListSchema } from '@opencrane/protocol-models-providers/registry';
 
 import {

@@ -29,7 +29,7 @@ import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { createLogger } from '@opencrane/observability';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { members } from '@opencrane/projections/members';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections/testing';
 

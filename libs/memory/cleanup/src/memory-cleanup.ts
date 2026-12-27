@@ -20,8 +20,8 @@ import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import type { HandlerRuntime } from '@opencrane/handlers/queue';
 import { registerHandler } from '@opencrane/handlers/registration';
 import type { Handler } from '@opencrane/handlers/queue.types';
-import { memoryIdentity, MemoryKeyStatus, type memoryKeys } from '@opencrane/projections/memory-keys';
-import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
+import { memoryIdentity, MemoryKeyStatus, type memoryKeys } from '@opencrane/projections-memory-key-custody';
+import { memoryErasureHistory } from '@opencrane/projections-memory-key-custody/erasure';
 import { readEvents, type EventSource } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
 

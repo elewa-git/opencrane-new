@@ -12,7 +12,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { conversations } from '@opencrane/projections/conversations';
-import { files } from '@opencrane/projections/files';
+import { files } from '@opencrane/projections-files';
 
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
 import { recordReport } from '../../../src/chat/reports/reports.ts';

@@ -32,7 +32,7 @@ import { ScopePurpose } from '@opencrane/memory/permissions';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import {
   memoryKeys, memoryIdentity, memoryStoragePlaceholder,
-} from '@opencrane/projections/memory-keys';
+} from '@opencrane/projections-memory-key-custody';
 import {
   memoryAgentCorrectionCommandSchema, memoryCorrectionCommandSchema,
 } from '@opencrane/protocol-memory-changes/correct';

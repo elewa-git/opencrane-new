@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/projections": "0.1.0"
+    "@opencrane/projections-conversations-key-custody": "0.1.0",
+    "@opencrane/projections-memory-key-custody": "0.1.0"
   }
 }

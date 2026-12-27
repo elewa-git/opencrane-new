@@ -8,7 +8,7 @@ import { until } from '@opencrane/authz/testing';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { ingestUsage } from '@opencrane/models/gateway';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { messageObjectSchema } from '@opencrane/protocol-json';

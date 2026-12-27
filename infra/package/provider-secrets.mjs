@@ -2,7 +2,7 @@
 
 import { chmod, chown, lstat, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { checkMemberKeyFiles } from '@opencrane/projections/member-key-custody';
+import { checkMemberKeyFiles } from '@opencrane/projections-conversations-key-custody/custody';
 
 /** Restore owner-only access after a volume remount. Refuse links and unexpected file types. */
 async function makePrivate(path, directory, refusal) {

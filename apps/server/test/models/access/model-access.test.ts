@@ -10,12 +10,12 @@ import { modelAccessCandidatesResponseSchema, modelAccessResponseSchema, modelAc
 import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { models } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
-import { groups, readGroups } from '@opencrane/projections/groups';
+import { groups, readGroups } from '@opencrane/projections-people-groups';
 import { members } from '@opencrane/projections/members';
-import { modelAccess } from '@opencrane/projections/model-access';
+import { modelAccess } from '@opencrane/projections-models-access';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildModelAccessProjection } from '@opencrane/projections/model-access-rebuild';
+import { rebuildModelAccessProjection } from '@opencrane/projections-models-access/rebuild';
 import { buildServer } from '../../../src/server.ts';
 import type { ModelAccessEventOptions } from './model-access.types.ts';
 

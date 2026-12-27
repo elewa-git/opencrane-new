@@ -7,7 +7,7 @@ import type { Scope } from '@opencrane/memory/access/types';
 import { memorySnapshot } from '@opencrane/memory-history';
 import { checkMemoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { MemoryReadReason, MemoryReadStatus } from '@opencrane/protocol-memory-reads/values';
 
 import type {

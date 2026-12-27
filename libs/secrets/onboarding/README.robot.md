@@ -11,6 +11,6 @@ Validate the event and member subject. Ask People for the current role with
 a ten-second deadline. Skip a member who has left. A current member can have
 a key without a personal assistant. Use `HandlerQueue.PreparePersonalKey` from
 `@opencrane/events/handlers` for registration. Use `onboardingKeyIdentity` from
-`@opencrane/projections/keys` to select `personal:<memberId>` in the saved silo.
+`@opencrane/projections-conversations-key-custody` to select `personal:<memberId>` in the saved silo.
 Call `conversationKeys.provision` with that identity. Repeated delivery must leave
 the first key in place. This worker appends no events.

@@ -12,11 +12,11 @@ import { rebuildConversationsProjection } from "@opencrane/projections/conversat
 import {
   rebuildMemberProjection, rebuildMcpCatalogueProjection, rebuildComputersProjection,
 } from "@opencrane/projections/rebuild";
-import { rebuildGroupProjection } from "@opencrane/projections/group-rebuild";
-import { rebuildProviderProjection } from "@opencrane/projections/provider-rebuild";
-import { rebuildModelAccessProjection } from "@opencrane/projections/model-access-rebuild";
-import { memoryProjection } from "@opencrane/projections/memory";
-import { memoryKeys } from "@opencrane/projections/memory-keys";
+import { rebuildGroupProjection } from "@opencrane/projections-people-groups/rebuild";
+import { rebuildProviderProjection } from "@opencrane/projections-models-providers/rebuild";
+import { rebuildModelAccessProjection } from "@opencrane/projections-models-access/rebuild";
+import { memoryProjection } from "@opencrane/projections-memory-facts";
+import { memoryKeys } from "@opencrane/projections-memory-key-custody";
 import type { Db } from "@opencrane/projections/db";
 
 const usage =

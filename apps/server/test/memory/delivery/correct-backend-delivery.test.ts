@@ -15,7 +15,7 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Db } from '@opencrane/projections/db';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { correctTool } from '@opencrane/events/memory-recall';

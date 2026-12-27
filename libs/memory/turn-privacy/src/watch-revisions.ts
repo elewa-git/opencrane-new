@@ -9,7 +9,7 @@ import { MemoryContextAction } from '@opencrane/events-memory-context/values';
 import type {
   MemoryContextState,
 } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 
 import { invalidateMemoryContext, WithdrawalReceipt } from './invalidation.ts';

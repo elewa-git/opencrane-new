@@ -5,7 +5,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { appendEvent } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
-import { personalSettings } from '@opencrane/projections/personal-settings';
+import { personalSettings } from '@opencrane/projections-people-settings';
 import type { ProjectionRunner } from '@opencrane/projections/runner';
 import type { WelcomeOverrides } from './welcome-example.types.ts';
 

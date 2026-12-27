@@ -8,7 +8,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { readPersonalToolPermissions } from '@opencrane/projections/tool-permissions';
+import { readPersonalToolPermissions } from '@opencrane/projections-tools-permissions';
 import { personalToolChoiceSchema, personalToolPermissionsSchema }
   from '@opencrane/protocol-tools-permissions';
 import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';

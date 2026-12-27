@@ -19,7 +19,7 @@ import type { GroupOptions } from '../members/group-routes.ts';`,
   routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people/member-authority';
-import { readModelAccessCandidates } from '@opencrane/projections/model-access';
+import { readModelAccessCandidates } from '@opencrane/projections-models-access';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people/group-options';
@@ -31,7 +31,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { inventoryIndexState } from '@opencrane/projections/inventory-inputs';
-import { readToolGrantReferences } from '@opencrane/projections/model-access';
+import { readToolGrantReferences } from '@opencrane/projections-models-access';
 import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people/group-options';`,
   readerExport: 'export { parameters, registered, progress };',

@@ -4,7 +4,7 @@
 
 Import `budgets` and the three bounded reads from `@opencrane/budgets-accounting`.
 Ops runs the projection. Only the budget writer records changes to spending.
-Read the [projection tables](../../projections/main/src/budgets/README.md)
+Read the [projection tables](../../projections/budgets/README.md)
 through the caller's PostgreSQL connection. No reader may write to the event log.
 
 - `/types` supplies `budgetProjectionVersion` and `spendingPageTimeoutMs`.
@@ -133,7 +133,7 @@ Missing joined rows are distinguished from malformed saved JSON, which still ref
 The query-count test retains early evidence and checks both the call and budget.
 The paging test reads 213 calls two at a time and checks the rebuilt totals.
 
-[Projections](../../projections/main/src/budgets/README.md) sets up the spending
+[Projections](../../projections/budgets/README.md) sets up the spending
 indexes and reads the tables for comparison. Accounting applies the event and checks
 the cost in cents.
 

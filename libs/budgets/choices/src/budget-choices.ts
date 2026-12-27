@@ -4,7 +4,7 @@ import type { z } from 'zod';
 
 import { BudgetScope } from '@opencrane/events-fields/budget';
 import { QueryDeadlineExceeded, type Query } from '@opencrane/projections/db';
-import { assistantCandidates, teamCandidates } from '@opencrane/projections/model-access';
+import { assistantCandidates, teamCandidates } from '@opencrane/projections-models-access';
 import type {
   budgetChoicesQuerySchema, budgetChoicesResponseSchema,
 } from '@opencrane/protocol-models-budgets';

@@ -1,7 +1,7 @@
 /** @file Share the member access and encryption inputs needed to resume onboarding. */
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
-import type { conversationKeys } from '@opencrane/projections/keys';
+import type { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 
 /** Protect a member’s answers with the keys for the same silo as the access check. */
 export interface OnboardingOptions extends ParticipationOptions {

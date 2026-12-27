@@ -12,7 +12,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   applyProvider, retirementBinding, type ProviderState,
-} from '@opencrane/projections/providers';
+} from '@opencrane/projections-models-providers';
 import type { Query } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { readActiveMember } from '@opencrane/people/member-authority';

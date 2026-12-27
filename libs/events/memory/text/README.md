@@ -17,7 +17,7 @@ no service calls, it leaves access control and encryption to callers.
 
 The [Memory event checks](../README.md) apply before and after storage.
 [Protocol](../../../protocol/memory/save/README.md) checks a request to remember a fact.
-[Projections](../../../projections/main/src/memory-keys.ts) checks decrypted text.
+[Projections](../../../projections/memory/key-custody/src/memory-keys.ts) checks decrypted text.
 [Computer](../../../../apps/computer/src/turns/input/README.md) checks an approved
 persona before using it in a turn.
 
@@ -63,7 +63,7 @@ From the repository root, run the validator checks and the isolated image exampl
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-memory-text
-nice -n 10 npx vitest run --maxWorkers=1 libs/projections/main/test/memory-keys.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/projections/memory/key-custody/test/memory-keys.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/computer/test/installation/record-id-runtime.test.ts
 ```
 

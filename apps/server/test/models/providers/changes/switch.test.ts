@@ -7,7 +7,7 @@ import {
   budgetCallDispatchAdmittedDataSchema,
 } from '@opencrane/events-budgets-records/reservations';
 import { event } from '@opencrane/event-store/testing';
-import { providers } from '@opencrane/projections/providers';
+import { providers } from '@opencrane/projections-models-providers';
 import { providerDrainStatusSchema } from '@opencrane/protocol-models-chat-default';
 
 import { AccessRole, WorkStatus, HttpMethod } from '../../../conversations/examples.ts';

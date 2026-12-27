@@ -10,7 +10,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
-import { conversationKeys } from '@opencrane/projections/keys';
+import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { members } from '@opencrane/projections/members';
 import { computers } from '@opencrane/projections/computers';
 import { ProjectionRunner } from '@opencrane/projections/runner';

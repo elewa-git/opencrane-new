@@ -16,7 +16,7 @@ import { memorySnapshot, pageCursor, readCursor } from '@opencrane/memory-histor
 import {
   selectMaintenanceInputs,
   type MaintenanceFact,
-} from '@opencrane/projections/memory-maintenance';
+} from '@opencrane/projections-memory-maintenance';
 import {
   MemoryReadReason,
   MemoryReadStatus,

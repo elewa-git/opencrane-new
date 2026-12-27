@@ -1,8 +1,8 @@
 /** @file Check the personal Memory key directory before admitting work and again before use. */
 import { lstatSync } from 'node:fs';
 import { lstat } from 'node:fs/promises';
-import { checkMemberKeyFiles } from '@opencrane/projections/member-key-custody';
-import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { checkMemberKeyFiles } from '@opencrane/projections-conversations-key-custody/custody';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { LoadedMemoryRefused } from './loaded-memory-refused.ts';
 
 // Check the same private directory and owner-only files that the package prepares.

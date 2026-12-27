@@ -27,8 +27,8 @@ The function calls `confirm()` once before it returns. Each call makes these che
 1. The path is a directory. A symbolic link is refused because `lstatSync` does not follow it.
 2. The directory owner matches `process.getuid()`.
 3. The device and inode match the values first read.
-4. `memoryKeys` from `@opencrane/projections/memory-keys` accepts the directory.
-5. `checkMemberKeyFiles` from `@opencrane/projections/member-key-custody` accepts the directory.
+4. `memoryKeys` from `@opencrane/projections-memory-key-custody` accepts the directory.
+5. `checkMemberKeyFiles` from `@opencrane/projections-conversations-key-custody/custody` accepts the directory.
 
 ## Failures
 

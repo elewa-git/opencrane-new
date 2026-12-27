@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { it } from 'vitest';
 
 import { memoryRevisionIdentitySchema, type MemoryIdentity } from '@opencrane/events/memory';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 
 import { checkMemoryReferences } from '../src/memory-lineage.ts';
 import type { MemoryReferenceFact } from '../src/memory-lineage.types.ts';

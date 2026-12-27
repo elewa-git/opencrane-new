@@ -12,7 +12,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ProviderAction, ProviderStatus } from '@opencrane/protocol-models-providers/settings';
 import { providerForbiddenReason } from '@opencrane/protocol-models-providers/refusals';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { readProviders } from '@opencrane/projections/providers';
+import { readProviders } from '@opencrane/projections-models-providers';
 import {
   providerAuthority,
   providerCommand,

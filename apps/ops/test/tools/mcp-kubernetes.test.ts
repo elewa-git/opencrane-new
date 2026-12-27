@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { mcpInstanceStartSchema } from '@opencrane/events-tools-instances';
 import { McpKubernetes } from '@opencrane/isolation-workloads-kubernetes/mcp';
-import type { McpInstanceState } from '@opencrane/projections/mcp-instances';
+import type { McpInstanceState } from '@opencrane/projections-tools-instances';
 
 import { fakeKubectl } from '../../../../tests/fixtures/computer/fake-kubectl.ts';
 import { kubectl } from '../../src/worker/mcp-kubectl.ts';

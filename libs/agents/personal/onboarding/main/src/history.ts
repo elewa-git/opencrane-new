@@ -6,8 +6,8 @@ import {
   WelcomeStep,
   WelcomeVariant,
 } from '@opencrane/events-agents-onboarding/names';
-import { onboardingKeyIdentity } from '@opencrane/projections/keys';
-import { surveyCanBeSkipped } from '@opencrane/projections/personal-settings';
+import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
+import { surveyCanBeSkipped } from '@opencrane/projections-people-settings';
 import type { OnboardingOptions } from './options.types.ts';
 import type { PersonaReference } from './history.types.ts';
 import { parseEventByType } from '@opencrane/events/parse';

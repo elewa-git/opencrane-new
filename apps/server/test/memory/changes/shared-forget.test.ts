@@ -14,7 +14,7 @@ import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';
 import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
-import { memoryProjection } from '@opencrane/projections/memory';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { pgDb } from '@opencrane/projections/postgres';
 
 import { buildServer } from '../../../src/server.ts';

@@ -2,12 +2,12 @@
 import { auditTrail } from '@opencrane/projections/audit';
 import { computers } from '@opencrane/projections/computers';
 import { conversations } from '@opencrane/projections/conversations';
-import { delegations } from '@opencrane/projections/delegations';
-import { files } from '@opencrane/projections/files';
+import { delegations } from '@opencrane/projections-delegations';
+import { files } from '@opencrane/projections-files';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { members } from '@opencrane/projections/members';
-import { memoryProjection } from '@opencrane/projections/memory';
-import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { routines } from '@opencrane/projections/routines';
 import type { Projection } from '@opencrane/projections/runner';
 

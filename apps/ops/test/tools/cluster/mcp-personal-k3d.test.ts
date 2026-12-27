@@ -19,7 +19,7 @@ import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop }
 import { stopMcpInstanceHandler } from '@opencrane/tools-instances/stop';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { mcpInstanceId, mcpInstances } from '@opencrane/projections/mcp-instances';
+import { mcpInstanceId, mcpInstances } from '@opencrane/projections-tools-instances';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { database } from '@opencrane/projections/testing';

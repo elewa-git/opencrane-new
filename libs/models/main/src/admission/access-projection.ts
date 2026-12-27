@@ -1,5 +1,5 @@
 import type { Query } from '@opencrane/projections/db';
-import type { ModelGrantState } from '@opencrane/projections/model-access';
+import type { ModelGrantState } from '@opencrane/projections-models-access';
 
 /** Describe whether a person has a direct grant or access through a group or assistant. */
 function sourceFor(kind: 'member' | 'team' | 'assistant') {

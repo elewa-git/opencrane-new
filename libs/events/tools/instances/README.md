@@ -16,7 +16,7 @@ run a number, so each start, report and stop refers to the right copy.
 
 These [Tool events](../README.md) run in memory. [Tools](../../../tools/instances/main/src/README.md)
 writes requests and worker reports. The [event parser](../../main/src/parse.ts) checks them
-before [the projection](../../../projections/main/src/mcp-instances.ts) rebuilds the status.
+before [the projection](../../../projections/tools/instances/src/mcp-instances.ts) rebuilds the status.
 [Server](../../../../apps/server/src/integrations/instances/instance-worker.ts) records observations.
 [Ops](../../../../apps/ops/src/worker.ts) runs the worker that stops Pods.
 

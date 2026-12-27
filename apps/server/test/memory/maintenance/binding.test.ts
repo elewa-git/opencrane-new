@@ -8,9 +8,9 @@ import { grantStream } from '@opencrane/authz/members';
 import { event } from '@opencrane/event-store/testing';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { computers } from '@opencrane/projections/computers';
-import { groups } from '@opencrane/projections/groups';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
-import { memoryProjection } from '@opencrane/projections/memory';
+import { groups } from '@opencrane/projections-people-groups';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { pgDb } from '@opencrane/projections/postgres';
 
 import {

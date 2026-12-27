@@ -10,18 +10,18 @@ import { members } from '@opencrane/projections/members';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { computers } from '@opencrane/projections/computers';
 import { conversations } from '@opencrane/projections/conversations';
-import { files } from '@opencrane/projections/files';
+import { files } from '@opencrane/projections-files';
 import { auditTrail } from '@opencrane/projections/audit';
-import { personalSettings } from '@opencrane/projections/personal-settings';
-import { groups } from '@opencrane/projections/groups';
-import { providers } from '@opencrane/projections/providers';
-import { modelAccess } from '@opencrane/projections/model-access';
-import { egressPolicy } from '@opencrane/projections/egress-policy';
+import { personalSettings } from '@opencrane/projections-people-settings';
+import { groups } from '@opencrane/projections-people-groups';
+import { providers } from '@opencrane/projections-models-providers';
+import { modelAccess } from '@opencrane/projections-models-access';
+import { egressPolicy } from '@opencrane/projections-egress';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import { childRequests } from '@opencrane/projections-conversations-children';
 import { routines } from '@opencrane/projections/routines';
 import { addonRequests } from '@opencrane/projections-tools-addons';
-import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
+import { personalToolPermissions } from '@opencrane/projections-tools-permissions';
 import {
   backupNamespace, completedWriter, ExamplePhase, ExampleWatch, listServers, watchServer, writerList,
 } from './writer-status-fixture.ts';

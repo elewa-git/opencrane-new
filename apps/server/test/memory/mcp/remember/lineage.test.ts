@@ -23,7 +23,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { AccessCase, ActorId } from '../../../conversations/examples.ts';
 import { memoryFixtureDirectory } from '../../../support/memory/facts/memory-directory.ts';

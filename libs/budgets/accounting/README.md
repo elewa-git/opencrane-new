@@ -18,7 +18,7 @@ latest charge, even when reports disagree.
 [Ops](../../../apps/ops/README.md) runs this part of [Budgets](../README.md)
 when new events arrive and when an operator rebuilds a silo.
 [Replay](../replay/README.md) calculates the budget after each event.
-[Projections](../../projections/main/src/budgets/README.md) creates the
+[Projections](../../projections/budgets/README.md) creates the
 indexes and compares rows. PostgreSQL stores a view that can be rebuilt
 from the silo event log.
 

@@ -10,8 +10,8 @@ import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { reconcileCommands } from '@opencrane/memory-changes/recovery';
 import { computers } from '@opencrane/projections/computers';
 import { conversations } from '@opencrane/projections/conversations';
-import { groups } from '@opencrane/projections/groups';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { groups } from '@opencrane/projections-people-groups';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { pgDb } from '@opencrane/projections/postgres';
 
 import { journalFields } from '../../support/memory/http/journal.ts';

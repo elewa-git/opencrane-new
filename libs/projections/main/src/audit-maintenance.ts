@@ -2,7 +2,7 @@ import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
-import { memoryScopeId } from './memory-keys.ts';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Query } from './db.ts';
 
 function maintenanceSource(event: EventEnvelope): 'scheduler' | 'preflight' | null {

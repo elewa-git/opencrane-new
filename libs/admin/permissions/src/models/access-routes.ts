@@ -17,7 +17,7 @@ import { models } from '@opencrane/models-pricing';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
-import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections/model-access';
+import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections-models-access';
 import {
   modelAccessCandidatesQuerySchema,
   modelAccessCandidatesResponseSchema,

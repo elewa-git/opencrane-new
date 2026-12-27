@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { expect, it } from 'vitest';
 
-import { groups } from '@opencrane/projections/groups';
+import { groups } from '@opencrane/projections-people-groups';
 import { conversations } from '@opencrane/projections/conversations';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

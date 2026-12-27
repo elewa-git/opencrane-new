@@ -27,7 +27,7 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 
 ## How it connects
 
-[Projections](../../../projections/main/src/budgets/README.md) supplies the
+[Projections](../../../projections/budgets/README.md) supplies the
 table definitions and compares batches. The [actor](../../../models/main/src/budgets/actor.ts) records budget
 events in NATS JetStream. Rebuilding the tables never requests another charge.
 

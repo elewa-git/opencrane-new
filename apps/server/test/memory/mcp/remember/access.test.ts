@@ -23,7 +23,7 @@ import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { memoryRights } from '@opencrane/models/memory-context';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { ActorId, Execution } from '../../../conversations/examples.ts';
 import { memoryCatalogue, recallTool, rememberTool } from '../../../support/memory/catalogue.ts';

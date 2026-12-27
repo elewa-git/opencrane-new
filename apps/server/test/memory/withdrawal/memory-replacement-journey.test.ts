@@ -5,7 +5,7 @@ import { AssertionError } from 'node:assert';
 import * as childProcess from 'node:child_process';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

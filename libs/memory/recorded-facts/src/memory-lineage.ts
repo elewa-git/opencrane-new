@@ -9,8 +9,8 @@ import {
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { memoryIdentity, MemoryKeyStatus } from '@opencrane/projections/memory-keys';
-import { shouldReplaceMemoryRevision } from '@opencrane/projections/memory-revision';
+import { memoryIdentity, MemoryKeyStatus } from '@opencrane/projections-memory-key-custody';
+import { shouldReplaceMemoryRevision } from '@opencrane/projections-memory-facts/revision';
 import type { Reference } from './memory-context-fold.types.ts';
 import {
   eventOnly,

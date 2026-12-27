@@ -1,0 +1,31 @@
+{
+  "name": "@opencrane/projections-memory-facts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild searchable facts from saved changes and verify their recovery.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory.ts",
+    "./revision": "./src/memory-revision.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-text": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-memory-key-custody": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/isolation-workloads-kubernetes": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/observability-handlers": "0.1.0"
+  }
+}

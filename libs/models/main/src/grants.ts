@@ -6,7 +6,7 @@ import { readFirstEvent } from '@opencrane/event-store/first-event';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readEvents } from '@opencrane/projections/runner';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';

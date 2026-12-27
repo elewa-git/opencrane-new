@@ -11,7 +11,7 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { Query } from '@opencrane/projections/db';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 
 import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';

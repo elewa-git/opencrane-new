@@ -2,9 +2,9 @@
 
 ## Spending tables
 
-[Budget accounting](../../budgets/accounting/README.md) imports [table setup](src/budgets/tables.ts) from
-`@opencrane/projections/budgets/tables` and [replay checks](src/budgets/compare.ts)
-from `@opencrane/projections/budgets/compare`. Pass only the fixed table
+[Budget accounting](../../budgets/accounting/README.md) imports [table setup](../budgets/src/tables.ts) from
+`@opencrane/projections-budgets/tables` and [replay checks](../budgets/src/compare.ts)
+from `@opencrane/projections-budgets/compare`. Pass only the fixed table
 names chosen by the budget projection. They appear in the SQL itself.
 
 Use `sameBudgetRows` for live and replayed JSON balances in silo order.
@@ -94,7 +94,7 @@ the same checked-out connection.
 A failed unlock destroys the connection. The shared connection helper limits ordinary
 pool connection waits to one second.
 
-Use `MemoryKeyStatus` from `@opencrane/projections/memory-keys` for the result
+Use `MemoryKeyStatus` from `@opencrane/projections-memory-key-custody` for the result
 of `status(identity)`. It distinguishes a missing file, an available key and
 a permanent deletion marker without creating a key.
 `checkIdentity(identity, value)` checks the saved key reference against its owner,
@@ -467,7 +467,7 @@ members from `members`, groups and their current joined-member count from
 reports the oldest checkpoint among these tables so a lagging source is not shown
 as current.
 
-Use `teamCandidates` or `assistantCandidates` from `@opencrane/projections/model-access`
+Use `teamCandidates` or `assistantCandidates` from `@opencrane/projections-models-access`
 for a spending page. Both accept the caller's original database deadline and
 return up to one extra row for pagination. They grant no rights. The access
 editor calls the same queries without a spending deadline.
@@ -521,10 +521,10 @@ added; the offline conversations replay command is described below.
 
 ## Memory key custody
 
-Use `memoryStoragePlaceholder` from [the key library](src/memory-keys.ts) to check
+Use `memoryStoragePlaceholder` from [the key library](../memory/key-custody/src/memory-keys.ts) to check
 the size of a proposed event before provisioning a key. It reserves the same number
 of UTF-8 bytes, including the nonce, tag and key reference. Replace it with the
-encrypted result before saving. [The size test](test/memory-keys.test.ts) compares
+encrypted result before saving. [The size test](../memory/key-custody/test/memory-keys.test.ts) compares
 whole records for one to four bytes per character through the 4,096-byte limit.
 
 `memoryScopeId` derives scope ids; `memoryIdentity` checks saved ownership or
@@ -640,7 +640,7 @@ The offline operator command is documented in [apps/ops](../../../apps/ops/READM
 PostgreSQL databases. It proves operator replay equality for rows and index
 settings, dependency edges, rollback, ordering, scope isolation, legacy quarantine,
 destroyed versus missing/unavailable keys and key resolution before transactions.
-Run it with `nice -n 10 npx vitest run libs/projections/main/test/memory.test.ts`.
+Run it with `nice -n 10 npx vitest run libs/projections/memory/facts/test/memory.test.ts`.
 Fresh-install customer journeys and power-loss qualification remain NOT RUN.
 
 The [live memory worker](../../../apps/ops/README.robot.md#run-the-live-memory-worker)
@@ -927,7 +927,7 @@ connection, revision and review checks each cause a visible refusal on their own
 
 ## Personal instance table
 
-Use `@opencrane/projections/mcp-instances` directly for the instance table, its state
+Use `@opencrane/projections-tools-instances` directly for the instance table, its state
 and the functions that check and replay a run.
 `mcpInstances` is an optional projection with one `mcp_instances` JSON row per silo/id.
 `applyMcpInstance` is its shared TypeScript fold. `mcpInstanceId` hashes the fixed tuple

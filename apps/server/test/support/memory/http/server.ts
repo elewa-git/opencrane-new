@@ -15,9 +15,9 @@ import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { createLogger } from '@opencrane/observability';
 import { computers } from '@opencrane/projections/computers';
 import { conversations } from '@opencrane/projections/conversations';
-import { groups } from '@opencrane/projections/groups';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
-import { memoryProjection } from '@opencrane/projections/memory';
+import { groups } from '@opencrane/projections-people-groups';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 

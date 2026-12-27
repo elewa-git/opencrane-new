@@ -9,8 +9,8 @@ import { expect, it, vi } from 'vitest';
 import { turnMemoryPreview } from '@opencrane/memory-initial-delivery/preview';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
-import { memoryProjection } from '@opencrane/projections/memory';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
 
 import { memoryDelivery } from '../../../../../../computer/test/support/bridge/initial-memory.ts';
 import {

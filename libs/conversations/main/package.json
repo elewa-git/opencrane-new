@@ -100,6 +100,7 @@
     "@opencrane/observability-sanitisation": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-people-settings": "0.1.0",
     "@opencrane/protocol-chat-context": "0.1.0",
     "@opencrane/protocol-chat-directory": "0.1.0",
     "@opencrane/protocol-chat-feed": "0.1.0",

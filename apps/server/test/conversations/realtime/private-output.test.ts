@@ -20,7 +20,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { connectMemberFeed } from '@opencrane/projections/postgres';
 import { conversations, readConversation } from '@opencrane/projections/conversations';
 import { computers } from '@opencrane/projections/computers';
-import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { privateReplySchema } from '@opencrane/protocol-chat-feed';
 import { serverMessageSchema } from '@opencrane/protocol-connection-socket';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';

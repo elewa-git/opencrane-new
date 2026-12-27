@@ -12,7 +12,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import {
   applyMcpInstance, mcpInstanceId, mcpInstances, type McpInstanceState,
-} from '@opencrane/projections/mcp-instances';
+} from '@opencrane/projections-tools-instances';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import {

@@ -17,6 +17,6 @@ does not load the registry or a Memory service.
 
 ## Verification
 
-[Projection tests](../../../projections/main/test/memory-keys.test.ts) exercise the
+[Projection tests](../../../projections/memory/key-custody/test/memory-keys.test.ts) exercise the
 control characters. The [isolated image test](../../../../apps/computer/test/installation/record-id-runtime.test.ts)
 imports the selected files without the repository's other event modules.

@@ -11,7 +11,7 @@ import { createLogger } from '@opencrane/observability';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
+import { personalToolPermissions } from '@opencrane/projections-tools-permissions';
 import {
   myToolsSchema,
   personalConnectionNeedsSchema,

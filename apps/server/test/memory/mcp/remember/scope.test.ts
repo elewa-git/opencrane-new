@@ -21,7 +21,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { grantStream } from '@opencrane/authz/members';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { fixture } from '@opencrane/models/testing';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { buildServer } from '../../../../src/server.ts';
 import { AccessCase, ActorId, Execution, SharedEvent } from '../../../conversations/examples.ts';

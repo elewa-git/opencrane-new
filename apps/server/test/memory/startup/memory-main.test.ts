@@ -13,10 +13,10 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { createLogger } from '@opencrane/observability';
 import { seedOwnership } from '@opencrane/people/ownership/state';
 import { members } from '@opencrane/projections/members';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { groups } from '@opencrane/projections/groups';
+import { groups } from '@opencrane/projections-people-groups';
 import { computers } from '@opencrane/projections/computers';
 import { conversations } from '@opencrane/projections/conversations';
 import { objectId, TupleClient } from '@opencrane/authz/client';

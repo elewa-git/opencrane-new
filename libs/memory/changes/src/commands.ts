@@ -44,7 +44,7 @@ import { ScopePurpose } from '@opencrane/memory/permissions';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import {
   memoryKeys, memoryIdentity, MemoryKeyStatus, memoryStoragePlaceholder,
-} from '@opencrane/projections/memory-keys';
+} from '@opencrane/projections-memory-key-custody';
 import {
   MemoryFactKind, MemoryReadStatus, MemoryScopeKind,
 } from '@opencrane/protocol-memory-reads/values';

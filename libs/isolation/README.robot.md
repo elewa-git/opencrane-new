@@ -37,7 +37,7 @@ the decision to start or pause. See the [client](workloads/kubernetes/README.md)
 Import `McpKubernetes` from `@opencrane/isolation-workloads-kubernetes/mcp`.
 Ops supplies the namespace and [command](../../apps/ops/src/worker/mcp-kubectl.ts).
 The worker limits each command to ten seconds and 2 MB of output.
-`stop` checks the saved `McpInstanceState` from `@opencrane/projections/mcp-instances`. It checks
+`stop` checks the saved `McpInstanceState` from `@opencrane/projections-tools-instances`. It checks
 the workload and Pod identity before scaling down and deleting that run.
 Ops chooses when to stop and saves the result. See the
 [stop contract](../../apps/ops/README.robot.md#personal-mcp-stop) for the required

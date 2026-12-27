@@ -1,6 +1,6 @@
 /** @file Keep the original encrypted fact and MCP headers on the real Memory request. */
 
-import type { memoryKeys } from '@opencrane/projections/memory-keys';
+import type { memoryKeys } from '@opencrane/projections-memory-key-custody';
 
 /** Pass only the key reference and ciphertext to the test projection. */
 export type EncryptedFact = Parameters<ReturnType<typeof memoryKeys>['decrypt']>[1];

@@ -10,7 +10,7 @@ import { createEventStore, type EventStore } from '@opencrane/event-store/jetstr
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryRights } from '../src/memory-context.ts';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { prepareLoadedMemory } from '../src/loaded-memory.ts';

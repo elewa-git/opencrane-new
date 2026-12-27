@@ -8,7 +8,7 @@ import { grantStream } from '@opencrane/authz/members';
 import * as correctionCommands from '@opencrane/memory-changes/correct';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { AccessCase, ActorId, WorkStatus } from '../../../conversations/examples.ts';
 import { ContextExample } from '../../../memory/context/examples.ts';

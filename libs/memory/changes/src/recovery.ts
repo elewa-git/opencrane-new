@@ -12,7 +12,7 @@ import {
 import { JournalStage } from '@opencrane/memory-command-recovery/command-history.types';
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { MemoryChangeOperation } from '@opencrane/protocol-memory-receipts/values';
 
 import { commandLockMs } from './commands.types.ts';

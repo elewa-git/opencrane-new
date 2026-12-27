@@ -11,8 +11,8 @@ import {
 import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';
 import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 import { reconcileCommands } from '@opencrane/memory-changes/recovery';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
-import { memoryProjection } from '@opencrane/projections/memory';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
 
 import { journalFields } from '../../support/memory/http/journal.ts';
 import { buildServer } from '../../../src/server.ts';

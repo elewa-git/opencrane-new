@@ -76,7 +76,7 @@ the inventory using one event without asking a running Computer. A remote
 tool server has its own [catalogue records](../../tools/catalogue/README.md).
 
 A delegation links a child turn to the work that requested it.
-[Projections](../../../projections/main/src/delegations.ts) use the saved
+[Projections](../../../projections/delegations/src/delegations.ts) use the saved
 start and outcome to rebuild a history in PostgreSQL. Reading a delegation
 cannot start another turn or grant access to it.
 

@@ -19,6 +19,7 @@
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-memory-changes": "0.1.0",
     "@opencrane/handlers": "0.1.0",
-    "@opencrane/projections": "0.1.0"
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-memory-key-custody": "0.1.0"
   }
 }

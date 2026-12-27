@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { z } from 'zod';
 
-import type { McpInstanceState } from '@opencrane/projections/mcp-instances';
+import type { McpInstanceState } from '@opencrane/projections-tools-instances';
 
 import {
   _PodOwnerReferences, isResource, kubernetesField, resourceItems,

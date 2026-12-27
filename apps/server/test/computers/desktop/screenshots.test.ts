@@ -5,7 +5,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { PassThrough, Duplex } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth/session';
-import { files } from '@opencrane/projections/files';
+import { files } from '@opencrane/projections-files';
 import { conversations } from '@opencrane/projections/conversations';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { history } from '@opencrane/event-store/event-history';

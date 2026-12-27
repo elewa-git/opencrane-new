@@ -3,13 +3,13 @@ import type { Pool } from 'pg';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { initialiseBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
-import { conversationKeys } from '@opencrane/projections/keys';
+import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import {
   initialiseMemoryProjectionSchema, memoryProjectionDatabaseUrl,
-} from '@opencrane/projections/memory-database';
-import { memoryKeys } from '@opencrane/projections/memory-keys';
-import { memoryProjection } from '@opencrane/projections/memory';
-import { personalSettings } from '@opencrane/projections/personal-settings';
+} from '@opencrane/projections-memory-maintenance/database';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
+import { personalSettings } from '@opencrane/projections-people-settings';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Db } from '@opencrane/projections/db';
 import { createLogger } from '@opencrane/observability';

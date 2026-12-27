@@ -12,11 +12,11 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { applyProvider, providers } from '@opencrane/projections/providers';
+import { applyProvider, providers } from '@opencrane/projections-models-providers';
 import { pgDb } from '@opencrane/projections/postgres';
 import { routines } from '@opencrane/projections/routines';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildProviderProjection } from '@opencrane/projections/provider-rebuild';
+import { rebuildProviderProjection } from '@opencrane/projections-models-providers/rebuild';
 import { createLogger } from '@opencrane/observability';
 import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
 import { providerHistory, providerSecretRef } from '@opencrane/models/providers';

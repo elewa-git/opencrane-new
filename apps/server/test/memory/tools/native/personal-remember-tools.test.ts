@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { rememberTool } from '@opencrane/events/memory-recall';
 import * as commands from '@opencrane/memory-changes/commands';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { buildPrivateTurnRememberTools } from '@opencrane/tools-offers/turn-tools';
 
 import { ActorId } from '../../../conversations/examples.ts';

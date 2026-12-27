@@ -21,7 +21,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { grantStream } from '@opencrane/authz/members';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { fixture } from '@opencrane/models/testing';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { buildServer } from '../../../../src/server.ts';
 import {
   AccessCase,

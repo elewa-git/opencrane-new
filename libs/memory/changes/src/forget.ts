@@ -33,8 +33,8 @@ import type { MemoryInput } from '@opencrane/memory-write-admission/command-inpu
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { ScopePurpose } from '@opencrane/memory/permissions';
 import { readActiveMember } from '@opencrane/people/member-authority';
-import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
-import { memoryIdentity, memoryKeys } from '@opencrane/projections/memory-keys';
+import { memoryErasureHistory } from '@opencrane/projections-memory-key-custody/erasure';
+import { memoryIdentity, memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { memoryForgetCommandSchema } from '@opencrane/protocol-memory-changes/forget';
 import type {
   MemoryChangeTarget, MemoryForgetCommand as Input,

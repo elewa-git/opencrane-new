@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { ProviderEventType } from '@opencrane/events-models-providers/choices';
 import type { GroupOptions as ProviderReadOptions } from '@opencrane/people/group-options';
-import type { readProviders } from '@opencrane/projections/providers';
+import type { readProviders } from '@opencrane/projections-models-providers';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { providerChangeReceiptSchema } from '@opencrane/protocol-models-providers/registry';
 import { ProviderStatus, unconfirmedProviderCheck } from '@opencrane/protocol-models-providers/settings';

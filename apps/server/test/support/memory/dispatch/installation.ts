@@ -14,8 +14,8 @@ import {
 } from '@opencrane/models/testing';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
-import { memoryProjection } from '@opencrane/projections/memory';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

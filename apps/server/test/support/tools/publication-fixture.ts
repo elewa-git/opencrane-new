@@ -21,7 +21,7 @@ import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
 import { fixture } from '@opencrane/models/testing';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { groups } from '@opencrane/projections/groups';
+import { groups } from '@opencrane/projections-people-groups';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { members } from '@opencrane/projections/members';
 import { connectMcpCatalogue } from '@opencrane/projections/postgres';

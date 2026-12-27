@@ -19,7 +19,7 @@ import { decodeJwt } from 'jose';
 import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import * as memoryPreparation from '../../../../../../libs/models/main/src/memory-prepare-request.ts';
 import { ActorId } from '../../../conversations/examples.ts';

@@ -38,5 +38,5 @@ The tests use an in-memory SDK provider and the shared
 [recording logger](../main/test/recording-logger.ts). Keep the
 [inactive tracer check](test/handler-log-no-span.test.ts) in its own worker.
 Run the [queue retry](../../handlers/main/test/runtime.test.ts) and
-[projection checks](../../projections/main/test/preparation.test.ts)
+[projection checks](../../projections/memory/facts/test/preparation.test.ts)
 with an isolated PostgreSQL database.

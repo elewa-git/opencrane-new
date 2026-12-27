@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/projections-tools-permissions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read a member’s saved approval choices for individual tools.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tool-permissions.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-tools-permissions": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-tools-permissions": "0.1.0"
+  }
+}

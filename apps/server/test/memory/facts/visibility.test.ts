@@ -4,8 +4,8 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import { grantStream } from '@opencrane/authz/members';
 import { computers } from '@opencrane/projections/computers';
-import { groups } from '@opencrane/projections/groups';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { groups } from '@opencrane/projections-people-groups';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 
 import { checkInvoicePages, readBoundedFactPage } from '../../support/memory/facts/memory-search.ts';
 import {

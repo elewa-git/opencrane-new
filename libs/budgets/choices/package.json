@@ -25,6 +25,7 @@
     "@opencrane/models-decision-request": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-models-access": "0.1.0",
     "@opencrane/protocol-models-budgets": "0.1.0",
     "zod": "4.6.6"
   }

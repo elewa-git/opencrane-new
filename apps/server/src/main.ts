@@ -22,7 +22,7 @@ import type { FileOptions } from './files/routes.types.ts';
 // server to its underlying HTTP server. Run with:
 //   node --experimental-strip-types src/main.ts
 import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
-import { conversationKeys } from '@opencrane/projections/keys';
+import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { startChildRecovery } from './chat/children/child-recovery.ts';
 import { startBridges } from './chat/bridge/start.ts';
 import type { ChatOptions } from './chat/options.ts';
@@ -32,7 +32,7 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import {
   connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
 } from '@opencrane/projections/postgres';
-import { memoryProjectionDatabaseUrl } from '@opencrane/projections/memory-database';
+import { memoryProjectionDatabaseUrl } from '@opencrane/projections-memory-maintenance/database';
 import { accountRoutes } from './runtime/account-settings.ts';
 import { usesPackagedProvider } from './runtime/provider-mode.ts';
 import { closeFailed, installShutdown } from './runtime/shutdown.ts';

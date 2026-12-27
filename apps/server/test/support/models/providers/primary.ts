@@ -7,7 +7,7 @@ import { expect } from 'vitest';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { pgDb } from '@opencrane/projections/postgres';
-import { providers } from '@opencrane/projections/providers';
+import { providers } from '@opencrane/projections-models-providers';
 import { providerChangeReceiptSchema } from '@opencrane/protocol-models-providers/registry';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 

@@ -34,7 +34,7 @@ import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineag
 import {
   eventOnly, RevisionStatus,
 } from '@opencrane/memory-recorded-facts/memory-lineage.types';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 
 import { lostMemoryAccess } from './access-loss.ts';

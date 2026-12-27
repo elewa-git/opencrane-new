@@ -9,7 +9,7 @@ import type { MemoryContextRecord } from '@opencrane/events-memory-context/types
 import { memoryWrittenDataSchema, type MemoryIdentity } from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-turn-privacy/withdrawal';
 import { checkReplacementOutput } from './replacement-reload.ts';

@@ -10,7 +10,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
-import { memorySearchTerms } from '@opencrane/projections/memory';
+import { memorySearchTerms } from '@opencrane/projections-memory-facts';
 import {
   MemoryFactKind, MemoryReadReason, MemoryReadStatus,
 } from '@opencrane/protocol-memory-reads/values';

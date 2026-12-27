@@ -40,7 +40,7 @@ requester, principal, scope and access deadline with each attempt while the
 caller waits for a lock. Keep the order of loaded dependencies on correction.
 
 Before creating a key for a save or a correction, check the full event using
-[`memoryStoragePlaceholder`](../../projections/main/src/memory-keys.ts).
+[`memoryStoragePlaceholder`](../../projections/memory/key-custody/src/memory-keys.ts).
 Replace the placeholder with the encrypted text before the conditional append.
 Use [`MemoryCorrectionReason`](../../events/memory/changes/src/memory-changes.ts)
 to distinguish a member’s change from a contradiction found by an assistant.

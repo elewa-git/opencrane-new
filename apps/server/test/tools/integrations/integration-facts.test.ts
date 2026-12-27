@@ -16,9 +16,9 @@ import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generatio
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { createLogger } from '@opencrane/observability';
-import { groups } from '@opencrane/projections/groups';
+import { groups } from '@opencrane/projections-people-groups';
 import { members } from '@opencrane/projections/members';
-import { modelAccess } from '@opencrane/projections/model-access';
+import { modelAccess } from '@opencrane/projections-models-access';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';

@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 
 import { providerSecretRef } from '@opencrane/models/providers';
 import { pgDb } from '@opencrane/projections/postgres';
-import { providers, readProviders } from '@opencrane/projections/providers';
+import { providers, readProviders } from '@opencrane/projections-models-providers';
 
 import { AccessRole, HttpMethod } from '../../../conversations/examples.ts';
 import { ProviderExample, BindingExample } from '../examples.ts';

@@ -4,7 +4,7 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { parseEventByType } from '@opencrane/events/parse';
 import { database } from '@opencrane/projections/testing';
 import { readConversation } from '@opencrane/projections/conversations';
-import { readPersonalToolPermissions } from '@opencrane/projections/tool-permissions';
+import { readPersonalToolPermissions } from '@opencrane/projections-tools-permissions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { replayPilotTables, checkPilotCheckpoints } from './pilot-restore-database.ts';
 

@@ -20,7 +20,7 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
-import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readEvents } from '@opencrane/projections/runner';
 import { models } from '@opencrane/models-pricing';
 import { history as modelHistory } from '@opencrane/event-store/event-history';

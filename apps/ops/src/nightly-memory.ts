@@ -2,10 +2,10 @@ import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
-import { selectMaintenanceInputs } from '@opencrane/projections/memory-maintenance';
-import { shouldReplaceMemoryRevision } from '@opencrane/projections/memory-revision';
-import type { MaintenanceFact } from '@opencrane/projections/memory-maintenance';
+import { memoryErasureHistory } from '@opencrane/projections-memory-key-custody/erasure';
+import { selectMaintenanceInputs } from '@opencrane/projections-memory-maintenance';
+import { shouldReplaceMemoryRevision } from '@opencrane/projections-memory-facts/revision';
+import type { MaintenanceFact } from '@opencrane/projections-memory-maintenance';
 import {
   memoryMaintenanceBoundDataSchema,
   memoryMaintenanceRecordedDataSchema,

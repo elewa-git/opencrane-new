@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/projections-egress",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Track the latest permission for each external destination.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/egress-policy.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/observability": "0.1.0"
+  }
+}
