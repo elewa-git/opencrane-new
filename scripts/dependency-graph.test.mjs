@@ -648,6 +648,14 @@ function imageImport(file, target)
   return "import '" + specifier + "';";
 }
 
+/** Give the hosted admission fixtures the workspace boundary used by the real caller. */
+function hostedAdmissionPackage()
+{
+  library('tools/hosted/admission', '@opencrane/tools-hosted-admission', {
+    './scan': './src/image-scan.ts',
+  });
+}
+
 /** Model the image scanner without starting a service or issuing a pass. */
 function malwareEntries()
 {
@@ -675,6 +683,7 @@ test('keeps the private malware scan with its worker and evidence check', accept
 function refusesMalwareCallers()
 {
   malwareEntries();
+  hostedAdmissionPackage();
   const route = 'apps/server/src/images.ts';
   write(route, [imageImport(route, imageWalk), partImport].join('\n'));
   for (const caller of ['infra/clamav/image-worker-copy.mjs', hostedFolder + 'hosted-request.ts',
@@ -707,9 +716,7 @@ function _hostedEntries()
   library('tools/review', '@opencrane/tools-review', {
     './hosted-tool-command': './src/hosted-tool-command.ts',
   });
-  library('tools/hosted/admission', '@opencrane/tools-hosted-admission', {
-    './scan': './src/image-scan.ts',
-  });
+  hostedAdmissionPackage();
   write('libs/tools/review/src/hosted-tool-command.ts', 'export const policy = 1;');
   write(hostedFolder + 'image-scan.ts', 'export const claim = 1;');
   write(imageWriter, imageScanImport);
