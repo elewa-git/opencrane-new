@@ -19,12 +19,16 @@ import { runBudget } from '../../apps/budget/src/main.ts';
 import { startSettlement } from '../../apps/budget/src/settlement.ts';
 import { runPrivateServices } from '../../apps/server/src/models-main.ts';
 
-import type { ApproverServices, PrivateListeners } from '../../apps/server/src/models/launch/models-main.types.ts';
+import type {
+  ApproverServices, PrepareListeners, PrivateListeners, StartListeners,
+} from '../../apps/server/src/models/launch/models-main.types.ts';
 
 import { gatewayApproval } from './private-approval.ts';
 import {
-  gatewayServices, installedApproverSettings, installedCommandRoutes, startToolListener,
+  gatewayServices, installedApproverSettings, installedCommandRoutes, prepareGatewayTools,
 } from './private-gateway.ts';
+
+type OpenTools = Awaited<ReturnType<typeof prepareGatewayTools>>;
 
 /** Accept private key checks only when the installation has assigned its Gateway port. */
 async function keyListener(services: ApproverServices)
@@ -46,7 +50,7 @@ async function keyListener(services: ApproverServices)
 
 /** Keep tool delivery in Agent Gateway and supply only permission checks to Approver. */
 async function startGatewayListeners(
-  services: ApproverServices, routes: GatewayCommandRoutes,
+  services: ApproverServices, routes: GatewayCommandRoutes, openTools: OpenTools,
 ): Promise<PrivateListeners>
 {
   const port = Number(process.env['TOOL_DISPATCH_PORT']);
@@ -62,9 +66,8 @@ async function startGatewayListeners(
     throw new Error('Signed commands need a dedicated gateway port');
 
   const { maintenancePrepare, dispatchOptions } = services;
-  const { childStart: _childStart, ...toolOptions } = dispatchOptions;
   const toolServices = toolDispatchServices(services.actor);
-  const tools = await startToolListener(toolServices, port, toolOptions);
+  const tools = await openTools(toolServices, port, dispatchOptions);
   const stop = [tools.close];
   try
   {
@@ -98,14 +101,15 @@ async function startGatewayListeners(
  * Bind Budget first so a failed port assignment cannot leave a working gateway.
  * Finish all settlement work before the process releases its writer lease.
  */
-async function startListeners(services: ApproverServices, locked: Db): Promise<PrivateListeners>
+async function startListeners(openTools: OpenTools, services: ApproverServices,
+  locked: Db): Promise<PrivateListeners>
 {
   const port = Number(process.env['BUDGET_SETTLEMENT_PORT']);
   const budget = await startSettlement(services.actor, port);
   try
   {
     const routes = installedCommandRoutes(services, locked, services.dispatchOptions.childStart);
-    const gateway = await startGatewayListeners(services, routes);
+    const gateway = await startGatewayListeners(services, routes, openTools);
 
     /** Close Budget even if Agent Gateway or Approver fails during shutdown. */
     async function close(): Promise<void>
@@ -129,4 +133,11 @@ async function startListeners(services: ApproverServices, locked: Db): Promise<P
   }
 }
 
-await runPrivateServices(startListeners, gatewayServices, runBudget);
+/** Prepare credentials before starting relays. Give Server only the bound startup operation. */
+async function prepareListeners(...dependencies: Parameters<PrepareListeners>): Promise<StartListeners>
+{
+  const openTools = await prepareGatewayTools(...dependencies);
+  return startListeners.bind(undefined, openTools);
+}
+
+await runPrivateServices(prepareListeners, gatewayServices, runBudget);

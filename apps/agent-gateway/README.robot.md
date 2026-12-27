@@ -232,9 +232,13 @@ and a disposable database at `PG_TEST_URL`. The tests supply the remote network.
 
 ## Personal dispatch startup
 
-[The private launcher](../../infra/dev-stack/private-gateway.ts) supplies
-[personalDispatchOptions](src/credentials/personal-dispatch.ts) under the
-budget lease. Keep this operation separate from the key verification listener.
+[The private launcher](../../infra/dev-stack/private-gateway.ts) calls
+[personalDispatchOptions](src/credentials/personal-dispatch.ts) once under the
+budget lease. `prepareGatewayTools` keeps the reader for the Gateway tool listener.
+The shared Server settings supply routes, catalogue checks, leadership checks,
+the last acknowledged configuration and an optional test network. The child
+command has its own listener. A caller cannot enable dispatch by adding a reader
+to those settings. Keep this operation separate from the key verification listener.
 If `CONNECTION_CUSTODY_FILE` is absent or yields no store, return no credential
 operations. Otherwise bind `readAccessMaterial` to its store for dispatch and
 use `MCP_OAUTH_CONFIGURATION_FILE` for the sign-in settings reader.

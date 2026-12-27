@@ -25,6 +25,7 @@ The server uses [People](../../libs/people/README.md) to match accounts to membe
 [Agent Gateway](../agent-gateway/README.md) handles outside connections. Server
 uses its [command port](../agent-gateway/src/commands/README.md) for signed commands
 and a separate [encrypted connection](../agent-gateway/src/credentials/README.md) for personal keys.
+Gateway keeps the reader for approved calls when Server starts the private listeners.
 
 ```mermaid
 flowchart LR

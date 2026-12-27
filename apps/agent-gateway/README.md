@@ -53,7 +53,8 @@ Gateway checks the saved reference with Approver over mutual TLS, then reads
 the address from the same registration. A failed exchange cancels the request.
 
 [Personal dispatch](src/credentials/personal-dispatch.ts) prepares a separate
-reader for approved tool calls. Server keeps the forms and saves the key.
+reader for approved tool calls. Server starts the listeners without receiving
+that reader. Server keeps the forms and saves the key.
 Without access to the saved credential store, personal dispatch stays disabled.
 
 Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)

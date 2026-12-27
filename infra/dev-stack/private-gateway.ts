@@ -16,7 +16,7 @@ import { startToolListener as startTools } from '../../apps/agent-gateway/src/to
 import { catalogueApproval } from '../../apps/approver/src/permissions/catalogue.ts';
 import { spendingCommand } from '../../apps/budget/src/commands.ts';
 import type {
-  ApproverServices, GatewayServices,
+  ApproverServices, GatewayServices, PrepareListeners,
 } from '../../apps/server/src/models/launch/models-main.types.ts';
 
 /** Pair the installation's network settings with its local, read-only Approver. */
@@ -51,10 +51,34 @@ export function startToolListener(
   return startTools(actor, port, approve, options);
 }
 
-/** Keep the gateway, personal dispatch, relay ports and catalogue checks under one lease. */
+/** Keep the selected credential reader private to one lease's Gateway listener. */
+export async function prepareGatewayTools(...dependencies: Parameters<PrepareListeners>)
+{
+  const { credentialDispatch } = await personalDispatchOptions(...dependencies);
+
+  /** Select each route and check explicitly. Only the installed store can enable personal calls. */
+  function openTools(actor: ToolDispatchServices, port: number,
+    options: ApproverServices['dispatchOptions'])
+  {
+    const { routes, requireLeader, acknowledged, requireCatalogue, remoteNetwork } = options;
+    const selected: McpDispatchOptions = { routes, requireLeader };
+    if (credentialDispatch)
+      selected.credentialDispatch = credentialDispatch;
+    if (remoteNetwork)
+      selected.remoteNetwork = remoteNetwork;
+    if (acknowledged)
+      selected.acknowledged = acknowledged;
+    if (requireCatalogue)
+      selected.requireCatalogue = requireCatalogue;
+    return startToolListener(actor, port, selected);
+  }
+
+  return openTools;
+}
+
+/** Supply the lease holder with startup and monitoring operations only. */
 export const gatewayServices = {
   startGateway,
-  personalDispatchOptions,
   startRelays,
   remoteCatalogueWatch,
 } satisfies GatewayServices;

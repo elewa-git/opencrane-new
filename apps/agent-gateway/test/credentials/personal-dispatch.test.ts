@@ -4,10 +4,13 @@ import assert from 'node:assert/strict';
 import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
+import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import { fixture } from '@opencrane/models/testing';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as mountedStore from '@opencrane/secrets/connection-custody-file';
 
+import * as installed from '../../../../infra/dev-stack/private-gateway.ts';
+import * as listener from '../../src/tool-listener.ts';
 import { personalDispatchOptions } from '../../src/credentials/personal-dispatch.ts';
 
 /** Keep the full credential store, database and budget writer out of the dispatch contract. */
@@ -111,3 +114,88 @@ async function personalDispatchServices()
 }
 it('keeps the private dispatch reader and lock separate from renewal',
   personalDispatchServices, isolatedTimeoutMs);
+
+/** Refuse a public path back to the credential reader through the services supplied to Server. */
+function serverOperations()
+{
+  const keys = Reflect.ownKeys(installed.gatewayServices);
+  keys.sort();
+  assert.deepEqual(keys, ['remoteCatalogueWatch', 'startGateway', 'startRelays']);
+}
+it('keeps the credential loader out of the operations supplied to Server', serverOperations);
+
+/** Stop just before opening the tool listener and inspect the real operations it received. */
+async function installedReader()
+{
+  const runtime = await fixture();
+  onTestFinished(runtime.close.bind(runtime));
+  const { db, actor, binding } = runtime;
+  const keyring = { currentKeyId: 'test', keys: { test: Buffer.alloc(32, 7) } };
+  const store = connectionCustody('http://127.0.0.1:1', 'custody', keyring, '/unused');
+  const load = vi.spyOn(mountedStore, 'connectionCustodyFromFile');
+  const read = vi.spyOn(store, 'readAccessMaterial');
+  const open = vi.spyOn(listener, 'startToolListener');
+  const refused = new Error('Stop before opening a listener');
+  open.mockRejectedValue(refused);
+  const services = toolDispatchServices(actor);
+  const remoteNetwork = {};
+  function acknowledged()
+  {
+    return null;
+  }
+
+  function requireCatalogue()
+  {
+    return;
+  }
+
+  function childStart(): never
+  {
+    assert.fail('The tool listener cannot start a child');
+  }
+
+  const selected = {
+    routes: [], requireLeader: held, requireCatalogue, acknowledged, remoteNetwork,
+    credentialDispatch: { custody: store }, childStart, writer: actor,
+  };
+  try
+  {
+    vi.stubEnv(custodySetting, undefined);
+    vi.stubEnv('MCP_OAUTH_CONFIGURATION_FILE', undefined);
+    const disabled = await installed.prepareGatewayTools(db, actor, binding);
+    assert.equal(load.mock.calls.length, 0);
+    vi.stubEnv(custodySetting, '/unused');
+    load.mockResolvedValue(store);
+    const enabled = await installed.prepareGatewayTools(db, actor, binding);
+    assert.equal(load.mock.calls.length, 1);
+    assert.equal(open.mock.calls.length, 0);
+    await assert.rejects(enabled(services, 0, selected), refused);
+    await assert.rejects(disabled(services, 0, selected), refused);
+    const supplied = open.mock.calls[0]?.[3];
+    const unconfigured = open.mock.calls[1]?.[3];
+    assert.ok(supplied?.credentialDispatch && unconfigured);
+    const keys = Reflect.ownKeys(supplied);
+    keys.sort();
+    assert.deepEqual(keys,
+      ['acknowledged', 'credentialDispatch', 'remoteNetwork', 'requireCatalogue', 'requireLeader',
+        'routes']);
+    assert.equal(supplied.remoteNetwork, remoteNetwork);
+    assert.equal(supplied.requireLeader, held);
+    assert.equal(supplied.requireCatalogue, requireCatalogue);
+    assert.equal(supplied.acknowledged, acknowledged);
+    assert.equal(supplied.routes, selected.routes);
+    checkDispatch(supplied.credentialDispatch);
+    assert.equal('credentialDispatch' in unconfigured, false);
+    assert.equal('credentialDispatch' in services, false);
+    assert.equal(selected.credentialDispatch.custody, store);
+    assert.equal(read.mock.calls.length, 0);
+    assert.equal(load.mock.calls.length, 1);
+  }
+  finally
+  {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  }
+}
+it('binds a separate credential reader per lease and exposes it only to the tool listener',
+  installedReader, isolatedTimeoutMs);

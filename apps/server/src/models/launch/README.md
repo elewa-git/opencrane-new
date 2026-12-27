@@ -27,8 +27,9 @@ services provided by the [development stack](../../../../../infra/dev-stack/priv
 For [personal dispatch](../../../../agent-gateway/src/credentials/personal-dispatch.ts),
 supply the bound profile lock from a separate pool. Renewal can read
 account history, check stream positions and append events using the silo's
-existing clock. The budget writer stays with the lease owner. Gateway prepares the reader
-and renewal callback for permitted tool calls.
+existing clock. The budget writer stays with the lease owner. Gateway prepares the
+reader and renewal callback for permitted tool calls. Server receives a function
+to start the listeners on this lease. The credential reader stays in Gateway.
 The [Server reference](../../../README.robot.md) lists the settings and limits.
 The route checks do not send model or tool requests.
 

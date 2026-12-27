@@ -16,8 +16,9 @@ a key. They hold a connection open and check both expiry limits during the
 TLS handshake. They also check the exact MCP request, reply size and returned subject.
 
 [Personal dispatch](personal-dispatch.test.ts) checks the database and budget
-inputs and the operations exposed before and after renewal. Missing storage
-must leave dispatch disabled.
+inputs and the operations exposed before and after renewal. The test intercepts
+the tool listener to check the reader on two separate leases. Missing storage
+must leave dispatch disabled even if a caller supplies its own reader.
 
 ## How it connects
 

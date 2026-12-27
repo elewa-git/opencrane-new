@@ -6790,8 +6790,10 @@ An inactive member receives 403 and an active member receives 503. Both forms re
 configured and retains its previous access to stored generations.
 
 [Gateway dispatch](../agent-gateway/README.robot.md#personal-dispatch-startup) stays disabled without
-a configured custody file. Startup receives the profile lock bound to its
-separate database pool. Server and Gateway both prepare
+a configured custody file. The private launcher passes the profile lock bound to its
+separate database pool into `prepareListeners` before starting relays. Server gets
+only the bound listener start operation. Its shared route settings exclude the
+credential reader. Server and Gateway both prepare
 [renewal](../../libs/tools/accounts/README.robot.md#personal-renewal)
 with only the original clock, `head`, `readStream` and `append` from the
 event store. The budget writer stays with the lease owner. When configured, dispatch gets a bound

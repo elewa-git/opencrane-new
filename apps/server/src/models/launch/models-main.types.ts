@@ -42,12 +42,6 @@ export interface GatewayServices
 {
   /** Start the gateway with this installation's private listeners. */
   startGateway: StartGateway;
-  /** Prepare the private credential reader and optional renewal on a dedicated profile lock. */
-  personalDispatchOptions: (
-    database: Pick<Db, 'lock'>,
-    actor: Pick<PersonalOAuthRefreshOptions, 'store'>,
-    binding: Binding,
-  ) => Promise<Pick<DispatchOptions, 'credentialDispatch'>>;
   /** Recover the current installation's receipts before accepting permits on private ports. */
   startRelays: (
     store: EventStore,

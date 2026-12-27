@@ -13,7 +13,9 @@ can still confirm the current Memory policy.
 - [Account locks](models-personal-capacity.test.ts) exercise chat reads, an unrelated account
   and a short OAuth renewal. They check the profile lock, database pool and
   four event store properties that renewal receives at startup. General
-  queries and the budget writer stay outside personal dispatch.
+  queries and the budget writer stay outside personal dispatch. The test also
+  intercepts the private launcher before it opens a listener and checks that
+  Server gets only the start operation, even with a credential store configured.
 - [Catalogue checks](models-catalogue-capacity.test.ts) hold the spare connection while the
   catalogue watcher verifies a revision.
 

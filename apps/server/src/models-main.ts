@@ -32,7 +32,7 @@ import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 
 import type {
-  ApproverServices, BudgetLease, GatewayServices, PrivateListeners, RunBudget, StartListeners,
+  ApproverServices, BudgetLease, GatewayServices, PrepareListeners, PrivateListeners, RunBudget,
 } from './models/launch/models-main.types.ts';
 import { memoryModelRoute } from './models/launch/models-memory.ts';
 import { modelGatewayRoute, personalPlanOptions } from './models/launch/models-route.ts';
@@ -141,8 +141,8 @@ async function waitForNextPoll(signal: AbortSignal): Promise<void>
 
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
 async function runAsLeader(
-  lease: BudgetLease, resources: Awaited<ReturnType<typeof openServices>>, startListeners: StartListeners,
-  gatewayServices: GatewayServices,
+  lease: BudgetLease, resources: Awaited<ReturnType<typeof openServices>>,
+  prepareListeners: PrepareListeners, gatewayServices: GatewayServices,
 )
 {
   const { db, personalDb, events, silo, directory, jwks, memoryRoute, mcpRoutes } = resources;
@@ -212,7 +212,7 @@ async function runAsLeader(
     await routineBudgetOwner.requireCurrent(performance.now() + routineLeaseTimeoutMs);
   }
   // Reuse the leadership session so a personal credential cannot starve catalogue reads.
-  const { startGateway, remoteCatalogueWatch, personalDispatchOptions } = gatewayServices;
+  const { startGateway, remoteCatalogueWatch } = gatewayServices;
   const watch = remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);
   let configurationWorker: ReturnType<typeof gatewayConfigurationWorker> | undefined;
   /** Read the last configuration accepted by the running gateway. */
@@ -247,10 +247,9 @@ async function runAsLeader(
   }
   const credentialLock = profileLock(personalDb.db);
   const renewalEvents = { store: renewalStore(actor.store) };
-  const credentialOptions = await personalDispatchOptions(credentialLock, renewalEvents, binding);
+  const startListeners = await prepareListeners(credentialLock, renewalEvents, binding);
   const dispatchOptions = { acknowledged, routes: mcpRoutes, requireLeader: requireDispatchLeader,
     requireCatalogue: watch.requireCurrent, childStart };
-  Object.assign(dispatchOptions, credentialOptions);
   /** Report a refused network receipt without disclosing its destination. */
   function egressReceiptRefused()
   {
@@ -389,7 +388,7 @@ async function runAsLeader(
 
 /** Release the shared resources after the current leader and all its services have stopped. */
 export async function runPrivateServices(
-  startListeners: StartListeners, gateway: GatewayServices,
+  prepareListeners: PrepareListeners, gateway: GatewayServices,
   runBudget: RunBudget,
 ): Promise<void>
 {
@@ -400,7 +399,7 @@ export async function runPrivateServices(
   async function serve(locked: Db, actor: BudgetActor, poll: BudgetLease['poll'])
   {
     const lease = { locked, actor, poll };
-    await runAsLeader(lease, resources, startListeners, gateway);
+    await runAsLeader(lease, resources, prepareListeners, gateway);
   }
 
   try

@@ -4,14 +4,21 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
-import { it, onTestFinished } from 'vitest';
+import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 
 import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
+import type { DispatchOptions } from '@opencrane/models/decision-types';
+import { fixture } from '@opencrane/models/testing';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import type { Db } from '@opencrane/projections/db';
+import { connectionCustody } from '@opencrane/secrets/connection-custody';
+import * as mountedStore from '@opencrane/secrets/connection-custody-file';
 import type { PersonalOAuthRefreshOptions, RenewalEvents } from '@opencrane/tools-accounts/options';
 import { profileLock, renewalStore } from '@opencrane/tools-accounts/personal/setup';
+
+import * as server from '../../../src/models-main.ts';
+import type { ApproverServices, StartListeners } from '../../../src/models/launch/models-main.types.ts';
 
 /** Check the real service inputs before a worker sees the connection to NATS. */
 function assertRenewalStore(original: RenewalEvents, supplied: RenewalEvents)
@@ -45,7 +52,7 @@ async function keepsOtherChatWorkDuringPersonalCredentialWork()
   }
   onTestFinished(cleanup);
   const source = await readFile(new URL('../../../src/models-main.ts', import.meta.url), 'utf8');
-  const selection = /\n +\}\n((?: +const [^;]+;\n)*) +const credentialOptions = await ([^;]+);/u;
+  const selection = /\n +\}\n((?: +const [^;]+;\n)*) +const startListeners = await ([^;]+);/u;
   const construction = selection.exec(source);
   assert.ok(construction?.[2]);
   const expression = construction[1] + construction[2];
@@ -55,7 +62,7 @@ async function keepsOtherChatWorkDuringPersonalCredentialWork()
   let coordination: Pick<Db, 'lock'> | undefined;
 
   /** Reject any database commands or spending operations in the dispatch settings. */
-  function personalDispatchOptions(
+  function prepareListeners(
     selected: Pick<Db, 'lock'>, budget: Pick<PersonalOAuthRefreshOptions, 'store'>,
   )
   {
@@ -68,7 +75,7 @@ async function keepsOtherChatWorkDuringPersonalCredentialWork()
 
   // Use the real settings expression with a synthetic writer and no stored credentials.
   const context = {
-    db: database, personalDb, actor, binding: {}, profileLock, renewalStore, personalDispatchOptions,
+    db: database, personalDb, actor, binding: {}, profileLock, renewalStore, prepareListeners,
   };
   runInNewContext(expression, context);
   if (!coordination) {
@@ -152,3 +159,50 @@ async function serverSharesOrdinaryPoolForRenewal()
 }
 it('shares the ordinary server pool for short OAuth renewal locks',
   serverSharesOrdinaryPoolForRenewal);
+
+/** Observe the actual launcher boundary without starting any of the private services. */
+async function privateListenerSetup()
+{
+  const runtime = await fixture();
+  onTestFinished(runtime.close.bind(runtime));
+  const keyring = { currentKeyId: 'test', keys: { test: Buffer.alloc(32, 7) } };
+  const custody = connectionCustody('http://127.0.0.1:1', 'custody', keyring, '/unused');
+  const load = vi.spyOn(mountedStore, 'connectionCustodyFromFile');
+  const read = vi.spyOn(custody, 'readAccessMaterial');
+  const run = vi.spyOn(server, 'runPrivateServices');
+  const { db, actor, binding } = runtime;
+  const events = { store: renewalStore(actor.store) };
+  try
+  {
+    vi.stubEnv('CONNECTION_CUSTODY_FILE', '/unused');
+    vi.stubEnv('MCP_OAUTH_CONFIGURATION_FILE', undefined);
+    run.mockResolvedValue(undefined);
+    load.mockResolvedValue(custody);
+    await import('../../../../../infra/dev-stack/private-services.ts');
+    const launch = run.mock.calls[0];
+    assert.ok(launch);
+    const [prepare, services] = launch;
+    assert.equal('personalDispatchOptions' in services, false);
+    assert.equal(load.mock.calls.length, 0);
+    const listen = await prepare(profileLock(db), events, binding);
+    assert.equal(load.mock.calls.length, 1);
+    assert.equal(read.mock.calls.length, 0);
+    const operation = expectTypeOf(listen);
+    operation.toEqualTypeOf<StartListeners>();
+    type SharedRoutes = Pick<DispatchOptions,
+      'acknowledged' | 'routes' | 'remoteNetwork' | 'requireLeader' | 'requireCatalogue' | 'childStart'>;
+    const names = expectTypeOf<keyof ApproverServices['dispatchOptions']>();
+    names.toEqualTypeOf<keyof SharedRoutes>();
+    assert.equal(typeof listen, 'function');
+    const ownNames = Reflect.ownKeys(listen);
+    ownNames.sort();
+    assert.deepEqual(ownNames, ['length', 'name']);
+    assert.equal('credentialDispatch' in services, false);
+  }
+  finally
+  {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  }
+}
+it('gives Server only a bound start operation when credentials are configured', privateListenerSetup);

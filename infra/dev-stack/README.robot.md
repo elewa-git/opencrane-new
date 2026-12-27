@@ -1541,8 +1541,10 @@ field explicitly. For tool calls it passes the permit issuer and the current
 sign-in operations. Only Gateway receives the full tool dispatch settings.
 [Dispatch startup](../../apps/agent-gateway/README.robot.md#personal-dispatch-startup)
 builds the reader and renewal callback from a configured credential store.
-The launcher supplies a separate profile lock, the store clock and bound
-event operations for checking and saving renewals.
+Before relay startup, `prepareListeners` takes a separate profile lock, the
+store clock and bound event operations for checking and saving renewals.
+It returns the listener start function to Server. That function keeps the reader
+for Gateway's tool listener. The shared dispatch settings never hold the reader.
 The local network rehearsal replaces the network
 argument at the monitor call site before the process can start.
 
