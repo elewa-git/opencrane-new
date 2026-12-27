@@ -1,7 +1,11 @@
 - Spend an MCP permit when the first tool upload starts. A second request
   cannot use it while that upload is incomplete or after a malformed or
-  oversized request. Reject a leading byte order mark that changes the
+  oversized request, even through another listener on the same Gateway.
+  Reject a leading byte order mark that changes the
   approved request bytes.
+- Stop accepting private commands if Budget loses its writer lease.
+  Check the same database connection before changing the spending period
+  and again before expiring reservations.
 - Prevent a second MCP call when the event log returns an earlier start or
   cannot confirm which attempt saved it. Keep the first call open for its result.
 - Save and rotate personal MCP keys on Server. A verification agent requests
@@ -20,6 +24,8 @@
   The size limit and the checks for unsafe characters stay the same.
 - Route nightly Memory preparation through a private Agent Gateway port.
   Only the dispatcher receives its address. Approver refuses this request.
+- Tell members when a Memory request is invalid so they can correct it.
+  Reserve the service outage message for requests that could not be checked.
 - Run the catalogue installation agent inside Agent Gateway. Server records
   registrations and shows their status. The private route for reading tool
   descriptions no longer listens on the web server.
@@ -93,10 +99,14 @@
   fields in a different order. A changed answer still raises a conflict.
 - Keep the original decision when a recovered model request cannot return
   its reply. A failed reply no longer records a second decision under a new ID.
-- Send approved tool calls to Agent Gateway on a separate private port.
+- Send approved tool calls to Agent Gateway on a separate private port
+  assigned to each installation.
   Approver can grant permission and cannot use the permit to send a call.
-- Pin the Computer image tested on a fresh and resumed gVisor Pod. The release
-  includes the reviewed notices for all 409 installed components.
+- Flag missing or obsolete OpenCrane packages before building the release image.
+- Keep the [reviewed Computer image](../../infra/package/reviewed-images.json)
+  tested on a fresh and resumed gVisor Pod. Its
+  [licence list](../../apps/computer/licences.json) covers the 409 components
+  in that image. A replacement requires its own installation and recovery checks.
 - Send saved payment and Computer loss references to Budget on a separate
   private port. Configure the dispatcher with `BUDGET_SETTLEMENT_URL`.
   Approver now returns 404 for both settlement routes.
