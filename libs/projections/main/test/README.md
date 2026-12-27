@@ -10,6 +10,8 @@ the keys needed to read a conversation.
 
 ## Main files
 
+- [Catalogue replay](mcp-evidence.test.ts) checks discovery details, saved tool counts,
+  refusals before any database access and the fields kept in publication history.
 - [`memory.test.ts`](memory.test.ts) checks search and retained links after replay.
 - [`database.ts`](database.ts) sets up the test database.
 - [`decision-index-lookup.test.ts`](decision-index-lookup.test.ts) checks which facts a call reads in a

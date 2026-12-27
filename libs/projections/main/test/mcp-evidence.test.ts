@@ -1,8 +1,14 @@
-import type { EventPayload } from '@opencrane/events-definitions/types';
+/** @file Check which facts the tool register preserves across discovery, drift and replay. */
 import { createHash } from 'node:crypto';
+
 import { expect, it } from 'vitest';
+import { z } from 'zod';
+
 import { event, natsFixture } from '@opencrane/event-store/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
+
+import type { McpCatalogueRow } from '../src/mcp-catalogue.types.ts';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '../src/tool-policy.ts';
 import { mcpCatalogue } from '../src/mcp-catalogue.ts';
 import { ProjectionRunner } from '../src/runner.ts';
@@ -20,14 +26,47 @@ const emptyDigest = createHash('sha256').update('[]').digest('hex');
 const discovery = { serverId: 'fixture', toolCount: 1, schemaDigest,
   checkedAt, expiresAt, tools: [{ name: 'read', revision,
     reviewed: true, definition }] };
-function record(type: string, data: EventPayload, id = type) {
+function record(type: string, data: EventPayload, id = type)
+{
   return { ...event(id), type, subject: 'mcp-fixture', data };
 }
-function discovered() {
+function discovered()
+{
   return applyToolPolicy(emptyToolPolicy(), record('mcp.server_discovered', discovery), 1);
 }
 
-function renewsEvidence() {
+function unexpectedQuery(): never
+{
+  throw new Error('Invalid discovery must be rejected before reading or writing the register');
+}
+
+const untouched = { query: unexpectedQuery };
+const invalidDetails = [
+  { label: 'missing version', serverInfo: { name: 'Fixture' } },
+  { label: 'numeric version', serverInfo: { name: 'Fixture', version: 3 } },
+  { label: 'list in place of details', serverInfo: [{ name: 'Fixture', version: '3' }] },
+];
+
+async function rejectsInvalidDetails(example: typeof invalidDetails[number])
+{
+  const data = { ...discovery, serverInfo: example.serverInfo };
+  const capture = record('mcp.server_discovered', data);
+  const applied = mcpCatalogue.apply(untouched, capture, 1);
+  await expect(applied).rejects.toThrow(z.ZodError);
+}
+it.each(invalidDetails)('refuses discovery with $label before querying', rejectsInvalidDetails);
+
+async function rejectsWrongSubject()
+{
+  const capture = record('mcp.server_discovered', discovery);
+  const wrong = { ...capture, subject: 'mcp-other' };
+  const applied = mcpCatalogue.apply(untouched, wrong, 1);
+  await expect(applied).rejects.toThrow('MCP subject mismatch');
+}
+it('refuses discovery on another server’s stream before querying', rejectsWrongSubject);
+
+function renewsEvidence()
+{
   const before = discovered();
   const check = record('mcp.catalogue_checked', { serverId: 'fixture',
     schemaDigest: discovery.schemaDigest, checkedAt, expiresAt, outcome: 'unchanged' });
@@ -38,7 +77,8 @@ function renewsEvidence() {
 }
 it('keeps the policy revision and choices when unchanged evidence is renewed', renewsEvidence);
 
-function retainsSnapshots() {
+function retainsSnapshots()
+{
   const before = discovered();
   const catalogue = { ...discovery, schemaDigest: emptyDigest, toolCount: 0, tools: [] };
   const change = record('mcp.tools_changed', { serverId: 'fixture',
@@ -51,14 +91,16 @@ function retainsSnapshots() {
 }
 it('retains before and after definitions and blocks changed tools', retainsSnapshots);
 
-async function rebuildsEvidence() {
+async function rebuildsEvidence()
+{
   const nats = await natsFixture();
   const storage = await database('pg');
   const logger = createLogger('catalogue-evidence', { level: 'silent' });
   try {
     const registration = record('mcp.server_registered', { serverId: 'fixture',
       kind: 'remote', locator: 'https://fixture.example.test', registeredBy: 'admin' });
-    const capture = record('mcp.server_discovered', discovery);
+    const serverInfo = { name: 'Fixture', version: '3.1' };
+    const capture = record('mcp.server_discovered', { ...discovery, serverInfo });
     const catalogue = { ...discovery, schemaDigest: emptyDigest, toolCount: 0, tools: [] };
     const change = record('mcp.tools_changed', { serverId: 'fixture',
       previousSchemaDigest: discovery.schemaDigest, newSchemaDigest: catalogue.schemaDigest,
@@ -72,25 +114,35 @@ async function rebuildsEvidence() {
     const runner = new ProjectionRunner(storage.db, nats.reader, logger);
     await runner.initialise(mcpCatalogue);
     await runner.run(mcpCatalogue);
-    const before = await storage.db.query('SELECT policy FROM mcp_catalogue');
-    expect(before.rows[0]?.['policy']).toMatchObject({ checkedAt, expiresAt,
+    type SavedDetails = Pick<McpCatalogueRow,
+      'policy' | 'server_name' | 'server_version' | 'tool_count'>;
+    const details = 'SELECT policy, server_name, server_version, tool_count FROM mcp_catalogue';
+    const before = await storage.db.query<SavedDetails>(details);
+    expect(before.rows[0]).toMatchObject({
+      server_name: 'Fixture', server_version: '3.1', tool_count: 0,
+    });
+    expect(before.rows[0]?.policy).toMatchObject({ checkedAt, expiresAt,
       catalogue: { ...discovery, schemaDigest: emptyDigest, toolCount: 0, tools: [] },
       previousCatalogue: discovery, sequence: 5, policyRevision: 5, published: false });
     await storage.reopen();
     await rebuildMcpCatalogueProjection(storage.db, nats.reader, logger, { verify: true });
-    expect((await storage.db.query('SELECT policy FROM mcp_catalogue')).rows).toEqual(before.rows);
+    const rebuilt = await storage.db.query<SavedDetails>(details);
+    expect(rebuilt.rows).toEqual(before.rows);
     const registeredAgain = record('mcp.server_registered', registration.data, 'register-again');
     const capturedAgain = record('mcp.server_discovered', discovery, 'discover-again');
     const publishedAgain = record('mcp.server_published', publication.data, 'publish-again');
     await nats.seed([registeredAgain, capturedAgain, publishedAgain]);
     const restarted = new ProjectionRunner(storage.db, nats.reader, logger);
     await restarted.run(mcpCatalogue);
-    const afterRestart = await storage.db.query('SELECT policy FROM mcp_catalogue');
-    expect(afterRestart.rows[0]?.['policy']).toMatchObject({ published: false,
+    const afterRestart = await storage.db.query<SavedDetails>(details);
+    expect(afterRestart.rows[0]).toMatchObject({
+      server_name: null, server_version: null, tool_count: 1,
+    });
+    expect(afterRestart.rows[0]?.policy).toMatchObject({ published: false,
       sequence: 8, catalogue: discovery });
     await rebuildMcpCatalogueProjection(storage.db, nats.reader, logger, { verify: true });
-    expect((await storage.db.query('SELECT policy FROM mcp_catalogue')).rows)
-      .toEqual(afterRestart.rows);
+    const restored = await storage.db.query<SavedDetails>(details);
+    expect(restored.rows).toEqual(afterRestart.rows);
   } finally {
     await storage.close();
     await nats.close();
@@ -99,7 +151,8 @@ async function rebuildsEvidence() {
 it.skipIf(!process.env['PG_TEST_URL'])(
   'rebuilds exact snapshots and original expiry from NATS', rebuildsEvidence);
 
-function failedEvidence() {
+function failedEvidence()
+{
   const published = { ...discovered(), published: true };
   expect(isToolPolicyAvailable(published, Date.parse(expiresAt))).toBe(false);
   const failure = record('mcp.catalogue_checked', { serverId: 'fixture', outcome: 'failed',
@@ -109,7 +162,8 @@ function failedEvidence() {
 }
 it('refuses expired evidence and failed checks without a timer', failedEvidence);
 
-function discoveryCannotReview() {
+function discoveryCannotReview()
+{
   const capture = record('mcp.server_discovered', discovery);
   const mode = record('mcp.tool_mode_set', { serverId: 'fixture', toolName: 'read',
     connectionId: 'installed', toolRevision: revision, mode: 'allow', setBy: 'admin' });
@@ -120,7 +174,8 @@ function discoveryCannotReview() {
 }
 it('keeps discovery claims and legacy mode choices blocked during replay', discoveryCannotReview);
 
-function retainsPolicyAfterAdmission() {
+function retainsPolicyAfterAdmission()
+{
   const before = discovered();
   const admission = record('mcp.dispatch_admitted', { serverId: 'fixture',
     connectionId: 'installed', requestId: 'call-1', toolName: 'read',
@@ -132,18 +187,24 @@ it('advances the write position without changing tool policy after send admissio
   retainsPolicyAfterAdmission);
 
 const laterEvents = ['renewal', 'discovery', 'registration'] as const;
-function retainsDriftHold(laterEvent: typeof laterEvents[number]) {
+function retainsDriftHold(laterEvent: typeof laterEvents[number])
+{
   const before = discovered();
   const change = record('mcp.tools_changed', { serverId: 'fixture',
     previousSchemaDigest: schemaDigest, newSchemaDigest: schemaDigest, catalogue: discovery });
   let held = applyToolPolicy(before, change, 2);
-  let later;
-  if (laterEvent === 'renewal') {
+  let later: ReturnType<typeof record>;
+  if (laterEvent === 'renewal')
+  {
     later = record('mcp.catalogue_checked', { serverId: 'fixture', outcome: 'unchanged',
       schemaDigest, checkedAt, expiresAt });
-  } else if (laterEvent === 'discovery') {
+  }
+  else if (laterEvent === 'discovery')
+  {
     later = record('mcp.server_discovered', discovery);
-  } else {
+  }
+  else
+  {
     later = record('mcp.server_registered', { serverId: 'fixture', kind: 'remote',
       locator: 'https://fixture.example.test', registeredBy: 'admin' });
   }
@@ -156,7 +217,8 @@ function retainsDriftHold(laterEvent: typeof laterEvents[number]) {
 }
 it.each(laterEvents)('keeps drift held after %s and a late publication', retainsDriftHold);
 
-function refusesPublishedDriftHold() {
+function refusesPublishedDriftHold()
+{
   const fresh = { ...discovered(), published: true };
   expect(isToolPolicyAvailable(fresh, Date.parse(checkedAt))).toBe(true);
   const held = { ...fresh, driftHeld: true };
@@ -164,14 +226,8 @@ function refusesPublishedDriftHold() {
 }
 it('refuses an otherwise fresh published policy with a drift hold', refusesPublishedDriftHold);
 
-async function storesOnlySafeRegistrationFields() {
-  let savedData: unknown;
-  const db = {
-    query(_sql: string, values: unknown[]) {
-      savedData = JSON.parse(String(values[6]));
-      return Promise.resolve({ rows: [] });
-    },
-  };
+async function storesOnlySafeRegistrationFields()
+{
   const registration = record('mcp.server_registered', {
     serverId: 'fixture', kind: 'hosted', registeredBy: 'admin',
     locator: `ghcr.io/elewa/fixture@sha256:${'a'.repeat(64)}`,
@@ -179,9 +235,20 @@ async function storesOnlySafeRegistrationFields() {
       upstream: { host: 'api.github.com', port: 443 } },
   });
 
-  await applyPublicationRecord(db, 'mcp_publication_records', registration, 1);
-
-  expect(savedData).toEqual({ serverId: 'fixture', kind: 'hosted' });
+  const storage = await database('pglite');
+  try
+  {
+    await mcpCatalogue.create(storage.db);
+    await applyPublicationRecord(storage.db, 'mcp_publication_records', registration, 1);
+    const saved = await storage.db.query<{ data: z.core.util.JSONType }>(
+      'SELECT data FROM mcp_publication_records',
+    );
+    expect(saved.rows).toEqual([{ data: { serverId: 'fixture', kind: 'hosted' } }]);
+  }
+  finally
+  {
+    await storage.close();
+  }
 }
 it('does not copy a hosted registration locator or payload into publication records',
   storesOnlySafeRegistrationFields);
