@@ -46,8 +46,8 @@ apps/server/src/chat/bridge-control.ts,Keep,apps/server/src/chat/,App wiring,0,"
 apps/server/src/chat/bridge-conversation.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/ + libs/computers/lifecycle/src/,Conversations / Turns + Computers / Lifecycle,0,Keep transport in Server. Start turns through Conversations and resume the computer through Computers.
 apps/server/src/chat/bridge-deadline.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
 apps/server/src/chat/bridge-opening.ts,Keep,apps/server/src/chat/,App wiring,0,Open the computer connection using the workload client from Isolation.
-apps/server/src/chat/bridge-pause-time.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
-apps/server/src/chat/bridge-pausing.ts,Split,apps/server/src/chat/ + libs/computers/viewing/src/control/,Computers / Viewing and control,0,Keep control messages on the socket. Computers records the outcome of a pause request.
+apps/server/src/chat/bridge-pause-time.ts,Move,libs/computers/control/pausing/src/,Computers / Viewing and control,0,Share the first observed pause deadline with the bridge and watcher.
+apps/server/src/chat/bridge-pausing.ts,Split,apps/server/src/chat/bridge/ + libs/computers/control/pausing/src/,Computers / Viewing and control,0,Keep the socket on Server. Computers checks the supervisor reply and records the outcome.
 apps/server/src/chat/bridge-poll.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/ + libs/computers/lifecycle/src/,Conversations / Turns + Computers / Lifecycle,1,Keep the polling loop in Server. Read turn and lifecycle facts through the owner of each.
 apps/server/src/chat/bridge-report-kind.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Identify the kind of turn report and its saved facts.
 apps/server/src/chat/bridge-resume.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
@@ -122,11 +122,11 @@ apps/server/src/computers/desktop.ts,Move,libs/computers/viewing/src/,Computers 
 apps/server/src/computers/rfb.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
 apps/server/src/computers/routes.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
 apps/server/src/computers/screenshots.ts,Split,apps/server/src/computers/ + libs/computers/viewing/src/ + libs/files/submission/src/,Computers / Viewing and control + Files / Submission,0,Server coordinates capture and upload. Computers supplies the screenshot and Files records it.
-apps/server/src/computers/stop-executor.ts,Move,libs/computers/viewing/src/control/,Computers / Viewing and control,0,Manage requests for control and the lifecycle of the current writer.
-apps/server/src/computers/takeover-desktop-access.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,Preserve behaviour. Review the access checks separately.
-apps/server/src/computers/takeover-refusals.ts,Move,libs/computers/viewing/src/control/,Computers / Viewing and control,1,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/stop-executor.ts,Keep,apps/server/src/computers/desktop/,App wiring,0,Run the supervisor command in Server and limit its reply size and duration.
+apps/server/src/computers/takeover-desktop-access.ts,Move,libs/computers/control/main/src/,Computers / Viewing and control,0,Check whether the active member may take control.
+apps/server/src/computers/takeover-refusals.ts,Move,libs/computers/control/main/src/,Computers / Viewing and control,1,Recover a saved refusal for a repeated request.
 apps/server/src/computers/takeover-routes.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
-apps/server/src/computers/takeover.ts,Move,libs/computers/viewing/src/control/,Computers / Viewing and control,1,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/takeover.ts,Move,libs/computers/control/main/src/,Computers / Viewing and control,1,Check the requester and the current Computer before recording control.
 apps/server/src/computers/view-access.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/computers/view-delivery.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
 apps/server/src/computers/view-lease.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,Keep the viewer lease timing and observations with the computer view.
@@ -134,7 +134,7 @@ apps/server/src/computers/view-session.ts,Split,apps/server/src/computers/ + lib
 apps/server/src/computers/view-sessions.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
 apps/server/src/computers/view-timing.ts,Split,apps/server/src/computers/ + libs/computers/viewing/src/,Computers / Viewing and control,0,Keep request logging with Fastify. Use viewer timing facts from Computers.
 apps/server/src/computers/view.ts,Keep,apps/server/src/computers/,App wiring,0,"Keep HTTP registration, WebSocket sessions and streaming back pressure in Server."
-apps/server/src/computers/writer-lease.ts,Move,libs/computers/viewing/src/control/,Computers / Viewing and control,0,Manage requests for control and the lifecycle of the current writer.
+apps/server/src/computers/writer-lease.ts,Move,libs/computers/control/leases/src/,Computers / Viewing and control,0,Grant and renew temporary access and record when the writer returns or loses control.
 apps/server/src/effects/routes.ts,Split,apps/server/src/effects/ + libs/models/main/src/budgets/settlement/,Models and spending / Budget and settlement,0,Keep effect routes. Share settlement evidence and resolution operations with accounting.
 apps/server/src/egress/domains.ts,Split,libs/admin/permissions/src/egress/ + libs/computers/destinations/src/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/files/artifacts.ts,Split,apps/server/src/files/ + libs/files/submission/src/,Files / Submission,0,Keep WebSocket retrieval in Server. Pass the bytes to the same submission operation as browser uploads.

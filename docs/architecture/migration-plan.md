@@ -501,12 +501,17 @@ summaries in Models. Use caller-supplied facts or lower types at
 consumption, configuration updates and agent isolation. Never expose credentials
 in events. Keep the parked features off.
 
-The [source inventory](backend-moves.csv) keeps `bridge-pause-time.ts` in
-Server. Its [deadline](../../libs/computers/control/pausing/src/bridge-pause-time.ts)
-belongs with the [pause writer](../../libs/computers/control/pausing/src/bridge-pausing.ts)
-in Computers so that the [bridge](../../apps/server/src/chat/bridge/bridge-control.ts),
-the [watcher](../../apps/server/src/chat/bridge/bridge-deadline.ts) and the writer use
-the same first observation. Server keeps the socket, polling and shutdown.
+The [source inventory](backend-moves.csv) puts the
+[pause deadline](../../libs/computers/control/pausing/src/bridge-pause-time.ts)
+beside the [pause writer](../../libs/computers/control/pausing/src/bridge-pausing.ts).
+The [bridge](../../apps/server/src/chat/bridge/bridge-control.ts),
+[watcher](../../apps/server/src/chat/bridge/bridge-deadline.ts) and writer use the
+same first observation. Server keeps the socket, polling, shutdown and
+[supervisor command](../../apps/server/src/computers/desktop/stop-executor.ts).
+[Control requests](../../libs/computers/control/main/README.md) check who may take
+over. [Writer leases](../../libs/computers/control/leases/README.md) limit how long
+each writer keeps control. [Viewing](../../libs/computers/viewing/README.md)
+covers read-only access.
 
 The [source inventory](backend-moves.csv) marks `integrations/startup-credentials.ts`
 as **Keep** in Server. That file only checks the declared credential contract
