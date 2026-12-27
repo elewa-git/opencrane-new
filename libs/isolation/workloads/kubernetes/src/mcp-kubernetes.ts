@@ -20,7 +20,8 @@ const instancePrefixLength = 32;
 const requestLimit = '--request-timeout=10s';
 const invalidReply = 'Invalid MCP Kubernetes response';
 const identityMismatch = 'MCP workload identity mismatch';
-const identityText = z.string().min(1);
+const text = z.string();
+const identityText = text.min(1);
 const identity = z.object({
   name: identityText,
   uid: identityText,
