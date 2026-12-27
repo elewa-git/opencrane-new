@@ -10,6 +10,7 @@ a screenshot. Server chooses the computer and checks the member’s access.
 ## Main files
 
 - [rfb.ts](rfb.ts) checks both directions of a live desktop connection.
+- [stream.types.ts](stream.types.ts) describes the checks a writer supplies for each message.
 - [capture.ts](capture.ts) reads one complete update and encodes its pixels as a PNG.
 
 ## How it connects

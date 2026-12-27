@@ -1,5 +1,7 @@
 /** @file Check Remote Framebuffer messages before Server forwards any desktop or input bytes. */
 
+import type { DesktopWriter } from './stream.types.ts';
+
 // Let the read-only viewer send only display messages. WebSocket messages can
 // split or combine RFB messages, so this code checks the byte stream instead.
 /** Keep desktop viewers read-only even when a message spans several packets. */
@@ -7,9 +9,7 @@ export function viewerStream(forward: (bytes: Buffer) => void, refuse: () => voi
   return clientStream(forward, refuse, false);
 }
 /** Forward input only while the same session holds the writer lease. */
-export function writerStream(slot: { allows(leaseId: string, writerSessionId: string): boolean;
-  close(): void;
-  send(bytes: Buffer, forward: (bytes: Buffer, signal: AbortSignal) => void | Promise<void>): boolean },
+export function writerStream(slot: DesktopWriter,
 leaseId: string, writerSessionId: string,
 forward: (bytes: Buffer, signal: AbortSignal) => void | Promise<void>,
 refuse: () => void = noAction) {
