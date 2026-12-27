@@ -19,7 +19,7 @@ import {
 } from '../../../conversations/examples.ts';
 import { ProviderExample, BindingExample } from '../examples.ts';
 import {
-  nats, fga, dbs, runner, app, secretDirectory, secrets, auth, useProviderServices,
+  nats, fga, dbs, database, runner, app, secretDirectory, secrets, auth, useProviderServices,
 } from '../../../support/models/providers/installation.ts';
 import { request, received, readProvider } from '../../../support/models/providers/requests.ts';
 import { upstreamReplies } from '../../../support/models/providers/upstream.ts';
@@ -120,6 +120,26 @@ async function deniesUnavailableAuthority()
   } finally { await fga.resume(); }
 }
 it('fails closed for unavailable event authority and IAM', deniesUnavailableAuthority);
+
+/** A database rejection must disclose neither its reason nor the provider list. */
+async function hidesRejectedRead()
+{
+  const query = vi.spyOn(database, 'query');
+  const detail = Symbol('private projection failure');
+  query.mockRejectedValueOnce(detail);
+  try {
+    const response = await request(HttpMethod.Read, '/api/org/providers');
+    assert.equal(query.mock.calls.length, 1);
+    assert.equal(response.statusCode, 503);
+    assert.equal(response.headers['cache-control'], 'no-store');
+    const unavailable = 'unavailable';
+    const expected = { status: unavailable };
+    assert.deepStrictEqual(received(response), expected);
+  } finally {
+    query.mockRestore();
+  }
+}
+it('keeps a non-Error rejection private when the provider list is unavailable', hidesRejectedRead);
 
 /** Keep the credential and the storage error out of the reply. */
 async function refusesSecretFailure()
