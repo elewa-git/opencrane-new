@@ -18,7 +18,7 @@ needed to check consent and recognise a saved account choice.
 
 ## How it connects
 
-Use the [profile states](../../../../protocol/main/src/personal-connections.ts),
+Use the [profile states](../../../../protocol/tools/personal/src/personal-connections.ts),
 [connection records](../../../../events/connections/main/README.md),
 [event digests](../../../../events/digest/README.md),
 [account comparisons](../../profiles/README.md) and

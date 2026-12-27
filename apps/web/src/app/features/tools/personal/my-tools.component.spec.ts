@@ -4,7 +4,7 @@ import {
   connectionSelectionBodySchema,
   personalKeyCommandSchema,
   type MyTool,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import type { MyToolsReply } from '../../../../../test/support/tools/personal-tool-replies.types';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { MyToolsComponent } from './my-tools.component';

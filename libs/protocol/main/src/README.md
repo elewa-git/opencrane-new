@@ -34,8 +34,8 @@ reader may do now.
 - [Register](../../tools/register/src/README.md) checks the organisation list and each tool server name.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
 - [Tool publication](../../tools/publication/src/README.md) checks gateway publication evidence.
-- [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.
-- [Profile types](personal-connections.types.ts) distinguish a list row from the details shown before revocation.
+- [`personal-connections.ts`](../../tools/personal/src/personal-connections.ts) checks sign-ins, key changes and assistant choices.
+- [Profile types](../../tools/personal/src/personal-connections.types.ts) distinguish a list row from the details shown before revocation.
 - [Add-on requests](../../tools/addons/README.md) share [checked types](../../tools/addons/src/addon-requests.types.ts)
   for the member's request, the admin's decision and the public reply.
 - [Personal tool choices](../../tools/permissions/README.md) use the same check in Server and Tools.

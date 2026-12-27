@@ -19,7 +19,7 @@ import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
 import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events/memory-server-id';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { chatTask } from '@opencrane/models/routing';
-import { PersonalConnectionReason } from '@opencrane/protocol/personal-connections';
+import { PersonalConnectionReason } from '@opencrane/protocol-tools-personal';
 import type { ToolSubject, TurnToolServerState } from './turn-tools.types.ts';
 import { personalRecallQualified } from './recall-qualification.ts';
 

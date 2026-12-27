@@ -1,6 +1,6 @@
 /** @file Suggest sign-in or consent for a tool server after the chat reader checks eligibility. */
-import { PersonalConnectionReason } from '@opencrane/protocol/personal-connections';
-import type { PersonalConnectionNeed as Hint } from '@opencrane/protocol/personal-connections/types';
+import { PersonalConnectionReason } from '@opencrane/protocol-tools-personal';
+import type { PersonalConnectionNeed as Hint } from '@opencrane/protocol-tools-personal/types';
 
 import type { Candidate, ConnectionSetup } from './options.types.ts';
 import { personalConnectionMethod } from './personal-connection-setup.ts';

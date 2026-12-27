@@ -5,7 +5,7 @@
 
 import { z } from 'zod';
 
-import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
+import { personalKeyCommandSchema } from '@opencrane/protocol-tools-personal';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
 import { digest, equalDigest } from '@opencrane/secrets-stages/digest';

@@ -41,5 +41,5 @@ Only a permission check for a member and an assistant can authorise a call.
 
 ## Other readers
 
-[Personal connections](../../main/src/personal-connections.ts) reuse only the name
+[Personal connections](../personal/src/personal-connections.ts) reuse only the name
 check from the register row. Their account status has its own contract.

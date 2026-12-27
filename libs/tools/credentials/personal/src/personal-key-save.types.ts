@@ -3,7 +3,7 @@
 import type { z } from 'zod';
 
 import type { Db } from '@opencrane/projections/db';
-import type { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
+import type { personalKeyCommandSchema } from '@opencrane/protocol-tools-personal';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { CheckPersonalKey } from '@opencrane/tools-credentials-verification/check.types';
 

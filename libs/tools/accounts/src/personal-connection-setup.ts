@@ -3,7 +3,7 @@ import type { AuthConfig } from '@opencrane/auth/config';
 import { readCatalogueState } from '@opencrane/models/catalogue-authority';
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
-import { PersonalAuthentication } from '@opencrane/protocol/personal-connections';
+import { PersonalAuthentication } from '@opencrane/protocol-tools-personal';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 

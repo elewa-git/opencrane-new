@@ -8,7 +8,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { z } from 'zod';
 import {
   connectionSelectionBodySchema as bodySchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { sameOrigin } from '../../members/guard.ts';

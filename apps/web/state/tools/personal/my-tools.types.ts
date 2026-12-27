@@ -3,7 +3,7 @@
 import {
   personalConnectionSettingsSchema,
   personalProfileMetadataSchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 
 /**
  * Choose what a member sees while reading a tool or connection list.

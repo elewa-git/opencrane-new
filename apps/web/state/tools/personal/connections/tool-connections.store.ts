@@ -8,11 +8,11 @@ import {
   personalRevokeChangeSchema,
   personalRevokeReceiptSchema,
   type PersonalProfileMetadata,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import type {
   PersonalProfileDetail,
   PersonalProfileRow,
-} from '@opencrane/protocol/personal-connections/types';
+} from '@opencrane/protocol-tools-personal/types';
 import { ToolListState } from '../my-tools.types';
 
 /** Keep the selected profile and one revocation reference together during this visit. */

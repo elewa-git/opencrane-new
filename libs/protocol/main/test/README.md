@@ -23,9 +23,9 @@ optional fields appear.
 - [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes, grant states
   and the recipient choices shared with the model editor.
 - [Tool publication](../../tools/publication/test/README.md) checks receipt fields and publication intent.
-- [`personal-key.test.ts`](personal-key.test.ts) checks key receipts and saved consent details.
-- [`key-assistants.test.ts`](key-assistants.test.ts) checks assistant lists and selection receipts.
-- [`personal-profiles.test.ts`](personal-profiles.test.ts) checks account lists and revocation results.
+- [`personal-key.test.ts`](../../tools/personal/test/personal-key.test.ts) checks key receipts and saved consent details.
+- [`key-assistants.test.ts`](../../tools/personal/test/key-assistants.test.ts) checks assistant lists and selection receipts.
+- [`personal-profiles.test.ts`](../../tools/personal/test/personal-profiles.test.ts) checks account lists and revocation results.
 - [Chat default tests](../../models/chat-default/test/README.md) check the reviewed positions before managed calls start.
 - [Model usage](../../models/usage/test/README.md) checks assistant rows and binding names.
 - [Provider refusals](../../models/providers/test/README.md) distinguish missing prices from denied choices.

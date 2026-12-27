@@ -10,7 +10,7 @@ import {
   keyAssistantReceiptSchema,
   pendingKeyAssistantSchema,
   connectionSelectionBodySchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 
 import { RequestProblem } from '../../../connection/reads/request-problem.types';
 import { ToolRequest } from '../../tool-request.types';

@@ -7,7 +7,7 @@ import {
   type connectionCreatedDataSchema,
 } from '@opencrane/events-connections/accounts';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
-import { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
+import { personalProfileMetadataSchema } from '@opencrane/protocol-tools-personal';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   connectionAccount,

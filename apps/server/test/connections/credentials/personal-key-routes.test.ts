@@ -8,7 +8,7 @@ import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createLogger } from '@opencrane/observability';
-import { personalConnectionSettingsSchema } from '@opencrane/protocol/personal-connections';
+import { personalConnectionSettingsSchema } from '@opencrane/protocol-tools-personal';
 import * as connectionMethods from '@opencrane/tools-accounts/personal/setup';
 
 import * as keyRoutes from '../../../src/integrations/personal/personal-key-routes.ts';

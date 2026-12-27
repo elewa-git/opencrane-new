@@ -7,7 +7,7 @@ import {
   personalOAuthHandoffMs, PersonalOAuthOutcome,
   personalOAuthConsentSchema, personalOAuthCompletionSchema, savedPersonalOAuthAttemptSchema,
   type PersonalOAuthChat, type personalOAuthConsentCommandSchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 
 import { toolsConversation, workspaceLink } from '../../../navigation/personal-pages';
 import { consentReview } from './oauth-scopes';

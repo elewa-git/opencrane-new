@@ -6,9 +6,7 @@
   "description": "Shared message shapes for the OpenCrane browser app and back end.",
   "exports": {
     "./chat": "./src/chat.ts",
-    "./integrations": "./src/integrations.ts",
-    "./personal-connections": "./src/personal-connections.ts",
-    "./personal-connections/types": "./src/personal-connections.types.ts"
+    "./integrations": "./src/integrations.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -38,7 +38,7 @@ ten-second limit. Require `personalCreationSchema` from the
 before reporting a generation. Verify the event ID, silo, stream, type, command ID, human
 principal and data before returning the saved sequence, generation, change
 reference and verification status. Read `verified` and `saved_unverified` from
-[the saved key contract](../../../protocol/main/src/personal-connections.ts).
+[the saved key contract](../../../protocol/tools/personal/src/personal-connections.ts).
 A failed confirmation cannot prove that the
 write was absent. Resolve a retry against its original event.
 

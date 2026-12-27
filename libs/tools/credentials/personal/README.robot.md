@@ -8,7 +8,7 @@ Import [savePersonalKey](src/personal-key-save.ts) from
 from `@opencrane/tools-credentials-personal/save.types`.
 [Server](../../../../apps/server/src/integrations/personal/personal-key-routes.ts) supplies the
 authenticated member separately from the command. The
-[request schema](../../../protocol/main/src/personal-connections.ts) limits the
+[request schema](../../../protocol/tools/personal/src/personal-connections.ts) limits the
 key to 1–4,096 printable ASCII characters without spaces. Pass the key as
 `material` and the profile revision, generation, server and deadline in `command`.
 

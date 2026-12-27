@@ -1,7 +1,7 @@
 /** @file Keep diagnostic details with Server when a provider sign-in cannot be confirmed. */
 import { z } from 'zod';
 
-import { PersonalOAuthOutcome } from '@opencrane/protocol/personal-connections';
+import { PersonalOAuthOutcome } from '@opencrane/protocol-tools-personal';
 
 type Unconfirmed = {
   status: typeof PersonalOAuthOutcome.Unconfirmed;

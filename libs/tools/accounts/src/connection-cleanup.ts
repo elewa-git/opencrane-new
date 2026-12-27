@@ -16,7 +16,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
 import type { Db } from '@opencrane/projections/db';
-import { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
+import { personalProfileMetadataSchema } from '@opencrane/protocol-tools-personal';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 

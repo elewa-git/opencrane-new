@@ -2,7 +2,7 @@
 import { ProfileAction } from '@opencrane/events-connections/profiles';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import type { CredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
-import { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
+import { personalProfileMetadataSchema } from '@opencrane/protocol-tools-personal';
 import type { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';

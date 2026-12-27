@@ -12,7 +12,7 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import {
   connectionSelectionCommandSchema as inputSchema,
   personalProfileMetadataSchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';

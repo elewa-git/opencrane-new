@@ -7,7 +7,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import type { Db } from '@opencrane/projections/db';
-import { myToolsSchema } from '@opencrane/protocol/personal-connections';
+import { myToolsSchema } from '@opencrane/protocol-tools-personal';
 import * as stages from '@opencrane/secrets/connection-stage-lock';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';

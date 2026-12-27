@@ -12,7 +12,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { activeMember } from '@opencrane/people/member-authority';
-import { savedPersonalKeySchema } from '@opencrane/protocol/personal-connections';
+import { savedPersonalKeySchema } from '@opencrane/protocol-tools-personal';
 
 import { connectionAccount } from './account.ts';
 import type { ConnectionAppend } from './profile.types.ts';

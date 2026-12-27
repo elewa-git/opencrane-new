@@ -1,3 +1,4 @@
+/** @file Describe the account fields Web can display when managing a personal tool. */
 import type { z } from 'zod';
 import type {
   personalConnectionNeedsSchema, personalProfileDetailSchema, personalProfileListSchema,

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type { LightMyRequestResponse } from 'fastify';
 import { z } from 'zod';
 
-import { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
+import { personalProfileMetadataSchema } from '@opencrane/protocol-tools-personal';
 
 /** Keep expected response values independent of the code that prepares the HTTP reply. */
 export const ConnectionExample = {

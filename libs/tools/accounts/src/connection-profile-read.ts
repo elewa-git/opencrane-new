@@ -12,7 +12,7 @@ const referenceSchema = z.strictObject({ serverId: id, profileId: id });
 const identitySchema = z.object({ userId: id, serverId: id, profile: id });
 import {
   personalProfileMetadataSchema as metadataSchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
 
 

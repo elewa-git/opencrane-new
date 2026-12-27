@@ -14,7 +14,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
 import {
   type MyTool, myToolsSchema, personalConnectionNeedsSchema, personalConnectionSettingsSchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import {
   personalToolChoiceSchema, personalToolPermissionsSchema,

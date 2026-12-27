@@ -1,6 +1,6 @@
 import {
   connectionSelectionBodySchema, pendingPersonalRevokeSchema, personalProfileMetadataSchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import { z } from 'zod';
 
 /** Require the explicit assistant list, including an empty list when consent is removed. */

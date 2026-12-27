@@ -14,7 +14,7 @@ import {
   connectionOperationClosedDataSchema, ProfileEventType,
 } from '@opencrane/events-connections/profiles';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
-import { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
+import { personalProfileMetadataSchema } from '@opencrane/protocol-tools-personal';
 import {
   connectionOperationId, oauthConfirmationId, refreshedOAuth,
 } from '@opencrane/tools-credentials-oauth/refresh';

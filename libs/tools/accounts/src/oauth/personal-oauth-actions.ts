@@ -8,7 +8,7 @@ import {
   requirePersonalConnectionAccess,
 } from '@opencrane/models/connection-selection';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
-import { PersonalOAuthOutcome } from '@opencrane/protocol/personal-connections';
+import { PersonalOAuthOutcome } from '@opencrane/protocol-tools-personal';
 
 import { matchesOAuthSetup } from './oauth-attempt.ts';
 import { claimPersonalOAuthCallback } from './oauth-callback.ts';

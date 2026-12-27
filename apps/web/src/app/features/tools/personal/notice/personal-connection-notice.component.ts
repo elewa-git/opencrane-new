@@ -3,7 +3,7 @@
 import { ChangeDetectionStrategy, Component, effect, HostListener, input, type OnDestroy }
   from '@angular/core';
 
-import { PersonalConnectionReason } from '@opencrane/protocol/personal-connections';
+import { PersonalConnectionReason } from '@opencrane/protocol-tools-personal';
 
 import { PersonalConnectionNoticeStore }
   from '../../../../../../state/tools/personal/personal-connection-notice.store';

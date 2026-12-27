@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { connectionSubjectSchema } from '@opencrane/events-connections/accounts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
+import { personalKeyCommandSchema } from '@opencrane/protocol-tools-personal';
 
 /** Route only candidate checks to the mutually authenticated Gateway listener. */
 export const keyCheckPath = '/personal-keys/verify';

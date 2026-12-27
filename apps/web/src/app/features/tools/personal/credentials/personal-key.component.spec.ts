@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import {
   connectionSelectionBodySchema, pendingPersonalKeySchema, personalKeyCommandSchema,
   type personalKeySelectionSchema, type PersonalConnectionSettings,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { PersonalKeyComponent } from './personal-key.component';
 

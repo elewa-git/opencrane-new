@@ -11,7 +11,7 @@ import {
   BearerIdentityRefused, unavailableIdentity,
 } from '@opencrane/tools-credentials-registration/refusal';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
-import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
+import { personalKeyCommandSchema } from '@opencrane/protocol-tools-personal';
 
 import type { PersonalKeyDependencies, PersonalKeySaveInput } from './personal-key-save.types.ts';
 

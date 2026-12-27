@@ -11,7 +11,7 @@ import { connectionRevokedDataSchema } from '@opencrane/events-connections/profi
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   personalProfileMetadataSchema as metadataSchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { history } from '@opencrane/event-store/event-history';
 

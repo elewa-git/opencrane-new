@@ -15,6 +15,7 @@ the decision to publish a tool or allow a call.
 list is current enough to confirm its first publication.
 [Approval cards](approvals/README.md) show the review and the choices a member can make.
 [Permissions](permissions/README.md) checks personal choices and the resulting list in settings.
+[Personal tool connections](personal/README.md) checks personal tool profiles, consent and key choices.
 [Requests](requests/README.md) checks the fields and thread of an actual call.
 
 [Publication](publication/README.md) checks the gateway’s receipt against the review.

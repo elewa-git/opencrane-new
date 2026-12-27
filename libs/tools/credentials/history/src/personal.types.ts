@@ -6,7 +6,7 @@ import type {
   connectionOAuthExchangeClaimedDataSchema, connectionOAuthStartedDataSchema,
 } from '@opencrane/events-connections/oauth';
 import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
-import type { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
+import type { personalProfileMetadataSchema } from '@opencrane/protocol-tools-personal';
 import type { RefreshHistory } from '@opencrane/tools-credentials-oauth/refresh/types';
 
 type ProfileStatus = typeof personalProfileMetadataSchema.shape.status.enum;

@@ -14,7 +14,7 @@ import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import {
   myToolsSchema,
   personalConnectionNeedsSchema,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import type { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';

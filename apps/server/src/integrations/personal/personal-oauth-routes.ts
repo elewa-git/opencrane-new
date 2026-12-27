@@ -10,7 +10,7 @@ import { readConnectionSelection, requirePersonalConnectionAccess }
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import {
   personalOAuthConsentCommandSchema as startSchema, PersonalOAuthOutcome,
-} from '@opencrane/protocol/personal-connections';
+} from '@opencrane/protocol-tools-personal';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from '@opencrane/tools-accounts/oauth/actions';
 import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';

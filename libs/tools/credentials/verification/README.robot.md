@@ -14,7 +14,7 @@ setting is absent or `PILOT_RESTORE_READ_ONLY` is `true`.
 [The client](src/client.ts) sends one POST to `/personal-keys/verify`.
 Use [checkRequest](src/check.ts) for `silo`, `memberId`, `serverId`, `connectionId`,
 the positive saved stream `sequence` and `material`. The member's
-[API schema](../../../protocol/main/src/personal-connections.ts) sets the key limits.
+[API schema](../../../protocol/tools/personal/src/personal-connections.ts) sets the key limits.
 Gateway removes the candidate before asking Approver. Both services apply
 `keyCheckReference` to the remaining fields. Accept just `silo`, `memberId`,
 `serverId`, `connectionId` and `sequence`. Reject unexpected fields before

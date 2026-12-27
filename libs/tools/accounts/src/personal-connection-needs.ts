@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { AuthConfig } from '@opencrane/auth/config';
 import type {
   PersonalConnectionNeed as Hint,
-} from '@opencrane/protocol/personal-connections/types';
+} from '@opencrane/protocol-tools-personal/types';
 import type { Candidate, GroupOptions } from './options.types.ts';
 import { connectionSetup, logConfigurationUnavailable } from './personal-connection-setup.ts';
 import { personalConnectionHint } from './personal-connection-hint.ts';

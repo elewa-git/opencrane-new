@@ -108,20 +108,20 @@ an account in Web. The handoff lasts ten minutes. The cookie uses seconds and
 the browser uses the same interval in milliseconds.
 The [personal OAuth API](../../../docs/api/personal-oauth.md) owns their meaning.
 
-[Personal connections](src/personal-connections.ts) also checks what the browser can
+[Personal connections](../tools/personal/src/personal-connections.ts) also checks what the browser can
 restore after a lost reply. A pending key or selection has a profile ID and a UUID
 for the command. A saved sign-in has a profile UUID alone or with consent details
-and an optional return conversation. [The tests](test/personal-key.test.ts)
+and an optional return conversation. [The tests](../tools/personal/test/personal-key.test.ts)
 distinguish a verified or unverified save, a selection and a status confirmation.
 
 The chat notice uses `PersonalConnectionReason` from the needs validator.
 An absent reason offers a connection. A refusal hides the app name and setup
 requests direct the member to My tools without asking them to sign in.
 
-The [profile types](src/personal-connections.types.ts) distinguish a list row
+The [profile types](../tools/personal/src/personal-connections.types.ts) distinguish a list row
 from the details used for revocation. A row must describe personal ownership
 and say whether the member selected it. The detail reader keeps only safe
-metadata. [Receipt tests](test/personal-profiles.test.ts) check the difference
+metadata. [Receipt tests](../tools/personal/test/personal-profiles.test.ts) check the difference
 between a saved revocation and confirmation of the exact event type.
 
 ## Saved command positions
@@ -139,9 +139,9 @@ invalid positions and damaged warnings.
 
 ## Personal tool choices
 
-[Assistant choices](src/personal-connections.ts) need a row for each assistant
+[Assistant choices](../tools/personal/src/personal-connections.ts) need a row for each assistant
 with its ID and whether the member can start a session. A saved change reference
-alone keeps the choice pending. The [receipt](test/key-assistants.test.ts)
+alone keeps the choice pending. The [receipt](../tools/personal/test/key-assistants.test.ts)
 must also have a positive revision before the browser can update the list.
 
 [Personal tool choices](../tools/permissions/README.robot.md) describe what a member
@@ -173,9 +173,9 @@ Choose a path under `@opencrane/protocol` from the message being checked.
   [Socket messages](../connection/socket/README.robot.md) check frames and subscriptions.
 - [`/integrations`](src/integrations.ts) checks the tool policy and facts about a server.
   [Tool publication](../tools/publication/README.md) checks which review the gateway has applied.
-- [`/personal-connections`](src/personal-connections.ts) checks account settings and consent.
+- [`@opencrane/protocol-tools-personal`](../tools/personal/src/personal-connections.ts) checks account settings and consent.
   Import profile and connection types from
-  [`/personal-connections/types`](src/personal-connections.types.ts).
+  [`@opencrane/protocol-tools-personal/types`](../tools/personal/src/personal-connections.types.ts).
   [`@opencrane/protocol-models-chatgpt`](../models/chatgpt/src/chatgpt.ts) checks ChatGPT account replies and usage readings.
 
 Browser callers import `isRecordId` from

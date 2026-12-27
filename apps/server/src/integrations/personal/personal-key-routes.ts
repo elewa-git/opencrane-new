@@ -12,7 +12,7 @@ import { foldConnectionSelection } from '@opencrane/tools-credentials-history/se
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
+import { personalKeyCommandSchema } from '@opencrane/protocol-tools-personal';
 import type { GroupOptions, PersonalKeyOptions } from '@opencrane/tools-accounts/options';
 import { readSelectionHistory } from '@opencrane/tools-accounts/profile-list';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
