@@ -6,7 +6,9 @@ import { it, onTestFinished, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 
-import { requireOnlyAdmissions, requireTrackedPosition } from '../src/mcp-position.ts';
+import {
+  requireOnlyAdmissions, requireTrackedPosition, requireTrackedPositions,
+} from '../src/mcp-position.ts';
 
 const silo = 'test';
 const server = 'calendar';
@@ -101,3 +103,22 @@ async function checksExactPositions()
 it('checks the original deadline and only the changes in range', permitsOnlyOtherAdmissions);
 it('rejects incomplete history or a different policy', refusesUnverifiedPositions);
 it('requires other streams to match exactly without reading their history', checksExactPositions);
+
+/** Stop before the next credential read if a grant changed behind a concurrent tool call. */
+async function refusesAfterAdmission()
+{
+  const { store, rows, latest, reads, deadline } = await positions();
+  const accepted = saved(12, admission);
+  rows.push(accepted);
+  const grant = 'member-alice';
+  const pending = new Map<string, number>();
+  pending.set(subject, 6);
+  pending.set(grant, 5);
+  pending.set('credential-pending', 12);
+  const check = requireTrackedPositions(store, silo, pending, server, deadline);
+  await assert.rejects(check, { message: 'MCP position changed' });
+  assert.deepEqual(latest.mock.calls, [[subject, deadline], [grant, deadline]]);
+  assert.deepEqual(reads.mock.calls, [[subject, 7, deadline]]);
+}
+
+it('stops on a changed grant after a valid concurrent admission', refusesAfterAdmission);

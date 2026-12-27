@@ -9,6 +9,10 @@ of the stream that granted access, even if a newer value is already visible.
 
 ## Rules
 
+`requireTrackedPositions` checks the saved map in the order the caller supplied.
+Stop on the first refusal. Credential release uses the same check before the
+audit write and again before handing a credential to the adapter.
+
 `requireTrackedPosition` reads the latest position before comparing it with
 the saved one. The only stream allowed to advance is `mcp-<serverId>` for
 the selected server. Any other subject must match its saved position.

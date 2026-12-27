@@ -51,3 +51,19 @@ export async function requireTrackedPosition(
   if (currentPosition !== saved.position)
     throw new Error('MCP position changed');
 }
+
+/** Recheck every stream used to approve a credential. Stop at the first change to access. */
+export async function requireTrackedPositions(
+  store: EventStore,
+  silo: string,
+  positions: ReadonlyMap<string, number>,
+  serverId: string,
+  deadline: number,
+): Promise<void>
+{
+  for (const [subject, position] of positions)
+  {
+    const saved = { silo, subject, position };
+    await requireTrackedPosition(store, saved, serverId, deadline);
+  }
+}

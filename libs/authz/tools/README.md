@@ -30,6 +30,7 @@ flowchart LR
 - On the selected server, allow only [other tool admissions](../../events/tools/calls/README.md).
 - Refuse an incomplete interval, a different silo or a policy change.
 - Require an exact match for each other stream, including the member’s grants.
+- Stop a credential release on the first failed check, even after a valid admission.
 
 ## Processes it handles
 

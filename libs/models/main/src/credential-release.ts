@@ -2,7 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import { requireTrackedPosition } from '@opencrane/authz-tools';
+import { requireTrackedPositions } from '@opencrane/authz-tools';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
@@ -263,10 +263,7 @@ export async function confirmPreparedCredentialRelease(store: EventStore, silo: 
     if (evidence.oauth && !await evidence.oauth.configurationCurrent()) {
       refuse();
     }
-    for (const [subject, position] of evidence.positions) {
-      const saved = { silo, subject, position };
-      await requireTrackedPosition(store, saved, release.serverId, deadline);
-    }
+    await requireTrackedPositions(store, silo, evidence.positions, release.serverId, deadline);
     requireLifetime(release);
     if (!Number.isFinite(evidence.expiresAt) || Date.now() >= evidence.expiresAt ||
         store.clock.now() >= deadline) {

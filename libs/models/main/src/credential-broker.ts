@@ -2,7 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import { requireTrackedPosition } from '@opencrane/authz-tools';
+import { requireTrackedPositions } from '@opencrane/authz-tools';
 import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ActivationReason } from '@opencrane/events-connections/accounts';
@@ -264,10 +264,7 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
     if (!await evidence.oauth.configurationCurrent()) {
       refuse();
     }
-    for (const [subject, position] of evidence.positions) {
-      const saved = { silo, subject, position };
-      await requireTrackedPosition(store, saved, release.serverId, access.deadline);
-    }
+    await requireTrackedPositions(store, silo, evidence.positions, release.serverId, access.deadline);
     // Check the session that owns the lock, not a different pooled connection.
     const queryOptions = { deadline: access.deadline };
     await locked.query('SELECT 1', [], queryOptions);
