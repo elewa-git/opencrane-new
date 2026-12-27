@@ -108,7 +108,7 @@ apps/server/src/chat/session-auth.ts,Move,libs/conversations/main/src/turns/,Con
 apps/server/src/chat/session-creation.ts,Split,libs/conversations/main/src/sessions/ + libs/agents/shared/src/,Conversations / Session capabilities + Agents / Shared Agent,0,Use the agent creation facts from Agents. Keep session configuration in Conversations.
 apps/server/src/chat/shared-context.ts,Move,libs/conversations/main/src/sessions/,Conversations / Session capabilities,0,Build session context from checked agent and model facts.
 apps/server/src/chat/start.ts,Keep,apps/server/src/chat/,App wiring,0,Start the computer connections using the workload client from Isolation.
-apps/server/src/chat/state.ts,Split,libs/conversations/main/src/turns/history/ + libs/projections/main/src/checkpoints/,Conversations / Turns + Record / Projection and replay,0,Handle conversation preferences and use one applied content check for receipts.
+apps/server/src/chat/state.ts,Split,libs/conversations/preferences/src/ + apps/server/src/chat/routes.ts,Conversations / Participation + App wiring,0,Check the submitted command in Server. Save personal choices and confirm their progress for the current join.
 apps/server/src/chat/turn-authority.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/turn-credentials.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/turn-threads.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,"Own turn identity, execution mode and start outcomes. Receive checked facts from the calling app."

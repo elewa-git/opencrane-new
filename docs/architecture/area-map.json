@@ -54,7 +54,8 @@
         {
           "name": "Participation",
           "paths": [
-            "libs/conversations/main/src/participation/"
+            "libs/conversations/main/src/participation/",
+            "libs/conversations/preferences/src/"
           ]
         },
         {
