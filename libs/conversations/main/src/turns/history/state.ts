@@ -1,5 +1,6 @@
 /** @file Save and check a member's read position and archive choice for the current join. */
 
+import { conversationPreferenceSubject } from '@opencrane/events-conversations/identity';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as preferenceHash } from '@opencrane/events-digest';
@@ -74,7 +75,7 @@ function stateFacts(options: ChatOptions, memberId: string, conversationId: stri
     return { sequence, previous: summary.commands.get(commandId),
       archive: archive ?? { archived: false, position: 0 } };
   }
-  return readStreamSummary(options.store, options.silo, `chat-state-${memberId}`,
+  return readStreamSummary(options.store, options.silo, conversationPreferenceSubject(memberId),
     stateKind, deadline, take);
 }
 
@@ -96,7 +97,7 @@ function preferenceEvent(options: ChatOptions, memberId: string,
       throughEventId: input.throughEventId };
   }
   return serverEvent({ id, commandId: input.id, type, data, silo: options.silo,
-    subject: `chat-state-${memberId}`,
+    subject: conversationPreferenceSubject(memberId),
     principal: { kind: 'human', id: memberId }, correlation: { request } });
 }
 
@@ -221,10 +222,11 @@ export async function stateChange(options: ChatOptions, memberId: string,
   const event = saved.event;
   const data = preferenceData.parse(event.data);
   if (event.id !== preferenceId(options.silo, memberId, commandId) ||
-      event.silo !== options.silo || event.subject !== `chat-state-${memberId}` ||
+      event.silo !== options.silo || event.subject !== conversationPreferenceSubject(memberId) ||
       event.commandId !== commandId || event.principal?.kind !== 'human' ||
       event.principal.id !== memberId || data.memberId !== memberId ||
-      data.conversationId !== conversationId || data.joinEventId !== joinEventId) return undefined;
+      data.conversationId !== conversationId || data.joinEventId !== joinEventId)
+    return undefined;
   const checkpoint = await options.db.query<{ sequence: string }>(
     "SELECT sequence FROM projection_checkpoints WHERE name='conversations'");
   let content = 'applying';
