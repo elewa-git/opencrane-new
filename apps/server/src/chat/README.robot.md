@@ -21,7 +21,7 @@ and archive position. It uses the same section, title search, limit and signed
 cursor as ordinary conversations. A welcome archive change invalidates an older
 cursor. A pending welcome completion or archive projection returns
 `access_applying`; unrelated survey or persona saves leave the row readable.
-A list read checks
+A [list read](lists/conversation-list.ts) checks
 membership after loading the row. No conversation or participant row is created.
 
 `POST /api/conversations/:conversationId/messages` checks personal welcome completion
