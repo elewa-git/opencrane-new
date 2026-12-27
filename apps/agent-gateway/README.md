@@ -65,9 +65,10 @@ The [nightly listener](src/maintenance-listener.ts) accepts only a saved scope
 and night from the dispatcher. Memory checks the original event and current
 permissions before the budget writer can set an allowance. This starts no turn.
 
-The [tool listener](src/tool-listener.ts) accepts one use of an approved MCP
-request. It gives Approver the operations for issuing a permit. Only the
-gateway keeps the receiver that can consume it. The listener checks spending
+The [tool listener](src/tool-listener.ts) gives Approver the operations for
+issuing a permit. Gateway spends it when the first upload starts. Even an
+interrupted upload uses the permit. Only the exact bytes approved for that
+request can reach the tool. The listener checks spending
 with the current writer before a call leaves the silo. It cannot change a
 limit or settle a model charge through that check. For a Memory request the
 gateway first binds the installed destination and sends the signed

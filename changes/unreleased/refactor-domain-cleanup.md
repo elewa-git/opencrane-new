@@ -1,6 +1,7 @@
 - Spend an MCP permit when the first tool upload starts. A second request
   cannot use it while that upload is incomplete or after a malformed or
-  oversized request.
+  oversized request. Reject a leading byte order mark that changes the
+  approved request bytes.
 - Prevent a second MCP call when the event log returns an earlier start or
   cannot confirm which attempt saved it. Keep the first call open for its result.
 - Save and rotate personal MCP keys on Server. A verification agent requests

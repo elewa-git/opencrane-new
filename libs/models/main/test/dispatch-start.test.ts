@@ -170,6 +170,13 @@ async function refusesConcurrentUpload()
   }
 }
 
+/** A leading byte order mark changes the approved bytes even when the JSON is identical. */
+async function markedUpload()
+{
+  const byteOrderMark = '\uFEFF';
+  await refusesReplay(byteOrderMark + body);
+}
+
 /** An unrelated URL must not let a caller cancel an approved tool request. */
 async function unrelatedRoute()
 {
@@ -187,4 +194,5 @@ async function unrelatedRoute()
 it('spends the permit even when the first upload is malformed JSON', malformedUpload);
 it('spends the permit even when the first upload exceeds one MiB', oversizedUpload);
 it('spends the permit even when the first upload is incomplete', refusesConcurrentUpload);
+it('spends the permit and rejects approved JSON with a leading byte order mark', markedUpload);
 it('leaves the permit alone outside the tool receiver', unrelatedRoute);

@@ -205,7 +205,9 @@ and a disposable database at `PG_TEST_URL`. The tests supply the remote network.
 For a request under `/dispatch/mcp/`, take the permit before waiting for
 the body. A second request cannot use that permit while the first upload
 is still open or after a parsing failure. Check the original deadline and
-request digest after reading the body. Leave unrelated paths outside this check.
+request digest after reading the body. Reject a leading UTF-8 byte order mark
+before decoding so that the approved request cannot gain extra bytes.
+Leave unrelated paths outside this check.
 
 For a published MCP, send only when the event store confirms that this attempt
 saved `tool.dispatch_started`. A receipt for a previous write cannot authorise

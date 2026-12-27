@@ -6,7 +6,7 @@ import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused'
 import { prepareRemote } from '@opencrane/isolation/network/remote-https';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
-import { readBody } from '@opencrane/models-decision-request';
+import { readSignedBytes } from '@opencrane/models-decision-request';
 import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
 
 import type { Permit, PermitConsumer, Route } from './mcp-dispatch.types.ts';
@@ -43,7 +43,9 @@ async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
 {
   try {
     const selected = takePermit(req, consumer);
-    const body = await readBody(req);
+    // Keep the approved bytes intact. A leading byte order mark must not disappear.
+    const bytes = await readSignedBytes(req);
+    const body = bytes.toString('utf8');
     await deliver(req, res, body, selected);
   }
   catch (error)

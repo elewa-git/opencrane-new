@@ -750,7 +750,9 @@ latest event. An earlier outcome or any failed or uncertain save refuses the cal
 The receiver spends the permit in memory as soon as it recognises the tool
 path, before reading the body. A slow upload cannot reserve a second attempt.
 After reading, require the original digest, current access and unexpired
-permit. A restart cannot restore a spent or unused permit.
+permit. Use [the exact byte reader](../decision-request/README.robot.md)
+to reject an added byte order mark before comparing the digest.
+A restart cannot restore a spent or unused permit.
 Before saving the start, dispatch checks the gateway position, the exact MCP admission
 position and then the gateway position again. This catches a newer saved generation
 while the MCP read waits, even when it carries the server unchanged. Such a refusal saves
