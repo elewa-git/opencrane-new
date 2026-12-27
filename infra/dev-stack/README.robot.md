@@ -1491,7 +1491,10 @@ nice -n 10 node --experimental-strip-types --test infra/dev-stack/stack-start.te
 
 [Private services](private-services.ts) supplies the [gateway operations](private-gateway.ts)
 to the process holding the budget lease. It starts the gateway and checks remote
-catalogues on the same lease. The local network rehearsal replaces the network
+catalogues on the same lease. `installedApproverSettings` selects each listener
+field explicitly. For tool calls it passes the permit issuer and the current
+sign-in operations. Only Gateway receives the full tool dispatch settings.
+The local network rehearsal replaces the network
 argument at the monitor call site before the process can start.
 
 `up.sh` starts the model decision and pinned agentgateway binary, budget projection,

@@ -6,8 +6,12 @@ The [shared launcher](../../infra/dev-stack/private-services.ts) calls
 [startDecision](src/main.ts) after Agent Gateway opens its tool receiver.
 Pass one [settings object](src/main.types.ts) after acquiring the silo lease.
 The leader supplies the
-budget actor, service identity, authorisation binding, verification settings,
-tool settings and network relays. Agent Gateway supplies the permit issuer.
+budget actor, service identity, authorisation binding, provider verification settings and
+network relays. Agent Gateway supplies the permit issuer and
+`personalPreparation`. Call this operation once per tool request to obtain the
+metadata reader and optional renewal function for the current installation.
+Missing preparation blocks a personal tool. Keep the profile database, custody
+and dispatch settings out of the [listener inputs](../../infra/dev-stack/private-gateway.ts).
 Keep the same actor during shutdown.
 
 The supplied port is `MODEL_DECISION_PORT`. Tests may pass zero. Bind only

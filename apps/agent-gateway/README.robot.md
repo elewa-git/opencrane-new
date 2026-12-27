@@ -230,9 +230,13 @@ the silo id, the event store and one `admitDispatch` operation.
 [Models](../../libs/models/main/src/mcp-dispatch.ts) keeps this call on the
 current writer's queue. The writer runs the access check after the wait.
 The listener receives no reference to the writer or its account state.
-It returns the address, a shutdown function and the three operations that
-Approver may use to check the installed catalogue, bind the policy and issue
-a permit. It keeps the receiver private. Only paths under `/dispatch/mcp/`
+It returns the address, a shutdown function, permit operations and
+`personalPreparation`. Approver can check the installed catalogue, bind the policy,
+bind the Memory route and issue a permit. Personal preparation gives it only
+`loadConfiguration` and, when installed, `preparePersonalOAuth`. Create fresh
+functions for each request so their properties cannot expose the broker.
+The [listener tests](test/tool-listener.test.ts) check the actual installed settings
+and late changes to these operations. Keep the receiver private. Only paths under `/dispatch/mcp/`
 reach [the permit check](../../libs/models/main/src/mcp-dispatch-request.ts).
 Other paths return `404`. Missing and invalid permits return `403`.
 Shutdown interrupts incomplete requests and releases the port.

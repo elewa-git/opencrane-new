@@ -118,13 +118,13 @@ function decisionServices(
   options: DecisionHandlerOptions, confirmation?: ChatGptPlanConfirmation,
 )
 {
-  const { providers, dispatchOptions, egress, logger, permits } = options;
+  const { providers, personalPreparation, egress, logger, permits } = options;
   const routes = { identity, binding, providers };
   const verifier = tokenVerifier(identity.jwks, identity.issuer);
   const credentials = computerCredentials(actor.store, verifier, actor.silo);
   const handleEgress = egressRequests(actor, identity, binding, egress);
   return {
-    actor, identity, binding, confirmation, providers, dispatchOptions, logger,
+    actor, identity, binding, confirmation, providers, personalPreparation, logger,
     routes, credentials, handleEgress, permits,
   };
 }
@@ -214,7 +214,7 @@ const verifyTurn = async (pending: PendingRequest, destination: Destination) =>
 async function prepareCall(pending: PendingRequest, verified: VerifiedTurn)
 {
   const { services, req, audit, route, started, progress } = pending;
-  const { actor, identity, binding, dispatchOptions } = services;
+  const { actor, identity, binding, personalPreparation } = services;
   const { memoryClaims, conversation, turnToken, computer, activity, grants,
     managedRoute, memoryRoute, allocation } = verified;
   const { requestId } = audit;
@@ -225,7 +225,7 @@ async function prepareCall(pending: PendingRequest, verified: VerifiedTurn)
   let preparedPersonal: PersonalToolContext | undefined;
   if (route === DecisionRoute.Mcp && !memoryRoute) {
     const personalRequest = { assistantId: computer.assistant, url: req.url, body: raw,
-      credentials: dispatchOptions?.credentialDispatch };
+      credentials: personalPreparation?.() };
     preparedPersonal = await preparePersonalCall(actor.store, binding, turnToken, personalRequest);
   }
   const memoryRequest = { memoryRoute, raw, headers: req.headers, requestId };

@@ -14,7 +14,9 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Admission](admission/README.md) checks the actual request and the current turn.
 - [The private listener](../../../../apps/approver/src/main.ts) passes each gateway request
   to [decision.ts](decision.ts). It verifies the turn, prepares any private context
-  and checks access before allowing a call. The [audit](../../decision-audit/README.md)
+  and checks access before allowing a call. [Personal tool checks](personal-tool-context.ts)
+  can ask Gateway to renew a sign-in and check the selected account without
+  reading a delivery key. The [audit](../../decision-audit/README.md)
   keeps the saved outcome and request ID together, even if the reply fails.
 - [decision-context.ts](decision-context.ts) checks who pays for this turn using the
   [verified credentials](decision-context.types.ts).

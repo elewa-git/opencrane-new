@@ -22,7 +22,7 @@ lease and accepts only personal connection references. Compose keeps this check 
 ```mermaid
 flowchart LR
   gateway["Agent Gateway"] -->|Request permission| listener["Shared Approver"]
-  listener -->|Issue a tool permit| gateway
+  listener -->|Check personal sign-in and issue a permit| gateway
   listener -->|Check the turn and policy| handler["Models"]
   handler -->|Check available funds| writer["Budget writer"]
   gateway ---|Personal reference over mutual TLS| personal["Standalone Approver"]
@@ -37,6 +37,11 @@ keeps policy changes with Admin API. The gateway and Approver
 still need to handle single-use permissions across replicas before that split.
 
 ## What it is responsible for
+
+For an ordinary tool call, check that the selected account still belongs to the
+member and that this assistant can use it. Ask Gateway for public sign-in
+settings and, when needed, a renewal. Gateway keeps the personal key and the
+database connection used to lock that profile during delivery.
 
 For a [personal key check](src/personal-key.ts), read the saved registration
 and the member's grant. A change to the registration or an access grant during

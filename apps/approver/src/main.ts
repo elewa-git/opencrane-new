@@ -42,10 +42,10 @@ async function stopListening(server: Server): Promise<void>
 /** Bind only to loopback and return the actual address once the service can accept requests. */
 export async function startDecision(settings: ApproverSettings): Promise<DecisionListener>
 {
-  const { actor, identity, binding, providers, dispatchOptions, egress, permits } = settings;
+  const { actor, identity, binding, providers, egress, permits, personalPreparation } = settings;
   const port = settings.port ?? automaticPort;
   const logger = settings.logger ?? createLogger(logName);
-  const options = { providers, dispatchOptions, egress, logger, permits };
+  const options = { providers, personalPreparation, egress, logger, permits };
   const handle = decisionHandler(actor, identity, binding, options);
   const server = createServer(handle);
   server.listen(port, loopback);

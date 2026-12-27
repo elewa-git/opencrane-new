@@ -124,10 +124,12 @@ export async function startTestDecision(
 {
   const logger = options.logger ?? createLogger('gateway-decision');
   const dispatchServices = toolDispatchServices(actor);
-  const { permits: issuer, receive } = mcpDispatch(dispatchServices, options.dispatchOptions);
+  const tools = mcpDispatch(dispatchServices, options.dispatchOptions);
+  const { permits: issuer, receive, personalPreparation } = tools;
   const preparationRoute = memoryPreparation(options.dispatchOptions?.routes ?? []);
   const permits = { ...issuer, preparationRoute };
-  const settings = { ...options, permits, logger };
+  const { providers, egress } = options;
+  const settings = { providers, egress, permits, personalPreparation, logger };
   const handler = decisionHandler(actor, identity, binding, settings);
   const decision = await listen(handler, options.port);
   let budget: Awaited<ReturnType<typeof listen>> | undefined;

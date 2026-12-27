@@ -21,7 +21,7 @@ export async function startToolListener(
   actor: ToolDispatchServices, port: number, options?: McpDispatchOptions,
 ): Promise<ToolListener>
 {
-  const { permits: issuer, receive } = mcpDispatch(actor, options);
+  const { permits: issuer, receive, personalPreparation } = mcpDispatch(actor, options);
   const preparationRoute = memoryPreparation(options?.routes ?? []);
   const permits = { ...issuer, preparationRoute };
   const server = createServer(receive);
@@ -73,5 +73,5 @@ export async function startToolListener(
     return closing;
   }
 
-  return { url: `http://${loopback}:${address.port}`, permits, close };
+  return { url: `http://${loopback}:${address.port}`, permits, personalPreparation, close };
 }

@@ -40,7 +40,7 @@ export interface ToolListener
   /** Supply only the permit operations to the permission handler. */
   permits: ToolPermitIssuer;
   /** Check a personal account before issuing a permit when Gateway supports it. */
-  personalPreparation?: ReadPersonalPreparation | undefined;
+  personalPreparation: ReadPersonalPreparation;
   /** Stop accepting calls and disconnect requests that have not finished. */
   close: () => Promise<void>;
 }
@@ -60,7 +60,6 @@ export interface DecisionHandlerOptions
   /** Issue a single-use permit when Agent Gateway has a receiver for it. */
   permits?: ToolPermitIssuer | undefined;
   providers?: ProviderVerificationOptions | undefined;
-  dispatchOptions?: DispatchOptions | undefined;
   /** Check sign-in metadata and request renewal without reading a tool credential. */
   personalPreparation?: ReadPersonalPreparation | undefined;
   egress?: EgressRelayRegistry | undefined;

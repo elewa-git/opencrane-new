@@ -413,7 +413,10 @@ an absent list as the owner’s own personal
 assistant only, using its saved creation event. An empty list allows nobody.
 Tool preparation, personal call preparation and final release share that decision.
 `personal-tool-context.ts` prepares the route, policy and signed selection before
-the decision starts its short access check. Route and account preparation reuse
+the decision starts its short access check. The gateway supplies only
+`PersonalPreparation` for this request. It gives the permission check a public
+configuration reader and optional renewal. The broker retains the profile lock
+and private credential reader. Route and account preparation reuse
 one MCP history. `readPersonalKeyAssistant` retains the first assistant creation
 event for legacy consent and checks only new rows before every use. Turn preparation
 reads this summary alongside the selected account check. The shared call-context type lives

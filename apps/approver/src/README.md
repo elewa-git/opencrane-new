@@ -25,7 +25,9 @@ checks the event log and OpenFGA and closes active checks on shutdown.
 The [launcher](../../../infra/dev-stack/private-services.ts) supplies the entry
 point to the existing budget leader. The [handler](../../../libs/models/main/src/decision.ts)
 checks requests using the credentials and writer supplied at startup.
-It receives the permit issuer from [Agent Gateway](../../agent-gateway/README.md).
+[Agent Gateway](../../agent-gateway/README.md) supplies the permit issuer and
+the operations to check public sign-in settings and request renewal.
+It keeps the personal credential and profile lock private.
 The separate gateway listener accepts the approved request.
 
 ## How to run or test it

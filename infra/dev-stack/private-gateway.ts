@@ -2,7 +2,6 @@
 import type { ChildStartHandler } from '@opencrane/models/decision-operations.types';
 import type { ToolListener } from '@opencrane/models/decision-types';
 import { commandRoutes } from '@opencrane/models/gateway-commands';
-import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
 import type { Db } from '@opencrane/projections/db';
 
 import { remoteCatalogueWatch } from '../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts';
@@ -36,8 +35,10 @@ export function installedCommandRoutes(
 export function installedApproverSettings(
   approval: Pick<ApproverServices,
     'actor' | 'identity' | 'binding' | 'port' | 'providers' | 'egress'>,
-  toolOptions: McpDispatchOptions, tools: ToolListener,
+  tools: ToolListener,
 )
 {
-  return { ...approval, dispatchOptions: toolOptions, permits: tools.permits };
+  const { actor, identity, binding, port, providers, egress } = approval;
+  const { permits, personalPreparation } = tools;
+  return { actor, identity, binding, port, providers, egress, permits, personalPreparation };
 }

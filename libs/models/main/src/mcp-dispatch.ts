@@ -36,6 +36,7 @@ import {
   requireGatewayAcknowledgement, requireGatewayPosition,
 } from './admission/gateway-admission.ts';
 import type { BudgetActor } from './budgets/actor.ts';
+import type { PersonalPreparation } from './credential-release.types.ts';
 import {
   requirePermit, dispatchRemoteTarget, dispatchDigest as digest,
   requireFreshDispatch, toolDispatchPrefix, toolReceiver,
@@ -209,6 +210,21 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     const selected = pending.get(token);
     pending.delete(token);
     return selected;
+  }
+
+  /** Give Approver fresh operations for this request. Keep the profile lock and broker private. */
+  function personalPreparation(): PersonalPreparation | undefined
+  {
+    const dispatch = options?.credentialDispatch;
+    if (!dispatch)
+      return undefined;
+
+    const loadConfiguration = dispatch.loadConfiguration.bind(undefined);
+    const preparePersonalOAuth = dispatch.preparePersonalOAuth?.bind(dispatch);
+    if (!preparePersonalOAuth)
+      return { loadConfiguration };
+
+    return { loadConfiguration, preparePersonalOAuth };
   }
 
   /** Read the generation that Gateway has confirmed it can serve. */
@@ -554,5 +570,5 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   const permits = { bindPolicy, setPermit, acknowledged };
-  return { permits, receive: toolReceiver(handle, take) };
+  return { permits, personalPreparation, receive: toolReceiver(handle, take) };
 }

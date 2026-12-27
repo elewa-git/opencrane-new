@@ -24,6 +24,7 @@ flowchart LR
   server["Server"] -->|Signed commands| gateway
   server -->|Separate TLS socket for a key check| gateway
   gateway -->|Check a turn or a personal reference| approver["Approver"]
+  approver -->|Check personal sign-in| gateway
   events["Silo event log"] -->|Registration| gateway
   gateway -->|Startup refusal, discovery or catalogue change| events
   gateway -->|Signed preparation| memory["Silo Memory"]
@@ -66,7 +67,9 @@ and night from the dispatcher. Memory checks the original event and current
 permissions before the budget writer can set an allowance. This starts no turn.
 
 The [tool listener](src/tool-listener.ts) gives Approver the operations for
-issuing a permit. Gateway spends it when the first upload starts. Even an
+issuing a permit. For a personal account, Approver can also ask for the public
+sign-in settings and request a renewal. Gateway reads the key for delivery
+only after approval. Gateway spends the permit when the first upload starts. Even an
 interrupted upload uses the permit. Only the exact bytes approved for that
 request can reach the tool. The listener checks spending
 with the current writer before a call leaves the silo. It cannot change a

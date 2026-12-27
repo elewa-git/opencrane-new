@@ -26,6 +26,8 @@ ports, keep provider details out of errors and simulate a failed final usage wri
 checks where the listener accepted it and tries again after shutdown.
 [The tool test](tool-listener.test.ts) checks that the gateway refuses a call
 without a permit and keeps the signing keys and approval routes off this port.
+It also checks which settings reach Approver when sign-in renewal is available,
+when only the metadata reader is installed and when there is no personal account service.
 It checks which operations the launcher gives the receiver and verifies that
 a second listener cannot use the port until the first one closes.
 

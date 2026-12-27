@@ -22,6 +22,8 @@ permitted connection and stays reserved until the permit expires.
 from the dispatcher. It waits for active writes before releasing the writer lease.
 [tool-listener.ts](tool-listener.ts) accepts tool permits on a private HTTP port.
 It also binds the installed Memory route before Approver signs the preparation.
+For a personal tool it lets Approver check sign-in settings or request renewal.
+The listener keeps the operation that reads the credential for delivery.
 [Discovery](discovery/README.md) checks registered tool descriptions on a separate,
 in-memory route that no browser or Computer can reach.
 It refuses permission requests and does not serve signing keys.

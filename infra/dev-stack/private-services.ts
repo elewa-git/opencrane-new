@@ -44,7 +44,7 @@ async function keyListener(services: ApproverServices)
   return startKeyChecks(port, tls, verify);
 }
 
-/** Keep tool delivery in Agent Gateway and pass only its permit operations to Approver. */
+/** Keep tool delivery in Agent Gateway and supply only permission checks to Approver. */
 async function startGatewayListeners(
   services: ApproverServices, routes: GatewayCommandRoutes,
 ): Promise<PrivateListeners>
@@ -61,7 +61,7 @@ async function startGatewayListeners(
   if (!Number.isInteger(commandPort) || commandPort < 1)
     throw new Error('Signed commands need a dedicated gateway port');
 
-  const { maintenancePrepare, dispatchOptions, ...approval } = services;
+  const { maintenancePrepare, dispatchOptions } = services;
   const { childStart: _childStart, ...toolOptions } = dispatchOptions;
   const toolServices = toolDispatchServices(services.actor);
   const tools = await startToolListener(toolServices, port, toolOptions);
@@ -75,7 +75,7 @@ async function startGatewayListeners(
     stop.unshift(memory.close);
     const commands = await startCommands(routes, commandPort);
     stop.unshift(commands.close);
-    const settings = installedApproverSettings(approval, toolOptions, tools);
+    const settings = installedApproverSettings(services, tools);
     const decision = await startDecision(settings);
     stop.unshift(decision.close);
 

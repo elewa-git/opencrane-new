@@ -6,9 +6,12 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { assert, it, onTestFinished } from 'vitest';
 
 import { BudgetActor } from '@opencrane/models/budget-actor';
+import { EgressRelayRegistry } from '@opencrane/models/egress-relay';
 import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
+import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
 
+import { installedApproverSettings } from '../../../infra/dev-stack/private-gateway.ts';
 import { startToolListener } from '../src/tool-listener.ts';
 
 const temporaryPort = 0;
@@ -156,3 +159,114 @@ async function refusesPreparationRedirect()
 
 it('keeps the signed preparation on its original route and refuses redirects',
   refusesPreparationRedirect);
+
+
+/** Make any use of the private broker or an unrelated service fail during permission checks. */
+function unexpectedAccess(): never
+{
+  throw new Error('Access outside personal account preparation');
+}
+
+/** Keep the installed listener and its real permit issuer in the permission test. */
+async function permissionSettings(options: McpDispatchOptions)
+{
+  const { store, binding } = privateChatHistory();
+  const actor = new BudgetActor(store, binding.silo);
+  await actor.start();
+  const services = toolDispatchServices(actor);
+  const listener = await startToolListener(services, temporaryPort, options);
+  onTestFinished(listener.close);
+  const identity = { issuer: 'test', jwks: { keys: [] }, conversationHistory: unexpectedAccess };
+  const relay = { createListener: unexpectedAccess };
+  const egress = new EgressRelayRegistry(unexpectedAccess, relay);
+  const approval = {
+    actor, identity, binding, port: temporaryPort, providers: undefined, egress,
+    privateOperation: unexpectedAccess,
+  };
+  const settings = installedApproverSettings(approval, listener);
+  const fields = [
+    'actor', 'identity', 'binding', 'port', 'providers', 'egress', 'permits', 'personalPreparation',
+  ];
+  assert.sameMembers(Reflect.ownKeys(settings), fields);
+  assert.strictEqual(settings.permits, listener.permits);
+  assert.notProperty(settings.permits, 'receive');
+  return settings.personalPreparation;
+}
+
+/** Make accidental spreads of the credential broker detectable even without a real database. */
+function privateCredentials()
+{
+  function loadConfiguration(serverId: string)
+  {
+    return Promise.resolve({ serverId });
+  }
+
+  const extra = { readAccessMaterial: unexpectedAccess };
+  return {
+    get db(): never
+    {
+      return unexpectedAccess();
+    },
+    get custody(): never
+    {
+      return unexpectedAccess();
+    },
+    loadConfiguration: Object.assign(loadConfiguration, extra),
+  };
+}
+
+/** Observe the same account and server identifiers through both allowed operations. */
+async function limitedPreparation()
+{
+  const server = 'example-server';
+  const member = 'example-member';
+  const calls: string[][] = [];
+
+  function preparePersonalOAuth(userId: string, serverId: string)
+  {
+    calls.push([userId, serverId]);
+    return Promise.resolve();
+  }
+
+  const credentials = privateCredentials();
+  const extra = { readAccessMaterial: unexpectedAccess };
+  Object.assign(preparePersonalOAuth, extra);
+  const credentialDispatch = Object.assign(credentials, { preparePersonalOAuth });
+  const options = { routes: [], credentialDispatch, requireLeader: unexpectedAccess };
+  const readPreparation = await permissionSettings(options);
+  const preparation = readPreparation();
+  if (!preparation?.preparePersonalOAuth)
+    throw new Error('Gateway did not provide personal account preparation');
+
+  const operations = ['loadConfiguration', 'preparePersonalOAuth'];
+  assert.sameMembers(Reflect.ownKeys(preparation), operations);
+  assert.notStrictEqual(preparation.loadConfiguration, credentials.loadConfiguration);
+  assert.notStrictEqual(preparation.preparePersonalOAuth, preparePersonalOAuth);
+  assert.notProperty(preparation.loadConfiguration, 'readAccessMaterial');
+  assert.notProperty(preparation.preparePersonalOAuth, 'readAccessMaterial');
+  await preparation.preparePersonalOAuth(member, server);
+  assert.deepEqual(calls, [[member, server]]);
+  const metadata = await preparation.loadConfiguration(server);
+  assert.deepEqual(metadata, { serverId: server });
+}
+
+it('supplies only public sign-in metadata and scoped renewal to Approver', limitedPreparation);
+
+async function optionalPreparation()
+{
+  const options: McpDispatchOptions = { routes: [], requireLeader: unexpectedAccess };
+  const readPreparation = await permissionSettings(options);
+  assert.isUndefined(readPreparation());
+  options.credentialDispatch = privateCredentials();
+  const preparation = readPreparation();
+  if (!preparation)
+    throw new Error('Gateway lost the metadata reader');
+  assert.deepEqual(Reflect.ownKeys(preparation), ['loadConfiguration']);
+  const server = 'example-server';
+  assert.deepEqual(await preparation.loadConfiguration(server), { serverId: server });
+  assert.notStrictEqual(preparation, readPreparation());
+  delete options.credentialDispatch;
+  assert.isUndefined(readPreparation());
+}
+
+it('keeps renewal optional and cannot invent a missing credential service', optionalPreparation);
