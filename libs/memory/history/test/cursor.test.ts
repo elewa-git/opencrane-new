@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { it } from 'vitest';
 
-import { MemoryConflict, pageCursor, readCursor } from '../src/reads.ts';
+import { MemoryConflict } from '../src/memory-conflict.ts';
+import { pageCursor, readCursor } from '../src/page-cursor.ts';
 
 const secret = 'memory reader fixture';
 const search = 'current search';

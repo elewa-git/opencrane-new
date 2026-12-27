@@ -8,7 +8,7 @@ import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { providerBindingSchema, providerRetiredSchema } from '@opencrane/events-models-providers';
 import type { Query } from '@opencrane/projections/db';
-import type { Projection } from '@opencrane/projections/runner';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 import { applyProvider, retirementBinding } from './provider-state.ts';
 import type { ProviderState } from './models/provider-state.model.ts';

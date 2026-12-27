@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./admission": "./src/egress-admission.ts",
-    "./capability": "./src/egress-capability.ts"
+    "./capability": "./src/egress-capability.ts",
+    "./egress-turn": "./src/egress-turn.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

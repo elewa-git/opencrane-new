@@ -30,7 +30,8 @@ import { createLogger } from '@opencrane/observability';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { members } from '@opencrane/projections-people-members';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { readEvents } from '@opencrane/projections/event-range';
 import { database } from '@opencrane/projections-database/testing';
 
 const departingMember = 'alice';

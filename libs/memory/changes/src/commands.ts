@@ -1,23 +1,21 @@
-/** @file Save a fact once and recover its receipt if the requester missed the reply. */
+/** @file Save a new fact once, even if the requester repeats the command after a lost reply. */
 
 import { z } from 'zod';
 
-import {
-  isAuthorityChanged, authorityFence, MemoryAccessWindow,
-} from '@opencrane/authz-checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
+import { MemoryAccessWindow } from '@opencrane/authz-checks/authority-deadline';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { PrincipalKind as Principal } from '@opencrane/events-envelope';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
-import { MaintenanceEventType, memoryWrittenEventSchema } from '@opencrane/events-memory-records';
+import { memoryWrittenEventSchema } from '@opencrane/events-memory-records';
 import { rememberLockWaitMs } from '@opencrane/events-memory-catalogue';
-import {
-  memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused,
-} from '@opencrane/memory';
+import { memoryAccessChecks, scopeAccess, MemoryRefused } from '@opencrane/memory';
 import { checkSources } from '@opencrane/memory-change-access/sources';
 import {
   commandReference, commandHistory,
@@ -26,131 +24,29 @@ import {
   JournalStage, type PrincipalKind,
 } from '@opencrane/memory-command-recovery/command-history.types';
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';
-import { limits, MemoryConflict, memorySnapshot, readParams } from '@opencrane/memory-history';
-import { bindingReceipt } from '@opencrane/memory-maintenance/binding';
+import { MemoryConflict } from '@opencrane/memory-history/conflict';
 import { MemoryOperation } from '@opencrane/memory-operations/measurements.types';
 import {
   logCompletedMemoryOperation, measureMemoryOperation,
 } from '@opencrane/memory-operations/operations';
-import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
-import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
-import { MemoryToolRefused } from '@opencrane/memory-tools/tool-context';
-import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
 import { acquireMemoryWrite } from '@opencrane/memory-write-admission/admission';
-import { readCommandBody } from '@opencrane/memory-write-admission/command-input';
 import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { ScopePurpose } from '@opencrane/memory/permissions';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import {
-  memoryKeys, memoryIdentity, MemoryKeyStatus, memoryStoragePlaceholder,
+  memoryKeys, MemoryKeyStatus, memoryStoragePlaceholder,
 } from '@opencrane/projections-memory-key-custody';
-import {
-  MemoryFactKind, MemoryReadStatus, MemoryScopeKind,
-} from '@opencrane/protocol-memory-reads/values';
 import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
-import { commandInput } from '@opencrane/protocol-memory-save';
 import type { MemorySaveCommand as Input } from '@opencrane/protocol-memory-save/types';
 
 import { commandHistoryMs, commandLockMs, custodyUnavailable } from './commands.types.ts';
-import type { AgentWrite, ChangeAudience, JournalEntry, SaveAttempt } from './commands.types.ts';
-import { changeReceipt } from './forget.ts';
-import { appendCanStillFinish, definiteFailure, reconcileCommand } from './recovery.ts';
+import type { AgentWrite, JournalEntry, SaveAttempt } from './commands.types.ts';
+import { definiteFailure } from './recovery.ts';
+import { checkDependencies, checkedSave, requireAgentPersonScope } from './save-input.ts';
+import { originalReceipt, savedReceipt } from './save-receipt.ts';
 
 const initialHistoryMs = 10_000;
-
-/** Check the scope and command identifiers before looking up a saved Memory change. */
-export const changeParams = readParams.extend({ commandId: recordIdSchema });
-
-/** Return the saved identity and revision without exposing the text. */
-function savedReceipt(row: StoredEvent, audience: ChangeAudience)
-{
-  const saved = memoryWrittenEventSchema.parse(row.event);
-  if (!('schemaVersion' in saved.data)) {
-    throw new MemoryRefused();
-  }
-  return { outcome: MemoryChangeOutcome.Saved, changeId: saved.id, memoryId: saved.data.memoryId,
-    revision: saved.data.revision, scopeId: saved.data.scopeId, audience, savedAt: saved.time };
-}
-
-/** Open the saved value to check that a retry carries the same input. */
-function originalInput(row: StoredEvent, keys: ReturnType<typeof memoryKeys>)
-{
-  const saved = memoryWrittenEventSchema.parse(row.event);
-  if (!('schemaVersion' in saved.data)) {
-    throw new MemoryConflict();
-  }
-  const identity = memoryIdentity(saved);
-  if (identity === null) {
-    return null;
-  }
-  const text = keys.decrypt(identity, saved.data);
-  if (text === null) {
-    return null;
-  }
-  return { commandId: saved.commandId, text, kind: saved.data.kind, pinned: saved.data.pinned,
-    expiresAt: saved.data.expiresAt, sources: saved.data.sources, dependsOn: saved.data.dependsOn };
-}
-
-/** Check a repeated save against the original before returning its receipt. */
-function originalReceipt(row: StoredEvent, keys: ReturnType<typeof memoryKeys>, input: Input,
-  rows: StoredEvent[], audience: ChangeAudience)
-{
-  if (row.event.type !== MemoryChangeEventType.Written) {
-    throw new MemoryConflict();
-  }
-  const receipt = savedReceipt(row, audience);
-  const references = memoryReferences(rows, row.event.silo, receipt.scopeId, keys);
-  const contentStatus = references.current(receipt);
-  if (contentStatus !== RevisionStatus.Current) {
-    return { ...receipt, contentStatus };
-  }
-  const original = originalInput(row, keys);
-  if (original === null) {
-    return { outcome: MemoryReadStatus.Unavailable, memoryId: receipt.memoryId };
-  }
-  if (digest(commandInput.parse(original)) !== digest(input)) {
-    throw new MemoryConflict();
-  }
-  return receipt;
-}
-
-/** Use the requester as the source when a save supplies none. */
-function statementSources(input: Input, requester: string)
-{
-  if (input.sources.length > 0) {
-    return input.sources;
-  }
-  return [{ memberId: requester, commandId: input.commandId }];
-}
-
-/** Require the facts used by an assistant to remain current. */
-function checkDependencies(rows: StoredEvent[], scope: Scope, input: Input,
-  keys: ReturnType<typeof memoryKeys>, silo: string)
-{
-  if (input.dependsOn.length === 0) {
-    return;
-  }
-  const references = memoryReferences(rows, silo, scope.scopeId, keys);
-  const seen = new Map<string, Set<number>>();
-  for (const dependency of input.dependsOn) {
-    const { memoryId, revision } = dependency;
-    const revisions = seen.get(memoryId) ?? new Set<number>();
-    if (revisions.has(revision) || references.current(dependency) !== RevisionStatus.Current) {
-      throw new MemoryConflict();
-    }
-    revisions.add(revision);
-    seen.set(memoryId, revisions);
-  }
-}
-
-/** Limit assistant writes to the requesting member’s own scope. */
-function requireAgentPersonScope(scope: Scope, requester: string)
-{
-  if (scope.scopeKind !== MemoryScopeKind.Person || scope.ownerId !== requester) {
-    throw new MemoryToolRefused(MemoryToolRefusal.PersonOnly);
-  }
-}
 
 /** Reuse prepared rows only for this caller and within the original access deadline. */
 async function initialRememberHistory(options: MemoryOptions, requester: string,
@@ -164,24 +60,6 @@ async function initialRememberHistory(options: MemoryOptions, requester: string,
   }
   const lookup = { scopeId, requester, commandId, principalKind };
   return commandHistory(options, lookup, deadline, rows);
-}
-
-/** Apply the command size limit before adding a default source to a human statement. */
-function checkedSave(raw: MemoryInput<Input>, scope: Scope, requester: string,
-  principalKind: PrincipalKind): Input
-{
-  const parsed = readCommandBody(raw, commandInput);
-  // The strict save schema preserves every field and value of an accepted HTTP body.
-  const content = typeof raw === 'function' ? parsed : raw;
-  const bytes = Buffer.byteLength(JSON.stringify(content));
-  if (bytes > limits.commandBytes)
-    throw new z.ZodError([]);
-  if (parsed.kind === MemoryFactKind.Preference && scope.scopeKind !== MemoryScopeKind.Person)
-    throw new z.ZodError([]);
-  if (principalKind === Principal.Agent)
-    return parsed;
-  const sources = statementSources(parsed, requester);
-  return { ...parsed, sources };
 }
 
 /** Check access and sources before taking a place in the write queue. */
@@ -384,71 +262,4 @@ async function appendPrepared(options: MemoryOptions, input: Input,
     }
     throw error;
   }
-}
-
-/** A failed Forget attempt reports a conflict. An unconfirmed attempt may still finish. */
-function pendingForgetReceipt(stage: JournalStage)
-{
-  if (stage === JournalStage.Failed) {
-    return { outcome: MemoryChangeOutcome.Conflict };
-  }
-  return { outcome: MemoryChangeOutcome.Unconfirmed };
-}
-
-/** Identify the changes that share a receipt for correction or deletion. */
-function isMemoryChange(row: StoredEvent | undefined):
-  row is StoredEvent & {
-    event: { type: typeof MemoryChangeEventType.Forgotten | typeof MemoryChangeEventType.Corrected };
-  }
-{
-  return row?.event.type === MemoryChangeEventType.Forgotten ||
-    row?.event.type === MemoryChangeEventType.Corrected;
-}
-
-/** Return the original receipt or check an unfinished attempt without repeating the write. */
-export async function readCommand(options: MemoryOptions, requester: string, scope: Scope,
-  commandId: string, access: Pick<Awaited<ReturnType<typeof scopeAccess>>,
-    'audience' | 'canForget'>)
-{
-  const { audience } = access;
-  const lookup = { scopeId: scope.scopeId, requester, commandId };
-  const state = await commandHistory(options, lookup);
-  if (isMemoryChange(state.original)) {
-    requireForgetAccess(access);
-    return changeReceipt(state.original, state.rows, audience, options.keyDirectory);
-  }
-  await memorySnapshot(options, scope);
-  if (state.original?.event.type === MaintenanceEventType.Bound) {
-    return bindingReceipt(state.original);
-  }
-  if (!options.keyDirectory) {
-    throw new Error(custodyUnavailable);
-  }
-  const memoryId = commandReference(options.silo, scope.scopeId, requester, commandId);
-  const identity = { silo: options.silo, ...scope, memoryId, revision: 1 };
-  const journal = commandJournal(options.keyDirectory, memoryId);
-  if (!state.original) {
-    const entry = journal.read();
-    if (entry?.operation) {
-      requireForgetAccess(access);
-      return pendingForgetReceipt(entry.stage);
-    }
-    if (entry && !appendCanStillFinish(entry) && options.db.lock) {
-      await reconcileCommand(options, memoryId);
-    }
-    const keys = memoryKeys(options.keyDirectory);
-    if (keys.status(identity) === MemoryKeyStatus.Destroyed) {
-      return { outcome: MemoryChangeOutcome.Failed, memoryId };
-    }
-    return { outcome: MemoryChangeOutcome.Unconfirmed };
-  }
-  journal.remove();
-  const keys = memoryKeys(options.keyDirectory);
-  const receipt = savedReceipt(state.original, audience);
-  const references = memoryReferences(state.rows, options.silo, scope.scopeId, keys);
-  const contentStatus = references.current(receipt);
-  if (contentStatus !== RevisionStatus.Current) {
-    return { ...receipt, contentStatus };
-  }
-  return receipt;
 }

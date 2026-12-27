@@ -1,6 +1,7 @@
 /** @file Check the original owner list against concurrent changes and damaged member records. */
 import { expect, it, vi } from 'vitest';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { event, manualClock, natsFixture } from '@opencrane/nats-broker-fixture';
 import { seedDevelopmentOwnership, ownershipSeedHandler } from '@opencrane/people-ownership/state';

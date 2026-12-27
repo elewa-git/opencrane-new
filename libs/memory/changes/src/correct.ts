@@ -1,17 +1,12 @@
 /** @file Replace one reviewed Memory revision while keeping its sources and access deadline. */
 
-import { isDeepStrictEqual } from 'node:util';
-
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
-import { serverEvent } from '@opencrane/event-store-commands/server-event';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { PrincipalKind as Principal } from '@opencrane/events-envelope';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
-import { MemoryChangeEventType, MemoryCorrectionReason } from '@opencrane/events-memory-changes';
-import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events-memory-records';
-import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused } from '@opencrane/memory';
+import { memoryAccessChecks, scopeAccess, MemoryRefused } from '@opencrane/memory';
 import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';
 import type { AgentChange } from '@opencrane/memory-change-access/change-authority.types';
 import {
@@ -19,20 +14,16 @@ import {
 } from '@opencrane/memory-command-recovery/command-history';
 import { JournalStage } from '@opencrane/memory-command-recovery/command-history.types';
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';
-import { MemoryConflict } from '@opencrane/memory-history';
+import { MemoryConflict } from '@opencrane/memory-history/conflict';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
 import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-write-admission/admission';
-import {
-  readChangeTarget, readCommandBody,
-} from '@opencrane/memory-write-admission/command-input';
+import { readCommandBody } from '@opencrane/memory-write-admission/command-input';
 import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { ScopePurpose } from '@opencrane/memory/permissions';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
-import {
-  memoryKeys, memoryIdentity, memoryStoragePlaceholder,
-} from '@opencrane/projections-memory-key-custody';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import {
   memoryAgentCorrectionCommandSchema, memoryCorrectionCommandSchema,
 } from '@opencrane/protocol-memory-changes/correct';
@@ -46,89 +37,17 @@ import {
 
 import { commandHistoryMs, commandLockMs, custodyUnavailable } from './commands.types.ts';
 import type {
-  ChangeAttempt, ChangeAudience, ChangeHistory,
-  CorrectionHistory, ExpectedCorrection, JournalEntry, VersionedFact,
+  ChangeAttempt, ChangeHistory, CorrectionHistory, JournalEntry, VersionedFact,
 } from './commands.types.ts';
-import { changeReceipt } from './forget.ts';
+import { changeReceipt } from './change-receipt.ts';
+import { correctionEvent, originalReceipt } from './correction-record.ts';
+import { correctionTarget, targetValue } from './correction-target.ts';
 
 /** Share a reservation across attempts to change this specific fact. */
 function factReservation(options: MemoryOptions, scopeId: string, requester: string, memoryId: string)
 {
   const reference = commandReference(options.silo, scopeId, requester, memoryId);
   return commandJournal(options.keyDirectory!, `fact-${reference}`);
-}
-
-/** Find the latest revision of this fact for the requested owner and scope. */
-function targetValue(rows: StoredEvent[], scope: Scope, memoryId: string)
-{
-  let latest: VersionedFact | undefined;
-  for (const row of rows) {
-    if (row.event.type !== MemoryChangeEventType.Written &&
-      row.event.type !== MemoryChangeEventType.Corrected) {
-      continue;
-    }
-    const saved = memoryValueEventSchema.parse(row.event);
-    const data = saved.data;
-    if ('schemaVersion' in data && data.memoryId === memoryId && data.scopeId === scope.scopeId &&
-      data.ownerId === scope.ownerId && data.scopeKind === scope.scopeKind &&
-      (!latest || data.revision > latest.revision)) {
-      latest = data;
-    }
-  }
-  if (!latest) {
-    throw new MemoryRefused();
-  }
-  return latest;
-}
-
-/** Confirm the saved correction matches the retry before returning its receipt. */
-function originalReceipt(row: StoredEvent, rows: StoredEvent[], expected: ExpectedCorrection,
-  directory: string, audience: ChangeAudience)
-{
-  const { input, memoryId, dependsOn } = expected;
-  if (row.event.type !== MemoryChangeEventType.Corrected) {
-    throw new MemoryConflict();
-  }
-  const saved = memoryCorrectedEventSchema.parse(row.event);
-  const data = saved.data;
-  if (!('schemaVersion' in data) || data.memoryId !== memoryId ||
-    data.expectedRevision !== input.expectedRevision) {
-    throw new MemoryConflict();
-  }
-  const receipt = changeReceipt(row, rows, audience, directory);
-  // Never open superseded or erased text to compare an already consumed command.
-  if ('contentStatus' in receipt && receipt.contentStatus === RevisionStatus.Current) {
-    const keys = memoryKeys(directory);
-    const identity = memoryIdentity(saved)!;
-    if (keys.decrypt(identity, data) !== input.text || data.kind !== input.kind ||
-      data.pinned !== input.pinned || data.expiresAt !== input.expiresAt ||
-      (dependsOn && !isDeepStrictEqual(data.dependsOn, dependsOn))) {
-      throw new MemoryConflict();
-    }
-  }
-  return receipt;
-}
-
-/** Check scope access before looking for the fact in the read table. */
-async function correctionTarget(options: MemoryOptions, requester: string,
-  params: MemoryInput<MemoryChangeTarget>, agent?: AgentChange)
-{
-  const target = readChangeTarget(params);
-  const scope = await resolveScope(options, requester, target.scopeId);
-  if (agent && (scope.scopeKind !== MemoryScopeKind.Person || scope.ownerId !== requester)) {
-    throw new MemoryRefused();
-  }
-  const access = await scopeAccess(options, requester, scope, ScopePurpose.DescribeRights);
-  if (!access.canCorrect) {
-    throw new MemoryRefused();
-  }
-  const { memoryId } = target;
-  const known = await options.db.query(`SELECT memory_id FROM memory_facts
-    WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, [options.silo, scope.scopeId, memoryId]);
-  if (known.rows.length === 0) {
-    throw new MemoryRefused();
-  }
-  return { scope, memoryId };
 }
 
 /** Check the current revision and access before attempting to replace a fact. */
@@ -259,31 +178,6 @@ async function correctLocked(options: MemoryOptions, input: Input, state: Change
   const replacement = { ...previous, dependsOn: dependencies };
   const history = { previous: replacement, rows: current.rows };
   return appendCorrection(options, input, entry, history, attempt);
-}
-
-/** Check the replacement event with room for the encrypted text before writing a key. */
-function correctionEvent(options: MemoryOptions, input: Input,
-  entry: JournalEntry, previous: VersionedFact, agent?: AgentChange)
-{
-  const { identity, requester } = entry;
-  const { scopeId, memoryId } = identity;
-  const reference = commandReference(options.silo, scopeId, requester, input.commandId,
-    entry.principalKind);
-  const placeholder = memoryStoragePlaceholder(input.text);
-  const reason = agent ? MemoryCorrectionReason.Contradiction : MemoryCorrectionReason.Human;
-  const data = { ...previous, revision: identity.revision,
-    expectedRevision: input.expectedRevision, supersedes: { memoryId, revision: input.expectedRevision },
-    reason, kind: input.kind, pinned: input.pinned,
-    expiresAt: input.expiresAt, ...placeholder };
-  let correlation = {};
-  if (agent) {
-    correlation = { conversation: agent.conversation, turn: agent.turn, request: agent.requestId };
-  }
-  const proposed = serverEvent({ id: reference, commandId: input.commandId, silo: options.silo,
-    subject: `scope-${scopeId}`, type: MemoryChangeEventType.Corrected,
-    principal: { kind: entry.principalKind, id: requester },
-    correlation, data });
-  return memoryCorrectedEventSchema.parse(proposed);
 }
 
 /** Retain the original sources and save the new revision only while access still holds. */

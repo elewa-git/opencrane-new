@@ -1,5 +1,4 @@
 /** @file Recheck delegated turns against saved Computer, conversation and payer records. */
-
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
@@ -11,31 +10,19 @@ import {
   DelegationEventType,
   nativeDelegationTask,
 } from '@opencrane/events-computers/delegation';
-import { computerReady } from '@opencrane/events-computers/lifecycle';
-import { ConversationMode } from '@opencrane/events-conversations/modes';
-import { ConversationEventType } from '@opencrane/events-conversations/names';
-import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
-import { sharedOnly, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
-import { chatTask } from '@opencrane/events-models-providers/turn-binding';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { tokenVerifier } from '@opencrane/auth-tokens';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
 import type { Binding } from '@opencrane/authz/client';
 import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz-checks/authority';
-import {
-  computerTurnStartedDataSchema,
-  computerTurnClosedDataSchema,
-} from '@opencrane/events-computers-turns';
-import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { parseEventByType } from '@opencrane/events/parse';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { invalidStoredEventMessage, type StoredEvent } from '@opencrane/event-store/contract';
-import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { readDecisionGrants } from '@opencrane/authz-grants/decisions';
 import { groupMembership } from '@opencrane/people-access/paying-group';
 import { sharedAdmissionAccess } from '@opencrane/people-access/shared-admission';
@@ -44,27 +31,21 @@ import { data } from '@opencrane/events-envelope/fields';
 import { requireDescendantAllowance } from '@opencrane/budgets-stops/turn';
 
 import { decisionActivity } from '@opencrane/models-decisions-activity';
-import type {
-  AdmissionSummary, Descendant, DescendantTiming, SavedDescendant, TurnStart,
-} from './native-call.types.ts';
+import type { AdmissionSummary, Descendant, DescendantTiming } from './native-call.types.ts';
+import {
+  admissionConflictMessage,
+  admissions,
+  descendantAdmission,
+  invalidDescendantMessage,
+} from './descendant-history.ts';
+import { requireParentAndLimits, requireRoot, requireRootActivity } from './descendant-rules.ts';
 
-const admissionConflictMessage = 'Admission conflict';
 const admissionUnavailableMessage = 'Descendant admission unavailable';
 const descendantClosedMessage = 'Descendant is closed';
-const invalidDescendantMessage = 'Invalid descendant record';
-const parentRefusedMessage = 'Parent refused';
-const rootBindingRefusedMessage = 'Root binding refused';
-const rootConflictMessage = 'Root identity conflict';
-const inactiveRootMessage = 'Root is not active';
-
-const descendantAdmission = 'descendant-admission';
 const personalPayer = 'personal-default';
 const admissionDeadlineMs = 10_000;
 const admissionAttempts = 10;
 const maximumLifetimeSeconds = 120;
-const maximumDescendants = 8;
-const maximumActiveDescendants = 4;
-const maximumSiblings = 4;
 
 const decisionSchema = z.object({ typ: z.literal(descendantAdmission), silo: z.string(),
   binding: computerTurnStartedDataSchema });
@@ -77,66 +58,6 @@ export function descendantId(silo: string, binding: Pick<Descendant,
     binding.spawnItemId, binding.threadId];
   return sha256HexOfJson(identity);
 }
-/** Start each computer’s admission history with no delegated turns. */
-function emptyAdmissions(): AdmissionSummary
-{
-  return { computer: computerSummary.empty(), descendants: new Map<string, SavedDescendant>() };
-}
-/** Keep each delegated start and accept a close only for the same saved details. */
-function addAdmission(summary: AdmissionSummary, row: StoredEvent)
-{
-  computerSummary.add(summary.computer, row);
-  const type = row.event.type;
-  if (type !== ComputerTurnEventType.Started && type !== ComputerTurnEventType.Closed) {
-    return;
-  }
-  const fields = computerTurnStartedDataSchema.safeParse(row.event.data);
-  if (type === ComputerTurnEventType.Started && fields.success &&
-      fields.data.task === nativeDelegationTask) {
-    if (!parseEventByType(row.event).success) {
-      throw new Error(invalidDescendantMessage);
-    }
-    const previous = summary.descendants.get(fields.data.delegationId);
-    if (previous) {
-      if (!isDeepStrictEqual(previous.binding, fields.data)) {
-        throw new Error(admissionConflictMessage);
-      }
-      return;
-    }
-    const descendant = { start: row, binding: fields.data, closed: false };
-    summary.descendants.set(fields.data.delegationId, descendant);
-    return;
-  }
-  if (type !== ComputerTurnEventType.Closed) {
-    return;
-  }
-  const closed = computerTurnClosedDataSchema.parse(row.event.data);
-  if (closed.task !== nativeDelegationTask) {
-    return;
-  }
-  if (!parseEventByType(row.event).success) {
-    throw new Error(invalidDescendantMessage);
-  }
-  const { status, ...binding } = closed;
-  const previous = summary.descendants.get(binding.delegationId);
-  if (!previous || !isDeepStrictEqual(previous.binding, binding)) {
-    throw new Error('Descendant close binding mismatch');
-  }
-  previous.closed = true;
-}
-/** Estimate the memory needed to retain this computer’s turn history. */
-function admissionSize(summary: AdmissionSummary)
-{
-  const turnBytes = summary.computer.turns.size * 4_096;
-  const descendantBytes = summary.descendants.size * 8_192;
-  return turnBytes + descendantBytes;
-}
-
-/** Retain recent Computer turns and delegation records for checks and retry recovery. */
-export const admissions: SummaryKind<AdmissionSummary> = {
-  name: descendantAdmission, keep: 64,
-  empty: emptyAdmissions, add: addAdmission,
-  budget: { limit: 48 * 1024 * 1024, size: admissionSize } };
 
 /** Check the signed decision against its silo, lifetime and delegation id. */
 async function verifyAdmissionDecision(access: Binding,
@@ -351,180 +272,6 @@ export function requireSavedAdmission(stored: StoredEvent | undefined,
       saved.source !== proposed.source || !isDeepStrictEqual(saved.principal, proposed.principal) ||
       !isDeepStrictEqual(saved.data, proposed.data)) {
     throw new Error(admissionConflictMessage);
-  }
-}
-
-/** Check that the computer and conversation still allow work for this root turn. */
-export function requireRootActivity(activity: Awaited<ReturnType<typeof decisionActivity>>,
-  binding: Descendant, ready: StoredEvent | undefined)
-{
-  if (activity.computer.firstClose || activity.computer.control ||
-      activity.computer.lifecycle?.sequence !== ready?.sequence) {
-    throw new Error(inactiveRootMessage);
-  }
-  let matchingSession = false;
-  for (const row of activity.conversation) {
-    if (row.event.type === ConversationEventType.Closed ||
-        closesDecisionTurn(row.event, binding.rootTurnId)) {
-      throw new Error(inactiveRootMessage);
-    }
-    if (row.event.type !== ConversationEventType.Created) {
-      continue;
-    }
-    const created = conversationCreatedDataSchema.parse(row.event.data);
-    matchingSession = matchesRootConversation(created, binding);
-  }
-  if (!matchingSession) {
-    throw new Error('Root conversation refused');
-  }
-}
-/** Match a shared session by assistant and payer or a private one by requester. */
-function matchesRootConversation(created: z.infer<typeof conversationCreatedDataSchema>,
-  binding: Descendant)
-{
-  if (binding.dataClass === DelegationDataClass.Shared) {
-    return 'contextKind' in created && created.contextKind === sharedChildContext &&
-      created.assistantId === binding.assistantId &&
-      created.payingGroupId === binding.payingGroupId;
-  }
-  return created.mode === ConversationMode.Assistant && !('contextKind' in created) &&
-    created.createdBy === binding.requesterId;
-}
-/** Reject a takeover or a replacement computer before using its saved turns. */
-function requireComputerGeneration(computer: ComputerSummary, binding: Descendant)
-{
-  const claim = computer.claim;
-  const ready = computer.lifecycle;
-  if (computer.control || ready?.event.type !== computerReady || !claim) {
-    throw new Error('Computer is not ready');
-  }
-  const identity = z.object({ computerId: z.string(), generation: z.number() });
-  const claimed = identity.parse(claim.event.data);
-  const current = identity.parse(ready.event.data);
-  if (claimed.computerId !== binding.computerId || current.computerId !== binding.computerId ||
-      claimed.generation !== binding.generation || current.generation !== binding.generation) {
-    throw new Error('Computer generation refused');
-  }
-  return claim.sequence;
-}
-const rootFields = ['assistantId', 'computerId', 'conversationId', 'requesterId',
-  'payingGroupId', 'model', 'providerId', 'bindingSequence', 'executionMode',
-  'sharingClass'] as const;
-/** Keep work within the model and permissions saved on the original turn. */
-export function requireRoot(summary: AdmissionSummary, binding: Descendant)
-{
-  const claimPosition = requireComputerGeneration(summary.computer, binding);
-  const root = summary.computer.turns.get(binding.rootTurnId);
-  const recorded = root?.firstStart;
-  if (!recorded || root.firstClose || recorded.sequence < claimPosition ||
-      recorded.event.source !== EventSource.Server) {
-    throw new Error(inactiveRootMessage);
-  }
-  const start = computerTurnStartedDataSchema.parse(recorded.event.data);
-  if (start.task !== chatTask || start.threadId !== binding.rootThreadId || !start.model) {
-    throw new Error(rootBindingRefusedMessage);
-  }
-  requireRootClass(start, binding);
-  for (const field of rootFields) {
-    if (start[field] !== binding[field]) {
-      throw new Error(rootBindingRefusedMessage);
-    }
-  }
-  // Require a saved model choice. Older root records cannot supply an immutable maximum.
-  const maximum = { models: [start.model], tools: [], resources: [], operations: [],
-    destinations: [], connectionIds: [], profileIds: [] };
-  requireNarrowScopes(binding.scopes, maximum);
-}
-/** Require restricted mode for shared work and no Memory for private work. */
-function requireRootClass(start: TurnStart, binding: Descendant)
-{
-  const sharedRoot = start.sharingClass === sharedOnly &&
-    start.executionMode === TurnExecutionMode.Restricted && binding.dataClass === DelegationDataClass.Shared;
-  const privateRoot = start.sharingClass === undefined &&
-    start.executionMode === TurnExecutionMode.MemoryFree && binding.dataClass === DelegationDataClass.Private;
-  if (!sharedRoot && !privateRoot) {
-    throw new Error(rootBindingRefusedMessage);
-  }
-}
-const scopeFields = ['models', 'tools', 'resources', 'operations', 'destinations',
-  'connectionIds', 'profileIds'] as const;
-/** Refuse any permission the parent could not exercise. */
-function requireNarrowScopes(scopes: Descendant['scopes'], maximum: Descendant['scopes'])
-{
-  for (const field of scopeFields) {
-    for (const value of scopes[field]) {
-      if (!maximum[field].includes(value)) {
-        throw new Error('Descendant scope refused');
-      }
-    }
-  }
-}
-const parentFields = [...rootFields, 'rootId', 'rootTurnId', 'rootThreadId',
-  'generation', 'dataClass'] as const;
-/** Check the named parent and prevent delegation beyond a grandchild. */
-export function requireParent(summary: AdmissionSummary, binding: Descendant)
-{
-  if (!binding.parentDelegationId) {
-    if (binding.parentTurnId !== binding.rootTurnId ||
-        binding.parentThreadId !== binding.rootThreadId) {
-      throw new Error(parentRefusedMessage);
-    }
-    return;
-  }
-  const parent = summary.descendants.get(binding.parentDelegationId);
-  if (!parent || parent.closed || parent.binding.parentDelegationId ||
-      parent.binding.turnId !== binding.parentTurnId ||
-      parent.binding.threadId !== binding.parentThreadId) {
-    throw new Error(parentRefusedMessage);
-  }
-  for (const field of parentFields) {
-    if (parent.binding[field] !== binding[field]) {
-      throw new Error(parentRefusedMessage);
-    }
-  }
-  requireNarrowScopes(binding.scopes, parent.binding.scopes);
-}
-/** Keep spawn, thread and turn ids unique and tied to one root. */
-function requireNewBinding(previous: Descendant, binding: Descendant)
-{
-  if (previous.threadId === binding.threadId || previous.turnId === binding.turnId ||
-      previous.spawnItemId === binding.spawnItemId) {
-    throw new Error('Thread or spawn already bound');
-  }
-  if (previous.rootTurnId === binding.rootTurnId && previous.rootId !== binding.rootId) {
-    throw new Error(rootConflictMessage);
-  }
-  if (previous.rootId === binding.rootId && previous.rootTurnId !== binding.rootTurnId) {
-    throw new Error(rootConflictMessage);
-  }
-}
-/** Count closed children in the lifetime and sibling limits, but only open ones as active. */
-function requireParentAndLimits(summary: AdmissionSummary, binding: Descendant)
-{
-  requireParent(summary, binding);
-  let total = 0;
-  let active = 0;
-  let siblings = 0;
-  if (summary.computer.turns.has(binding.turnId) || summary.computer.threads.has(binding.threadId)) {
-    throw new Error('Thread or turn already bound');
-  }
-  for (const task of summary.descendants.values()) {
-    const previous = task.binding;
-    requireNewBinding(previous, binding);
-    if (previous.rootId !== binding.rootId) {
-      continue;
-    }
-    total++;
-    if (!task.closed) {
-      active++;
-    }
-    if (previous.parentTurnId === binding.parentTurnId) {
-      siblings++;
-    }
-  }
-  if (total >= maximumDescendants || active >= maximumActiveDescendants ||
-      siblings >= maximumSiblings) {
-    throw new Error('Descendant limit reached');
   }
 }
 

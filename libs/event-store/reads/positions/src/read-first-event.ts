@@ -1,17 +1,33 @@
+/**
+ * @file Read the event that created an item and check that it has not changed.
+ *
+ * Conversation and grant checks rely on it. Remembering the position keeps later checks quick.
+ */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
+/** Refuse an item whose creation event is missing, changed or of the wrong kind. */
 export class FirstEventRefused extends Error {
+  /** Give one message for every cause, so callers reveal nothing about the item. */
   constructor() {
     super('Creation history unavailable');
   }
 }
 
+/** Name the creation event that the caller expects to find. */
 export type FirstEventRead = {
+  /** Refuse an event saved for any other silo. */
   silo: string;
+  /** Name the item's stream, such as conversation-chat. */
   subject: string;
+  /** Name the event type that must come first. */
   type: string;
+  /** Stop reading at this time on the store's clock. */
   deadline: number;
+  /**
+   * Require the only event up to this position to be the creation. Leave it out when the position
+   * is not known.
+   */
   position?: number;
 };
 

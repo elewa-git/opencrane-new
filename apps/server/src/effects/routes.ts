@@ -1,3 +1,4 @@
+/** @file Let admins review calls with an uncertain outcome and record what really happened. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
@@ -12,6 +13,7 @@ import { sessionFor } from '@opencrane/auth-sessions/request';
 
 const changeId = recordIdSchema;
 const effectChangeParamsSchema = z.object({ permitId: changeId, commandId: changeId }).strict();
+/** Keep the request body as text here, so the reconciliation rules can check it exactly. */
 export function registerEffectRoutes(app: FastifyInstance, config: AuthConfig, options?: IntegrationOptions) {
   void app.register((scope, _options, done) => {
     scope.removeContentTypeParser('application/json');

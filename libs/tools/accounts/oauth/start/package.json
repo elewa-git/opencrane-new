@@ -9,7 +9,9 @@
     "./attempt": "./src/oauth-attempt.ts",
     ".": "./src/oauth-start.ts",
     "./failure": "./src/oauth-failure.ts",
-    "./callback": "./src/oauth-callback.ts"
+    "./callback": "./src/oauth-callback.ts",
+    "./request": "./src/oauth-request.ts",
+    "./setup": "./src/oauth-setup.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -6,7 +6,7 @@ import { GrantEventType, GrantState } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import type { GrantRecipientKind, RecordedGrantState } from '@opencrane/events-grants/types';
 import type { Query } from '@opencrane/projections/db';
-import type { Projection } from '@opencrane/projections/runner';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 /** Describe the latest saved grant for one model and recipient. */
 export type ModelGrantState = {

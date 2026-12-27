@@ -1,3 +1,7 @@
+/**
+ * @file Save a member's own rule for one tool.
+ * A member can only choose Allow when the administrator's rule also allows the tool.
+ */
 import { toolDecision } from '@opencrane/tools-mcp-policy';
 import type { Binding } from '@opencrane/authz/client';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';

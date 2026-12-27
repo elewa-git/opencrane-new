@@ -1,3 +1,4 @@
+/** @file Guide the first owner through claiming a new installation. */
 import { signal } from '@angular/core';
 import {
   sessionIdentitySchema, siloClaimReplySchema, SiloClaimReason, SiloClaimStatus,

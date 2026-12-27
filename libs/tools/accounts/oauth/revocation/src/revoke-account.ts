@@ -19,7 +19,7 @@ import type { Db } from '@opencrane/projections/db';
 import { personalRevokeReceiptSchema } from '@opencrane/protocol-tools-personal';
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 
-import { refreshInput } from '@opencrane/tools-accounts-oauth-renewal';
+import { refreshInput } from '@opencrane/tools-accounts-oauth-renewal/request';
 import { prepareRevoke } from './oauth-revoke.ts';
 
 const accessReadMilliseconds = 10_000;

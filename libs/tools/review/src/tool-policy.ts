@@ -22,11 +22,8 @@ import {
   ToolReviewEventType,
 } from '@opencrane/events-tools-catalogue/review';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
-import {
-  isToolPolicyAvailable,
-  isToolReviewCurrent,
-  reviewedToolChoices,
-} from '@opencrane/projections-tools-policy';
+import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections-tools-policy';
+import { reviewedToolChoices } from '@opencrane/projections-tools-policy/review';
 import { settingsAvailability } from '@opencrane/protocol-tools-register/availability';
 
 import { foldPolicy, toolPolicyExpiryMs, toolPolicyFromRows } from './choices.ts';

@@ -1,3 +1,4 @@
+/** @file Let a member connect their own ChatGPT plan, check it or disconnect it. */
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { readSessionCookie } from '@opencrane/auth-sessions';
 import { sha256HexOfJson } from '@opencrane/events-digest';
@@ -16,6 +17,7 @@ import { sameOrigin } from '../members/guard.ts';
 import type { ProviderOptions } from './routes.types.ts';
 
 const path = '/api/me/chatgpt';
+/** OpenAI returns the browser here after consent. A restored server must hold it with writes. */
 export const chatGptCallbackPath = path + '/callback';
 const change = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('start'), returnTo: z.enum(['account', 'spending']) }),

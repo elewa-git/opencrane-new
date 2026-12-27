@@ -21,7 +21,7 @@ import { routines } from '@opencrane/projections-routines';
 import { computers } from '@opencrane/projections-computers';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild/members';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   memberAccessSchema, memberDepartureSchema, toolAccessExplanationSchema,

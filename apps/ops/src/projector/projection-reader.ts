@@ -6,9 +6,11 @@ import {
 } from '@opencrane/handlers-recovery/types';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db } from '@opencrane/projections/db';
-import {
-  ProjectionRunner, type EventSource, type Projection, type RecoverProjectionRead,
-} from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type {
+  EventSource, RecoverProjectionRead,
+} from '@opencrane/projections/models/event-source';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 
 /** Distinguish a check for new events from a request for their data. */

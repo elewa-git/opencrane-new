@@ -1,3 +1,6 @@
+/**
+ * @file Count members, groups and invitations for the directory without reporting a partial total.
+ */
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';

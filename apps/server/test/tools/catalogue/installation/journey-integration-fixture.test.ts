@@ -11,9 +11,8 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { mcpCatalogueCheckedDataSchema } from '@opencrane/events-tools-catalogue';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import {
-  mapMcpCatalogueRows, mcpCatalogue,
-} from '@opencrane/projections-tools-register';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
+import { mapMcpCatalogueRows } from '@opencrane/projections-tools-register/entries';
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { startupContractRejection } from '@opencrane/tools-credentials-startup/registration';

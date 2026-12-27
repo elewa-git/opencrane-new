@@ -6,7 +6,10 @@
   "description": "Check the current turn, its requester and access against saved conversation activity.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/decision-activity.ts"
+    ".": "./src/decision-activity.ts",
+    "./activity-changes": "./src/activity-changes.ts",
+    "./queued-message": "./src/queued-message.ts",
+    "./models/turn-activity": "./src/models/turn-activity.model.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

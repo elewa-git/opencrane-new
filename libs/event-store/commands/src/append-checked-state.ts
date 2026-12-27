@@ -1,7 +1,8 @@
 /** @file Retry a conditional write only while the caller's access and original facts still hold. */
 import { AppendStatus } from '@opencrane/event-store-receipts';
 
-import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 
 /** Recheck access after a conflict only if the global position advanced within the deadline. */

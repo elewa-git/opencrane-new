@@ -1,9 +1,16 @@
+/**
+ * @file Catch up on a long conversation without holding up the current decision.
+ *
+ * The current request is refused and a single read continues in the background. The next request
+ * can then use the finished history.
+ */
 import { peekStreamSummary, readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { createLogger } from '@opencrane/observability';
 import { decisionChatSummary } from './decision-summary.ts';
 
+/** Refuse a decision for now because its conversation history is still being read. */
 export class ConversationHistoryApplying extends Error {
   /** Tell the caller that a later decision can use the completed history. */
   constructor() {
@@ -30,7 +37,6 @@ export function caughtUpConversation(store: EventStore, silo: string,
   if (ready) {
     return snapshot(ready.summary, ready.sequence);
   }
-  /** Share one pending read per conversation without extending the caller’s deadline. */
   startCatchup(store, silo, subject);
   throw new ConversationHistoryApplying();
 }

@@ -1,4 +1,5 @@
-import { ChatRefused } from '@opencrane/conversations-participation/access';
+/** @file Keep the internal conversations that prepare routines out of ordinary chat history. */
+import { ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { isPublicChatId } from '@opencrane/conversations-sessions-access/public-id';
 import { chatDisplayData } from './display.ts';

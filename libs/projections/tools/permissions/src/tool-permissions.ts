@@ -5,7 +5,7 @@ import {
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';
 import type { Query } from '@opencrane/projections/db';
-import type { Projection } from '@opencrane/projections/runner';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 /** Keep one current choice per member and tool in each silo. */
 async function create(db: Query) {

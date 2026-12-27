@@ -8,7 +8,9 @@
     "./jetstream": "./src/jetstream.ts",
     "./model-event": "./src/model-event.ts",
     "./contract": "./src/contract.ts",
-    "./event-history": "./src/event-history.ts"
+    "./event-history": "./src/event-history.ts",
+    "./models/append-command": "./src/models/append-command.model.ts",
+    "./models/append-result": "./src/models/append-result.model.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

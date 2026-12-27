@@ -2,7 +2,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from '@opencrane/projections/db';
-import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 import { routines } from './routines.ts';
 
 /** Read both tables in a fixed order so two copies can be compared. */

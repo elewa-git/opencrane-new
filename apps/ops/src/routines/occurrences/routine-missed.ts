@@ -3,7 +3,7 @@ import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';

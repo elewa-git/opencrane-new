@@ -7,7 +7,10 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/gateway.ts",
-    "./types": "./src/gateway.types.ts"
+    "./types": "./src/gateway.types.ts",
+    "./gateway-process": "./src/gateway-process.ts",
+    "./gateway-log": "./src/gateway-log.ts",
+    "./gateway-config": "./src/gateway-config.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

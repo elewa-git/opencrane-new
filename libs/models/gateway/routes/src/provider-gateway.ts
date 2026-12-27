@@ -1,3 +1,4 @@
+/** @file Describe the gateway routes that test a provider connection for an administrator. */
 /** Only signed admin checks use these paths; ordinary model traffic keeps its own authority. */
 export function providerGatewayRoutes(decisionUrl: string, issuer: string, upstream?: string) {
   /** Use the provider’s own key header only after the signed administrator check succeeds. */

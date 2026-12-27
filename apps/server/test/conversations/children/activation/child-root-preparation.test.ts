@@ -14,8 +14,9 @@ import type {
   ChildRequestInput,
 } from '@opencrane/conversations-children-requests/types';
 import { activateRequestedChild } from '@opencrane/conversations-children-requests/activation';
-import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
-  from '@opencrane/conversations-children-requests';
+import { addChildFirstInput } from '@opencrane/conversations-children-requests/first-input';
+import { createRequestedChild, requestChild } from '@opencrane/conversations-children-requests';
+import { retryChildRequest } from '@opencrane/conversations-children-requests/retry';
 import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;

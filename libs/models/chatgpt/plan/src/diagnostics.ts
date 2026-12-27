@@ -1,7 +1,9 @@
+/** @file Log personal plan failures without exposing tokens or account details. */
 import { createLogger } from '@opencrane/observability';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { CommandAccessRefused } from '@opencrane/auth-tokens/command-capability';
 
+/** Keep all personal plan messages under one name in the service log. */
 export const linkLogger = createLogger('chatgpt-link');
 type Operation = 'membership' | 'authorization' | 'exchange' | 'persist' | 'read' | 'remove' |
   'renew' | 'reply' | 'usage';

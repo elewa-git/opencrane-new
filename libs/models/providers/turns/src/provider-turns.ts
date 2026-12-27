@@ -1,4 +1,11 @@
-import { applyBudget, budgetStopId, exceededReasons, scopeStopId } from '@opencrane/budgets-replay';
+/**
+ * @file Work out which provider, model and payer apply to a turn.
+ *
+ * Server asks this before it starts work, and the permission checks use the same answers. Queued
+ * work keeps the payer that applied when the member sent it.
+ */
+import { applyBudget } from '@opencrane/budgets-replay';
+import { budgetStopId, exceededReasons, scopeStopId } from '@opencrane/budgets-replay/active-stops';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events-models-providers';

@@ -1,14 +1,18 @@
 /** @file Save the first Computer binding and final outcome for each admitted turn. */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
-import { computerSummary, type ComputerSummary, type TurnSummary,
-  type ThreadSummary } from '@opencrane/auth-computers/summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
+import type {
+  ComputerSummary, TurnSummary, ThreadSummary,
+} from '@opencrane/auth-computers/models/computer-summary';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { readStreamSummary, WrongSiloError } from '@opencrane/event-store-reads-summary';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
-import type { AppendCommand, StoredEvent, AppendResult } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations-admission-authority';
 import { readChatFacts } from '@opencrane/conversations-history-summary';

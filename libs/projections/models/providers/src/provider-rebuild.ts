@@ -8,7 +8,8 @@
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from '@opencrane/projections/db';
 import { providers, replayProviders } from './providers.ts';
-import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 
 /** Clear the temporary tables and progress left by this or an interrupted rebuild. */
 async function removeReplay(tx: Query) {

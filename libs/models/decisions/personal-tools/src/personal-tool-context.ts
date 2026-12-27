@@ -24,7 +24,8 @@ import type {
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 import { type legacyTurnSchema, toolPermissionTarget } from '@opencrane/models-decisions-turn-claims/token';
-import { ConnectionSelectionStatus, readConnectionSelection } from '@opencrane/tools-credentials-choice';
+import { ConnectionSelectionStatus } from '@opencrane/tools-credentials-choice/status';
+import { readConnectionSelection } from '@opencrane/tools-credentials-choice';
 import type { PersonalCallRequest, PersonalToolRequest }
   from '@opencrane/tools-credentials-personal-preparation/types';
 

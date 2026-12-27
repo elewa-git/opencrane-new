@@ -1,3 +1,4 @@
+/** @file Admit the first turn of a side conversation using the allowance its requester approved. */
 import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import type { ExecutionMode, RequestedMode } from './admission.types.ts';
 import type { ChildTurnContext, ChildTurnData, ChildTurnInput } from './child-turn.types.ts';

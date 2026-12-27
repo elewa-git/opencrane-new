@@ -6,7 +6,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { snapshotPositions } from '@opencrane/event-store-reads-summary/positions';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { permissionAllowed } from '@opencrane/authz-checks/authority';
+import { permissionAllowed } from '@opencrane/authz-checks/permission-refusals';
 import { grantStream, memberAuthorisation, ResourceSubject } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';

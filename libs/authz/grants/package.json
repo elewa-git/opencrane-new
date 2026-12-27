@@ -7,7 +7,9 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./catalogue-renewal": "./src/catalogue-renewal.ts",
-    "./decisions": "./src/decision-grants.ts"
+    "./decisions": "./src/decision-grants.ts",
+    "./grant-recipients": "./src/grant-recipients.ts",
+    "./models/decision-grant-row": "./src/models/decision-grant-row.model.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

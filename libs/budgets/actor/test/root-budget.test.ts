@@ -18,7 +18,8 @@ import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { checkRootReservation, rootTotals } from '@opencrane/budgets-root';
+import { checkRootReservation } from '@opencrane/budgets-root';
+import { rootTotals } from '@opencrane/budgets-root/allowance';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;

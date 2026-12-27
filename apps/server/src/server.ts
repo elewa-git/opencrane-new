@@ -68,10 +68,13 @@ import { registerMemoryReads } from './memory/routes.ts';
 import { registerMemoryMcp } from './memory/mcp.ts';
 import { registerMemoryCommands } from './memory/commands-routes.ts';
 
+/** Choose which areas Server offers. Leave one out if its services are missing. */
 export interface BuildServerOptions {
   /** Where log lines go; defaults to stdout. A test passes an in-memory stream to read them back. */
   logDestination?: LogDestination;
+  /** Accept invitations and the first owner's claim. */
   membership?: MembershipOptions;
+  /** Read and change groups of members. */
   groups?: GroupOptions;
   /** Check membership and available sign-in methods without passing either credential store. */
   memberReads?: GroupOptions;
@@ -79,20 +82,35 @@ export interface BuildServerOptions {
   personalKeySettings?: PersonalKeyOptions;
   /** Give only the sign-in form the operations for a provider attempt. */
   personalOAuthSettings?: PersonalOAuthOptions;
+  /** Send, list and manage invitations. */
   invitationEmail?: InvitationEmailOptions;
+  /** Show and change who owns the organisation. */
   ownership?: GroupOptions;
+  /** Manage the company's AI providers and members' own ChatGPT plans. */
   providers?: ProviderOptions;
+  /** Manage which models people and groups may use. */
   modelAccess?: ModelAccessOptions;
+  /** Serve saved Memory to members and to their assistants. */
   memory?: import('@opencrane/memory/access/types').MemoryOptions;
+  /** Show history to admins and to the members of a chat. */
   audit?: AuditOptions;
+  /** Serve chats, approvals, assistants and requests for desktop control. */
   chat?: ChatOptions;
+  /** Refuse every change except sign-out while a restored installation is checked. */
   readOnly?: boolean;
+  /** Accept requests for desktop control. Production always turns this off. */
   takeoverRequestsEnabled?: boolean;
+  /** Save welcome answers and the persona a member approves. */
   onboarding?: OnboardingOptions;
+  /** Accept uploads and screenshots, and serve permitted downloads. */
   files?: FileOptions;
+  /** Manage tools, publication, spending limits and uncertain calls. */
   integrations?: IntegrationOptions;
+  /** Show and stop hosted tool servers, and accept reports from their workers. */
   mcpInstances?: McpInstanceOptions;
+  /** List the organisation's computers for owners and admins. */
   computers?: ComputerOptions;
+  /** Show an assistant's desktop to members who may see it. */
   liveView?: LiveViewOptions;
   /** The process entrypoint owns bounded cleanup; embedded servers close telemetry here. */
   processOwnsTelemetry?: boolean;
@@ -185,7 +203,7 @@ export function registerRoutes(
   registerScreenshots(app, authConfig, options.files, options.liveView);
 }
 
-// Keep production requests off until return and recovery are available.
+/** Keep requests for desktop control off until return and recovery are available. */
 export function buildProductionServer(config: AuthConfig, options: BuildServerOptions) {
   const productionOptions = { ...options, takeoverRequestsEnabled: false };
   return buildServer(config, productionOptions);

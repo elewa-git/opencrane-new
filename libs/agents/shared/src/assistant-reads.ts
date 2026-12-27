@@ -1,3 +1,9 @@
+/**
+ * @file Show a shared assistant to the people allowed to see it, and the progress of changes to it.
+ *
+ * Seeing an assistant does not allow paid work. That also needs membership of its owning and paying
+ * groups.
+ */
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { creationEvent, sharedAssistantRead } from '@opencrane/conversations-sessions-access/private';

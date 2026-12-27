@@ -1,8 +1,11 @@
+/** @file Refuse a model call that a spending stop covers and keep its turn stopped afterwards. */
 import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
-import { budgetStopId, budgetStopMessage } from '@opencrane/budgets-replay';
+import { budgetStopId } from '@opencrane/budgets-replay/active-stops';
+import { budgetStopMessage } from '@opencrane/budgets-replay/stop-message';
 import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
 import { checkRootGrant } from './root-budget.ts';
 
+/** Tell the caller which limit stopped the work. The message is safe to show to the requester. */
 export class BudgetRefused extends Error {}
 
 

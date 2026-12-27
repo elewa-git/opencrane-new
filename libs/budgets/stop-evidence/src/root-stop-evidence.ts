@@ -1,7 +1,7 @@
 /** @file Check the saved reason for stopping spending on a root task and its children. */
 import { isDeepStrictEqual } from 'node:util';
 import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -12,16 +12,15 @@ import {
   routineStopSchema,
 } from '@opencrane/events-routines-records';
 import type { RoutineState } from '@opencrane/events-routines-state';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from '@opencrane/people-ownership/state';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { data } from '@opencrane/events-envelope/fields';
 import { withinBudgetDeadline } from '@opencrane/budgets-writer';
 
-type Root = BudgetState['roots'][number];
-export type RootStopReason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';
-type StopEvidence = StoredEvent & { routine?: RoutineState };
+import { readRoutineApproval } from './routine-approval-evidence.ts';
+import type { Root, RootStopReason, StopEvidence } from './models/root-stop.model.ts';
+import { accessPauseRun, isLifecycleProhibition, lifecycleRun } from './routine-run-rules.ts';
+import { matchesReason } from './stop-reason-rules.ts';
 
 /** Load a stop within the deadline and withhold private event details on failure. */
 export async function readRootStopEvidence(store: EventStore, subject: string, position: number,
@@ -53,27 +52,6 @@ async function readEvidence(store: EventStore, subject: string, position: number
   }
   const routine = await readRoutineThroughStop(store, source, deadline);
   return { ...source, routine };
-}
-
-/** Recognise a pause or retirement that prevents a routine from continuing. */
-function isLifecycleProhibition(event: EventEnvelope) {
-  return event.type === 'routine.paused' || event.type === 'routine.retired';
-}
-
-/** Identify the run that was active before a pause or retirement. */
-function lifecycleRun(state: RoutineState | undefined, event: EventEnvelope) {
-  const control = routineControlSchema.parse(event.data);
-  const saved = state?.definition;
-  const run = state?.activeRun;
-  // Bind the prohibition to the run occupied before this lifecycle change was saved.
-  if (!saved || !run || state.status === 'retired' ||
-      control.affectedRun !== run.occurrenceId ||
-      control.definitionRevision !== saved.definitionRevision ||
-      control.scheduleRevision !== saved.scheduleRevision ||
-      control.controlRevision !== saved.controlRevision + 1) {
-    throw new Error('Invalid routine prohibition');
-  }
-  return { control, state };
 }
 
 /** Verify that the saved approval decision applies to the run being stopped. */
@@ -163,6 +141,7 @@ async function requireAdminPause(store: EventStore, source: StoredEvent, deadlin
     throw new Error('Invalid admin prohibition');
   }
   // Read authority as it stood at the pause. Later demotion must not prevent cleanup.
+  /** Yield only membership events saved before the pause, and refuse any that are invalid. */
   async function* readStream(subject: string, from = 1) {
     for await (const row of store.readStream(subject, from, deadline)) {
       if (performance.now() >= deadline) {
@@ -206,24 +185,6 @@ function hasActiveAdmission(facts: StoredEvent[], actorId: string) {
   return active;
 }
 
-/** Compare the active run’s definition with the saved routine. */
-function sameFrozenDefinition(state: RoutineState) {
-  const run = state.activeRun!;
-  const saved = state.definition!;
-  return saved.definition.ownerId === run.definition.ownerId &&
-    saved.definition.ownerAdmissionId === run.definition.ownerAdmissionId &&
-    saved.definitionRevision === run.definitionRevision &&
-    saved.scheduleRevision === run.scheduleRevision && saved.controlRevision === run.controlRevision;
-}
-/** Tie an access pause to the run already claimed at that position. */
-function accessPauseRun(state: RoutineState | undefined, position: number, claimPosition: number) {
-  if (!state?.activeRun || !state.definition || state.status === 'retired' || claimPosition < 1 ||
-      position <= claimPosition || position <= (state.activation?.admission.position ?? 0) ||
-      !sameFrozenDefinition(state)) {
-    throw new Error('Invalid routine removal');
-  }
-  return state.activeRun;
-}
 /** Reject membership evidence from another stream or after the deadline. */
 function requireMemberRow(row: StoredEvent, silo: string, subject: string, deadline: number) {
   const parsed = parseEventByType(row.event);
@@ -315,68 +276,6 @@ async function readRoutineThroughStop(store: EventStore, source: StoredEvent, de
   throw new Error('Missing routine history');
 }
 
-/** Check that the stopped routine was paying for this root. */
-function matchesRoutineStop(root: Root, source: StopEvidence) {
-  const routine = source.routine;
-  const run = routine?.activeRun;
-  // Validate repeated completions and the Stop against their original runs while reading history.
-  // Match that frozen run to the allocated budget root through its turn and people.
-  const prohibited = isLifecycleProhibition(source.event) ||
-    (source.event.type === 'routine.run_stop_requested' && routine?.stopRequested === true);
-  return prohibited &&
-    run !== null && run !== undefined && matchesTurn(root, run) &&
-    run.definition.ownerId === root.requesterId &&
-    run.definition.assistantId === root.assistantId &&
-    run.definition.payingGroupId === root.payingGroupId;
-}
-
-/** Match the turn recorded when the root was opened. */
-function matchesTurn(root: Root, fields: Record<string, unknown>) {
-  return fields['conversationId'] === root.conversationId && fields['turnId'] === root.turnId;
-}
-/** Confirm that the requester stopped the same turn. */
-function matchesRequesterStop(root: Root, event: EventEnvelope) {
-  const fields = data(event);
-  return event.subject === `conversation-${root.conversationId}` &&
-    event.type === 'agent.turn_stop_requested' && matchesTurn(root, fields) &&
-    fields['requestedBy'] === root.requesterId;
-}
-/** Recognise a terminal event for the turn using this root. */
-function matchesTurnEnd(root: Root, event: EventEnvelope) {
-  const fields = data(event);
-  if (!matchesTurn(root, fields)) return false;
-  if (event.type === 'computer.turn_closed') {
-    return event.subject === `computer-${root.assistantId}` && fields['task'] === 'chat_turn' &&
-      fields['assistantId'] === root.assistantId && fields['computerId'] === root.computerId &&
-      fields['requesterId'] === root.requesterId;
-  }
-  return event.subject === `conversation-${root.conversationId}` &&
-    (event.type === 'agent.turn_completed' || event.type === 'agent.turn_failed');
-}
-/** Check whether access was withdrawn from a participant in this root. */
-function matchesAccessLoss(root: Root, event: EventEnvelope) {
-  const fields = data(event);
-  if (event.type === 'member.removed') {
-    return event.subject === `member-${root.requesterId}` && fields['memberId'] === root.requesterId;
-  }
-  if (event.subject !== `participation-${root.conversationId}` ||
-      fields['conversationId'] !== root.conversationId) {
-    return false;
-  }
-  return event.type === 'conversation.closed' ||
-    (event.type === 'participant.removed' && fields['participantId'] === root.requesterId);
-}
-/** Require the kind of evidence appropriate to the requested stop. */
-function matchesReason(root: Root, reason: RootStopReason, source: StopEvidence) {
-  const event = source.event;
-  switch (reason) {
-    case 'requester_stop': return matchesRequesterStop(root, event);
-    case 'turn_ended': return matchesTurnEnd(root, event);
-    case 'access_revoked': return matchesAccessLoss(root, event);
-    case 'routine_stop': return matchesRoutineStop(root, source);
-    default: return false;
-  }
-}
 /** Reject unrelated evidence and keep the first valid reason for stopping the root. */
 export async function saveRootStop(state: BudgetState, silo: string, rootId: string,
   reason: RootStopReason, source: StopEvidence, append: AppendBudgetChange) {

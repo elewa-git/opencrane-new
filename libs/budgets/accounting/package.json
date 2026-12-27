@@ -10,7 +10,8 @@
     "./effects": "./src/current-effects.ts",
     "./progress": "./src/accounting-progress.ts",
     "./rebuild": "./src/rebuild.ts",
-    "./types": "./src/accounting.types.ts"
+    "./types": "./src/accounting.types.ts",
+    "./pages": "./src/spending-pages.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

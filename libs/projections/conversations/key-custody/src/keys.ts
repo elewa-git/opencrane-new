@@ -1,3 +1,9 @@
+/**
+ * @file Create and use the encryption key for each chat.
+ *
+ * The server and workers share a directory of keys. Deleting one key makes that chat unreadable and
+ * leaves the others alone.
+ */
 import { sha256Hex } from '@opencrane/events-digest';
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import {
@@ -7,15 +13,18 @@ import {
 import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
 
+/** Name a key file without revealing the installation or chat id. */
 function reference(silo: string, conversation: string) {
   const identity = JSON.stringify([silo, conversation]);
   return sha256Hex(identity);
 }
 
+/** Give a member’s private survey and welcome answers their own key, apart from any chat. */
 export function onboardingKeyIdentity(memberId: string) {
   return `personal:${memberId}`;
 }
 
+/** Encrypt bytes and bind them to one chat, so they cannot be opened as another chat’s data. */
 function encryptBytes(key: Buffer, identity: Buffer, plaintext: Buffer) {
   const initialisationVector = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, initialisationVector);
@@ -24,6 +33,7 @@ function encryptBytes(key: Buffer, identity: Buffer, plaintext: Buffer) {
   return Buffer.concat([initialisationVector, cipher.getAuthTag(), ciphertext]);
 }
 
+/** Open encrypted bytes. Throw when they were damaged or belong to another chat. */
 function decryptBytes(key: Buffer, identity: Buffer, encrypted: Buffer) {
   if (encrypted.length < 28) throw new Error('Encrypted conversation data is damaged');
   const cipher = createDecipheriv('aes-256-gcm', key, encrypted.subarray(0, 12));
@@ -32,6 +42,7 @@ function decryptBytes(key: Buffer, identity: Buffer, encrypted: Buffer) {
   return Buffer.concat([cipher.update(encrypted.subarray(28)), cipher.final()]);
 }
 
+/** Load the key that protects the stored chat keys. Installations without one store them as is. */
 function wrappingKey(path: string | undefined) {
   if (!path) return undefined;
   const key = readFileSync(path);
@@ -39,6 +50,7 @@ function wrappingKey(path: string | undefined) {
   return key;
 }
 
+/** Make sure that a new file name survives a power loss. */
 function syncDirectory(directory: string) {
   const descriptor = openSync(directory, 'r');
   try {
@@ -48,6 +60,7 @@ function syncDirectory(directory: string) {
   }
 }
 
+/** Save a new key once, even when the server and a worker try at the same time. */
 function publishKey(path: string, key: Buffer) {
   // Publish only a complete key when a server and worker both try to create it.
   const temporary = `${path}-${randomUUID()}.pending`;
@@ -72,6 +85,7 @@ function publishKey(path: string, key: Buffer) {
   }
 }
 
+/** Clear up unfinished key files after the real key is safely saved. */
 function finishPublication(path: string) {
   const directory = dirname(path);
   const prefix = basename(path) + '-';
@@ -88,14 +102,17 @@ function finishPublication(path: string) {
 export function conversationKeys(directory: string, wrappingKeyFile?: string) {
   const masterKey = wrappingKey(wrappingKeyFile);
 
+  /** Bind encrypted data to its installation and chat. */
   function identity(silo: string, conversation: string) {
     return Buffer.from(JSON.stringify([silo, conversation]));
   }
 
+  /** Locate the key file of one chat. */
   function keyPath(silo: string, conversation: string) {
     return `${directory}/${reference(silo, conversation)}`;
   }
 
+  /** Load the key of one chat. Throw when it is missing or damaged. */
   function conversationKey(silo: string, conversation: string) {
     const storedKey = readFileSync(keyPath(silo, conversation));
     if (!masterKey) {
@@ -110,6 +127,7 @@ export function conversationKeys(directory: string, wrappingKeyFile?: string) {
   }
 
   return {
+    /** Create the key if it does not exist. Call this before the first encryption for a chat. */
     provision(silo: string, conversation: string) {
       const path = keyPath(silo, conversation);
       if (!existsSync(path)) {
@@ -125,6 +143,7 @@ export function conversationKeys(directory: string, wrappingKeyFile?: string) {
       }
       finishPublication(path);
     },
+    /** Encrypt text and name its key. Throw when the key was never created or was deleted. */
     encrypt(silo: string, conversation: string, text: string) {
       const bytes = Buffer.from(text, 'utf8');
       const encrypted = encryptBytes(conversationKey(silo, conversation), identity(silo, conversation), bytes);
@@ -133,6 +152,7 @@ export function conversationKeys(directory: string, wrappingKeyFile?: string) {
         keyId: `key:${reference(silo, conversation)}`,
       };
     },
+    /** Open saved text. Throw when its key is missing or belongs to another chat. */
     decrypt(silo: string, conversation: string, value: unknown) {
       const data = z.object({ ciphertext: z.string(), keyId: z.string() }).parse(value);
       if (data.keyId !== `key:${reference(silo, conversation)}`) {

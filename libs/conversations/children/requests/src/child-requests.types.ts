@@ -19,7 +19,9 @@ export type ChildRequestOptions = Pick<ChatOptions, 'store' | 'silo' | 'binding'
 
 /** Add the parent conversation and the assistant's payer to the submitted review. */
 export type ChildRequestInput = z.input<typeof childReviewInputSchema> & {
+  /** Identify the parent conversation that holds the source message. */
   conversationId: string;
+  /** Identify the team that pays, which must match the chosen assistant. */
   payingGroupId: string;
 };
 
@@ -29,6 +31,7 @@ type ChildAllowance = Omit<z.input<typeof budgetRootAllowanceSetDataSchema>,
 
 /** Recheck access within the original deadline even if the budget writer queues this request. */
 export type ChildBudget = Pick<BudgetActor, 'store' | 'silo'> & {
+  /** Reserve the allowance after a last access check, or fail when the deadline passes. */
   setRootAllowance: (
     binding: ChildAllowance,
     confirmAccess: () => Promise<void>,
@@ -52,10 +55,16 @@ type ChildRecord = {
 
 /** Keep each append tied to the reviewed stream position and the original access deadline. */
 export type ChildWrite = ChildRecord & {
+  /** Give the event an ID that stays the same when this stage is repeated. */
   id: string;
+  /** Name the parent or side conversation stream that receives the event. */
   subject: string;
+  /** Give the last position the caller read. A later event there makes the write fail. */
   sequence: number;
+  /** Recheck access just before saving. A missing check stops the write. */
   fresh: Awaited<ReturnType<typeof authorityFence>> | undefined;
+  /** Compare the saved event with this request when the usual comparison is not enough. */
   verify?: (row: StoredEvent, expected: StoredEvent['event']) => void;
+  /** Replace the usual access check at the moment the event is published. */
   checkAccess?: () => Promise<void>;
 };

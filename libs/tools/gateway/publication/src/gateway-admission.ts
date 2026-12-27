@@ -1,3 +1,8 @@
+/**
+ * @file Check that a tool call uses the tool list the running gateway has confirmed.
+ * A call is refused when the gateway has not confirmed the list, when a newer one was saved or when
+ * the request names a different server, connection or review.
+ */
 import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { MemoryRefused } from '@opencrane/memory';
-import { MemoryConflict } from '@opencrane/memory-history';
+import { MemoryConflict } from '@opencrane/memory-history/conflict';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { PayingGroupRefused } from '@opencrane/people-access/paying-group';
 import { MemoryReadReason, MemoryReadStatus } from '@opencrane/protocol-memory-reads/values';

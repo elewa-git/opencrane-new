@@ -7,7 +7,9 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/root-budget.ts",
-    "./refusal": "./src/budget-refusal.ts"
+    "./refusal": "./src/budget-refusal.ts",
+    "./models/call-retry": "./src/models/call-retry.model.ts",
+    "./allowance": "./src/root-allowance.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

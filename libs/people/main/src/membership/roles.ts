@@ -1,3 +1,8 @@
+/**
+ * @file Change a member between the member and admin roles, and report the effect.
+ *
+ * Owners change through the ownership commands instead.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
@@ -12,10 +17,12 @@ import { history } from '@opencrane/event-store/event-history';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 
 const identifier = recordIdSchema;
+/** Check the member and optional command ids in the address of a role request. */
 export const roleParams = z.object({ memberId: identifier, commandId: identifier.optional() });
 const roleBody = z.object({ commandId: identifier, newRole: z.enum(['member', 'admin']),
   expectedSequence: z.int().nonnegative().safe() }).strict();
 type Input = z.infer<typeof roleBody>;
+/** Refuse a role change that no longer fits the member. The message is the reason code. */
 export class RoleConflict extends Error {}
 
 /** Show the saved role change and its original command ID. */

@@ -3,7 +3,8 @@ import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import { expect, it } from 'vitest';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { event } from '@opencrane/nats-broker-fixture';
-import { computerSummary, type ComputerSummary } from '../src/computer-summary.ts';
+import { computerSummary } from '../src/computer-summary.ts';
+import type { ComputerSummary } from '../src/models/computer-summary.model.ts';
 
 const binding = { assistantId: 'assistant', computerId: 'computer', conversationId: 'chat',
   requesterId: 'alice', threadId: 'thread', task: 'chat_turn' };

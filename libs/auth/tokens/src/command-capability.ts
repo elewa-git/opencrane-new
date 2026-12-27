@@ -12,6 +12,7 @@ const claims = z.object({
   commandDigest: z.string(),
 });
 
+/** Refuse a signed command without saying which part of its pass failed. */
 export class CommandAccessRefused extends Error {}
 
 /**

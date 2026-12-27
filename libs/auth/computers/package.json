@@ -7,7 +7,10 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./summary": "./src/computer-summary.ts",
-    "./credentials": "./src/credentials.ts"
+    "./credentials": "./src/credentials.ts",
+    "./control-phase": "./src/control-phase.ts",
+    "./models/computer-control": "./src/models/computer-control.model.ts",
+    "./models/computer-summary": "./src/models/computer-summary.model.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

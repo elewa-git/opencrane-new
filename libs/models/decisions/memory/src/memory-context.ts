@@ -1,48 +1,41 @@
 /** @file Check the active turn and current grants before the gateway sends a private Memory call. */
-
-import { measureMemoryStep } from '@opencrane/memory-operations/timing';
 import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory-tools/tool-context';
 import type {
   MemoryContext, MemoryDispatch, ThreadIdentity,
 } from '@opencrane/memory-tools/tool-context.types';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
-import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { MemoryIdentity } from '@opencrane/events-memory-records';
-import { sessionConfiguration } from '@opencrane/events-conversations-session';
-import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
-  currentAuthority, AuthorityRefused, type InitialMemoryReadStart, MemoryAccessWindow,
-  type RememberWriteStart } from '@opencrane/authz-checks/authority';
-import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from '@opencrane/models-decisions-activity';
-import { parseMemoryRequest, savedMemoryPolicy, toolDecision } from '@opencrane/tools-mcp-policy';
-import { closesDecisionTurn } from '@opencrane/conversations-turns';
+import {
+  type authorityFence, authorityHistoryReader, decisionAuthorityFence, currentAuthority,
+} from '@opencrane/authz-checks/authority';
+import {
+  type InitialMemoryReadStart, MemoryAccessWindow, type RememberWriteStart,
+} from '@opencrane/authz-checks/authority-deadline';
+import type { AuthorityPermissions } from '@opencrane/authz-checks/models/authority-permissions';
+import { AuthorityRefused } from '@opencrane/authz-checks/permission-refusals';
+import { confirmDecisionAccess } from '@opencrane/models-decisions-activity';
+import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
-import { prepareCatalogueHistory } from '@opencrane/tools-catalogue-authority';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { groupMembership } from '@opencrane/people-access/paying-group';
 import type { IncomingHttpHeaders } from 'node:http';
+import type { MemoryPermission, PreparedMemoryReads } from './models/memory-check.model.ts';
+import { prepareMemoryActivity } from './memory-activity.ts';
+import {
+  discoveryAllowsRemember,
+  memoryPolicyReader,
+  preparePolicyHistory,
+} from './memory-policy.ts';
+import { grantees, isResourceGrant, matchesGrantee, savedGrant } from './memory-saved-grants.ts';
 
-type MemoryPermission = Parameters<typeof savedMemoryPolicy>[2];
-
-type PreparedMemoryReads = {
-  activity: Awaited<ReturnType<typeof decisionActivity>>;
-  applied: (eventId: string) => Promise<boolean>;
-};
-
-const savedExecutionModeSchema = computerTurnStartedDataSchema.options[0].shape.executionMode
-  .catch('memory_free');
-
-const identifier = recordIdSchema;
 /** Check saved and current permissions for the signed caller before using a Memory tool. */
 export async function memoryRights(store: EventStore, binding: Binding,
   claims: ThreadIdentity, parsed: MemoryPermission,
@@ -59,6 +52,9 @@ export async function memoryRights(store: EventStore, binding: Binding,
   let writeAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   let readAuthority: Awaited<ReturnType<typeof decisionAuthorityFence>> | undefined;
   const rights = await check(deadline);
+  /**
+   * Repeat the access check before the call is sent, reusing the first reading where that is safe.
+   */
   async function confirm(checkDeadline = deadline) {
     // Keep the full permission check for writes, including changes during validation.
     if ((prepared || permissions) && readAuthority && writeAuthority === undefined) {
@@ -79,9 +75,11 @@ export async function memoryRights(store: EventStore, binding: Binding,
     if (parsed.input && parsed.input.operation !== 'recall') {
       writeAuthority = authority;
     }
+    /** Check the turn and the member's access together. */
     async function confirmAuthority() {
       await confirmDecisionAccess(activity, authority, false);
     }
+    /** Watch these access records here and in the caller's own check. */
     function include(...subjects: string[]) {
       authority.include(...subjects);
       includeDispatch?.(...subjects);
@@ -132,17 +130,6 @@ export async function memoryRights(store: EventStore, binding: Binding,
   }
 }
 
-/** Catch up on the catalogue before the access check except for a single Remember write. */
-function preparePolicyHistory(store: EventStore, silo: string,
-  parsed: MemoryPermission, deadline: number)
-{
-  // Catch up before the short check. Keep Remember's one checked policy read inside it.
-  if (parsed.input?.operation === 'remember') {
-    return;
-  }
-  return prepareCatalogueHistory(store, silo, 'memory', deadline);
-}
-
 /** Select the access window for this read or write before checking grants. */
 function memoryAccessStart(parsed: MemoryPermission,
   permissions: AuthorityPermissions | undefined): number | InitialMemoryReadStart | RememberWriteStart
@@ -157,37 +144,18 @@ function memoryAccessStart(parsed: MemoryPermission,
   return { kind: MemoryAccessWindow.InitialRead, started };
 }
 
-/** Keep a validated Remember policy until it expires or a permission changes. */
-function memoryPolicyReader(store: EventStore, silo: string,
-  parsed: MemoryPermission)
-{
-  let rememberPolicy: Awaited<ReturnType<typeof memoryToolPolicy>> | undefined;
-  /** Refuse an expired policy when confirming a write. */
-  async function read(deadline: number) {
-    if (rememberPolicy) {
-      if (!isToolPolicyAvailable(rememberPolicy.policy)) {
-        throw new Error('MCP context unavailable');
-      }
-      return rememberPolicy;
-    }
-    const policy = await memoryToolPolicy(store, silo, parsed, deadline);
-    if (parsed.input?.operation === 'remember') {
-      // Reuse this checked policy only while the original access positions remain valid.
-      // Keep checking its expiry and all later policy changes on every confirmation.
-      rememberPolicy = policy;
-    }
-    return policy;
-  }
-  return read;
-}
-
+/**
+ * Share history between checks of one Remember request. Other requests read it afresh each time.
+ */
 function memoryHistoryReader(store: EventStore, silo: string, operation: MemoryContext['operation'] | undefined) {
   type Authority = Awaited<ReturnType<typeof decisionAuthorityFence>>;
   type HistoryReader = ReturnType<typeof authorityHistoryReader>;
   const readers = new WeakMap<Authority, HistoryReader>();
+  /** Read a record's history up to the position fixed for this check. */
   function savedHistory(subject: string, head: number, deadline: number) {
     return memoryHistoryAt(store, silo, subject, head, deadline);
   }
+  /** Pick the reader that belongs to this access check. */
   function historyForCheck(authority: Authority,
     fresh: Awaited<ReturnType<typeof authorityFence>>) {
     if (operation !== 'remember') {
@@ -203,6 +171,7 @@ function memoryHistoryReader(store: EventStore, silo: string, operation: MemoryC
   return historyForCheck;
 }
 
+/** Recheck a request that only reads notes, without preparing the same grants again. */
 async function confirmReadOnlyMemoryAccess(
   activity: Awaited<ReturnType<typeof prepareMemoryActivity>>,
   permissions: AuthorityPermissions | undefined,
@@ -214,6 +183,7 @@ async function confirmReadOnlyMemoryAccess(
     return;
   }
   const checkedPermissions = permissions;
+  /** Fail when the deadline has passed, even if every permission still holds. */
   async function confirmAccess() {
     // Check every saved access position instead of preparing the same grants again.
     await checkedPermissions.confirm();
@@ -278,11 +248,6 @@ async function selectedMemoryScope(store: EventStore, binding: Binding, claims: 
   throw new Error('Memory scope refused');
 }
 
-const savedGrant = grantRevokedDataSchema.pick({
-  resourceType: true, resourceId: true, granteeKind: true, granteeId: true,
-}).strip();
-const grantees = grantGivenDataSchema.shape.granteeKind.enum;
-
 /** Require the saved grants at the captured position even if the permission service still allows access. */
 async function requireRecordedGrants(readHistory: ReturnType<typeof authorityHistoryReader>, silo: string,
   claims: ThreadIdentity, resourceType: string, resourceId: string,
@@ -319,103 +284,6 @@ async function requireRecordedGrants(readHistory: ReturnType<typeof authorityHis
   }
 }
 
-/** A missing requester group cannot match a grant, even on an old revocation. */
-function matchesGrantee(fields: z.infer<typeof savedGrant>, id: string | undefined,
-  kind: keyof typeof grantees, legacyRevocation: boolean)
-{
-  if (!id || fields.granteeId !== id)
-    return false;
-  return fields.granteeKind === kind || legacyRevocation;
-}
-
-/** Ignore events from a different installation or resource before applying the grant. */
-function isResourceGrant(event: StoredEvent['event'], fields: z.infer<typeof savedGrant>,
-  silo: string, resourceType: string, resourceId: string)
-{
-  if (event.silo !== silo || fields.resourceType !== resourceType || fields.resourceId !== resourceId)
-    return false;
-  return event.type === 'grant.given' || event.type === 'grant.revoked';
-}
-
-/** Include Remember in discovery only when the checked catalogue allows it. */
-function discoveryAllowsRemember(parsed: MemoryPermission,
-  policy: Awaited<ReturnType<typeof memoryToolPolicy>>)
-{
-  if (parsed.input) {
-    return false;
-  }
-  // Read both modes from the checked catalogue instead of replaying its history.
-  return policy.policy.tools.some(allowsRemember);
-}
-
-/** Check whether the reviewed tool permits saving a fact without approval. */
-function allowsRemember(tool: Awaited<ReturnType<typeof savedMemoryPolicy>>['policy']['tools'][number])
-{
-  return tool.name === 'remember' && toolDecision(tool).outcome === 'allow';
-}
-
-/** Check the saved permission without constructing a second tool request. */
-async function memoryToolPolicy(store: EventStore, silo: string,
-  parsed: MemoryPermission, deadline: number)
-{
-  /** Include the catalogue lookup in the turn's policy timing. */
-  function readPolicy()
-  {
-    return savedMemoryPolicy(store, silo, parsed, deadline);
-  }
-  return measureMemoryStep('policy_history', readPolicy);
-}
-
-/** Check that the requested thread belongs to this live Computer and restricted turn. */
-export async function prepareMemoryActivity(store: EventStore, binding: Binding, claims: ThreadIdentity,
-  parsed: MemoryPermission, deadline: number | ActivityReadOptions)
-{
-  const metadata = 'request' in parsed ? parsed.request.params._meta : parsed;
-  if (claims.silo !== binding.silo || claims.thread !== metadata.threadId) {
-    throw new Error('Memory thread refused');
-  }
-  const metadataThread = 'request' in parsed
-    ? parsed.request.params._meta['x-codex-turn-metadata']?.['thread_id']
-    : undefined;
-  if (metadataThread !== undefined && metadataThread !== claims.thread) {
-    throw new Error('Memory thread refused');
-  }
-  const activity = await decisionActivity(store, binding.silo, claims.assistant,
-    claims.conversation, claims.turn, deadline);
-  const start = requireLiveComputer(activity, claims);
-  const recorded = z.object({ requesterId: identifier, conversationId: identifier,
-    threadId: identifier, executionMode: z.string().optional() }).parse(start.event.data);
-  if (recorded.requesterId !== claims.requester || recorded.conversationId !== claims.conversation ||
-      recorded.threadId !== claims.thread) throw new Error('Memory turn refused');
-  // Refuse legacy starts without an explicit restricted mode. Creation defaults grant nothing here.
-  const executionMode = savedExecutionModeSchema.parse(recorded.executionMode);
-  const configuration = sessionConfiguration({ conversation: {},
-    requestedMode: executionMode ?? 'memory_free',
-    memoryEnabled: true });
-  if (configuration.executionMode !== 'restricted') {
-    throw new Error('Memory execution mode refused');
-  }
-  function ended(row: (typeof activity.conversation)[number]) {
-    return row.event.type === 'conversation.closed' || closesDecisionTurn(row.event, claims.turn);
-  }
-  if (activity.conversation.some(ended)) throw new Error('Memory turn ended');
-  return activity;
-}
-
-function requireLiveComputer(activity: Awaited<ReturnType<typeof decisionActivity>>,
-  claims: ThreadIdentity) {
-  if (activity.computer.control) throw new Error('Computer control is pending');
-  const lifecycle = z.object({ computerId: identifier, generation: z.int() })
-    .parse(activity.computer.lifecycle?.event.data);
-  const start = activity.computer.firstStart;
-  if (activity.computer.lifecycle?.event.type !== 'computer.ready' ||
-      lifecycle.computerId !== claims.computer || lifecycle.generation !== claims.generation ||
-      !start || start.event.source !== 'opencrane-server' || activity.computer.firstClose) {
-    throw new Error('Memory turn ended');
-  }
-  return start;
-}
-
 /** Bind an authorised request to the original body, scope and call before signing it. */
 export async function prepareMemoryContext(store: EventStore, binding: Binding,
   claims: ThreadIdentity, raw: string, headers: IncomingHttpHeaders, deadline: number,
@@ -437,6 +305,9 @@ export function prepareMemorySend(payload: Awaited<ReturnType<typeof prepareMemo
     { preparationId?: string; inputGeneration?: string },
   sign: (claims: typeof payload & { dispatch: MemoryDispatch }, expiresAt: number) => Promise<string>)
 {
+  /**
+   * Add the dispatch details at the last moment, so the signature covers the call actually sent.
+   */
   function signContext(dispatch: MemoryDispatch, expiresAt: number) {
     const claims = { ...payload, dispatch };
     return sign(claims, expiresAt);
@@ -453,6 +324,7 @@ export async function loadedMemoryRights(store: EventStore, binding: Binding,
   conversation: StoredEvent[], applied: (eventId: string) => Promise<boolean>,
   permissions?: AuthorityPermissions) {
   // Share immutable history across the two resources within this access check only.
+  /** Read a record's history up to the position fixed for this check. */
   function savedHistory(subject: string, head: number, deadline: number) {
     return memoryHistoryAt(store, binding.silo, subject, head, deadline);
   }

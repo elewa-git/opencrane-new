@@ -8,7 +8,7 @@ import {
   WelcomeRequired,
 } from '@opencrane/agents-personal-onboarding-welcome/welcome-required';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import {
   chatCommandFields,
   InvalidChatRequest,
@@ -17,11 +17,9 @@ import {
 import type { ChatCommand } from '@opencrane/conversations-commands/types';
 import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
 import type { ChatWriteOperation } from '@opencrane/conversations-commands/write-check.types';
-import {
-  writeChatAccess,
-  activeChatMember,
-  isChatRefused,
-} from '@opencrane/conversations-participation/access';
+import { writeChatAccess } from '@opencrane/conversations-participation/access';
+import { activeChatMember } from '@opencrane/conversations-participation/active-member';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { childOrigin } from '@opencrane/conversations-children-publication/origin';
 import { closeCommand } from '@opencrane/conversations-closure';
 import { chatCommand, ChatConflict } from '@opencrane/conversations-writes';
@@ -36,10 +34,11 @@ import {
 } from '@opencrane/conversations-groups';
 import { ConversationListIncomplete } from '@opencrane/projections-conversations-list/order';
 import { ListChanged } from '@opencrane/projections-pagination';
-import { participantCommand, participantList } from '@opencrane/conversations-groups/participants';
+import { participantCommand } from '@opencrane/conversations-groups/participants';
+import { participantList } from '@opencrane/conversations-groups/participant-list';
 import {
   ParticipationApplying as ChatAccessApplying,
-} from '@opencrane/conversations-participation';
+} from '@opencrane/conversations-participation/refusals';
 import { canChoosePersonalPlan } from '@opencrane/conversations-sessions-personal/access';
 import {
   sharedAssistantAuthority,

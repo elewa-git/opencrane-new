@@ -7,12 +7,19 @@ import {
 } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth-sessions/request';
 import type { Query } from '@opencrane/projections/db';
-import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from '@opencrane/people-invitations/join';
+import { joinMember, type JoinStore } from '@opencrane/people-invitations/join';
+import { joinInputSchema } from '@opencrane/people-invitations/join-request';
+import type { JoinResult } from '@opencrane/people-invitations/models/join-result';
 
+/** Supply the records needed to accept an invitation or claim a new installation. */
 export interface MembershipOptions {
+  /** Add members only to this customer installation. */
   silo: string;
+  /** Read invitations and save the new membership. */
   store: JoinStore;
+  /** Check that an identity is not already in use. Email invitations need this to be accepted. */
   db?: Query;
+  /** Replace the system clock in tests. */
   now?: () => Date;
 }
 

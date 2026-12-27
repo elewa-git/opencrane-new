@@ -4,7 +4,7 @@ import { seedOwnership } from '@opencrane/people-ownership/state';
 import { computers } from '@opencrane/projections-computers';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
-import { readEvents } from '@opencrane/projections/runner';
+import { readEvents } from '@opencrane/projections/event-range';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 import { reviewedRemoval } from '../../support/people/reviewed-removal.ts';

@@ -10,7 +10,11 @@
     "./types": "./src/child-requests.types.ts",
     "./activation": "./src/child-activation.ts",
     "./failure": "./src/child-failure.ts",
-    "./root": "./src/child-root.ts"
+    "./root": "./src/child-root.ts",
+    "./refusals": "./src/child-request-refusals.ts",
+    "./saved-request": "./src/saved-child-request.ts",
+    "./first-input": "./src/child-first-input.ts",
+    "./retry": "./src/child-retry.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

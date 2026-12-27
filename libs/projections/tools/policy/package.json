@@ -6,7 +6,8 @@
   "description": "Check a saved tool review against the catalogue and policy in effect at the time.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/tool-policy.ts"
+    ".": "./src/tool-policy.ts",
+    "./review": "./src/tool-review.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

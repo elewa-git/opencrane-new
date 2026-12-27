@@ -6,7 +6,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { vi } from 'vitest';
 import { z } from 'zod';
 
-import { readComputerControl, type ComputerControl } from '@opencrane/auth-computers/summary';
+import { readComputerControl } from '@opencrane/auth-computers/summary';
+import type { ComputerControl } from '@opencrane/auth-computers/models/computer-control';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 
 // Keep exact milliseconds so strict deadline comparisons do not depend on rounding.

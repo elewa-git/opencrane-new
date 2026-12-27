@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
 
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';

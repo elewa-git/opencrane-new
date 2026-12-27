@@ -4,7 +4,8 @@ import { request } from 'node:http';
 import { assert, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
-import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { memoryPreparation } from '@opencrane/tools-dispatch/memory';

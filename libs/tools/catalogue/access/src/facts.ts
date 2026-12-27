@@ -1,3 +1,8 @@
+/**
+ * @file Report what is known about one tool server for its administrator page.
+ * Registration, tool publication, account needs and grants are separate facts. None proves that a
+ * tool call will succeed.
+ */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
@@ -9,6 +14,7 @@ import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 import { loadToolAccess } from './access-reads.ts';
 
+/** Accept only a valid tool server id from the web address. */
 const parameters = z.strictObject({ serverId: recordIdSchema });
 const registrationFields = parameters.strip();
 const publicationFields = integrationFactsSchema.shape.availability.shape.publication.strip();

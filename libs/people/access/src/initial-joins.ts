@@ -1,3 +1,4 @@
+/** @file Start the list of chat participants from the event that created the chat. */
 import { conversationCreatedDataSchema, conversationParticipantIds }
   from '@opencrane/events-conversations-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';

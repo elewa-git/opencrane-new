@@ -1,31 +1,28 @@
-/** @file Rebuild the tool register and show each server's latest policy and availability. */
+/** @file Save each server's latest policy and stage in the tool register as events are replayed. */
 import { OAuthEventType } from '@opencrane/events-connections/oauth';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
-import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { GatewayEventType } from '@opencrane/events-tools-gateway';
 import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import {
-  catalogueSource, fallbackServerName, serverVersion,
-} from '@opencrane/projections-tools-catalogue/source';
-import {
-  CatalogueStage, catalogueRowStatus, catalogueStageStatus, unavailableCatalogueStatus,
-} from '@opencrane/projections-tools-catalogue/status';
+import { CatalogueStage } from '@opencrane/projections-tools-catalogue/status';
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
-import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
-
 import type { Query } from '@opencrane/projections/db';
-import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
-import type { Projection } from '@opencrane/projections/runner';
-import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
+import type { Projection } from '@opencrane/projections/models/projection';
+import { emptyToolPolicy, applyToolPolicy } from '@opencrane/projections-tools-policy';
 
+import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
+import type { McpCatalogueTables } from './models/mcp-catalogue-tables.model.ts';
+
+/** Give the same message for any event that the register cannot use. */
 const invalidEvent = 'Invalid MCP event data';
+
+/** List the events that can change a server’s saved policy. */
 const eventTypes = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, GatewayEventType.MemberObserved,
   ToolAdmissionEventType.DispatchAdmitted, ToolDiscoveryEventType.Checked,
@@ -36,6 +33,8 @@ const eventTypes = new Set<string>([
   ToolDiscoveryEventType.ToolsChanged,
   OAuthEventType.ConfigurationRecorded,
 ]);
+
+/** List the events that change the policy but not the details shown in the register. */
 const policyOnlyEvents = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, ToolDiscoveryEventType.Checked,
   ToolDiscoveryEventType.HostedStartObserved,
@@ -43,16 +42,8 @@ const policyOnlyEvents = new Set<string>([
   OAuthEventType.ConfigurationRecorded,
   GatewayEventType.MemberObserved,
 ]);
-type PolicyTool = ToolPolicy['tools'][number];
-type SavedToolMode = PolicyTool['mode'];
 
-interface McpCatalogueTables
-{
-  catalogue: string;
-  toolModes: string;
-  publications: string;
-}
-
+/** Name the tables that the register reads. */
 const live = {
   catalogue: 'mcp_catalogue',
   toolModes: 'mcp_tool_modes',
@@ -215,82 +206,8 @@ function catalogueLifecycle(type: string, published: boolean)
 
 /** Apply saved tool changes to the live register. */
 export const mcpCatalogue = mcpCatalogueProjection('mcp catalogue', live);
+
 /** Rebuild the same register in separate tables for verification. */
 export const replayMcpCatalogue = mcpCatalogueProjection(
   'mcp catalogue-replay', replayMcpCatalogueTables,
 );
-
-/** Use the recorded mode, even when it differs from the review suggestion. */
-function savedMode(tool: PolicyTool): SavedToolMode
-{
-  return tool.mode;
-}
-
-/** Include calls that need approval when counting tools a member can request. */
-function permitsRequest(mode: SavedToolMode): boolean
-{
-  return mode === ToolMode.Allow || mode === ToolMode.Ask;
-}
-
-/** Fall back to saved mode rows when the server has no complete list of policy tools. */
-function recordedModes(row: McpCatalogueRow, policy: ToolPolicy | null): SavedToolMode[]
-{
-  if (policy && policy.tools.length > 0)
-  {
-    return policy.tools.map(savedMode);
-  }
-  return row.modes ?? [];
-}
-
-/** Limit the count of available tools to the total reported by the server. */
-function registerEntry(row: McpCatalogueRow): IntegrationRow
-{
-  const total = row.tool_count === null ? null : Number(row.tool_count);
-  const checked = toolPolicySchema.safeParse(row.policy);
-  const policy = checked.success ? checked.data : null;
-  const modes = recordedModes(row, policy);
-  const available = modes.filter(permitsRequest);
-  const allowed = available.length;
-  return {
-    serverId: row.server_id,
-    name: row.server_name ?? fallbackServerName(row.server_id),
-    source: catalogueSource(row),
-    version: serverVersion(row),
-    accountModel: 'Not provided',
-    toolsAllowed: total === null ? allowed : Math.min(allowed, total),
-    toolsTotal: total,
-    status: catalogueStatus(row, policy),
-  };
-}
-
-/** Return entries in register order with the saved access choices applied. */
-export function mapMcpCatalogueRows(rows: McpCatalogueRow[]): IntegrationRow[]
-{
-  return rows.map(registerEntry);
-}
-
-/** Show availability only when the latest review and catalogue still permit use. */
-function catalogueStatus(row: McpCatalogueRow, policy: ToolPolicy | null): IntegrationRow['status']
-{
-  // A blocked startup can leave a previous publication in the saved row.
-  if (policy?.startupReviewRequired === true)
-  {
-    if (row.lifecycle === CatalogueStage.Published)
-      return catalogueStageStatus(CatalogueStage.Discovered, row.changed_at);
-    return catalogueRowStatus(row);
-  }
-  // Derive readiness from the same saved policy the bridge reads.
-  // Receipt events need not rewrite the earlier registration and discovery facts.
-  const available = policy !== null && isToolPolicyAvailable(policy);
-  if (available)
-  {
-    return catalogueStageStatus(CatalogueStage.Published, row.changed_at);
-  }
-  const missingDates = row.tool_count !== null && !policy?.checkedAt;
-  const wasPublished = row.lifecycle === CatalogueStage.Published || policy?.published === true;
-  if (missingDates || wasPublished)
-  {
-    return unavailableCatalogueStatus();
-  }
-  return catalogueRowStatus(row);
-}

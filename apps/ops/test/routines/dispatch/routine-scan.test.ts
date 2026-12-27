@@ -10,7 +10,7 @@ import { routines } from '@opencrane/projections-routines';
 import { database } from '@opencrane/projections-database/testing';
 import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers-queue';
-import * as gateway from '@opencrane/models-gateway-runtime';
+import * as gateway from '@opencrane/models-gateway-runtime/gateway-process';
 import * as tools from '@opencrane/tools-mcp-sender';
 import * as broker from '../../../../../libs/tools/credentials/broker/src/credential-broker.ts';
 import { routine } from '@opencrane/authz-fixture/routines';

@@ -4,7 +4,9 @@ import { TimeoutError } from '@nats-io/transport-node';
 import { event } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { members } from '@opencrane/projections-people-members';
-import { ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
+import type { Projection } from '@opencrane/projections/models/projection';
 import { database } from '@opencrane/projections-database/testing';
 import { createLiveProjectionRunner } from '../../src/projector/projection-reader.ts';
 

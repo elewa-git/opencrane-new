@@ -1,16 +1,25 @@
+/**
+ * @file Work out which memories must stay hidden after something was forgotten or corrected.
+ *
+ * Replay and cleanup use this history. It follows links between memories, because a copy made from
+ * an erased fact must disappear too.
+ */
 import { memoryForgottenEventSchema, memoryValueEventSchema } from '@opencrane/events-memory-records';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryIdentity, memoryScopeId } from './memory-keys.ts';
 
+/** Keep the links and erasures found in one Memory scope. */
 type ScopeHistory = { hidden: Set<string>; children: Map<string, Set<string>>;
   superseded: Map<string, number>;
   dependencies: { memoryId: string; revision: number; child: string }[] };
+/** Keep the same scope id in two installations apart. */
 function scopeReference(silo: string, scopeId: string) {
   return JSON.stringify([silo, scopeId]);
 }
 
+/** Find the history of a scope, or start an empty one. */
 function scopeHistory(histories: Map<string, ScopeHistory>, silo: string, scopeId: string) {
   const reference = scopeReference(silo, scopeId);
   let scope = histories.get(reference);
@@ -21,6 +30,7 @@ function scopeHistory(histories: Map<string, ScopeHistory>, silo: string, scopeI
   return scope;
 }
 
+/** Add one event to the history of its scope. Throw when an erasure does not name its owner. */
 function recordMetadata(histories: Map<string, ScopeHistory>, event: EventEnvelope) {
   if (event.type !== 'memory.written' && event.type !== 'memory.corrected' &&
       event.type !== 'memory.forgotten') {
@@ -90,10 +100,12 @@ export async function memoryErasureHistory(events: AsyncIterable<StoredEvent> | 
       }
     }
   }
+  /** List the memories in a scope whose text must not be shown. */
   function hidden(silo: string, scopeId: string) {
     const scope = histories.get(scopeReference(silo, scopeId));
     return scope?.hidden ?? new Set<string>();
   }
+  /** Give the latest replaced revision of each memory in a scope. */
   function superseded(silo: string, scopeId: string) {
     const scope = histories.get(scopeReference(silo, scopeId));
     return scope?.superseded ?? new Map<string, number>();

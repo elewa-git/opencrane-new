@@ -27,7 +27,7 @@ import type { WatchOptions } from './turns/bridge-conversation.types.ts';
 import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
 import type { TurnDelivery } from '@opencrane/conversations-tools';
 import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';
-import { listOpenConversations } from '@opencrane/projections-conversations-feed';
+import { listOpenConversations } from '@opencrane/projections-conversations-feed/reading';
 import { createLogger } from '@opencrane/observability';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import { logCauseSchema } from '@opencrane/observability-sanitisation';

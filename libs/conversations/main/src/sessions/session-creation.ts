@@ -1,9 +1,13 @@
+/**
+ * @file Check the chosen assistant and paying team before a member starts an assistant
+ * conversation.
+ */
 import { z } from 'zod';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { PayingGroupRefused } from '@opencrane/people-access/paying-group';
-import { ChatRefused } from '@opencrane/conversations-participation/access';
+import { ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 

@@ -21,7 +21,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { readEvents } from '@opencrane/projections/runner';
+import { readEvents } from '@opencrane/projections/event-range';
 import { models } from '@opencrane/models-pricing';
 import { history as modelHistory } from '@opencrane/event-store/event-history';
 import { integrationsResponseSchema } from '@opencrane/protocol-tools-register';
@@ -45,7 +45,8 @@ import { browserSessions } from './browser-signin.ts';
 import { namespace, secondary, stackId } from './identity.ts';
 import { base, directory, readDevelopmentOwnerSubject, readEnv, root, authEnv } from './config.ts';
 import { SandboxClient } from '../../apps/ops/src/worker/sandbox.ts';
-import { suspendComputer, type ComputerState } from '@opencrane/computers-lifecycle';
+import { suspendComputer } from '@opencrane/computers-lifecycle';
+import type { ComputerState } from '@opencrane/computers-lifecycle/models/computer-state';
 
 const settings = await readEnv('settings');
 requireJourneyProviderMode(settings);

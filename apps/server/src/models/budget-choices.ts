@@ -1,3 +1,4 @@
+/** @file Help an administrator choose the group or assistant a spending limit applies to. */
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { loadPage } from '@opencrane/budgets-choices';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';

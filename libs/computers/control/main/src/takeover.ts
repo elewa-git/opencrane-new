@@ -1,103 +1,45 @@
-/** @file Check who requested the work before allowing temporary control of the desktop. */
+/** @file Save one checked request for control of a desktop, or record why it was refused. */
 import { isDeepStrictEqual } from 'node:util';
-import { z } from 'zod';
+import type { z } from 'zod';
 
-import {
-  ComputerControlPhase, computerSummary, type ComputerSummary,
-} from '@opencrane/auth-computers/summary';
-import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { grantWriter, renewWriter, returnWriter } from '@opencrane/computers-control-leases';
+import { ComputerControlPhase } from '@opencrane/auth-computers/control-phase';
+import type { ComputerSummary } from '@opencrane/auth-computers/models/computer-summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
 import { readyIdentity } from '@opencrane/computers-control-leases/commands';
-import { WriterSlot } from '@opencrane/computers-control-leases/session';
-import {
-  ControlFailure, type Grant, type Renew, type Return,
-} from '@opencrane/computers-control-leases/types';
-import { viewAccess } from '@opencrane/computers-viewing/access';
-import { ChatRefused, chatAccess, writeChatAccess } from '@opencrane/conversations-participation/access';
+import { ControlFailure } from '@opencrane/computers-control-leases/types';
+import { chatAccess } from '@opencrane/conversations-participation/access';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
-import { privateSessionCreation, writePrivateSession } from '@opencrane/conversations-sessions-access/private';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { computerReady } from '@opencrane/events-computers/lifecycle';
 import {
   TakeoverEvent, TakeoverPreparation, TakeoverRefusal, takeoverRequestedDataSchema,
 } from '@opencrane/events-computers-control/control';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
-import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
-import { data as eventFields } from '@opencrane/events-envelope/fields';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 
-import type { ControlWriteCheck, IntentReview, RequestValidation } from './control.types.ts';
-import { controlDesktopAccess, sharedDesktopResource } from './takeover-desktop-access.ts';
-import { RequesterOnly, ControlConflict, requesterOnlyMessage } from './takeover-errors.ts';
+import { affectedTurns, takeComputer } from './computer-control-facts.ts';
+import { controlAccess, refusalAccess } from './control-access.ts';
+import { requestSchema, type ControlRequest } from './control-request-fields.ts';
+import type { ControlWriteCheck, IntentReview } from './control.types.ts';
+import {
+  ControlBindingConflict, ControlConflict, ControlUnavailable, RequesterOnly, requesterOnlyMessage,
+} from './takeover-errors.ts';
 import {
   savedControlRefusal, recordControlRefusal, throwControlRefusal,
 } from './takeover-refusals.ts';
 
 /** Give the initial chat and Computer reads one deadline before the short write check. */
 const loadControlLimitMs = 10_000;
-/** A delayed authorisation check leaves the decision open for a later retry. */
-const permissionUnavailable = 'unavailable';
 /** Intercept only this Event Store method when checking the creation record. */
 const streamReader = 'readStream';
-/** Identify the local permission check without submitting a second control request. */
-const writerAccessCommandId = 'writer-access';
-
-/** No one currently has control of the Computer in this conversation. */
-const noControl = 'none';
-/** Only a conversation with an assistant has a Computer to control. */
-const notApplicable = 'not_applicable';
-/** The current conversation can show details of its own control request. */
-const currentChat = 'this_conversation';
-/** Another conversation is using the Computer. Keep its details private. */
-const otherWork = 'other_work';
-/** Offer the requester the option to take control. */
-const requestControlOption = 'request';
-
-class ControlUnavailable extends Error
-{
-}
-
-class ControlBindingConflict extends ControlConflict
-{
-}
-
-const id = recordIdSchema;
-const generation = z.int();
-const computerGeneration = generation.positive();
-const requestFields = z.object({
-  commandId: id, conversationId: id, requesterEventId: id, generation: computerGeneration,
-});
-const requestSchema = requestFields.strict();
-const writerIdentitySchema = z.object({ requesterId: id, conversationId: id,
-  requesterEventId: id, generation: computerGeneration, assistantId: id,
-  computerId: id, podUid: id });
-type ControlRequest = z.infer<typeof requestSchema>;
-
-const turnOwnerSchema = z.object({ conversationId: id, requesterId: id });
-
-/** Copy the current control state and collect turns that have not finished. */
-function takeComputer(summary: ComputerSummary, sequence: number)
-{
-  const openTurns: { turnId: string; row: StoredEvent }[] = [];
-  for (const [turnId, turn] of summary.turns) {
-    if (turn.firstStart && !turn.firstClose) {
-      const open = { turnId, row: turn.firstStart };
-      openTurns.push(open);
-    }
-  }
-  return { control: structuredClone(summary.control), lifecycle: summary.lifecycle,
-    openTurns, sequence };
-}
 
 // Keep HTTP requests disabled until returning control and recovery are available.
 /** Check the requester and the selected computer before saving a control request. */
@@ -132,29 +74,6 @@ export async function requestControl(options: ChatOptions, memberId: string, raw
     }
     throw error;
   }
-}
-
-/** Watch the streams that can invalidate a refusal before recording it. */
-async function refusalAccess(options: ChatOptions, memberId: string, input: ControlRequest,
-  chat: ChatFacts, facts: ReturnType<typeof takeComputer> | undefined)
-{
-  const subjects: string[] = [];
-  if (chat.created?.['mode'] === ConversationMode.Assistant) {
-    const session = await privateSessionCreation(options, input.conversationId);
-    subjects.push(`assistant-${session.created.assistantId}`);
-    if (session.assistant.kind === AssistantKind.Team)
-      subjects.push(`team-${session.assistant.ownerId}`);
-    if (session.created.payingGroupId)
-      subjects.push(`team-${session.created.payingGroupId}`);
-  }
-  const ready = readyIdentity.safeParse(facts?.lifecycle?.event.data);
-  if (ready.success)
-    subjects.push(grantStream(sharedDesktopResource, ready.data.computerId));
-  const accessRequest = { memberId, conversationId: input.conversationId };
-  const fresh = await writeChatAccess(options, accessRequest);
-  fresh.include(...subjects);
-  await fresh();
-  return fresh;
 }
 
 /** Prevent an accepted command and a refusal from both being recorded. */
@@ -217,79 +136,6 @@ async function checkedControl(options: ChatOptions, memberId: string, input: Con
   return saveIntent(options, memberId, input, ready, review);
 }
 
-/** Identify the open turns to pause without taking over another member’s work. */
-function affectedTurns(facts: ReturnType<typeof takeComputer>, memberId: string,
-  conversationId: string)
-{
-  const affectedTurnIds: string[] = [];
-  for (const turn of facts.openTurns) {
-    const details = turnOwnerSchema.parse(turn.row.event.data);
-    if (details.conversationId === conversationId && details.requesterId !== memberId) {
-      throw new RequesterOnly(requesterOnlyMessage);
-    }
-    affectedTurnIds.push(turn.turnId);
-  }
-  return affectedTurnIds;
-}
-
-/** Check the session, desktop permission and requester together. */
-async function controlAccess(options: ChatOptions, memberId: string, input: ControlRequest,
-  ready: z.infer<typeof readyIdentity>, validation: RequestValidation)
-{
-  const { chat, store, authority } = validation;
-  const assistantId = ready.assistantId;
-  // Load access history before opening the short write check.
-  const accessRequest = { memberId, conversationId: input.conversationId,
-    relation: 'post' as const, deadline: authority.deadline };
-  await viewAccess(options, memberId, input.conversationId);
-  const teamFresh = await writePrivateSession(options, memberId, input.conversationId, false);
-  const fresh = await writeChatAccess(options, accessRequest);
-  fresh.include(`assistant-${assistantId}`, grantStream(sharedDesktopResource, ready.computerId));
-  const bounded = { ...options, deadline: fresh.deadline };
-  const desktop = await controlDesktopAccess(bounded, memberId, input.conversationId, ready.computerId);
-  const auth = memberAuthorisation(options.binding);
-  const assistantPermission = await auth.actsFor(memberId, assistantId);
-  if (assistantPermission.status === permissionUnavailable)
-    throw new ControlUnavailable(ControlFailure.Unavailable);
-  if (!assistantPermission.allowed)
-    throw new ChatRefused('Assistant refused');
-  const desktopPermission = await auth.controlDesktop(
-    memberId, input.conversationId, ready.computerId, desktop.receipts);
-  if (desktopPermission.status === permissionUnavailable)
-    throw new ControlUnavailable(ControlFailure.Unavailable);
-  if (!desktopPermission.allowed) {
-    throw new ChatRefused('Desktop refused');
-  }
-  await teamFresh?.();
-  await desktop.fresh();
-  await fresh();
-  await confirmRequest(store, options.silo, input.conversationId, chat.sequence,
-    fresh.deadline);
-  await desktop.fresh();
-  await teamFresh?.();
-  await fresh();
-}
-
-/** Reject later chat changes that invalidate the reviewed request. */
-async function confirmRequest(store: EventStore, silo: string, conversationId: string,
-  sequence: number, deadline: number)
-{
-  const subject = `conversation-${conversationId}`;
-  const latest = await store.head(subject, deadline, true);
-  if (latest <= sequence)
-    return;
-  for await (const row of store.readStream(subject, sequence + 1, deadline, true)) {
-    if (row.sequence > latest)
-      break;
-    const details = eventFields(row.event);
-    if (row.event.silo !== silo || row.event.type === ConversationEventType.Closed ||
-        (row.event.type === ConversationEventType.MessagePosted
-          && details['authorKind'] === PrincipalKind.Human)) {
-      throw new ControlConflict(ControlFailure.Conflict);
-    }
-  }
-}
-
 /** Return an earlier request only if all its identifying fields match. */
 function repeatedRequest(previous: NonNullable<ComputerSummary['control']>,
   memberId: string, input: ControlRequest)
@@ -346,7 +192,7 @@ async function saveIntent(options: ChatOptions, memberId: string, input: Control
 }
 
 /** Read the chat and computer before the short write check starts. */
-async function loadControl(options: ChatOptions, conversationId: string, turnId: string)
+export async function loadControl(options: ChatOptions, conversationId: string, turnId: string)
 {
   const deadline = performance.now() + loadControlLimitMs;
   const chat = await readChatFacts(options.store, options.silo, conversationId, turnId,
@@ -359,144 +205,6 @@ async function loadControl(options: ChatOptions, conversationId: string, turnId:
   }
   const accessOptions = await creationAccess(options, conversationId, deadline);
   return { chat, computer, accessOptions, deadline };
-}
-
-/** Limit desktop input to the requester while the original grant still holds. */
-async function writerAccess(options: ChatOptions, memberId: string,
-  raw: z.input<typeof writerIdentitySchema>)
-{
-  const input = writerIdentitySchema.parse(raw);
-  if (input.requesterId !== memberId)
-    throw new RequesterOnly(requesterOnlyMessage);
-  const loaded = await loadControl(options, input.conversationId, input.requesterEventId);
-  const { chat, computer, accessOptions } = loaded;
-  const access = { memberId, conversationId: input.conversationId };
-  await chatAccess(accessOptions, access);
-  if (chat.conversationClosed || chat.latestHuman?.id !== input.requesterEventId
-    || chat.latestHuman.authorId !== memberId)
-    throw new RequesterOnly(requesterOnlyMessage);
-  const ready = writerReady(computer, input);
-  const request = { commandId: writerAccessCommandId, conversationId: input.conversationId,
-    requesterEventId: input.requesterEventId, generation: input.generation };
-  const authority = await refusalAccess(accessOptions, memberId, request, chat, computer);
-  const validation = { chat, store: options.store, authority };
-  await controlAccess(accessOptions, memberId, request, ready, validation);
-  /** Recheck access before recording the writer change. */
-  async function checkBeforeAppend()
-  {
-    await authority();
-    await confirmRequest(options.store, options.silo, input.conversationId,
-      chat.sequence, authority.deadline);
-    await authority();
-  }
-  return checkBeforeAppend;
-}
-
-/** Check the computer identity against the saved writer request. */
-function writerReady(computer: ReturnType<typeof takeComputer> | undefined,
-  input: z.infer<typeof writerIdentitySchema>)
-{
-  const ready = readyIdentity.safeParse(computer?.lifecycle?.event.data);
-  if (computer?.lifecycle?.event.type !== computerReady || !ready.success
-    || ready.data.assistantId !== input.assistantId
-    || ready.data.computerId !== input.computerId
-    || ready.data.generation !== input.generation || ready.data.podUid !== input.podUid) {
-    throw new ControlConflict(ControlFailure.Conflict);
-  }
-  return ready.data;
-}
-
-/** Grant temporary desktop input to the authorised requester. */
-export async function startRequesterWriter(options: ChatOptions, memberId: string, raw: Grant)
-{
-  const checkAccess = await writerAccess(options, memberId, raw);
-  return grantWriter(options.store, options.silo, raw, checkAccess);
-}
-
-/** Keep the writer active only while its permissions hold. */
-export async function renewRequesterWriter(options: ChatOptions, memberId: string, raw: Renew)
-{
-  const checkAccess = await writerAccess(options, memberId, raw);
-  return renewWriter(options.store, options.silo, raw, checkAccess);
-}
-
-/** Record the end of the requester’s control. */
-export async function returnRequesterWriter(options: ChatOptions, memberId: string, raw: Return)
-{
-  const checkAccess = await writerAccess(options, memberId, raw);
-  return returnWriter(options.store, options.silo, raw, checkAccess);
-}
-
-/** Reserve a single writer for the checked computer session. */
-export function requesterWriterSlot(options: ChatOptions, memberId: string, raw: Grant)
-{
-  /** Recheck access for the lifetime of the writer. */
-  async function checkAccess()
-  {
-    const currentCheck = await writerAccess(options, memberId, raw);
-    await currentCheck();
-  }
-  return new WriterSlot(options.store, options.silo, raw, checkAccess);
-}
-
-/** Show control status while keeping the requester’s private fields separate. */
-export async function controlStatus(options: ChatOptions, memberId: string,
-  conversationId: string, requestsEnabled: boolean)
-{
-  const loaded = await loadControl(options, conversationId, '');
-  const { chat, computer, accessOptions, deadline } = loaded;
-  const control = computer?.control;
-  const privateFields = await requesterFields(options, control, memberId, conversationId, deadline);
-  const access = { memberId, conversationId };
-  await chatAccess(accessOptions, access);
-  const eligibleActions: (typeof requestControlOption)[] = [];
-  if (requestsEnabled && canRequest(chat, computer, memberId))
-    eligibleActions.push(requestControlOption);
-  const phase = control?.phase ?? noControl;
-  const status = chat.created?.['mode'] === ConversationMode.Assistant ? phase : notApplicable;
-  const sameChat = !control || (control.phase !== ComputerControlPhase.Unverified &&
-    control.conversationId === conversationId);
-  const scope = sameChat ? currentChat : otherWork;
-  const reason = controlReason(control);
-  return { status, controlPosition: control?.position ?? 0, reason, scope, eligibleActions,
-    ...privateFields };
-}
-
-/** Show a reason from the saved request only when the Computer state can be verified. */
-function controlReason(control: ComputerSummary['control'])
-{
-  if (!control)
-    return noControl;
-  if (control.phase === ComputerControlPhase.Unverified)
-    return ComputerControlPhase.Unverified;
-  return control.reason;
-}
-
-/** Offer control only for a ready computer and the latest human requester. */
-function canRequest(chat: ChatFacts, computer: ReturnType<typeof takeComputer> | undefined,
-  memberId: string)
-{
-  if (computer?.lifecycle?.event.type !== computerReady)
-    return false;
-  const ready = readyIdentity.safeParse(computer.lifecycle.event.data);
-  return ready.success && !computer.control && !chat.conversationClosed &&
-    chat.latestHuman?.authorId === memberId;
-}
-
-/** Limit details of affected turns to the member who requested control. */
-async function requesterFields(options: ChatOptions, control: ComputerSummary['control'],
-  memberId: string, conversationId: string, deadline: number)
-{
-  if (!control || control.phase === ComputerControlPhase.Unverified || control.requesterId !== memberId)
-    return {};
-  const affectedTurnIds: string[] = [];
-  for (const turnId of control.affectedTurnIds) {
-    const turn = await readChatFacts(options.store, options.silo, conversationId, turnId,
-      undefined, undefined, deadline);
-    if (turn.message?.authorId === memberId)
-      affectedTurnIds.push(turnId);
-  }
-  return { commandId: control.commandId, affectedTurnIds };
 }
 
 /** Reuse the checked creation event during access checks. */

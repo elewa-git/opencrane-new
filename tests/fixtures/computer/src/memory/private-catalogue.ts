@@ -1,6 +1,6 @@
 /** @file Supply a test turn and its reviewed Memory catalogue without enabling semantic Recall. */
 
-import type { TurnSummary } from '@opencrane/auth-computers/summary';
+import type { TurnSummary } from '@opencrane/auth-computers/models/computer-summary';
 import type { privateCallers } from '@opencrane/computers-private-callers';
 import { envelope } from '@opencrane/event-store/model-event';
 import { sha256Hex } from '@opencrane/events-digest';

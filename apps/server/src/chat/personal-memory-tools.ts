@@ -1,3 +1,4 @@
+/** @file Decide which personal Memory tools a turn may use and prepare them for the computer. */
 import { RecallMessage, recallReceipt } from '@opencrane/events-memory-recall/receipt';
 import { z } from 'zod';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
@@ -28,6 +29,10 @@ type Input = Omit<Parameters<typeof buildPrivateTurnRecallTools>[0], 'canUse'> &
   operation: keyof typeof builders;
 };
 
+/**
+ * Offer Memory tools only if the member and assistant may still use them once all checks finish.
+ * Return no tools when a check is unavailable. Throw if the member has left the organisation.
+ */
 export async function preparePersonalMemoryTools(input: Input) {
   const original = { ...input };
   const deadline = performance.now() + 10_000;
@@ -221,6 +226,10 @@ async function readRecallServer(input: RecallLoadInput, deadline: number) {
 }
 
 // Keep this preparation local. Only request contains fields for the computer bridge.
+/**
+ * Build the tool message for one waiting turn. The caller must send request to the computer, pass
+ * the reply to complete and call confirm before the turn starts. A failed check refuses the load.
+ */
 export async function preparePersonalRecallLoad(input: RecallLoadInput, pending: unknown) {
   const deadline = performance.now() + 10_000;
   const local = { ...input };

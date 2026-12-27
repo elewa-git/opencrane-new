@@ -15,22 +15,12 @@ import {
   ToolDispatchOutcome,
   toolDispatchStartId,
 } from '@opencrane/events-tools-calls/dispatch';
-import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
-import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
-import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
-import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { memoryContextLifetimeMs } from '@opencrane/events-memory-catalogue';
 import { createLogger } from '@opencrane/observability';
-import { personalUnavailable } from '@opencrane/tools-credentials-selection/personal';
-import { isBuiltInMemory } from '@opencrane/tools-dispatch/memory';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
-import {
-  toolPermitHeader, toolRevisionHeader,
-} from '@opencrane/tools-dispatch/route';
+import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
 import { forward } from '@opencrane/tools-local';
 import { forwardRemote, remoteExchange } from '@opencrane/tools-remote/exchange';
 import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';
-import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 
 import { decisionFailureSchema, privateDecisionReason } from '@opencrane/models-decisions-refusals';
 import {
@@ -53,108 +43,20 @@ import {
   recordToolObservation,
   requireNewStart,
 } from '@opencrane/tools-mcp-dispatch/records';
+import type { Policy } from './models/dispatch-policy.model.ts';
+import {
+  requireContract, dispatchBindingDigest, requirePersonalRelease, dispatchLifetimeMs, routeFor,
+} from './dispatch-route.ts';
+import { DispatchStage } from './dispatch-stages.ts';
 
 /** Bound the number of unused permits retained by one Gateway process. */
 const maximumPendingPermits = 1024;
-/** Limit a call with no personal credential or signed Memory pass to two seconds. */
-const standardPermitLifetimeMs = 2_000;
 /** Give a refusal one more second to reach the log without extending access. */
 const refusalEvidenceTimeoutMs = 1_000;
 /** Include the first write when counting attempts after concurrent admissions. */
 const maximumAdmissionAttempts = 3;
 /** Generate a fresh signing key of this size for each Gateway process. */
 const permitSigningKeyBytes = 32;
-
-type Policy = McpPermitRequest['policy'];
-
-/** Preserve the byte format used by saved approvals for the route and selected account. */
-function dispatchBindingDigest(route: Route, personal: Policy['personal'])
-{
-  const binding = JSON.stringify([route, personal]);
-  return digest(binding);
-}
-
-/** Require a way to release the selected personal credential when a remote tool needs one. */
-function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean)
-{
-  if (policy.policy.accountMode === ToolAccountMode.None)
-    return true;
-  return policy.policy.accountMode === ToolAccountMode.Personal && Boolean(policy.personal) &&
-    hasCredentialDispatch;
-}
-
-/** Reject a call if the release names a different account or selection revision. */
-function requirePersonalRelease(policy: Policy,
-  release: PersonalCredentialRelease | undefined)
-{
-  if (!policy.personal)
-    return;
-  if (!release || release.profileId !== policy.personal.profileId ||
-      release.generation !== policy.personal.generation ||
-      release.selectionRevision !== policy.personal.selectionRevision) {
-    throw new Error(personalUnavailable);
-  }
-}
-
-/** Reject an unregistered destination or one that cannot verify the approved revision. */
-function routeFor(serverId: string, connectionId: string,
-  options: McpDispatchOptions | undefined)
-{
-  /** Match both identifiers so two connections to the same server stay separate. */
-  function matches(route: Route)
-  {
-    return route.serverId === serverId && route.connectionId === connectionId;
-  }
-  options?.requireCatalogue?.(serverId);
-  const route = options?.routes.find(matches);
-  if (!route?.generation || !route.revisionHeader) {
-    throw new Error('MCP atomic revision contract unavailable');
-  }
-  return route;
-}
-
-/** Require a published route with a revision check before issuing a permit. */
-function requireContract(policy: Policy, options: McpDispatchOptions | undefined): Route
-{
-  // Keep built-in memory on this path. Other hosted images still need image admission.
-  const builtInMemory = isBuiltInMemory(policy.policy);
-  if (policy.serverKind === ToolServerSource.Hosted && !builtInMemory) {
-    throw new Error('Hosted image admission unavailable');
-  }
-  /** Check whether this policy refers to a route in the installed catalogue. */
-  function configured(route: Route)
-  {
-    return route.serverId === policy.policy.serverId &&
-      route.connectionId === policy.policy.connectionId;
-  }
-  if (!policy.personal && (options?.routes.some(configured) || builtInMemory)) {
-    return routeFor(policy.policy.serverId!, policy.policy.connectionId!, options);
-  }
-  if (!policy.gatewayBinding || !policy.locator || policy.serverKind !== ToolServerSource.Remote ||
-      !remoteAccountAvailable(policy, Boolean(options?.credentialDispatch))) {
-    throw new Error('Remote MCP unavailable');
-  }
-  if (!options?.requireCatalogue) {
-    throw new Error('MCP catalogue watch unavailable');
-  }
-  options.requireCatalogue(policy.policy.serverId!);
-  requireRemoteRevision(policy.policy.catalogue?.discoverResult);
-  return { serverId: policy.policy.serverId!, connectionId: policy.policy.connectionId!,
-    upstream: '', locator: policy.locator, generation: String(policy.gatewayBinding.generation),
-    revisionHeader: toolRevisionHeader };
-}
-
-/** Limit each permit according to the tool and the credential it needs. */
-function dispatchLifetimeMs(policy: Policy)
-{
-  if (isBuiltInMemory(policy.policy)) {
-    return memoryContextLifetimeMs(policy.name);
-  }
-  if (policy.personal) {
-    return maximumReleaseLifetimeMs;
-  }
-  return standardPermitLifetimeMs;
-}
 
 /** Give the tool listener one spending check without exposing the rest of the writer. */
 export function toolDispatchServices(actor: BudgetActor): ToolDispatchServices
@@ -169,27 +71,6 @@ export function toolDispatchServices(actor: BudgetActor): ToolDispatchServices
 
   return { store, silo, admitDispatch };
 }
-
-/** Identify the last step attempted without logging tool arguments or credentials. */
-const DispatchStage = {
-  /** Record the start of a call before opening the connection to the tool. */
-  Start: 'dispatch_start',
-  /** Check which personal credential the caller selected. */
-  PrepareCredential: 'credential_preparation',
-  /** Ask the budget writer to admit the call. */
-  AdmitBudget: 'budget_admission',
-  /** Check that no policy change took precedence over the call. */
-  AdmitTool: 'mcp_admission',
-  /** Check the current route and authority immediately before sending. */
-  FinalAccess: 'final_access',
-  /** Release the selected credential only for this admitted call. */
-  ReleaseCredential: 'credential_release',
-  /** Save proof that a refused call never reached its destination. */
-  RefusalEvidence: 'refusal_evidence',
-} as const;
-
-/** Keep refusal logs limited to the private steps above. */
-type DispatchStage = (typeof DispatchStage)[keyof typeof DispatchStage];
 
 /** Group private refusal warnings under the same message for operators. */
 const refusalMessage = 'MCP dispatch refused';

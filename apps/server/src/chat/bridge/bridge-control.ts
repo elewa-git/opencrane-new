@@ -5,9 +5,9 @@ import { isDeepStrictEqual } from 'node:util';
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
 import type { tokenIssuer } from '@opencrane/auth-tokens';
-import {
-  ComputerControlPhase, computerSummary, readComputerControl, type ComputerControl,
-} from '@opencrane/auth-computers/summary';
+import { computerSummary, readComputerControl } from '@opencrane/auth-computers/summary';
+import { ComputerControlPhase } from '@opencrane/auth-computers/control-phase';
+import type { ComputerControl } from '@opencrane/auth-computers/models/computer-control';
 import type { StopExecution } from '@opencrane/computers-control-pausing/options';
 import { pauseTimeRemaining } from '@opencrane/computers-control-pausing/observation';
 import { savePausing, savePaused, saveFailed } from '@opencrane/computers-control-pausing/writer';

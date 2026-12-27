@@ -1,3 +1,8 @@
+/**
+ * @file Give each conversation a title and status for the chat list.
+ *
+ * Only messages the member may see count towards them.
+ */
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import { sessionSlug } from '@opencrane/protocol-chat-directory';

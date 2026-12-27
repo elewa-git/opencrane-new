@@ -1,3 +1,8 @@
+/**
+ * @file Track failed attempts to set up a side conversation and whether a retry has replaced them.
+ *
+ * The recovery worker leaves a failed request alone until its requester asks again.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { childStartFailedEventSchema, childRetryRequestedEventSchema }

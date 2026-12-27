@@ -1,8 +1,16 @@
+/**
+ * @file Tie access to a side conversation to the parent chat it came from.
+ *
+ * People who joined through the parent lose access when they leave it. Someone invited directly
+ * keeps their own access.
+ */
 import { parseEventByType } from '@opencrane/events/parse';
 import { z } from 'zod';
 
-import { legacyParticipation, participation, chatMembership, ParticipationRefused }
-  from './participation.ts';
+import { legacyParticipation } from './legacy-participation.ts';
+import { participation } from './participation.ts';
+import { chatMembership } from './chat-membership.ts';
+import { ParticipationRefused } from './participation-refusals.ts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Query } from '@opencrane/projections/db';
 

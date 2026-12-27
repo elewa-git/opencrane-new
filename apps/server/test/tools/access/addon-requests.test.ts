@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
-import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
 import { addonRequests } from '@opencrane/projections-tools-addons';
 import { isToolReviewCurrent } from '@opencrane/projections-tools-policy';
 import { addonRequestResultSchema, addonRequestsSchema } from '@opencrane/protocol-tools-addons';

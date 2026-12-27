@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/publications.ts",
     "./checks": "./src/publication.validators.ts",
-    "./origin": "./src/origin.ts"
+    "./origin": "./src/origin.ts",
+    "./refusal": "./src/publication-refusal.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

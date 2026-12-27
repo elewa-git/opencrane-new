@@ -4,10 +4,12 @@ import { TimeoutError } from '@nats-io/transport-node';
 import { decodeEvent, type StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import {
-  EventReadTimeoutError, ProjectionRunner, type EventSource, type Projection,
-  type RecoverProjectionRead,
-} from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { EventReadTimeoutError } from '@opencrane/projections/event-range';
+import type {
+  EventSource, RecoverProjectionRead,
+} from '@opencrane/projections/models/event-source';
+import type { Projection } from '@opencrane/projections/models/projection';
 import type { Db, Query } from '@opencrane/projections/db';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createLiveProjectionRunner } from '../../src/projector/projection-reader.ts';

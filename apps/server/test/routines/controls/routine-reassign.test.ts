@@ -7,7 +7,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { event } from '@opencrane/nats-broker-fixture';
 import { foldRoutine } from '@opencrane/events-routines-state';
 import { routineControlSchema } from '@opencrane/events-routines-records';

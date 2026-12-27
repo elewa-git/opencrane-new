@@ -1,3 +1,4 @@
+/** @file Describe what an assistant gets back from a call to a Memory tool. */
 import type { MemoryToolReply } from '@opencrane/memory-tools/tool-reply';
 import type { ChangeReceipt, RememberReply } from '@opencrane/memory-tool-writes/tool-receipts.types';
 import type { listFacts } from '@opencrane/memory-history';

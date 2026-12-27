@@ -1,3 +1,8 @@
+/**
+ * @file Run projections on PGlite, a PostgreSQL that runs inside the process.
+ *
+ * Tests use it to check projections without a database server.
+ */
 import type { PGlite } from "@electric-sql/pglite";
 import type { Db } from "@opencrane/projections/db";
 

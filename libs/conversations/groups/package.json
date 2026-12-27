@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/groups.ts",
-    "./participants": "./src/participants.ts"
+    "./participants": "./src/participants.ts",
+    "./participant-list": "./src/participant-list.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

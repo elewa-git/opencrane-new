@@ -1,3 +1,9 @@
+/**
+ * @file Check nightly Memory maintenance events and keep one history row for each night.
+ *
+ * The audit projection uses these rules for maintenance of a person’s own Memory. Maintenance of
+ * shared Memory stays out of this history.
+ */
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events-memory-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
@@ -5,6 +11,10 @@ import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Query } from '@opencrane/projections/db';
 
+/**
+ * Tell the nightly schedule apart from the server check that runs before it. Return nothing for any
+ * other sender, so the caller can refuse the event.
+ */
 function maintenanceSource(event: EventEnvelope): 'scheduler' | 'preflight' | null {
   if (event.principal?.kind !== 'system') return null;
   if (event.source === 'opencrane-nightly' && event.principal.id === 'nightly-memory') {
@@ -16,6 +26,10 @@ function maintenanceSource(event: EventEnvelope): 'scheduler' | 'preflight' | nu
   return null;
 }
 
+/**
+ * Return the details of maintenance on one person’s Memory. Throw when the scope, member or sender
+ * does not match. Skip shared Memory and older records without a public reference.
+ */
 export function maintenanceAuditData(event: EventEnvelope): Record<string, unknown> | undefined {
   const parsed = memoryMaintenanceRecordedDataSchema.safeParse(event.data);
   if (!parsed.success || event.subject !== `scope-${parsed.data.scopeId}`) {
@@ -41,6 +55,7 @@ export function maintenanceAuditData(event: EventEnvelope): Record<string, unkno
   return data;
 }
 
+/** Choose the details that history shows, without the facts that were reviewed. */
 export function maintenanceMetadata(data: Record<string, unknown>): Partial<AuditRecord> {
   const action = data['action'];
   if (action !== 'due' && action !== 'prepared' && action !== 'refused' &&
@@ -58,12 +73,17 @@ export function maintenanceMetadata(data: Record<string, unknown>): Partial<Audi
   };
 }
 
+/** Keep planned work unknown until a later event shows what happened to it. */
 export function maintenanceStatus(data: Record<string, unknown>): AuditRecord['status'] {
   if (data['action'] === 'due' || data['action'] === 'prepared') return 'unknown';
   if (data['action'] === 'refused' || data['action'] === 'missed') return 'not_dispatched';
   return 'recorded';
 }
 
+/**
+ * Decide whether this event starts the row for its night. The first result replaces the row that
+ * only said maintenance was due, and this function removes that older row from the list.
+ */
 export async function maintenanceAnchor(db: Query, event: EventEnvelope,
   data: Record<string, unknown>): Promise<boolean> {
   const previous = await db.query<{ event_id: string; metadata: unknown }>(

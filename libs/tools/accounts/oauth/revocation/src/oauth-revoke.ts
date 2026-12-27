@@ -9,7 +9,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import type { refreshInput } from '@opencrane/tools-accounts-oauth-renewal';
+import type { refreshInput } from '@opencrane/tools-accounts-oauth-renewal/request';
 
 type Input = z.infer<typeof refreshInput>;
 

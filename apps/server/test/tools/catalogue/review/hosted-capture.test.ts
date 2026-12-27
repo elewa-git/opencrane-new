@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import type { StoredEvent, AppendCommand } from '@opencrane/event-store/contract';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';

@@ -1,108 +1,21 @@
-import { sha256HexOfJson } from '@opencrane/events-digest';
-import { randomUUID } from 'node:crypto';
-import { link, lstat, open, unlink } from 'node:fs/promises';
-import { isIP } from 'node:net';
+/** @file Save one close record for each relay and finish the save after a restart. */
+import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { z } from 'zod';
+
 import type { EventStore } from '@opencrane/event-store/jetstream';
+import { envelope } from '@opencrane/event-store/model-event';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import { egressDestinationSchema } from '@opencrane/events-egress';
 import {
   egressCloseSchema,
   egressObservationId,
   egressObservationSchema,
 } from '@opencrane/events-egress/observations';
-import { egressDestinationSchema } from '@opencrane/events-egress';
-import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { envelope } from '@opencrane/event-store/model-event';
-import { isPublicAddress } from '@opencrane/isolation-network-addresses';
+import { parseEventByType } from '@opencrane/events/parse';
 
-type Binding = { requestId: string; permitId: string; channel: 'command' | 'desktop';
-  host: string; port: number };
-type Status = 'pending' | 'saved' | 'refused';
-const missing = z.object({ code: z.literal('ENOENT') });
-
-// Keep one bounded JSONL record per relay. This file is evidence, never permission to connect.
-/** Read the retained close record within the file size limit. */
-async function readEvidence(file: string): Promise<unknown> {
-  let handle;
-  try {
-    handle = await open(file, 'r');
-    const details = await handle.stat();
-    if (details.size > 4096) {
-      throw new Error('egress_receipt_refused');
-    }
-    const bytes = await handle.readFile('utf8');
-    return JSON.parse(bytes) as unknown;
-  } catch (error) {
-    if (missing.safeParse(error).success) {
-      return undefined;
-    }
-    // Hide filesystem paths and untrusted evidence from callers.
-    // eslint-disable-next-line preserve-caught-error
-    throw new Error('egress_receipt_refused');
-  } finally {
-    await handle?.close();
-  }
-}
-/** Keep a copy of the observation until the event store can confirm the save. */
-async function saveEvidence(file: string, directory: string, event: EventEnvelope) {
-  const bytes = `${JSON.stringify(event)}\n`;
-  if (Buffer.byteLength(bytes) > 4096) {
-    throw new Error('egress_receipt_refused');
-  }
-  const temporary = `${file}.${randomUUID()}.pending`;
-  const handle = await open(temporary, 'wx', 0o600);
-  try {
-    await handle.writeFile(bytes);
-    await handle.sync();
-    try {
-      await link(temporary, file);
-    } catch (error) {
-      const exists = z.object({ code: z.literal('EEXIST') }).safeParse(error);
-      if (!exists.success) {
-        throw error;
-      }
-      const original = await readEvidence(file);
-      if (JSON.stringify(original) !== JSON.stringify(event)) {
-        throw new Error('egress_receipt_refused', { cause: error });
-      }
-    }
-  } finally {
-    await handle.close();
-    await unlink(temporary);
-  }
-  const parent = await open(directory, 'r');
-  try {
-    await parent.sync();
-  } finally {
-    await parent.close();
-  }
-}
-
-/** Refuse evidence recorded for a different installation, permit or destination. */
-function checkedEvidence(raw: unknown, silo: string, binding: Binding,
-  destinationDigest: string) {
-  const observationId = egressObservationId(silo, binding.permitId);
-  const parsed = parseEventByType(raw);
-  if (!parsed.success) {
-    throw new Error('egress_receipt_refused');
-  }
-  const event = parsed.event;
-  const observation = egressObservationSchema.safeParse(event.data);
-  if (!observation.success) {
-    throw new Error('egress_receipt_refused');
-  }
-  const data = observation.data;
-  const record = data.relay;
-  const address = { address: record.address ?? '', family: isIP(record.address ?? '') };
-  if (event.type !== 'egress.observed' || event.silo !== silo || event.id !== observationId ||
-      data.requestId !== binding.requestId || data.channel !== binding.channel ||
-      data.destinationDigest !== destinationDigest || record.host !== binding.host ||
-      record.port !== binding.port || (record.address !== null && !isPublicAddress(address))) {
-    throw new Error('egress_receipt_refused');
-  }
-  return event;
-}
+import { checkedEvidence, readEvidence, saveEvidence } from './egress-evidence.ts';
+import type { Binding, Status } from './models/egress-receipt.model.ts';
 
 /** Prepare one observation for a relay and check any copy left by a restart. */
 export async function createEgressReceipt(store: Pick<EventStore, 'append' | 'readStream'>,

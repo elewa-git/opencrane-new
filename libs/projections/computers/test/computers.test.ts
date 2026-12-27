@@ -5,7 +5,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 import { computers } from '../src/computers.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildComputersProjection } from '@opencrane/projections-rebuild';
+import { rebuildComputersProjection } from '@opencrane/projections-rebuild/computers';
 import { database } from '@opencrane/projections-database/testing';
 
 it.skipIf(!process.env['PG_TEST_URL'])('rebuilds computer status from real NATS without Kubernetes', async () => {

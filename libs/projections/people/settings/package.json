@@ -6,7 +6,8 @@
   "description": "Rebuild each member’s welcome progress from saved answers and approvals.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/personal-settings.ts"
+    ".": "./src/personal-settings.ts",
+    "./survey-progress": "./src/survey-progress.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

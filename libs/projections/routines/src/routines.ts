@@ -5,7 +5,7 @@ import { routineRecordIdentitySchema, routineMissedSchema } from '@opencrane/eve
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
-import type { Projection } from '@opencrane/projections/runner';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 /** Describe a saved run with its admission, stop request and first finish. */
 type Occurrence = {

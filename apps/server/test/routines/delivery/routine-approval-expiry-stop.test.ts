@@ -5,7 +5,7 @@ import { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { rootTotals } from '@opencrane/budgets-root';
+import { rootTotals } from '@opencrane/budgets-root/allowance';
 import { expireRoutineApproval } from '../../../src/routines/restrictions/routine-approval-expiry.ts';
 import { stopRoutineAfterApproval } from '../../../src/routines/restrictions/routine-approval-stop.ts';
 import { applyRoutineStop } from '../../../src/routines/recovery/routine-stop-budget.ts';

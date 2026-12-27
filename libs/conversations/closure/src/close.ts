@@ -1,3 +1,9 @@
+/**
+ * @file Close a conversation for everyone in it.
+ *
+ * The chat route calls this. Who may close depends on the kind of conversation, and repeating the
+ * request returns the first result.
+ */
 import { conversationParticipation } from '@opencrane/people-access/initial-joins';
 import { adminGroupCloseAccess } from './group-close-access.ts';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
@@ -5,7 +11,8 @@ import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { ChatRefused, writeChatAccess } from '@opencrane/conversations-participation/access';
+import { ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
+import { writeChatAccess } from '@opencrane/conversations-participation/access';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { ChatConflict, matchesHumanChatCommand } from '@opencrane/conversations-writes';
 import { readChatCommandFacts } from '@opencrane/conversations-history-summary';

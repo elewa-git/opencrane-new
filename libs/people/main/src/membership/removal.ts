@@ -1,3 +1,9 @@
+/**
+ * @file Remove a member after an administrator has reviewed what they have access to.
+ *
+ * A removal is refused when that review is incomplete or out of date. Cleanup of the member's
+ * grants follows separately, and its progress is reported here.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol-people-removal';
 import { z } from 'zod';
@@ -13,10 +19,13 @@ import { memberInventory, reviewedRevision } from '@opencrane/people-inventory';
 import { projectionProgress } from './roles.ts';
 
 type Input = z.infer<typeof removalBody>;
+/**
+ * Refuse a removal that no longer fits the member or the review. The message is the reason code.
+ */
 export class RemovalConflict extends Error {}
 
 // Allow longer than cleanup-departure's six 60-second attempts plus backoff in
-// libs/handlers/src/queue.ts. Elapsed time never proves that cleanup finished.
+// libs/handlers/queue/src/queue.ts. Elapsed time never proves that cleanup finished.
 /** Check the retry schedule in libs/handlers/queue/src/queue.ts before changing this limit. */
 const cleanupApplyingMs = 15 * 60_000;
 const cleanupReadMs = 2_000;

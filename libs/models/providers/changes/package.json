@@ -9,7 +9,8 @@
     "./bindings": "./src/provider-bindings.ts",
     "./retirement": "./src/provider-retirement-preview.ts",
     "./switch-on": "./src/provider-switch-on.ts",
-    "./change": "./src/provider-change.ts"
+    "./change": "./src/provider-change.ts",
+    "./provider-dependencies": "./src/provider-dependencies.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

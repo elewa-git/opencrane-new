@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { readApproval } from '@opencrane/tools-approval-decisions';
 
 import { expireRoutineApproval } from '../../../src/routines/restrictions/routine-approval-expiry.ts';

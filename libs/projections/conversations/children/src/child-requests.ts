@@ -12,7 +12,7 @@ import {
 } from '@opencrane/events-conversations-children/activation';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
-import type { Projection } from '@opencrane/projections/runner';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 /** Use a new checkpoint when the worker needs to rebuild the index from the first event. */
 const requestCheckpoint = 'child-requests-v4';

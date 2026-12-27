@@ -4,7 +4,7 @@ import { countReads, event, expectNoWholeReads, natsFixture } from '@opencrane/n
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
-import { outputReportTypes } from '@opencrane/authz-checks/authority';
+import { outputReportTypes } from '@opencrane/authz-checks/access-changes';
 import { decisionActivity } from '@opencrane/models-decisions-activity';
 import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { envelope } from '@opencrane/event-store/model-event';

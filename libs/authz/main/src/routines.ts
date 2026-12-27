@@ -1,106 +1,28 @@
+/**
+ * @file Check whether a member may see or manage a Routine.
+ *
+ * OpenFGA alone is not enough here. A check also requires the saved Routine, the member's saved
+ * role and receipts for the events behind both. The answer never allows a Routine to run.
+ */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
-import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
-import { routineDefinitionSchema, routineRecordIdentitySchema } from '@opencrane/events-routines-records';
+import type { RoutineState } from '@opencrane/events-routines-state';
+import { routineRecordIdentitySchema } from '@opencrane/events-routines-records';
 import { handlerSubscriptions } from '@opencrane/events/handlers';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { objectId, TupleClient, type Binding, type Tuple } from './client.ts';
+import { objectId, type TupleClient, type Binding } from './client.ts';
+import { field, foldRoutineHistory } from './routine-history.ts';
 
 type RoutineRelation = 'read_metadata' | 'manage';
-type History = Pick<EventStore, 'readStream'>;
+/** Need only stream reads, so a rebuild can supply its own history. */
+export type History = Pick<EventStore, 'readStream'>;
 const permissionEvents = ['routine.created', 'routine.reassigned', 'routine.retired'];
 
-function field(event: EventEnvelope, name: string): unknown {
-  if (typeof event.data !== 'object' || event.data === null) {
-    throw new Error('Invalid routine access record');
-  }
-  return Reflect.get(event.data, name);
-}
-
-async function retiredOwner(store: History | undefined, event: EventEnvelope, routineId: string) {
-  if (!store) {
-    throw new Error('Routine retirement requires saved history');
-  }
-  const saved = await readRoutine(store, event.silo, routineId, event.id);
-  if (!saved.modernCreation || !saved.state?.definition || saved.state.status !== 'retired') {
-    throw new Error('Routine retirement requires a saved modern creation and retirement');
-  }
-  return saved.state.definition.definition.ownerId;
-}
-
-export async function applyRoutine(client: TupleClient, event: EventEnvelope, receipt: Tuple,
-  store?: History) {
-  const identity = routineRecordIdentitySchema.parse(event.data);
-  if (event.subject !== `routine-${identity.routineId}`) {
-    throw new Error('Routine subject mismatch');
-  }
-  if (!identity.version) {
-    await client.write([receipt], []);
-    return;
-  }
-  const target = objectId('routine', event.silo, identity.routineId);
-  const silo = objectId('silo', event.silo);
-  const filter = { object: target };
-  const current = await client.read(filter);
-  let ownerId: string;
-  if (event.type === 'routine.retired') {
-    // Reconstruct the owner at retirement even if earlier permission jobs have not run.
-    ownerId = await retiredOwner(store, event, identity.routineId);
-  } else {
-    const definition = routineDefinitionSchema.parse(field(event, 'definition'));
-    ownerId = definition.ownerId;
-  }
-  const desired: Tuple[] = [
-    { user: silo, object: target, relation: 'silo' },
-    { user: objectId('person', event.silo, ownerId), object: target, relation: 'owner' },
-  ];
-  if (event.type !== 'routine.retired') {
-    desired.push({ user: silo, object: target, relation: 'active_silo' });
-  }
-  function missing(tuple: Tuple) {
-    function matches(existing: Tuple) {
-      return existing.relation === tuple.relation && existing.user === tuple.user;
-    }
-    return !current.some(matches);
-  }
-  function unwanted(tuple: Tuple) {
-    function matches(expected: Tuple) {
-      return expected.relation === tuple.relation && expected.user === tuple.user;
-    }
-    return !desired.some(matches);
-  }
-  const writes = desired.filter(missing);
-  writes.push(receipt);
-  const deletes = current.filter(unwanted);
-  await client.write(writes, deletes);
-}
-
-export function foldRoutineHistory(state: RoutineState | undefined, event: EventEnvelope,
-  completedRuns: Map<string, NonNullable<RoutineState['activeRun']>>) {
-  if (!state || event.type !== 'routine.run_finished') {
-    return foldRoutine(state, event);
-  }
-  const occurrenceId = field(event, 'occurrenceId');
-  if (typeof occurrenceId !== 'string') {
-    throw new Error('Invalid routine occurrence');
-  }
-  const originalRun = completedRuns.get(occurrenceId);
-  if (originalRun) {
-    // Check the original run's binding before ignoring a later outcome, as the projection does.
-    const originalState = { ...state, activeRun: originalRun, lastRun: null,
-      appliedEventIds: [] };
-    foldRoutine(originalState, event);
-    return state;
-  }
-  const next = foldRoutine(state, event);
-  if (state.activeRun && next.lastRun?.occurrenceId === state.activeRun.occurrenceId) {
-    completedRuns.set(state.activeRun.occurrenceId, state.activeRun);
-  }
-  return next;
-}
-
-async function readRoutine(store: History, silo: string, routineId: string,
+/**
+ * Replay a Routine, stopping after the named event when one is given. Return the event ids that the
+ * permission service must have applied.
+ */
+export async function readRoutine(store: History, silo: string, routineId: string,
   throughEventId?: string) {
   let state: RoutineState | undefined;
   let modernCreation = false;
@@ -131,6 +53,7 @@ async function readRoutine(store: History, silo: string, routineId: string,
   return { state, modernCreation, receipts, rows };
 }
 
+/** Read whether the person is an active member and which events their permissions depend on. */
 async function accessReceipts(store: History, silo: string, memberId: string) {
   const receipts: string[] = [];
   const subjects = [`member-${memberId}`, `ownership-${silo}`];
@@ -181,6 +104,9 @@ export async function loadRoutineAccess(binding: Binding, client: TupleClient,
     saved = undefined;
   }
   const member = await accessReceipts(store, binding.silo, memberId);
+  /**
+   * Answer for one relationship. Report incomplete history only to people who may see the Routine.
+   */
   async function check(relation: RoutineRelation) {
     try {
       if (!saved) {
@@ -219,6 +145,7 @@ export async function checkRoutine(binding: Binding, client: TupleClient,
   }
 }
 
+/** Require the saved role, owner and receipts before trusting the permission service. */
 async function checkSavedRoutine(binding: Binding, client: TupleClient, memberId: string,
   routineId: string, relation: RoutineRelation, saved: Awaited<ReturnType<typeof readRoutine>>,
   member: Awaited<ReturnType<typeof accessReceipts>>) {
@@ -253,6 +180,7 @@ async function checkSavedRoutine(binding: Binding, client: TupleClient, memberId
   return checkRoutinePermission(binding, client, memberId, routineId, relation);
 }
 
+/** Ask the permission service without using any saved facts. */
 async function checkRoutinePermission(binding: Binding, client: TupleClient,
   memberId: string, routineId: string, relation: RoutineRelation) {
   const user = objectId('person', binding.silo, memberId);

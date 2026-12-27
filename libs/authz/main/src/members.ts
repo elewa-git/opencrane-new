@@ -22,7 +22,8 @@ import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { registerHandler } from "@opencrane/handlers/registration";
 
-import { applyRoutine, checkRoutine, loadRoutineAccess } from './routines.ts';
+import { checkRoutine, loadRoutineAccess } from './routines.ts';
+import { applyRoutine } from './routine-permissions.ts';
 import { supersededEvent, removedParticipant, ownerAtTransfer,
   memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from '@opencrane/authz-backfill';
 import { objectId, TupleClient, type Binding, type Tuple } from "./client.ts";
@@ -69,6 +70,7 @@ function field(event: EventEnvelope, name: keyof typeof permissionFields): strin
   return value;
 }
 
+/** Give every role membership, and add the matching relationship for owners and admins. */
 function roleTuples(user: string, object: string, role: string): Tuple[] {
   const tuples = [{ user, object, relation: "member" }];
   if (role === "owner" || role === "admin") {
@@ -77,6 +79,7 @@ function roleTuples(user: string, object: string, role: string): Tuple[] {
   return tuples;
 }
 
+/** Compare two relationships by their fields. */
 function same(a: Tuple, b: Tuple): boolean {
   return (
     a.user === b.user && a.object === b.object && a.relation === b.relation
@@ -91,6 +94,11 @@ export function grantStream(resourceType: string, resourceId: string): string {
 // Cache only startup or setup bindings so request data cannot grow this map.
 const authorisations = new Map<string, ReturnType<typeof createMemberAuthorisation>>();
 
+/**
+ * Return the permission checks and event handler for a silo. Pass a store when applying events, so
+ * that saved history decides which of two changes is newer. Calls without one share a cached
+ * client.
+ */
 export function memberAuthorisation(binding: Binding,
   store?: Pick<EventStore, 'readStream'>) {
   // Keep the client tied to these values if a caller later changes the binding.
@@ -116,6 +124,7 @@ export function memberAuthorisation(binding: Binding,
 function createMemberAuthorisation(binding: Binding,
   store?: Pick<EventStore, 'readStream'>) {
   const logger = createLogger('update-openfga');
+  /** Check whether OpenFGA already holds the receipt for this event. */
   async function applied(eventId: string) {
     const receipt = { user: object, relation: 'applied',
       object: objectId('projection_event', binding.silo, eventId) };
@@ -182,6 +191,7 @@ function createMemberAuthorisation(binding: Binding,
     await client.write(additions, removals);
   }
 
+  /** Name the holder of a grant. A team grant reaches the members of that team. */
   function granteeUser(kind: string, id: string) {
     let identityKind = kind;
     if (kind === 'member') identityKind = 'person';
@@ -190,6 +200,7 @@ function createMemberAuthorisation(binding: Binding,
     return user;
   }
 
+  /** Find a newer grant that an old revocation without a recipient kind must not remove. */
   async function laterGrantForKind(event: EventEnvelope, kind: string) {
     if (!store || event.type !== 'grant.revoked') {
       return false;
@@ -223,6 +234,7 @@ function createMemberAuthorisation(binding: Binding,
       }
       users.add(granteeUser(identityKind, grantee));
     }
+    /** Select the relationships held by the recipients of this grant. */
     function matchesGrantee(tuple: Tuple) {
       return users.has(tuple.user);
     }
@@ -274,6 +286,7 @@ function createMemberAuthorisation(binding: Binding,
     const memberId = field(event, 'memberId');
     const user = objectId('person', binding.silo, memberId);
     const current = await client.read({ user, object });
+    /** Find the relationship that shows an active member. */
     function hasMembership(tuple: Tuple) {
       return tuple.relation === 'member';
     }
@@ -310,9 +323,14 @@ function createMemberAuthorisation(binding: Binding,
     await client.write(hasAdmin ? [receipt] : [admin, receipt], [owner]);
   }
 
+  /**
+   * Keep owner changes on the ownership stream. Return true when an older role change must be
+   * recorded without taking effect. Throw when a member event tries to change an owner.
+   */
   async function refuseMemberOwnerEdit(event: EventEnvelope, current: Tuple[]) {
     const seeded = await client.read({ user: object, relation: 'applied',
       object: objectId('projection_event', binding.silo, `ownership-seed-${binding.silo}`) });
+    /** Find the relationship that shows an owner. */
     function isOwner(tuple: Tuple) {
       return tuple.relation === 'owner_role';
     }
@@ -339,6 +357,10 @@ function createMemberAuthorisation(binding: Binding,
     await client.write([siloTuple, receipt], []);
   }
 
+  /**
+   * Apply one saved event and its receipt once. Throw when it cannot be applied yet, so that the
+   * job is tried again.
+   */
   async function apply(input: EventEnvelope): Promise<void> {
     const parsed = parseEventByType(input);
     if (!parsed.success || parsed.event.silo !== binding.silo) {
@@ -400,6 +422,7 @@ function createMemberAuthorisation(binding: Binding,
       await client.write([receipt], []);
       return;
     }
+    /** Find the relationship that shows an active member. */
     function isMember(tuple: Tuple): boolean {
       return tuple.relation === 'member';
     }
@@ -410,13 +433,17 @@ function createMemberAuthorisation(binding: Binding,
     if (event.type !== 'member.removed') {
       desired = roleTuples(user, object, legacyMemberRole(event) ?? '');
     }
+    /** Select a relationship that still has to be added. */
     function missingTuple(tuple: Tuple): boolean {
+      /** Recognise a relationship that OpenFGA already has. */
       function matchesCurrent(existing: Tuple): boolean {
         return same(tuple, existing);
       }
       return !current.some(matchesCurrent);
     }
+    /** Select a relationship that the new role no longer includes. */
     function unwantedTuple(tuple: Tuple): boolean {
+      /** Recognise a relationship that the new role keeps. */
       function matchesDesired(existing: Tuple): boolean {
         return same(tuple, existing);
       }
@@ -430,6 +457,7 @@ function createMemberAuthorisation(binding: Binding,
     await client.write(writes, unwanted);
   }
 
+  /** Check an event receipt while keeping an outage separate from a missing receipt. */
   function checkApplied(eventId: string) {
     const receipt = { user: object, relation: 'applied',
       object: objectId('projection_event', binding.silo, eventId) };
@@ -438,18 +466,22 @@ function createMemberAuthorisation(binding: Binding,
 
   return {
     binding,
+    /** Load a Routine and the member's saved role before a short write check. */
     loadRoutineAccess(memberId: string, routineId: string) {
       return loadRoutineAccess(binding, client, store, memberId, routineId);
     },
+    /** Check whether a member may see or manage a Routine. */
     routine(memberId: string, routineId: string, relation: 'read_metadata' | 'manage') {
       return checkRoutine(binding, client, store, memberId, routineId, relation);
     },
     checkApplied,
+    /** Answer yes only when the receipt is confirmed. */
     async applied(eventId: string) {
       // Keep boolean callers' existing handling of missing or unavailable receipts.
       const result = await checkApplied(eventId);
       return result.allowed;
     },
+    /** Check whether a member may read or manage an AI provider. */
     provider(memberId: string, providerId: string, relation: 'read' | 'manage') {
       return client.check({ user: objectId('person', binding.silo, memberId), relation,
         object: objectId('provider', binding.silo, providerId) });
@@ -460,6 +492,7 @@ function createMemberAuthorisation(binding: Binding,
       return client.check({ user: objectId(kind, binding.silo, id), relation: 'use', object: objectId('resource', binding.silo, resourceType, resourceId) });
     },
     handler: registerHandler("update-openfga", apply),
+    /** Check a member's role in this silo. */
     check(memberId: string, relation: "member" | "admin" | "owner") {
       return client.check({
         user: objectId("person", binding.silo, memberId),
@@ -467,16 +500,23 @@ function createMemberAuthorisation(binding: Binding,
         relation,
       });
     },
+    /** Check whether a member may read, post in or manage a conversation. */
     conversation(memberId: string, conversationId: string,
       relation: 'read' | 'post' | 'manage_participants') {
       return client.check({ user: objectId('person', binding.silo, memberId),
         object: objectId('conversation', binding.silo, conversationId), relation });
     },
+    /** Check whether a member belongs to a team. */
     team(memberId: string, teamId: string) {
       return client.check({ user: objectId('person', binding.silo, memberId), object: objectId('team', binding.silo, teamId), relation: 'member' });
     },
+    /**
+     * Require access to the conversation and its shared desktop, with every named event already
+     * applied.
+     */
     controlDesktop(memberId: string, conversationId: string, computerId: string, receipts: string[]) {
       const user = objectId('person', binding.silo, memberId);
+      /** Turn an event id into the receipt that OpenFGA must hold. */
       function receiptTuple(eventId: string) {
         return { user: object, relation: 'applied',
           object: objectId('projection_event', binding.silo, eventId) };
@@ -489,6 +529,7 @@ function createMemberAuthorisation(binding: Binding,
       ];
       return client.checkAll(checks);
     },
+    /** Check whether an assistant may act for this member. */
     actsFor(memberId: string, assistantId: string) {
       return client.check({ user: objectId('person', binding.silo, memberId),
         object: objectId('assistant', binding.silo, assistantId), relation: 'acts_for' });

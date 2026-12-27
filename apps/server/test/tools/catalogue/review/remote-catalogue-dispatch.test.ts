@@ -7,7 +7,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { freePort } from '@opencrane/nats-network-fixture/ports';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { grantStream } from '@opencrane/authz/members';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayDelivery } from '@opencrane/tools-gateway-delivery';

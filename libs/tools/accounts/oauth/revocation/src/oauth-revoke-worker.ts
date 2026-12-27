@@ -1,3 +1,7 @@
+/**
+ * @file Cancel a revoked account at the provider and remove its private copies.
+ * OpenCrane has already recorded the revocation by then, so a failure here never restores access.
+ */
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Db } from '@opencrane/projections/db';
@@ -7,7 +11,7 @@ import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthProviderTransport } from '@opencrane/tools-accounts-oauth-provider/exchange';
-import { refreshInput } from '@opencrane/tools-accounts-oauth-renewal';
+import { refreshInput } from '@opencrane/tools-accounts-oauth-renewal/request';
 import { prepareRevoke } from './oauth-revoke.ts';
 import { resolveRevocationTokens } from './oauth-revoke-material.ts';
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';

@@ -1,9 +1,16 @@
+/**
+ * @file Turn the events of a routine run into one history entry that shows how the run is going.
+ *
+ * The audit projection saves these details. It shows a run as successful only when its result and
+ * cost are both recorded.
+ */
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history/types';
 
+/** List the routine events that say something about a planned run. */
 const occurrenceTypes = new Set([
   'routine.due', 'routine.occurrence_skipped', 'routine.occurrences_missed',
   'routine.run_activation_admitted', 'routine.run_send_authorised',
@@ -11,6 +18,10 @@ const occurrenceTypes = new Set([
   'routine.run_finished',
 ]);
 
+/**
+ * Return the checked details of a planned run. Return nothing for other routine events and for
+ * versions whose fields this history cannot read.
+ */
 export function routineAuditData(event: EventEnvelope): Record<string, unknown> | undefined {
   if (!occurrenceTypes.has(event.type)) return undefined;
   const parsed = parseEventByType(event);
@@ -24,10 +35,15 @@ export function routineAuditData(event: EventEnvelope): Record<string, unknown> 
   return data;
 }
 
+/** Give a run a public reference that does not reveal its internal event id. */
 export function routineReference(eventId: string): string {
   return sha256Hex(eventId).slice(0, 32);
 }
 
+/**
+ * Join every event about the same planned run. A group of missed runs has no run id, so its
+ * schedule version and dates identify it instead.
+ */
 export function routineOccurrenceKey(event: EventEnvelope,
   data: Record<string, unknown>): string {
   let occurrenceId = data['occurrenceId'];
@@ -40,11 +56,18 @@ export function routineOccurrenceKey(event: EventEnvelope,
   return `routine:${sha256HexOfJson([event.silo, data['routineId'], occurrenceId])}`;
 }
 
+/**
+ * Start a history row when a run becomes due, is skipped or is missed. Later events join that row.
+ */
 export function routineIsAnchor(type: string): boolean {
   return type === 'routine.due' || type === 'routine.occurrence_skipped' ||
     type === 'routine.occurrences_missed';
 }
 
+/**
+ * Name the stage that an event shows. An event that released a message to be sent stays uncertain,
+ * because it does not prove that the message arrived.
+ */
 export function routineMetadata(event: EventEnvelope,
   data: Record<string, unknown>): Partial<AuditRecord> {
   if (event.type === 'routine.due') {
@@ -75,6 +98,10 @@ export function routineMetadata(event: EventEnvelope,
   return { routineState: 'send_uncertain' };
 }
 
+/**
+ * Choose the stage and result to show from all the records of a run. Until the run finishes, the
+ * furthest stage decides and the outcome stays unknown.
+ */
 export function routineOutcome(records: AuditRecord[]): {
   state: NonNullable<AuditRecord['routineState']>; outcome: AuditRow['outcome'];
 } {

@@ -5,8 +5,9 @@ import { readBudget } from '@opencrane/budgets-pages';
 import { allocateChildRoot } from '@opencrane/conversations-children-requests/root';
 import type { ChildBudget } from '@opencrane/conversations-children-requests/types';
 import { activateRequestedChild } from '@opencrane/conversations-children-requests/activation';
-import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
-  from '@opencrane/conversations-children-requests';
+import { addChildFirstInput } from '@opencrane/conversations-children-requests/first-input';
+import { createRequestedChild, requestChild } from '@opencrane/conversations-children-requests';
+import { retryChildRequest } from '@opencrane/conversations-children-requests/retry';
 import { history } from '@opencrane/event-store/event-history';
 import {
   childRequestedDataSchema,
@@ -15,7 +16,7 @@ import {
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
-import { rootTotals } from '@opencrane/budgets-root';
+import { rootTotals } from '@opencrane/budgets-root/allowance';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

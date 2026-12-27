@@ -1,3 +1,7 @@
+/**
+ * @file Read the operator's sign-in settings for tool servers from a file.
+ * The file is read on every check, so an edit takes effect without a restart.
+ */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';

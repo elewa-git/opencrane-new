@@ -1,7 +1,7 @@
 /** @file Start the reviewed Agent Gateway process for this silo. */
 import { spawn } from 'node:child_process';
 
-import { observeGateway, prepareGateway } from '@opencrane/models-gateway-runtime';
+import { observeGateway, prepareGateway } from '@opencrane/models-gateway-runtime/gateway-process';
 import type { GatewaySettings, RunningGateway } from '@opencrane/models-gateway-runtime/types';
 
 /** Start only after verification and give the leader control once both ports accept traffic. */

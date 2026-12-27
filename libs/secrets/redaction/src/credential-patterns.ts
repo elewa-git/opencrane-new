@@ -1,3 +1,9 @@
+/**
+ * @file Detect a credential inside text, even when it was encoded or only partly copied.
+ *
+ * Services check replies and output with this before passing them on.
+ */
+
 /** Include common encodings and copied fragments when checking for private text. */
 export function credentialPatterns(material: string | undefined): string[] {
   if (material === undefined) {

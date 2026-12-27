@@ -1,3 +1,9 @@
+/**
+ * @file Check that a private reply can be shown once to the connection that saw its turn start.
+ *
+ * The live output route calls this before a member reads the text. A changed computer, thread or
+ * conversation refuses the reply.
+ */
 import { z } from 'zod';
 import { readRecordedContext } from '@opencrane/events-memory-context';
 import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';

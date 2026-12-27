@@ -1,3 +1,8 @@
+/**
+ * @file Turn a saved appointment into ownership once the appointed person is known to be active.
+ *
+ * This runs after the request. A retry finds the earlier confirmation and does nothing.
+ */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events-people-ownership';
 import { registerHandler } from '@opencrane/handlers/registration';

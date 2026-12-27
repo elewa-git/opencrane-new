@@ -1,15 +1,22 @@
+/**
+ * @file Keep a list of the files in each chat and whether they reached the Computer.
+ *
+ * The server shows this list to people in the chat.
+ */
 import { fileUploadedDataSchema, fileDeliveredDataSchema } from '@opencrane/events-files';
 import { FileEventType } from '@opencrane/events-files/names';
 import type { z } from 'zod';
-import type { Projection } from '@opencrane/projections/runner';
+import type { Projection } from '@opencrane/projections/models/projection';
 import type { Query } from '@opencrane/projections/db';
 
+/** Describe the columns needed to show a file. */
 type FileRow = {
   data: unknown;
   status: string;
   delivery_outcome: string | null;
 };
 
+/** Describe a file as people in the chat may see it, without its storage key. */
 type FileView = Omit<z.infer<typeof fileUploadedDataSchema>, 'objectKey'> & {
   status: string;
   deliveryOutcome?: string;
@@ -17,13 +24,16 @@ type FileView = Omit<z.infer<typeof fileUploadedDataSchema>, 'objectKey'> & {
   textPath?: string;
 };
 
+/** Save uploads and their delivery so that a chat can list its files. */
 export const files: Projection = {
   name: 'files',
+  /** Create the file table and add the delivery column that older installations lack. */
   async create(db) { await db.query(`CREATE TABLE IF NOT EXISTS conversation_files (
     silo TEXT NOT NULL, conversation_id TEXT NOT NULL, file_id TEXT NOT NULL,
     position BIGINT NOT NULL, data JSONB NOT NULL, status TEXT NOT NULL,
     PRIMARY KEY (silo, conversation_id, file_id))`);
     await db.query('ALTER TABLE conversation_files ADD COLUMN IF NOT EXISTS delivery_outcome TEXT'); },
+  /** Remove the table so that a rebuild can start again. */
   async drop(db) { await db.query('DROP TABLE IF EXISTS conversation_files'); },
   /** Index the uploaded file and record its delivery outcome when the receipt arrives. */
   async apply(db, event, position) {
@@ -39,6 +49,7 @@ export const files: Projection = {
     }
   },
 };
+/** Add the path that the Computer uses for the file, and for the text taken from a PDF. */
 function toFileView(row: FileRow): FileView {
   const { objectKey: _objectKey, ...data } = fileUploadedDataSchema.parse(row.data);
   // Keep the storage key private because a client could use it to reach stored bytes directly.
@@ -61,6 +72,10 @@ function toFileView(row: FileRow): FileView {
   return view;
 }
 
+/**
+ * List the files uploaded since a person joined the chat. Callers must check access and pass the
+ * join position, so that a late joiner does not see earlier files.
+ */
 export async function listFiles(
   db: Query,
   silo: string,

@@ -6,13 +6,19 @@ import type { ChildRequest } from '@opencrane/events-conversations-children/requ
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { Logger } from '@opencrane/observability/service-logger.types';
-import { isChatRefused } from '@opencrane/conversations-participation/access';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import type { ChildRequestOptions as Options } from '@opencrane/conversations-children-requests/types';
 import { chatHistory } from '@opencrane/conversations-writes';
 import { activateRequestedChild } from '@opencrane/conversations-children-requests/activation';
 import { childStartState, recordChildStartFailure } from '@opencrane/conversations-children-requests/failure';
-import { createRequestedChild, addChildFirstInput, ChildRequestClosed,
-  ChildRequestChanged, ChildRequestRefused, ChildRequestRace } from '@opencrane/conversations-children-requests';
+import { createRequestedChild } from '@opencrane/conversations-children-requests';
+import { addChildFirstInput } from '@opencrane/conversations-children-requests/first-input';
+import {
+  ChildRequestClosed,
+  ChildRequestChanged,
+  ChildRequestRefused,
+  ChildRequestRace,
+} from '@opencrane/conversations-children-requests/refusals';
 
 const referenceSchema = z.strictObject({
   silo: z.string(), parent_id: chatIdSchema, intent_id: chatIdSchema,

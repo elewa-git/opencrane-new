@@ -10,7 +10,10 @@
   "exports": {
     ".": "./src/reads.ts",
     "./message-source": "./src/message-source.ts",
-    "./types": "./src/facts.types.ts"
+    "./types": "./src/facts.types.ts",
+    "./conflict": "./src/memory-conflict.ts",
+    "./page-request": "./src/page-request.ts",
+    "./page-cursor": "./src/page-cursor.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

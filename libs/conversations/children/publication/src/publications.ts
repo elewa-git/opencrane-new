@@ -1,21 +1,31 @@
+/**
+ * @file Share an answer from a side conversation with its parent chat after the member reviews it.
+ *
+ * The server's publication route calls review first and publish second. Access to both chats is
+ * checked each time, because the parent's audience can change while the member is reading.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex as digest } from '@opencrane/events-digest';
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { childResultPublishedDataSchema }
   from '@opencrane/events-conversations-children/publication';
-import { readEventFields } from '@opencrane/events-envelope/fields';
 import { authorityFence } from '@opencrane/authz-checks/authority';
-import { chatAccess, conversationParticipation, ChatRefused } from '@opencrane/conversations-participation/access';
+import {
+  chatAccess,
+  conversationParticipation,
+} from '@opencrane/conversations-participation/access';
+import { ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import type { ParticipationOptions } from '@opencrane/people-groups/options';
 import { inheritedChildSubjects } from '@opencrane/conversations-participation/children';
 import { chatHistory } from '@opencrane/conversations-writes';
 import { participationClosed } from '@opencrane/conversations-participation';
-import { bindingSchema, messageTurn, sharedStart } from './publication.validators.ts';
 import { PublicationFailure, type Binding, type Loaded, type PublicationAttempt,
   type PublishInput, type ReviewInput } from './publication.types.ts';
+import { PublicationConflict } from './publication-refusal.ts';
+import { sign, verify } from './review-signature.ts';
+import { find, result, currentResult } from './publication-result.ts';
+import { verifySaved } from './saved-publication.ts';
 
 /** Check live participation promptly, after reading both histories. */
 const accessLimitMs = 2_000;
@@ -25,50 +35,6 @@ const storeLimitMs = 10_000;
 const reviewLifetimeMs = 600_000;
 /** Keep the refusal independent of provider and storage details. */
 const unavailable = 'Publication unavailable';
-
-/** Tell the route that the signed review cannot be used for this publication. */
-export class PublicationConflict extends Error
-{
-}
-
-/** Keep these reviews distinct from other uses of the signing key. */
-function signature(secret: string, encoded: string)
-{
-  const hmac = createHmac('sha256', secret);
-  hmac.update(`child-publication:${encoded}`);
-  return hmac.digest();
-}
-
-/** Bind the selected answer to its audience, reviewer and expiry. */
-function sign(secret: string, binding: Binding)
-{
-  const encoded = Buffer.from(JSON.stringify(binding)).toString('base64url');
-  return `${encoded}.${signature(secret, encoded).toString('base64url')}`;
-}
-
-/** Verify the signature before trusting any part of the review. */
-function verify(secret: string, review: string)
-{
-  try
-  {
-    const [encoded, supplied, extra] = review.split('.');
-    if (!encoded || !supplied || extra !== undefined)
-      throw new ChatRefused();
-    const expected = signature(secret, encoded);
-    const bytes = Buffer.from(supplied, 'base64url');
-    if (bytes.length !== expected.length || !timingSafeEqual(bytes, expected))
-    {
-      throw new ChatRefused();
-    }
-    const payload = Buffer.from(encoded, 'base64url');
-    const text = payload.toString();
-    return bindingSchema.parse(JSON.parse(text));
-  }
-  catch
-  {
-    throw new ChatRefused();
-  }
-}
 
 /** Check both conversations and load their histories before the timed access check. */
 export async function load(options: ParticipationOptions, memberId: string, child: string)
@@ -115,54 +81,6 @@ function isClosed(row: StoredEvent)
   return row.event.type === 'conversation.closed';
 }
 
-/** Locate the recorded result or publication by its original event ID. */
-function find(rows: StoredEvent[], id: string)
-{
-  /** Compare identifiers within this conversation only. */
-  function matches(row: StoredEvent)
-  {
-    return row.event.id === id;
-  }
-  return rows.find(matches);
-}
-
-/** Check the selected turn against later completion, loss and failure events. */
-function result(loaded: Loaded, selection: Pick<Binding, 'publicationKind' | 'resultEventId'>)
-{
-  if (selection.resultEventId === undefined)
-    return {};
-  const selected = find(loaded.childRows, selection.resultEventId);
-  if (!selected || selected.event.type !== 'agent.message_completed' ||
-      selected.sequence < loaded.access.historyPosition)
-  {
-    throw new PublicationConflict(PublicationFailure.Stale);
-  }
-  const fields = messageTurn.parse(selected.event.data);
-  let shared = false;
-  let completed = false;
-  for (const row of loaded.childRows)
-  {
-    const turn = readEventFields(row.event, messageTurn);
-    if (!turn.success || turn.data.turnId !== fields.turnId)
-      continue;
-    if (row.event.type === 'agent.output_lost' || row.event.type === 'agent.turn_failed')
-    {
-      throw new PublicationConflict(PublicationFailure.Stale);
-    }
-    if (row.event.type === 'agent.turn_completed')
-      completed = true;
-    if (row.event.type === 'agent.turn_started')
-    {
-      const start = readEventFields(row.event, sharedStart);
-      shared = start.success;
-    }
-  }
-  const needsCompletion = selection.publicationKind === 'final';
-  if (!shared || completed !== needsCompletion)
-    throw new PublicationConflict(PublicationFailure.Stale);
-  return { resultEventId: selected.event.id, resultPosition: selected.sequence, turnId: fields.turnId };
-}
-
 /** Give the member ten minutes to publish the text for the audience they reviewed. */
 export async function review(options: ParticipationOptions, memberId: string, loaded: Loaded,
   input: ReviewInput, secret: string)
@@ -179,39 +97,6 @@ export async function review(options: ParticipationOptions, memberId: string, lo
   return { status: 'reviewed', text: input.text, publicationKind: input.publicationKind,
     parentConversationId: binding.parentConversationId, audience: parent.participantIds,
     publishedBy: memberId, review: sign(secret, binding), expiresAt };
-}
-
-/** Return an earlier publication only if the command, person and reviewed text match. */
-function verifySaved(row: StoredEvent, options: ParticipationOptions, binding: Binding,
-  input: PublishInput)
-{
-  const event = row.event;
-  const parsed = childResultPublishedDataSchema.safeParse(event.data);
-  if (!parsed.success || event.id !== input.id || event.silo !== options.silo ||
-      event.subject !== `conversation-${binding.parentConversationId}` ||
-      event.type !== 'conversation.child_result_published' ||
-      event.principal?.kind !== 'human' || event.principal.id !== binding.publishedBy ||
-      parsed.data.publishedBy !== binding.publishedBy ||
-      parsed.data.conversationId !== binding.parentConversationId ||
-      parsed.data.childConversationId !== binding.childConversationId ||
-      parsed.data.reviewDigest !== digest(input.review) ||
-      conversationUtteranceSchema.parse(parsed.data) !== input.text)
-  {
-    throw new PublicationConflict(PublicationFailure.Stale);
-  }
-  return { status: 'appended', sequence: row.sequence };
-}
-
-/** Reject an expired review or a change to the text or its source. */
-function currentResult(loaded: Loaded, binding: Binding, text: string)
-{
-  const selected = result(loaded, binding);
-  if (binding.expiresAt <= Date.now() || binding.textDigest !== digest(text) ||
-      binding.resultPosition !== selected.resultPosition || binding.turnId !== selected.turnId)
-  {
-    throw new PublicationConflict(PublicationFailure.Stale);
-  }
-  return selected;
 }
 
 /** Use the last position belonging to the selected conversation. */

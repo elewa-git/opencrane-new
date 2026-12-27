@@ -15,6 +15,19 @@ export type DeliveryOutcome = NonNullable<z.output<typeof fileDeliveredDataSchem
 
 /** Only the computer can send a receipt. */
 export type OutgoingFileFrame =
-  | ({ type: typeof FileFrame.Begin } & DeliveryFile)
-  | { type: typeof FileFrame.Chunk; offset: number; bytes: string }
-  | { type: typeof FileFrame.End };
+  | ({
+    /** Announce the file before its first bytes. */
+    type: typeof FileFrame.Begin;
+  } & DeliveryFile)
+  | {
+    /** Carry the next part of the announced file. */
+    type: typeof FileFrame.Chunk;
+    /** Give the position of this part, counted in bytes from the start of the file. */
+    offset: number;
+    /** Carry the part as text because the bridge sends JSON. */
+    bytes: string;
+  }
+  | {
+    /** Ask the computer to check the whole file and reply with a receipt. */
+    type: typeof FileFrame.End;
+  };

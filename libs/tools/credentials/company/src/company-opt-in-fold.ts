@@ -7,6 +7,7 @@ import { companyOptInSetDataSchema } from '@opencrane/events-connections/profile
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 const id = recordIdSchema;
+/** One administrator decision to allow or stop a shared company account for a server. */
 type Choice = z.infer<typeof companyOptInSetDataSchema>;
 type Installation = Pick<Choice, 'serverId' | 'connectionId' | 'registrationRevision'> & {
   silo: string;

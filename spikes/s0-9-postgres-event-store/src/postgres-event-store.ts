@@ -3,9 +3,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { Pool, PoolClient } from 'pg';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
-  matchesConversationRead, sameCommand, validateCommand, wireSubject,
-  type AppendCommand, type AppendResult, type StoredEvent,
+  matchesConversationRead, sameCommand, wireSubject, type StoredEvent,
 } from '../../../libs/event-store/main/src/contract.ts';
+import { validateCommand } from '../../../libs/event-store/main/src/append-checks.ts';
+import type { AppendCommand } from '../../../libs/event-store/main/src/models/append-command.model.ts';
+import type { AppendResult } from '../../../libs/event-store/main/src/models/append-result.model.ts';
 import {
   confirmedAppend, previousAppend, recoverAppend, rejectedAppend, savedAppend, unavailableAppend,
 } from '../../../libs/event-store/main/src/append-result.ts';

@@ -7,7 +7,8 @@ import type {
 } from '@opencrane/event-store-receipts/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
-import { sameCommand, type AppendOutcome, type AppendResult, type StoredEvent } from './contract.ts';
+import { sameCommand, type StoredEvent } from './contract.ts';
+import type { AppendOutcome, AppendResult } from './models/append-result.model.ts';
 
 /** Confirm the new position acknowledged by the event log. */
 export function confirmedAppend(sequence: number): AppendResult

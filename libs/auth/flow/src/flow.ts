@@ -1,8 +1,15 @@
+/**
+ * @file Keep the details of a sign-in in progress in a short-lived encrypted cookie.
+ *
+ * The server writes the cookie before sending someone to the identity provider and checks it on
+ * return.
+ */
 // Copied from OpenCrane 1 (10abd0ef6); login state uses its own short-lived cookie.
 import { z } from 'zod';
 import { createEnvelopeCodec, EnvelopeError } from '@opencrane/auth/codec';
 import type { AuthConfig } from '@opencrane/auth/config';
 
+/** Check every field of the cookie, so that a changed or older format is refused. */
 export const flowSchema = z
   .object({
     /** Value the provider returns to show this login was not replayed. */
@@ -19,6 +26,7 @@ export const flowSchema = z
   })
   .strict();
 
+/** Carry what the server must remember until the identity provider sends the person back. */
 export type FlowData = z.infer<typeof flowSchema>;
 
 /** Thrown when the login-flow cookie is missing, tampered with, or expired. */
@@ -28,6 +36,7 @@ export class FlowInvalidError extends Error {}
 export const FLOW_MAX_AGE_SECONDS = 600;
 
 // Use a different key purpose from the session cookie; see codecFor in session.ts.
+/** Tie the encryption key to this provider, client and cookie. */
 function codecFor(config: AuthConfig) {
   const purpose = ['flow', config.issuerUrl, config.clientId, config.redirectUri, config.flowCookieName].join('|');
   return createEnvelopeCodec(config.cookieSecret, purpose, flowSchema);

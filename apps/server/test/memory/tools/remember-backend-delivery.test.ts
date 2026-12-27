@@ -2,7 +2,7 @@ import { chmodSync } from 'node:fs';
 import { grantStream } from '@opencrane/authz/members';
 import { losslessJson } from '@opencrane/events-json';
 import { rememberTool } from '@opencrane/events-memory-catalogue';
-import { readAgentChange } from '@opencrane/memory-changes/forget';
+import { readAgentChange } from '@opencrane/memory-changes/agent-change-receipt';
 import { memoryWrittenEventSchema } from '@opencrane/events-memory-records';
 import { history } from '@opencrane/event-store/event-history';
 import { expect, it, vi } from 'vitest';

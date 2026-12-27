@@ -1,6 +1,11 @@
+/**
+ * @file Keep a compact copy of a conversation for permission checks.
+ *
+ * It holds who took part, who pays and what was approved. The text of messages is left out.
+ */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { SummaryKind } from '@opencrane/event-store-reads-summary';
-import { outputReportTypes } from '@opencrane/authz-checks/authority';
+import { outputReportTypes } from '@opencrane/authz-checks/access-changes';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { z } from 'zod';
 
@@ -36,6 +41,7 @@ function addChat(summary: StoredEvent[], row: StoredEvent)
   summary.push(row);
 }
 
+/** Share one bounded summary per conversation between decisions, so only new events are read. */
 export const decisionChatSummary: SummaryKind<StoredEvent[]> = {
   name: 'decision-chat', keep: 64, empty: emptyChat, add: addChat,
   includeConversationCloses: true,

@@ -6,7 +6,9 @@
   "description": "Rebuild conversation activity, participant lists and messages from recorded events.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/conversations.ts"
+    ".": "./src/conversation-projection.ts",
+    "./reading": "./src/conversations.ts",
+    "./rebuild": "./src/conversation-rebuild.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

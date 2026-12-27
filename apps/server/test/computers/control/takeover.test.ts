@@ -2,10 +2,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz/members';
 import { computerSummary, readComputerControl } from '@opencrane/auth-computers/summary';
 import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
-import type { AppendCommand } from '@opencrane/event-store/contract';
-import { requestControl, startRequesterWriter, renewRequesterWriter,
-  returnRequesterWriter, requesterWriterSlot }
-  from '@opencrane/computers-control/request';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import { requestControl } from '@opencrane/computers-control/request';
+import { startRequesterWriter, renewRequesterWriter, returnRequesterWriter, requesterWriterSlot }
+  from '@opencrane/computers-control/writer';
 import { writerProxyInstanceId } from '@opencrane/computers-control-leases/session';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { viewAccess } from '@opencrane/computers-viewing/access';

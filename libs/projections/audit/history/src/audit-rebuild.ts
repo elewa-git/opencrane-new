@@ -1,6 +1,14 @@
+/**
+ * @file Replay the audit history from the event log and swap it in within one transaction.
+ *
+ * Operators run this when the history may be wrong. Readers keep the old rows until the replay
+ * finishes.
+ */
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db } from '@opencrane/projections/db';
-import { ProjectionRunner, readEvents, type EventSource } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { readEvents } from '@opencrane/projections/event-range';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 import { auditTrail } from './audit.ts';
 
 /** Replace the metadata and checkpoint in one transaction. Replay never imports effect reactions. */

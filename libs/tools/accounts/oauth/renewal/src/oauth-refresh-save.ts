@@ -1,3 +1,7 @@
+/**
+ * @file Save the credential from a completed renewal as the account's next generation.
+ * If that generation was already recorded, the caller gets the earlier result.
+ */
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { isDeepStrictEqual } from 'node:util';
@@ -19,9 +23,10 @@ import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refresh-worker.ts';
-import { refreshAccess, refreshInput } from './oauth-refresh.ts';
+import { refreshAccess } from './oauth-refresh.ts';
+import { refreshInput } from './refresh-request.ts';
 import type { claimPersonalOAuthRefresh } from './oauth-refresh.ts';
-import { sessionSchema } from '@opencrane/tools-accounts-oauth-start';
+import { sessionSchema } from '@opencrane/tools-accounts-oauth-start/request';
 import { retainAccessToken } from '@opencrane/tools-accounts-oauth-retention/retained';
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 

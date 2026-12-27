@@ -1,8 +1,11 @@
+/**
+ * @file Record that a member started signing in and return the provider's sign-in address.
+ * The callback and exchange steps reuse the same checks, so a change to the member, server or
+ * settings stops the sign-in at any point.
+ */
 import { oauthFailureSchema } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
-import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
@@ -21,14 +24,9 @@ import { connectionServer } from '@opencrane/tools-credentials-registration/serv
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
+import { sessionSchema, inputSchema } from './oauth-request.ts';
+import type { Session, Input } from './oauth-request.ts';
 
-const id = recordIdSchema;
-export const sessionSchema = z.strictObject({ siloId: id, userId: id,
-  sessionDigest: z.string().regex(/^[a-f0-9]{64}$/u), memberRevision: z.int().positive() });
-export const inputSchema = z.strictObject({ userId: id, serverId: id, connectionId: id, profileId: id,
-  changeRef: id, expectedSequence: z.literal(0) });
-type Session = z.infer<typeof sessionSchema>;
-type Input = z.infer<typeof inputSchema>;
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'prepareAttempt' | 'readAttempt'>;
 
 /** Accept session and configuration only from trusted server code. No public route calls this. */

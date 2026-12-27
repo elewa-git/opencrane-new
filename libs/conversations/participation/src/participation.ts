@@ -1,110 +1,21 @@
+/**
+ * @file Work out who is in a conversation, what history they may see and whether it has closed.
+ *
+ * Access checks across the server rely on these answers. They come from saved events, so a removal
+ * counts at once even while the permission service is catching up.
+ */
 import { readFirstEvent, FirstEventRefused } from '@opencrane/event-store-reads-positions/first';
 import { conversationParticipation } from '@opencrane/people-access/initial-joins';
 import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import {
-  readStreamSummary,
-  WrongSiloError,
-  type SummaryKind,
-} from '@opencrane/event-store-reads-summary';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Query } from '@opencrane/projections/db';
-import { z } from 'zod';
-
-export class ParticipationRefused extends Error {}
-export class ParticipationApplying extends Error {}
-const participantFields = { participantId: z.string() };
-const participant = z.object(participantFields);
-const readerIdentityFields = [z.string(), z.string()] as const;
-const readerIdentity = z.tuple(readerIdentityFields);
-// Keep the first join of each period and remember removals that replace an older period.
-type Change = { row: StoredEvent; hasRemoval: boolean; position: number };
-type Changes = Map<string, Change>;
-
-/** Keep each conversation's changes in a separate map. */
-function emptyChanges(): Changes {
-  return new Map<string, Change>();
-}
-/** Keep the earliest join after the latest removal and track the last change. */
-function addChange(changes: Changes, row: StoredEvent) {
-  const event = row.event;
-  if (event.type === 'conversation.closed') {
-    conversationEventId(event);
-    return;
-  }
-  if (!['participant.added', 'participant.removed'].includes(event.type)) {
-    throw new Error('Invalid participation event');
-  }
-  conversationEventId(event);
-  const memberId = participant.parse(event.data).participantId;
-  const previous = changes.get(memberId);
-  let changeRow = row;
-  let hasRemoval = previous?.hasRemoval ?? false;
-  if (event.type === 'participant.removed') {
-    hasRemoval = true;
-  } else if (previous?.row.event.type === 'participant.added') {
-    changeRow = previous.row;
-  }
-  const change = { row: changeRow, hasRemoval, position: row.sequence };
-  changes.set(memberId, change);
-}
-/** Count the participants whose changes use the summary allowance. */
-function changeCount(changes: Changes) {
-  return changes.size;
-}
-/** Let callers change their copy without affecting the saved summary. */
-function copyChanges(changes: Changes) {
-  return new Map(changes);
-}
-const changesKind: SummaryKind<Changes> = {
-  name: 'conversation-participation', keep: 256, empty: emptyChanges, add: addChange,
-  budget: { limit: 8192, size: changeCount },
-};
-
-// Keep verified old changes separately. New changes belong to the small participation stream.
-const legacyReaders = new WeakMap<object, Pick<EventStore, 'readStream' | 'clock'>>();
-const legacyKind: SummaryKind<Changes> = {
-  ...changesKind, name: 'conversation-legacy-participation',
-};
-
-/** Reuse a reader for each store so verified changes can be read incrementally. */
-function legacyReader(store: Pick<EventStore, 'readEvent' | 'clock'>, db: Query) {
-  let reader = legacyReaders.get(store);
-  if (reader) {
-    return reader;
-  }
-  /** Check each old participation record against the event at its saved position. */
-  async function* readStream(subject: string, fromSequence = 1, deadline = Infinity) {
-    const value: unknown = JSON.parse(subject);
-    const [silo, conversationId] = readerIdentity.parse(value);
-    const result = await db.query<{ position: string; event_id: string }>(
-      `SELECT position, event_id FROM conversation_legacy_participation
-        WHERE silo = $1 AND conversation_id = $2 AND position >= $3 ORDER BY position`,
-      [silo, conversationId, fromSequence]);
-    for (const reference of result.rows) {
-      const row = await store.readEvent(Number(reference.position), deadline);
-      if (row.event.id !== reference.event_id || row.event.silo !== silo ||
-          row.event.subject !== `conversation-${conversationId}` ||
-          conversationEventId(row.event) !== conversationId) {
-        throw new Error('Conversation access history changed');
-      }
-      yield row;
-    }
-  }
-  reader = { readStream, clock: store.clock };
-  legacyReaders.set(store, reader);
-  return reader;
-}
-
-// Stop old workers before replay. New commands cannot write to the old subject.
-/** Find changes recorded before participation had its own stream. */
-export function legacyParticipation(store: Pick<EventStore, 'readEvent' | 'clock'>,
-  db: Query, silo: string, conversationId: string, deadline: number) {
-  const reader = legacyReader(store, db);
-  const subject = JSON.stringify([silo, conversationId]);
-  return readStreamSummary(reader, silo, subject, legacyKind, deadline, copyChanges);
-}
+import { ParticipationRefused } from './participation-refusals.ts';
+import { readerIdentity } from './reader-identity.ts';
+import type { Change, Changes } from './models/participation-change.model.ts';
+import { addChange, participationChanges } from './participation-changes.ts';
 
 /** Confirm the conversation identity before using its initial list of participants. */
 async function participationCreation(store: Pick<EventStore, 'readStream' | 'clock'>,
@@ -190,13 +101,6 @@ function applyChanges(joins: Map<string, StoredEvent>, changes: Changes,
   return position;
 }
 
-/** Read only the participation stream for changes since the last check. */
-export function participationChanges(store: Pick<EventStore, 'readStream' | 'clock'>,
-  silo: string, conversationId: string, deadline = performance.now() + 2000) {
-  return readStreamSummary(store, silo, `participation-${conversationId}`,
-    changesKind, deadline, copyChanges);
-}
-
 type Closure = { closed: boolean };
 /** Treat a conversation as open until a saved close is found. */
 function emptyClosure(): Closure {
@@ -279,50 +183,6 @@ async function* closureRecords(store: Pick<EventStore, 'readStream' | 'readEvent
     if (row.event.type === 'conversation.closed') {
       return;
     }
-  }
-}
-
-type Membership = { active: boolean };
-/** Require a saved join before treating a member as active. */
-function emptyMembership(): Membership {
-  return { active: false };
-}
-/** Verify the member identity before applying a join or removal. */
-function addMembership(membership: Membership, row: StoredEvent) {
-  const memberFields = { memberId: z.string() };
-  const memberSchema = z.object(memberFields);
-  const member = memberSchema.parse(row.event.data);
-  const memberId = member.memberId;
-  if (row.event.subject !== `member-${memberId}`) {
-    throw new Error('Membership history changed');
-  }
-  if (row.event.type === 'member.joined' || row.event.type === 'silo.owner_bootstrapped') {
-    membership.active = true;
-  }
-  if (row.event.type === 'member.removed') {
-    membership.active = false;
-  }
-}
-/** Share the current membership status without exposing the mutable summary. */
-function membershipActive(membership: Membership) {
-  return membership.active;
-}
-const membershipKind: SummaryKind<Membership> = {
-  name: 'chat-membership', keep: 256, empty: emptyMembership, add: addMembership,
-};
-/** Check membership without disclosing whether another silo knows the member. */
-export async function chatMembership(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
-  memberId: string, deadline = performance.now() + 2000) {
-  try {
-    return await readStreamSummary(store, silo, `member-${memberId}`, membershipKind,
-      deadline, membershipActive);
-  } catch (error) {
-    // Refuse foreign ids without revealing whether another silo has recorded them.
-    if (error instanceof WrongSiloError) {
-      const errorOptions = { cause: error };
-      throw new ParticipationRefused('Active silo membership required', errorOptions);
-    }
-    throw error;
   }
 }
 

@@ -2,7 +2,8 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 
-import { ComputerControlPhase, type ComputerControl } from '@opencrane/auth-computers/summary';
+import { ComputerControlPhase } from '@opencrane/auth-computers/control-phase';
+import type { ComputerControl } from '@opencrane/auth-computers/models/computer-control';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';

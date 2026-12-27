@@ -12,7 +12,8 @@ import { MemberRole, memberJoinedDataSchema } from '@opencrane/events-people-mem
 import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { currentMembership } from '@opencrane/people-ownership/state';
-import { readActiveIdentity, type MemberAccount } from '@opencrane/people-invitations/admission';
+import { readActiveIdentity } from '@opencrane/people-invitations/admission';
+import type { MemberAccount } from '@opencrane/people-invitations/account-membership';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { memberCounts } from '@opencrane/people-inventory/counts';
 import {

@@ -5,7 +5,8 @@ import { z } from 'zod';
 
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 import { serverEvent, type ServerEventFields } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
@@ -22,7 +23,7 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { memoryAccessChecks, scopeAccess, readAssistant, MemoryRefused } from '@opencrane/memory';
 import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
-import { MemoryConflict } from '@opencrane/memory-history';
+import { MemoryConflict } from '@opencrane/memory-history/conflict';
 import { readCommandBody } from '@opencrane/memory-write-admission/command-input';
 import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
 import { readActiveMember } from '@opencrane/people-access/member-authority';

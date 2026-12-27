@@ -1,3 +1,4 @@
+/** @file Name the permissions and carried evidence used when checking a member or paying group. */
 import type { Binding } from '@opencrane/authz/client';
 import type { authorityFence } from '@opencrane/authz-checks/authority';
 import type { memberAuthorisation } from '@opencrane/authz/members';

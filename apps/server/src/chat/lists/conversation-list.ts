@@ -6,8 +6,8 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import {
   chatAccess,
   conversationParticipationReader,
-  isChatRefused,
 } from '@opencrane/conversations-participation/access';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { chatDisplayData } from '@opencrane/conversations-history-public/display';
 import { canAdminCloseGroup } from '@opencrane/conversations-closure/group-access';
 import {
@@ -19,9 +19,9 @@ import { summary } from '@opencrane/conversations-history-public/list-summary';
 import { welcomeListChoice } from '@opencrane/conversations/list-welcome';
 import {
   ParticipationApplying as ChatAccessApplying,
-} from '@opencrane/conversations-participation';
+} from '@opencrane/conversations-participation/refusals';
 import { privateSessionReader } from '@opencrane/conversations-sessions-access/private';
-import { listPreference } from '@opencrane/conversations-preferences';
+import { listPreference } from '@opencrane/conversations-preferences/list-preference';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { MemberAccessStatus } from '@opencrane/people/member-refusal';

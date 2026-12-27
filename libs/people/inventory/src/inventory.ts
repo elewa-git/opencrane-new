@@ -1,109 +1,24 @@
 /** @file List the access and responsibilities an administrator must review before a member leaves. */
 
-import { z } from 'zod';
-
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import {
-  TeamMembershipEvent,
-  teamCreated,
-  teamCreatedDataSchema,
-} from '@opencrane/events-people-membership';
+import { grantGivenDataSchema } from '@opencrane/events-grants';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { readInventoryReferences, inventoryCategoryPositions,
-  inventoryIndexState, inventoryCategories } from '@opencrane/projections-people-members/inventory';
+import { inventoryIndexState } from '@opencrane/projections-people-members/inventory';
 import { providerRoutinePresence } from '@opencrane/projections-routines/presence';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
-
 import type { GroupOptions } from '@opencrane/people-groups/options';
 import { retainedContent } from './retained-content.ts';
+import { routineAbsence, routineSummary, versionAbsence } from './feature-absence.ts';
+import type { Assistant, GrantFact } from './models/grant-fact.model.ts';
+import { groupFacts, latestGrants } from './recorded-access.ts';
+import { completeGrantInputs, recordedInputs, unavailableIndexSections } from './review-inputs.ts';
 
-const grantCategories = new Set(['team', 'assistant', 'grant']);
 const supportedGrantResources = new Set([
   'model', 'mcp_server', 'mcp_tool', 'shared_desktop', readFacts, writeFacts,
 ]);
-type Assistant = ReturnType<typeof assistantCreatedDataSchema.parse>;
-type Grant = ReturnType<typeof grantGivenDataSchema.parse>;
-type GrantFact = {
-  record: StoredEvent;
-  grant: Pick<Grant, 'resourceType' | 'resourceId' | 'granteeId' | 'granteeKind'>;
-};
-
-/** Check each indexed reference against the event stream before reviewing access. */
-async function recordedInputs(options: GroupOptions, memberId: string, deadline: number) {
-  const exclusions = { excludeRoutines: true };
-  const indexedPositions = await inventoryCategoryPositions(options.db, options.silo, exclusions);
-  const categoryPositions: Record<string, number> = {};
-  let current = indexedPositions.backfilled;
-  let grantInputsCurrent = indexedPositions.backfilled;
-  for (const category of inventoryCategories) {
-    if (category === 'routine') continue;
-    const subject = `${category}-*`;
-    const position = await options.store.head(subject, deadline);
-    categoryPositions[subject] = position;
-    if (position !== (indexedPositions.positions[subject] ?? 0)) {
-      current = false;
-      if (grantCategories.has(category)) {
-        grantInputsCurrent = false;
-      }
-    }
-  }
-  const indexed = await readInventoryReferences(options.db, options.silo, memberId, exclusions);
-  const rows: StoredEvent[] = [];
-  const positions: Record<string, number> = {};
-  for (const reference of indexed.references) {
-    const subject = reference.subject;
-    const position = await options.store.head(subject, deadline);
-    positions[subject] = position;
-    let fromSequence = 1;
-    if (!subject.startsWith('team-') && !subject.startsWith('grant-') &&
-        !subject.startsWith('assistant-')) {
-      fromSequence = position;
-    }
-    for await (const row of options.store.readStream(subject, fromSequence, deadline)) {
-      if (row.sequence > position) break;
-      if (row.event.silo !== options.silo || rows.length >= 10_000) {
-        throw new Error('Inventory cannot be read completely');
-      }
-      rows.push(row);
-    }
-  }
-  /** Apply changes from different streams in saved order. */
-  function eventOrder(first: StoredEvent, second: StoredEvent) {
-    return first.sequence - second.sequence;
-  }
-  rows.sort(eventOrder);
-  return { rows, positions, categoryPositions, current, grantInputsCurrent,
-    withinLimits: indexed.complete, generation: indexedPositions.generation };
-}
-
-/** Retain removals until their permission updates have been confirmed. */
-function groupFacts(rows: StoredEvent[], memberId: string) {
-  const names = new Map<string, string>();
-  const memberships = new Map<string, StoredEvent>();
-  const removals = new Map<string, StoredEvent>();
-  for (const row of rows) {
-    if (row.event.type === teamCreated) {
-      const group = teamCreatedDataSchema.parse(row.event.data);
-      names.set(group.teamId, group.name);
-    } else if (row.event.type.startsWith('team.member_')) {
-      const fields = z.object({ teamId: z.string(), memberId: z.string() }).parse(row.event.data);
-      if (fields.memberId !== memberId) continue;
-      if (row.event.type === TeamMembershipEvent.Added) {
-        memberships.set(fields.teamId, row);
-        removals.delete(fields.teamId);
-      } else {
-        memberships.delete(fields.teamId);
-        // Keep the removal so an empty group list still checks its IAM receipt.
-        removals.set(fields.teamId, row);
-      }
-    }
-  }
-  return { names, memberships, removals };
-}
 
 /** Mark group membership incomplete while a removal is still being applied. */
 async function checkGroupRemovals(options: GroupOptions, groups: ReturnType<typeof groupFacts>,
@@ -113,27 +28,6 @@ async function checkGroupRemovals(options: GroupOptions, groups: ReturnType<type
     if (performance.now() >= deadline) throw new Error('Inventory deadline exceeded');
     if (!await auth.applied(removal.event.id)) unavailable.add('group_membership');
   }
-}
-
-/** Retain the most recent grant or revocation for each resource and recipient. */
-function latestGrants(rows: StoredEvent[]) {
-  const grants = new Map<string, GrantFact>();
-  for (const row of rows) {
-    if (!row.event.type.startsWith('grant.')) continue;
-    let fields: Grant | ReturnType<typeof grantRevokedDataSchema.parse>;
-    if (row.event.type === 'grant.given') fields = grantGivenDataSchema.parse(row.event.data);
-    else fields = grantRevokedDataSchema.parse(row.event.data);
-    let kinds: Grant['granteeKind'][] = ['member', 'team', 'assistant'];
-    if (fields.granteeKind) kinds = [fields.granteeKind];
-    for (const kind of kinds) {
-      const key = JSON.stringify([fields.resourceType, fields.resourceId, kind, fields.granteeId]);
-      // Keep removals until their receipts confirm that OpenFGA has applied them.
-      const grant = { ...fields, granteeKind: kind };
-      const fact = { record: row, grant };
-      grants.set(key, fact);
-    }
-  }
-  return grants;
 }
 
 /** Check the saved grant receipt before including a supported resource. */
@@ -266,46 +160,6 @@ async function addSharedAssistants(options: GroupOptions, memberId: string, inpu
   }
 }
 
-/** Identify why the index could not support a complete review. */
-function unavailableIndexSections(inputs: { current: boolean; withinLimits: boolean }) {
-  const unavailable = new Set<string>();
-  if (!inputs.current) {
-    unavailable.add('inventory_index');
-  }
-  if (!inputs.withinLimits) {
-    unavailable.add('inventory_limits');
-  }
-  return unavailable;
-}
-
-/** Verify grant positions separately from unrelated parts of the review. */
-async function completeGrantInputs(options: GroupOptions,
-  inputs: Awaited<ReturnType<typeof recordedInputs>>, unavailable: Set<string>, deadline: number) {
-  if (!inputs.grantInputsCurrent || !inputs.withinLimits) {
-    return false;
-  }
-  const indexed = await inventoryIndexState(options.db);
-  if (!indexed.backfilled || indexed.generation !== inputs.generation) {
-    return false;
-  }
-  for (const category of grantCategories) {
-    const subject = `${category}-*`;
-    const position = await options.store.head(subject, deadline);
-    if (position !== inputs.categoryPositions[subject]) {
-      return false;
-    }
-  }
-  const grantSections = [
-    'grants', 'group_membership', 'unsupported_grants', 'unsupported_ownership',
-  ];
-  for (const section of grantSections) {
-    if (unavailable.has(section)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 /** Review current grants, retained content and routines before a possible removal. */
 export async function memberInventory(options: GroupOptions, memberId: string, deadline: number) {
   const presence = providerRoutinePresence(options.store, options.db, options.silo, deadline);
@@ -374,34 +228,6 @@ export async function memberInventory(options: GroupOptions, memberId: string, d
     personalComputer: content.computers, retainedHistory: content.history };
 }
 
-/** Keep the checked routine position and generation with its result. */
-async function routineSummary(
-  check: PromiseSettledResult<Awaited<ReturnType<typeof providerRoutinePresence>>>, deadline: number,
-) {
-  if (check.status === 'rejected') {
-    return { status: 'unavailable' as const, version: [] };
-  }
-  const presence = check.value;
-  const version = [presence.position, presence.generation];
-  if (!await presence.checkCurrent(deadline)) return { status: 'unavailable' as const, version };
-  return { status: presence.status, version };
-}
-
-/** Distinguish a confirmed absence of routines from an incomplete check. */
-function routineAbsence(status: 'absent' | 'unsupported' | 'unavailable', unavailable: Set<string>,
-  absenceChecked: boolean) {
-  if (status === 'unsupported') {
-    unavailable.add('routine');
-    return { status: 'unsupported_history' as const, message: 'Not available yet' };
-  }
-  if (status === 'unavailable' || !absenceChecked) {
-    unavailable.add('routine');
-    return { status: 'unavailable' as const, message: 'History could not be checked completely' };
-  }
-  return { status: 'absent_on_version' as const,
-    message: 'Routines are not available on this version' };
-}
-
 /** Keep the review incomplete while any requested permission is unavailable. */
 function recordUnavailablePermissions(rows: MemberAccessRow[], unavailable: Set<string>) {
   for (const row of rows) {
@@ -410,22 +236,6 @@ function recordUnavailablePermissions(rows: MemberAccessRow[], unavailable: Set<
       if (assistant.grant === 'unavailable') unavailable.add('permissions');
     }
   }
-}
-
-/** Do not infer absence from unsupported records or an incomplete review. */
-function versionAbsence(rows: StoredEvent[], category: string, unavailable: Set<string>,
-  absenceChecked: boolean) {
-  for (const row of rows) {
-    if (!row.event.type.startsWith(`${category}.`)) continue;
-    unavailable.add(category);
-    return { status: 'unsupported_history' as const, message: 'Not available yet' };
-  }
-  if (!absenceChecked) {
-    unavailable.add(category);
-    return { status: 'unavailable' as const, message: 'History could not be checked completely' };
-  }
-  const message = 'None possible on this version';
-  return { status: 'absent_on_version' as const, message };
 }
 
 /** Tie the review to the checked member and ownership positions. */

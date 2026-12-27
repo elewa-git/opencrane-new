@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { routineDueSchema } from '@opencrane/events-routines-records';
 import { event } from '@opencrane/nats-broker-fixture';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { foldRoutine } from '@opencrane/events-routines-state';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor } from '@opencrane/budgets-actor';

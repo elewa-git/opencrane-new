@@ -1,3 +1,4 @@
+/** @file Let members see shared assistants and let admins create them and check a change. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
@@ -13,6 +14,7 @@ import { GroupConflict } from '@opencrane/people-groups';
 import { change, visibleAssistant } from '@opencrane/agents-shared/reads';
 import { createSharedAssistant } from '@opencrane/agents-shared';
 
+/** Check the session, organisation and request origin before reading or creating assistants. */
 export function registerAssistantRoutes(
   app: FastifyInstance, config: AuthConfig, options?: ChatOptions,
 ) {

@@ -6,7 +6,8 @@ import { vi } from 'vitest';
 import { z } from 'zod';
 
 import { until } from '@opencrane/authz-fixture';
-import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
 
 import type { UsageFixture } from './fixture.types.ts';
 

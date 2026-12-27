@@ -8,10 +8,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { PrincipalKind as Principal } from '@opencrane/events-envelope';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
-import {
-  memoryCleanupRecordedDataSchema, memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
-  memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema,
-} from '@opencrane/events-memory-records';
+import { memoryForgottenEventSchema } from '@opencrane/events-memory-records';
 import {
   memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
 } from '@opencrane/memory';
@@ -22,9 +19,7 @@ import {
 } from '@opencrane/memory-command-recovery/command-history';
 import { JournalStage } from '@opencrane/memory-command-recovery/command-history.types';
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';
-import { MemoryConflict } from '@opencrane/memory-history';
-import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
-import { eventOnly, RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
+import { MemoryConflict } from '@opencrane/memory-history/conflict';
 import { acquireMemoryWrite } from '@opencrane/memory-write-admission/admission';
 import {
   readChangeTarget, readCommandBody,
@@ -33,100 +28,21 @@ import type { MemoryInput } from '@opencrane/memory-write-admission/command-inpu
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { ScopePurpose } from '@opencrane/memory/permissions';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
-import { memoryErasureHistory } from '@opencrane/projections-memory-key-custody/erasure';
-import { memoryIdentity, memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { memoryForgetCommandSchema } from '@opencrane/protocol-memory-changes/forget';
 import type {
   MemoryChangeTarget, MemoryForgetCommand as Input,
 } from '@opencrane/protocol-memory-changes/types';
-import { MemoryReadStatus, MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
+import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 import {
-  MemoryChangeOperation, MemoryChangeOutcome, MemoryCleanupStatus,
+  MemoryChangeOperation, MemoryChangeOutcome,
 } from '@opencrane/protocol-memory-receipts/values';
 
 import { commandHistoryMs } from './commands.types.ts';
 import type { ChangeAudience, ChangeHistory, ForgetAttempt } from './commands.types.ts';
+import { changeReceipt } from './change-receipt.ts';
+import { requireTarget } from './forget-target.ts';
 
 const forgetLockMs = 1_000;
-const cleanupOutcomes = memoryCleanupRecordedDataSchema.shape.outcome.enum;
-type CleanupStatus = typeof MemoryCleanupStatus[keyof typeof MemoryCleanupStatus];
-
-/** Read the saved change and refuse revisions without the required identity fields. */
-function changeEvent(row: StoredEvent)
-{
-  const saved = row.event.type === MemoryChangeEventType.Corrected
-    ? memoryCorrectedEventSchema.parse(row.event) : memoryForgottenEventSchema.parse(row.event);
-  if (!('schemaVersion' in saved.data)) {
-    throw new MemoryConflict();
-  }
-  return { ...saved, data: saved.data };
-}
-
-/** Look for a later cleanup of this exact change in the same scope. */
-function cleanupReceipt(saved: ReturnType<typeof changeEvent>, rows: StoredEvent[], sequence: number)
-{
-  const data = saved.data;
-  let cleanupStatus: CleanupStatus = MemoryCleanupStatus.Pending;
-  let forgottenAt: string | undefined;
-  for (const record of rows) {
-    if (record.sequence <= sequence || record.event.type !== MemoryChangeEventType.CleanupRecorded) {
-      continue;
-    }
-    const cleanup = memoryCleanupRecordedEventSchema.parse(record.event);
-    const details = cleanup.data;
-    if (cleanup.silo !== saved.silo || cleanup.subject !== saved.subject ||
-      details.changeId !== saved.id || details.scopeId !== data.scopeId ||
-      details.scopeKind !== data.scopeKind || details.ownerId !== data.ownerId || forgottenAt) {
-      continue;
-    }
-    cleanupStatus = MemoryCleanupStatus.Unavailable;
-    if (details.outcome === cleanupOutcomes.completed) {
-      cleanupStatus = MemoryCleanupStatus.Forgotten;
-      forgottenAt = cleanup.time;
-    }
-  }
-  return { cleanupStatus, forgottenAt };
-}
-
-/** Report a correction as current only while its key is available. */
-function correctionStatus(saved: ReturnType<typeof changeEvent>, rows: StoredEvent[], directory?: string)
-{
-  const references = memoryReferences(rows, saved.silo, saved.data.scopeId, eventOnly);
-  const status = references.current(saved.data);
-  if (status !== RevisionStatus.Current) {
-    return status;
-  }
-  if (!directory) {
-    return MemoryReadStatus.Unavailable;
-  }
-  const keys = memoryKeys(directory);
-  const available = memoryReferences(rows, saved.silo, saved.data.scopeId, keys);
-  if (available.current(saved.data) !== RevisionStatus.Current) {
-    return MemoryReadStatus.Unavailable;
-  }
-  return RevisionStatus.Current;
-}
-
-/** Show the accepted revision and any later cleanup without returning fact text. */
-export function changeReceipt(row: StoredEvent, rows: StoredEvent[],
-  audience: ChangeAudience, directory?: string)
-{
-  const saved = changeEvent(row);
-  const data = saved.data;
-  const { cleanupStatus, forgottenAt } = cleanupReceipt(saved, rows, row.sequence);
-  if (saved.type === MemoryChangeEventType.Corrected) {
-    const contentStatus = correctionStatus(saved, rows, directory);
-    return { operation: MemoryChangeOperation.Correct, outcome: MemoryChangeOutcome.Accepted,
-      changeId: saved.id, memoryId: data.memoryId,
-      revision: data.revision, scopeId: data.scopeId, audience, acceptedAt: saved.time,
-      contentStatus, cleanupStatus: forgottenAt ? MemoryCleanupStatus.Completed : cleanupStatus,
-      ...(forgottenAt ? { completedAt: forgottenAt } : {}) };
-  }
-  return { operation: MemoryChangeOperation.Forget, outcome: MemoryChangeOutcome.Accepted,
-    changeId: saved.id, memoryId: data.memoryId,
-    revision: data.revision, scopeId: data.scopeId, audience, acceptedAt: saved.time,
-    hidden: true, cleanupStatus, ...(forgottenAt ? { forgottenAt } : {}) };
-}
 
 /** Check that a retry refers to the same fact and revision as the saved deletion. */
 function originalForget(row: StoredEvent, rows: StoredEvent[], input: Input, memoryId: string,
@@ -141,53 +57,6 @@ function originalForget(row: StoredEvent, rows: StoredEvent[], input: Input, mem
     throw new MemoryConflict();
   }
   return changeReceipt(row, rows, audience);
-}
-
-/** Refuse shared changes to facts that cite private chat messages. */
-function requireForgetSources(scope: Scope, saved: ReturnType<typeof memoryValueEventSchema.parse>)
-{
-  if (scope.scopeKind === MemoryScopeKind.Person || !('schemaVersion' in saved.data))
-    return;
-  for (const source of saved.data.sources) {
-    // Keep chat sources out of shared mutations, as for shared remember commands.
-    if ('conversationId' in source)
-      throw new MemoryRefused();
-  }
-}
-
-/** Check the requested revision against the latest visible value for this owner. */
-async function requireTarget(rows: StoredEvent[], options: MemoryOptions, scope: Scope,
-  memoryId: string, expectedRevision: number)
-{
-  const erasure = await memoryErasureHistory(rows);
-  const hidden = erasure.hidden(options.silo, scope.scopeId);
-  if (hidden.has(memoryId)) {
-    throw new MemoryConflict();
-  }
-  let revision = 0;
-  for (const row of rows) {
-    if (row.event.type !== MemoryChangeEventType.Written &&
-      row.event.type !== MemoryChangeEventType.Corrected) {
-      continue;
-    }
-    const saved = memoryValueEventSchema.parse(row.event);
-    if (saved.type === MemoryChangeEventType.Corrected && saved.data.memoryId === memoryId &&
-      !('schemaVersion' in saved.data)) {
-      throw new MemoryConflict();
-    }
-    const identity = memoryIdentity(saved);
-    if (identity?.memoryId === memoryId && identity.scopeId === scope.scopeId &&
-      identity.ownerId === scope.ownerId && identity.scopeKind === scope.scopeKind) {
-      requireForgetSources(scope, saved);
-      revision = Math.max(revision, identity.revision);
-    }
-  }
-  if (revision === 0) {
-    throw new MemoryRefused();
-  }
-  if (revision !== expectedRevision) {
-    throw new MemoryConflict();
-  }
 }
 
 /** Verify the exact fact and revision before allowing the caller to forget it. */
@@ -383,41 +252,4 @@ async function appendForget(options: MemoryOptions,
     }
     return { status: AppendStatus.Unavailable } as const;
   }
-}
-
-/** Return only the original agent receipt for this personal scope. */
-export async function readAgentChange(options: MemoryOptions, requester: string, scope: Scope,
-  commandId: string)
-{
-  if (scope.scopeKind !== MemoryScopeKind.Person || scope.ownerId !== requester) {
-    throw new MemoryRefused();
-  }
-  const lookup = { scopeId: scope.scopeId, requester, commandId, principalKind: Principal.Agent };
-  const state = await commandHistory(options, lookup);
-  if (state.original?.event.type === MemoryChangeEventType.Written) {
-    const saved = memoryWrittenEventSchema.parse(state.original.event);
-    const data = saved.data;
-    if (!('schemaVersion' in data)) {
-      throw new MemoryRefused();
-    }
-    const receipt = { outcome: MemoryChangeOutcome.Saved, changeId: saved.id, memoryId: data.memoryId,
-      revision: data.revision, scopeId: data.scopeId,
-      audience: { kind: MemoryScopeKind.Person, ownerId: requester }, savedAt: saved.time };
-    if (!options.keyDirectory) {
-      throw new MemoryRefused();
-    }
-    const keys = memoryKeys(options.keyDirectory);
-    const references = memoryReferences(state.rows, options.silo, scope.scopeId, keys);
-    const contentStatus = references.current(data);
-    if (contentStatus !== RevisionStatus.Current) {
-      return { ...receipt, contentStatus };
-    }
-    return receipt;
-  }
-  if (state.original?.event.type !== MemoryChangeEventType.Corrected &&
-    state.original?.event.type !== MemoryChangeEventType.Forgotten) {
-    return { outcome: MemoryChangeOutcome.Unconfirmed };
-  }
-  const audience = { kind: MemoryScopeKind.Person, ownerId: requester };
-  return changeReceipt(state.original, state.rows, audience, options.keyDirectory);
 }

@@ -1,14 +1,15 @@
 /** @file Run projection queries, transactions and exclusive locks on PostgreSQL connections. */
-
-import { createLogger } from '@opencrane/observability';
 import { Pool as PgPool, type Pool, type PoolClient } from "pg";
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import { memberStateSchema } from '@opencrane/protocol-people-updates';
 import { projectionLockKey, QueryDeadlineExceeded, type Db } from "@opencrane/projections/db";
-import { mapMcpCatalogueRows } from '@opencrane/projections-tools-register';
+import { mapMcpCatalogueRows } from '@opencrane/projections-tools-register/entries';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections-computers';
 
+import { logMemoryLockStep } from './memory-lock-log.ts';
+
+/** Run a projection’s work on the one connection that holds its lock. */
 function clientDb(client: PoolClient): Db {
   return {
     query(sql, parameters, options) {
@@ -121,20 +122,13 @@ async function releaseProjectionLock(client: PoolClient, name: string, lost: boo
   client.release(lost);
 }
 
-const memoryLockLogger = createLogger('memory-database');
+/** Check every 100 ms whether a waiting caller has given up. */
 const acquisitionLockWaitMs = 100;
-type MemoryLockStage = 'connection' | 'configure_wait' | 'advisory_lock' | 'configure_work';
 
-function logMemoryLockStep(name: string, stage: MemoryLockStage, started: number) {
-  if (!name.startsWith('memory-command:')) {
-    return;
-  }
-  const durationMs = Math.round(performance.now() - started);
-  // Keep command names and SQL values out of logs; only these fixed stages are public.
-  const record = { event: 'memory.lock_acquisition', stage, durationMs };
-  memoryLockLogger.info(record, 'Memory database lock acquisition step finished');
-}
-
+/**
+ * Take the lock and return its connection. Stop when the time limit passes, the caller cancels or
+ * the connection fails. A connection that cannot be used is closed.
+ */
 async function acquireProjectionLock(pool: Pool, name: string,
   options?: { timeoutMs: number; signal?: AbortSignal }) {
   options?.signal?.throwIfAborted();
@@ -143,20 +137,24 @@ async function acquireProjectionLock(pool: Pool, name: string,
   let client: PoolClient | undefined;
   let stopped = false;
   let released = false;
+  /** Close the connection once, so it cannot return to the pool in an unknown state. */
   function release() {
     if (client && !released) {
       released = true;
       client.release(true);
     }
   }
+  /** Stop waiting and close any connection already opened. */
   function cancel() {
     stopped = true;
     release();
     expired.reject(new Error('Database lock acquisition cancelled or expired'));
   }
+  /** Treat a lost connection as a failed attempt. */
   function connectionFailed() {
     cancel();
   }
+  /** Open a connection and wait for the lock. */
   async function acquire() {
     const connectionStarted = performance.now();
     client = await pool.connect();
@@ -171,6 +169,7 @@ async function acquireProjectionLock(pool: Pool, name: string,
     if (isStopped()) throw new Error('Database lock acquisition expired');
     return client;
   }
+  /** Check whether the caller has given up or run out of time. */
   function isStopped() {
     return stopped || performance.now() >= deadline;
   }
@@ -221,19 +220,23 @@ async function waitForProjectionLock(client: PoolClient, name: string,
   throw new Error('Database lock acquisition cancelled or expired');
 }
 
+/** Return the time left for a read, or throw when none is left. */
 function remainingQueryTime(deadline: number) {
   const remaining = Math.floor(deadline - performance.now());
   if (remaining <= 0) throw new QueryDeadlineExceeded();
   return remaining;
 }
 
+/** Limit both the wait for a connection and the query to the caller’s deadline. */
 async function queryBeforeDeadline<Row extends Record<string, unknown>>(pool: Pool,
   sql: string, parameters: unknown[] | undefined, deadline: number): Promise<{ rows: Row[] }> {
   const expired = Promise.withResolvers<never>();
+  /** Tell the caller at the deadline, even while a connection is still pending. */
   function expire() {
     expired.reject(new QueryDeadlineExceeded());
   }
   const timer = setTimeout(expire, remainingQueryTime(deadline));
+  /** Run the query with a matching PostgreSQL time limit. */
   async function read() {
     const client = await pool.connect();
     let completed = false;
@@ -269,6 +272,10 @@ async function queryBeforeDeadline<Row extends Record<string, unknown>>(pool: Po
 // Allow one held connection and one query without letting each service reserve ten slots.
 const ordinaryPoolConnections = 2;
 
+/**
+ * Open a small pool for projections and reads. The caller must handle connection errors through
+ * `onError` and call `close` when it stops.
+ */
 export function connectProjectionDb(
   connectionString: string,
   onError: (error: Error) => void,
@@ -348,6 +355,10 @@ export async function connectMemberFeed(connectionString: string) {
   };
 }
 
+/**
+ * Read the tool register through its own small pool. Reads fail after one second. Call `close` when
+ * the server stops.
+ */
 export function connectMcpCatalogue(connectionString: string) {
   const poolOptions = { connectionString, max: ordinaryPoolConnections,
     connectionTimeoutMillis: 1000, query_timeout: 1000 };
@@ -369,6 +380,10 @@ export function connectMcpCatalogue(connectionString: string) {
   };
 }
 
+/**
+ * Read the Computer list through its own small pool. Reads fail after one second. Call `close` when
+ * the server stops.
+ */
 export function connectComputers(connectionString: string) {
   const poolOptions = { connectionString, max: ordinaryPoolConnections,
     connectionTimeoutMillis: 1000, query_timeout: 1000 };

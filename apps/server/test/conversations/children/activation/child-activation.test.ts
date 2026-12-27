@@ -5,8 +5,9 @@ import { WebSocket } from 'ws';
 import * as authz from '@opencrane/authz/members';
 import { until } from '@opencrane/authz-fixture';
 import { activateRequestedChild } from '@opencrane/conversations-children-requests/activation';
-import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
-  from '@opencrane/conversations-children-requests';
+import { addChildFirstInput } from '@opencrane/conversations-children-requests/first-input';
+import { createRequestedChild, requestChild } from '@opencrane/conversations-children-requests';
+import { retryChildRequest } from '@opencrane/conversations-children-requests/retry';
 import { recordChildStartFailure } from '@opencrane/conversations-children-requests/failure';
 import { chatHistory } from '@opencrane/conversations-writes';
 import { createEventStore } from '@opencrane/event-store/jetstream';

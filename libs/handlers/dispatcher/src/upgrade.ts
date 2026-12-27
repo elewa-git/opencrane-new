@@ -1,9 +1,9 @@
-/** @file Check the dispatcher checkpoint and apply subscription changes while workers are stopped. */
+/** @file Check the dispatcher checkpoint and change subscriptions while workers are stopped. */
 
 import { failedJobSummaries } from '@opencrane/handlers-jobs';
 import type { FailedJob } from '@opencrane/handlers-jobs/types';
 import { projectionLockKey, type Db, type Query } from "@opencrane/projections/db";
-import type { EventSource } from "@opencrane/projections/runner";
+import type { EventSource } from "@opencrane/projections/models/event-source";
 import { subscriptionChanges } from '@opencrane/handlers-subscriptions/changes';
 import type {
   DispatcherState, UpgradeProgress, UpgradeReport, UpgradeScan,
@@ -60,6 +60,7 @@ async function unfinishedJobs(db: Query, resuming: boolean): Promise<FailedJob[]
   return failedJobSummaries(db);
 }
 
+/** Find an interrupted upgrade so it can resume. Older installations have no such table. */
 async function progressRow(db: Query): Promise<UpgradeProgress | undefined> {
   const table = await db.query<{ name: string | null }>(
     "SELECT to_regclass('handler_upgrade')::text AS name",
@@ -113,6 +114,10 @@ async function upgradeLocked(runtime: HandlerRuntime, source: EventSource, db: D
     const failures = await unfinishedJobs(db, Boolean(state.progress));
     await local.start();
     const plan = await scanUpgrade(local, source, state, false);
+    /**
+     * Release the held jobs and switch to the new subscriptions together, so workers never see
+     * half an upgrade.
+     */
     async function finish(tx: Query) {
       await requireOnlySession(tx);
       await tx.query("UPDATE pgboss.job SET start_after = now() WHERE start_after = 'infinity'");
@@ -149,6 +154,7 @@ export async function upgradeHandlers(
   if (!db.lock) {
     throw new Error('Handler upgrade requires a database lock');
   }
+  /** Keep every database step of the upgrade on the connection that holds the lock. */
   async function run(locked: Db) {
     return upgradeLocked(runtime, source, locked);
   }

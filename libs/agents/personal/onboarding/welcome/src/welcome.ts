@@ -44,7 +44,7 @@ import {
   welcomeStartSchema as start,
   type welcomeAnswerSchema as answer,
 } from '@opencrane/protocol-agents-welcome/commands';
-import { sameAccount, type MemberAccount } from '@opencrane/people-invitations/admission';
+import { sameAccount, type MemberAccount } from '@opencrane/people-invitations/account-membership';
 import { surveyHistory, savedCommand, surveyReceipt } from '@opencrane/agents-personal-onboarding/history';
 import { appendOnboarding } from '@opencrane/agents-personal-onboarding/append';
 import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';

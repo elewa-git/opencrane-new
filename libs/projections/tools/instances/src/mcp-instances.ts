@@ -12,7 +12,7 @@ import {
   mcpInstanceObservedSchema,
 } from '@opencrane/events-tools-instances';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Projection } from '@opencrane/projections/runner';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 /** Interpret saved worker reports as the current state of a member’s tool server. */
 export const McpInstancePhase = {

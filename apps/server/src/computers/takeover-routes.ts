@@ -10,8 +10,9 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth-sessions/request';
 import { ControlConflict, RequesterOnly } from '@opencrane/computers-control/errors';
-import { controlStatus, requestControl } from '@opencrane/computers-control/request';
-import { isChatRefused, ChatRefused } from '@opencrane/conversations-participation/access';
+import { requestControl } from '@opencrane/computers-control/request';
+import { controlStatus } from '@opencrane/computers-control/status';
+import { isChatRefused, ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { TakeoverRefusal } from '@opencrane/events-computers-control/control';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 

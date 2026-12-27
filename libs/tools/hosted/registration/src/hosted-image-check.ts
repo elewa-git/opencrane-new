@@ -10,7 +10,8 @@ import type { HandlerRuntime } from '@opencrane/handlers-queue';
 import { registerHandler } from '@opencrane/handlers/registration';
 import type { Handler } from '@opencrane/handlers/queue.types';
 import type { Query } from '@opencrane/projections/db';
-import { readEvents, type EventSource } from '@opencrane/projections/runner';
+import { readEvents } from '@opencrane/projections/event-range';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 import type { Inputs, Scan } from '@opencrane/tools-images-contracts/scan';
 import { readHostedImageScanAttempt } from '@opencrane/tools-hosted-admission/reader';
 

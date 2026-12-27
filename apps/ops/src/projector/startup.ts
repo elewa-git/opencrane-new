@@ -11,7 +11,9 @@ import { initialiseMemoryProjectionSchema } from '@opencrane/projections-memory-
 import { modelAccess } from '@opencrane/projections-models-access';
 import { personalSettings } from '@opencrane/projections-people-settings';
 import { providers } from '@opencrane/projections-models-providers';
-import { ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
+import type { Projection } from '@opencrane/projections/models/projection';
 import { personalToolPermissions } from '@opencrane/projections-tools-permissions';
 
 import { WorkerMode } from '../worker/modes.ts';

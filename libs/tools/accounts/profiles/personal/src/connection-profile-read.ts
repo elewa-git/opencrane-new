@@ -1,3 +1,7 @@
+/**
+ * @file Show a member one of their own saved accounts without its credential.
+ * The status describes the saved record. It never promises that a tool call will succeed.
+ */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';

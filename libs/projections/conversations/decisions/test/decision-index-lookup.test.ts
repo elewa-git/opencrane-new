@@ -4,7 +4,8 @@ import { conversations } from '@opencrane/projections-conversations-feed';
 import {
   decisionConversationPositions, type DecisionConversationLookup,
 } from '../src/decision-conversation-index.ts';
-import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 import type { Db, Query } from '@opencrane/projections/db';
 import { database } from '@opencrane/projections-database/testing';
 

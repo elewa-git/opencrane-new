@@ -1,3 +1,4 @@
+/** @file Name the stages of the first owner's claim page. */
 /**
  * Choose what the first owner sees during this visit. These values stay in the browser.
  * Only the server can grant ownership, even after the member has filled in the form.

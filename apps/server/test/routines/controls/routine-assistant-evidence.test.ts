@@ -14,7 +14,7 @@ import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 
-import { rootTotals } from '@opencrane/budgets-root';
+import { rootTotals } from '@opencrane/budgets-root/allowance';
 import { applyRoutineStop } from '../../../src/routines/recovery/routine-stop-budget.ts';
 import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from '../examples.ts';
 import { ActorId, MessageField } from '../../conversations/examples.ts';

@@ -1,3 +1,4 @@
+/** @file Show admins the organisation's history and members the history of their own chats. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
@@ -14,12 +15,23 @@ import { currentMembership } from '@opencrane/people-ownership/state';
 import { readAccountingProgress } from '@opencrane/budgets-accounting/progress';
 import { readMembershipProgress } from '@opencrane/people-inventory/membership-progress';
 import { sessionFor } from '@opencrane/auth-sessions/request';
-import { chatAccess, isChatRefused } from '@opencrane/conversations-participation/access';
+import { chatAccess } from '@opencrane/conversations-participation/access';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 
+/** Supply the saved history and the services that check who may read it. */
 export interface AuditOptions {
-  silo: string; store: EventStore; db: Query; binding: Binding;
+  /** Read history only for this customer installation. */
+  silo: string;
+  /** Check current membership and chat access against the event log. */
+  store: EventStore;
+  /** Read history entries from the projection tables. */
+  db: Query;
+  /** Check permissions here. Requests are refused if its silo differs. */
+  binding: Binding;
+  /** Find the member who belongs to the signed-in identity. */
   feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
 }
+/** Serve history only after checking access again once the entries have loaded. */
 export function registerAuditRoutes(app: FastifyInstance, config: AuthConfig, options?: AuditOptions) {
   // Require this organisation even when development sign-in allows named outsiders.
   const organisationConfig = { ...config, extraIdentities: [] };

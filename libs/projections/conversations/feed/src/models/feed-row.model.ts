@@ -1,0 +1,15 @@
+/** @file Describe one saved chat entry as it comes back from the feed table. */
+
+/** Keep the column names and text values that PostgreSQL returns. */
+export type FeedRow = {
+  /** Locate the event in the event log. */
+  position: string;
+  /** Identify the event behind this entry. */
+  event_id: string;
+  /** Name the kind of event. */
+  type: string;
+  /** Hold the details saved for the chat. */
+  data: unknown;
+  /** Show when the event was recorded. */
+  time: string;
+};

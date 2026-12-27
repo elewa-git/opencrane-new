@@ -1,7 +1,17 @@
+/**
+ * @file Decide what outcome history may claim from the evidence recorded for an action.
+ *
+ * The audit projection uses these rules when it saves and shows a row. Missing or conflicting
+ * evidence stays unknown.
+ */
 import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history/types';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { Query } from '@opencrane/projections/db';
 
+/**
+ * Show a refused or missed night as not started, and a night without changes as recorded. Other
+ * nights stay unknown.
+ */
 export function maintenanceOutcome(record: AuditRecord): AuditRow['outcome'] {
   if (record.maintenanceAction === 'refused' || record.maintenanceAction === 'missed') {
     return 'not_dispatched';
@@ -10,18 +20,22 @@ export function maintenanceOutcome(record: AuditRecord): AuditRow['outcome'] {
   return 'unknown';
 }
 
+/** Find the record of how a tool call ended. */
 function isRecordedDispatch(record: AuditRecord): boolean {
   return record.type === 'tool.dispatch_recorded';
 }
 
+/** Find the record that a tool call began. */
 function isDispatchStart(record: AuditRecord): boolean {
   return record.type === 'tool.dispatch_started';
 }
 
+/** Find an alert, because it puts every other result in doubt. */
 function isSecurityAlert(record: AuditRecord): boolean {
   return record.type === 'security.alert_raised';
 }
 
+/** Find a gateway report. It counts only when no decision was recorded. */
 function isGatewayObservation(record: AuditRecord): boolean {
   return record.type === 'gateway.observation_recorded';
 }
@@ -35,6 +49,10 @@ export function reportedSettlement(settlement: AuditRecord | undefined) {
   return settlement?.amountCents;
 }
 
+/**
+ * Choose the outcome from the strongest evidence. A security alert comes first, then the tool call
+ * record, then other reports. An allowed action without a result stays unknown.
+ */
 export function observedOutcome(decision: AuditRow['decision'], records: AuditRecord[],
   effect?: AuditRecord, settlement?: AuditRecord) {
   if (records.some(isSecurityAlert)) return 'unknown';

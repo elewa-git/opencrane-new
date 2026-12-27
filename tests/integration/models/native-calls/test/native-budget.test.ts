@@ -13,7 +13,7 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { parseTurnToken } from '@opencrane/models-decisions-turn-claims/token';
 import { admitDescendant, descendantId } from '@opencrane/models-decisions-native-delegation/descendant';
 import { BudgetActor } from '@opencrane/budgets-actor';
-import { rootTotals } from '@opencrane/budgets-root';
+import { rootTotals } from '@opencrane/budgets-root/allowance';
 import { grantModelCall } from '@opencrane/models-decisions-retries';
 import { reserveNativeCall } from '@opencrane/models-decisions-native-delegation';
 import type { NativeReservation } from '@opencrane/models-decisions-native-delegation/types';

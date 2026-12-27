@@ -1,24 +1,23 @@
+/**
+ * @file Create the private values for a sign-in and build the provider address that uses them.
+ * Personal and company sign-ins both start here. The secret values stay in private storage. Callers
+ * receive only the references and digests needed to recognise the provider's reply.
+ */
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
-import { digestSchema, scopesSchema as scopes } from '@opencrane/events-connections/identifiers';
-import type { Target } from '@opencrane/tools-accounts/options';
-import { oauthRedirectUri } from '@opencrane/tools-accounts-oauth-provider/redirect';
+import { digestSchema } from '@opencrane/events-connections/identifiers';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
-import type {
-  ConnectionStage, CompanyConnectionStage, CustodyStage,
-} from '@opencrane/secrets-stages/types';
+import type { ConnectionStage, CompanyConnectionStage } from '@opencrane/secrets-stages/types';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
-import { connectionEndpointDigest } from '@opencrane/tools-credentials-registration/server';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
-import { remoteEndpoint } from '@opencrane/isolation-network-addresses';
-import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/tools-review/choices';
-import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
+import type { Preparation } from './models/oauth-preparation.model.ts';
+import { reviewedOAuthScopes } from './oauth-setup.ts';
 
-type Configuration = z.infer<typeof oauthConfigurationSchema>;
 const id = recordIdSchema;
 const contextSchema = z.strictObject({
   siloId: id, userId: id, serverId: id, connectionId: id, profileId: id, changeRef: id,
@@ -30,11 +29,6 @@ const companyContextSchema = contextSchema.omit({ userId: true }).extend({
   registrationRevision: z.int().positive(), optInRevision: z.int().positive(),
 });
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'prepareAttempt'>;
-type Preparation<Stage extends CustodyStage> = { status: 'unknown' } | {
-  status: 'prepared'; stage: Stage;
-  identity: { reference: string; uid: string; resourceVersion: string };
-  stateDigest: string; challenge: string; requestedScopes: string[];
-};
 const privateSchema = z.strictObject({
   state: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
   verifier: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
@@ -54,78 +48,6 @@ function privateMaterial() {
   const nonce = randomBytes(32).toString('base64url');
   return JSON.stringify({ state, verifier, nonce });
 }
-/** Refuse an address that changes when checked. */
-function exactHttps(value: string) {
-  const parsed = remoteEndpoint(value);
-  if (parsed.href !== value) {
-    throw new Error('OAuth configuration invalid');
-  }
-}
-/** Ask only for protocol permissions and those needed by enabled, reviewed tools. */
-function requiredScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
-  policy: ReturnType<typeof toolPolicyFromRows>) {
-  const required = new Set(configuration.protocolScopes);
-  for (const tool of policy.tools) {
-    if (tool.mode === 'block') {
-      continue;
-    }
-    const declared = configuration.toolScopes[tool.name];
-    if (!tool.reviewed || !declared) {
-      throw new Error('OAuth configuration invalid');
-    }
-    for (const value of declared) {
-      required.add(value);
-    }
-  }
-  const result = [...required];
-  result.sort();
-  return scopes.parse(result);
-}
-
-/**
- * Request permissions only for the reviewed endpoint, connection and account type. Refuse invalid
- * consent or return addresses.
- */
-function reviewedOAuthScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
-  policy: ReturnType<typeof toolPolicyFromRows>, endpointDigest: string | undefined,
-  purpose: 'personal' | 'company') {
-  if (configuration.serverId !== policy.serverId || configuration.connectionId !== policy.connectionId ||
-      configuration.endpointDigest !== endpointDigest ||
-      !oauthPolicyCurrent(policy, configuration.policyRevision, purpose)) {
-    return undefined;
-  }
-  try {
-    exactHttps(configuration.issuer);
-    exactHttps(configuration.consentEndpoint);
-    oauthRedirectUri(configuration.redirectUri);
-    return requiredScopes(configuration, policy);
-  } catch {
-    return undefined;
-  }
-}
-
-/** Accept only the registered server, connection and callback with identity checks enabled. */
-export function matchesOAuthSetup(settings: Configuration, target: Target, redirectUri: string):
-  settings is Configuration & { tokenEndpoint: string } {
-  if (!settings.tokenEndpoint) return false;
-  try {
-    remoteEndpoint(settings.tokenEndpoint);
-  } catch {
-    return false;
-  }
-  return settings.serverId === target.serverId && settings.connectionId === target.connectionId
-    && settings.redirectUri === redirectUri && Boolean(settings.identityVerification);
-}
-
-/** Check the current registration and review without preparing credentials or contacting the provider. */
-export function personalOAuthConfigured(configuration: z.infer<typeof oauthConfigurationSchema>,
-  state: { policy: ReturnType<typeof toolPolicyFromRows>; registration: StoredEvent | undefined }) {
-  const { policy, registration } = state;
-  const endpointDigest = connectionEndpointDigest(registration);
-  return policy.accountMode === 'personal' && policy.published && Boolean(policy.identityTool)
-    && Date.now() < toolPolicyExpiryMs(policy.expiresAt)
-    && reviewedOAuthScopes(configuration, policy, endpointDigest, 'personal') !== undefined;
-}
 
 /** Keep the account owner and membership checks tied to the right request. */
 function attemptOwner(context: z.infer<typeof contextSchema> | z.infer<typeof companyContextSchema>) {
@@ -140,6 +62,7 @@ function attemptOwner(context: z.infer<typeof contextSchema> | z.infer<typeof co
 /** Prepare custody only. The caller must supply trusted session context and loaded server history. */
 export function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
   rawConfiguration: unknown, rows: StoredEvent[]): Promise<Preparation<ConnectionStage>>;
+/** Prepare a company account instead. The context must name the responsible administrator. */
 export function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
   rawConfiguration: unknown, rows: StoredEvent[], purpose: 'company'):
   Promise<Preparation<CompanyConnectionStage>>;

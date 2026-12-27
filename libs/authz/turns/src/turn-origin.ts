@@ -11,7 +11,7 @@ import { conversationCreatedDataSchema } from '@opencrane/events-conversations-m
 import type { RoutineState } from '@opencrane/events-routines-state';
 import { RoutineEventType } from '@opencrane/events-routines-records';
 
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 
 type Identity = {
   requester: string;

@@ -22,7 +22,7 @@ import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { rootTotals } from '@opencrane/budgets-root';
+import { rootTotals } from '@opencrane/budgets-root/allowance';
 
 type Reason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';
 type Evidence = { reason: Reason; type: string; subject: string; data: EventPayload };

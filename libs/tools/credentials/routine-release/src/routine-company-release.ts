@@ -1,7 +1,7 @@
 /** @file Match a company credential release to an existing routine run and its approval. */
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { RoutineState } from '@opencrane/events-routines-state';

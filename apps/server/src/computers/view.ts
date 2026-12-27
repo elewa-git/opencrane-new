@@ -30,6 +30,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { viewAccess, ViewCheckUnavailable } from '@opencrane/computers-viewing/access';
 
 const admissionPath = /^\/api\/conversations\/([\w-]{1,200})\/view$/u;
+/** Recognise desktop view sockets, so the shared socket server leaves them to this route. */
 export const liveViewPath = /^\/ws\/conversations\/([\w-]{1,200})\/view$/u;
 type Computer = Awaited<ReturnType<typeof viewAccess>>;
 type Timing = ReturnType<typeof viewTiming>;

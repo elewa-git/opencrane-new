@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
-import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { parseEventByType } from '@opencrane/events/parse';
 import { BudgetActor } from '@opencrane/budgets-actor';
@@ -13,9 +14,13 @@ import {
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
+import { runProviderVerification } from '@opencrane/models-providers-verification';
 import {
-  admitProviderVerification, requestProviderVerification, runProviderVerification,
-} from '@opencrane/models-providers-verification';
+  admitProviderVerification,
+} from '@opencrane/models-providers-verification/provider-check-admission';
+import {
+  requestProviderVerification,
+} from '@opencrane/models-providers-verification/provider-check-request';
 import { fixture } from '@opencrane/models-runtime-fixture';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

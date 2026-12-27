@@ -3,18 +3,14 @@ import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply, FastifyError } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { staleChildReview } from '@opencrane/protocol-conversations-children';
 import { requireMember } from '../../members/guard.ts';
-import { isChatRefused } from '@opencrane/conversations-participation/access';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import type { ChatOptions } from '../options.ts';
-import {
-  load,
-  review,
-  publish,
-  PublicationConflict,
-} from '@opencrane/conversations-children-publication';
+import { load, review, publish } from '@opencrane/conversations-children-publication';
+import { PublicationConflict } from '@opencrane/conversations-children-publication/refusal';
 import { reviewInput, publishInput } from '@opencrane/conversations-children-publication/checks';
 
 /** Limit the request before reading either conversation or its members. */

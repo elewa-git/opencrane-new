@@ -1,3 +1,9 @@
+/**
+ * @file Check that a turn may use its chosen provider and read the key for that call.
+ *
+ * The decision checks call this for each managed model request. They use the returned check again
+ * just before sending, so a paused or changed provider cannot take another call.
+ */
 import { z } from 'zod';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import type { legacyTurnSchema } from '@opencrane/models-decisions-turn-claims/token';

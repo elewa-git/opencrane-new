@@ -9,7 +9,14 @@
     ".": "./src/participation.ts",
     "./access": "./src/access.ts",
     "./member-session": "./src/member-session.ts",
-    "./children": "./src/child-access.ts"
+    "./children": "./src/child-access.ts",
+    "./refusals": "./src/participation-refusals.ts",
+    "./changes": "./src/participation-changes.ts",
+    "./legacy": "./src/legacy-participation.ts",
+    "./membership": "./src/chat-membership.ts",
+    "./chat-refusals": "./src/chat-refusals.ts",
+    "./active-member": "./src/active-chat-member.ts",
+    "./subscription": "./src/subscription-access.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

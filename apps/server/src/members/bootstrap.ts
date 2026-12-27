@@ -1,3 +1,4 @@
+/** @file Let the first owner claim a new installation with the token from its installer. */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
@@ -51,6 +52,10 @@ async function claimSilo(options: MembershipOptions, issuer: string, sub: string
   return { status: 'claimed', memberId: 'bootstrap-owner', sequence: result.sequence };
 }
 
+/**
+ * Accept one claim while the installation has no members. All callers share five attempts a
+ * minute, so changing accounts does not allow more guesses at the token.
+ */
 export function registerBootstrapRoutes(app: FastifyInstance, config: AuthConfig, options?: MembershipOptions) {
   const tokenFile = process.env['BOOTSTRAP_TOKEN_FILE'];
   let windowStart = 0, attempts = 0;

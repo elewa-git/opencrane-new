@@ -1,8 +1,12 @@
-import { serverEvent } from '@opencrane/event-store-commands/server-event';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { legacyMemberRole } from '@opencrane/events-people-membership/records';
+/**
+ * @file Appoint another owner or let an owner step down.
+ *
+ * An installation must always keep an active owner. A repeated request returns the original result.
+ */
 import { z } from 'zod';
-import { memberAuthorisation } from '@opencrane/authz/members';
+
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import type { Binding } from '@opencrane/authz/client';
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -10,67 +14,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { currentMembership, currentOwnershipMembership,
   ownershipSubject } from './ownership.ts';
 import { history } from '@opencrane/event-store/event-history';
+import { OwnershipRefused, checkReceipts, ownershipAccess } from './ownership-access.ts';
+import { OwnershipConflict, commandSchema, type Command } from './ownership-request.ts';
 
-const identifier = recordIdSchema;
-const common = { commandId: identifier, expectedSequence: z.int().nonnegative().safe() };
-const commandSchema = z.discriminatedUnion('action', [
-  z.object({ ...common, action: z.literal('transfer'), successorId: identifier }).strict(),
-  z.object({ ...common, action: z.literal('step_down') }).strict(),
-]);
-type Command = z.infer<typeof commandSchema>;
-export class OwnershipRefused extends Error {}
-export class OwnershipConflict extends Error {}
-
-type FreshAuthority = Awaited<ReturnType<typeof ownershipWriteAccess>>;
-/** Require a saved owner or admin role and its applied permissions. */
-export async function ownershipAccess(store: EventStore, binding: Binding, memberId: string,
-  fresh?: FreshAuthority) {
-  const membership = await readableMembership(store, binding, memberId, fresh);
-  await checkReceipts(binding, memberId, membership.facts, 'admin');
-  return membership;
-}
-/** Let either party check progress after an owner steps down. */
-export async function ownershipStatusAccess(store: EventStore, binding: Binding, memberId: string,
-  fresh?: FreshAuthority) {
-  const membership = await readableMembership(store, binding, memberId, fresh);
-  // Skip step-down events when checking saved permissions, so either side can
-  // still read status after a step-down. Adding an owner still needs OpenFGA's
-  // permission record.
-  const facts = membership.facts.filter(isStatusAuthority);
-  await checkReceipts(binding, memberId, facts, 'admin');
-  return membership;
-}
-/** Check the saved role within the existing access deadline. */
-async function readableMembership(store: EventStore, binding: Binding, memberId: string,
-  fresh?: FreshAuthority) {
-  const membership = await currentMembership(store, binding.silo, memberId, fresh,
-    fresh?.deadline ?? performance.now() + 10_000);
-  if (!['owner', 'admin'].includes(membership.role)) {
-    throw new OwnershipRefused('owner_or_admin_required');
-  }
-  return membership;
-}
-/** Keep appointment receipts mandatory when checking progress. */
-function isStatusAuthority(row: StoredEvent) {
-  return row.event.type !== 'ownership.stepped_down';
-}
-/** Confirm the permission and the events on which it depends. */
-async function checkReceipts(binding: Binding, memberId: string, facts: StoredEvent[],
-  relation: 'admin' | 'member') {
-  const auth = memberAuthorisation(binding);
-  const permission = await auth.check(memberId, relation);
-  if (permission.status === 'unavailable') {
-    throw new Error('IAM unavailable');
-  }
-  if (!permission.allowed) {
-    throw new OwnershipRefused('access_changed');
-  }
-  for (const row of facts) {
-    if (!await auth.applied(row.event.id)) {
-      throw new Error('IAM projection behind');
-    }
-  }
-}
 /** Choose which ownership change to record for this request. */
 function commandType(input: Command) {
   if (input.action === 'transfer') {
@@ -110,7 +56,6 @@ function previous(rows: StoredEvent[], input: Command, actorId: string) {
   }
   return ownershipReceipt(row);
 }
-
 /** Save ownership requests; stepping down always makes the caller an Admin. */
 export async function ownershipCommand(store: EventStore, binding: Binding,
   actorId: string, raw: unknown) {

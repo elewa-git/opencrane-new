@@ -2,7 +2,8 @@
 import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { ConnectionSelectionStatus, readConnectionSelection } from '@opencrane/tools-credentials-choice';
+import { ConnectionSelectionStatus } from '@opencrane/tools-credentials-choice/status';
+import { readConnectionSelection } from '@opencrane/tools-credentials-choice';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant }
   from '@opencrane/tools-credentials-consent';
 import { readPersonalToolChoice } from '@opencrane/tools-personal-permissions';

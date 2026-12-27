@@ -1,6 +1,13 @@
+/**
+ * @file Reserve the spending allowance for a side conversation before its assistant starts work.
+ *
+ * The computer start calls this with a thread the server prepared. Provider, computer and access
+ * are checked again before the money is set aside.
+ */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
+import type { ComputerSummary } from '@opencrane/auth-computers/models/computer-summary';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
@@ -9,7 +16,7 @@ import { providerTurnAdmission } from '@opencrane/models-providers-turns';
 import { isActiveModel } from '@opencrane/models-pricing';
 import { currentAuthority } from '@opencrane/authz-checks/authority';
 import { checkedChildActivation } from './child-activation.ts';
-import { ChildRequestChanged } from './child-requests.ts';
+import { ChildRequestChanged } from './child-request-refusals.ts';
 
 import type {
   ChildBudget, ChildRequestInput, ChildRequestOptions as Options,

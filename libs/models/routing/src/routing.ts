@@ -40,14 +40,23 @@ const chatRationale = 'Complex tasks that also need to manage time and cost';
 export const taskRouting = {
   /** Use the conversational model when Server has admitted an ordinary assistant turn. */
   [chatTask]: { model: 'gpt-6.1-sol', reason: chatRationale },
+  /** Use the strongest model for open questions that need broad context. */
   ambiguous_problem: { model: 'gpt-6-astra', reason: 'Ambiguous problems needing broad context' },
+  /** Use the strongest model when the analysis must be exact. */
   deep_analysis: { model: 'gpt-6-astra', reason: 'Demanding analysis with exacting requirements' },
+  /** Use the strongest model for large pieces of finished work. */
   ambitious_deliverable: { model: 'gpt-6-astra', reason: 'Ambitious projects needing complete results' },
+  /** Use the smaller model when the task is clearly limited. */
   scoped_task: { model: 'gpt-6-luna', reason: 'Well-scoped problem-solving' },
+  /** Use the smaller model to put incoming work in order. */
   triage: { model: 'gpt-6-luna', reason: 'Prioritising work with clear constraints' },
+  /** Use the smaller model for work that runs often, to keep its cost down. */
   frequent_automation: { model: 'gpt-6-luna', reason: 'Frequent automation' },
+  /** Use the smaller model to name a conversation. */
   conversation_title: { model: 'gpt-6-luna', reason: 'Short conversation titles' },
+  /** Use the smaller model to sort an uploaded file and read out its details. */
   classify_upload: { model: 'gpt-6-luna', reason: 'Simple data extraction and classification' },
+  /** Use the smaller model for short summaries. */
   summary: { model: 'gpt-6-luna', reason: 'Scoped summaries' },
 } as const;
 /** Name a task with a configured model. */

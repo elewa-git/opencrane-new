@@ -10,7 +10,8 @@ import { agentCommandRanDataSchema }
   from '@opencrane/events-conversations-activity/command-activity';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
-import { wireSubject, type StoredEvent, type AppendCommand } from '@opencrane/event-store/contract';
+import { wireSubject, type StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { countReads, event as fixtureEvent, expectNoWholeReads,
   natsFixture } from '@opencrane/nats-broker-fixture';

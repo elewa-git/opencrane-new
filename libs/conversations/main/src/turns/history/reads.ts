@@ -1,8 +1,14 @@
+/**
+ * @file Find colleagues to chat with and report whether a sent command has taken effect.
+ *
+ * The browser asks about a command after a lost reply, before the read tables may have caught up.
+ */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { activeChatMember, isChatRefused } from '@opencrane/conversations-participation/access';
+import { activeChatMember } from '@opencrane/conversations-participation/active-member';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { readChatCommandFacts } from '@opencrane/conversations-history-summary';
 import { savedCloseMatches } from '@opencrane/conversations-closure';

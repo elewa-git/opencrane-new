@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { requirePermissions } from '@opencrane/authz-checks/authority';
+import { requirePermissions } from '@opencrane/authz-checks/permission-refusals';
 import { decisionRefusalBody, privateDecisionReason } from '../src/decision-refusal.ts';
 
 interface PermissionCase {

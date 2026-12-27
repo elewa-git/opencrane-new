@@ -3,7 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
-import { ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 import { workerProjection } from '../../src/projector/selection.ts';
 import type { ProjectionSelection } from '../../src/projector/selection.types.ts';

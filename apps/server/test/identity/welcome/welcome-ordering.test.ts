@@ -1,4 +1,4 @@
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { appendEvent } from '@opencrane/nats-broker-fixture';
 import { sessionCookie } from '@opencrane/auth-fixture';

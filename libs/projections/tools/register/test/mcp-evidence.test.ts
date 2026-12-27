@@ -11,9 +11,10 @@ import { createLogger } from '@opencrane/observability';
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
-import { mapMcpCatalogueRows, mcpCatalogue } from '../src/mcp-catalogue.ts';
+import { mcpCatalogue } from '../src/mcp-catalogue.ts';
+import { mapMcpCatalogueRows } from '../src/register-entries.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildMcpCatalogueProjection } from '@opencrane/projections-rebuild';
+import { rebuildMcpCatalogueProjection } from '@opencrane/projections-rebuild/tool-register';
 import { applyPublicationRecord } from '../src/publication-status.ts';
 import { database } from '@opencrane/projections-database/testing';
 

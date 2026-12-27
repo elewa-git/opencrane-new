@@ -1,19 +1,31 @@
+/**
+ * @file Turn a signed-in browser session into a member with checked conversation access.
+ *
+ * The server's sign-in and member guards call this, and each refusal carries the HTTP status to
+ * return.
+ */
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth-sessions';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { chatAccess, isChatRefused } from './access.ts';
-import { ParticipationApplying as ChatAccessApplying } from './participation.ts';
+import { chatAccess } from './access.ts';
+import { isChatRefused } from './chat-refusals.ts';
+import { ParticipationApplying as ChatAccessApplying } from './participation-refusals.ts';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 import type { ParticipationOptions } from '@opencrane/people-groups/options';
 
 /** Look up a signed-in member before checking their access to a conversation. */
 export interface MemberOptions extends ParticipationOptions {
+  /** Look up the member who matches the signed-in identity. */
   feed: GroupOptions['feed'];
 }
 
+/** Say what the request needs beyond a valid session. */
 export interface MemberChecks {
+  /** Require a trusted browser origin and permission to post. */
   write: boolean;
+  /** Check access to this conversation as well as membership. */
   conversationId?: string | undefined;
+  /** Accept a recorded join before the permission service has applied it. */
   allowApplying?: boolean;
 }
 

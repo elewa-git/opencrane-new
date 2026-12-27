@@ -11,14 +11,17 @@ import { z } from 'zod';
 
 // --- Company brain -------------------------------------------------------
 
+/** Name the memories merged into one entry. The event is reserved and nothing saves it yet. */
 export const memoryConsolidatedDataSchema = z
   .object({ scopeId: id, consolidationId: id, memoryIds: z.array(id).min(1) })
   .strict();
 
+/** Record a request to share a memory scope with a wider one. Nothing saves this event yet. */
 export const scopePromotionRequestedDataSchema = z
   .object({ scopeId: id, targetScopeId: id, requestedBy: id })
   .strict();
 
+/** Record who approved sharing a memory scope. Nothing saves this event yet. */
 export const scopePromotedDataSchema = z
   .object({ scopeId: id, targetScopeId: id, approvedBy: id })
   .strict();
@@ -28,6 +31,7 @@ export const scopePromotedDataSchema = z
 
 // --- Security --------------------------------------------------------------
 
+/** Report unmatched or excess model spending. Older events also record refused calls. */
 export const securityAlertRaisedDataSchema = z
   .object({
     alertId: id,

@@ -1,9 +1,11 @@
+/** @file Define the events kept as evidence of credential use and outside connections. */
 import { z } from 'zod';
 import { egressObservationSchema, legacyEgressObservationSchema } from '@opencrane/events-egress/observations';
 import { credentialReleaseSchema, legacyCredentialReleaseSchema }
   from '@opencrane/events-tools-credentials/release';
 import { event } from '@opencrane/events-definitions';
 
+/** Add the audit events to the registry, which checks them before saving and when reading. */
 export const auditEvents = [
   // Keep these events beside the audit events they describe. The registry examples provide
   // valid fixture data for each event.

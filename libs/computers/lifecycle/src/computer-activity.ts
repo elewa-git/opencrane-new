@@ -1,3 +1,4 @@
+/** @file Work out from chats and membership whether an assistant's computer may pause. */
 import {
   agentTurnCompletedDataSchema,
   agentTurnFailedDataSchema,

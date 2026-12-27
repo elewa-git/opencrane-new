@@ -1,7 +1,7 @@
 /** @file Build a Computer file report and identify the upload and chat card it must produce. */
 
 import type { chatHistory } from '@opencrane/conversations-writes';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import { parseEventByType } from '@opencrane/events/parse';
 import { sha256Hex } from '@opencrane/events-digest';

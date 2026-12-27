@@ -1,3 +1,8 @@
+/**
+ * @file Confirm that several streams have not changed since the caller read them.
+ *
+ * The returned position lets the caller save a decision only if the log is still the same.
+ */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 
 async function advancedAtSnapshot(store: EventStore, subject: string, position: number,

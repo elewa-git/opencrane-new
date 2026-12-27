@@ -5,7 +5,7 @@ import { until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import * as observability from '@opencrane/observability';
 import { SandboxClient } from '../../src/worker/sandbox.ts';
-import { watchComputers } from '@opencrane/computers-lifecycle';
+import { watchComputers } from '@opencrane/computers-lifecycle/watch';
 import { computerFixture } from './computer-fixture.ts';
 
 const turn = { conversationId: 'chat', turnId: 'turn', threadId: 'thread',

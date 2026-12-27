@@ -7,7 +7,11 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./authority": "./src/authority.ts",
-    "./member-state-types": "./src/member-state-types.ts"
+    "./member-state-types": "./src/member-state-types.ts",
+    "./access-changes": "./src/access-changes.ts",
+    "./permission-refusals": "./src/permission-refusals.ts",
+    "./authority-deadline": "./src/authority-deadline.ts",
+    "./models/authority-permissions": "./src/models/authority-permissions.model.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -1,0 +1,61 @@
+/** @file Decide who may change the people in a conversation and which changes are allowed. */
+import { z } from 'zod';
+
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
+import { ChatConflict } from '@opencrane/conversations-writes';
+
+import type { Input, Access } from './models/participant-command.model.ts';
+
+/** Allow invitations only in group and shared side conversations. */
+export function requireParticipantConversation(access: Access) {
+  if (access.created.mode === 'group' || 'contextKind' in access.created) return;
+  throw new ChatRefused('Group or shared child conversation required');
+}
+
+/** Require agreement to share earlier messages when inviting someone to a side chat. */
+export function requireHistoryReview(input: Input, access: Access) {
+  if ('contextKind' in access.created) {
+    if (input.action === 'add') {
+      let acknowledged: unknown;
+      if ('historyReleaseAcknowledged' in input) acknowledged = input.historyReleaseAcknowledged;
+      z.literal(true).parse(acknowledged);
+    }
+  } else if ('historyReleaseAcknowledged' in input) {
+    z.never().parse(input.historyReleaseAcknowledged);
+  }
+}
+
+/** Let a member leave and reserve changes to other people for the creator. */
+export async function requireParticipantAction(options: ChatOptions, memberId: string,
+  conversationId: string, input: Input, access: Access) {
+  requireParticipantConversation(access);
+  const targetId = input.action === 'leave' ? memberId : input.participantId;
+  const selfRemoval = input.action !== 'add' && targetId === memberId;
+  if (targetId === access.created.createdBy && input.action !== 'add') {
+    throw new ChatRefused('The creator must remain in the conversation');
+  }
+  if (selfRemoval) return;
+  if (access.created.createdBy !== memberId) throw new ChatRefused('Creator required');
+  const auth = memberAuthorisation(options.binding);
+  const permission = await auth.conversation(memberId, conversationId, 'manage_participants');
+  if (permission.status === 'unavailable') throw new Error('IAM unavailable');
+  if (!permission.allowed) throw new ChatRefused('Participant management refused');
+}
+
+/** Refuse a stale list or a change that would exceed the participant limit. */
+export function validateEdit(access: Access, input: Input, memberId: string) {
+  if (access.accessPosition !== input.expectedAccessPosition) {
+    throw new ChatConflict('Participants changed; reload before editing');
+  }
+  const targetId = input.action === 'leave' ? memberId : input.participantId;
+  const present = access.participantIds.includes(targetId);
+  if (input.action === 'add') {
+    if (present || access.participantIds.length >= 97) {
+      throw new ChatConflict('Participant cannot be added');
+    }
+  } else if (!present) {
+    throw new ChatConflict('Participant is already absent');
+  }
+}

@@ -1,45 +1,27 @@
+/**
+ * @file Accept an invitation and record the new member.
+ *
+ * The inviter must still be an owner or admin at that moment. The append also fails if another
+ * invitation for the same account was accepted first.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { recordMemberRefusal, refusalDigest } from './refusals.ts';
 import { randomUUID } from 'node:crypto';
 import { readActiveIdentity } from './admission.ts';
-import { z } from 'zod';
 import { currentMembership } from '@opencrane/people-ownership/state';
-import { isAuthorityChanged, authorityFence } from '@opencrane/authz-checks/authority';
-import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
+import { authorityFence } from '@opencrane/authz-checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Query } from '@opencrane/projections/db';
+import { type Invitation, pending, retry, validateHistory } from './invitation-acceptance.ts';
+import type { JoinInput } from './join-request.ts';
+import type { JoinContext } from './models/join-context.model.ts';
+import type { JoinResult } from './models/join-result.model.ts';
 
-export const joinInputSchema = z.object({
-  memberId: z.string().min(1).max(200).regex(/^[^.*>\s]+$/u),
-  invitationId: z.string().min(1).max(200),
-  commandId: z.string().min(1).max(200),
-  displayName: z.string().trim().min(1).max(200),
-}).strict();
-
-type JoinInput = z.infer<typeof joinInputSchema>;
-export type JoinResult =
-  | { status: 'joined' | 'already_joined'; memberId: string; sequence: number }
-  | { status: 'refused'; recorded?: boolean; reason: 'no_session' | 'wrong_silo' | 'wrong_identity'
-      | 'unknown_invitation' | 'expired_invitation' | 'unbound_invitation'
-      | 'invitation_not_pending' | 'command_id_reused' | 'concurrent_change'
-      | 'inviter_authority_ended' | 'invalid_request' | 'wrong_origin'
-      | 'invalid_history' | 'ownership_stream_required' | 'sign_in_again'
-      | 'unsupported_email' | 'access_removed' | 'already_member' }
-  | { status: 'unavailable' };
-
-interface JoinContext {
-  silo: string;
-  issuer: string;
-  sub: string;
-  authTime: number;
-  email?: string | undefined;
-  emailVerified?: boolean | undefined;
-}
-
+/** Name the event store operations needed to accept an invitation. */
 export type JoinStore = Pick<EventStore, 'readStream' | 'append' | 'head' | 'clock'>;
 type Outcome = JoinResult | { status: 'unavailable'; cause: unknown };
-type Invitation = z.infer<typeof memberInvitedDataSchema>;
 
 /** Limit each member history read while checking an invitation. */
 async function history(store: JoinStore, subject: string): Promise<StoredEvent[]> {
@@ -49,105 +31,6 @@ async function history(store: JoinStore, subject: string): Promise<StoredEvent[]
     events.push(stored);
   }
   return events;
-}
-
-/** Match the original account and join details before returning a saved result. */
-function retry(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined {
-  const previous = events.find(({ event }) => event.commandId === input.commandId
-    && event.principal?.kind === 'human' && event.principal.id === context.sub);
-  if (!previous) return undefined;
-  const invitation = events.slice(0, events.indexOf(previous)).findLast(({ event }) => event.type === 'member.invited');
-  const bound = memberInvitedDataSchema.safeParse(invitation?.event.data);
-  const data = memberJoinedDataSchema.safeParse(previous.event.data);
-  if (!bound.success) return { status: 'refused', reason: 'wrong_identity' };
-  const identity = bound.data.invitedIdentity ?? (data.success ? data.data.identity : undefined);
-  if (identity?.issuer !== context.issuer || identity.sub !== context.sub) {
-    return { status: 'refused', reason: 'wrong_identity' };
-  }
-  if (previous.event.type !== 'member.joined' || !data.success
-    || data.data.invitationId !== input.invitationId || data.data.displayName !== input.displayName) {
-    return { status: 'refused', reason: 'command_id_reused' };
-  }
-  return { status: 'already_joined', memberId: input.memberId, sequence: previous.sequence };
-}
-
-/** Check the latest invitation, sign-in and expiry before accepting. */
-function pending(events: StoredEvent[], input: JoinInput, context: JoinContext, now: Date): Invitation | JoinResult {
-  const latest = events.at(-1);
-  const invitation = events.findLast(({ event }) => event.type === 'member.invited');
-  if (!invitation) return { status: 'refused', reason: 'unknown_invitation' };
-  const data = memberInvitedDataSchema.parse(invitation.event.data);
-  if (data.invitationId !== input.invitationId) return { status: 'refused', reason: 'unknown_invitation' };
-  if (!data.expiresAt) return { status: 'refused', reason: 'unbound_invitation' };
-  if (data.invitedIdentity && (data.invitedIdentity.issuer !== context.issuer
-    || data.invitedIdentity.sub !== context.sub)) {
-    return { status: 'refused', reason: 'wrong_identity' };
-  }
-  const identityRefusal = checkEmailAndSignIn(context, data.email, now);
-  if (identityRefusal) return identityRefusal;
-  if (latest !== invitation) return { status: 'refused', reason: 'invitation_not_pending' };
-  if (Date.parse(data.expiresAt) <= now.getTime()) return { status: 'refused', reason: 'expired_invitation' };
-  const admission = admissionRefusal(events, data);
-  if (admission) {
-    return admission;
-  }
-  return data;
-}
-
-/** Avoid comparing unsupported email addresses. */
-function isAscii(value: string): boolean {
-  for (const character of value) {
-    if (character.charCodeAt(0) > 127) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/** Require the invited address and a recent verified sign-in. */
-function checkEmailAndSignIn(context: JoinContext, invitedEmail: string,
-  now: Date): JoinResult | undefined {
-  if (!context.email || context.emailVerified === undefined) {
-    return { status: 'refused', reason: 'sign_in_again' };
-  }
-  const signedInEmail = context.email.trim();
-  const invitationEmail = invitedEmail.trim();
-  if (!isAscii(signedInEmail) || !isAscii(invitationEmail)) {
-    return { status: 'refused', reason: 'unsupported_email' };
-  }
-  const signedInAddress = signedInEmail.toLowerCase();
-  const invitedAddress = invitationEmail.toLowerCase();
-  if (context.emailVerified !== true || signedInAddress !== invitedAddress) {
-    return { status: 'refused', reason: 'wrong_identity' };
-  }
-  const signInAge = now.getTime() / 1000 - context.authTime;
-  if (signInAge < 0 || signInAge > 3600) {
-    return { status: 'refused', reason: 'sign_in_again' };
-  }
-  return undefined;
-}
-
-/** Recognise an admission that has ended. */
-function isRemoval(row: StoredEvent): boolean {
-  return row.event.type === 'member.removed';
-}
-
-/** Reject a different identity or a removed account before checking a retry. */
-function validateHistory(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined {
-  if (hasDifferentIdentity(events, context)) {
-    return { status: 'refused', reason: 'wrong_identity' };
-  }
-  if (events.some(({ event }) => event.silo !== context.silo)) return { status: 'refused', reason: 'wrong_silo' };
-  if (events.some(({ event }) => {
-    const data: unknown = event.data;
-    return event.subject !== `member-${input.memberId}` || typeof data !== 'object' || data === null
-      || !('memberId' in data) || data.memberId !== input.memberId;
-  })) return { status: 'refused', reason: 'invalid_history' };
-  // Keep a removed admission closed, including repeats of its saved join.
-  if (events.some(isRemoval)) {
-    return { status: 'refused', reason: 'access_removed' };
-  }
-  return undefined;
 }
 
 /** Use the route's checked identity and configured silo instead of request-body claims. */
@@ -226,44 +109,6 @@ function joinData(input: JoinInput, invitation: Invitation, context: JoinContext
     personalAssistant,
   };
 }
-
-/** Find events that began or ended a membership. */
-function isMembershipAdmission(row: StoredEvent) {
-  return ['member.joined', 'silo.owner_bootstrapped', 'member.removed'].includes(row.event.type);
-}
-
-/** Keep owner appointments and past memberships outside invitation acceptance. */
-function admissionRefusal(events: StoredEvent[], invitation: Invitation): JoinResult | undefined {
-  // Accepting an invitation adds a member. Choosing an owner is recorded in the
-  // ownership event history.
-  if (invitation.role === 'owner') {
-    return { status: 'refused', reason: 'ownership_stream_required' };
-  }
-  // Keep old access with the old member id. A return needs a new admission.
-  const membership = events.findLast(isMembershipAdmission);
-  if (membership) {
-    return { status: 'refused', reason: 'invitation_not_pending' };
-  }
-  return undefined;
-}
-
-/** Check the issuer and account on every saved identity. */
-function hasDifferentIdentity(events: StoredEvent[], context: JoinContext) {
-  for (const row of events) {
-    const fields = identityHistorySchema.parse(row.event.data);
-    const identity = fields.invitedIdentity ?? fields.identity;
-    if (identity && (identity.issuer !== context.issuer || identity.sub !== context.sub)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-const identityHistorySchema = z.object({
-  identity: z.object({ issuer: z.string(), sub: z.string() }).optional(),
-  invitedIdentity: z.object({ issuer: z.string(), sub: z.string() }).optional(),
-});
-
 
 interface ConfirmedInvitation {
   invitation: Invitation;

@@ -4,11 +4,13 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { AuthorityApplying } from '@opencrane/people-access/paying-group';
-import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
-import { chatAccess, isChatRefused } from '@opencrane/conversations-participation/access';
-import { ParticipationApplying as ChatAccessApplying }
-  from '@opencrane/conversations-participation';
+import { chatAccess } from '@opencrane/conversations-participation/access';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
+import {
+  ParticipationApplying as ChatAccessApplying,
+} from '@opencrane/conversations-participation/refusals';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { OnboardingRoute } from '@opencrane/protocol-agents-onboarding/routes';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';

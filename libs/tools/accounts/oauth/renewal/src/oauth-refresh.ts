@@ -1,8 +1,12 @@
+/**
+ * @file Start the renewal of a member's account and let exactly one worker carry it out.
+ * Turn preparation calls this when an account is about to expire. The attempt is saved first, then
+ * one worker claims it. Saving or reading either record never permits a second provider request.
+ */
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -18,24 +22,20 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
-import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { activeMember } from '@opencrane/people-access/member-authority';
 import { currentMembership } from '@opencrane/people-ownership/state';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import type { RenewalEvents } from '@opencrane/tools-accounts/options';
 import type { RenewalSession } from '@opencrane/tools-accounts-oauth-context/types';
-import { inputSchema, sessionSchema } from '@opencrane/tools-accounts-oauth-start';
-import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
+import { sessionSchema } from '@opencrane/tools-accounts-oauth-start/request';
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
-import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
+import type { LiveClaim, ClaimCandidate } from './models/refresh-claim.model.ts';
+import { refreshInput } from './refresh-request.ts';
+import type { Input, Session } from './refresh-request.ts';
+import { refreshGeneration, refreshServer } from './refresh-conditions.ts';
 
-export const refreshInput = inputSchema.extend({ expectedSequence: z.int().positive(),
-  expectedGeneration: z.int().positive() });
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'hasRefreshMaterial'>;
-type LiveClaim = { status: 'claimed'; claimId: string; sequence: number; workerId: string };
-/** A copied receipt may contain only some fields. Only the original object has authority. */
-type ClaimCandidate = Partial<LiveClaim>;
 type StartReceipt = Awaited<ReturnType<typeof startPersonalOAuthRefresh>>;
 const liveClaims = new WeakMap<object, LiveClaim>();
 
@@ -167,8 +167,6 @@ export async function startPersonalOAuthRefresh(store: RenewalEvents, binding: B
     return { status: 'unknown' as const };
   }
 }
-type Input = z.infer<typeof refreshInput>;
-type Session = z.infer<typeof sessionSchema>;
 type Prepared = Awaited<ReturnType<typeof prepareRefresh>>;
 
 /** Match the request to the saved generation, service and tool policy. */
@@ -198,35 +196,6 @@ export async function prepareRefresh(store: RenewalEvents, binding: Binding, ses
   }
   const due = oauthRefreshDue(generation.activation.account.expiresAt);
   return { input, subject, membership, configuration, state, server, due, ...generation };
-}
-/** Require the current verified account before checking the service. */
-function refreshGeneration(state: ReturnType<typeof foldConnection>, input: Input) {
-  const saved = state.data;
-  const activation = saved?.activation;
-  const original = state.refreshAttempt;
-  const prior = original ? connectionRefreshStartedDataSchema.parse(original.event.data) : undefined;
-  const expectedSequence = prior?.expectedSequence ?? state.sequence;
-  if (!saved || activation?.reason !== 'oauth_confirmed' ||
-      saved.userId !== input.userId || saved.serverId !== input.serverId ||
-      saved.profile !== input.profileId || activation.connectionId !== input.connectionId ||
-      activation.generation !== input.expectedGeneration ||
-      expectedSequence !== input.expectedSequence) {
-    throw new Error('OAuth generation changed');
-  }
-  return { saved, activation, original, expectedSequence };
-}
-/** Match the published service and its saved sign-in settings. */
-function refreshServer(rows: StoredEvent[], configuration: z.infer<typeof oauthConfigurationSchema>,
-  input: Input, siloId: string) {
-  const server = connectionServer(rows, input.connectionId);
-  const policy = toolPolicyFromRows(rows);
-  if (!server.available || configuration.serverId !== input.serverId ||
-      configuration.connectionId !== input.connectionId || policy.silo !== siloId ||
-      !oauthPolicyCurrent(policy, configuration.policyRevision) ||
-      configuration.endpointDigest !== server.endpointDigest) {
-    throw new Error('OAuth configuration changed');
-  }
-  return server;
 }
 
 /** Require a usable private copy for this generation. */

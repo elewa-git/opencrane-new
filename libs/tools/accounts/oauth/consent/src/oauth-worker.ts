@@ -1,3 +1,8 @@
+/**
+ * @file Exchange the code from a finished sign-in for the member's account credential.
+ * Only the worker holding the original claim may contact the provider, and only once. The result
+ * stays unconfirmed until the confirmation step checks the evidence kept in this process.
+ */
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { oauthFailureSchema } from '@opencrane/tools-accounts-oauth-start/failure';
 import { isDeepStrictEqual } from 'node:util';
@@ -16,7 +21,8 @@ import { oauthConsentUrl } from '@opencrane/tools-accounts-oauth-start/attempt';
 import { takePersonalOAuthClaim } from '@opencrane/tools-accounts-oauth-start/callback';
 import { oauthProviderTransport } from '@opencrane/tools-accounts-oauth-provider/exchange';
 import { verifyOAuthIdentity } from '@opencrane/tools-accounts-oauth-identity';
-import { checkPersonalOAuthStart, inputSchema, sessionSchema } from '@opencrane/tools-accounts-oauth-start';
+import { checkPersonalOAuthStart } from '@opencrane/tools-accounts-oauth-start';
+import { inputSchema, sessionSchema } from '@opencrane/tools-accounts-oauth-start/request';
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 
 type Custody = PersonalOAuthDependencies['custody'];

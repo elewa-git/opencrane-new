@@ -8,7 +8,9 @@
   "exports": {
     ".": "./src/commands.ts",
     "./confirmation": "./src/ownership-confirmation.ts",
-    "./state": "./src/ownership.ts"
+    "./state": "./src/ownership.ts",
+    "./access": "./src/ownership-access.ts",
+    "./request": "./src/ownership-request.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

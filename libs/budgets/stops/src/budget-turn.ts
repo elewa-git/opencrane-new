@@ -1,6 +1,8 @@
 /** @file Check delegated work and explain stops from a running summary of the silo budget. */
 
-import { applyBudget, budgetStopId, matchesScope } from '@opencrane/budgets-replay';
+import { applyBudget } from '@opencrane/budgets-replay';
+import { budgetStopId } from '@opencrane/budgets-replay/active-stops';
+import { matchesScope } from '@opencrane/budgets-replay/limit-coverage';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';

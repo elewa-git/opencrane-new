@@ -1,6 +1,9 @@
+/** @file Show a finished welcome conversation in the chat list alongside ordinary chats. */
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { readSurvey } from '@opencrane/projections-people-settings';
-import { ParticipationApplying as ChatAccessApplying } from '@opencrane/conversations-participation';
+import {
+  ParticipationApplying as ChatAccessApplying,
+} from '@opencrane/conversations-participation/refusals';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 
 /** Include a completed welcome with its own archive choice in the member’s chat list. */

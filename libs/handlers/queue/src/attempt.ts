@@ -12,6 +12,7 @@ export async function withinAttempt<T>(
   signal.throwIfAborted();
   const deadline = performance.now() + seconds * 1000;
   let open = true;
+  /** Refuse a query once the attempt has ended or been cancelled. */
   function check() {
     if (!open || signal.aborted) {
       throw new Error("Handler transaction is closed");
@@ -20,6 +21,7 @@ export async function withinAttempt<T>(
   let tail = Promise.resolve();
   let failed = false;
   const query: Query = {
+    /** Run the handler's queries one after another, each within the time left. */
     query<Row extends Record<string, unknown> = Record<string, unknown>>(
       sql: string,
       values?: unknown[],

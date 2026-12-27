@@ -10,7 +10,11 @@
     ".": "./src/invitations.ts",
     "./join": "./src/join.ts",
     "./access": "./src/invitation-access.ts",
-    "./refusals": "./src/refusals.ts"
+    "./refusals": "./src/refusals.ts",
+    "./account-membership": "./src/account-membership.ts",
+    "./join-request": "./src/join-request.ts",
+    "./models/join-result": "./src/models/join-result.model.ts",
+    "./saved-invitation": "./src/saved-invitation.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

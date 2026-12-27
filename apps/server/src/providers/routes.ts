@@ -27,9 +27,12 @@ import {
 import { readChange, commandBody, providerRow } from '@opencrane/models-providers-changes/change';
 import { providerDrainCommand, providerDrainStatus } from '@opencrane/models-providers-turns/drain';
 import { providerSwitchOn } from '@opencrane/models-providers-changes/switch-on';
-import { providerBindingCommand, providerDependencies } from '@opencrane/models-providers-changes/bindings';
+import { providerBindingCommand } from '@opencrane/models-providers-changes/bindings';
+import { providerDependencies } from '@opencrane/models-providers-changes/provider-dependencies';
 import { providerRetirementPreview } from '@opencrane/models-providers-changes/retirement';
-import { requestProviderVerification } from '@opencrane/models-providers-verification';
+import {
+  requestProviderVerification,
+} from '@opencrane/models-providers-verification/provider-check-request';
 import { verificationReply } from '@opencrane/protocol-models-provider-checks';
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import {

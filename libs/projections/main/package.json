@@ -6,7 +6,10 @@
   "description": "Build and read rebuildable PostgreSQL tables from events.",
   "exports": {
     "./db": "./src/db.ts",
-    "./runner": "./src/runner.ts"
+    "./runner": "./src/runner.ts",
+    "./event-range": "./src/event-range.ts",
+    "./models/projection": "./src/models/projection.model.ts",
+    "./models/event-source": "./src/models/event-source.model.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

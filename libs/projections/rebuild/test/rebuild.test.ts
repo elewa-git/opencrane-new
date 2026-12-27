@@ -6,8 +6,9 @@ import { event, natsFixture } from "@opencrane/nats-broker-fixture";
 import { createLogger } from "@opencrane/observability";
 import { members } from "@opencrane/projections-people-members";
 import { pgDb } from "@opencrane/projections-database/postgres";
-import { ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
-import { rebuildMemberProjection } from "../src/rebuild.ts";
+import { ProjectionRunner } from "@opencrane/projections/runner";
+import type { EventSource } from "@opencrane/projections/models/event-source";
+import { rebuildMemberProjection } from "../src/member-rebuild.ts";
 import { database } from "@opencrane/projections-database/testing";
 
 it.skipIf(!process.env["PG_TEST_URL"])(

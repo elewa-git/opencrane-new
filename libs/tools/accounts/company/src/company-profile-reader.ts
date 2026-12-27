@@ -1,3 +1,9 @@
+/**
+ * @file Confirm that a saved company account still has the exact credential that was verified.
+ * The check of a routine's company account relies on this before it trusts the saved record.
+ * Missing, expired and mismatched accounts all give the same error, so callers learn nothing
+ * private.
+ */
 import { sha256HexOfJson as accountDigest } from '@opencrane/events-digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';

@@ -2,7 +2,7 @@
 
 import { spawn } from 'node:child_process';
 
-import { observeGateway, prepareGateway } from '@opencrane/models-gateway-runtime';
+import { observeGateway, prepareGateway } from '@opencrane/models-gateway-runtime/gateway-process';
 import type {
   GatewayChild, GatewaySettings, RunningGateway,
 } from '@opencrane/models-gateway-runtime/types';

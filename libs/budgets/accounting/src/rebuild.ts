@@ -1,7 +1,8 @@
 /** @file Check all four spending tables under one lock before replacing their live rows. */
 
 import type { Logger } from '@opencrane/observability/service-logger.types';
-import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 import type { Db, Query } from '@opencrane/projections/db';
 import { BudgetRecordKey, sameBudgetRows, sameRows, versions }
   from '@opencrane/projections-budgets/compare';

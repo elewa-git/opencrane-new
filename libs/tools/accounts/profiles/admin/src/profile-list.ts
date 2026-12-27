@@ -7,7 +7,7 @@ import { personalConnectionCreation } from '@opencrane/events-connections/accoun
 import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
 import { ProfileAction } from '@opencrane/events-connections/profiles';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { ConnectionSelectionStatus } from '@opencrane/tools-credentials-choice';
+import { ConnectionSelectionStatus } from '@opencrane/tools-credentials-choice/status';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import type { Query as ProjectionQuery } from '@opencrane/projections/db';
 import { connectionProfileCheckpoint } from '@opencrane/projections-connections-profiles/checkpoint';

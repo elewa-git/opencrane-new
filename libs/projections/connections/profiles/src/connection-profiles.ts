@@ -2,7 +2,7 @@
 import { personalConnectionCreation } from '@opencrane/events-connections/accounts';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
-import type { Projection } from '@opencrane/projections/runner';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 import { connectionProfileCheckpoint } from './checkpoint.ts';
 

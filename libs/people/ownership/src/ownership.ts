@@ -3,7 +3,8 @@ import { id } from '@opencrane/events-fields';
 import { memberStateTypes } from '@opencrane/authz-checks/member-state-types';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import {
@@ -208,8 +209,10 @@ function roleWithOwnership(state: StoredEvent | undefined, changes: StoredEvent[
   }
   return memberRole ?? '';
 }
-/** Check one member without reading other members’ appointment histories. */
-/** Read the saved role and positions needed to check it again before a write. */
+/**
+ * Read one member's saved role and the positions needed to check it again before a write.
+ * This never reads the appointment histories of other members.
+ */
 export async function currentMembership(store: Pick<EventStore, 'readStream'>,
   silo: string, memberId: string,
   fresh?: { include: (...subjects: string[]) => void; deadline: number },
@@ -233,13 +236,11 @@ export async function currentMembership(store: Pick<EventStore, 'readStream'>,
 function membershipRole(latest: StoredEvent | undefined, ownership: StoredEvent[],
   confirmations: StoredEvent[], memberId: string) {
   const owners = memberOwnership(ownership, confirmations, memberId);
-  /** Include the initial owners and changes for this member. */
-  /** Select only records about this member. */
+  /** Select the initial owners and later changes that concern this member. */
   function concernsMember(row: StoredEvent) {
     return relevantOwnership(row, memberId);
   }
-  /** Ignore pending transfers until the appointed member confirms them. */
-  /** Check whether the appointment gave this member ownership. */
+  /** Check whether an appointment made this member an owner. One awaiting confirmation does not. */
   function grantsOwnership(row: StoredEvent) {
     if (row.event.type !== 'ownership.transferred') return concernsMember(row);
     const transfer = ownershipTransferredSchema.parse(row.event.data);
@@ -293,9 +294,13 @@ type Admission = {
   confirmations: StoredEvent[];
 };
 
+/** Keep each person's appointments together, so that one lookup need not read everyone's. */
 type OwnershipChanges = {
+  /** Keep the event that named the first owners. */
   seed?: StoredEvent;
+  /** List the appointments and step-downs for each member. */
   byMember: Map<string, StoredEvent[]>;
+  /** Count the saved changes so that memory use stays limited. */
   size: number;
 };
 
@@ -345,10 +350,12 @@ function changeCount(state: OwnershipChanges) {
   return state.size;
 }
 
+/** Cache how each member joined and their latest role. */
 const admissions: SummaryKind<Admission> = {
   name: 'member-admission', keep: 256, empty: emptyAdmission, add: saveAdmission,
   budget: { limit: 8192, size: confirmationCount },
 };
+/** Cache the ownership changes of each silo. */
 const appointments: SummaryKind<OwnershipChanges> = {
   name: 'member-appointments', keep: 8, empty: emptyOwnership, add: saveOwnership,
   budget: { limit: 16384, size: changeCount },
@@ -364,8 +371,10 @@ export async function currentAdmission(store: Pick<EventStore, 'clock' | 'readSt
   silo: string, memberId: string, deadline: number) {
   const member = await readStreamSummary(store, silo, `member-${memberId}`, admissions,
     deadline, copyAdmission);
-  /** Read ownership second so every confirmation has its earlier appointment available. */
-  /** Copy the ownership changes needed for this member’s admission. */
+  /**
+   * Copy the ownership changes needed for this member's admission. Ownership is read second, so
+   * every confirmation has its earlier appointment available.
+   */
   function select(state: OwnershipChanges) {
     const changes = state.byMember.get(memberId) ?? [];
     const ownership = state.seed ? [state.seed, ...changes] : changes;

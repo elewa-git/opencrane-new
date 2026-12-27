@@ -11,7 +11,7 @@ import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection'
 import { foldRoutine } from '@opencrane/events-routines-state';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor } from '@opencrane/budgets-actor';
-import { rootTotals } from '@opencrane/budgets-root';
+import { rootTotals } from '@opencrane/budgets-root/allowance';
 import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 import { routines } from '@opencrane/projections-routines';

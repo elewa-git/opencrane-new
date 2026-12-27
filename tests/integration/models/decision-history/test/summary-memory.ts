@@ -4,7 +4,8 @@ import { setImmediate } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
+import type { ComputerSummary } from '@opencrane/auth-computers/models/computer-summary';
 import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
 
 // Measure retained caches with a synthetic reader, without retaining the source rows.

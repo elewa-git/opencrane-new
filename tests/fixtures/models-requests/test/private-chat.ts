@@ -21,7 +21,7 @@ import type { DecisionServiceIdentity } from '@opencrane/models-decisions-contra
 import type { DecisionConversationRead } from '@opencrane/models-decisions-conversation';
 import { legacyTurnSchema } from '@opencrane/models-decisions-turn-claims/token';
 import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
-import { gatewayConfig } from '@opencrane/models-gateway-runtime';
+import { gatewayConfig } from '@opencrane/models-gateway-runtime/gateway-config';
 import { modelForTask, modelGatewayRequest } from '@opencrane/models-routing';
 import { registration, rotatedReply, session, testIssuer } from '@opencrane/models-chatgpt-fixture/issuer';
 import { privateChatHistory } from './model-admission.ts';

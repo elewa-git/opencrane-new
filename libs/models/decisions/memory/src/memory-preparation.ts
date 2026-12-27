@@ -1,3 +1,9 @@
+/**
+ * @file Read the history that a Memory request needs before its short access check.
+ *
+ * Long histories and permission receipts are read here with their own time limit. The result says
+ * what was saved and applied. It never grants access.
+ */
 import { prepareCatalogueHistory } from '@opencrane/tools-catalogue-authority';
 import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
@@ -13,7 +19,7 @@ import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-iden
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
-import { prepareMemoryActivity } from './memory-context.ts';
+import { prepareMemoryActivity } from './memory-activity.ts';
 
 /** Collect history and matching access receipts before the turn's final permission check. */
 export async function prepareMemoryReads(store: EventStore, binding: Binding,
@@ -95,6 +101,7 @@ export async function prepareMemoryReceipts(store: EventStore, binding: Binding,
     if (performance.now() >= deadline) throw new Error('Memory preparation expired');
     receipts.set(row.event.id, applied);
   }
+  /** Tell whether the permission service had applied this event when the receipts were read. */
   function applied(eventId: string) {
     // Keep only receipt facts. Permission checks still run for the signed request.
     return Promise.resolve(receipts.get(eventId) === true);

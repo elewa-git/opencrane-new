@@ -3,11 +3,11 @@
 import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 
-import { AuthorityRefused } from '@opencrane/authz-checks/authority';
+import { AuthorityRefused } from '@opencrane/authz-checks/permission-refusals';
 import { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 
 import { AnswerField, ResponseEvent } from '@opencrane/models-requests/values';
-import type { modelAdmission } from '@opencrane/models-decisions-model-admission';
+import type { modelAdmission } from '@opencrane/models-decisions-model-admission/model-admission';
 import type { LocalCall } from '@opencrane/models-requests/types';
 import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
 
