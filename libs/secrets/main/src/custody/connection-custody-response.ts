@@ -10,7 +10,8 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 const defaultReplyBytes = 32_768;
 
 /** Apply the same byte limit to a provider reply before decoding JSON or reading events. */
-export async function readResponseText(response: Response, maximumBytes: number) {
+export async function readResponseText(response: Response, maximumBytes: number)
+{
   if (!response.body) {
     throw new Error('Connection custody response invalid');
   }
@@ -48,7 +49,8 @@ export async function readResponse<Reply>(
 }
 
 /** Accept only complete, non-empty base64 tokens within the byte limit. */
-export function decodeToken(encoded: string) {
+export function decodeToken(encoded: string)
+{
   const token = Buffer.from(encoded, 'base64');
   if (token.length === 0 || token.length > 8192 || token.toString('base64') !== encoded) {
     return undefined;
@@ -57,7 +59,8 @@ export function decodeToken(encoded: string) {
 }
 
 /** Require every expected label or annotation on the stored object. */
-export function matchesMetadata(actual: Record<string, string>, expected: Record<string, string>) {
+export function matchesMetadata(actual: Record<string, string>, expected: Record<string, string>)
+{
   for (const [key, value] of Object.entries(expected)) {
     if (actual[key] !== value) {
       return false;

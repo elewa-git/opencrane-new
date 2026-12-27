@@ -53,8 +53,10 @@ const event = z.discriminatedUnion('type', [
 ]);
 
 /** Read only the error code. A missing or unreadable body cannot confirm a usage limit. */
-async function usageErrorCode(response: Response) {
-  if (!response.body) return undefined;
+async function usageErrorCode(response: Response)
+{
+  if (!response.body)
+    return undefined;
   try {
     const checkLimit = usageError.safeParse.bind(usageError);
     const parsed = await readResponse(response, checkLimit);
@@ -66,25 +68,30 @@ async function usageErrorCode(response: Response) {
 }
 
 /** A confirmed limit can apply to this app alone. Offer the member the trusted usage page. */
-function usageRefusal(status: 429 | 503, code: string | undefined): UsageRefusal {
+function usageRefusal(status: 429 | 503, code: string | undefined): UsageRefusal
+{
   if (status === 429) {
     if (code === 'subscription_sharing_usage_limit_exceeded') {
       return { status: 'usage_limit', manageUsageUrl };
     }
     return { status: 'rate_limited' };
   }
-  if (code === 'subscription_sharing_usage_unavailable') return { status: 'usage_unavailable' };
+  if (code === 'subscription_sharing_usage_unavailable')
+    return { status: 'usage_unavailable' };
   return { status: 'uncertain' };
 }
 
 /** Join data lines within one server-sent event and ignore comments and empty frames. */
-function readEvent(frame: string) {
+function readEvent(frame: string)
+{
   const data: string[] = [];
   const lines = frame.split(/\r?\n/u);
   for (const line of lines) {
-    if (line.startsWith('data:')) data.push(line.slice(5));
+    if (line.startsWith('data:'))
+      data.push(line.slice(5));
   }
-  if (data.length === 0) return undefined;
+  if (data.length === 0)
+    return undefined;
   const json = data.join('\n');
   return event.parse(JSON.parse(json));
 }
@@ -92,41 +99,54 @@ function readEvent(frame: string) {
 const outputItem = z.looseObject({ type: z.string(), status: z.literal('completed').optional() });
 
 /** Accept only completed local tool requests, without granting access to the tool itself. */
-function collectCall(value: unknown, calls: LocalCall[]) {
+function collectCall(value: unknown, calls: LocalCall[])
+{
   const { status, ...item } = outputItem.parse(value);
-  if (item.type === 'message' || item.type === 'reasoning') return;
+  if (item.type === 'message' || item.type === 'reasoning')
+    return;
   const call = localCall.parse(item);
-  if (!call.call_id || !call.name) throw new Error('Missing tool identity');
+  if (!call.call_id || !call.name)
+    throw new Error('Missing tool identity');
   calls.push(call);
 }
 
 /** Keep text and local calls inside Models until the requested model confirms completion. */
-function completedReply(stream: string, model: string): CompletedReply {
+function completedReply(stream: string, model: string): CompletedReply
+{
   const frames = stream.split(/\r?\n\r?\n/u);
   const tail = frames.pop();
-  if (tail?.trim()) throw new Error('Unfinished personal reply event');
+  if (tail?.trim())
+    throw new Error('Unfinished personal reply event');
   const parts: string[] = [];
   const calls: LocalCall[] = [];
   let completed = false;
   for (const frame of frames) {
     const item = readEvent(frame);
-    if (!item) continue;
-    if (completed) throw new Error('Unexpected event after completion');
-    if (item.type === 'response.output_text.delta') parts.push(item.delta);
-    if (item.type === 'response.output_item.done') collectCall(item.item, calls);
+    if (!item)
+      continue;
+    if (completed)
+      throw new Error('Unexpected event after completion');
+    if (item.type === 'response.output_text.delta')
+      parts.push(item.delta);
+    if (item.type === 'response.output_item.done')
+      collectCall(item.item, calls);
     if (item.type === 'response.completed') {
-      if (item.response.model !== model) throw new Error('Unexpected personal model');
+      if (item.response.model !== model)
+        throw new Error('Unexpected personal model');
       completed = true;
     }
   }
   const text = parts.join('');
-  if (!completed || (!text.trim() && !calls.length)) throw new Error('Personal reply incomplete');
-  if (!calls.length) return { status: 'completed', text };
+  if (!completed || (!text.trim() && !calls.length))
+    throw new Error('Personal reply incomplete');
+  if (!calls.length)
+    return { status: 'completed', text };
   return { status: 'completed', text, calls };
 }
 
 /** Check the assembled answer so a token split across events cannot reach the caller. */
-async function privateReply(response: Response, model: string, grant: Credential) {
+async function privateReply(response: Response, model: string, grant: Credential)
+{
   const type = response.headers.get('content-type') ?? '';
   if (!response.ok || !/^text\/event-stream\s*(?:;|$)/iu.test(type)) {
     await response.body?.cancel();
@@ -142,13 +162,15 @@ async function privateReply(response: Response, model: string, grant: Credential
   const text = fields.join('');
   for (const token of [grant.accessToken, grant.refreshToken]) {
     const patterns = credentialPatterns(token);
-    if (containsCredentialText(text, patterns)) throw new Error('Unsafe personal reply');
+    if (containsCredentialText(text, patterns))
+      throw new Error('Unsafe personal reply');
   }
   return reply;
 }
 
 /** Build the personal request without forwarding any headers from the computer. */
-function personalRequest(body: string, grant: Credential) {
+function personalRequest(body: string, grant: Credential)
+{
   const headers = {
     authorization: 'Bearer ' + grant.accessToken,
     accept: 'text/event-stream',
@@ -161,7 +183,8 @@ function personalRequest(body: string, grant: Credential) {
 
 /** Send once. The provider may have processed the message even if the reply was lost. */
 async function requestReply(respond: ChatGptResponses, request: Request, model: string,
-  grant: Credential): Promise<ProviderReply> {
+  grant: Credential): Promise<ProviderReply>
+{
   try {
     const response = await respond(request);
     if (response.status === 429 || response.status === 503) {
@@ -176,21 +199,25 @@ async function requestReply(respond: ChatGptResponses, request: Request, model: 
 }
 
 /** Match only local tools offered to this model. The gateway still authorises every MCP call. */
-function offeredCall(request: ModelRequest, call: LocalCall) {
+function offeredCall(request: ModelRequest, call: LocalCall)
+{
   const kind = call.type === 'function_call' ? 'function' : 'custom';
   const tools = [...request.tools ?? []];
   if (Array.isArray(request.input)) {
     for (const item of request.input) {
-      if (item.type === 'additional_tools') tools.push(...item.tools);
+      if (item.type === 'additional_tools')
+        tools.push(...item.tools);
     }
   }
   /** Require the exact namespace as well as the tool name. */
-  function matches(tool: { type: string; name: string }) {
+  function matches(tool: { type: string; name: string })
+  {
     return tool.type === kind && tool.name === call.name;
   }
   for (const tool of tools) {
     if (tool.type === 'namespace') {
-      if (tool.name === call.namespace && tool.tools.some(matches)) return true;
+      if (tool.name === call.namespace && tool.tools.some(matches))
+        return true;
     } else if (call.namespace === undefined && matches(tool)) {
       return true;
     }
@@ -199,26 +226,33 @@ function offeredCall(request: ModelRequest, call: LocalCall) {
 }
 
 /** A model cannot reissue a previous tool id to make an old result authorise a new send. */
-function checkCallIds(request: ModelRequest, calls: LocalCall[]) {
+function checkCallIds(request: ModelRequest, calls: LocalCall[])
+{
   const used = new Set<string>();
   if (Array.isArray(request.input)) {
     for (const item of request.input) {
-      if ('call_id' in item) used.add(item.call_id);
+      if ('call_id' in item)
+        used.add(item.call_id);
     }
   }
   for (const call of calls) {
-    if (!offeredCall(request, call)) throw new Error('Unrecognised personal tool request');
-    if (used.has(call.call_id)) throw new Error('Repeated tool identifier');
+    if (!offeredCall(request, call))
+      throw new Error('Unrecognised personal tool request');
+    if (used.has(call.call_id))
+      throw new Error('Repeated tool identifier');
     used.add(call.call_id);
   }
 }
 
 /** Save the request before giving the computer any tool instructions. */
 async function checkedOutcome(result: ProviderReply, request: ModelRequest,
-  record?: (calls: LocalCall[]) => Promise<void>): Promise<ProviderReply> {
-  if (result.status !== 'completed' || !result.calls) return result;
+  record?: (calls: LocalCall[]) => Promise<void>): Promise<ProviderReply>
+{
+  if (result.status !== 'completed' || !result.calls)
+    return result;
   try {
-    if (!record) throw new Error('No authorised model step');
+    if (!record)
+      throw new Error('No authorised model step');
     checkCallIds(request, result.calls);
     await record(result.calls);
     return result;
@@ -229,7 +263,8 @@ async function checkedOutcome(result: ProviderReply, request: ModelRequest,
 }
 
 /** A saved dispatch can yield a tool receipt. A refusal must stop the send. */
-async function admitSend(body: string, dispatch: AdmitReply | undefined) {
+async function admitSend(body: string, dispatch: AdmitReply | undefined)
+{
   try {
     return await dispatch?.admit(sha256Hex(body));
   } catch (error) {
@@ -240,13 +275,16 @@ async function admitSend(body: string, dispatch: AdmitReply | undefined) {
 
 /** Send one checked request to the supplied in-memory provider. There is no default transport. */
 export function createReply(renew: ReturnType<typeof createRenewal>,
-  store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses) {
+  store: ReturnType<typeof credentialStore>, respond?: ChatGptResponses)
+{
   const results = new Map<string, PlanResult>();
 
   /** A later sign-in or model change cannot inherit a result from an earlier test. */
-  function currentResult(owner: string, model: string, consentId: string) {
+  function currentResult(owner: string, model: string, consentId: string)
+  {
     const result = results.get(owner);
-    if (result?.model === model && result.consentId === consentId) return result;
+    if (result?.model === model && result.consentId === consentId)
+      return result;
     return undefined;
   }
 
@@ -254,9 +292,11 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
 
   /** Keep an unfinished tool request from qualifying a trial or clearing its earlier result. */
   function rememberOutcome(owner: string, model: string, consentId: string, outcome: ProviderReply,
-    dispatch?: AdmitReply) {
+    dispatch?: AdmitReply)
+  {
     if (outcome.status === 'completed') {
-      if (!outcome.calls) results.set(owner, { consentId, model, tested: true });
+      if (!outcome.calls)
+        results.set(owner, { consentId, model, tested: true });
     } else if (dispatch) {
       // A failed trial has a result but only a previous success can qualify the plan.
       const tested = currentResult(owner, model, consentId)?.tested ?? false;
@@ -268,15 +308,20 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
 
   /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
   async function reply(owner: string, raw: unknown,
-    fresh: () => Promise<void>, dispatch?: AdmitReply): Promise<ChatGptReply> {
-    if (!respond) return { status: 'unavailable' };
+    fresh: () => Promise<void>, dispatch?: AdmitReply): Promise<ChatGptReply>
+  {
+    if (!respond)
+      return { status: 'unavailable' };
     const checked = requestSchema.safeParse(raw);
-    if (!checked.success) return { status: 'refused' };
+    if (!checked.success)
+      return { status: 'refused' };
     const { model } = checked.data;
     const body = chatGptRequestBody(checked.data);
-    if (Buffer.byteLength(body) > maxRequestBodyBytes) return { status: 'refused' };
+    if (Buffer.byteLength(body) > maxRequestBodyBytes)
+      return { status: 'refused' };
     /** Compare this caller's saved choice even when joining another turn's renewal. */
-    function matches(consentId: string) {
+    function matches(consentId: string)
+    {
       if (dispatch?.reference === undefined) {
         return true;
       }
@@ -284,18 +329,22 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
       return dispatch.reference === planReference(owner, consentId, turn);
     }
     const result = await renew(owner, fresh, matches, dispatch?.confirmRotation);
-    if (!('grant' in result)) return result;
+    if (!('grant' in result))
+      return result;
     const record = await admitSend(body, dispatch);
-    if (record === false) return { status: 'refused' };
+    if (record === false)
+      return { status: 'refused' };
     const { grant } = result;
     const send = requestReply.bind(undefined, respond);
     let pending: Promise<ProviderReply> | undefined;
 
     /** Recheck the original turn after reading the grant. Release the queue as soon as we send. */
-    async function startReply() {
+    async function startReply()
+    {
       const request = personalRequest(body, grant);
       await requireFresh(fresh);
-      if (grant.expiresAt <= Date.now()) return;
+      if (grant.expiresAt <= Date.now())
+        return;
       // Checking loaded Memory can use the last of the turn's time after access is confirmed.
       if (dispatch?.isExpired()) {
         throw new MemberAccessRefused('ChatGPT turn access expired');
@@ -307,11 +356,13 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
       await requireFresh(fresh);
       await store.withCurrent(owner, grant, startReply);
     } catch (error) {
-      if (error instanceof MemberAccessRefused) return { status: 'refused' };
+      if (error instanceof MemberAccessRefused)
+        return { status: 'refused' };
       reportFailure('reply', error);
       return { status: 'unavailable' };
     }
-    if (!pending) return { status: 'stale' };
+    if (!pending)
+      return { status: 'stale' };
     const response = await pending;
     const outcome = await checkedOutcome(response, checked.data, record);
     rememberOutcome(owner, model, grant.consentId, outcome, dispatch);

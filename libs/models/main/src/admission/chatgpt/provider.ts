@@ -37,7 +37,8 @@ const client = z.discriminatedUnion('tokenEndpointAuthMethod', [
 export type Client = z.infer<typeof client>;
 
 /** Require a hosted registration, the exact callback and a 256-bit key before sign-in. */
-export async function loadClient(filename: string) {
+export async function loadClient(filename: string)
+{
   try {
     const config = client.parse(JSON.parse(await readFile(filename, 'utf8')));
     const origin = remoteEndpoint(config.redirectUri).origin;
@@ -67,18 +68,21 @@ async function request<Reply>(
 }
 
 /** Generate independent URL-safe secrets for state, the ID token nonce and PKCE. */
-function randomValue() {
+function randomValue()
+{
   return randomBytes(32).toString('base64url');
 }
 
 /** Stop sign-in if OpenAI advertises endpoints that differ from the ones we trust. */
-export async function verifyDiscovery() {
+export async function verifyDiscovery()
+{
   const checkDiscovery = metadata.parse.bind(metadata);
   await request(issuer + '/.well-known/openid-configuration', checkDiscovery);
 }
 
 /** Send the PKCE challenge to the browser and keep the verifier for code exchange. */
-export function authorize(config: Client) {
+export function authorize(config: Client)
+{
   const state = randomValue();
   const nonce = randomValue();
   const verifier = randomValue();
@@ -95,7 +99,8 @@ const jwks = z.object({ keys: z.array(z.object({ kty: z.string() }).passthrough(
 const checkKeySet = jwks.parse.bind(jwks);
 
 /** Bind the signed ID token to this client and attempt, exposing only verified email. */
-async function identify(idToken: string, audience: string, nonce: string) {
+async function identify(idToken: string, audience: string, nonce: string)
+{
   const keySet = await request(jwksUri, checkKeySet);
   const keys = createLocalJWKSet(keySet);
   const { payload, protectedHeader } = await jwtVerify(idToken, keys, {
@@ -113,7 +118,8 @@ async function identify(idToken: string, audience: string, nonce: string) {
 }
 
 /** Form-encode each client credential before joining the pair for OAuth Basic auth. */
-function formValue(value: string) {
+function formValue(value: string)
+{
   return new URLSearchParams({ v: value }).toString().slice(2);
 }
 const grant = z.object({
@@ -122,7 +128,8 @@ const grant = z.object({
   id_token: z.string().min(1), scope: z.string(),
 });
 /** Build the token request headers, adding Basic auth only for confidential clients. */
-function tokenHeaders(config: Client) {
+function tokenHeaders(config: Client)
+{
   const headers = new Headers({ 'content-type': 'application/x-www-form-urlencoded' });
   if (config.tokenEndpointAuthMethod === 'client_secret_basic') {
     const basic = formValue(config.clientId) + ':' + formValue(config.clientSecret);
@@ -155,7 +162,8 @@ function consentedGrant(document: z.core.util.JSONType)
  * Return undefined for missing consent. Give each verified consent a private id even
  * when the issuer reuses both tokens.
  */
-export async function exchange(config: Client, code: string, attempt: { nonce: string; verifier: string }) {
+export async function exchange(config: Client, code: string, attempt: { nonce: string; verifier: string })
+{
   const headers = tokenHeaders(config);
   const body = new URLSearchParams({
     client_id: config.clientId, grant_type: 'authorization_code', redirect_uri: config.redirectUri,
@@ -187,7 +195,8 @@ export type Renewal =
   | { outcome: 'unavailable' };
 
 /** Read a refused token reply. Only `invalid_grant` means the member must sign in again. */
-async function refusedOutcome(response: Response): Promise<Renewal> {
+async function refusedOutcome(response: Response): Promise<Renewal>
+{
   if (!revocationStatuses.has(response.status)) {
     await response.body?.cancel();
     return { outcome: 'unavailable' };
@@ -204,7 +213,8 @@ async function refusedOutcome(response: Response): Promise<Renewal> {
 }
 
 /** Send the refresh token to OpenAI. A network error or timeout is a temporary failure. */
-async function requestRenewal(config: Client, refreshToken: string) {
+async function requestRenewal(config: Client, refreshToken: string)
+{
   const body = new URLSearchParams({
     client_id: config.clientId, grant_type: 'refresh_token', refresh_token: refreshToken, resource,
   });
@@ -218,7 +228,8 @@ async function requestRenewal(config: Client, refreshToken: string) {
 }
 
 /** Check that a renewed ID token, when sent, still names the account that was linked. */
-async function sameAccount(idToken: string, audience: string, subject: string) {
+async function sameAccount(idToken: string, audience: string, subject: string)
+{
   const keySet = await request(jwksUri, checkKeySet);
   const keys = createLocalJWKSet(keySet);
   const verifyOptions = { algorithms: ['RS256'], issuer, audience, maxTokenAge: '10 minutes',
@@ -228,11 +239,14 @@ async function sameAccount(idToken: string, audience: string, subject: string) {
 }
 
 /** Keep the stored scopes unless the reply lists new ones. Missing permissions mean revoked. */
-function renewedScopes(current: Credential, scope: string | undefined) {
-  if (scope === undefined) return current.scopes;
+function renewedScopes(current: Credential, scope: string | undefined)
+{
+  if (scope === undefined)
+    return current.scopes;
   const scopes = scope.split(' ');
   /** Check one required permission is still in the renewed reply. */
-  function isGranted(name: string) {
+  function isGranted(name: string)
+  {
     return scopes.includes(name);
   }
   const complete = required.every(isGranted);
@@ -241,16 +255,20 @@ function renewedScopes(current: Credential, scope: string | undefined) {
 
 /** Turn a successful token reply into the next stored grant, or explain why it cannot be one. */
 async function renewedCredential(config: Client, current: Credential, response: Response,
-  requestedAt: number): Promise<Renewal> {
+  requestedAt: number): Promise<Renewal>
+{
   const checkRenewal = renewalReply.safeParse.bind(renewalReply);
   const parsed = await readResponse(response, checkRenewal, maximumProviderReplyBytes);
-  if (!parsed.success) return { outcome: 'unavailable' };
+  if (!parsed.success)
+    return { outcome: 'unavailable' };
   const tokens = parsed.data;
   const scopes = renewedScopes(current, tokens.scope);
-  if (!scopes) return { outcome: 'revoked' };
+  if (!scopes)
+    return { outcome: 'revoked' };
   if (tokens.id_token) {
     const matches = await sameAccount(tokens.id_token, config.clientId, current.subject);
-    if (!matches) return { outcome: 'revoked' };
+    if (!matches)
+      return { outcome: 'revoked' };
   }
   const next: Credential = { ...current, scopes, accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token ?? current.refreshToken,
@@ -263,11 +281,14 @@ async function renewedCredential(config: Client, current: Credential, response: 
  * fresh sign-in, from a temporary failure, which leaves the stored grant untouched for a retry.
  * The result holds tokens and must stay inside the models process.
  */
-export async function renewGrant(config: Client, current: Credential): Promise<Renewal> {
+export async function renewGrant(config: Client, current: Credential): Promise<Renewal>
+{
   const requestedAt = Date.now();
   const response = await requestRenewal(config, current.refreshToken);
-  if (!response) return { outcome: 'unavailable' };
-  if (!response.ok) return refusedOutcome(response);
+  if (!response)
+    return { outcome: 'unavailable' };
+  if (!response.ok)
+    return refusedOutcome(response);
   try {
     return await renewedCredential(config, current, response, requestedAt);
   } catch {

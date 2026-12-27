@@ -3,7 +3,8 @@ import type { ConnectionStage } from './connection-custody-stage.ts';
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'stage'>;
 
 /** Return only a confirmed identity and keep storage errors out of the response. */
-export async function stageMaterial(custody: Custody, stage: ConnectionStage, material: string) {
+export async function stageMaterial(custody: Custody, stage: ConnectionStage, material: string)
+{
   try {
     const result = await custody.stage(stage, material);
     if ((result.status === 'staged' || result.status === 'recovered') && result.identity) {
