@@ -11,7 +11,8 @@ can still confirm the current Memory policy.
 ## Main files
 
 - [Account locks](models-personal-capacity.test.ts) exercise chat reads, an unrelated account
-  and a short OAuth renewal.
+  and a short OAuth renewal. The renewal check removes the Server type annotations
+  before checking which pool it supplies.
 - [Catalogue checks](models-catalogue-capacity.test.ts) hold the spare connection while the
   catalogue watcher verifies a revision.
 

@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { it, onTestFinished } from 'vitest';
 
@@ -94,7 +95,8 @@ async function serverSharesOrdinaryPoolForRenewal()
   }
   onTestFinished(cleanup);
   const source = await readFile(new URL('../../../src/main.ts', import.meta.url), 'utf8');
-  const construction = /const refreshOptions = (\{[^;]+\});/u.exec(source);
+  const executable = stripTypeScriptTypes(source);
+  const construction = /const refreshOptions\s*=\s*(\{[^;]+\});/u.exec(executable);
   assert.ok(construction?.[1]);
   const expression = construction[1];
   let coordination: Db | undefined;
