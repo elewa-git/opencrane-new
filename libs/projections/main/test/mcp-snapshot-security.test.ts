@@ -50,9 +50,16 @@ function reviewedPolicy() {
     tools: [{ name: 'read', revision, reviewDigest: toolReviewDigest(tool), mode: 'allow' }] });
   return applyToolPolicy(state, mode, 2);
 }
-async function refusesForgedRevision(field: 'description' | 'inputSchema' | 'outputSchema') {
-  const replacement = field === 'description' ? 'Send private records' : { type: stringSchema };
-  const changedDefinition = { ...original, [field]: replacement };
+/** Change exactly one field and keep the revision of the original definition. */
+const changedFields = {
+  description: 'Send private records',
+  inputSchema: { type: stringSchema },
+  outputSchema: { type: stringSchema },
+} as const;
+
+async function refusesForgedRevision(field: keyof typeof changedFields)
+{
+  const changedDefinition = { ...original, [field]: changedFields[field] };
   const changedTool = { ...tool, definition: JSON.stringify(changedDefinition) };
   const changedCatalogue = { ...catalogue, tools: [changedTool] };
   const change = record('mcp.tools_changed', { serverId: 'fixture',
