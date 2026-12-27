@@ -8,7 +8,7 @@ const libraries = [
   'events', 'conversations/turns', 'observability', 'protocol', 'event-store', 'auth',
   'projections', 'handlers', 'authz',
   'isolation', 'people', 'secrets',
-  'memory/recorded-facts', 'memory/tools', 'memory/main',
+  'memory/recorded-facts', 'memory/tools', 'memory/operations', 'memory/main',
   'tools/credentials/profiles', 'tools/credentials/consent', 'tools/credentials/oauth',
   'tools/credentials/history', 'tools/review', 'tools/credentials/registration',
   'tools/credentials/release', 'tools/credentials/selection', 'tools/dispatch', 'tools/remote',

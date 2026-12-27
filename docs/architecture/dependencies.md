@@ -151,7 +151,7 @@ The app then supplies an answer or operation.
 3. Isolation, People, credential storage (`libs/secrets/main`),
    recorded Memory facts (`libs/memory/recorded-facts`),
    [signed Memory requests](../../libs/memory/tools/README.md),
-   shared Memory (`libs/memory/main`),
+   Memory operation logs (`libs/memory/operations`), shared Memory (`libs/memory/main`),
    [personal account checks and writes](../../libs/tools/credentials/profiles/README.md),
    [personal account consent](../../libs/tools/credentials/consent/README.md),
    [OAuth settings and renewal checks](../../libs/tools/credentials/oauth/README.md),
