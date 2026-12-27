@@ -14,6 +14,8 @@ unfinished turn and ask its original computer to stop.
 [Public ids](public-ids.ts) checks each conversation and command id.
 [Personal chat setup](personal-chat-setup.ts) checks whether the member has
 an assistant and access to a model before offering payment choices.
+When the check fails, return the member's chat context with personal chat
+unavailable. The service logger removes sensitive details from the warning.
 [Publication routes](publications.ts) handle the review and final request.
 [Close cleanup](close-cleanup.ts) checks the saved outcome before recording
 a missing result or sending Stop. [Recovery inputs](close-cleanup.types.ts)
@@ -36,5 +38,5 @@ With the [Server test services](../../../test/README.md) available, run
 
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/messages
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/plans/personal-chat-setup.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/plans/personal-chat-{setup,failure}.test.ts
 ```

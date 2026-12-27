@@ -7,6 +7,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { chatModel, modelAccess, payerChoices } from '@opencrane/conversations/personal-chat';
 import type { Setup, ModelUse } from '@opencrane/conversations/personal-chat/types';
 import { PersonalAssistantChoice } from '@opencrane/events-people-membership';
+import { serviceLogCause } from '@opencrane/observability/sanitize';
 import { chatContextSchema, type ChatContext } from '@opencrane/protocol/chat';
 
 import type { ChatOptions } from '../options.ts';
@@ -51,9 +52,11 @@ export async function withPersonalSetup(options: ChatOptions, context: ChatConte
     const useModel = auth.use.bind(auth);
     const setup = await personalChatSetup(options, context, useModel);
     return { ...context, ...setup };
-  } catch (err) {
+  } catch (cause) {
     // A failed setup read must leave saved conversations and colleague chats usable.
-    logger.warn({ err }, 'Could not check personal chat setup');
+    const err = serviceLogCause.parse(cause);
+    const fields = { err };
+    logger.warn(fields, 'Could not check personal chat setup');
     return { ...context, personalChatIssue: setupIssue.unavailable };
   }
 }
