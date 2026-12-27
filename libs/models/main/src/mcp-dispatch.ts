@@ -142,6 +142,33 @@ export function toolDispatchServices(actor: BudgetActor): ToolDispatchServices
   return { store, silo, admitDispatch };
 }
 
+/** Identify the last step attempted without logging tool arguments or credentials. */
+const DispatchStage = {
+  /** Record the start of a call before opening the connection to the tool. */
+  Start: 'dispatch_start',
+  /** Check which personal credential the caller selected. */
+  PrepareCredential: 'credential_preparation',
+  /** Ask the budget writer to admit the call. */
+  AdmitBudget: 'budget_admission',
+  /** Check that no policy change took precedence over the call. */
+  AdmitTool: 'mcp_admission',
+  /** Check the current route and authority immediately before sending. */
+  FinalAccess: 'final_access',
+  /** Release the selected credential only for this admitted call. */
+  ReleaseCredential: 'credential_release',
+  /** Save proof that a refused call never reached its destination. */
+  RefusalEvidence: 'refusal_evidence',
+} as const;
+
+/** Keep refusal logs limited to the private steps above. */
+type DispatchStage = (typeof DispatchStage)[keyof typeof DispatchStage];
+
+/** Group private refusal warnings under the same message for operators. */
+const refusalMessage = 'MCP dispatch refused';
+
+/** Report a missing record without disclosing why the write failed. */
+const evidenceUnavailable = 'evidence_unavailable';
+
 /** Keep each single-use permit with the gateway that will consume it. */
 export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOptions) {
   const { store, silo } = actor;
@@ -254,7 +281,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       catch (error)
       {
         const failure = decisionFailureSchema.safeParse(error).data;
-        await reportRefusal(delivery, observe, 'credential_release', failure);
+        await reportRefusal(delivery, observe, DispatchStage.ReleaseCredential, failure);
         throw error;
       }
       return;
@@ -284,28 +311,28 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       requireFreshDispatch(req, res, permit);
     }
     let observe: RemoteObserver | undefined;
-    let stage = 'dispatch_start';
+    let stage: DispatchStage = DispatchStage.Start;
     try {
       // Save the HTTPS start before budget admission, so an unsent refusal has exact proof.
       if (route.locator) {
         observe = await recordStarted(permit, deadline);
       }
-      stage = 'credential_preparation';
+      stage = DispatchStage.PrepareCredential;
       await permit.prepareCredential?.();
-      stage = 'budget_admission';
+      stage = DispatchStage.AdmitBudget;
       const admissionDeadline = permit.release ? { queueDeadline: deadline } : deadline;
       await actor.admitDispatch(dispatch, confirmSend, permit.budget.admittedAt,
         undefined, admissionDeadline);
-      stage = 'mcp_admission';
+      stage = DispatchStage.AdmitTool;
       const admittedPosition = await admit(delivery, route, position);
       if (!route.locator && permit.gatewayBinding) {
-        stage = 'dispatch_start';
+        stage = DispatchStage.Start;
         await requirePublishedPositions(permit, admittedPosition, deadline);
         requireCurrentRoute(permit);
         requireFreshDispatch(req, res, permit);
         observe = await recordStarted(permit, deadline);
       }
-      stage = 'final_access';
+      stage = DispatchStage.FinalAccess;
       if (permit.gatewayBinding) {
         await permit.confirmAccess();
       }
@@ -328,22 +355,25 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
 
   /** Record why the call stopped without disclosing its contents or masking the failure. */
   async function reportRefusal(delivery: McpDispatchAttempt, observe: RemoteObserver | undefined,
-    stage: string, error: Error | undefined)
+    stage: DispatchStage, error: Error | undefined)
   {
     const { permit, startedAt, deadline } = delivery;
     const diagnostic = { stage, reason: privateDecisionReason(error),
       elapsedMs: Math.ceil(performance.now() - startedAt),
       accessRemainingMs: Math.max(0, Math.floor(deadline - performance.now())) };
-    logger.warn(diagnostic, 'MCP dispatch refused');
+    logger.warn(diagnostic, refusalMessage);
     // A refusal before our own start must never close another caller's pending request.
     if (!observe && !(error instanceof DispatchStartReplyLost))
       return;
     try {
       await recordRefusedStart(permit, observe, startedAt);
     } catch {
-      const evidence = { stage: 'refusal_evidence', reason: 'evidence_unavailable',
-        elapsedMs: Math.ceil(performance.now() - startedAt) };
-      logger.warn(evidence, 'MCP dispatch refused');
+      const evidence = {
+        stage: DispatchStage.RefusalEvidence,
+        reason: evidenceUnavailable,
+        elapsedMs: Math.ceil(performance.now() - startedAt),
+      };
+      logger.warn(evidence, refusalMessage);
     }
   }
 
