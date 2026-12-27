@@ -16,7 +16,7 @@ Server reads the authorised bytes through [Storage](../storage/README.md).
 ```mermaid
 flowchart LR
   server["Server"] -.-> delivery["File delivery"]
-  delivery -.-> submission["Submission<br/>shared refusals"]
+  delivery -.-> files["Files<br/>shared refusals"]
   delivery -.-> log["Event Store and Events<br/>saved uploads"]
   delivery -.-> tables["Projections<br/>visible files"]
   delivery -->|check progress| db["PostgreSQL<br/>file and chat records"]

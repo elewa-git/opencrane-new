@@ -14,10 +14,10 @@ Request an isolated format check and verify the virus scan. Give the server a sa
 - [upload.ts](upload.ts) checks for a saved result, inspects the file and saves a clean upload.
 - [commands.ts](commands.ts) checks session access and records a file outcome in the chat.
 - [scanner.ts](scanner.ts) sends bytes over HTTPS and checks the identity of the reply.
-- [refusals.ts](refusals.ts) distinguishes a refused file from an unavailable service.
 
 ## How it connects
 
+[Shared refusals](../../main/README.md) distinguish a refused file from an unavailable service.
 [Inspection](../../inspection/README.md) checks file contents in a worker started by Server.
 The [upload route](../../../../apps/server/src/files/routes.ts) checks access again
 after the [scanner](../../../../infra/clamav/service.mjs) replies. A member can

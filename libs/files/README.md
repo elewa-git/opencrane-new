@@ -12,6 +12,7 @@ making the attachment available.
 The [upload route](../../apps/server/src/files/routes.ts) checks who may attach
 a file. These packages help the server and the recovery tools handle its contents.
 
+- [Shared refusals](main/README.md) give file operations one way to report a failure.
 - [Delivery](delivery/README.md) matches each request to an upload the member can see.
 - [Inspection](inspection/README.md) identifies file contents in a worker started by Server.
 - [Submission](submission/README.md) checks the upload and verifies the scan
@@ -26,9 +27,11 @@ because replaying events cannot recreate the original bytes.
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat attachments"] -.-> files["File delivery"]
-  backup["infra/package<br/>backup and restore"] -.-> storage["Storage"]
+  files -.-> failures["Shared refusals"]
+  storage -.-> failures
+  submission -.-> failures
   server -.->|runs in a worker| inspection["File inspection"]
-  server -.-> storage
+  server -.-> storage["Storage"]
   submission -->|requests a virus scan| scan["ClamAV<br/>virus scanner"]
   storage -->|reads and writes files| objects["MinIO<br/>attachment storage"]
   server -.->|checks access and saves the result| submission["Submission"]

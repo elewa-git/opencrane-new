@@ -100,6 +100,9 @@ flowchart LR
   screenshots["Server · screenshots"] --> upload
   upload -->|calls supplied inspector| worker["Server · inspection worker"]
   worker --> parser["Files · inspection"]
+  upload --> failures["Files · shared refusals"]
+  delivery["Files · delivery"] --> failures
+  storage["Files · storage"] --> failures
   chat["Server · chat options"] --> settings["Private verification settings"]
   providers["Server · provider routes"] --> settings
 ```

@@ -185,6 +185,7 @@
                 "@opencrane/events-tools-registration",
                 "@opencrane/events-tools-requests",
                 "@opencrane/events-tools-revisions",
+                "@opencrane/files",
                 "@opencrane/files-delivery",
                 "@opencrane/files-inspection",
                 "@opencrane/files-storage",

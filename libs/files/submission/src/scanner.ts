@@ -8,7 +8,7 @@ import { request } from 'node:https';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { z } from 'zod';
 import type { ScanVerdict } from './options.types.ts';
-import { FileUnavailable } from './refusals.ts';
+import { FileUnavailable } from '@opencrane/files/refusals';
 
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
 // Allow one serving scanner and its replacement during a rolling update.

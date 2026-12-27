@@ -20,7 +20,7 @@ import { chatDisplayData } from '@opencrane/conversations/display';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import { publishArtifacts } from '../../../src/files/artifacts.ts';
 import { fileCommand } from '@opencrane/files-submission/commands';
-import { FileRefusal, FileUnavailable } from '@opencrane/files-submission/refusals';
+import { FileRefusal, FileUnavailable } from '@opencrane/files/refusals';
 import { uploadFile } from '../../../src/files/inspection/upload.ts';
 import type { FileOptions } from '../../../src/files/routes.ts';
 import { scanFile as scanDaemon } from '../../support/uploads/clamd.ts';

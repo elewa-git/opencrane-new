@@ -26,9 +26,13 @@ const fileRefusals = {
 type FileRefusalKind = keyof typeof fileRefusals;
 
 // Keep file upload refusal messages together in this module.
+/** Describe a refused request using the public status and message for its kind. */
 export class FileRefusal extends Error {
+  /** Tell callers why the file request failed. */
   readonly kind: FileRefusalKind;
+  /** Return the same HTTP status from each file route. */
   readonly statusCode: number;
+  /** Include the safe inspection code when the contents failed a check. */
   readonly reason: InspectionRefusal['reason'] | undefined;
 
   /** Use the same public status and message wherever a file request is refused. */
@@ -45,8 +49,11 @@ export class FileRefusal extends Error {
   }
 }
 
+/** Signal a temporary outage without exposing the service error to the member. */
 export class FileUnavailable extends Error {
+  /** Identify the service whose operation could not complete. */
   readonly kind: 'object_store' | 'event_store' | 'scanner';
+  /** Let Server distinguish an unavailable dependency from a refused request. */
   readonly statusCode = 503;
 
   /** Identify the unavailable service without exposing its private error. */

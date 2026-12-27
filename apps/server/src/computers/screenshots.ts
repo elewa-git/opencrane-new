@@ -10,7 +10,7 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { viewRequestHeader, viewRequestMarker } from '@opencrane/protocol-computers-viewing/values';
 import { sameOrigin } from '../members/guard.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { fileIdReused, FileRefusal } from '@opencrane/files-submission/refusals';
+import { fileIdReused, FileRefusal } from '@opencrane/files/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import { uploadFile } from '../files/inspection/upload.ts';
 import type { FileOptions } from '../files/routes.ts';

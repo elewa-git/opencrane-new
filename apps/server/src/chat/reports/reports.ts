@@ -26,7 +26,7 @@ import { sharedChildContext } from '@opencrane/events-conversations-membership/c
 import { sharedOnly, TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { sha256Hex } from '@opencrane/events-digest';
-import { fileIdReused, FileRefusal } from '@opencrane/files-submission/refusals';
+import { fileIdReused, FileRefusal } from '@opencrane/files/refusals';
 import { mustRefuseMemoryReport } from '@opencrane/memory-turn-privacy/reports';
 import { readEvents } from '@opencrane/projections/runner';
 

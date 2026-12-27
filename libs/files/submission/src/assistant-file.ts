@@ -2,7 +2,7 @@
 import { sha256Hex } from '@opencrane/events-digest';
 import { artifactListSchema } from '@opencrane/events-files';
 import { DocumentRefusal, FileScanResult } from '@opencrane/events-files/names';
-import { FileRefusal } from './refusals.ts';
+import { FileRefusal } from '@opencrane/files/refusals';
 import { uploadFile } from './upload.ts';
 import type { FileOptions, InspectedFileOptions } from './options.types.ts';
 

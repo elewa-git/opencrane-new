@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { expect, it } from 'vitest';
-import { FileUnavailable } from '@opencrane/files-submission/refusals';
+import { FileUnavailable } from '@opencrane/files/refusals';
 import { storageClient } from '@opencrane/files-storage';
 
 function unavailableStorage(_request: IncomingMessage, response: ServerResponse) {

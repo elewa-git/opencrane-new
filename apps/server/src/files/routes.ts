@@ -23,7 +23,7 @@ import {
   FileUnavailable,
   isDependencyOutage,
   parseFileInput,
-} from '@opencrane/files-submission/refusals';
+} from '@opencrane/files/refusals';
 import type { FileOptions as SubmissionOptions } from '@opencrane/files-submission/options';
 import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files-delivery';
 

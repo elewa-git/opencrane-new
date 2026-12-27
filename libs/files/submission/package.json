@@ -10,7 +10,6 @@
     "./commands": "./src/commands.ts",
     "./options": "./src/options.types.ts",
     "./upload": "./src/upload.ts",
-    "./refusals": "./src/refusals.ts",
     "./scanner": "./src/scanner.ts"
   },
   "scripts": {
@@ -25,6 +24,7 @@
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-files": "0.1.0",
+    "@opencrane/files": "0.1.0",
     "@opencrane/files-inspection": "0.1.0",
     "zod": "4.6.6"
   }

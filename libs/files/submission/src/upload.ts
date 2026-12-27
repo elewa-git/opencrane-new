@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatHistory } from '@opencrane/conversations/commands';
 import type { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
-import { FileRefusal, FileUnavailable, isDependencyOutage } from './refusals.ts';
+import { FileRefusal, FileUnavailable, isDependencyOutage } from '@opencrane/files/refusals';
 import { inspectionReason } from '@opencrane/files-inspection/refusal';
 import type { FileOptions, InspectedFileOptions, ScanVerdict } from './options.types.ts';
 

@@ -692,7 +692,9 @@ Server handles file publication when a report arrives. Only the three callers
 below supply bytes to [Files](libs/files/submission/src/upload.ts).
 [Server](apps/server/src/files/inspection/README.md) starts and stops the worker.
 Only that worker loads the [file parsers](libs/files/inspection/README.md).
-Submission imports the refusal codes separately.
+Submission reads the inspection result separately. It shares
+[file errors](libs/files/main/README.md) with Delivery and Storage. Neither
+package needs to load the upload commands to recognise an outage.
 
 ```mermaid
 flowchart LR

@@ -3,7 +3,7 @@
 [storageClient(url, leaseFile)](src/storage.ts) is the sole export of
 `@opencrane/files-storage`. Server and the backup and restore tools import
 the client directly. It shares `FileUnavailable` with upload routes through
-`@opencrane/files-submission/refusals`.
+`@opencrane/files/refusals`.
 
 ## Configuration
 
@@ -24,7 +24,7 @@ Use `withBounds({ signal, timeoutMs }, operation)` to apply caller limits or
 Only expected downloads stream directly. Headers are limited to 16 KiB and
 other response bodies to 64 KiB before the SDK can buffer them. An HTTP 503
 becomes `FileUnavailable('object_store')` before the SDK loses the status.
-Import that constructor from [Submission](../submission/README.robot.md) so
+Import that constructor from [Files](../main/README.robot.md) so
 the storage package never depends on its caller in Files.
 
 ## Verification

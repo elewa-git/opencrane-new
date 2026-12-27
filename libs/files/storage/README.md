@@ -19,7 +19,7 @@ flowchart LR
   server["Server"] -.-> storage["Storage"]
   recovery["Backup and restore"] -.-> storage
   storage -.->|reads current credentials| auth["Auth"]
-  storage -.->|shares the outage error| submission["Submission"]
+  storage -.->|shares the outage error| files["Files<br/>shared errors"]
   storage -->|transfers bytes| minio["MinIO"]
 ```
 

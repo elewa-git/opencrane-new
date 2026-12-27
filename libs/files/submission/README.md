@@ -28,7 +28,7 @@ before declaring the service ready.
 ```mermaid
 flowchart LR
   server["apps/server<br/>upload routes"] -.-> submission["libs/files/submission<br/>checks and uploads"]
-  submission -.-> chat["libs/conversations<br/>chat participation"]
+  submission -.-> failures["libs/files/main<br/>shared refusals"]
   submission -.-> store["libs/event-store<br/>saved upload results"]
   submission -->|requests format| worker["Server worker<br/>document inspection"]
   worker -.-> parser["libs/files/inspection<br/>file parsers"]
@@ -42,7 +42,7 @@ flowchart LR
 - Check that an assistant's file matches the size and digest in its report.
 - Ask the worker to check the contents before sending the bytes for scanning.
 - Match a scan result to the submitted bytes and the approved virus list.
-- Distinguish a refused file from a service outage.
+- Use [shared refusals](../main/README.md) to distinguish a refusal from a service outage.
 
 ## Processes it handles
 

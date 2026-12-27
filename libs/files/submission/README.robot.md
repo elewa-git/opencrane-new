@@ -2,13 +2,13 @@
 
 Use `@opencrane/files-submission/scanner` for the ClamAV request and verdict,
 `@opencrane/files-inspection/refusal` for the reason a file failed
-inspection and `@opencrane/files-submission/refusals` for shared failures.
+inspection and `@opencrane/files/refusals` for shared failures.
 [Storage](../storage/README.robot.md) imports the same `FileUnavailable`
-constructor from this package. Neither operation starts when the package loads.
+constructor from the [shared module](../main/README.robot.md).
 
 ## Retried file ids
 
-Use `fileIdReused` from `@opencrane/files-submission/refusals` for the
+Use `fileIdReused` from `@opencrane/files/refusals` for the
 `id_reused` response (HTTP 409). A member upload, screenshot and assistant
 publication cannot use one another’s receipts. A [replayed Computer report](../../../apps/server/src/chat/reports/README.md)
 that would change the saved publication remains refused.
@@ -46,12 +46,8 @@ mismatched replies and changes to the approved digests.
 
 ## Refusals
 
-[refusals.ts](src/refusals.ts) defines `FileRefusal` and `FileUnavailable`.
-Use `conversationRefused` for a request that cannot reveal whether a file exists.
-`parseFileInput` converts a Zod validation error to an invalid request.
-`isDependencyOutage` recognises transport failures and unavailable services.
-[Server](../../../apps/server/src/files/README.robot.md) supplies the identity
-and access check for the command.
+Use the [shared file errors](../main/README.robot.md) when the member lacks
+access, a request is invalid or an upload dependency is unavailable.
 
 ## Inputs from Server
 
