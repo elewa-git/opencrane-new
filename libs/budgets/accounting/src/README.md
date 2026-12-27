@@ -28,7 +28,7 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 ## How it connects
 
 [Projections](../../../projections/budgets/README.md) supplies the
-table definitions and compares batches. The [actor](../../../models/main/src/budgets/actor.ts) records budget
+table definitions and compares batches. The [actor](../../actor/src/actor.ts) records budget
 events in NATS JetStream. Rebuilding the tables never requests another charge.
 
 The [report readers](../../../models/spending/pages/README.md) ask for a bounded
@@ -57,7 +57,7 @@ Run from the repository root with Docker, NATS and a disposable PostgreSQL
 database in `PG_TEST_URL`.
 
 ```sh
-nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts apps/server/test/audit/audit-resolution.test.ts
+nice -n 10 npx vitest run libs/budgets/reconciliation/test/accounting.test.ts apps/server/test/audit/audit-resolution.test.ts
 nice -n 10 npx vitest run apps/server/test/budgets/spending/spending.test.ts \
   apps/server/test/budgets/spending/spending-effects.test.ts apps/server/test/budgets/spending/current-effects.test.ts
 ```

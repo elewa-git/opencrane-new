@@ -1,7 +1,7 @@
 /** @file Publish the installation keys and check the gateway's final provider permission. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import type { BudgetActor } from '../budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { providerRoutes } from './providers/provider-routes.ts';
 import type { ProviderRouteOptions } from './providers/provider-routes.types.ts';
 

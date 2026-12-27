@@ -8,8 +8,8 @@ import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { chatTask } from '@opencrane/models-routing';
 import { nativeTurnCompleted } from '@opencrane/events-conversations-turns/fields';
 

@@ -11,9 +11,9 @@ import { BudgetRootStopReason } from '@opencrane/events-budgets/roots';
 import { DecisionEventType, DecisionOutcome } from '@opencrane/events-decisions';
 import { data } from '@opencrane/events-envelope/fields';
 
-import type { BudgetActor } from './budgets/actor.ts';
-import { CallRetryRefused, RootBudgetRefused, turnRootId } from './budgets/root-budget.ts';
-import { BudgetRefused, requireBudget } from './budgets/budget-refusal.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
+import { CallRetryRefused, RootBudgetRefused, turnRootId } from '@opencrane/budgets-root';
+import { BudgetRefused, requireBudget } from '@opencrane/budgets-root/refusal';
 
 type NativeCall = {
   callId: string;

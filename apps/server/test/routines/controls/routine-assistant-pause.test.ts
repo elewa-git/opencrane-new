@@ -8,8 +8,8 @@ import { event } from '@opencrane/nats-broker-fixture';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { BudgetActor } from '@opencrane/models/budget-actor';
-import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
+import { BudgetActor } from '@opencrane/budgets-actor';
+import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 

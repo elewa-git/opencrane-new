@@ -1,6 +1,6 @@
 /** @file Hold the silo's writer lease through replay, service startup and shutdown. */
 
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import type { Db } from '@opencrane/projections/db';
 
 import { localBudgetPoll } from './usage/poll.ts';

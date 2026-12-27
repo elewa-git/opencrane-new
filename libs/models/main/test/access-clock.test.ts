@@ -4,7 +4,7 @@ import { EventStore } from '@opencrane/event-store/jetstream';
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { payingGroupAuthority } from '@opencrane/people-access/paying-group';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { accessDeadline } from '@opencrane/budgets-writer';
 

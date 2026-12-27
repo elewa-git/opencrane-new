@@ -3,7 +3,7 @@ import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { parseEventByType } from '@opencrane/events/parse';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import {
   providerCommand,
   providerHistory,

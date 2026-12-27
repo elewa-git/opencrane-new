@@ -27,7 +27,7 @@ import { readAssistant, MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { decisionProvider } from '@opencrane/models/decision-provider';
 import { providerTurnAdmission } from '@opencrane/models-providers-turns';
-import { RootBudgetRefused } from '@opencrane/models/root-budget';
+import { RootBudgetRefused } from '@opencrane/budgets-root';
 import { modelForTask } from '@opencrane/models-routing';
 import { isActiveModel, priceTableId } from '@opencrane/models-pricing';
 import { logCauseSchema } from '@opencrane/observability-sanitisation';

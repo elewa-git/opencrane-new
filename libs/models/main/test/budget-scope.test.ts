@@ -10,7 +10,7 @@ import { pgDb } from '@opencrane/projections-database/postgres';
 import { QueryDeadlineExceeded } from '@opencrane/projections/db';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { applyBudget } from '@opencrane/budgets-replay';

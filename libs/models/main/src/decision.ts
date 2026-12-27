@@ -39,9 +39,9 @@ import {
 import { egressRequests } from './admission/egress-capability.ts';
 import { modelPermission } from './admission/providers/decision-provider.ts';
 import { approvalDecision } from './approvals.ts';
-import type { BudgetActor } from './budgets/actor.ts';
-import { BudgetRefused } from './budgets/budget-refusal.ts';
-import { turnRootBinding } from './budgets/root-budget.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
+import { BudgetRefused } from '@opencrane/budgets-root/refusal';
+import { turnRootBinding } from '@opencrane/budgets-root';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
 import { sendStandInReply } from './chatgpt/stand-in.ts';
 import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,

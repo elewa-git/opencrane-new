@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { BudgetActor } from '../src/budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import * as authority from '@opencrane/authz-checks/authority';
 
 const fixedReasons = new Set([

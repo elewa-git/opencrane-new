@@ -5,7 +5,7 @@ import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest';
 import { readBudget } from '@opencrane/budgets-pages';
 import { history } from '@opencrane/event-store/event-history';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { rootTotals } from '../src/budgets/root-budget.ts';
+import { rootTotals } from '@opencrane/budgets-root';
 import { fixture } from './fixture.ts';
 import { managedFixture } from './managed-fixture.ts';
 import { retryDiagnostics } from './retry-diagnostics.ts';

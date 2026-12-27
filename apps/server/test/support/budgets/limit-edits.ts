@@ -6,7 +6,7 @@ import { expect } from 'vitest';
 import type { z } from 'zod';
 
 import type { AuthConfig } from '@opencrane/auth/config';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import {
   budgetResponseSchema, type budgetCommandSchema,
 } from '@opencrane/protocol-models-budgets';

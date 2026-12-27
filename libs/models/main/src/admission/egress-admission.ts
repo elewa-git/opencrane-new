@@ -29,10 +29,10 @@ import { authorityFence, isAuthorityChanged } from '@opencrane/authz-checks/auth
 import { priceTableId } from '@opencrane/models-pricing';
 
 import { egressHistory } from './egress-history.ts';
-import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
-import { BudgetActor } from '../budgets/actor.ts';
+import { BudgetRefused, requireBudget } from '@opencrane/budgets-root/refusal';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';
-import { turnRootBinding } from '../budgets/root-budget.ts';
+import { turnRootBinding } from '@opencrane/budgets-root';
 import { EgressRecheckFailure, type EgressRelayRegistry } from '@opencrane/isolation-network-relay';
 
 const conversationAssistant = z.object({ assistantId: z.string() });

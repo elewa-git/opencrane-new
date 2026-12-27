@@ -9,7 +9,7 @@ import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
-import { BudgetActor } from '../../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { grantModelCall } from '../../src/call-retry.ts';
 import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveConversationTurn }

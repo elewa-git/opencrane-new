@@ -43,7 +43,7 @@ session before applying each reference. Both connections drain accepted work.
 The private launcher chooses which services run while Budget holds the lease, and the Models
 area handles the money.
 
-[Models](../../../libs/models/main/src/budgets/actor.ts) handles the money.
+[Models](../../../libs/budgets/actor/src/actor.ts) handles the money.
 The [private launcher](../../../infra/dev-stack/private-services.ts) chooses
 which services run while Budget holds the lease.
 

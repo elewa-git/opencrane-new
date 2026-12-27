@@ -9,7 +9,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readApproval } from '@opencrane/models/approvals';
-import { readRoutineApproval } from '@opencrane/models/routine-approval-evidence';
+import { readRoutineApproval } from '@opencrane/budgets-stop-evidence/routine-approval';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { RoutineEventType } from '@opencrane/events/routines';

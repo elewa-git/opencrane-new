@@ -10,7 +10,7 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
+import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { readChatFacts } from '@opencrane/conversations-history-summary';

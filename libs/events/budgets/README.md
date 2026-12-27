@@ -13,7 +13,7 @@ the private budget writer can change the budget.
 ## What it is responsible for
 
 Keep limits, reservations and charges readable during replay. The
-[budget writer](../../models/main/src/budgets/actor.ts) alone changes the budget.
+[budget writer](../../budgets/actor/src/actor.ts) alone changes the budget.
 
 ## Main files
 

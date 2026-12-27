@@ -35,9 +35,9 @@ import { models } from '@opencrane/models-pricing';
 import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRetry,
   wasAdmitted, checkDispatchBinding,
   checkRootDispatch, checkRootGrant, checkRootReservation, setRootAllowance,
-  stopRootAtCeiling } from './root-budget.ts';
-import { readRootStopEvidence, saveRootStop, type RootStopReason } from '../root-stop-evidence.ts';
-import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } from './budget-refusal.ts';
+  stopRootAtCeiling } from '@opencrane/budgets-root';
+import { readRootStopEvidence, saveRootStop, type RootStopReason } from '@opencrane/budgets-stop-evidence';
+import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } from '@opencrane/budgets-root/refusal';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 // Allow three minutes for usage reports before recording a missing result.
 const SETTLE_TIMEOUT_MS = 180_000;

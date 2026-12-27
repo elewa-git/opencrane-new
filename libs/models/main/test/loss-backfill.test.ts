@@ -8,7 +8,7 @@ import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { createLogger } from '@opencrane/observability';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { databases } from '@opencrane/authz-fixture';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

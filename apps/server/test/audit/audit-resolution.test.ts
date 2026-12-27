@@ -17,8 +17,8 @@ import {
   initialiseBudgetProjection,
   rebuildBudgetProjection,
 } from '@opencrane/budgets-accounting/rebuild';
-import { BudgetActor } from '@opencrane/models/budget-actor';
-import { resolveEffect } from '@opencrane/models/reconciliation';
+import { BudgetActor } from '@opencrane/budgets-actor';
+import { resolveEffect } from '@opencrane/budgets-reconciliation';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';

@@ -6,7 +6,7 @@ import { FirstEventRefused } from '@opencrane/event-store-reads-positions/first'
 import { manualClock } from '@opencrane/nats-broker-fixture';
 import type { ChatGptCommand } from '@opencrane/protocol-models-chatgpt';
 import { linkLogger } from '@opencrane/models-chatgpt-plan/diagnostics';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { createChatGptGrantsFromFile } from '@opencrane/models-chatgpt-link';
 import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
 import { memberBudgetSummary } from '@opencrane/budgets-pages/member';
@@ -18,7 +18,7 @@ import { modelAdmission } from '../src/decision-context.ts';
 import * as loadedMemory from '../src/loaded-memory.ts';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import * as storage from '@opencrane/secrets-files/provider-secrets';
-import { CallRetryRefused } from '../src/budgets/root-budget.ts';
+import { CallRetryRefused } from '@opencrane/budgets-root';
 import { inspectTestConsent } from './support/chatgpt-grant.ts';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
 import { developmentReply, readModelEvents, signedModelRequest } from './support/model-request.ts';

@@ -31,9 +31,9 @@ import { costCents, isActiveModel, priceTableId } from '@opencrane/models-pricin
 import { data as eventData } from '@opencrane/events-envelope/fields';
 
 import { checkGatewayRequest, checkReservation } from './provider-permission.ts';
-import type { BudgetActor } from '../../budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { AnswerField } from '@opencrane/models-requests/values';
-import { BudgetRefused } from '../../budgets/budget-refusal.ts';
+import { BudgetRefused } from '@opencrane/budgets-root/refusal';
 import {
   appendProvider, providerAuthority, providerHistory, providerReceipt,
   ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission,

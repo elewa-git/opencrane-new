@@ -4,7 +4,7 @@ import type { UnverifiedCommand } from '@opencrane/models-decision-request/types
 import { testBody, verificationAgentId } from '@opencrane/protocol-models-verification';
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 
-import type { BudgetActor } from '../../budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { ProviderRefused } from '@opencrane/models-providers-registry';
 import type { DecisionIssuer } from '@opencrane/models-decisions-commands/types';
 import type { Verification } from './provider-verification.types.ts';

@@ -10,7 +10,7 @@ import { databases } from '@opencrane/authz-fixture';
 import { createLogger } from '@opencrane/observability';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';

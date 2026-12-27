@@ -24,7 +24,7 @@ It also chooses an event ID when a new report must be saved.
 
 ## How it connects
 
-The [budget actor](../../../models/main/src/budgets/actor.ts) loads saved
+The [budget actor](../../actor/src/actor.ts) loads saved
 reports and records the result. [Model pricing](../../../models/pricing/README.md)
 supplies the tariff. [Replay](../../replay/README.md) supplies the reservation
 and the units for comparing exact charges. The checker never sends a provider

@@ -7,7 +7,7 @@ import { deleteStoreById, listRebuildStores } from '@opencrane/authz/client';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';

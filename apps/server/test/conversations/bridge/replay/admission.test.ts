@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { turnTokenAudience } from '@opencrane/auth-tokens';
 import { countReads, expectNoWholeReads } from '@opencrane/nats-broker-fixture';

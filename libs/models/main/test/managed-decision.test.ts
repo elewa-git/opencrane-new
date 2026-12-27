@@ -11,7 +11,7 @@ import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { startTestDecision } from './support/test-decision.ts';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { ingestUsage } from '../src/admission/gateway.ts';

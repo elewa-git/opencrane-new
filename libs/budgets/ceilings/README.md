@@ -14,7 +14,7 @@ command is tried again. It can also restore a missing default payer on an older 
 
 ## Where it fits
 
-Within [Budgets](../README.md), the [budget writer](../../models/main/src/budgets/actor.ts) uses this package
+Within [Budgets](../README.md), the [budget writer](../actor/src/actor.ts) uses this package
 to prepare a change. [Server](../../../apps/server/src/integrations/routes.ts)
 can look up a saved receipt. [Ops](../../../apps/ops/src/migrations/migrate-budget-default.ts)
 and the writer can set a missing default payer when upgrading an older silo.

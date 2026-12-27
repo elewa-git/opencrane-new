@@ -17,7 +17,7 @@ reserve money or approve a call.
 ## Where it fits
 
 These checks belong to [Budget events](../README.md). The
-[budget writer](../../../models/main/src/budgets/actor.ts) decides whether a
+[budget writer](../../../budgets/actor/src/actor.ts) decides whether a
 call can proceed. It appends the result to the silo's budget stream. The
 [budget definitions](../records/src/budget-events.ts) and readers of that stream
 use the same checks on each record.

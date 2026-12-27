@@ -41,7 +41,7 @@ and [hosted tools](#hosted-image-admission-receipts).
   [local reporter](../../budgets/settlement/README.robot.md#local-usage-reports).
 - [Model pricing](../pricing/src/pricing.ts) supplies active models and the prices for saved receipts.
 - [Spending](src/budgets/README.robot.md) covers limits, reservations and recovery.
-  [Access checks](src/budgets/settlement/effect-access.ts) for a saved resolution
+  [Access checks](../../budgets/reconciliation/src/effect-access.ts) for a saved resolution
   run after the read settles. Only a write needs a final check before saving.
   Server calls [loadPage](../../budgets/choices/src/budget-choices.ts) before it checks
   current administrator access. The reader does not grant permission to save a limit.
@@ -88,7 +88,7 @@ does not start the larger model fixture or its gateway.
 With `PG_TEST_URL` set to a disposable test database, run the focused accounting checks:
 
 ```sh
-nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts --maxWorkers=1
+nice -n 10 npx vitest run libs/budgets/reconciliation/test/accounting.test.ts --maxWorkers=1
 ```
 
 The [private launcher](../../../infra/dev-stack/private-services.ts) supplies

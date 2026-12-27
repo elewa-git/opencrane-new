@@ -16,7 +16,7 @@ the same number of cents.
 ## Where it fits
 
 Within [Budgets](../README.md), this package runs in memory for the
-[budget actor](../../models/main/src/budgets/actor.ts). The actor loads
+[budget actor](../actor/src/actor.ts). The actor loads
 the reservation and reports from the silo event log. It alone can save
 the charge. The [private launcher](../../../apps/server/src/models-main.ts)
 also uses this package to pass reports to the actor during polling and shutdown.
@@ -76,7 +76,7 @@ a reference to a saved event from the [worker](../writer/README.md).
 The actor loads that event and checks the charge here. For example, a
 second report of the same usage does not add another charge. If two
 valid reports differ, the actor can record the conflict. An authorised
-person can [resolve it](../../models/main/src/budgets/settlement/README.md)
+person can [resolve it](../reconciliation/README.md)
 with evidence from the original call.
 
 ## How to run or test it

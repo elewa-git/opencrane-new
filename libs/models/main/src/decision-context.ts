@@ -16,12 +16,12 @@ import { readEventFields } from '@opencrane/events-envelope/fields';
 import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { type BudgetActor } from './budgets/actor.ts';
+import { type BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
 import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
 import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
-import { requireOrganisationTurn, turnRootBinding } from './budgets/root-budget.ts';
+import { requireOrganisationTurn, turnRootBinding } from '@opencrane/budgets-root';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from '@opencrane/authz-checks/authority';
 import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './admission/decision-turn-token.ts';

@@ -1,6 +1,6 @@
 /** @file Keep routine delivery tied to the current budget leader for a silo. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 
 interface RoutineBudgetOwner {
   actor: BudgetActor;

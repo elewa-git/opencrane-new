@@ -12,7 +12,7 @@ import { createLogger } from '@opencrane/observability';
 import type {
   DecisionHandlerOptions, DecisionServiceIdentity, DispatchOptions,
 } from '../../src/admission/decision-listener.types.ts';
-import type { BudgetActor } from '../../src/budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { commandRoutes, gatewayCommands } from '../../src/admission/gateway-commands.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import { mcpDispatch, toolDispatchServices } from '../../src/mcp-dispatch.ts';

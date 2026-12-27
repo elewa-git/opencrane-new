@@ -32,7 +32,7 @@ the installed writer.
 
 [The Gateway client](../../../agent-gateway/src/usage/client.ts) has its
 own certificate. [Effects](../../../../libs/events/effects/README.md)
-checks the report. [The writer](../../../../libs/models/main/src/budgets/actor.ts)
+checks the report. [The writer](../../../../libs/budgets/actor/src/actor.ts)
 checks the permit and uses the price table saved on its reservation.
 The installed launcher keeps the existing local connection.
 

@@ -23,7 +23,7 @@ import { appendEvent, event, manualClock, natsFixture } from '@opencrane/nats-br
 import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { models } from '@opencrane/models-pricing';
 import { ownershipSeedHandler } from '@opencrane/people-ownership/state';

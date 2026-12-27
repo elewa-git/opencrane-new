@@ -18,7 +18,7 @@ import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
 import { ingestUsage } from '../src/admission/gateway.ts';
 import { readBudget } from '@opencrane/budgets-pages';

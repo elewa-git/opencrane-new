@@ -14,7 +14,7 @@ it.
 
 - Lists saved call records and returns the details of one call.
 - Recovers the original saved resolution after a reply is lost.
-- Ask [Models](../../../../libs/models/main/src/budgets/settlement/effect-access.ts)
+- Ask [Models](../../../../libs/budgets/reconciliation/src/effect-access.ts)
   to check owner or admin access after loading the requested records.
 - Accepts a resolution only from this website and the browser session that read the call.
 - Passes resolution checks and saving to the shared spending code.

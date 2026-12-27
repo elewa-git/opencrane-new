@@ -7,7 +7,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { countReads, expectNoWholeReads } from '@opencrane/nats-broker-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz-fixture';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { totals } from '@opencrane/budgets-replay/totals';

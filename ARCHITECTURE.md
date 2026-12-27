@@ -978,7 +978,7 @@ libs/models/main/src/
 | `decision.ts` and `decision-context.ts` | Approver answers permission checks from Agent Gateway. Move dispatch to the gateway, policy changes to Admin API and settlement to Budget. |
 | `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the [default payer migration](libs/budgets/ceilings/src/budget-migration.ts) in Budgets. |
 
-[BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes
+[BudgetActor](libs/budgets/actor/src/actor.ts) serialises spending changes
 for the silo. [Write recovery](libs/budgets/writer/README.md) checks whether an
 interrupted append succeeded before the actor can reserve or release more money.
 [Spending limits](libs/budgets/ceilings/README.md) checks a retry

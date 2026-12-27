@@ -56,7 +56,7 @@ reader, runs no reactions, and cannot dispatch, settle, release or schedule work
 If replay and cleanup both fail, the aggregate error keeps the replay failure
 first and the cleanup failure second. Its cause identifies the cleanup failure.
 
-[Accounting tests](../../models/main/test/accounting.test.ts) use real NATS/PostgreSQL and actor writes for two payers
+[Accounting tests](../reconciliation/test/accounting.test.ts) use real NATS/PostgreSQL and actor writes for two payers
 and assistants, mixed paging, conflicting/duplicate settlement, UTC rollover,
 upgrades, locked-read deadlines and replay equality. Existing root tests still exercise the same projection.
 Callers must check current finance access once after loading. There is no authority
@@ -82,7 +82,7 @@ Late records leave the call's original month and hold unchanged.
 
 The existing budgets worker writes these rows in the checkpoint transaction. Replay
 checks every comparison batch and replaces the tables together, without reactions or
-event appends. [Accounting tests](../../models/main/test/accounting.test.ts) cover mixed paging, duplicate delivery,
+event appends. [Accounting tests](../reconciliation/test/accounting.test.ts) cover mixed paging, duplicate delivery,
 resolver identity, late evidence, bounded indexed reads, missing/locked tables,
 old-version upgrades, grants, corruption beyond the first batch and replacement rollback.
 Callers must check current finance access once after loading, including failed loads.

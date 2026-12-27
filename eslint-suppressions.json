@@ -190,7 +190,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/budgets/actor.ts": {
+  "libs/budgets/actor/src/actor.ts": {
     "max-params": {
       "count": 1
     }
@@ -210,7 +210,7 @@
       "count": 3
     }
   },
-  "libs/models/main/src/budgets/budget-refusal.ts": {
+  "libs/budgets/root/src/budget-refusal.ts": {
     "max-params": {
       "count": 1
     }
@@ -356,22 +356,22 @@
       "count": 1
     }
   },
-  "libs/models/main/src/budgets/settlement/reconciliation.ts": {
+  "libs/budgets/reconciliation/src/reconciliation.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/main/src/budgets/root-budget.ts": {
+  "libs/budgets/root/src/root-budget.ts": {
     "max-params": {
       "count": 3
     }
   },
-  "libs/models/main/src/root-stop-evidence.ts": {
+  "libs/budgets/stop-evidence/src/root-stop-evidence.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/main/src/routine-approval-evidence.ts": {
+  "libs/budgets/stop-evidence/src/routine-approval-evidence.ts": {
     "max-params": {
       "count": 1
     }

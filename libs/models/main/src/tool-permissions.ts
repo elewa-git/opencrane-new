@@ -1,7 +1,7 @@
 /** @file Apply a member’s tool choice within the limits set by the administrator. */
 import { approvalRequired, DecisionOutcome } from '@opencrane/events-decisions';
 import { toolDecision, type mcpPolicy } from '@opencrane/tools-mcp-policy';
-import type { BudgetActor } from './budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import {

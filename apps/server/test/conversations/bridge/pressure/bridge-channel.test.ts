@@ -11,7 +11,7 @@ import { until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { artifactListSchema } from '@opencrane/events-files';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { BridgeExample } from '../../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
 import { SessionExample } from '../../../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import { computerChannel, pendingApprovals } from '../../../../../computer/test/support/bridge/channel.ts';

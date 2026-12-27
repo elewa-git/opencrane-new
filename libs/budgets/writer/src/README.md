@@ -34,7 +34,7 @@ Installed workers use the original URL. Tests also check delivery with
 ## How it connects
 
 The [event store](../../../event-store/main/README.md) supplies saved
-events. The [budget actor](../../../models/main/src/budgets/actor.ts)
+events. The [budget actor](../../actor/src/actor.ts)
 applies them to spending limits, holds and charges.
 
 ### Business logic

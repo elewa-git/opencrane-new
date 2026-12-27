@@ -5,7 +5,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 
 import { assert, it, onTestFinished } from 'vitest';
 
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
 import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';

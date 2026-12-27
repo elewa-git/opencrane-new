@@ -16,7 +16,7 @@ remains true even if someone has since changed the default payer.
 
 Within [Budgets](../README.md), the [Budget app](../../../apps/budget/README.md)
 runs the writer for a silo.
-Its [writer](../../models/main/src/budgets/actor.ts) and the
+Its [writer](../actor/src/actor.ts) and the
 [replay checks](../replay/README.md) use these same rules in memory.
 The caller supplies the saved record. This package never opens the event
 store, contacts a provider or changes a balance.

@@ -14,7 +14,7 @@ import { z } from 'zod';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { until } from '@opencrane/authz-fixture';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { createLogger } from '@opencrane/observability';
 import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
 import { chatHistory } from '@opencrane/conversations-writes';

@@ -20,7 +20,7 @@ import { verifyEgressCapability } from '@opencrane/auth-tokens';
 import { failingPublishStore } from '@opencrane/nats-broker-fixture';
 import { history } from '@opencrane/event-store/event-history';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { fixture } from './fixture.ts';
 import { egressFixture, testRelayHost } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';

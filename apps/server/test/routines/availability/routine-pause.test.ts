@@ -15,7 +15,7 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../support/process/events/duplicate-window.ts';
 import { pauseRoutine } from '../../../src/routines/management/routine-pause.ts';
 import { pauseRoutineAfterRemoval } from '../../../src/routines/restrictions/routine-access-pause.ts';
-import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
+import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';
 
 import { AccessRole, ActorId } from '../../conversations/examples.ts';
 import { MemberRecord } from '../../people/wire/membership.ts';

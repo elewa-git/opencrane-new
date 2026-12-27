@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { EffectEventType } from '@opencrane/events-effects';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import type { EffectStatus } from '@opencrane/protocol-models-effects/types';
 
 /** Reserve the same private call for each effect list, detail and settlement check. */

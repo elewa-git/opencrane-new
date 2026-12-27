@@ -2,7 +2,7 @@
 
 ## Caller and inputs
 
-The [budget actor](../../models/main/src/budgets/actor.ts) imports
+The [budget actor](../actor/src/actor.ts) imports
 `@opencrane/budgets-settlement` directly. It supplies the checked reservation,
 reported usage, saved effect rows and any manual resolution for one permit.
 The caller owns access checks, event order and conditional appends.
@@ -55,7 +55,7 @@ whole-cent charge with no token counts keeps its original precision.
 `resolvedCharge` checks the saved resolution against its reservation, permit
 and named human principal. A release requires a released outcome and dispatch
 records for every piece of evidence. The actor applies the result. The
-[resolution command](../../models/main/src/budgets/settlement/reconciliation.ts)
+[resolution command](../reconciliation/src/reconciliation.ts)
 checks the administrator’s permission before recording a resolution.
 
 ## Verification

@@ -75,7 +75,7 @@ in isolation tests. Both paths check the original writer session and
 member permissions at the point of writing or confirming a receipt.
 Approver returns 404 for `POST /computer-lost`
 and `POST /settle`. The [Budget receiver](../../../../budgets/writer/src/settlement.ts)
-passes the stream or permit ID and event ID to the [writer](../budgets/actor.ts),
+passes the stream or permit ID and event ID to the [writer](../../../../budgets/actor/src/actor.ts),
 which reads the saved evidence.
 An unrecognised route still reaches the nightly and child checks, then the
 model and tool routes.

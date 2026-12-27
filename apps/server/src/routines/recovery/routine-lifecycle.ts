@@ -2,7 +2,7 @@
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { RoutineState } from '@opencrane/events/routine-fold';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 

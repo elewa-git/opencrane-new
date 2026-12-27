@@ -46,7 +46,7 @@ A caller must know whether a hold exists before it can approve another
 call or release that money.
 
 [Budget](../../../apps/budget/README.md) acquires the lease for one silo.
-The [budget actor](../../models/main/src/budgets/actor.ts) queues commands
+The [budget actor](../actor/src/actor.ts) queues commands
 and decides how much to hold or settle. It uses this package to save each
 decision through the [event store](../../event-store/main/README.md).
 

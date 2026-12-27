@@ -18,7 +18,7 @@ The budget writer uses the balance before another paid call starts, and Server u
 calculation for the spending pages and stop messages.
 
 [Budget](../../apps/budget/README.md) takes the writer lease for one silo.
-The [writer](../models/main/src/budgets/actor.ts) and the
+The [budget actor](actor/README.md) and the
 [spending projection](accounting/README.md)
 use the same replay functions. [Budget events](../events/budgets/README.md)
 define the data that can be saved.
@@ -84,6 +84,17 @@ saved when the event log did not reply.
 writer and compares those reports with the original call and its price.
 [Replay](replay/README.md) checks holds, charges and stops in the order
 they were saved. All limits and final charges are whole euro cents.
+The [budget actor](actor/README.md) decides paid calls and budget changes in
+order against confirmed spending for the budget app.
+[Root budgets](root/README.md) checks a single run's allowance and wider
+limits before paid work starts in model admission, child computer starts,
+memory maintenance and routine checks.
+[Stop evidence](stop-evidence/README.md) checks that a saved pause, removal
+or approval decision applies to the affected run before Server or the budget
+actor handles a stop.
+[Reconciliation](reconciliation/README.md) checks saved evidence, current
+access and newer spending changes when an administrator lists, opens or
+resolves a charge in Server.
 
 ## Processes it handles
 

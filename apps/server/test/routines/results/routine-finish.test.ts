@@ -11,7 +11,7 @@ import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
 import { rebuildBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
 import { readBudget } from '@opencrane/budgets-pages';

@@ -366,6 +366,10 @@
         {
           "name": "Budget and settlement",
           "paths": [
+            "libs/budgets/root/src/",
+            "libs/budgets/stop-evidence/src/",
+            "libs/budgets/actor/src/",
+            "libs/budgets/reconciliation/src/",
             "libs/budgets/ceilings/src/",
             "libs/budgets/choices/src/",
             "libs/budgets/replay/src/",

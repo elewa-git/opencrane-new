@@ -9,7 +9,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz-fixture';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import { rootTotals } from '@opencrane/models/root-budget';
+import { rootTotals } from '@opencrane/budgets-root';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';

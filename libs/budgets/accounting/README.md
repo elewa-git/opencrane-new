@@ -50,7 +50,7 @@ flowchart LR
 [Server](../../../apps/server/src/models/spending/README.md) checks who may
 see each page. The [audit route](../../../apps/server/src/audit/README.md)
 can still explain the saved decision while a charge is being checked.
-[Models](../../models/main/src/budgets/settlement/README.md) checks the latest
+[Models](../reconciliation/README.md) checks the latest
 charge before resolving a dispute. Only the writer can record a new charge.
 
 ## How to run or test it
@@ -60,7 +60,7 @@ and a disposable PostgreSQL database.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/budgets-accounting
-nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/accounting.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/budgets/reconciliation/test/accounting.test.ts
 ```
 
 To check a replay against the live tables, use the projection connection,

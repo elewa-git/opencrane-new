@@ -7,7 +7,7 @@ import { event } from '@opencrane/nats-broker-fixture';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
+import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';
 import { openfga } from '@opencrane/authz-fixture';
 import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

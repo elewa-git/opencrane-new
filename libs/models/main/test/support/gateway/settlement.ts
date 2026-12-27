@@ -11,7 +11,7 @@ import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { history } from '@opencrane/event-store/event-history';
 
 import { ingestUsage } from '../../../src/admission/gateway.ts';
-import { BudgetActor } from '../../../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { fixture } from '../../fixture.ts';
 
 import type { UsageFixture } from './fixture.types.ts';

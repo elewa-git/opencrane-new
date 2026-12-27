@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterEach, it, onTestFinished, vi } from 'vitest';
 
 import { natsFixture } from '@opencrane/nats-broker-fixture';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import type { Db } from '@opencrane/projections/db';
 
 import { runBudget } from '../src/main.ts';

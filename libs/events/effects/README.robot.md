@@ -19,7 +19,7 @@ Import `GatewayUsageReport` and `GatewayUsageReceiver` from `@opencrane/events-e
 or `uncertain` callback. It passes the counts or failure unchanged.
 Reject extra fields, including model, price table and amount. Keep validation of
 the reservation, cache accounting and tariff with the
-[Budget writer](../../models/main/src/budgets/actor.ts).
+[Budget writer](../../budgets/actor/src/actor.ts).
 
 ## Saved effects
 

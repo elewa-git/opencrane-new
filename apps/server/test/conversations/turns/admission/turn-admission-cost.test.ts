@@ -10,7 +10,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { computerCredentials } from '@opencrane/auth-computers/credentials';
 import { tokenIssuer } from '@opencrane/auth-tokens';
 import { countReads, expectNoWholeReads, natsFixture } from '@opencrane/nats-broker-fixture';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

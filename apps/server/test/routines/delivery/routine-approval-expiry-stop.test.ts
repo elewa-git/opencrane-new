@@ -1,11 +1,11 @@
 import { createServer, type Socket } from 'node:net';
 import { once } from 'node:events';
 import { afterEach, expect, it } from 'vitest';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { rootTotals } from '../../../../../libs/models/main/src/budgets/root-budget.ts';
+import { rootTotals } from '@opencrane/budgets-root';
 import { expireRoutineApproval } from '../../../src/routines/restrictions/routine-approval-expiry.ts';
 import { stopRoutineAfterApproval } from '../../../src/routines/restrictions/routine-approval-stop.ts';
 import { applyRoutineStop } from '../../../src/routines/recovery/routine-stop-budget.ts';

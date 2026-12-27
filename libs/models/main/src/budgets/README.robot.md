@@ -74,7 +74,7 @@ The delegation records themselves grant no spending authority.
 `test/delegation.test.ts` checks legacy and native refusals through the real gateway,
 with zero upstream calls and zero reservations.
 
-[`BudgetActor`](actor.ts) replays every budget event before writing. Its appends opt into the
+[`BudgetActor`](../../../../budgets/actor/src/actor.ts) replays every budget event before writing. Its appends opt into the
 event store's `historyChecked` mode, using the last applied sequence. Ordinary
 commands use fresh UUIDs. Configure checks its caller's command id against the
 history before appending. A lost reply is found after the original position;
@@ -337,7 +337,7 @@ carry `costCents: 0` in discovery. Free checks and tools still require access.
 ## Resolution history and access
 
 [Server](../../../../../apps/server/src/effects/routes.ts) owns the session,
-origin check and request token. [Models](settlement/effect-access.ts) resolves
+origin check and request token. [Models](../../../../budgets/reconciliation/src/effect-access.ts) resolves
 the member for the same silo, issuer and subject. Use `authoriseEffectRead`
 for detail and receipt requests after the read settles, even on a failure.
 Use `authoriseEffect` for the list with `write` set to false. For a resolution,
@@ -491,7 +491,7 @@ must match every saved identity field. The saved root position replaces admitted
 `rootTotals` uses lifetime charges. A root with no remaining allowance refuses
 further paid calls, including on replay. No estimate or security alert accompanies
 a normal overrun. Previous explicit stops remain permanent.
-Tests in `libs/models/main/test/root-budget.test.ts` use real NATS and PostgreSQL.
+Tests in `libs/budgets/actor/test/root-budget.test.ts` use real NATS and PostgreSQL.
 `BudgetActor.stopRoot(rootId, reason, subject, position)` accepts requester_stop,
 turn_ended, access_revoked and routine_stop. It reads the source with `readEventAt` under a separate
 ten-second deadline before queueing. Inside the queue it checks the saved root,
@@ -528,7 +528,7 @@ or close on participation, or requester removal on member, counts as access loss
 Access-loss evidence must not precede the root's saved admission position. An old
 removal cannot stop a new root after re-invitation; the old root stays stopped.
 Parent removal and creator departure remain for activation reconciliation.
-`libs/models/main/test/root-stop-evidence.test.ts` checks exact references, rejected evidence, serial
+`libs/budgets/actor/test/root-stop-evidence.test.ts` checks exact references, rejected evidence, serial
 ordering, lost replies, duplicate-window expiry, old writers and PostgreSQL replay.
 The internal routine cleanup caller is described in the server contract.
 Root grant/dispatch and retry checks are described below. The child

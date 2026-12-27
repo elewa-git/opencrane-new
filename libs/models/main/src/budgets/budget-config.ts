@@ -14,7 +14,7 @@ import { currentMembership } from '@opencrane/people-ownership/state';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 
 import type { BudgetCommandAuthority } from '@opencrane/models-decisions-commands/types';
-import { BudgetActor } from './actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 
 /** Bound membership history separately from the final access check. */
 const membershipReadTimeoutMs = 10_000;

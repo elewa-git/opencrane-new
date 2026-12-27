@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { budgetCommandTimeoutMs } from '@opencrane/budgets-commands/transport';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';

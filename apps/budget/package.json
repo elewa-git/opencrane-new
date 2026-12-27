@@ -12,6 +12,7 @@
     "@opencrane/auth-workloads": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/authz-settings": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
     "@opencrane/budgets-commands": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
     "@opencrane/event-store": "0.1.0",

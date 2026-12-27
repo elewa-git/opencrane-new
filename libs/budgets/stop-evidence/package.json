@@ -1,0 +1,30 @@
+{
+  "name": "@opencrane/budgets-stop-evidence",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the stored events that justify stopping a turn or withdrawing routine approval.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/root-stop-evidence.ts",
+    "./routine-approval": "./src/routine-approval-evidence.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/budgets-writer": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-tools-approval-requests": "0.1.0",
+    "@opencrane/events-tools-approvals": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0"
+  }
+}

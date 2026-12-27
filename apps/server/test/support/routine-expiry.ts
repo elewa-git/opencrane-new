@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { shortDuplicateWindowFixture } from './process/events/duplicate-window.ts';
 import { routineAsk } from './routine-ask.ts';
 

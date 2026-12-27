@@ -16,7 +16,7 @@ uncertain charge.
 ## Where it fits
 
 The [event registry](../main/src/registry.ts) assigns these checks to the
-effect stream. The [budget writer](../../models/main/src/budgets/actor.ts)
+effect stream. The [budget writer](../../budgets/actor/src/actor.ts)
 uses the same checks when it reads earlier calls. These checks run in memory.
 They cannot make a call, release money or write to the event log.
 
@@ -72,7 +72,7 @@ can include the final cost.
 
 A timeout can leave a reservation open. A person can use a provider receipt
 to confirm the amount or a dispatch record to show the request never went
-out. A release must cost zero cents. The [settlement code](../../models/main/src/budgets/settlement/reconciliation.ts)
+out. A release must cost zero cents. The [settlement code](../../budgets/reconciliation/src/reconciliation.ts)
 checks the person's authority and the reservation.
 
 ## How to run or test it

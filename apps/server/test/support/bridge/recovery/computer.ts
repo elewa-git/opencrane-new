@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { WebSocket, WebSocketServer } from 'ws';
 
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { tokenIssuer } from '@opencrane/auth-tokens';
 import { natsFixture } from '@opencrane/nats-broker-fixture';

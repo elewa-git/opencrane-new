@@ -11,7 +11,7 @@ import { until } from '@opencrane/authz-fixture';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
-import { rootTotals } from '@opencrane/models/root-budget';
+import { rootTotals } from '@opencrane/budgets-root';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';

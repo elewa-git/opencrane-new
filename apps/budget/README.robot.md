@@ -12,7 +12,7 @@ are available to tests. No deployment enables them yet.
 
 [runBudget](src/main.ts) calls the PostgreSQL [session lock](../../libs/projections/database/src/pg.ts)
 with `budget-leader:<silo>`. Inside that callback it creates one
-[BudgetActor](../../libs/models/main/src/budgets/actor.ts) on the supplied event store.
+[BudgetActor](../../libs/budgets/actor/src/actor.ts) on the supplied event store.
 `DEFAULT_PAYING_GROUP_ID` falls back to `installation-default` when unset.
 The writer's initial ceilings are 2,000 cents a day and 20,000 cents a month.
 Recorded limits survive restart. Replay and the period append finish before

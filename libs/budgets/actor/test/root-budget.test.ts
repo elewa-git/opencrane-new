@@ -8,7 +8,7 @@ import { databases } from '@opencrane/authz-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '../src/actor.ts';
 import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { applyBudget } from '@opencrane/budgets-replay';
@@ -18,7 +18,7 @@ import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { checkRootReservation, rootTotals } from '../src/budgets/root-budget.ts';
+import { checkRootReservation, rootTotals } from '@opencrane/budgets-root';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;

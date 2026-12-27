@@ -24,7 +24,7 @@ import { foldRoutine } from '@opencrane/events/routine-fold';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { history } from '@opencrane/event-store/event-history';
 
 import { routineEvent as record } from '../../support/routines/history/routine-event.ts';

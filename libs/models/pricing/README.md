@@ -19,7 +19,7 @@ provider's usage report. Shared assistants use the active list to leave retired 
 of new grants.
 
 [Models](../README.md) uses these prices when it chooses a model and
-reserves money. [Budget settlement](../main/src/budgets/settlement/README.md)
+reserves money. [Budget settlement](../../budgets/reconciliation/README.md)
 checks the charge when the provider reports how many tokens it used.
 [Shared assistants](../../agents/shared/README.md) also use the list to
 exclude retired models from new grants.

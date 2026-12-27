@@ -12,7 +12,7 @@ import { computerCredentials } from '@opencrane/auth-computers/credentials';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz-fixture';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

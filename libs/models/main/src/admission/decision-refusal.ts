@@ -9,7 +9,7 @@ import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 import { ModelRequestRefused } from '@opencrane/budgets-replay';
 import { TurnOriginRefused } from '@opencrane/authz-turns/origin';
 import { ModelAccessRefused } from '@opencrane/authz-checks/authority';
-import { BudgetRefused } from '../budgets/budget-refusal.ts';
+import { BudgetRefused } from '@opencrane/budgets-root/refusal';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory-tools/tool-context';

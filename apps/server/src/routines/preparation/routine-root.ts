@@ -9,7 +9,7 @@ import {
   computerTurnClosedDataSchema,
 } from '@opencrane/events-computers-turns';
 import { providerTurnAdmission } from '@opencrane/models-providers-turns';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { loadRootPreparation, requireRootComputer, rootPreparationModel }
   from '@opencrane/conversations-children-requests/root';

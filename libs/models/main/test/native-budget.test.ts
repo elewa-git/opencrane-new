@@ -12,8 +12,8 @@ import { priceTableId } from '@opencrane/models-pricing';
 
 import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
 import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
-import { BudgetActor } from '../src/budgets/actor.ts';
-import { rootTotals } from '../src/budgets/root-budget.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
+import { rootTotals } from '@opencrane/budgets-root';
 import { grantModelCall } from '../src/call-retry.ts';
 import { reserveNativeCall } from '../src/native-call-check.ts';
 import type { NativeReservation } from '../src/native-call.types.ts';

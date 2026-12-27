@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { budgets } from '@opencrane/budgets-accounting';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { tokenIssuer } from '@opencrane/auth-tokens';
 import { createStore } from '@opencrane/authz/client';

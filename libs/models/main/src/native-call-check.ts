@@ -22,7 +22,7 @@ import { decisionActivity } from './decision-activity.ts';
 import type {
   Computer, Descendant, NativeReservation, NativeTurn, SignedTurn,
 } from './native-call.types.ts';
-import type { BudgetActor } from './budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { requestSchema } from '@opencrane/models-requests';
 import { grantModelCall } from './call-retry.ts';
 

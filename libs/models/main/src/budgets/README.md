@@ -20,7 +20,7 @@ paid call from starting.
 
 - [state.ts](../../../../budgets/replay/src/state.ts) rebuilds holds, spending limits and charges from saved events.
 - [reservation.ts](../../../../budgets/reservations/src/reservation.ts) checks the original call and its recorded charge.
-- [actor.ts](actor.ts) handles holds, charges and releases in the order they arrive.
+- [actor.ts](../../../../budgets/actor/src/actor.ts) handles holds, charges and releases in the order they arrive.
 - [budget-migration.ts](../../../../budgets/ceilings/src/budget-migration.ts) sets the missing default payer on older installations.
 - [Write recovery](../../../../budgets/writer/README.md) checks interrupted writes for the active actor.
 - [budget-config.ts](budget-config.ts) checks who can change a spending limit
@@ -32,10 +32,10 @@ paid call from starting.
 - [budget-resource.ts](../../../../budgets/choices/src/budget-resource.ts) checks that the chosen group or assistant is available.
 - [ceiling-command.ts](../../../../budgets/ceilings/src/ceiling-command.ts) checks for a previous limit change on a retry.
 - [pending-budget-stops.ts](../../../../budgets/stops/src/pending-budget-stops.ts) finds which unfinished turns need a stop.
-- [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
+- [root-budget.ts](../../../../budgets/root/src/root-budget.ts) checks which payer belongs to the work.
 - [Accounting](../../../../budgets/accounting/README.md) looks up the current charge for a saved decision.
 - [Budget settlement](../../../../budgets/settlement/README.md) checks receipts against the original price.
-- [Dispute review](settlement/README.md) checks who can resolve a disputed charge.
+- [Dispute review](../../../../budgets/reconciliation/README.md) checks who can resolve a disputed charge.
 
 ## How it connects
 
@@ -58,7 +58,7 @@ checked, the budget actor works out the charge using the price saved for that ca
 charge. Replay uses the saved call date to put the cost in the right period.
 
 [Budget](../../../../../apps/budget/src/main.ts) takes the silo lease and starts the
-[budget actor](actor.ts), which handles spending requests one at a time.
+[budget actor](../../../../budgets/actor/src/actor.ts), which handles spending requests one at a time.
 The [decision service](../decision.ts) requests a reservation for a call.
 A new reservation records the payer and price at zero cents. The actor
 settles the cost after checking the reported usage. The

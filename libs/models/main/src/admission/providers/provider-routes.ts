@@ -9,8 +9,8 @@ import { providerForbiddenReason } from '@opencrane/protocol-models-providers/re
 import { providerVerificationPath } from '@opencrane/protocol-models-verification/request';
 import { VerificationStatus } from '@opencrane/protocol-models-verification/reply';
 
-import type { BudgetActor } from '../../budgets/actor.ts';
-import { BudgetRefused } from '../../budgets/budget-refusal.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
+import { BudgetRefused } from '@opencrane/budgets-root/refusal';
 import {
   ProviderConflict, ProviderRefused, ProviderUnpriced,
 } from '@opencrane/models-providers-registry';

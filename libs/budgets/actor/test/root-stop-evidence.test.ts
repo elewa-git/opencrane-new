@@ -14,7 +14,7 @@ import { databases } from '@opencrane/authz-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '../src/actor.ts';
 import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { budgetSummary } from '@opencrane/budgets-replay/totals';
@@ -22,7 +22,7 @@ import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { rootTotals } from '../src/budgets/root-budget.ts';
+import { rootTotals } from '@opencrane/budgets-root';
 
 type Reason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';
 type Evidence = { reason: Reason; type: string; subject: string; data: EventPayload };

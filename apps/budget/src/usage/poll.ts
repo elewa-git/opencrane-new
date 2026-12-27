@@ -1,6 +1,6 @@
 /** @file Run one ordered pass over usage, the spending period and expiring reservations. */
 
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import type { Db } from '@opencrane/projections/db';
 
 import { beginPoll, checkLease } from '../command/lease.ts';

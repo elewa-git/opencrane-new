@@ -8,7 +8,7 @@ import type {
   BudgetCommandAuthority, DecisionIssuer, SignedCommandHandler,
 } from '@opencrane/models-decisions-commands/types';
 import { changeBudget } from '../../src/admission/gateway-commands.ts';
-import type { BudgetActor } from '../../src/budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 
 /** Model tests have no competing process. The Budget application tests use real session locks. */
 export function testAuthority(identity: DecisionIssuer, binding: Binding): BudgetCommandAuthority

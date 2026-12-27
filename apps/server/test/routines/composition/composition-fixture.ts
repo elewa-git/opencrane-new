@@ -16,7 +16,7 @@ import { natsFixture, event } from '@opencrane/nats-broker-fixture';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { openfga } from '@opencrane/authz-fixture';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';

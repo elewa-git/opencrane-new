@@ -4,7 +4,7 @@ import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { parseEventByType } from '@opencrane/events/parse';
 import { expect, it, vi } from 'vitest';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { ingestUsage } from '../src/admission/gateway.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';

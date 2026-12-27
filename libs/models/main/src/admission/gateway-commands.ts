@@ -11,7 +11,7 @@ import { signedValue } from '@opencrane/models-decision-request/signed-value';
 import { budgetCommandPath } from '@opencrane/protocol-models-budgets';
 import { providerVerificationPath } from '@opencrane/protocol-models-verification/request';
 
-import type { BudgetActor } from '../budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import { configureBudget } from '../budgets/budget-config.ts';
 import { personalPlanRoute } from '../chatgpt/route.ts';
 import { personalPlanPath } from '@opencrane/models-chatgpt-client/path';

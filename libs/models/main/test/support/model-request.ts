@@ -6,7 +6,7 @@ import { computerCredentials } from '@opencrane/auth-computers/credentials';
 import { tokenIssuer } from '@opencrane/auth-tokens';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { vi } from 'vitest';
-import { BudgetActor } from '../../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
 import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
 import { decisionHandler } from '../../src/decision.ts';

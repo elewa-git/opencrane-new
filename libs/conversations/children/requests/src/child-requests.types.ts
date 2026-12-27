@@ -9,7 +9,7 @@ import type { childActivatedDataSchema } from '@opencrane/events-conversations-c
 import type { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import type { childReviewInputSchema } from '@opencrane/protocol-conversations-children';
 
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';

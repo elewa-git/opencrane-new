@@ -17,6 +17,8 @@
     "@opencrane/auth-computers": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-root": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-commands": "0.1.0",
     "@opencrane/event-store-reads-summary": "0.1.0",

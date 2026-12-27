@@ -13,7 +13,7 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { tokenIssuer } from '@opencrane/auth-tokens';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { startTestGateway } from '@opencrane/models/testing/gateway-process';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { createLogger } from '@opencrane/observability';

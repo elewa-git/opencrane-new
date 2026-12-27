@@ -36,7 +36,7 @@ import { decisionFailureSchema, privateDecisionReason } from './admission/decisi
 import {
   requireGatewayAcknowledgement, requireGatewayPosition,
 } from '@opencrane/tools-gateway-publication/admission';
-import type { BudgetActor } from './budgets/actor.ts';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import type { PersonalPreparation } from './credential-release.types.ts';
 import {
   requirePermit, dispatchRemoteTarget, dispatchDigest as digest,

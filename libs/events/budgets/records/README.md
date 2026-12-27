@@ -17,7 +17,7 @@ services remain responsible for permission, sending and payment.
 ## Where it fits
 
 This part of [Budget events](../README.md) runs in memory.
-The [budget writer](../../../models/main/src/budgets/actor.ts) checks a reservation before
+The [budget writer](../../../budgets/actor/src/actor.ts) checks a reservation before
 it writes to the silo's stream. [Replay](../../../budgets/replay/README.md) uses the same
 checks to read it back. The [registry](../../main/src/registry.ts) includes the definitions
 for the whole budget stream.

@@ -4,11 +4,11 @@ import { Socket } from 'node:net';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
-import { BudgetActor } from '../src/budgets/actor.ts';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { grantModelCall, refuseCallRetry } from '../src/call-retry.ts';
-import { CallRetryRefused, retryReservation } from '../src/budgets/root-budget.ts';
+import { CallRetryRefused, retryReservation } from '@opencrane/budgets-root';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;

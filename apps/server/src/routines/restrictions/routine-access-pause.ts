@@ -11,7 +11,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readRoutineRemoval } from '@opencrane/models/root-stop-evidence';
+import { readRoutineRemoval } from '@opencrane/budgets-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { RoutineEventType, routineControlSchema } from '@opencrane/events/routines';

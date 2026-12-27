@@ -16,7 +16,7 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture, tcpProxy } from '@opencrane/nats-broker-fixture';
 import { sha256Hex } from '@opencrane/events-digest';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
+import type { BudgetActor } from '@opencrane/budgets-actor';
 import type { Db } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections-database/postgres';
 

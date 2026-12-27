@@ -14,7 +14,7 @@ import { until } from '@opencrane/authz-fixture';
 import { event } from '@opencrane/nats-broker-fixture';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { BudgetActor } from '@opencrane/models/budget-actor';
+import { BudgetActor } from '@opencrane/budgets-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { routines } from '@opencrane/projections/routines';

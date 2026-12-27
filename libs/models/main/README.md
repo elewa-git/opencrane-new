@@ -121,7 +121,7 @@ It waits for HTTPS to verify the site while the permission is still valid.
   can still receive a limit before allowing the change.
 - Ask [Budget stops](../../budgets/stops/README.md) whether delegated work
   still belongs to the run that pays for it.
-- Check [who may review or resolve a charge](src/budgets/settlement/effect-access.ts).
+- Check [who may review or resolve a charge](../../budgets/reconciliation/src/effect-access.ts).
 - Ask [Budget accounting](../../budgets/accounting/README.md) to check the charge when
   resolving a disputed call.
 - Check the member’s [saved choice](src/tool-permissions.ts), reviewed tool,
@@ -144,7 +144,7 @@ It waits for HTTPS to verify the site while the permission is still valid.
 
 1. **A member asks the assistant a question.** The server finds the model and payer.
    The [decision handler](src/decision.ts) checks the turn and asks the
-   [budget writer](src/budgets/actor.ts) to hold money before a paid call. If a limit
+   [budget writer](../../budgets/actor/src/actor.ts) to hold money before a paid call. If a limit
    prevents the hold, the gateway cannot send the request.
 2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
    records the report, including reports that arrive while the gateway stops.
