@@ -8,6 +8,7 @@ import { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { connectionProfiles } from '@opencrane/projections/connection-profiles';
 import type { Db } from '@opencrane/projections/db';
 import { myToolsSchema } from '@opencrane/protocol/personal-connections';
+import * as stages from '@opencrane/secrets/connection-stage-lock';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
@@ -379,7 +380,8 @@ async function refusesCustodyFailure()
     unavailable.mockRestore();
   }
   onTestFinished(restoreCustody);
-  await fixture.refresh(ActorId.Alice, fixture.setup.serverId);
+  const refresh = personalOAuthRefresh(fixture.settings);
+  await refresh(ActorId.Alice, fixture.setup.serverId);
   assert.equal(fixture.provider.refreshes(), 0);
   assert.equal((await fixture.profile()).refreshAttempt, undefined);
   const selectionCheck = expect(await fixture.selection());
@@ -530,3 +532,56 @@ async function revocationDuringProviderReplyPreventsReplacement()
 }
 it('does not restore a profile revoked while the OAuth provider replies',
   revocationDuringProviderReplyPreventsReplacement, refreshTimeoutMs);
+
+/** Record which operations the factory takes without observing arguments or token replies. */
+async function renewalServices()
+{
+  const fixture = await connectedFixture();
+  await expire(fixture);
+  const store = fixture.settings.custody;
+  const selected: string[] = [];
+
+  /** Keep the real store as receiver for each method while tracking the initial selection. */
+  function observe<Operation extends keyof typeof store>(name: Operation)
+  {
+    const method = store[name];
+    assert.ok(!Object.hasOwn(store, name));
+
+    /** Report the requested method without invoking it. */
+    function select()
+    {
+      selected.push(name);
+      return method;
+    }
+    const descriptor = { configurable: true, get: select };
+    Object.defineProperty(store, name, descriptor);
+  }
+
+  const allowed = [
+    'claimSend', 'hasRefreshMaterial', 'readAttempt', 'readRefreshMaterial',
+    'readRevocationMaterial', 'recover', 'retire', 'stage',
+  ] as const;
+  const methods = [...allowed, 'readAccessMaterial', 'prepareAttempt', 'remove'] as const;
+  const locks = vi.spyOn(stages, 'withConnectionStage');
+  try
+  {
+    for (const name of methods)
+      observe(name);
+    const refresh = personalOAuthRefresh(fixture.settings);
+    selected.sort();
+    assert.deepEqual(selected, allowed);
+    await refresh(ActorId.Alice, fixture.setup.serverId);
+    assert.equal(fixture.provider.refreshes(), 1);
+    assert.ok(locks.mock.calls.length > 0);
+    for (const [database] of locks.mock.calls)
+      assert.deepEqual(Object.keys(database), ['lock']);
+  }
+  finally
+  {
+    locks.mockRestore();
+    for (const name of methods)
+      Reflect.deleteProperty(store, name);
+  }
+}
+it('limits the renewal worker to the required store operations and a lock',
+  renewalServices, refreshTimeoutMs);

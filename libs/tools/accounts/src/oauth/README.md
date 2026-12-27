@@ -27,7 +27,8 @@ account while its settings are changing.
 - [oauth-confirmation.ts](oauth-confirmation.ts) checks the verified identity and saves the account.
 - [oauth-refresh-runtime.ts](oauth-refresh-runtime.ts) renews a selected personal account
   when due. Its [options](../options.types.ts) identify the account store, permissions
-  and provider settings to check before a renewal.
+  and provider settings to check before a renewal. It takes only the store operations
+  needed for renewal and the [profile lock](../personal-connection-setup.ts).
 - [oauth-refresh.ts](oauth-refresh.ts) starts and claims one renewal attempt.
 - [oauth-refresh-worker.ts](oauth-refresh-worker.ts) exchanges it once with the provider.
 - [oauth-refresh-save.ts](oauth-refresh-save.ts) saves the verified replacement.

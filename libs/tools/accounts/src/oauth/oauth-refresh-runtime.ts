@@ -23,6 +23,7 @@ import {
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
 
 import type { PersonalOAuthRefreshOptions } from '../options.types.ts';
+import { profileLock } from '../personal-connection-setup.ts';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
 
@@ -65,9 +66,33 @@ function readRecords(options: PersonalOAuthRefreshOptions, subject: string)
     refreshRecords, performance.now() + 10_000, copyRecords);
 }
 
-/** Refresh only from trusted turn preparation, never from a status read or event replay. */
-export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions)
+/** Keep only renewal operations and the lock when the caller also serves ordinary tool calls. */
+function renewalOptions(source: PersonalOAuthRefreshOptions): PersonalOAuthRefreshOptions
 {
+  const service = source.custody;
+  const custody = {
+    hasRefreshMaterial: service.hasRefreshMaterial.bind(service),
+    readRefreshMaterial: service.readRefreshMaterial.bind(service),
+    claimSend: service.claimSend.bind(service),
+    stage: service.stage.bind(service),
+    recover: service.recover.bind(service),
+    readAttempt: service.readAttempt.bind(service),
+    readRevocationMaterial: service.readRevocationMaterial.bind(service),
+    retire: service.retire.bind(service),
+  };
+  const db = profileLock(source.db);
+  const { store, binding, loadConfiguration, network } = source;
+  const options = { store, binding, loadConfiguration, db, custody };
+  if (network)
+    return { ...options, network };
+  return options;
+}
+
+/** Refresh only from trusted turn preparation, never from a status read or event replay. */
+export function personalOAuthRefresh(source: PersonalOAuthRefreshOptions)
+{
+  const options = renewalOptions(source);
+
   /** Renew only a selected personal account that is due. */
   async function refresh(userId: string, serverId: string)
   {
@@ -97,7 +122,8 @@ export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions)
       if (currentChoice.sequence !== originalChoice.sequence) {
         return;
       }
-      const currentOptions = { ...options, db: locked };
+      const db = profileLock(locked);
+      const currentOptions = { ...options, db };
       return prepareProfile(currentOptions, userId, serverId, profile.profileId);
     }
     const prepared = await withConnectionStage(options.db, profile, renew);

@@ -465,7 +465,16 @@ and staging the verified result. Renewal has a separate interface. Its worker
 can read the exact refresh token. When saving a replacement, it can read the
 old generation through `readRevocationMaterial` to retain the previous access
 token until expiry. Neither interface supplies the broker's `readAccessMaterial`.
-Server still loads the store that supplies both operations at startup.
+
+[Renewal setup](src/oauth/oauth-refresh-runtime.ts) binds the following store
+methods once when Server or Models creates the worker. It checks availability
+with `hasRefreshMaterial`, reads with `readRefreshMaterial` and claims the send
+with `claimSend`. It uses `stage`, `recover` and `readAttempt` for the reply.
+Preserving the earlier token and removing its old copy require
+`readRevocationMaterial` and `retire`. Both the pool and the session held during
+preparation supply only their bound `lock` method. The original processes still
+open the same store at startup.
+
 Use [`selectionSubject`](../credentials/history/src/selection.ts) for the choice
 and [`profileSubject`](../credentials/history/src/personal.ts) for the saved
 profile. The caller reads both through the existing incremental stream reader. It checks the
