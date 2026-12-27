@@ -55,6 +55,7 @@
         "infra/dev-stack/test/approval-exchange.ts",
         "infra/dev-stack/test/budget-command.ts",
         "infra/dev-stack/test/key-check.ts",
+        "infra/dev-stack/test/website-permission.ts",
         "infra/package/key-check-secrets*.ts",
         "scripts/private-memory-qualification/*.ts",
         "scripts/**/*.mjs",
