@@ -2,8 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { tokenVerifier } from '@opencrane/auth/tokens';
 import { grantStream } from '@opencrane/authz/members';
-import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
 import { history } from '@opencrane/event-store/event-history';
+import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
 import { checkNativeCall } from '../src/native-call-check.ts';
 import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
 import { fixture } from './fixture.ts';
@@ -12,19 +12,54 @@ import { saveNativeAllowance } from './native-allowance.ts';
 type Parent = { delegationId: string; turnId: string; threadId: string };
 type NativeClaims = ReturnType<typeof claims>;
 type Context = Awaited<ReturnType<typeof fixture>>;
+/** Keep the route and access examples separate from production permission values. */
+const accessExamples = {
+  NoMemory: 'memory_free',
+  Restricted: 'restricted',
+  Shared: 'shared',
+  Private: 'private',
+  Group: 'group',
+  Session: 'agent_session',
+  SharedChild: 'shared_child',
+  ExplicitChild: 'explicit_child',
+  Deny: 'deny',
+  Model: 'model',
+  Member: 'member',
+} as const;
+
+const refusalExamples = {
+  Payer: 'Paying group unavailable or spending permission refused',
+  Participation: 'Shared participation refused',
+  Claims: 'Descendant claim refused',
+  Root: 'Root is not active',
+} as const;
+
+const changeExamples = {
+  Valid: 'valid',
+  RemoveParent: 'parent removal',
+  CloseChild: 'child closure',
+  NoClass: 'missing sharing class',
+  RejoinParent: 'parent rejoin',
+} as const;
+
+const salesSubject = 'team-sales';
 const disabled = 'Native delegation is disabled';
 const scopes = { models: ['gpt-6.1-sol'], tools: [], resources: [], operations: [],
   destinations: [], connectionIds: [], profileIds: [] };
 const root = { assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
   turnId: 'root-turn', threadId: 'root-thread', requesterId: 'alice', task: 'chat_turn',
-  payingGroupId: 'personal-default', executionMode: 'memory_free', model: 'gpt-6.1-sol',
-  providerId: 'provider', bindingSequence: 1, sharingClass: undefined as string | undefined };
+  payingGroupId: 'personal-default', executionMode: accessExamples.NoMemory, model: 'gpt-6.1-sol',
+  providerId: 'provider', bindingSequence: 1, sharingClass: undefined };
 const sharedRoot = { ...root, conversationId: 'child', payingGroupId: 'sales',
-  executionMode: 'restricted', sharingClass: 'shared_only' };
-function child(start: typeof root, name: string,
-  parent?: Parent) {
+  executionMode: accessExamples.Restricted, sharingClass: 'shared_only' };
+
+type RootTurn = typeof root | typeof sharedRoot;
+
+function child(start: RootTurn, name: string,
+  parent?: Parent)
+{
   const binding = { ...start, task: 'native_descendant', generation: 1,
-    dataClass: start.sharingClass ? 'shared' : 'private', scopes, rootId: 'root',
+    dataClass: start.sharingClass ? accessExamples.Shared : accessExamples.Private, scopes, rootId: 'root',
     rootTurnId: start.turnId, rootThreadId: start.threadId, delegationId: '',
     parentTurnId: parent?.turnId ?? start.turnId,
     parentThreadId: parent?.threadId ?? start.threadId,
@@ -33,13 +68,15 @@ function child(start: typeof root, name: string,
   binding.delegationId = descendantId('test', binding);
   return binding;
 }
-async function admit(context: Context, binding: ReturnType<typeof child>) {
+async function admit(context: Context, binding: ReturnType<typeof child>)
+{
   const claims = { jti: binding.delegationId, typ: 'descendant-admission', silo: 'test', binding };
   const signed = await context.sign(claims, 'delegation-admission');
   const verifier = tokenVerifier(context.identity.jwks, context.identity.issuer);
   await admitDescendant(context.nats.store, context.binding, verifier, signed);
 }
-async function admitPair(context: Context, start: typeof root) {
+async function admitPair(context: Context, start: RootTurn)
+{
   await context.append('computer-assistant', 'computer.turn_started', start);
   await saveNativeAllowance(context, start);
   const first = child(start, 'first');
@@ -48,13 +85,14 @@ async function admitPair(context: Context, start: typeof root) {
   await admit(context, second);
   return [first, second];
 }
-async function sharedSetup(context: Context) {
-  const parent = { conversationId: 'parent', createdBy: 'alice', mode: 'group',
+async function sharedSetup(context: Context)
+{
+  const parent = { conversationId: 'parent', createdBy: 'alice', mode: accessExamples.Group,
     participantIds: ['alice', 'bob'] };
   const created = await context.append('conversation-parent', 'conversation.created', parent);
   const position = await context.nats.store.head('conversation-parent');
-  const chat = { conversationId: 'child', createdBy: 'alice', mode: 'agent_session',
-    contextKind: 'shared_child', assistantId: 'assistant', payingGroupId: 'sales',
+  const chat = { conversationId: 'child', createdBy: 'alice', mode: accessExamples.Session,
+    contextKind: accessExamples.SharedChild, assistantId: 'assistant', payingGroupId: 'sales',
     initialJoins: [{ participantId: 'alice', parentJoinEventId: created.id,
       parentJoinPosition: position }],
     origin: { parentConversationId: 'parent', sourceMessageId: 'source',
@@ -63,15 +101,18 @@ async function sharedSetup(context: Context) {
   await context.append('conversation-child', 'conversation.created', chat);
   return admitPair(context, sharedRoot);
 }
-function claims(context: Context, binding: ReturnType<typeof child>) {
+function claims(context: Context, binding: ReturnType<typeof child>)
+{
   const delegation = ['alice'];
-  if (binding.parentDelegationId) delegation.push(binding.parentDelegationId);
+  if (binding.parentDelegationId)
+    delegation.push(binding.parentDelegationId);
   delegation.push(binding.delegationId);
   return { ...context.t, task: binding.task, turn: binding.turnId, thread: binding.threadId,
     conversation: binding.conversationId, sharingClass: binding.sharingClass,
     providerId: binding.providerId, bindingSequence: binding.bindingSequence, delegation };
 }
-async function directCheck(context: Context, fields: NativeClaims) {
+async function directCheck(context: Context, fields: NativeClaims)
+{
   const turn = parseTurnToken({ iat: 1, exp: 121, ...fields });
   const computer = { assistant: 'assistant', computer: 'computer', generation: 1 };
   const checked = await context.credentials.check(context.headers);
@@ -79,7 +120,8 @@ async function directCheck(context: Context, fields: NativeClaims) {
   return checkNativeCall(context.nats.store, context.binding, computer, turn, checked.sequence,
     started, started + 2000);
 }
-async function checkRoutes(context: Context, fields: NativeClaims, expected: string) {
+async function checkRoutes(context: Context, fields: NativeClaims, expected: string)
+{
   const position = await context.nats.store.head('budget-test');
   const check = vi.spyOn(context.actor, 'checkBudget');
   const reserve = vi.spyOn(context.actor, 'beginCall');
@@ -95,40 +137,56 @@ async function checkRoutes(context: Context, fields: NativeClaims, expected: str
     for (const path of ['/authorize', '/authorize/mcp/fixture/installed',
       '/authorize/mcp/memory/server']) {
       const response = await fetch(`${context.options.decisionUrl}${path}`, options);
-      expect(response.status).toBe(403);
+      const refusalCode = expect(response.status);
+      refusalCode.toBe(403);
       const result = schema.parse(await response.json());
-      expect(result.error).toBe(expected);
+      const safeReason = expect(result.error);
+      safeReason.toBe(expected);
       const rows = await history(context.nats.store, `decision-${result.requestId}`, 'test');
-      expect(rows).toHaveLength(1);
-      expect(rows[0]?.event.data).toMatchObject({ outcome: 'deny' });
+      const decisionCount = expect(rows);
+      decisionCount.toHaveLength(1);
+      const decisionOutcome = expect(rows[0]?.event.data);
+      decisionOutcome.toMatchObject({ outcome: accessExamples.Deny });
     }
     for (const [subject] of reads.mock.calls) {
-      expect(subject).not.toMatch(/^(mcp|approval)-/u);
+      const unrelatedStream = expect(subject).not;
+      unrelatedStream.toMatch(/^(mcp|approval)-/u);
     }
-    expect(check).not.toHaveBeenCalled();
-    expect(reserve).not.toHaveBeenCalled();
-    expect(dispatch).not.toHaveBeenCalled();
-    expect(await context.nats.store.head('budget-test')).toBe(position);
-    expect(context.actor.state.reservations).toHaveLength(0);
-    expect(context.actor.state.dispatches).toHaveLength(0);
-    expect(context.received()).toBe(0);
+    const budgetCheck = expect(check).not;
+    budgetCheck.toHaveBeenCalled();
+    const reservation = expect(reserve).not;
+    reservation.toHaveBeenCalled();
+    const dispatchAttempt = expect(dispatch).not;
+    dispatchAttempt.toHaveBeenCalled();
+    const budgetPosition = expect(await context.nats.store.head('budget-test'));
+    budgetPosition.toBe(position);
+    const reservationCount = expect(context.actor.state.reservations);
+    reservationCount.toHaveLength(0);
+    const dispatchCount = expect(context.actor.state.dispatches);
+    dispatchCount.toHaveLength(0);
+    const providerCalls = expect(context.received());
+    providerCalls.toBe(0);
   } finally {
     vi.restoreAllMocks();
   }
 }
-async function revokedModel() {
+async function revokedModel()
+{
   const context = await fixture(2000, 20000, false, root.model);
   try {
     const children = await admitPair(context, root);
     await context.stopDispatch();
-    const revoke = { resourceType: 'model', resourceId: root.model,
-      granteeId: 'alice', granteeKind: 'member', revokedBy: 'alice' };
+    const revoke = { resourceType: accessExamples.Model, resourceId: root.model,
+      granteeId: 'alice', granteeKind: accessExamples.Member, revokedBy: 'alice' };
     const saved = await context.append(grantStream('model', root.model), 'grant.revoked', revoke);
-    expect(await context.auth.applied(saved.id)).toBe(false);
-    expect((await context.auth.use('person', 'alice', 'model', root.model)).allowed).toBe(true);
+    const permissionApplied = expect(await context.auth.applied(saved.id));
+    permissionApplied.toBe(false);
+    const modelStillAllowed = expect((await context.auth.use('person', 'alice', 'model', root.model)).allowed);
+    modelStillAllowed.toBe(true);
     for (const binding of children) {
       const fields = claims(context, binding);
-      await expect(directCheck(context, fields)).rejects.toThrow(/^IAM projection behind$/u);
+      const staleGrant = expect(directCheck(context, fields)).rejects;
+      await staleGrant.toThrow(/^IAM projection behind$/u);
       await checkRoutes(context, fields, 'Request refused or decision service unavailable');
     }
   } finally {
@@ -137,7 +195,8 @@ async function revokedModel() {
 }
 it('refuses inherited model revocation at both depths while OpenFGA still allows', revokedModel);
 
-async function savedPayer() {
+async function savedPayer()
+{
   const context = await fixture(2000, 20000, false, root.model);
   try {
     for (const teamId of ['sales', 'other']) {
@@ -152,12 +211,15 @@ async function savedPayer() {
     await context.stopDispatch();
     const removal = { teamId: 'sales', memberId: 'alice', removedBy: 'alice' };
     await context.append('team-sales', 'team.member_removed', removal);
-    expect((await context.auth.team('alice', 'sales')).allowed).toBe(true);
-    expect((await context.auth.team('alice', 'other')).allowed).toBe(true);
-    const reason = 'Paying group unavailable or spending permission refused';
+    const savedTeamAllowed = expect((await context.auth.team('alice', 'sales')).allowed);
+    savedTeamAllowed.toBe(true);
+    const otherTeamAllowed = expect((await context.auth.team('alice', 'other')).allowed);
+    otherTeamAllowed.toBe(true);
+    const reason = refusalExamples.Payer;
     for (const binding of children) {
       const fields = claims(context, binding);
-      await expect(directCheck(context, fields)).rejects.toThrow(reason);
+      const deniedPayer = expect(directCheck(context, fields)).rejects;
+      await deniedPayer.toThrow(reason);
       await checkRoutes(context, fields, reason);
     }
   } finally {
@@ -166,41 +228,48 @@ async function savedPayer() {
 }
 it('checks only the saved team payer for a private child of a personal assistant', savedPayer);
 
-async function sharedCalls(change: string) {
+async function sharedCalls(change: typeof changeExamples[keyof typeof changeExamples])
+{
   const context = await fixture(2000, 20000, false, root.model, true);
   try {
     const children = await sharedSetup(context);
     await context.stopDispatch();
     for (const binding of children) await checkRoutes(context, claims(context, binding), disabled);
-    if (change === 'valid') return;
-    if (change === 'parent removal' || change === 'parent rejoin') {
+    if (change === changeExamples.Valid)
+      return;
+    if (change === changeExamples.RemoveParent || change === changeExamples.RejoinParent) {
       const removal = { conversationId: 'parent', participantId: 'alice', removedBy: 'alice' };
       await context.append('participation-parent', 'participant.removed', removal);
-      if (change === 'parent rejoin') {
+      if (change === changeExamples.RejoinParent) {
         const rejoin = { conversationId: 'parent', participantId: 'alice', addedBy: 'alice' };
         await context.append('participation-parent', 'participant.added', rejoin);
       }
     }
-    if (change === 'child closure') {
+    if (change === changeExamples.CloseChild) {
       const closed = { conversationId: 'child', closedBy: 'alice' };
       await context.append('participation-child', 'conversation.closed', closed);
     }
-    expect((await context.auth.conversation('alice', 'child', 'post')).allowed).toBe(true);
+    const canStillPost = expect((await context.auth.conversation('alice', 'child', 'post')).allowed);
+    canStillPost.toBe(true);
     for (const binding of children) {
       const fields = claims(context, binding);
-      if (change === 'missing sharing class') fields.sharingClass = undefined;
-      let reason = 'Shared participation refused';
-      if (change === 'child closure') reason = 'Root is not active';
-      if (change === 'missing sharing class') reason = 'Descendant claim refused';
-      await expect(directCheck(context, fields)).rejects.toThrow(reason);
+      if (change === changeExamples.NoClass)
+        fields.sharingClass = undefined;
+      let reason: string = refusalExamples.Participation;
+      if (change === changeExamples.CloseChild)
+        reason = refusalExamples.Root;
+      if (change === changeExamples.NoClass)
+        reason = refusalExamples.Claims;
+      const sharedAccess = expect(directCheck(context, fields)).rejects;
+      await sharedAccess.toThrow(reason);
       await checkRoutes(context, fields, 'Request refused or decision service unavailable');
     }
-    if (change === 'parent rejoin') {
+    if (change === changeExamples.RejoinParent) {
       const removal = { conversationId: 'child', participantId: 'alice', removedBy: 'alice',
-        contextKind: 'shared_child', reviewPosition: 1 };
+        contextKind: accessExamples.SharedChild, reviewPosition: 1 };
       await context.append('participation-child', 'participant.removed', removal);
       const explicit = { conversationId: 'child', participantId: 'alice', addedBy: 'alice',
-        contextKind: 'shared_child', joinKind: 'explicit_child', reviewPosition: 1 };
+        contextKind: accessExamples.SharedChild, joinKind: accessExamples.ExplicitChild, reviewPosition: 1 };
       const joined = await context.append('participation-child', 'participant.added', explicit);
       await context.auth.handler.handle(joined, context.db);
       for (const binding of children) await checkRoutes(context, claims(context, binding), disabled);
@@ -209,29 +278,35 @@ async function sharedCalls(change: string) {
     await context.close();
   }
 }
-it.each(['valid', 'parent removal', 'child closure', 'missing sharing class', 'parent rejoin'])(
+it.each(Object.values(changeExamples))(
   'checks shared chains at both depths on every route: %s', sharedCalls);
 
-async function removedDuringAccess() {
+async function removedDuringAccess()
+{
   const context = await fixture(2000, 20000, false, root.model, true);
   try {
     const children = await sharedSetup(context);
     await context.stopDispatch();
     const original = context.nats.store.readStream.bind(context.nats.store);
     let removed = false;
-    async function* readStream(...args: Parameters<typeof original>) {
+    async function* readStream(...args: Parameters<typeof original>)
+    {
       yield* original(...args);
-      if (args[0] === 'team-sales' && !removed) {
+      if (args[0] === salesSubject && !removed) {
         removed = true;
         const removal = { conversationId: 'parent', participantId: 'alice', removedBy: 'alice' };
         await context.append('participation-parent', 'participant.removed', removal);
       }
     }
-    vi.spyOn(context.nats.store, 'readStream').mockImplementation(readStream);
+    const reads = vi.spyOn(context.nats.store, 'readStream');
+    reads.mockImplementation(readStream);
     const fields = claims(context, children[0]!);
-    await expect(directCheck(context, fields)).rejects.toThrow('Shared participation refused');
-    expect(removed).toBe(true);
-    expect((await context.auth.conversation('alice', 'child', 'post')).allowed).toBe(true);
+    const changedAccess = expect(directCheck(context, fields)).rejects;
+    await changedAccess.toThrow(refusalExamples.Participation);
+    const membershipRemoved = expect(removed);
+    membershipRemoved.toBe(true);
+    const permissionStillGranted = expect((await context.auth.conversation('alice', 'child', 'post')).allowed);
+    permissionStillGranted.toBe(true);
     await checkRoutes(context, fields, 'Request refused or decision service unavailable');
   } finally {
     vi.restoreAllMocks();
