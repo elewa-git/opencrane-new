@@ -1,34 +1,48 @@
+/** @file Measure permission and history checks without recording stream names. */
+
 import { createLogger } from '@opencrane/observability';
 
+import { MemoryOutcome, MemoryStep } from './measurements.types.ts';
+
 const logger = createLogger('models-memory');
-type Step = 'catalogue_history' | 'policy_history' | 'grant_history' | 'scope_history'
-  | 'access_history' | 'loaded_confirmation';
+const grantPrefix = 'grant-';
+const scopePrefix = 'scope-';
+const serverPrefix = 'mcp-';
 
 /** Record the outcome and duration even when a check fails. */
-export async function measureMemoryStep<Result>(step: Step,
-  work: () => Promise<Result>): Promise<Result> {
+export async function measureMemoryStep<Result>(step: MemoryStep,
+  work: () => Promise<Result>): Promise<Result>
+{
   const started = performance.now();
-  let outcome = 'refused';
-  try {
+  let outcome: MemoryOutcome = MemoryOutcome.Refused;
+  try
+  {
     const result = await work();
-    outcome = 'complete';
+    outcome = MemoryOutcome.Complete;
     return result;
-  } finally {
+  }
+  finally
+  {
     const durationMs = Math.round(performance.now() - started);
     const details = { event: 'memory.preparation_step', step, durationMs, outcome };
     logger.info(details, 'Memory preparation step finished');
   }
 }
+
 /** Report the kind of access check without logging the stream identifier. */
-export function memoryHistoryStep(subject: string): Step {
-  if (subject.startsWith('grant-')) {
-    return 'grant_history';
+export function memoryHistoryStep(subject: string): MemoryStep
+{
+  if (subject.startsWith(grantPrefix))
+  {
+    return MemoryStep.GrantHistory;
   }
-  if (subject.startsWith('scope-')) {
-    return 'scope_history';
+  if (subject.startsWith(scopePrefix))
+  {
+    return MemoryStep.ScopeHistory;
   }
-  if (subject.startsWith('mcp-')) {
-    return 'policy_history';
+  if (subject.startsWith(serverPrefix))
+  {
+    return MemoryStep.PolicyHistory;
   }
-  return 'access_history';
+  return MemoryStep.AccessHistory;
 }

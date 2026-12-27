@@ -1,13 +1,21 @@
 /** @file Report Memory timings and recognised refusal reasons without logging private facts. */
 
-import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
+
 import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
+import { createLogger } from '@opencrane/observability';
+
+import {
+  type InitialStage, type MemoryOperation, MemoryOutcome, type ToolStage,
+} from './measurements.types.ts';
 import { RefusalReason } from './operations.types.ts';
 
 const logger = createLogger('server-memory');
 const maxCauseDepth = 8;
-const errorSchema = z.instanceof(Error).optional();
+const operationEvent = 'memory.operation';
+const operationMessage = 'Memory operation finished';
+const causeSchema = z.instanceof(Error);
+const errorSchema = causeSchema.optional();
 
 const safeReasons = new Map<string, RefusalReason>([
   ['Authority snapshot expired', RefusalReason.AccessCheckExpired],
@@ -20,7 +28,7 @@ const safeReasons = new Map<string, RefusalReason>([
   ['Computer control is pending', RefusalReason.ComputerControlPending],
   ['Memory tool policy refused', RefusalReason.ToolPolicyRefused],
   [MemoryToolRefusal.Configuration, RefusalReason.ToolConfigurationRefused],
-  ['memory_context_unavailable', RefusalReason.MemoryContextUnavailable],
+  [RefusalReason.MemoryContextUnavailable, RefusalReason.MemoryContextUnavailable],
   ['MCP context unavailable', RefusalReason.McpContextUnavailable],
   ['Initial Memory dependencies unavailable', RefusalReason.DependenciesUnavailable],
   ['Initial Memory start replayed', RefusalReason.StartReplayed],
@@ -79,7 +87,7 @@ function safeReason(error: Error | undefined): RefusalReason
 
 /** Report the stage where private input was refused without exposing its contents. */
 export function logInitialMemoryRefusal(error: Error | undefined,
-  stage: 'prepare' | 'load' | 'release' | 'credentials')
+  stage: InitialStage)
 {
   // Log only fixed reasons. Dependency errors can contain facts or credentials.
   const reason = safeReason(error);
@@ -88,7 +96,7 @@ export function logInitialMemoryRefusal(error: Error | undefined,
 }
 
 /** Keep tool failures useful for diagnosis without logging requests or credentials. */
-export function logMemoryToolRefusal(error: Error | undefined, stage: 'prepare' | 'execute')
+export function logMemoryToolRefusal(error: Error | undefined, stage: ToolStage)
 {
   // Share the fixed reason list; never pass error text or request data to the logger.
   const reason = safeReason(error);
@@ -96,17 +104,14 @@ export function logMemoryToolRefusal(error: Error | undefined, stage: 'prepare' 
   logger.warn(details, 'Memory tool refused');
 }
 
-type MemoryOperation = 'signed_access_check' | 'loaded_dependencies' | 'lineage_confirmation'
-  | 'save_command' | 'command_history' | 'write_lock' | 'lock_wait' | 'append'
-  | 'initial_prepare' | 'initial_load' | 'initial_release' | 'initial_confirmation'
-  | 'initial_permissions' | 'tool_preparation';
-
 /** Record how long a successful operation took without identifying the requester. */
 export function logCompletedMemoryOperation(operation: MemoryOperation, started: number)
 {
   const durationMs = Math.round(performance.now() - started);
-  const details = { event: 'memory.operation', operation, durationMs, outcome: 'complete' };
-  logger.info(details, 'Memory operation finished');
+  const details = {
+    event: operationEvent, operation, durationMs, outcome: MemoryOutcome.Complete,
+  };
+  logger.info(details, operationMessage);
 }
 
 /** Measure one operation and preserve its original return value or error. */
@@ -124,9 +129,10 @@ export async function measureMemoryOperation<Result>(operation: MemoryOperation,
   {
     const durationMs = Math.round(performance.now() - started);
     const reason = safeReason(error instanceof Error ? error : undefined);
-    const details = { event: 'memory.operation', operation, durationMs,
-      outcome: 'refused', reason };
-    logger.warn(details, 'Memory operation finished');
+    const details = {
+      event: operationEvent, operation, durationMs, outcome: MemoryOutcome.Refused, reason,
+    };
+    logger.warn(details, operationMessage);
     throw error;
   }
 }

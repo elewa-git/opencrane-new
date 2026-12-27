@@ -18,6 +18,7 @@ flowchart LR
   server["apps/server<br/>requests"] -.-> logs["libs/memory/operations<br/>safe logs and timings"]
   memory["libs/memory/main<br/>access history"] -.-> logs
   models["libs/models<br/>tool admission"] -.-> logs
+  logs -.-> events["libs/events/main<br/>Memory context refusal"]
   logs -.-> tools["libs/memory/tools<br/>refusal codes"]
   logs -.-> logger["libs/observability<br/>structured logger"]
 ```
@@ -47,11 +48,12 @@ nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/requests/initia
 Wrap the operation in a named function. The caller receives the saved result.
 
 ```ts
+import { MemoryOperation } from '@opencrane/memory-operations/measurements.types';
 import { measureMemoryOperation } from '@opencrane/memory-operations/operations';
 
 function saveFact(save: () => Promise<void>)
 {
-  return measureMemoryOperation('save_command', save);
+  return measureMemoryOperation(MemoryOperation.SaveFact, save);
 }
 ```
 

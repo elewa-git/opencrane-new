@@ -11,6 +11,10 @@ returns its original value or throws its original error. The
 [Server guide](../../../apps/server/src/memory/README.robot.md) lists
 the measured stages.
 
+Import the [operation, step and outcome names](src/measurements.types.ts) from
+`@opencrane/memory-operations/measurements.types`. Preserve their wire values
+when changing callers so earlier and current logs remain comparable.
+
 ## Timings
 
 Import `measureMemoryStep` and `memoryHistoryStep` from
