@@ -192,7 +192,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/agents/welcome`](../../libs/protocol/agents/welcome/README.md) | `protocol-agents-welcome` | `events-agents-onboarding`, `events-conversations`, `protocol-agents-onboarding`, `protocol-agents-progress`, `protocol-agents-survey` |
 | [`libs/protocol/chat/changes`](../../libs/protocol/chat/changes/README.md) | `protocol-chat-changes` | `protocol-agents-welcome` |
 | [`libs/protocol/chat/context`](../../libs/protocol/chat/context/README.md) | `protocol-chat-context` | `events-models-providers`, `events-people-membership`, `protocol-models-chatgpt` |
-| [`libs/protocol/chat/directory`](../../libs/protocol/chat/directory/README.md) | `protocol-chat-directory` | `events-conversations`, `protocol-conversations` |
+| [`libs/protocol/chat/directory`](../../libs/protocol/chat/directory/README.md) | `protocol-chat-directory` | `events-conversations`, `protocol-conversations`, `protocol-conversations-list` |
 | [`libs/protocol/chat/feed`](../../libs/protocol/chat/feed/README.md) | `protocol-chat-feed` | `events-conversations`, `events-conversations-activity`, `events-conversations-membership`, `events-conversations-reports`, `events-decisions`, `events-tools-calls`, `protocol-json` |
 | [`libs/protocol/chat/participants`](../../libs/protocol/chat/participants/README.md) | `protocol-chat-participants` | `events-conversations` |
 | [`libs/protocol/computers/destinations`](../../libs/protocol/computers/destinations/README.md) | `protocol-computers-destinations` | `events-egress`, `events-fields` |

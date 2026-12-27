@@ -3,9 +3,18 @@ import { z } from 'zod';
 
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 
+const position = z.int();
+const linked = 'linked';
+const restricted = 'restricted';
+
+const visibleOrigin = z.strictObject({
+  status: z.literal(linked),
+  parentConversationId: chatIdSchema,
+  parentTitle: z.string(),
+  sourceMessageId: chatIdSchema,
+  sourcePosition: position.positive(),
+});
+const hiddenOrigin = z.strictObject({ status: z.literal(restricted) });
+
 /** Return the original message reference only when the member can open the parent chat. */
-export const chatOriginSchema = z.discriminatedUnion('status', [
-  z.strictObject({ status: z.literal('linked'), parentConversationId: chatIdSchema,
-    parentTitle: z.string(), sourceMessageId: chatIdSchema, sourcePosition: z.int().positive() }),
-  z.strictObject({ status: z.literal('restricted') }),
-]);
+export const chatOriginSchema = z.discriminatedUnion('status', [visibleOrigin, hiddenOrigin]);
