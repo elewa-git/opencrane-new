@@ -19,7 +19,7 @@
   "dependencies": {
     "@opencrane/agents-catalogue": "0.1.0",
     "@opencrane/agents-personal-verification": "0.1.0",
-    "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/budgets-choices": "0.1.0",
     "@opencrane/budgets-commands": "0.1.0",

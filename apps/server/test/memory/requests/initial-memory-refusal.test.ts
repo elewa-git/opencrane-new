@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
 import { registerMemoryMcp } from '../../../src/memory/mcp.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 const warning = vi.hoisted(function warningSpy() {
   return vi.fn();

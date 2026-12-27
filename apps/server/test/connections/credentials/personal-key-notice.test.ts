@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { it, onTestFinished } from 'vitest';
 
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { fixture } from '@opencrane/models/testing';
 import { personalConnectionNeeds } from '@opencrane/tools-accounts-personal/needs';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';

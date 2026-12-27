@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import type { Request as BrowserRequest } from 'playwright';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { connectEventStore } from '@opencrane/event-store/jetstream';

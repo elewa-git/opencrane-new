@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { LightMyRequestResponse } from 'fastify';
 
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -16,7 +16,7 @@ import { members } from '@opencrane/projections-people-members';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import type { GrantFixtureEvent } from './support/grants.types.ts';
 import { buildServer } from '../../../src/server.ts';

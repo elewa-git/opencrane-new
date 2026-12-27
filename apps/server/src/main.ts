@@ -13,7 +13,7 @@ import { installedKeyCheck } from '@opencrane/tools-credentials-verification/cli
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import { seedOwnership } from '@opencrane/people-ownership/state';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { desktopConnection } from './computers/desktop/desktop.ts';
 import { storageClient } from '@opencrane/files-storage';
 import { scanFile } from '@opencrane/files-scanning';

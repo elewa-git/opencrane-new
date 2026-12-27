@@ -5,8 +5,8 @@ import { randomUUID } from 'node:crypto';
 import Fastify, { type FastifyBaseLogger } from 'fastify';
 import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 
-import { encodeSession, type SessionData } from '@opencrane/auth/session';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { encodeSession, type SessionData } from '@opencrane/auth-sessions';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { createLogger } from '@opencrane/observability';
 import { personalConnectionSettingsSchema } from '@opencrane/protocol-tools-personal';
 import * as connectionMethods from '@opencrane/tools-accounts-personal/setup';

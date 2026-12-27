@@ -11,7 +11,7 @@ import type { LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { encodeSession, type SessionData } from '@opencrane/auth/session';
+import { encodeSession, type SessionData } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
@@ -31,7 +31,7 @@ import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { siloClaimReplySchema } from '@opencrane/protocol-identity-sessions';
 
 import { buildServer } from '../../../src/server.ts';

@@ -3,7 +3,7 @@
 import Fastify from 'fastify';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth-fixture';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
 import { ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';

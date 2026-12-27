@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz/members';
-import { computerSummary, readComputerControl } from '@opencrane/auth/computer-summary';
+import { computerSummary, readComputerControl } from '@opencrane/auth-computers/summary';
 import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { requestControl, startRequesterWriter, renewRequesterWriter,

@@ -2,7 +2,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { CommandAccessRefused } from '@opencrane/auth/command-capability';
+import { CommandAccessRefused } from '@opencrane/auth-tokens/command-capability';
 import { respondBudgetRefusal } from '@opencrane/budgets-choices/refusal';
 import {
   BudgetCommandIdentity, budgetCommandTls, checkBudgetWriter,

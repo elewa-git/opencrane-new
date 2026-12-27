@@ -5,7 +5,7 @@ import { MessageContentType } from '@opencrane/events-conversations-turns/fields
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { HistoryStatus } from '@opencrane/protocol-people-inventory/review';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
@@ -28,7 +28,7 @@ import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 import { buildServer } from '../../../src/server.ts';
 import { MemberRecord, MemberReply } from '../wire/membership.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 /** Preserve the row and parameter contracts when a query pauses for a racing change. */
 type ProjectionRow = Awaited<ReturnType<Query['query']>>['rows'][number];

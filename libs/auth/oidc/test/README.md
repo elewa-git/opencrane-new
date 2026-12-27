@@ -25,7 +25,7 @@ reply and verify that a session cannot outlive its token.
 
 The [client](../src/oidc-client.ts) talks to a disposable
 [provider](../../../../tests/fixtures/auth/README.md) on a local port.
-The checks reuse [session fixtures](../../main/test/fixtures.ts) and
+The checks reuse [session fixtures](../../../../tests/fixtures/auth/test/fixtures.ts) and
 close each provider afterwards.
 
 ## How to run or test it

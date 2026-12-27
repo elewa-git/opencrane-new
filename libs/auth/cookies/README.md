@@ -17,7 +17,7 @@ cookie and a valid one under the same name, so both are kept for checking.
 This [Auth](../README.md) library runs inside [Server](../../../apps/server/README.md).
 The [sign-in routes](../../../apps/server/src/auth/README.md) and
 [personal tool connections](../../../apps/server/src/integrations/personal/README.md)
-use the same rules for cookie headers. The [session reader](../main/src/session.ts)
+use the same rules for cookie headers. The [session reader](../sessions/src/session.ts)
 checks the contents of each session cookie. This package only handles the
 header text. It needs no network connection, keys or database.
 

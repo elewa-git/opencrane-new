@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -20,7 +20,7 @@ import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildModelAccessProjection } from '@opencrane/projections-models-access/rebuild';
 import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import type { GrantReadFixtureEvent } from './support/grants.types.ts';
 import { buildServer } from '../../../src/server.ts';

@@ -2,7 +2,7 @@
 import { subscribePrivateOutput } from './private-output.ts';
 import type { WebSocket } from 'ws';
 import type { AuthConfig } from '@opencrane/auth/config';
-import type { SessionData } from '@opencrane/auth/session';
+import type { SessionData } from '@opencrane/auth-sessions';
 import { validChatSession } from '@opencrane/conversations-sessions-access/authentication';
 import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import type { ChatRow } from '@opencrane/protocol-chat-feed/types';

@@ -8,7 +8,7 @@ import { listEffects, readEffect, readEffectChange, resolveEffect } from '@openc
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { EffectAccessOptions as EffectOptions } from '@opencrane/models/effect-access.types';
 import type { IntegrationOptions } from '../integrations/routes.ts';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 
 const changeId = recordIdSchema;
 const effectChangeParamsSchema = z.object({ permitId: changeId, commandId: changeId }).strict();

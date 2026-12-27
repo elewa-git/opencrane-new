@@ -6,7 +6,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import * as observability from '@opencrane/observability';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { grantStream } from '@opencrane/authz/members';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
@@ -23,7 +23,7 @@ import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { groups } from '@opencrane/projections-people-groups';
 import { members } from '@opencrane/projections-people-members';
 import { mcpCatalogue } from '@opencrane/projections-tools-register';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 

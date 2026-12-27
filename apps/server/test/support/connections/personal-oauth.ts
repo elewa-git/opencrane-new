@@ -6,9 +6,9 @@ import { onTestFinished } from 'vitest';
 
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { createLogger } from '@opencrane/observability';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import type { fixture } from '@opencrane/models/testing';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { registerPersonalOAuthRoutes } from '../../../src/integrations/personal/personal-oauth-routes.ts';
 import { ActorId } from '../../conversations/examples.ts';

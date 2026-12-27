@@ -16,7 +16,7 @@ callers handle access checks and record storage.
 ## Where it fits
 
 In [Events](../README.md), the [Computer](../../../apps/computer/src/files/files.ts) checks file bytes.
-[Auth](../../auth/main/src/command-capability.ts) checks the command covered by a
+[Auth](../../auth/tokens/src/command-capability.ts) checks the command covered by a
 signed pass. These callers share the same Node implementation without loading the
 [event registry](../main/README.md). The Computer image includes only the digest
 module from this package.

@@ -1,7 +1,7 @@
 /** @file Check assistant computer ownership and prepare the commands Server and Ops run. */
 import { setTimeout as delay } from 'node:timers/promises';
 
-import type { IssuedToken } from '@opencrane/auth/tokens';
+import type { IssuedToken } from '@opencrane/auth-tokens';
 
 import {
   _PodOwnerReferences, _ReadinessConditions, isResource, kubernetesField,

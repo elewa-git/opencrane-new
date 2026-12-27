@@ -25,7 +25,7 @@ response text independently.
 ## How it connects
 
 These tests call the [header helpers](../src/cookies.ts) directly.
-[Session tests](../../main/test/session.test.ts) cover the caller’s decision
+[Session tests](../../sessions/test/session.test.ts) cover the caller’s decision
 to accept or refuse a cookie.
 
 ## How to run or test it

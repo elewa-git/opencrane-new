@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LogDestination } from '@opencrane/observability/service-logger.types';
 import { createServerLogger, redactedRequestSerializer } from '../../src/runtime/logging.ts';
 import { buildServer } from '../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 function requestUrlFromLogLine(line: string): string {
   const logRecord = record(JSON.parse(line));

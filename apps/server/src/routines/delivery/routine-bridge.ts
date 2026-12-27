@@ -2,7 +2,7 @@
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 
-import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

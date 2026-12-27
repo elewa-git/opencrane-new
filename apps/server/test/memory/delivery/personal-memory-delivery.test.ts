@@ -9,13 +9,13 @@ import { z } from 'zod';
 import Fastify from 'fastify';
 
 import { grantStream } from '@opencrane/authz/members';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Db } from '@opencrane/projections/db';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import * as refusalLog from '@opencrane/memory-operations/operations';
 import * as memoryContext from '@opencrane/models/memory-context';

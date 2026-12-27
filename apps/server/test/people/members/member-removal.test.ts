@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
@@ -28,7 +28,7 @@ import { removalStatus } from '@opencrane/people/removal';
 import { invitationChange } from '@opencrane/people-invitations';
 import { recordMemberRefusal } from '@opencrane/people-invitations/refusals';
 
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const eventTypeSchema = z.object({ type: z.string() });

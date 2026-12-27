@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { z } from 'zod';
 
-import { computerSummary } from '@opencrane/auth/computer-summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { grantStream, memberAuthorisation, ResourceSubject } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';

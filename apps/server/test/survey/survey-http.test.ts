@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { LightMyRequestResponse } from 'fastify';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { event } from '@opencrane/nats-broker-fixture';
 import { welcomeAnswerRecordedDataSchema } from '@opencrane/events-agents-onboarding';
@@ -21,7 +21,7 @@ import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 
 import {
   DEFAULT_MOCK_USER, startMockOidcProvider,
-} from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+} from '@opencrane/auth-fixture/provider';
 import { loginWithReturnPath } from '../support/onboarding/onboarding-login.ts';
 import { answers, session } from './answers.ts';
 import {

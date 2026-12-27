@@ -1,7 +1,7 @@
 /** @file Wake the Computer recorded for a routine and connect to it. */
 import { setTimeout as delay } from 'node:timers/promises';
-import type { tokenIssuer } from '@opencrane/auth/tokens';
-import { computerSummary } from '@opencrane/auth/computer-summary';
+import type { tokenIssuer } from '@opencrane/auth-tokens';
+import { computerSummary } from '@opencrane/auth-computers/summary';
 import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { resumeComputer } from '@opencrane/computers-lifecycle';

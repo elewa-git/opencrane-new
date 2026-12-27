@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { expect } from 'vitest';

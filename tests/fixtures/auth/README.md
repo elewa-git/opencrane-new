@@ -19,6 +19,9 @@ login codes and record of requests. Close it when the test ends.
 
 ## Main files
 
+The [Sign-in helpers](test/README.md) are kept apart from the local provider and give tests
+ready-made sign-in settings and a session for a signed-in user.
+
 The [provider](src/mock-oidc-provider.ts) answers discovery requests, redirects
 the caller to the test callback and issues short-lived ID tokens.
 The [source guide](src/README.md) describes the exchange.

@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { Pool } from 'pg';
 import { chromium, type Page } from 'playwright';
-import { decodeSession } from '@opencrane/auth/session';
+import { decodeSession } from '@opencrane/auth-sessions';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { connectEventStore } from '@opencrane/event-store/jetstream';

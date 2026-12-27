@@ -1,7 +1,7 @@
 // Copied from OpenCrane 1 (10abd0ef6); login state uses its own short-lived cookie.
 import { z } from 'zod';
-import { createEnvelopeCodec, EnvelopeError } from './codec.ts';
-import type { AuthConfig } from './config.ts';
+import { createEnvelopeCodec, EnvelopeError } from '@opencrane/auth/codec';
+import type { AuthConfig } from '@opencrane/auth/config';
 
 export const flowSchema = z
   .object({

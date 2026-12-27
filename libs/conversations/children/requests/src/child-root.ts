@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';

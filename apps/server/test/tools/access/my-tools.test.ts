@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { changeConnectionSelection } from '@opencrane/models/connection-selection';
 import { createLogger } from '@opencrane/observability';

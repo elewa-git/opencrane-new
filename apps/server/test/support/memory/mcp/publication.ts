@@ -2,8 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { expect, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { encodeSession } from '@opencrane/auth-sessions';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import * as correctionCommands from '@opencrane/memory-changes/correct';
 import * as forgetCommands from '@opencrane/memory-changes/forget';

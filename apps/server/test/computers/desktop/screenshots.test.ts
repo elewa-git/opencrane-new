@@ -4,7 +4,7 @@ import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { parseEventByType } from '@opencrane/events/parse';
 import { PassThrough, Duplex } from 'node:stream';
 import { expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { files } from '@opencrane/projections-files';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { Client } from 'minio/dist/esm/minio.mjs';

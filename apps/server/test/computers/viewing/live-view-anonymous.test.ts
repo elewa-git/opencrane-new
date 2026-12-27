@@ -6,7 +6,7 @@ import { WebSocket } from 'ws';
 import { request as httpRequest } from 'node:http';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { history } from '@opencrane/event-store/event-history';
 import { expect, it, vi } from 'vitest';
 

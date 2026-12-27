@@ -17,7 +17,7 @@ import {
 import assert from 'node:assert/strict';
 import { decodeJwt } from 'jose';
 import { expect, it, vi } from 'vitest';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { fixture } from '@opencrane/models/testing';

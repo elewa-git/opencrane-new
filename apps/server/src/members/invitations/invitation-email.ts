@@ -2,7 +2,7 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import {

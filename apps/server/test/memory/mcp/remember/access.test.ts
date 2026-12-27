@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { setTimeout as pause } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';

@@ -1,5 +1,5 @@
 /** @file Check who authorised a provider test and what their permit allows the gateway to send. */
-import { verifyCommand } from '@opencrane/auth/command-capability';
+import { verifyCommand } from '@opencrane/auth-tokens/command-capability';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 import { testBody, verificationAgentId } from '@opencrane/protocol-models-verification';
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';

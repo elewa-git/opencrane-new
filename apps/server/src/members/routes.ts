@@ -5,7 +5,7 @@ import {
   isOrganisationSession,
   type AuthConfig,
 } from '@opencrane/auth/config';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import type { Query } from '@opencrane/projections/db';
 import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from '@opencrane/people-invitations/join';
 

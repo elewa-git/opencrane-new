@@ -2,8 +2,8 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import type { SessionData } from '@opencrane/auth/session';
-import { sessionFor } from '@opencrane/auth/request-session';
+import type { SessionData } from '@opencrane/auth-sessions';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import {
   MemberEvent, MemberOperation, MemberRefusal,
 } from '@opencrane/events-people-membership/records';

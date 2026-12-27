@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
-import { readComputerControl } from '@opencrane/auth/computer-summary';
+import { readComputerControl } from '@opencrane/auth-computers/summary';
 import { envelope } from '@opencrane/event-store/model-event';
 import { savePausing, savePaused, saveFailed } from '@opencrane/computers-control-pausing/writer';
 

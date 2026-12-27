@@ -7,9 +7,9 @@ import { record as asRecord } from '../support/requests/record.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../../src/server.ts';
-import { startMockOidcProvider } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
-import type { MockOidcProvider } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.types.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { startMockOidcProvider } from '@opencrane/auth-fixture/provider';
+import type { MockOidcProvider } from '@opencrane/auth-fixture/provider-types';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 type Response = Awaited<ReturnType<FastifyInstance['inject']>>;
 type LogLine = Record<string, unknown>;

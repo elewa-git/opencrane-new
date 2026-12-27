@@ -6,7 +6,7 @@ import { afterEach, assert, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { loadAuthConfig } from '@opencrane/auth/config';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth-fixture';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';

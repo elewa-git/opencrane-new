@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { z } from 'zod';
 import { createServer } from 'node:net';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -27,7 +27,7 @@ import { scanFile as scanDaemon } from '../../support/uploads/clamd.ts';
 import { scanFile } from '@opencrane/files-scanning';
 import { buildServer } from '../../../src/server.ts';
 import { refusalReasons, refusedFile } from '../../support/requests/refused-files.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org' };
 const bytes = Buffer.from('Meeting at ten.');

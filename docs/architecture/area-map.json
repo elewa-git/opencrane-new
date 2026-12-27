@@ -533,13 +533,19 @@
         {
           "name": "Member sessions",
           "paths": [
-            "libs/auth/main/src/sessions/"
+            "libs/auth/main/src/",
+            "libs/auth/cookies/src/",
+            "libs/auth/flow/src/",
+            "libs/auth/oidc/src/",
+            "libs/auth/sessions/src/"
           ]
         },
         {
           "name": "Workload identity",
           "paths": [
-            "libs/auth/main/src/workloads/"
+            "libs/auth/computers/src/",
+            "libs/auth/tokens/src/",
+            "libs/auth/workloads/src/"
           ]
         }
       ],

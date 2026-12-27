@@ -5,8 +5,8 @@ import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http
 
 import { z } from 'zod';
 
-import { computerCredentials } from '@opencrane/auth/credentials';
-import { tokenVerifier } from '@opencrane/auth/tokens';
+import { computerCredentials } from '@opencrane/auth-computers/credentials';
+import { tokenVerifier } from '@opencrane/auth-tokens';
 import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz-checks/authority';
 import { isScheduledTurn, TurnOriginRefused } from '@opencrane/authz-turns/origin';
 import { readDecisionGrants } from '@opencrane/authz-grants/decisions';

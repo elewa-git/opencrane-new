@@ -109,9 +109,9 @@ async function rebuildScannedUploads()
   const { envelope } = await import('@opencrane/event-store/model-event');
   const { history } = await import('@opencrane/event-store/event-history');
   const { createLogger } = await import('@opencrane/observability');
-  const { encodeSession } = await import('@opencrane/auth/session');
+  const { encodeSession } = await import('@opencrane/auth-sessions');
   const { buildServer } = await import('../../../src/server.ts');
-  const { testAuthConfig } = await import('@opencrane/auth/testing/fixtures');
+  const { testAuthConfig } = await import('@opencrane/auth-fixture');
   const { uploadServices } = await import('../../support/uploads/upload-services.ts');
   const services = await uploadServices(), nats = await natsFixture(), dbs = await databases(), fga = await openfga();
   const config = { ...testAuthConfig(), expectedOrgId: 'org' }, binding = await createStore(fga.apiUrl, 'test');
@@ -414,7 +414,7 @@ async function rebuildScannedUploads()
     const { uploadComputer } = await import('../../../../../tests/fixtures/computer/src/upload-computer.ts');
     const { connectBridge } = await import('../../../src/chat/bridge.ts');
     const { chatCommand } = await import('@opencrane/conversations-writes');
-    const { tokenIssuer } = await import('@opencrane/auth/tokens');
+    const { tokenIssuer } = await import('@opencrane/auth-tokens');
     const { generateKeyPairSync } = await import('node:crypto');
     const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
     const { tmpdir } = await import('node:os');

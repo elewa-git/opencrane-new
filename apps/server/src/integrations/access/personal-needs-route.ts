@@ -13,7 +13,7 @@ import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { z } from 'zod';
 import { personalConnectionNeeds } from '@opencrane/tools-accounts-personal/needs';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 
 const queryFields = { assistantId: recordIdSchema };
 const queryObject = z.object(queryFields);

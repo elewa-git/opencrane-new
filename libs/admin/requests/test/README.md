@@ -22,7 +22,7 @@ Verify the selected operation, member identity and public refusal replies.
 
 ## How it connects
 
-Use [Auth](../../../auth/main/test/fixtures.ts) to issue test cookies.
+Use [Auth](../../../../tests/fixtures/auth/test/fixtures.ts) to issue test cookies.
 [Server tests](../../../../apps/server/test/README.md) exercise the real grant operations.
 
 ## How to run or test it

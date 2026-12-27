@@ -17,12 +17,14 @@
   },
   "dependencies": {
     "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-sessions": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/people-access": "0.1.0",
     "@opencrane/people-groups": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@opencrane/auth-fixture": "0.1.0",
     "fastify": "5.12.6"
   }
 }

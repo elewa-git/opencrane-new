@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth-fixture';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';

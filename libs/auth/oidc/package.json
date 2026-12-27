@@ -12,12 +12,14 @@
   },
   "dependencies": {
     "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-sessions": "0.1.0",
     "openid-client": "6.8.8"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
+    "@opencrane/auth-fixture": "0.1.0",
     "@types/node": "22.20.4"
   }
 }

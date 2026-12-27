@@ -6,8 +6,8 @@ import { expect, onTestFinished } from 'vitest';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z } from 'zod';
 
-import { encodeSession } from '@opencrane/auth/session';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { encodeSession } from '@opencrane/auth-sessions';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import type { AgentSession } from '@opencrane/conversations-bridge/input/types';

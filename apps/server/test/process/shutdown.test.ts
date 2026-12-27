@@ -4,7 +4,7 @@ import { socketClose } from '../support/sockets/socket-close.ts';
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { until } from '@opencrane/authz-fixture';

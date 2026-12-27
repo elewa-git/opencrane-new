@@ -18,7 +18,11 @@ Server uses the result to run browser sessions, Ops issues passes to computers, 
 models process checks those passes before considering a call.
 
 Auth implements the [Identity domain](../../docs/architecture/areas.md#identity).
-The [main package](main/README.md) handles settings, browser sessions and passes.
+The [main package](main/README.md) checks sign-in settings and supplies the shared codec.
+[Flow](flow/README.md) protects a sign-in in progress.
+[Sessions](sessions/README.md) protects and reads browser sessions.
+[Computers](computers/README.md) checks saved computer activity and credentials.
+[Tokens](tokens/README.md) issues and verifies short-lived passes.
 [Cookie headers](cookies/README.md) let Server read and clear browser cookies.
 [Server](../../apps/server/README.md) uses the [OpenID Connect client](oidc/README.md)
 to verify sign-in with [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service).

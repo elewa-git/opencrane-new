@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { mkdtemp, mkdir, rm, stat } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Pool, type PoolClient } from 'pg';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';

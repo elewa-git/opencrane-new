@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { turnTokenAudience } from '@opencrane/auth/tokens';
+import { turnTokenAudience } from '@opencrane/auth-tokens';
 import { grantStream } from '@opencrane/authz/members';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { parseMemoryRequest } from '../src/mcp.ts';

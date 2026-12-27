@@ -1,5 +1,5 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import type { SessionData } from '@opencrane/auth/session';
+import type { SessionData } from '@opencrane/auth-sessions';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { chatAccess, isChatRefused } from './access.ts';
 import { ParticipationApplying as ChatAccessApplying } from './participation.ts';

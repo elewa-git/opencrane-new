@@ -6,7 +6,7 @@ import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
 import { readEvents } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { reviewedRemoval } from '../../support/people/reviewed-removal.ts';
 
 async function refusesRemovedGatewayRequester() {

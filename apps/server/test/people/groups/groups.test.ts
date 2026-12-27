@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
@@ -29,7 +29,7 @@ import {
 } from '@opencrane/protocol-people-groups';
 import type { invitationEmailInputSchema } from '@opencrane/protocol-people-members';
 import { buildServer } from '../../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { MemberRecord, MemberReply } from '../wire/membership.ts';
 
 const siloId = 'acme';

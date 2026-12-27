@@ -46,7 +46,7 @@ conditions, keeping each expected result with its scenario.
 - [People](people/README.md) prepares the first owner, admission receipts and reviewed removals.
 - [Onboarding](onboarding/README.md) signs in a test member or saves their welcome.
 - [Uploads](uploads/README.md) starts private object storage and checks files with ClamAV.
-- [Auth fixtures](../../../../libs/auth/main/test/fixtures.ts) supply sign-in settings and cookies.
+- [Auth fixtures](../../../../tests/fixtures/auth/test/fixtures.ts) supply sign-in settings and cookies.
 - The [local provider](../../../../tests/fixtures/auth/README.md) handles sign-in and logout.
 - [Bridge replacement](bridge-pod.ts) runs the real bridge against a counting driver.
   It uses the [pinned Computer image](../../../../tests/fixtures/computer/pod-template.ts)

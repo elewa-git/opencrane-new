@@ -8,7 +8,7 @@ import { basename, dirname, isAbsolute, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import {
   authEnv, directory, generate, readEnv, readOwnerEmail, root, writeEnv,
 } from '../dev-stack/config.ts';

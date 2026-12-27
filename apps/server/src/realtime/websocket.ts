@@ -8,7 +8,7 @@ import { WebSocketServer, type VerifyClientCallbackAsync, type WebSocket } from 
 
 import { parseEventByType } from '@opencrane/events/parse';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { readSessionCookie, type SessionCookie } from '@opencrane/auth/session';
+import { readSessionCookie, type SessionCookie } from '@opencrane/auth-sessions';
 import { chatSubscribeSchema } from '@opencrane/protocol-chat-feed';
 import { chatContextSubscribeSchema } from '@opencrane/protocol-connection-socket/context';
 import {

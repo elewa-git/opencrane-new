@@ -8,7 +8,7 @@ import { decodeJwt } from 'jose';
 import { z } from 'zod';
 
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { buildServer } from '../../../src/server.ts';
 import { ActorId } from '../../conversations/examples.ts';

@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { expect, vi } from 'vitest';
 
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

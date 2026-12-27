@@ -6,7 +6,7 @@ import Fastify, { type FastifyRequest } from 'fastify';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { startTestGateway } from '@opencrane/models/testing/gateway-process';

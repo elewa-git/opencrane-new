@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expectTypeOf, it } from 'vitest';
 
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';

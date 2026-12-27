@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import Fastify from 'fastify';
 import { afterAll, it } from 'vitest';
 
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth-fixture';
 
 import { registerCurrentEffects } from '../../../../src/models/spending/current-effects.ts';
 import { registerSpending } from '../../../../src/models/spending/spending.ts';

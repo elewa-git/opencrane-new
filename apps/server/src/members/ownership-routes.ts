@@ -8,7 +8,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { currentMembership, currentOwnershipMembership, ownershipSubject } from '@opencrane/people-ownership/state';
 import { history } from '@opencrane/event-store/event-history';
 import type { GroupOptions } from '@opencrane/people-groups/options';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { ownershipAccess, ownershipStatusAccess, ownershipCommand, ownershipReceipt,
   OwnershipConflict, OwnershipRefused } from '@opencrane/people-ownership';
 

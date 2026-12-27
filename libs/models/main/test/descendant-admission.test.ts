@@ -5,7 +5,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { delegations } from '@opencrane/projections-delegations';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { parseEventByType } from '@opencrane/events/parse';
-import { tokenVerifier } from '@opencrane/auth/tokens';
+import { tokenVerifier } from '@opencrane/auth-tokens';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz/members';

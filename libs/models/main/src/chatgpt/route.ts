@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { z } from 'zod';
 
-import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
+import { CommandAccessRefused, verifyCommand } from '@opencrane/auth-tokens/command-capability';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readBody } from '@opencrane/models-decision-request';

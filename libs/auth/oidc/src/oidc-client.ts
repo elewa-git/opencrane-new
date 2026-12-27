@@ -4,7 +4,7 @@ import { URL } from 'node:url';
 import * as client from 'openid-client';
 
 import { isIdentityAllowed, type AuthConfig } from '@opencrane/auth/config';
-import type { SessionData } from '@opencrane/auth/session';
+import type { SessionData } from '@opencrane/auth-sessions';
 
 import type { LoginRedirect, LoginVerification } from './oidc-client.types.ts';
 

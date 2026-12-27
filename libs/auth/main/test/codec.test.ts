@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { createEnvelopeCodec, EnvelopeError } from '../src/codec.ts';
-import { replaceInCiphertext, truncateAuthTag, truncateNonce } from './fixtures.ts';
+import { replaceInCiphertext, truncateAuthTag, truncateNonce } from '@opencrane/auth-fixture';
 
 const schema = z.object({ orgId: z.string().min(1) }).strict();
 const { encode, decode } = createEnvelopeCodec('a'.repeat(32), 'test', schema);

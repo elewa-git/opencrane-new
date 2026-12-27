@@ -12,7 +12,7 @@ import { states as jobStates } from 'pg-boss';
 import { it } from 'vitest';
 import { z } from 'zod';
 
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { databases, until } from '@opencrane/authz-fixture';
 import { event as fixtureEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { AppendStatus } from '@opencrane/event-store-receipts';

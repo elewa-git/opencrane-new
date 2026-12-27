@@ -5,7 +5,7 @@ import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { generateKeyPairSync } from 'node:crypto';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { until } from '@opencrane/authz-fixture';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';

@@ -9,7 +9,8 @@
     "test:image": "node test/run.mjs"
   },
   "devDependencies": {
-    "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/event-store": "0.1.0",

@@ -9,7 +9,7 @@ values. Missing headers and absent names give an empty list.
 Split at semicolons and use the first equals sign in each segment. Ignore
 segments without an equals sign. Trim the name and value, then call
 `decodeURIComponent` on each matching value. If decoding fails, retain the
-original trimmed value for the caller to check. [Auth](../main/src/session.ts)
+original trimmed value for the caller to check. [Auth](../sessions/src/session.ts)
 validates session contents and expiry.
 
 ## Writing a response
@@ -28,6 +28,6 @@ the contents and enforces its own size limit.
 ## Verification
 
 Check the [independent header examples](test/cookies.test.ts),
-[session selection](../main/test/session.test.ts),
+[session selection](../sessions/test/session.test.ts),
 [sign-in routes](../../../apps/server/test/identity/auth-flow.test.ts)
 and [personal OAuth routes](../../../apps/server/test/connections/oauth/personal-oauth-routes.test.ts).

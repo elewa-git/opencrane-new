@@ -6,7 +6,7 @@ import { GrantSource, GranteeKind } from '@opencrane/events-grants/recipients';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -31,7 +31,7 @@ import { memberInventory } from '@opencrane/people-inventory';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { MemberReply } from '../wire/membership.ts';
 import type { ExplanationRequest } from './explanation.types.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 // Keep the legacy resource names explicit. A missing grant must not turn into access.
 const assistantResource = 'assistant';

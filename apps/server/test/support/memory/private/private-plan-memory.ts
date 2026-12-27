@@ -3,7 +3,7 @@
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
 
-import { turnTokenAudience } from '@opencrane/auth/tokens';
+import { turnTokenAudience } from '@opencrane/auth-tokens';
 import { grantStream } from '@opencrane/authz/members';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { requiredExecutionMode } from '@opencrane/conversations-admission';

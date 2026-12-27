@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
@@ -20,7 +20,7 @@ import { routines } from '@opencrane/projections/routines';
 import type { Db, Query } from '@opencrane/projections/db';
 import { openfga } from '@opencrane/authz-fixture';
 import { listCursor } from '@opencrane/projections-pagination';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { database } from '@opencrane/projections-database/testing';

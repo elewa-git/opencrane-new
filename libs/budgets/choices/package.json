@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/budgets-pages": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-reads-summary": "0.1.0",

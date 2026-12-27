@@ -17,7 +17,7 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import {
   writeLoadedMemoryChange,

@@ -133,6 +133,6 @@ export function guardedSpendingRoute(route: string, handler: string): boolean
     && returnsGuardedHandler(report)
     && callsImport(source, factoryName, './report.ts')
     && callsImport(report, 'isOrganisationSession', '@opencrane/auth/config')
-    && callsImport(report, 'sessionFor', '@opencrane/auth/request-session')
+    && callsImport(report, 'sessionFor', '@opencrane/auth-sessions/request')
     && callsImport(report, 'sendIntegrationFailure', '../../integrations/integration-failure.ts');
 }

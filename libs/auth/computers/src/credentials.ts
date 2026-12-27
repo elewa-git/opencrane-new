@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { computerSummary, type ComputerSummary } from './computer-summary.ts';
 import { z } from 'zod';
 import { computerTokenAudience, turnTokenAudience, type tokenIssuer, type tokenVerifier,
-  type PersonalTurnSelection } from './tokens.ts';
+  type PersonalTurnSelection } from '@opencrane/auth-tokens';
 
 type Verifier = ReturnType<typeof tokenVerifier> & Partial<Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'turn'>>;
 const recordedChoiceFields = providerTurnBindingSchema.extend({

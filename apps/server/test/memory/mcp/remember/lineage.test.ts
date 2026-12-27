@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import * as crypto from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';

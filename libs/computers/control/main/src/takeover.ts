@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import {
   ComputerControlPhase, computerSummary, type ComputerSummary,
-} from '@opencrane/auth/computer-summary';
+} from '@opencrane/auth-computers/summary';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { grantWriter, renewWriter, returnWriter } from '@opencrane/computers-control-leases';
 import { readyIdentity } from '@opencrane/computers-control-leases/commands';

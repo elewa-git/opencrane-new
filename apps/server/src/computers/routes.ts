@@ -5,7 +5,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { connectComputers, connectMemberFeed } from '@opencrane/projections-database/postgres';
 import type { ComputersResponse } from '@opencrane/protocol-computers-inventory/types';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 
 export interface ComputerOptions {
   silo: string;

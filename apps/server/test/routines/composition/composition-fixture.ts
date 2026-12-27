@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { id as threadIdSchema } from '@opencrane/events-fields';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz-fixture';

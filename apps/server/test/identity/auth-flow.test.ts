@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { decodeSession, encodeSession } from '@opencrane/auth/session';
+import { decodeSession, encodeSession } from '@opencrane/auth-sessions';
 import { loadAuthConfig, type AuthConfig } from '@opencrane/auth/config';
 import { buildServer } from '../../src/server.ts';
-import { DEFAULT_MOCK_USER, startMockOidcProvider } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
-import type { MockOidcProvider } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.types.ts';
-import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from '@opencrane/auth/testing/fixtures';
+import { DEFAULT_MOCK_USER, startMockOidcProvider } from '@opencrane/auth-fixture/provider';
+import type { MockOidcProvider } from '@opencrane/auth-fixture/provider-types';
+import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from '@opencrane/auth-fixture';
 
 type Response = Awaited<ReturnType<FastifyInstance['inject']>>;
 type MockProviderOptions = Parameters<typeof startMockOidcProvider>[0];

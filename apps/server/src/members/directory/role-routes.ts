@@ -3,8 +3,8 @@ import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from
 import { z } from 'zod';
 
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import type { SessionData } from '@opencrane/auth/session';
-import { sessionFor } from '@opencrane/auth/request-session';
+import type { SessionData } from '@opencrane/auth-sessions';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
 import { MemberRefusal } from '@opencrane/events-people-membership/records';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';

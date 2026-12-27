@@ -3,7 +3,7 @@ import { strictEqual } from 'node:assert/strict';
 import { afterAll, assert, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { grantStream } from '@opencrane/authz/members';
 import { event } from '@opencrane/nats-broker-fixture';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';

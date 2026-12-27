@@ -1,7 +1,7 @@
 /** @file Describe the authenticated Computer, its report queue and its Server dependencies. */
 import type { WebSocket } from 'ws';
 
-import type { tokenIssuer } from '@opencrane/auth/tokens';
+import type { tokenIssuer } from '@opencrane/auth-tokens';
 import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';

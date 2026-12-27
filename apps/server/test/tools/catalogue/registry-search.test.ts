@@ -7,7 +7,7 @@ import { emptyToolPolicy } from '@opencrane/projections-tools-policy';
 import { registrySearchReplySchema } from '@opencrane/protocol-tools-installation';
 import { registerIntegrationRoutes } from '../../../src/integrations/routes.ts';
 import { integrationSessionHeaders } from '../../support/tools/integration-session.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 // Keep wire examples independent of the code that accepts or refuses them.
 const RegistryExample = {

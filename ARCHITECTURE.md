@@ -329,7 +329,7 @@ package. For example, [conversation membership](libs/events/conversations/member
 reads who joined and [Computer turns](libs/events/computers/turns/README.md) checks
 the saved task and provider choice. Neither check starts a Computer or grants access.
 
-The [Computer](apps/computer/src/files/files.ts) and [Auth](libs/auth/main/src/command-capability.ts)
+The [Computer](apps/computer/src/files/files.ts) and [Auth](libs/auth/tokens/src/command-capability.ts)
 use [Digests](libs/events/digest/README.md) in Node. Files use the supplied bytes.
 Signed commands keep their original JSON field order. Tool calls use the
 [lossless reader](libs/events/json/README.md) to sort keys and preserve number text

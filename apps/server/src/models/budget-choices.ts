@@ -6,7 +6,7 @@ import {
 } from '@opencrane/protocol-models-budgets';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { IntegrationOptions } from '../integrations/routes.ts';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 
 /** Serve the groups and assistants an administrator may choose for a spending limit. */
 export function registerBudgetChoices(app: FastifyInstance, config: AuthConfig,

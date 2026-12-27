@@ -1,5 +1,5 @@
 /** @file Decide whether a Computer may start or finish the reported turn. */
-import type { tokenIssuer } from '@opencrane/auth/tokens';
+import type { tokenIssuer } from '@opencrane/auth-tokens';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { recordBudgetRefusal } from '@opencrane/conversations-admission-refusals';
 import { readChatFacts } from '@opencrane/conversations-history-summary';

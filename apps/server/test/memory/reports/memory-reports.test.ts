@@ -20,7 +20,7 @@ import { computerFrameSchema } from '@opencrane/conversations-frames';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { recordReport, recordReports } from '../../../src/chat/reports/reports.ts';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 async function cryptoModule() {
   const actual = await vi.importActual<typeof import('node:crypto')>('node:crypto');

@@ -2,7 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { tokenVerifier } from '@opencrane/auth/tokens';
+import { tokenVerifier } from '@opencrane/auth-tokens';
 import { history } from '@opencrane/event-store/event-history';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';

@@ -10,7 +10,7 @@ import { WebSocket } from 'ws';
 import { z } from 'zod';
 
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { until } from '@opencrane/authz-fixture';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventPayload } from '@opencrane/events-definitions/types';

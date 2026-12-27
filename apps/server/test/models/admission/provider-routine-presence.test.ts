@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
@@ -16,7 +16,7 @@ import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild
 import { routines } from '@opencrane/projections/routines';
 import type { Db, Query } from '@opencrane/projections/db';
 import { openfga } from '@opencrane/authz-fixture';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { database } from '@opencrane/projections-database/testing';

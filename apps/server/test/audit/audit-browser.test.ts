@@ -9,7 +9,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { chromium, type Page, type Route } from 'playwright';
 import { assert, it, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz-fixture';
@@ -24,7 +24,7 @@ import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgre
 import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 // Keep these examples independent of the event definitions and response validators.
 const savedAction = {

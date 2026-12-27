@@ -7,8 +7,8 @@ import type { LightMyRequestResponse } from 'fastify';
 import { z } from 'zod';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession, type SessionData } from '@opencrane/auth/session';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { encodeSession, type SessionData } from '@opencrane/auth-sessions';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { natsFixture } from '@opencrane/nats-broker-fixture';

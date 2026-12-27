@@ -10,7 +10,7 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { budgets } from '@opencrane/budgets-accounting';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -27,7 +27,7 @@ import {
 import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 

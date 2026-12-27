@@ -1,7 +1,7 @@
 /** @file Ask Agent Gateway to admit the first turn of a side conversation. */
 import { z } from 'zod';
 
-import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth/tokens';
+import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth-tokens';
 import { binding } from '@opencrane/conversations-admission/schema';
 import {
   TurnExecutionMode, turnSharingClassSchema,

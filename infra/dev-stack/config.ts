@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 
 import { z } from 'zod';
-import { sessionSchema } from '@opencrane/auth/session';
+import { sessionSchema } from '@opencrane/auth-sessions';
 
 import { stackId, secondary, ports, localOrigin } from './identity.ts';
 import { preparePrivateDirectories } from './private-directories.ts';

@@ -16,7 +16,7 @@ to import `openid-client`. Discovery is shared per settings object.
 Failed discovery is discarded. A new request can discover the provider again.
 
 Keep the `state`, `nonce` and proof key (`codeVerifier`) from `LoginRedirect`
-in the [flow cookie](../main/src/flow.ts). These fields make up
+in the [flow cookie](../flow/src/flow.ts). These fields make up
 `LoginVerification`. Import both types from `@opencrane/auth-oidc/types`.
 Return only the redirect URL to the browser. `completeLogin` checks the
 callback against the original values, validates the provider response and

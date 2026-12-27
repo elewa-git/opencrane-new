@@ -2,85 +2,105 @@
 
 [OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Auth](../README.md) › Main
 
-**Proving who is making a request**
+**Settings and shared code for sign-in**
 
-Confirm who is asking → **Issue a session or pass** → Check it on later requests
+Read the sign-in settings → **Check them** → Use them for sign-in and sessions
 
 ## What this is
 
 Someone uploading a file and an assistant replying in a chat both need to prove who they
-are. This library keeps a person's session in a protected cookie and gives computers and
-services short-lived passes. Permission to act is checked separately.
+are. This library checks the sign-in settings and supplies the codec shared within Auth.
+Separate libraries handle [sign-in in progress](../flow/README.md),
+[browser sessions](../sessions/README.md), [computer credentials](../computers/README.md)
+and [short-lived passes](../tokens/README.md). Authz checks permission to act.
 
 ## Where it fits
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>member requests"] -.->|checks sessions| auth["libs/auth/main<br/>identity and passes"]
-  ops["apps/ops<br/>background workers"] -.->|issues computer passes| auth
-  models["libs/models<br/>AI access checks"] -.->|reads computer status| auth
-  files["File and image clients"] -.->|request scanner passes| auth
+  server["apps/server<br/>member requests"] -.->|checks sessions| sessions["libs/auth/sessions<br/>browser sessions"]
+  server -.->|protects sign-in details| flow["libs/auth/flow<br/>sign-in in progress"]
+  ops["apps/ops<br/>background workers"] -.->|issues computer passes| tokens["libs/auth/tokens<br/>short-lived passes"]
+  models["libs/models<br/>AI access checks"] -.->|reads computer status| computers["libs/auth/computers<br/>computer credentials"]
+  files["File and image clients"] -.->|request scanner passes| tokens
   server -.-> oidc["OpenID Connect<br/>Provider exchange"]
-  oidc -.-> auth
-  auth -.-> cookies["Cookie headers"]
+  oidc -.-> main["libs/auth/main<br/>settings and shared codec"]
+  sessions -.-> main
+  sessions -.-> cookies["Cookie headers"]
   server -.-> cookies
-  auth -.-> records["Event Store and Events<br/>computer history and chat session rules"]
+  computers -.-> records["Event Store and Events<br/>computer history and chat session rules"]
 ```
 
 ### Business logic
 
-- A session is accepted only for an allowed provider and organisation, and a sensitive
+- Sessions accepts a session only for an allowed provider and organisation, and a sensitive
   action needs a recent enough sign-in.
-- New AI work stops while a person is taking control of the assistant's computer, and a stop
-  request cannot authorise AI calls.
-- A pass for reaching an approved outside service lasts one minute and goes to the trusted
-  bridge that handles supervised web requests.
+- Computers stops new AI work while a person is taking control of the assistant's computer.
+  A stop request cannot authorise AI calls.
+- A pass from Tokens for reaching an approved outside service lasts one minute and goes to
+  the trusted bridge that handles supervised web requests.
 
 <details>
 <summary>Technical details</summary>
 
-Sign-in and short-lived [access passes](../../../GLOSSARY.md#access-token) for people
+Auth covers sign-in and short-lived [access passes](../../../GLOSSARY.md#access-token) for people
 and [computers](../../../GLOSSARY.md#computer). After the
-[OpenID Connect client](../oidc/README.md) verifies sign-in, this library
-keeps the person’s session in a protected browser cookie. It also makes passes for each assistant's computer
+[OpenID Connect client](../oidc/README.md) verifies sign-in, [Sessions](../sessions/README.md)
+keeps the person’s session in a protected browser cookie.
+[Tokens](../tokens/README.md) makes passes for each assistant's computer
 and for each reply in a chat, so those requests can be checked.
 It signs a separate short-lived pass for linking a member’s ChatGPT account.
 It also makes scanner passes tied to a trusted service and its silo.
 
 [Auth](../README.md) handles [identity](../../../docs/architecture/areas.md#identity).
 When a member uploads a file, [Server](../../../apps/server/src/files/routes.ts)
-asks [the session reader](src/request-session.ts) to check the browser cookie.
+asks [the session reader](../sessions/src/request-session.ts) to check the browser cookie.
 The [header helpers](../cookies/README.md) preserve every value for that check.
 The route still checks membership and access to the conversation.
 [Authz](../../authz/README.md) handles permissions.
 
-[Ops](../../../apps/ops/src/worker.ts) uses the same library to issue short-lived
+[Ops](../../../apps/ops/src/worker.ts) uses Tokens to issue short-lived
 passes for assistant computers. [Models](../../models/README.md) checks which
-computer is active. [Computer summaries](src/computer-summary.ts) let Server check
+computer is active. [Computer summaries](../computers/src/computer-summary.ts) let Server check
 who can take control of a desktop and whether the assistant may resume work.
-Auth uses the saved computer history and shared chat rules when checking a pass. It reads the plan reference from
+[Computers](../computers/README.md) uses the saved computer history and shared chat rules when
+checking a pass. It reads the plan reference from
 the [posted message](../../events/conversations/turns/src/messages.ts).
 
 </details>
 
 ## What it is responsible for
 
-- Give Account the public sign-in service name that the operator chose.
-- Check which provider and organisation are allowed and store the verified identity.
+Main has two responsibilities.
+
+- Check the sign-in settings, including the allowed provider and organisation, and give
+  Account the public sign-in service name that the operator chose.
+- Supply the codec shared within Auth.
+
+[Flow](../flow/README.md) and [Sessions](../sessions/README.md) handle browser sign-in.
+
 - Keep personal tool sign-in handoffs, signed-in sessions and sign-ins in progress in encrypted cookies.
-- [Read the session](src/request-session.ts) for a browser request. The route checks
+- [Read the session](../sessions/src/request-session.ts) for a browser request. The route checks
   membership and whether a write came from the expected website.
 - Check that the person belongs to this [silo](../../../GLOSSARY.md#silo)'s organisation
   and has signed in recently enough for a sensitive action.
-- [Verify signed commands](src/command-capability.ts) for spending limits, provider checks
-  and personal ChatGPT links. Models checks what the member may do.
-- Sign and check brief passes for computers, chat turns and memory calls. A chat
-  turn is one message and the assistant's reply. Check work passes against the saved
-  computer state and the matching turn. Mark a personal plan choice without sharing the account reference.
+
+[Computers](../computers/README.md) checks saved computer activity.
+
+- Check work passes against the saved computer state and the matching turn. Mark a personal
+  plan choice without sharing the account reference.
 - Stop new AI work while a person is taking control of an assistant's computer,
-  using saved records alone. Sign separate stop requests that cannot authorise AI calls.
+  using saved records alone.
 - Read the saved writer lease and closure separately from computer readiness.
   Keep an unproved end's requested reason separate from a proved end reason.
+
+[Tokens](../tokens/README.md) issues and verifies short-lived passes.
+
+- [Verify signed commands](../tokens/src/command-capability.ts) for spending limits, provider checks
+  and personal ChatGPT links. Models checks what the member may do.
+- Sign and check brief passes for computers, chat turns and memory calls. A chat
+  turn is one message and the assistant's reply.
+- Sign separate stop requests that cannot authorise AI calls.
 - Make one-minute passes for a computer to reach an approved outside service.
   The gateway issues them to the trusted bridge for supervised web requests.
 - Give the [file client](../../files/scanning/src/scanner.ts) a pass for one upload
@@ -91,7 +111,8 @@ the [posted message](../../events/conversations/turns/src/messages.ts).
 ## Processes it handles
 
 1. **A person signs in.** The server gets a sign-in link and sends the browser to
-   Zitadel. The client checks the response. This library protects the session cookie.
+   Zitadel. The OpenID Connect client checks the response. Flow protects the sign-in
+   in progress and Sessions protects the session cookie.
    On HTTPS, the browser restricts this cookie to the whole website at that host.
 2. **A person signs out.** The server clears the cookie and sends the browser to
    Zitadel to end its session.
@@ -100,26 +121,28 @@ the [posted message](../../events/conversations/turns/src/messages.ts).
 4. **An assistant replies.** A worker gives a ready computer its pass. The server
    gives each chat turn a separate pass.
    The models process checks both before allowing an AI call.
-5. **A service prepares a scan.** The library can give a configured server a pass
+5. **A service prepares a scan.** Tokens can give a configured server a pass
    for an upload, or an image worker a pass for an image. A checker needs only the
    public keys and the trusted service settings. Each pass lasts two minutes.
 
 ## How to run or test it
 
 Sign-in tests use the same patched Fastify HTTP server as the back end.
-Tests can build signed-in request headers with `sessionCookie` from
-`@opencrane/auth/testing/fixtures`, using named overrides for the person's details.
+Integration helpers belong to [the Auth fixtures](../../../tests/fixtures/auth/README.md).
+Their [sign-in helpers](../../../tests/fixtures/auth/test/fixtures.ts) include `sessionCookie`
+from `@opencrane/auth-fixture`, which builds signed-in request headers using named overrides
+for the person's details.
 
 ```sh
 nice -n 10 npm test -- libs/auth
 nice -n 10 npm run typecheck -w libs/auth/main
 ```
 
-Check whether a valid session began with a recent sign-in. This example
+Sessions can check whether a valid session began with a recent sign-in. This example
 requires a sign-in during the last five minutes.
 
 ```ts
-import { isAuthTimeRecent } from '@opencrane/auth/session';
+import { isAuthTimeRecent } from '@opencrane/auth-sessions';
 
 const signIn = new Date('2026-01-10T08:00:00Z');
 const check = new Date('2026-01-10T08:01:00Z');
@@ -139,7 +162,7 @@ when the person signs out.
 ## Where to read more
 
 - [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../../README.md).
-- [README.robot.md](README.robot.md): settings, pass contents, security rules and detailed tests.
+- [The technical guide](README.robot.md) covers settings, pass contents, security rules and detailed tests.
 - [The server](../../../apps/server/README.md) uses the sign-in flow and cookie.
-- [Permissions](../../authz/README.md): what a signed-in person may do.
+- [The permissions guide](../../authz/README.md) explains what a signed-in person may do.
 - [The glossary](../../../GLOSSARY.md#access-token) explains access passes.

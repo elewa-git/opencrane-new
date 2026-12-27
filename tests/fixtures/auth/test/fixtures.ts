@@ -1,5 +1,5 @@
-import type { AuthConfig } from '../src/config.ts';
-import { encodeSession, type SessionData } from '../src/session.ts';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { encodeSession, type SessionData } from '@opencrane/auth-sessions';
 
 export function sessionCookie(config: AuthConfig, overrides: Partial<SessionData> = {}) {
   const session: SessionData = { sub: 'owner', orgId: 'org-acme', roles: [],

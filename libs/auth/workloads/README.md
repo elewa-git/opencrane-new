@@ -15,7 +15,7 @@ signed.
 
 ## Where it fits
 
-Within [Auth](../README.md), the [issuer and verifier](../main/src/tokens.ts)
+Within [Auth](../README.md), the [issuer and verifier](../tokens/src/tokens.ts)
 use the same algorithm. [Ops](../../../apps/ops/README.md) sends a pass to a
 computer. The service receiving a request verifies the pass before checking
 access. This package runs in those processes and stores no keys or sessions.
@@ -60,7 +60,7 @@ Run these checks from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/auth-workloads
-nice -n 10 npx vitest run libs/auth/workloads/test libs/auth/main/test/tokens.test.ts
+nice -n 10 npx vitest run libs/auth/workloads/test libs/auth/tokens/test/tokens.test.ts
 ```
 
 The issuer imports the value for the signature header.

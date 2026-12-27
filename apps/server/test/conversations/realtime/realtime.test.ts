@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { loadAuthConfig } from '@opencrane/auth/config';
-import { sessionCookie } from '@opencrane/auth/testing/fixtures';
+import { sessionCookie } from '@opencrane/auth-fixture';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz-fixture';

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { encodeSession } from '@opencrane/auth-sessions';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { approvalCards } from '@opencrane/models/approvals';

@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { viewRequestHeader, viewRequestMarker } from '@opencrane/protocol-computers-viewing/values';
 import { sameOrigin } from '../members/guard.ts';
 import { chatHistory } from '@opencrane/conversations-writes';

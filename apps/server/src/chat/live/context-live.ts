@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { FastifyBaseLogger } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { AuthConfig } from '@opencrane/auth/config';
-import type { SessionData } from '@opencrane/auth/session';
+import type { SessionData } from '@opencrane/auth-sessions';
 import { readBudget } from '@opencrane/budgets-pages';
 import { memberBudgetSummary } from '@opencrane/budgets-pages/member';
 import { activeChatMember, isChatRefused } from '@opencrane/conversations-participation/access';

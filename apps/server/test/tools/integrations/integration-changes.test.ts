@@ -7,7 +7,7 @@ import https from 'node:https';
 import { z } from 'zod';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -21,7 +21,7 @@ import { createLogger } from '@opencrane/observability';
 import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import type { ToolModeCommand } from '@opencrane/protocol-tools-policy/types';
 

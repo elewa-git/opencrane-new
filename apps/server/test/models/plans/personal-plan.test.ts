@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { encodeSession } from '@opencrane/auth/session';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { encodeSession } from '@opencrane/auth-sessions';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';

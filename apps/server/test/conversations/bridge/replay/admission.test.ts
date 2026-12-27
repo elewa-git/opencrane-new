@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { envelope } from '@opencrane/event-store/model-event';
-import { turnTokenAudience } from '@opencrane/auth/tokens';
+import { turnTokenAudience } from '@opencrane/auth-tokens';
 import { countReads, expectNoWholeReads } from '@opencrane/nats-broker-fixture';
 import { until } from '@opencrane/authz-fixture';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';

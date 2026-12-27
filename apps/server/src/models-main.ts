@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { JSONWebKeySet } from 'jose';
 
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';

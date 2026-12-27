@@ -17,7 +17,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { savePausing } from '@opencrane/computers-control-pausing/writer';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { readComputerControl } from '@opencrane/auth/computer-summary';
+import { readComputerControl } from '@opencrane/auth-computers/summary';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';

@@ -4,7 +4,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { WebSocket } from 'ws';
 
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import type { SessionData } from '@opencrane/auth/session';
+import type { SessionData } from '@opencrane/auth-sessions';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';

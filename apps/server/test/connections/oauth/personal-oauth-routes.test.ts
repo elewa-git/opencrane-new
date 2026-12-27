@@ -4,11 +4,11 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { z } from "zod";
 import Fastify from 'fastify';
 import { createEnvelopeCodec } from '@opencrane/auth/codec';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { sameAttempt } from '../../../src/integrations/personal/personal-oauth-context.ts';
 import { registerPersonalOAuthRoutes } from '../../../src/integrations/personal/personal-oauth-routes.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { personalOAuthFixture } from '../../support/connections/personal-oauth.ts';
 

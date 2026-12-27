@@ -4,7 +4,7 @@ import { access, copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { grantStream } from '@opencrane/authz/members';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { reconcileCommands } from '@opencrane/memory-changes/recovery';

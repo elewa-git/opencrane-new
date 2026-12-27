@@ -5,7 +5,7 @@ import { EventEmitter } from 'node:events';
 import { afterEach, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 
-import type { SessionData } from '@opencrane/auth/session';
+import type { SessionData } from '@opencrane/auth-sessions';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import type { Binding } from '@opencrane/authz/client';
 import { EventStore } from '@opencrane/event-store/jetstream';

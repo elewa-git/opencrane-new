@@ -1,7 +1,7 @@
 /** @file Check the signed administrator and the writer lease before changing a spending limit. */
 
-import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
-import { budgetCommandAudience } from '@opencrane/auth/tokens';
+import { CommandAccessRefused, verifyCommand } from '@opencrane/auth-tokens/command-capability';
+import { budgetCommandAudience } from '@opencrane/auth-tokens';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { BudgetChoiceRefused, spendingChoiceUnavailable } from '@opencrane/budgets-choices/refusal';
 import { budgetScope } from '@opencrane/budgets-choices/scope';

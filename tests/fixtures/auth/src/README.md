@@ -17,6 +17,9 @@ belongs to the matching request and redirect to the requested page after logout.
 
 ## Main files
 
+Tests import the local identity provider from `@opencrane/auth-fixture/provider` and its types
+from `@opencrane/auth-fixture/provider-types`.
+
 The [provider](mock-oidc-provider.ts) starts the HTTP service, publishes its
 discovery document and public key, and records token requests for assertions.
 The [provider options](mock-oidc-provider.types.ts) describe who signs in,

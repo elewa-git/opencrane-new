@@ -4,8 +4,8 @@ import type { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions } from
 import { z } from 'zod';
 
 import type { AuthConfig } from '@opencrane/auth/config';
-import type { SessionData } from '@opencrane/auth/session';
-import { sessionFor } from '@opencrane/auth/request-session';
+import type { SessionData } from '@opencrane/auth-sessions';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { currentAuthority } from '@opencrane/authz-checks/authority';
 import { ParticipationApplying as ChatAccessApplying }
   from '@opencrane/conversations-participation';

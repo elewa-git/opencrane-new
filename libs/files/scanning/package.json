@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-files": "0.1.0",
     "@opencrane/files": "0.1.0",

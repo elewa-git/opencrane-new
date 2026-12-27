@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import type { LightMyRequestResponse } from 'fastify';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 

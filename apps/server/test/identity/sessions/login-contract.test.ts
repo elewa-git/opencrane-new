@@ -5,12 +5,12 @@ import { it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import * as welcome from '@opencrane/agents-personal-onboarding-welcome/entry';
-import { decodeFlow } from '@opencrane/auth/flow';
+import { decodeFlow } from '@opencrane/auth-flow';
 import { pgDb } from '@opencrane/projections-database/postgres';
 
 import {
   DEFAULT_MOCK_USER, startMockOidcProvider,
-} from '../../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+} from '@opencrane/auth-fixture/provider';
 import { buildServer } from '../../../src/server.ts';
 import { loginWithReturnPath } from '../../support/onboarding/onboarding-login.ts';
 import * as survey from '../../support/onboarding/survey-server.ts';

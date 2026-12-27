@@ -943,7 +943,7 @@ Final checks use `nice -n 10`. The targeted tests run twice with
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/mcp/ \
   libs/models/main/test/memory-context.test.ts apps/server/test/memory/facts/ \
   apps/server/test/memory/changes/ apps/server/test/memory/maintenance/ \
-  apps/server/test/conversations/turns/tools/turn-tools.test.ts libs/auth/main/test/tokens.test.ts
+  apps/server/test/conversations/turns/tools/turn-tools.test.ts libs/auth/tokens/test/tokens.test.ts
 npx vitest run libs/models/main/test/codex-mcp.test.ts -t 'forwards captured Codex bytes' --maxWorkers=1
 ```
 

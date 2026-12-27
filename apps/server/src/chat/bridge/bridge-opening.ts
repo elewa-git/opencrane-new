@@ -2,7 +2,7 @@
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth/tokens';
+import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth-tokens';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';

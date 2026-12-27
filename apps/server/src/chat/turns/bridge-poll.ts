@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { z } from 'zod';
 
-import { ComputerControlPhase, readComputerControl } from '@opencrane/auth/computer-summary';
+import { ComputerControlPhase, readComputerControl } from '@opencrane/auth-computers/summary';
 import { history } from '@opencrane/computers-lifecycle';
 import { forgetPauseDeadline } from '@opencrane/computers-control-pausing/observation';
 import { stopFrame } from '@opencrane/conversations-frames';

@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import { changesTeamMembership } from '@opencrane/events-people-membership';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth/tokens';
+import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth-tokens';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import {

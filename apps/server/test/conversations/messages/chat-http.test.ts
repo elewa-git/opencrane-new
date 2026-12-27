@@ -9,7 +9,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { chatRows } from '../../../src/chat/live/history.ts';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz-fixture';
@@ -27,7 +27,7 @@ import { buildServer } from '../../../src/server.ts';
 
 import { appendWelcomeExample, completeChatWelcome } from '../../support/onboarding/completed-welcome.ts';
 
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 async function refusesRoutineIdentifiers(app: FastifyInstance, store: EventStore,
   headers: Record<string, string>, conversationId: string) {

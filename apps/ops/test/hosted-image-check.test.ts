@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { event as fixtureEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { handlerSubscriptions } from '@opencrane/events/handlers';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';

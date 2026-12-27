@@ -5,8 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { decodeJwt } from 'jose';
 import { expect, it, onTestFinished } from 'vitest';
 
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import type { PersonalTurnSelection } from '@opencrane/auth/tokens';
+import { testAuthConfig } from '@opencrane/auth-fixture';
+import type { PersonalTurnSelection } from '@opencrane/auth-tokens';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';

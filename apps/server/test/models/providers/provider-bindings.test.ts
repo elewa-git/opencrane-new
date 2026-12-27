@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -23,7 +23,7 @@ import { modelBindingSchema } from '@opencrane/protocol-models-usage';
 import {
   providerBindingPositionsSchema,
 } from '@opencrane/protocol-models-chat-default/setup';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import {
   providerChangeReceiptSchema, providerDetailsSchema,

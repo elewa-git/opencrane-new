@@ -23,8 +23,8 @@ requests. The [return path](return-to.ts) stays on the same website.
 ## How it connects
 
 [Server routes](../../../../apps/server/src/auth/routes.ts) provide settings
-and the values from the [protected flow cookie](../../main/src/flow.ts).
-The [session](../../main/src/session.ts) records the verified identity.
+and the values from the [protected flow cookie](../../flow/src/flow.ts).
+The [session](../../sessions/src/session.ts) records the verified identity.
 Membership and resource permissions remain separate.
 
 ### Business logic

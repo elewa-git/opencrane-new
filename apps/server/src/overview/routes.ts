@@ -8,7 +8,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';
 import type { Query } from '@opencrane/projections/db';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { buildOverview, invalidOverviewCursor } from '@opencrane/admin-overview';
 import type { OverviewRow, OverviewSource } from '@opencrane/admin-overview/types';
 import {

@@ -21,7 +21,7 @@
     "@opencrane/projections-memory-key-custody": "0.1.0"
   },
   "devDependencies": {
-    "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/event-store-reads-positions": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",

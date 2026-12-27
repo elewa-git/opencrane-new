@@ -6,10 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { computerCredentials } from '@opencrane/auth/credentials';
+import { computerCredentials } from '@opencrane/auth-computers/credentials';
 import { field, history, lifecycleHandlers, resumeComputer, suspendComputer }
   from '@opencrane/computers-lifecycle';
 

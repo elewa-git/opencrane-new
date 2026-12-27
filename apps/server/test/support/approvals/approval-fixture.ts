@@ -1,9 +1,9 @@
 /** @file Give approval tests a live conversation, a test tool and a gateway to record each call. */
 
 import { assert, expect } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { GrantEventType } from '@opencrane/events-grants/changes';

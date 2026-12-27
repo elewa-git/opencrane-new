@@ -1,7 +1,7 @@
 /** @file Bind each pause outcome to its checked request, evidence and event fields. */
 import type { z } from 'zod';
 
-import type { ComputerControl, ComputerControlPhase } from '@opencrane/auth/computer-summary';
+import type { ComputerControl, ComputerControlPhase } from '@opencrane/auth-computers/summary';
 import type {
   takeoverFailedDataSchema, takeoverPausedDataSchema, takeoverPausingDataSchema,
 } from '@opencrane/events-computers-control/control';

@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { assert, expect } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { envelope } from '@opencrane/event-store/model-event';

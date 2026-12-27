@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { countReads, event, expectNoWholeReads, natsFixture } from '@opencrane/nats-broker-fixture';
 import { computerCredentials } from '../src/credentials.ts';
-import { tokenIssuer } from '../src/tokens.ts';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 async function close() {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { grantStream } from '@opencrane/authz/members';
-import { computerTokenAudience } from '@opencrane/auth/tokens';
+import { computerTokenAudience } from '@opencrane/auth-tokens';
 import type { fixture } from '../fixture.ts';
 import { oauthSelectionFixture, selectPersonalFixture } from './oauth-selection.ts';
 

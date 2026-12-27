@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSession, encodeSession, hasRecentAuth, isAuthTimeRecent, SessionExpiredError, SessionInvalidError, type SessionData } from '../src/session.ts';
-import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from './fixtures.ts';
+import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from '@opencrane/auth-fixture';
 
 const config = testAuthConfig();
 const now = new Date('2026-09-30T12:00:00.000Z');

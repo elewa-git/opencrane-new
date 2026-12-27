@@ -11,7 +11,7 @@ import { stripVTControlCharacters } from 'node:util';
 import type { Request, Locator, BrowserContext } from 'playwright';
 
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { members } from '@opencrane/projections-people-members';
 import { messageObjectSchema } from '@opencrane/protocol-json';

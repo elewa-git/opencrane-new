@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { approvalFixture } from '../support/approvals/approval-fixture.ts';
 import { buildServer } from '../../src/server.ts';
 

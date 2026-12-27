@@ -3,7 +3,7 @@ import { PassThrough } from 'node:stream';
 import { setTimeout as wait } from 'node:timers/promises';
 import { natsFixture, event } from '@opencrane/nats-broker-fixture';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { readComputerControl } from '@opencrane/auth/computer-summary';
+import { readComputerControl } from '@opencrane/auth-computers/summary';
 import type { End } from '@opencrane/computers-control-leases/types';
 import { endWriter, grantWriter, renewWriter, returnWriter } from '@opencrane/computers-control-leases';
 import { WriterSlot, writerProxyInstanceId } from '@opencrane/computers-control-leases/session';

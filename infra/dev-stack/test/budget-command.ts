@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onTestFinished } from 'vitest';
 
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import type { Binding } from '@opencrane/authz/client';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';

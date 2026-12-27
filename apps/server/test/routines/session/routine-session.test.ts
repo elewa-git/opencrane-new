@@ -7,7 +7,7 @@ import { WebSocket } from 'ws';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed } from '@opencrane/projections-database/postgres';
 import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
@@ -16,7 +16,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { until } from '@opencrane/authz-fixture';
 import { summary } from '@opencrane/conversations-history-public/list-summary';
 import { chatSubscriptionAccess } from '@opencrane/conversations-participation/access';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { AppendCommand } from '@opencrane/event-store/contract';

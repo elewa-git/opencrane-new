@@ -21,9 +21,9 @@ The same file checks the list of public keys before a service accepts requests.
 
 ## How it connects
 
-[Auth](../../main/src/tokens.ts) imports the definition before signing a pass
+[Auth](../../tokens/src/tokens.ts) imports the definition before signing a pass
 or verifying its signature. The calling service supplies the key material.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/auth/main/test/tokens.test.ts`.
+Run `nice -n 10 npx vitest run libs/auth/tokens/test/tokens.test.ts`.

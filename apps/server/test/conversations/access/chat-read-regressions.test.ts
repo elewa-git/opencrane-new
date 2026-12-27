@@ -13,7 +13,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { chatFeedSchema } from '@opencrane/protocol-chat-feed';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth-fixture';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz-fixture';

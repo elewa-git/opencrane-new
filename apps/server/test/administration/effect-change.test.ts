@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -16,7 +16,7 @@ import { pgDb } from '@opencrane/projections-database/postgres';
 import { buildServer } from '../../src/server.ts';
 import type { IntegrationOptions } from '../../src/integrations/routes.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from '../support/process/events/duplicate-window.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;

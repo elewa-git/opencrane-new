@@ -12,7 +12,7 @@ import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startTestGateway } from '@opencrane/models/testing/gateway-process';
 import { startTestDecision } from '@opencrane/models/testing/decision';
@@ -25,7 +25,7 @@ import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { providers } from '@opencrane/projections-models-providers';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { buildServer } from '../../../../src/server.ts';
 import { AccessRole, SharedEvent, MessageField } from '../../../conversations/examples.ts';

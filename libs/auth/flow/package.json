@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/auth-flow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Carry the login challenge and return address through the identity provider redirect.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/flow.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/auth-fixture": "0.1.0",
+    "@types/node": "22.20.4"
+  }
+}

@@ -2,12 +2,12 @@ import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { MemberRefusal, MemberReply } from '../wire/membership.ts';
 import { registerInvitations } from '../../../src/members/invitations/invitation-routes.ts';
 import { registerInvitationEmail } from '../../../src/members/invitations/invitation-email.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { firstInvitation, invitationOptions } from '../../support/people/first-owner.ts';
 
 function routeMockFunctions()
@@ -40,7 +40,7 @@ function sessionFor()
   return routeMocks.session;
 }
 async function routesModule(
-  importOriginal: () => Promise<typeof import('@opencrane/auth/request-session')>,
+  importOriginal: () => Promise<typeof import('@opencrane/auth-sessions/request')>,
 )
 {
   const routes = await importOriginal();
@@ -55,7 +55,7 @@ async function modelsModule(
 }
 vi.mock('@opencrane/people-invitations/access', accessModule);
 vi.mock('@opencrane/people-invitations', invitationsModule);
-vi.mock('@opencrane/auth/request-session', routesModule);
+vi.mock('@opencrane/auth-sessions/request', routesModule);
 vi.mock('@opencrane/people-access/member-authority', modelsModule);
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });

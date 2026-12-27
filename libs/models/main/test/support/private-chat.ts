@@ -4,7 +4,7 @@ import type { RequestListener } from 'node:http';
 import { tmpdir } from 'node:os';
 import { onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
-import { turnTokenAudience } from '@opencrane/auth/tokens';
+import { turnTokenAudience } from '@opencrane/auth-tokens';
 import { createLogger } from '@opencrane/observability';
 import type { Binding } from '@opencrane/authz/client';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';

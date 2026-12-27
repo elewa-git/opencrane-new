@@ -3,7 +3,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import { PrincipalKind } from '@opencrane/events-envelope';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -20,7 +20,7 @@ import type { Query } from '@opencrane/projections/db';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../../../src/server.ts';
 import { MemberRecord } from '../wire/membership.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

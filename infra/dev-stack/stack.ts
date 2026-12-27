@@ -17,7 +17,7 @@ import { setPriority } from 'node:os';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Pool } from 'pg';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { stackId, secondary, project, namespace, ports as defaultPorts, localOrigin } from './identity.ts';
 import { checkPorts } from './ports.ts';
 import { modelFirewall } from './model-network.ts';

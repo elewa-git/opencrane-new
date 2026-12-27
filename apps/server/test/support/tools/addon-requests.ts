@@ -9,7 +9,7 @@ import { onTestFinished } from 'vitest';
 import { buildServer } from '../../../src/server.ts';
 import { personalKeyFixture } from '../connections/personal-key.ts';
 import { integrationSessionHeaders } from './integration-session.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 const authOptions = { expectedOrgId: 'org-acme' };
 const config = testAuthConfig(authOptions);

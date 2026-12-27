@@ -6,7 +6,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { requireBridgeGateAuthority } from '../../src/bridge/bridge-gate-authority.ts';
 import { bridgeChannel } from '../../src/bridge/channel.ts';
 import { jsonObject, parseJson } from '../../src/json/message.ts';

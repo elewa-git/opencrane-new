@@ -9,7 +9,7 @@ import { writeFile } from 'node:fs/promises';
 import { WebSocket } from 'ws';
 import { expect, it } from 'vitest';
 
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { until } from '@opencrane/authz-fixture';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { deleteStoreById } from '@opencrane/authz/client';

@@ -21,8 +21,8 @@ import { chatTask } from '@opencrane/events-models-providers/turn-binding';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import type { tokenVerifier } from '@opencrane/auth/tokens';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import type { tokenVerifier } from '@opencrane/auth-tokens';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
 import type { Binding } from '@opencrane/authz/client';
 import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz-checks/authority';
 import {

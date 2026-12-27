@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';

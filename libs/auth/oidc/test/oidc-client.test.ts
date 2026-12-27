@@ -5,15 +5,15 @@ import { createHash } from 'node:crypto';
 import { afterEach, describe, it } from 'vitest';
 
 import { loadAuthConfig, type AuthConfig } from '@opencrane/auth/config';
-import { decodeSession, encodeSession, hasRecentAuth } from '@opencrane/auth/session';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { decodeSession, encodeSession, hasRecentAuth } from '@opencrane/auth-sessions';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import {
   DEFAULT_MOCK_USER, MOCK_ID_TOKEN_LIFETIME_SECONDS, startMockOidcProvider,
-} from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+} from '@opencrane/auth-fixture/provider';
 import type {
   MockClaims, MockOidcOptions, MockOidcProvider, MockUser,
-} from '../../../../tests/fixtures/auth/src/mock-oidc-provider.types.ts';
+} from '@opencrane/auth-fixture/provider-types';
 import {
   buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError,
 } from '../src/oidc-client.ts';

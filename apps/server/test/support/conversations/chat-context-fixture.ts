@@ -5,7 +5,7 @@ import { WebSocket } from 'ws';
 import type { AuthConfig } from '@opencrane/auth/config';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { ChatOptions } from '../../../src/chat/options.ts';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth-fixture';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';

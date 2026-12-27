@@ -3,7 +3,7 @@ import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from '.
 import { IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { history } from '@opencrane/event-store/event-history';
 import { parseEventByType } from '@opencrane/events/parse';
 import { afterEach, expect, it, vi } from 'vitest';

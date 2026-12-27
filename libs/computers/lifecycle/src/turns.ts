@@ -2,7 +2,7 @@
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { computerSummary, type ComputerSummary, type TurnSummary,
-  type ThreadSummary } from '@opencrane/auth/computer-summary';
+  type ThreadSummary } from '@opencrane/auth-computers/summary';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';

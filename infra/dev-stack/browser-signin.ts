@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Browser, type BrowserContext, type ConsoleMessage,
   type Locator, type Page, type Request as BrowserRequest, type Response as BrowserResponse } from 'playwright';
 import { z } from 'zod';
-import { decodeSession } from '@opencrane/auth/session';
+import { decodeSession } from '@opencrane/auth-sessions';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { buildServer } from '../../apps/server/src/server.ts';
 import { directory } from './config.ts';

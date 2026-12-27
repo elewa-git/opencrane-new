@@ -8,11 +8,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import type { AuthConfig } from '@opencrane/auth/config';
 import {
   replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag,
-} from '@opencrane/auth/testing/fixtures';
+} from '@opencrane/auth-fixture';
 
 import { buildServer } from '../../src/server.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from '../../src/realtime/websocket.ts';

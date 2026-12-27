@@ -5,7 +5,7 @@ import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { tokenIssuer } from '@opencrane/auth/tokens';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import { readHostedAdmission } from '@opencrane/tools-hosted-admission/reader';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { sharedCertificates } from '@opencrane/nats-network-fixture/certificates';

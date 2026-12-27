@@ -6,8 +6,8 @@ import { afterEach, describe, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { buildLogoutUrl } from '@opencrane/auth-oidc';
-import { encodeSession } from '@opencrane/auth/session';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { encodeSession } from '@opencrane/auth-sessions';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { buildServer } from '../../../src/server.ts';
 

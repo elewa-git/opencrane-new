@@ -16,8 +16,8 @@ import { onboardingDestination } from '@opencrane/agents-personal-onboarding-wel
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import {
   decodeFlow, encodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS, type FlowData, flowSchema,
-} from '@opencrane/auth/flow';
-import { encodeSession, readSessionCookie, type SessionData } from '@opencrane/auth/session';
+} from '@opencrane/auth-flow';
+import { encodeSession, readSessionCookie, type SessionData } from '@opencrane/auth-sessions';
 import { clearCookie, cookieValues, serializeCookie } from '@opencrane/auth-cookies';
 import type { CookieAttributes } from '@opencrane/auth-cookies/types';
 import {

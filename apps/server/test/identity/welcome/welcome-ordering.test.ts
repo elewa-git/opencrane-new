@@ -1,7 +1,7 @@
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { appendEvent } from '@opencrane/nats-broker-fixture';
-import { sessionCookie } from '@opencrane/auth/testing/fixtures';
+import { sessionCookie } from '@opencrane/auth-fixture';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { expect, it, vi } from 'vitest';

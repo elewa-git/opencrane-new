@@ -6,7 +6,7 @@ import { request } from 'node:https';
 
 import { z } from 'zod';
 
-import { ScannerPurpose, ScannerService, tokenIssuer } from '@opencrane/auth/tokens';
+import { ScannerPurpose, ScannerService, tokenIssuer } from '@opencrane/auth-tokens';
 import { sha256Hex as hash } from '@opencrane/events-digest';
 import { maximumFileBytes } from '@opencrane/events-files';
 import { FileScanResult } from '@opencrane/events-files/names';

@@ -26,7 +26,7 @@ waiting for outstanding messages and the Computer’s final reply.
 ## How it connects
 
 [Control](../../main/README.md) checks the requester and supplies the access
-check. The [Computer summary](../../../../auth/main/src/computer-summary.ts)
+check. The [Computer summary](../../../../auth/computers/src/computer-summary.ts)
 reads the saved session and pause receipt. [Event Store](../../../../event-store/main/README.md)
 saves each change and lets the writer verify its contents.
 

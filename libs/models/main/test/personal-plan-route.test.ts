@@ -5,7 +5,7 @@ import { OpenFgaClient } from '@openfga/sdk';
 import { it, vi } from 'vitest';
 import { z } from 'zod';
 
-import type { IssuedToken } from '@opencrane/auth/tokens';
+import type { IssuedToken } from '@opencrane/auth-tokens';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

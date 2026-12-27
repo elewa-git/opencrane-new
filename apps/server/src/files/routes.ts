@@ -11,7 +11,7 @@ import type { Client } from 'minio/dist/esm/minio.mjs';
 import { z } from 'zod';
 
 import type { AuthConfig } from '@opencrane/auth/config';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { recordIdSchema } from '@opencrane/events-fields/ids';

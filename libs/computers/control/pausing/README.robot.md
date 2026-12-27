@@ -17,7 +17,7 @@ inventory. Each transition uses the expected computer stream position and
 checks the saved event against the original data. No new read of the whole
 computer stream is needed.
 
-The [Computer summary](../../../auth/main/src/computer-summary.ts) names the
+The [Computer summary](../../../auth/computers/src/computer-summary.ts) names the
 phases. [Control events](../../../events/computers/control/src/control.ts)
 name the saved events and check the generation. The stop receipt requires the
 stricter [record ID](../../../events/fields/src/ids.ts) for each affected turn.

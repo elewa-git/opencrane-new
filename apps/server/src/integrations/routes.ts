@@ -41,7 +41,7 @@ import { models, priceTableId, shortContextTokens } from '@opencrane/models-pric
 import type { Query } from '@opencrane/projections/db';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import type { tokenIssuer } from '@opencrane/auth/tokens';
+import type { tokenIssuer } from '@opencrane/auth-tokens';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections-database/postgres';
@@ -51,7 +51,7 @@ import {
   integrationRefused,
 } from '@opencrane/protocol-tools-register';
 import type { IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 
 export interface IntegrationOptions {
   silo: string;

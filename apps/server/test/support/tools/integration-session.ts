@@ -1,4 +1,4 @@
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import type { AuthConfig } from '@opencrane/auth/config';
 
 export function integrationSessionHeaders(config: AuthConfig) {

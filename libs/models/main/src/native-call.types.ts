@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { ComputerSummary } from '@opencrane/auth/computer-summary';
+import type { ComputerSummary } from '@opencrane/auth-computers/summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { nativeDelegationTask } from '@opencrane/events-computers/delegation';
 import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';

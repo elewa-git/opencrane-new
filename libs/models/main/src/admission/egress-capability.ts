@@ -4,9 +4,9 @@ import { authoriseEgress, requireEgressTurn, requireSavedEgressTurn } from './eg
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { computerCredentials } from '@opencrane/auth/credentials';
-import { tokenVerifier, type tokenIssuer } from '@opencrane/auth/tokens';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { computerCredentials } from '@opencrane/auth-computers/credentials';
+import { tokenVerifier, type tokenIssuer } from '@opencrane/auth-tokens';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sha256HexOfJson } from '@opencrane/events-digest';

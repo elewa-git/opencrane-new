@@ -2,7 +2,7 @@ import { strictEqual } from 'node:assert/strict';
 
 import { afterAll, assert, beforeAll, expect, it, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
 import type { MemoryOptions } from '@opencrane/memory/access/types';

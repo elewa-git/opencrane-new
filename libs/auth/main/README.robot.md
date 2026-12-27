@@ -2,32 +2,40 @@
 
 For people, read [README.md](README.md) first.
 
-Auth provides sign-in settings, encrypted session and login-flow cookies, and
-step-up freshness checks for the [server](../../../apps/server/README.md). It also signs
-and checks short-lived computer and chat-turn passes. It does not grant product
+This package provides sign-in settings and the shared codec.
+[Flow](../flow/README.md) provides encrypted login-flow cookies.
+[Sessions](../sessions/README.md) provides encrypted session cookies and step-up
+freshness checks for the [server](../../../apps/server/README.md).
+[Computers](../computers/README.md) checks saved computer state for credentials.
+[Tokens](../tokens/README.md) signs and checks short-lived computer and chat-turn
+passes. Auth identifies a caller and Authz checks access. Auth does not grant product
 permissions or store membership projections.
 
 The [provider client](../oidc/README.robot.md) owns OpenID Connect requests.
-Server uses this package to keep the sign-in details between requests.
+Server uses `@opencrane/auth-flow` to keep the sign-in details between requests.
 
 ## Public contract
 
 Import the [settings](src/config.ts) from `@opencrane/auth/config` and
-the [session codec](src/session.ts) from `@opencrane/auth/session`.
+the [session codec](../sessions/src/session.ts) from `@opencrane/auth-sessions`.
 The browser sign-in and logout routes use `@opencrane/auth-oidc`
 for [provider requests](../oidc/src/oidc-client.ts). Import `LoginRedirect` from
 `@opencrane/auth-oidc/types` when storing the pending sign-in.
 
-Import `sessionFor` from `@opencrane/auth/request-session`.
-[`sessionFor(request, config, now)`](src/request-session.ts) returns the session
+Import `sessionFor` from `@opencrane/auth-sessions/request`.
+[`sessionFor(request, config, now)`](../sessions/src/request-session.ts) returns the session
 selected by `readSessionCookie`, or `undefined` if no valid session remains.
 It uses [every matching cookie](../cookies/README.robot.md) from
 `@opencrane/auth-cookies` and the supplied time. A later expired
 duplicate cannot hide an earlier valid cookie. The caller still checks the
 organisation, membership, permissions and the Origin of any write.
 
-`@opencrane/auth/testing/fixtures` exposes `testAuthConfig` and
-`sessionCookie(config, overrides?)`. The cookie builder returns request headers
+Integration helpers belong to `tests/fixtures/auth`.
+`@opencrane/auth-fixture` exposes `testAuthConfig` and
+`sessionCookie(config, overrides?)` from the
+[sign-in helpers](../../../tests/fixtures/auth/test/fixtures.ts). The mock local identity
+provider has its own import, `@opencrane/auth-fixture/provider`.
+The cookie builder returns request headers
 `{ cookie }`. Defaults are `sub: 'owner'`, `orgId: 'org-acme'`, `roles: []`,
 `authTime` in current Unix seconds and `exp: 2000000000`. Named overrides accept
 any `SessionData` field. The configured cookie name and session codec are reused.
@@ -102,7 +110,7 @@ identity boundaries and [server](../../../apps/server/README.md) for the logout 
 
 Use the [provider choice](../../events/models/providers/src/turn-binding.ts) to keep a
 provider ID paired with its saved position on the turn credential.
-The Computer image tests import the issuer from `@opencrane/auth/tokens`.
+The Computer image tests import the issuer from `@opencrane/auth-tokens`.
 The issuer and verifier import the [workload signature algorithm](../workloads/src/public-keys.ts)
 from `@opencrane/auth-workloads/public-keys`.
 `tokenIssuer` signs ES256 computer grants (10 minutes) and turn grants (2 minutes).
@@ -116,12 +124,12 @@ requires `threadId`, `task` and the model chosen by the server from its routing
 table. Model admission refuses a request whose model differs from the grant.
 For a saved personal choice without a company binding, the initial and renewed
 passes include `useChatGptPlan: true`. Only the first recorded turn start supplies
-this hint. The pass omits `chatGptPlanRef`. The [credential reader](src/credentials.ts) uses the
+this hint. The pass omits `chatGptPlanRef`. The [credential reader](../computers/src/credentials.ts) uses the
 [posted message](../../events/conversations/turns/src/messages.ts) check for this digest.
 Models checks the saved reference
 against the message and current connection before sending.
 A turn pass accepts up to 20 personal account selections. Use
-`maximumPersonalSelections` from `@opencrane/auth/tokens` before signing.
+`maximumPersonalSelections` from `@opencrane/auth-tokens` before signing.
 Each entry binds one server and profile to the revision the member selected.
 
 Shared child passes also sign `sharingClass: shared_only` separately from the
@@ -143,7 +151,7 @@ and records readiness again. Token values never enter events or projections.
 ## Computer summary
 
 Import `ComputerControlPhase`, `readComputerControl` and `computerSummary` directly from
-`@opencrane/auth/computer-summary`. The phase describes what the Computer stream confirms.
+`@opencrane/auth-computers/summary`. The phase describes what the Computer stream confirms.
 An unverified transition cannot grant control or release an existing pause.
 
 Native descendant start/close records parse but do not enter the authority summary's
@@ -166,11 +174,11 @@ Each thread keeps at most two owners, started turn ids and restricted turn ids.
 Two distinct values always answer whether any value differs from the one checked.
 Callers copy needed facts in `take`; they never keep the mutable summary itself.
 
-`test/computer-summary.test.ts` checks rebuilding at five cuts, first and newest
+`../computers/test/computer-summary.test.ts` checks rebuilding at five cuts, first and newest
 facts, compact closed turns, bounded thread sets and checking before changes.
-`test/computer-summary-memory.test.ts` checks oversized turn/thread maps and
+`../computers/test/computer-summary-memory.test.ts` checks oversized turn/thread maps and
 open start-command keys, including correct old facts after rebuilding.
-`test/credentials.test.ts` checks warm reads on 500 earlier turns and suspension
+`../computers/test/credentials.test.ts` checks warm reads on 500 earlier turns and suspension
 through another store connection. The gateway credentials test in `apps/ops`
 also covers races, expiry, resume, loss and generation changes.
 
@@ -262,7 +270,7 @@ The memory server checks claims and lifetime separately from computer/turn crede
 
 ## Spending commands
 
-Use `budgetCommandAudience` from [tokens.ts](src/tokens.ts) to sign and
+Use `budgetCommandAudience` from [tokens.ts](../tokens/src/tokens.ts) to sign and
 verify a spending change. The wire value remains `budget-admin`. The signed
 request identifies the member and the exact command. [Budget](../../../apps/budget/README.md)
 still checks administrator access and its writer lease.
@@ -272,7 +280,7 @@ still checks administrator access and its writer lease.
 The `chatgpt-link` audience lasts 30 seconds and binds the silo, member and
 digest of the exact command, including the session digest and site origin.
 Provider verification and budget configuration use separate audiences.
-[Command verification](src/command-capability.ts) checks the signed pass against
+[Command verification](../tokens/src/command-capability.ts) checks the signed pass against
 the expected audience, silo and request digest. Each caller in Models separately
 checks the member and the permissions needed for that operation.
 
@@ -284,7 +292,7 @@ start of that turn before signing. A missing or different choice is refused.
 `tokenIssuer.turn` validates the pair and signs both claims; it never signs a
 provider configuration revision. Legacy turns remain valid without these claims.
 
-`test/provider-turn-validation.test.ts` checks provider-id syntax and length,
+`../tokens/test/provider-turn-validation.test.ts` checks provider-id syntax and length,
 fractional binding positions and positions above the safe integer limit at signing.
 These tests call the signer directly, so a recorded-turn comparison cannot hide a
 missing input check.
@@ -321,7 +329,7 @@ Its input names `silo`, `computer`, `assistant`, `generation`, `podUid`,
 `takeoverId` and `affectedTurnIds`. The gateway and decision-service audiences
 refuse it. Only trusted server code may call this signer after saving intent;
 the bridge connection delivers it before resume. Token values must never enter
-logs, errors, events, receipts or API responses. `test/tokens.test.ts` checks
+logs, errors, events, receipts or API responses. `../tokens/test/tokens.test.ts` checks
 the signature, claims, expiry and audience separation with a real issuer key.
 
 ## Saved budget admission refusals
@@ -345,7 +353,7 @@ Desktop admission remains closed until saved lease and control bindings can be c
 
 ## Scanner service passes
 
-Use `ScannerService` and `ScannerPurpose` from `@opencrane/auth/tokens` for
+Use `ScannerService` and `ScannerPurpose` from `@opencrane/auth-tokens` for
 the [shared scanner contract](../../../docs/specs/phase-5/spec.md#shared-scanner-contract).
 `tokenIssuer` copies and checks the optional `scannerIdentity` from trusted
 deployment settings. Its silo is 1–200 letters, digits, underscores or hyphens.
@@ -382,10 +390,10 @@ request and append no event. No event or public HTTP API field is added; the sig
 claim names were checked against the exact `RISKY_FIELD_NAME` expression in the
 event security tests and none match it.
 
-`test/scanner-tokens.test.ts` uses real ES256 keys and an injected clock. It checks
+`../tokens/test/scanner-tokens.test.ts` uses real ES256 keys and an injected clock. It checks
 both valid identities, independent altered claims, signature and trust failures,
 replacement keys, exact requests, forbidden overrides, expiry and fixed errors.
-Run it with `nice -n 10 npm test -- libs/auth/main/test/scanner-tokens.test.ts --maxWorkers=2`.
+Run it with `nice -n 10 npm test -- libs/auth/tokens/test/scanner-tokens.test.ts --maxWorkers=2`.
 
 Trusted process wiring, HTTPS wrapper/TLS, loaded-database freshness, consumer
 integration and real clean/EICAR qualification are **NOT RUN** and remain later

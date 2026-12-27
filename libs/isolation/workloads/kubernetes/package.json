@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/projections-tools-instances": "0.1.0",
     "zod": "4.6.6"
   }

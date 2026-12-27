@@ -1,7 +1,7 @@
 /** @file Describe the services a decision can use and the private address it exposes to Gateway. */
 
 import type { memoryPreparation } from '@opencrane/tools-dispatch/memory';
-import type { tokenIssuer } from '@opencrane/auth/tokens';
+import type { tokenIssuer } from '@opencrane/auth-tokens';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 
 import type { PersonalPlanOptions } from '../chatgpt/route.types.ts';

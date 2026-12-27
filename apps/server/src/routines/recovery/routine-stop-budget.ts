@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { computerSummary } from '@opencrane/auth/computer-summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
 import { computerTurnClosedDataSchema } from '@opencrane/events-computers-turns';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';

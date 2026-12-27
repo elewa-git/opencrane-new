@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz-fixture';
@@ -13,7 +13,7 @@ import { connectionProfiles } from '@opencrane/projections-connections-profiles'
 import { database } from '@opencrane/projections-database/testing';
 import { oauthSelectionFixture } from '../../../../../libs/models/main/test/support/oauth-selection.ts';
 import { buildServer } from '../../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('connection-list-test', { level: 'silent' });

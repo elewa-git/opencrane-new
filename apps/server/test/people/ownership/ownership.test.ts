@@ -1,6 +1,6 @@
 import { parseEventByType } from '@opencrane/events/parse';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
@@ -15,7 +15,7 @@ import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
 import { buildServer } from '../../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { refusalDigest } from '@opencrane/people-invitations/refusals';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });

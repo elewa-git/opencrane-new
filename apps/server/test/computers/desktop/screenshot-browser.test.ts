@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { chromium } from 'playwright';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { files } from '@opencrane/projections-files';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { until } from '@opencrane/authz-fixture';

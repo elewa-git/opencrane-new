@@ -10,7 +10,7 @@ import { queryObjects } from 'node:v8';
 import { PassThrough, Duplex } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { until } from '@opencrane/authz-fixture';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { history } from '@opencrane/event-store/event-history';

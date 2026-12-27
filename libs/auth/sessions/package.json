@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/auth-sessions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read the signed-in member from the session cookie and check when they last signed in.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./request": "./src/request-session.ts",
+    ".": "./src/session.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-cookies": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/auth-fixture": "0.1.0",
+    "@types/node": "22.20.4",
+    "fastify": "5.12.6"
+  }
+}

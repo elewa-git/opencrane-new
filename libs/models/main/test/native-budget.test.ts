@@ -3,7 +3,7 @@ import { request, IncomingMessage, type ClientRequest } from 'node:http';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { tokenVerifier } from '@opencrane/auth/tokens';
+import { tokenVerifier } from '@opencrane/auth-tokens';
 import { grantStream } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { createEventStore } from '@opencrane/event-store/jetstream';

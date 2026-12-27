@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { homedir } from 'node:os';
 import type { Page, Request, Response } from 'playwright';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { browserSessions } from './browser-signin.ts';
 import { authEnv, directory, readDevelopmentOwnerSubject, readEnv, root } from './config.ts';

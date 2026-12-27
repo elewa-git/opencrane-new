@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-computers": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/computers-private-callers": "0.1.0",
     "@opencrane/conversations-tools": "0.1.0",

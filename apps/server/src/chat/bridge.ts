@@ -21,7 +21,7 @@ import { alreadyDelivered } from '@opencrane/files-delivery/receipt';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket, type RawData } from 'ws';
-import { readComputerControl } from '@opencrane/auth/computer-summary';
+import { readComputerControl } from '@opencrane/auth-computers/summary';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
 import type { WatchOptions } from './turns/bridge-conversation.types.ts';
 import type { AgentSession } from '@opencrane/conversations-bridge/input/types';

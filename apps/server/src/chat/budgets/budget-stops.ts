@@ -22,7 +22,7 @@ import { z } from 'zod';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../../members/guard.ts';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import type { ChatOptions } from '../options.ts';
 
 const historyTimeoutMs = 10_000;

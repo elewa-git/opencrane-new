@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';

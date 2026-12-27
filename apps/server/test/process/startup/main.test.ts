@@ -6,7 +6,7 @@ import { afterEach, describe, it } from 'vitest';
 import { z } from 'zod';
 
 import { loadAuthConfig } from '@opencrane/auth/config';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { invitationJoinReceiptSchema } from '@opencrane/protocol-people-members';
 

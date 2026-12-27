@@ -1,7 +1,7 @@
 /** @file Check that the live probe can establish the same computer identity as a worker. */
 import { expect, test, vi } from 'vitest';
 
-import { tokenVerifier } from '@opencrane/auth/tokens';
+import { tokenVerifier } from '@opencrane/auth-tokens';
 
 import { jsonObject } from '../../src/json/message.ts';
 import { credentialIdentity } from '../../src/supervisor/credential-identity.ts';

@@ -1,5 +1,5 @@
 /** @file Restrict the personal plan client to the signed commands of one installation. */
-import type { tokenIssuer } from '@opencrane/auth/tokens';
+import type { tokenIssuer } from '@opencrane/auth-tokens';
 
 type ProviderTokens = Awaited<ReturnType<typeof tokenIssuer>>;
 

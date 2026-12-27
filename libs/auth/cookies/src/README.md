@@ -22,7 +22,7 @@ when setting or clearing a cookie.
 
 ## How it connects
 
-The [session reader](../../main/src/session.ts) checks each returned value.
+The [session reader](../../sessions/src/session.ts) checks each returned value.
 The [sign-in routes](../../../../apps/server/src/auth/routes.ts) and
 [personal OAuth code](../../../../apps/server/src/integrations/personal/personal-oauth-context.ts)
 choose names, paths and lifetimes. No network service runs here.

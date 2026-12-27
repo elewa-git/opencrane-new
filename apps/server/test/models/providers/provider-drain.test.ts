@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 
 import { parseEventByType } from '@opencrane/events/parse';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -17,7 +17,7 @@ import { createLogger } from '@opencrane/observability';
 import { providerSecretRef } from '@opencrane/models/providers';
 import { providerDrainStatusSchema } from '@opencrane/protocol-models-chat-default';
 import type { ProviderSwitchOnCommand } from '@opencrane/protocol-models-chat-default/types';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import {
   providerChangeReceiptSchema, providerDetailsSchema,

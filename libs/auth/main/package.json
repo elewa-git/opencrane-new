@@ -3,44 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Sign-in and short-lived access passes for people and computers.",
+  "description": "Load organisation sign-in settings and seal or open a browser cookie.",
   "exports": {
     "./codec": "./src/codec.ts",
-    "./command-capability": "./src/command-capability.ts",
-    "./computer-summary": "./src/computer-summary.ts",
-    "./config": "./src/config.ts",
-    "./credentials": "./src/credentials.ts",
-    "./flow": "./src/flow.ts",
-    "./request-session": "./src/request-session.ts",
-    "./session": "./src/session.ts",
-    "./testing/fixtures": "./test/fixtures.ts",
-    "./tokens": "./src/tokens.ts"
+    "./config": "./src/config.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth-cookies": "0.1.0",
-    "@opencrane/auth-workloads": "0.1.0",
-    "@opencrane/event-store-reads-summary": "0.1.0",
-    "jose": "6.2.12",
-    "zod": "4.6.6",
-    "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0",
-    "@opencrane/events-computers": "0.1.0",
-    "@opencrane/events-computers-control": "0.1.0",
-    "@opencrane/events-computers-turns": "0.1.0",
-    "@opencrane/events-conversations-turns": "0.1.0",
-    "@opencrane/events-definitions": "0.1.0",
-    "@opencrane/events-digest": "0.1.0",
-    "@opencrane/events-egress": "0.1.0",
-    "@opencrane/events-fields": "0.1.0",
-    "@opencrane/events-models-providers": "0.1.0"
+    "zod": "4.6.6"
   },
   "devDependencies": {
-    "@opencrane/event-store-nats-connection": "0.1.0",
-    "@opencrane/nats-broker-fixture": "0.1.0",
-    "@types/node": "22.20.4",
-    "fastify": "5.12.6"
+    "@opencrane/auth-fixture": "0.1.0",
+    "@types/node": "22.20.4"
   }
 }

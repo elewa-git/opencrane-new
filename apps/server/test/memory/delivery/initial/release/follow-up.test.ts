@@ -11,7 +11,7 @@ import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth-fixture';
 
 import type { TurnCredentials } from '../../../../../src/chat/credentials/turn-credentials.types.ts';
 import { releaseTurnCredentials } from '../../../../../src/chat/credentials/turn-credentials.ts';

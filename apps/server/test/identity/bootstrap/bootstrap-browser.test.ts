@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { chromium } from 'playwright';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { buildServer } from '../../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 it('claims through the browser at 1280 and 390px using keyboard input and clears the token', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bootstrap-browser-`);

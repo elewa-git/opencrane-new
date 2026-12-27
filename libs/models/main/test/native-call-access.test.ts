@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { tokenVerifier } from '@opencrane/auth/tokens';
+import { tokenVerifier } from '@opencrane/auth-tokens';
 import { grantStream } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';

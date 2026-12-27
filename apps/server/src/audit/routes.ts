@@ -13,7 +13,7 @@ import type { connectMemberFeed } from '@opencrane/projections-database/postgres
 import { currentMembership } from '@opencrane/people-ownership/state';
 import { readAccountingProgress } from '@opencrane/budgets-accounting/progress';
 import { readMembershipProgress } from '@opencrane/people-inventory/membership-progress';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { chatAccess, isChatRefused } from '@opencrane/conversations-participation/access';
 
 export interface AuditOptions {

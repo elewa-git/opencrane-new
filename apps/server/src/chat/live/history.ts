@@ -4,7 +4,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { readConversation } from '@opencrane/projections-conversations-feed';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../../members/guard.ts';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { ChatRefused } from '@opencrane/conversations-participation/access';
 import { displayHistory, historyQuery, loadHistory } from '@opencrane/conversations-history-public';
 import type { ChatOptions } from '../options.ts';

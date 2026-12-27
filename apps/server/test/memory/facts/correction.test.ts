@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { afterAll, beforeAll, describe, expect, it, type MockInstance, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import {
   memoryCorrectedEventSchema, memoryWrittenEventSchema, type MemoryIdentity,
 } from '@opencrane/events/memory';

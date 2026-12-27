@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
 
-import { encodeSession, type SessionData } from '@opencrane/auth/session';
+import { encodeSession, type SessionData } from '@opencrane/auth-sessions';
 import { databases } from '@opencrane/authz-fixture';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
@@ -15,7 +15,7 @@ import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../../../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import { MemberRecord, MemberReply } from '../../wire/membership.ts';
 import type { AcceptanceCommand, InvitationPatch } from './acceptance.types.ts';
 

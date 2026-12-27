@@ -23,7 +23,7 @@ import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch } from '@opencrane/handlers/dispatcher';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
+import { tokenIssuer, type IssuedToken } from '@opencrane/auth-tokens';
 import { createLogger } from '@opencrane/observability';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import { scanNightlyMemory } from './nightly-memory.ts';

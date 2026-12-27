@@ -3,7 +3,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
 import { ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';

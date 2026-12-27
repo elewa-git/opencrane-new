@@ -4,10 +4,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
-import type { tokenIssuer } from '@opencrane/auth/tokens';
+import type { tokenIssuer } from '@opencrane/auth-tokens';
 import {
   ComputerControlPhase, computerSummary, readComputerControl, type ComputerControl,
-} from '@opencrane/auth/computer-summary';
+} from '@opencrane/auth-computers/summary';
 import type { StopExecution } from '@opencrane/computers-control-pausing/options';
 import { pauseTimeRemaining } from '@opencrane/computers-control-pausing/observation';
 import { savePausing, savePaused, saveFailed } from '@opencrane/computers-control-pausing/writer';

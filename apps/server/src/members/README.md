@@ -47,7 +47,7 @@ before loading facts, then checks membership before sending them. It does not re
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [guard.ts](guard.ts) | Read the [session](../../../../libs/auth/main/src/request-session.ts), check the origin and pass it to [Conversations](../../../../libs/conversations/participation/src/member-session.ts). |
+| [routes.ts](routes.ts), [guard.ts](guard.ts) | Read the [session](../../../../libs/auth/sessions/src/request-session.ts), check the origin and pass it to [Conversations](../../../../libs/conversations/participation/src/member-session.ts). |
 | [bootstrap.ts](bootstrap.ts), [join.ts](../../../../libs/people/invitations/src/join.ts) | Claim an installation and confirm invitation acceptance against saved accounts. |
 | [invitation-email.ts](invitations/invitation-email.ts), [invitation-routes.ts](invitations/invitation-routes.ts), [Invitation rules](../../../../libs/people/invitations/README.md) | Check invitation input and save invitations, renewals and refusals. |
 | [read-routes.ts](directory/read-routes.ts), [read-counts.ts](../../../../libs/people/inventory/src/read-counts.ts), [read-failure.ts](directory/read-failure.ts) | Return member details and counts. Classify failures for Account and member reads without logging private data. |

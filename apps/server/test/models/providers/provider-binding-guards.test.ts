@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore, deleteStoreById, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import * as authorisation from '@opencrane/authz/members';
@@ -21,7 +21,7 @@ import { createLogger } from '@opencrane/observability';
 import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
 import { providerHistory, providerSecretRef } from '@opencrane/models/providers';
 import { providerForbiddenSchema } from '@opencrane/protocol-models-providers/refusals';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { buildServer } from '../../../src/server.ts';
 import {

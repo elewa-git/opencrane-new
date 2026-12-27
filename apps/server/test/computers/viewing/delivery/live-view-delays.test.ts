@@ -6,7 +6,7 @@ import { PassThrough, Duplex } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { history } from '@opencrane/event-store/event-history';
 import { until } from '@opencrane/authz-fixture';
 import { parseEventByType } from '@opencrane/events/parse';

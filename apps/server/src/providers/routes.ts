@@ -39,7 +39,7 @@ import { RequiredMemberPermission } from '@opencrane/people-access/member-permis
 import { MemberAccessStatus } from '@opencrane/people/member-refusal';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { AuthorityApplying } from '@opencrane/people-access/paying-group';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 
 import type { ProviderHandler, ProviderOptions, ProviderRoute } from './routes.types.ts';
 

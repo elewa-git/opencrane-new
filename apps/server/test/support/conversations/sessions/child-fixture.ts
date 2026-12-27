@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { Client } from 'minio/dist/esm/minio.mjs';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -19,7 +19,7 @@ import { pgDb, connectMemberFeed } from '@opencrane/projections-database/postgre
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import type { ChildSessionOptions } from './child-fixture.types.ts';
 import type { ChatOptions } from '../../../../src/chat/options.ts';

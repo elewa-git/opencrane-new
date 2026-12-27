@@ -8,7 +8,7 @@ import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { until } from '@opencrane/authz-fixture';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { conversations } from '@opencrane/projections-conversations-feed';

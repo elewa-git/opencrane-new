@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import { fileUploadedDataSchema } from '@opencrane/events-files';

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
-import { encodeSession } from '@opencrane/auth/session';
+import { encodeSession } from '@opencrane/auth-sessions';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
@@ -17,7 +17,7 @@ import { history } from '@opencrane/event-store/event-history';
 import * as models from '@opencrane/tools-instances/commands';
 import * as custody from '@opencrane/secrets/connection-custody';
 import { pgDb } from '@opencrane/projections-database/postgres';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { changePersonalConnection } from '@opencrane/models/bearer-connections';

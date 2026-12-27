@@ -10,7 +10,7 @@ import {
   connectionSelectionBodySchema as bodySchema,
 } from '@opencrane/protocol-tools-personal';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { sessionFor } from '@opencrane/auth/request-session';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 import { sameOrigin } from '../../members/guard.ts';
 import { invalidBody } from '../integration-failure.ts';
 

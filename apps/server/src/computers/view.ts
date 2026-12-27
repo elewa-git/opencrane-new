@@ -24,7 +24,7 @@ import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { readSessionCookie } from '@opencrane/auth/session';
+import { readSessionCookie } from '@opencrane/auth-sessions';
 import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
 import { envelope } from '@opencrane/event-store/model-event';
 import { viewAccess, ViewCheckUnavailable } from '@opencrane/computers-viewing/access';
