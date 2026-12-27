@@ -241,7 +241,7 @@ The [validateEvent message](../connection/checks/src/checks.ts) uses the [JSON c
 Pass the original JSON value to the event registry. Parsing a copy can discard
 a field before the registry checks it. Extra fields on chat data, administrative
 assistant rows, models and bindings must also be JSON. The
-[message field tests](test/message-fields.test.ts) cover nested values.
+[message field tests](../connection/checks/test/message-fields.test.ts) cover nested values.
 
 Chat HTTP response schemas (`chatContextSchema`, `chatListSchema`,
 `chatFeedSchema`, `chatRowSchema`) validate browser reads. Known display fields

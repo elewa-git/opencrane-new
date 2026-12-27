@@ -15,7 +15,7 @@ linked below.
 - [Socket messages](../../connection/socket/test/messages.test.ts) check the request and reply lists,
   including [member updates](../../people/updates/README.md) in both directions.
   [Connection checks](../../connection/checks/test/README.md) cover individual greetings and event checks.
-- [Message fields](message-fields.test.ts) check extra JSON fields from newer servers.
+- [Message fields](../../connection/checks/test/message-fields.test.ts) check extra JSON fields from newer servers.
   The socket must keep every event key for the registry to check.
 - [Add-on requests](../../tools/addons/test/addon-requests.test.ts) check trimmed text and reject
   internal details in a reply.

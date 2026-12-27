@@ -26,5 +26,5 @@ ancestor but accept a repeated object after leaving its first occurrence.
 
 The [field examples](test/message-json.test.ts) check repeated objects,
 unusual keys, cycles, sparse arrays and number handling. The
-[message tests](../main/test/message-fields.test.ts) also check a value
+[message tests](../connection/checks/test/message-fields.test.ts) also check a value
 nested 10,000 levels deep and the order of event validation.

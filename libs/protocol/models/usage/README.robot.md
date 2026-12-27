@@ -22,12 +22,12 @@ checks positions separately.
 
 Additional fields on a binding or assistant row must pass
 [`messageJsonSchema`](../../json/README.robot.md). The
-[message field tests](../../main/test/message-fields.test.ts) check nested JSON,
+[message field tests](../../connection/checks/test/message-fields.test.ts) check nested JSON,
 including a field named `__proto__`, and reject values that JSON cannot represent.
 
 ## Verification
 
 Run `nice -n 10 npm run typecheck -w @opencrane/protocol-models-usage`.
-Run `nice -n 10 npx vitest run libs/protocol/models/usage/test libs/protocol/main/test/message-fields.test.ts`.
+Run `nice -n 10 npx vitest run libs/protocol/models/usage/test libs/protocol/connection/checks/test/message-fields.test.ts`.
 The [table tests](../../../../apps/web/src/app/features/models/providers/table/model-table.component.spec.ts)
 check what Web shows when assistant details are incomplete.

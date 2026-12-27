@@ -59,6 +59,8 @@ does not append it to the event log.
 
 ## How to run or test it
 
+The [message field tests](test/message-fields.test.ts) verify JSON input across several contracts.
+
 Run these commands at the repository root.
 
 ```sh

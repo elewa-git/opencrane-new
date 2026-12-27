@@ -26,7 +26,7 @@ Contributors run these examples after changing the usage checks, and related mes
 cover extra fields on assistant rows and saved choices.
 
 The tests exercise the [public checks](../src/README.md).
-[Message field tests](../../../main/test/message-fields.test.ts) also check
+[Message field tests](../../../connection/checks/test/message-fields.test.ts) also check
 extra fields on assistant rows and bindings.
 
 ## How to run or test it

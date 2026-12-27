@@ -17,6 +17,8 @@ Refuse unexpected fields and keep the original JSON event for the catalogue.
 
 ## Main files
 
+[message-fields.test.ts](message-fields.test.ts) verifies JSON input across several contracts.
+
 [checks.test.ts](checks.test.ts) covers both directions of a greeting,
 an unreadable request and the result of checking an event.
 

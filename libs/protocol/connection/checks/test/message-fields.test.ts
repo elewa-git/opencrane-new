@@ -7,8 +7,8 @@ import {
 import {
   chatRowSchema,
   type ChatRow,
-} from '../src/chat.ts';
-import { validateEventMessageSchema } from '@opencrane/protocol-connection-checks';
+} from '@opencrane/protocol/chat';
+import { validateEventMessageSchema } from '../src/checks.ts';
 import {
   modelAssistantsSchema,
   modelBindingSchema,
