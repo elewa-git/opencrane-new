@@ -9,6 +9,7 @@ and the outcome when tracing is off.
 
 ## Main files
 
+Both workers use the same [sample attempt](attempt.ts).
 [Tracing tests](handler-log.test.ts) compare the recorded spans and log lines.
 [Inactive tracer tests](handler-log-no-span.test.ts) run separately so the
 registered provider cannot change their results.

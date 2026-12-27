@@ -1,30 +1,23 @@
 /** @file Check handler logs in a process with no trace collector. */
-import { expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 
-import { runHandler } from '../src/handler-log.ts';
 import { recordingLogger } from '@opencrane/observability/testing/recording-logger';
 
-// Keep this file separate from the tests that register a tracer provider.
-// The default tracer supplies an all-zero id which must never appear in logs.
+import { runHandler } from '../src/handler-log.ts';
+import { run, succeed } from './attempt.ts';
+
+/** A disabled tracer gives an all-zero id that must never appear in the log. */
 async function omitInactiveTrace()
 {
   const { logger, lines } = recordingLogger();
-  const run = {
-    handler: 'settle-budget',
-    eventId: 'evt_1',
-    eventType: 'effect.observed',
-    stream: 'budget-acme',
-    attempt: 1,
-  };
-
-  await runHandler(logger, run, () => Promise.resolve('ok'));
+  await runHandler(logger, run, succeed);
 
   const records = lines();
-  expect(records).toHaveLength(2);
+  assert.lengthOf(records, 2);
   for (const record of records)
   {
-    expect(record['trace_id']).toBeUndefined();
-    expect(record['handler']).toBe('settle-budget');
+    assert.isUndefined(record['trace_id']);
+    assert.strictEqual(record['handler'], 'settle-budget');
   }
 }
 

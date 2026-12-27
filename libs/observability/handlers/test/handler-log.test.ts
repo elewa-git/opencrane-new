@@ -5,141 +5,197 @@ import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace-base';
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, assert, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { runWithContext } from '@opencrane/observability/context';
-import { runHandler } from '../src/handler-log.ts';
 import { recordingLogger } from '@opencrane/observability/testing/recording-logger';
 
-// OpenTelemetry keeps the first real tracer it resolves. Keep one provider and clear
-// its records between tests so each test sees only its own spans.
+import { runHandler } from '../src/handler-log.ts';
+import { observedEvent, run, succeed } from './attempt.ts';
+
+/** OpenTelemetry keeps the first provider that supplies a tracer. */
 const exporter = new InMemorySpanExporter();
 
-beforeAll(() => {
+/** Register a single provider for this test file. */
+function registerProvider()
+{
   const spanProcessors = [new SimpleSpanProcessor(exporter)];
-  const provider = new BasicTracerProvider({ spanProcessors });
+  const settings = { spanProcessors };
+  const provider = new BasicTracerProvider(settings);
   trace.setGlobalTracerProvider(provider);
-});
+}
 
-beforeEach(() => {
+/** Give each test only the records written in its own attempt. */
+function clearTraces()
+{
   exporter.reset();
-});
+}
 
-afterAll(() => {
+/** Release the provider before leaving this test worker. */
+function disableTracing()
+{
   trace.disable();
-});
+}
 
-const run = {
-  handler: 'settle-budget',
-  eventId: 'evt_1',
-  eventType: 'effect.observed',
-  stream: 'budget-acme',
-  attempt: 1,
-};
+beforeAll(registerProvider);
+beforeEach(clearTraces);
+afterAll(disableTracing);
 
+/** Pin the emitted field names independently of the input. */
 const expectedFields = {
   handler: 'settle-budget',
   event_id: 'evt_1',
-  event_type: 'effect.observed',
+  event_type: observedEvent,
   stream: 'budget-acme',
   attempt: 1,
 };
 
+/** Read the elapsed time from the actual log record. */
+const measured = z.object({ duration_ms: z.number() });
+
+/** Check for a complete trace identifier on the record. */
+const traceId = z.string();
+
+/** Match a trace id in its lower-case hexadecimal form. */
+const traceFormat = /^[a-f0-9]{32}$/u;
+
+/** Complete a handler whose caller needs only confirmation. */
+function finish(): Promise<void>
+{
+  return Promise.resolve();
+}
+
+/** Check the result as well as the start and completion messages. */
 async function recordSuccessfulRun()
 {
   const { logger, lines } = recordingLogger();
+  const result = await runHandler(logger, run, succeed);
+  assert.strictEqual(result, 'ok');
 
-  const result = await runHandler(logger, run, () => Promise.resolve('ok'));
-
-  expect(result).toBe('ok');
   const records = lines();
-  expect(records).toHaveLength(2);
-  expect(records[0]).toMatchObject({ level: 30, msg: 'handler.started' });
-  expect(records[1]).toMatchObject({ level: 30, msg: 'handler.completed' });
-  expect(records[1]?.['duration_ms']).toBeGreaterThanOrEqual(0);
+  assert.lengthOf(records, 2);
+  const [started, completed] = records;
+  assert.isDefined(started);
+  assert.isDefined(completed);
+  const startFields = { level: 30, msg: 'handler.started' };
+  const completeFields = { level: 30, msg: 'handler.completed' };
+  assert.include(started, startFields);
+  assert.include(completed, completeFields);
+  const elapsed = measured.parse(completed);
+  assert.isAtLeast(elapsed.duration_ms, 0);
   for (const record of records)
   {
-    expect(record).toMatchObject(expectedFields);
-    expect(record['trace_id']).toMatch(/^[a-f0-9]{32}$/u);
+    assert.include(record, expectedFields);
+    const identifier = traceId.parse(record['trace_id']);
+    assert.match(identifier, traceFormat);
   }
-  expect(records[0]?.['trace_id']).toBe(records[1]?.['trace_id']);
+  assert.strictEqual(started['trace_id'], completed['trace_id']);
 }
 
+/** Check that the exporter sees one successful attempt and all its details. */
 async function recordOneSpan()
 {
   const { logger } = recordingLogger();
-  await runHandler(logger, run, () => Promise.resolve('ok'));
+  await runHandler(logger, run, succeed);
 
   const spans = exporter.getFinishedSpans();
-  expect(spans).toHaveLength(1);
-  expect(spans[0]?.name).toBe('settle-budget');
-  expect(spans[0]?.status.code).toBe(SpanStatusCode.OK);
-  expect(spans[0]?.attributes).toMatchObject(expectedFields);
-  expect(spans[0]?.attributes['trace_id']).toMatch(/^[0-9a-f]{32}$/u);
+  assert.lengthOf(spans, 1);
+  const [span] = spans;
+  assert.isDefined(span);
+  assert.strictEqual(span.name, 'settle-budget');
+  assert.strictEqual(span.status.code, SpanStatusCode.OK);
+  assert.include(span.attributes, expectedFields);
+  const identifier = traceId.parse(span.attributes['trace_id']);
+  assert.match(identifier, traceFormat);
 }
 
+/** Compare the original exception, the log record and the finished span. */
 async function recordFailedRun()
 {
   const { logger, lines } = recordingLogger();
   const errorCall = vi.spyOn(logger, 'error');
   const boom = new Error('settlement failed');
+
+  /** Fail synchronously so both rejection and throw paths have coverage. */
   function fail(): never
   {
     throw boom;
   }
 
-  await expect(runHandler(logger, run, fail)).rejects.toBe(boom);
+  const pending = runHandler<never>(logger, run, fail);
+  const failure = expect(pending).rejects;
+  await failure.toBe(boom);
 
-  // Check both the original error before serialisation and the record the operator sees.
   const failureFields = z.object({ err: z.instanceof(Error) });
   const fields = failureFields.parse(errorCall.mock.calls[0]?.[0]);
-  expect(fields.err).toBe(boom);
+  assert.strictEqual(fields.err, boom);
   const records = lines();
-  expect(records).toHaveLength(2);
-  expect(records[1]).toMatchObject({ level: 50, msg: 'handler.failed' });
-  expect(records[1]?.['duration_ms']).toBeGreaterThanOrEqual(0);
-  expect(records[1]?.['err']).toMatchObject({ type: 'Error', message: boom.message });
+  assert.lengthOf(records, 2);
+  const [, failed] = records;
+  assert.isDefined(failed);
+  const expected = { level: 50, msg: 'handler.failed' };
+  assert.include(failed, expected);
+  const elapsed = measured.parse(failed);
+  assert.isAtLeast(elapsed.duration_ms, 0);
+  const loggedError = z.object({ type: z.string(), message: z.string() });
+  const details = loggedError.parse(failed['err']);
+  assert.strictEqual(details.type, 'Error');
+  assert.strictEqual(details.message, boom.message);
 
   const spans = exporter.getFinishedSpans();
-  expect(spans).toHaveLength(1);
-  expect(spans[0]?.status.code).toBe(SpanStatusCode.ERROR);
+  assert.lengthOf(spans, 1);
+  assert.strictEqual(spans[0]?.status.code, SpanStatusCode.ERROR);
 }
 
+/** Require a distinct trace id even when the retry processes the same event. */
 async function separateTraces()
 {
   const first = recordingLogger();
   const second = recordingLogger();
   const retry = { ...run, attempt: 2 };
-  await runHandler(first.logger, run, () => Promise.resolve());
-  await runHandler(second.logger, retry, () => Promise.resolve());
+  await runHandler(first.logger, run, finish);
+  await runHandler(second.logger, retry, finish);
 
   const [start] = first.lines();
   const [retryStart] = second.lines();
-  expect(start?.['trace_id']).not.toBe(retryStart?.['trace_id']);
+  const original = traceId.parse(start?.['trace_id']);
+  const retried = traceId.parse(retryStart?.['trace_id']);
+  assert.notStrictEqual(original, retried);
 }
 
+/** Carry the parent request id and its extra fields into the handler's logs. */
 async function inheritOuterContext()
 {
   const { logger, lines } = recordingLogger();
   const context = { requestId: 'req_7', extra: { silo: 'acme' } };
+
+  /** Write one line from inside the operation being measured. */
   function logInsideHandler(): Promise<void>
   {
     logger.info('inside the handler');
     return Promise.resolve();
   }
 
-  await runWithContext(context, () => runHandler(logger, run, logInsideHandler));
+  /** Start the handler after the parent context is active. */
+  function perform(): Promise<void>
+  {
+    return runHandler(logger, run, logInsideHandler);
+  }
 
+  await runWithContext(context, perform);
   const [, inside] = lines();
-  expect(inside).toMatchObject({
+  assert.isDefined(inside);
+  const expected = {
     ...expectedFields,
     msg: 'inside the handler',
     request_id: 'req_7',
     silo: 'acme',
-  });
+  };
+  assert.include(inside, expected);
 }
 
+/** Record the failure without exposing private fields attached to the error. */
 async function protectCredentials()
 {
   const { logger, text } = recordingLogger();
@@ -149,26 +205,72 @@ async function protectCredentials()
   };
   const secretError = Object.assign(new Error('openfga write failed'), credentials);
 
-  await expect(runHandler(logger, run, () => Promise.reject(secretError))).rejects.toBe(secretError);
+  /** Reject with the same error the caller needs to handle. */
+  function reject(): Promise<void>
+  {
+    return Promise.reject(secretError);
+  }
 
-  expect(text()).toContain('handler.failed');
-  expect(text()).not.toMatch(/SECRET_/u);
+  const pending = runHandler(logger, run, reject);
+  const failure = expect(pending).rejects;
+  await failure.toBe(secretError);
+  const output = text();
+  assert.include(output, 'handler.failed');
+  assert.notMatch(output, /SECRET_/u);
 }
 
+/** Keep the rejected symbol for the caller while redacting both outputs. */
 async function hideUnsupportedCause()
 {
   const { logger, lines } = recordingLogger();
-  const failure = Symbol('PRIVATE_CAUSE');
-
+  const cause = Symbol('PRIVATE_CAUSE');
   const reject = vi.fn<() => Promise<void>>();
-  reject.mockRejectedValueOnce(failure);
-  await expect(runHandler(logger, run, reject)).rejects.toBe(failure);
+  reject.mockRejectedValueOnce(cause);
+  const pending = runHandler(logger, run, reject);
+  const failure = expect(pending).rejects;
+  await failure.toBe(cause);
 
   const [, failed] = lines();
-  expect(failed).toMatchObject({ msg: 'handler.failed', err: '[Redacted]' });
+  assert.isDefined(failed);
+  const expected = { msg: 'handler.failed', err: '[Redacted]' };
+  assert.include(failed, expected);
   const [span] = exporter.getFinishedSpans();
-  expect(span?.status.message).toBe('[Redacted]');
-  expect(JSON.stringify(span?.events)).not.toContain('PRIVATE_CAUSE');
+  assert.isDefined(span);
+  assert.strictEqual(span.status.message, '[Redacted]');
+  const events = JSON.stringify(span.events);
+  assert.notInclude(events, 'PRIVATE_CAUSE');
+}
+
+/** Preserve a real operation name in the service log even when the trace hides the object. */
+const ExampleOperation = {
+  /** Represent the save that failed in the handler. */
+  Save: 'save',
+} as const;
+
+/** Check the redacted trace and the usable fields in the service log. */
+async function preserveObjectFailure()
+{
+  const { logger, lines } = recordingLogger();
+  const cause = {
+    operation: ExampleOperation.Save,
+    /** Fail the test if the recorder tries the object's own conversion. */
+    toString(): string
+    {
+      throw new Error('The trace must not invoke a custom conversion');
+    },
+  };
+  const reject = vi.fn<() => Promise<void>>();
+  reject.mockRejectedValueOnce(cause);
+  const pending = runHandler(logger, run, reject);
+  const failure = expect(pending).rejects;
+  await failure.toBe(cause);
+
+  const [, failed] = lines();
+  const loggedError = z.object({ operation: z.string() });
+  const details = loggedError.parse(failed?.['err']);
+  assert.strictEqual(details.operation, 'save');
+  const [span] = exporter.getFinishedSpans();
+  assert.strictEqual(span?.status.message, '[Redacted]');
 }
 
 it('links the start and completion records with the same trace id', recordSuccessfulRun);
@@ -178,26 +280,4 @@ it('starts a different trace for each attempt', separateTraces);
 it('keeps the outer request id and extra fields on logs inside the handler', inheritOuterContext);
 it('removes credentials attached to a thrown error', protectCredentials);
 it('redacts unsupported causes in logs and traces and rethrows the cause', hideUnsupportedCause);
-
-async function preserveObjectFailure()
-{
-  const { logger, lines } = recordingLogger();
-  const failure = {
-    operation: 'save',
-    toString(): string
-    {
-      throw new Error('The trace must not invoke a custom conversion');
-    },
-  };
-  const reject = vi.fn<() => Promise<void>>();
-  reject.mockRejectedValueOnce(failure);
-
-  await expect(runHandler(logger, run, reject)).rejects.toBe(failure);
-
-  const [, failed] = lines();
-  expect(failed?.['err']).toMatchObject({ operation: 'save' });
-  const [span] = exporter.getFinishedSpans();
-  expect(span?.status.message).toBe('[Redacted]');
-}
-
 it('keeps ordinary fields and avoids arbitrary conversion in a trace', preserveObjectFailure);
