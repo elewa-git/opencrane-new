@@ -138,7 +138,7 @@ export function connectionStageJournal(directory: string) {
     return saveIdentity('deletion', observed);
   }
   /** Record a confirmed revocation without repeating an uncertain request. */
-  async function revokeOnce(operationId: string, send: () => Promise<unknown>) {
+  async function revokeOnce(operationId: string, send: () => Promise<void>) {
     const path = reference('revoked', operationId);
     try {
       return await files.read(path) === 'confirmed';

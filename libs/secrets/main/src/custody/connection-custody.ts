@@ -221,7 +221,7 @@ class ConnectionCustody {
     return this.journal.hasSendClaim(nameFor(stage));
   }
   /** Call only under the profile lock, with authority from an exact saved revocation. */
-  async revokeOnce(operationId: string, send: () => Promise<unknown>) {
+  async revokeOnce(operationId: string, send: () => Promise<void>) {
     return this.journal.revokeOnce(operationId, send);
   }
   /** Prepare private consent material once. A saved create claim prevents another create. */
