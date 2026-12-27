@@ -9,14 +9,16 @@ import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { EffectEvidenceKind, EffectResolution } from '@opencrane/events-effects/values';
 
 const id = recordIdSchema;
+const wholeNumber = z.int();
+const count = wholeNumber.nonnegative();
 
 /**
  * Require the decision, its evidence and the position the administrator last saw. A decision based
  * on older evidence is refused as a conflict.
  */
-const resolutionCommandSchema = z.object({ commandId: id, expectedSequence: z.int().nonnegative(),
-  outcome: z.enum(['settled', 'released']), settledCents: z.int().nonnegative(),
-  evidence: effectResolvedDataSchema.shape.evidence }).strict();
+const resolutionCommandSchema = z.strictObject({ commandId: id, expectedSequence: count,
+  outcome: z.enum(EffectResolution), settledCents: count,
+  evidence: effectResolvedDataSchema.shape.evidence });
 
 const resolutionReceiptSchema = z.object({
   changeRef: id, eventId: id, position: z.int().positive(), time: z.iso.datetime(),

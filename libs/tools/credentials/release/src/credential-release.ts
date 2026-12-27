@@ -293,7 +293,10 @@ export async function confirmPreparedCredentialRelease(store: EventStore, silo: 
     result = await store.append(command);
   }
   if (result.status === AppendStatus.Unavailable) {
-    throw result.cause;
+    if (result.cause instanceof Error) {
+      throw result.cause;
+    }
+    throw new Error('Release unconfirmed', { cause: result.cause });
   }
   if (action === ReleaseAction.Claim && result.outcome?.kind !== AppendStatus.Appended) {
     refuse();
