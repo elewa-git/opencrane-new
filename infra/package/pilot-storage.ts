@@ -1,8 +1,11 @@
+/** @file Give pilot backup and restore a temporary MinIO client for the files bucket. */
+
 import { mkdir, readFile } from 'node:fs/promises';
 import { Client } from 'minio';
 import { readStorageLease } from '@opencrane/files-storage/lease';
 import { ensureFileBucket, issueObjectLease, storageTransport } from './object-credentials.mjs';
 
+/** Issue and check a separate lease within the caller’s deadline before opening the client. */
 export async function pilotStorage(deadline: number) {
   const signal = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
   await mkdir('/tmp/backup-storage', { recursive: true, mode: 0o700 });
