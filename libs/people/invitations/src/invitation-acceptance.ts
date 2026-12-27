@@ -12,14 +12,26 @@ import type { JoinResult } from './models/join-result.model.ts';
 /** Give the details recorded when the invitation was sent. */
 export type Invitation = z.infer<typeof memberInvitedDataSchema>;
 
+/** Recognise the event that invited a member. */
+function isInvitation(row: StoredEvent): boolean
+{
+  return row.event.type === 'member.invited';
+}
+
 /** Match the original account and join details before returning a saved result. */
 export function retry(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined
 {
-  const previous = events.find(({ event }) => event.commandId === input.commandId
-    && event.principal?.kind === 'human' && event.principal.id === context.sub);
+  /** Find the event saved when this person first sent the request. */
+  function sameRequest({ event }: StoredEvent)
+  {
+    return event.commandId === input.commandId
+      && event.principal?.kind === 'human' && event.principal.id === context.sub;
+  }
+  const previous = events.find(sameRequest);
   if (!previous)
     return undefined;
-  const invitation = events.slice(0, events.indexOf(previous)).findLast(({ event }) => event.type === 'member.invited');
+  const earlier = events.slice(0, events.indexOf(previous));
+  const invitation = earlier.findLast(isInvitation);
   const bound = memberInvitedDataSchema.safeParse(invitation?.event.data);
   const data = memberJoinedDataSchema.safeParse(previous.event.data);
   if (!bound.success)
@@ -39,7 +51,7 @@ export function retry(events: StoredEvent[], input: JoinInput, context: JoinCont
 export function pending(events: StoredEvent[], input: JoinInput, context: JoinContext, now: Date): Invitation | JoinResult
 {
   const latest = events.at(-1);
-  const invitation = events.findLast(({ event }) => event.type === 'member.invited');
+  const invitation = events.findLast(isInvitation);
   if (!invitation)
     return { status: 'refused', reason: 'unknown_invitation' };
   const data = memberInvitedDataSchema.parse(invitation.event.data);
@@ -109,14 +121,21 @@ export function validateHistory(events: StoredEvent[], input: JoinInput, context
   if (hasDifferentIdentity(events, context)) {
     return { status: 'refused', reason: 'wrong_identity' };
   }
-  if (events.some(({ event }) => event.silo !== context.silo))
+  /** Recognise an event saved for another silo. */
+  function fromAnotherSilo({ event }: StoredEvent)
+  {
+    return event.silo !== context.silo;
+  }
+  if (events.some(fromAnotherSilo))
     return { status: 'refused', reason: 'wrong_silo' };
-  if (events.some(({ event }) =>
+  /** Recognise an event that does not name the invited member throughout. */
+  function namesAnotherMember({ event }: StoredEvent)
   {
     const data: unknown = event.data;
     return event.subject !== `member-${input.memberId}` || typeof data !== 'object' || data === null
       || !('memberId' in data) || data.memberId !== input.memberId;
-  }))
+  }
+  if (events.some(namesAnotherMember))
     return { status: 'refused', reason: 'invalid_history' };
   // Keep a removed admission closed, including repeats of its saved join.
   if (events.some(isRemoval)) {

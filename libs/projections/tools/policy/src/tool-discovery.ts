@@ -150,7 +150,7 @@ export function applyChange(next: ToolPolicy, state: ToolPolicy, data: EventPayl
   function retainUnchangedChoice(tool: ToolPolicy['tools'][number])
   {
     /** Find the same named revision in the previous and current declarations. */
-    function matchesRevision(previous: { name: string; revision: string })
+    function matchesRevision(previous: Pick<ToolPolicy['tools'][number], 'name' | 'revision'>)
     {
       return previous.name === tool.name && previous.revision === tool.revision;
     }

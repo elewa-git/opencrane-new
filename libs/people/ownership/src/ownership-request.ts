@@ -6,8 +6,8 @@ const identifier = recordIdSchema;
 const common = { commandId: identifier, expectedSequence: z.int().nonnegative().safe() };
 /** Accept a request to appoint another owner or to step down. */
 export const commandSchema = z.discriminatedUnion('action', [
-  z.object({ ...common, action: z.literal('transfer'), successorId: identifier }).strict(),
-  z.object({ ...common, action: z.literal('step_down') }).strict(),
+  z.strictObject({ ...common, action: z.literal('transfer'), successorId: identifier }),
+  z.strictObject({ ...common, action: z.literal('step_down') }),
 ]);
 /** Carry a checked request to the code that records it. */
 export type Command = z.infer<typeof commandSchema>;

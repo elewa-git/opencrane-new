@@ -27,7 +27,7 @@ function logNumber(line: string, field: string): number | undefined {
 export const observation = z.union([
   toolObservationSchema,
   GatewayUsage.Uncertain,
-  z.object({ id: z.uuid(), outcome: z.enum(['error', 'unknown']), reason: z.enum(['jwt_failed', 'dispatch_denied', 'observation_missing']) }).strict(),
+  z.strictObject({ id: z.uuid(), outcome: z.enum(['error', 'unknown']), reason: z.enum(['jwt_failed', 'dispatch_denied', 'observation_missing']) }),
   GatewayUsage.Measured,
   GatewayUsage.Failed,
 ]);

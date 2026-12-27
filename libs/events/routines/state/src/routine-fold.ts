@@ -98,11 +98,13 @@ function saveControl(state: RoutineState, event: EventEnvelope): RoutineState
     next: control.next };
   return { ...state, status, definition };
 }
+/** Name the run, turn and revisions that a routine record belongs to. */
+type RunBinding = Pick<NonNullable<RoutineState['activeRun']>,
+  'occurrenceId' | 'rootId' | 'conversationId' | 'messageId' | 'turnId' |
+  'definitionRevision' | 'scheduleRevision' | 'controlRevision'>;
+
 /** Refuse a record that names anything other than the open run. */
-function requireActiveRun(state: RoutineState, binding: {
-  occurrenceId: string; rootId: string; conversationId: string; messageId: string; turnId: string;
-  definitionRevision: number; scheduleRevision: number; controlRevision: number;
-})
+function requireActiveRun(state: RoutineState, binding: RunBinding)
 {
   const run = state.activeRun;
   if (!run || run.occurrenceId !== binding.occurrenceId || run.rootId !== binding.rootId ||
@@ -151,7 +153,8 @@ function saveOtherFact(state: RoutineState, event: EventEnvelope): RoutineState
       next: reassigned.next, status: 'paused' as const };
     return { ...state, definition, status: 'paused' };
   }
-  const progress = schemas.routineSkippedSchema.or(schemas.routineMissedSchema).parse(event.data);
+  const progressSchema = schemas.routineSkippedSchema.or(schemas.routineMissedSchema);
+  const progress = progressSchema.parse(event.data);
   const definition = { ...state.definition, cursor: progress.cursor, next: progress.next };
   return { ...state, definition };
 }

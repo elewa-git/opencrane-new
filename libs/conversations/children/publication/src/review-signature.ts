@@ -22,8 +22,10 @@ function signature(secret: string, encoded: string)
 /** Bind the selected answer to its audience, reviewer and expiry. */
 export function sign(secret: string, binding: Binding)
 {
-  const encoded = Buffer.from(JSON.stringify(binding)).toString('base64url');
-  return `${encoded}.${signature(secret, encoded).toString('base64url')}`;
+  const payload = Buffer.from(JSON.stringify(binding));
+  const encoded = payload.toString('base64url');
+  const signed = signature(secret, encoded);
+  return `${encoded}.${signed.toString('base64url')}`;
 }
 
 /** Verify the signature before trusting any part of the review. */

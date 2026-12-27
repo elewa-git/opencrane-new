@@ -8,6 +8,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 
 import type { Grant, GrantFact } from './models/grant-fact.model.ts';
 
+/** Read which team and member a membership change names. */
+const membershipFields = z.object({ teamId: z.string(), memberId: z.string() });
+
 /** Retain removals until their permission updates have been confirmed. */
 export function groupFacts(rows: StoredEvent[], memberId: string)
 {
@@ -19,7 +22,7 @@ export function groupFacts(rows: StoredEvent[], memberId: string)
       const group = teamCreatedDataSchema.parse(row.event.data);
       names.set(group.teamId, group.name);
     } else if (row.event.type.startsWith('team.member_')) {
-      const fields = z.object({ teamId: z.string(), memberId: z.string() }).parse(row.event.data);
+      const fields = membershipFields.parse(row.event.data);
       if (fields.memberId !== memberId)
         continue;
       if (row.event.type === TeamMembershipEvent.Added) {

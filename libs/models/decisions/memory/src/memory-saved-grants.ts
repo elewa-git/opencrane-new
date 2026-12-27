@@ -10,10 +10,12 @@ import type { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 
-/** Read who a saved grant or removal names. Older removals may leave out the kind. */
-export const savedGrant = grantRevokedDataSchema.pick({
+const grantFields = grantRevokedDataSchema.pick({
   resourceType: true, resourceId: true, granteeKind: true, granteeId: true,
-}).strip();
+});
+
+/** Read who a saved grant or removal names. Older removals may leave out the kind. */
+export const savedGrant = grantFields.strip();
 
 /** Name the kinds of member, assistant and team that a grant can be given to. */
 export const grantees = grantGivenDataSchema.shape.granteeKind.enum;

@@ -12,6 +12,41 @@ import { routineIsAnchor, routineOutcome } from '@opencrane/projections-audit-li
 
 import type { Entry } from './models/audit-entry.model.ts';
 
+type PublicRecord = AuditRow['records'][number];
+
+/** Name the answers that a permission check can record. */
+const decisions = z.enum(['allow', 'ask', 'deny']);
+
+/** Check the saved details before any of them are shown. */
+function publicRecord(entry: Entry): PublicRecord
+{
+  return auditResponseSchema.shape.rows.element.shape.records.element.parse(entry.metadata);
+}
+
+/** Put the earliest record first. */
+function byPosition(left: PublicRecord, right: PublicRecord)
+{
+  return left.position - right.position;
+}
+
+/** Recognise a report of what a call or web request actually did. */
+function isObservedEffect(record: PublicRecord)
+{
+  return record.type === 'effect.observed' || record.type === 'egress.observed';
+}
+
+/** Recognise the final charge. */
+function isSettlement(record: PublicRecord)
+{
+  return record.type === 'budget.settled';
+}
+
+/** Recognise money held before a call. */
+function isReservation(record: PublicRecord)
+{
+  return record.type === 'budget.reserved';
+}
+
 /**
  * Build the history summary from all available signals so paginating the supporting records
  * cannot change the reported outcome.
@@ -19,17 +54,17 @@ import type { Entry } from './models/audit-entry.model.ts';
 export function explain(anchor: Entry, entries: Entry[], signals: Entry[],
   hasMoreEvidence: boolean): AuditRow
 {
-  const records = [anchor, ...entries].map(entry => auditResponseSchema.shape.rows.element
-    .shape.records.element.parse(entry.metadata)).sort((left, right) => left.position - right.position);
+  const records = [anchor, ...entries].map(publicRecord);
+  records.sort(byPosition);
   const summaryEntries = new Map<string, Entry>();
   for (const entry of [anchor, ...signals]) summaryEntries.set(entry.event_id, entry);
-  const summaryRecords = [...summaryEntries.values()].map(entry => auditResponseSchema.shape.rows
-    .element.shape.records.element.parse(entry.metadata))
-    .sort((left, right) => left.position - right.position);
-  const decision = z.enum(['allow', 'ask', 'deny']).safeParse(anchor['decision']).data ?? 'not_recorded';
-  const effect = summaryRecords.findLast(r => r.type === 'effect.observed' || r.type === 'egress.observed');
-  const settlement = summaryRecords.findLast(r => r.type === 'budget.settled');
-  const reservation = summaryRecords.find(r => r.type === 'budget.reserved');
+  const summaryRecords = Array.from(summaryEntries.values(), publicRecord);
+  summaryRecords.sort(byPosition);
+  const savedDecision = decisions.safeParse(anchor['decision']);
+  const decision = savedDecision.data ?? 'not_recorded';
+  const effect = summaryRecords.findLast(isObservedEffect);
+  const settlement = summaryRecords.findLast(isSettlement);
+  const reservation = summaryRecords.find(isReservation);
   const outcome = observedOutcome(decision, summaryRecords, effect, settlement);
   let safeOutcome = anchor['event_type'] === 'memory.maintenance_recorded'
     ? maintenanceOutcome(records[0]!) : outcome;

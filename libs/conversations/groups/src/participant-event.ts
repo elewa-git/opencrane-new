@@ -26,12 +26,15 @@ function participantData(input: Input, memberId: string, conversationId: string,
   return { conversationId, participantId, removedBy: memberId, ...childFields };
 }
 
+/** Read the fields of a saved change without assuming which change it was. */
+const eventFields = z.record(z.string(), z.unknown());
+
 /** Reject an ID reused for a different chat, person or change. */
 export function verifyRetry(row: StoredEvent, event: EventEnvelope)
 {
   const previous = row.event;
-  const fields = z.record(z.string(), z.unknown()).parse(previous.data);
-  const wanted = z.record(z.string(), z.unknown()).parse(event.data);
+  const fields = eventFields.parse(previous.data);
+  const wanted = eventFields.parse(event.data);
   if (previous.id !== event.id || previous.silo !== event.silo ||
       previous.subject !== event.subject || previous.type !== event.type ||
       previous.principal?.kind !== 'human' || previous.principal.id !== event.principal?.id) {

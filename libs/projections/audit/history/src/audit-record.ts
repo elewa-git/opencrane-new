@@ -221,19 +221,22 @@ function eventStatus(event: EventEnvelope, data: Record<string, unknown>): Audit
   return status ?? 'recorded';
 }
 
+/** Name the two ways an administrator can settle an uncertain charge. */
+const resolvedOutcome = z.enum(['settled', 'released']);
+
 /** Select the fields an administrator may see, leaving private contents out of the row. */
 export function metadata(event: EventEnvelope, d: Record<string, unknown>, position: number): AuditRecord
 {
   let reason: AuditRecord['reason'];
   if (event.type !== DelegationEventType.Completed && typeof d['reason'] === 'string') {
-    reason = Object.entries(auditReasons).find(([code]) => code === d['reason'])?.[1] ??
-      'Recorded reason withheld';
+    const reasons = new Map<string, AuditRecord['reason']>(Object.entries(auditReasons));
+    reason = reasons.get(d['reason']) ?? 'Recorded reason withheld';
   }
   const cents = amount(d['amountCents'] ?? d['settledCents']);
   const digest = commandRef(event);
   let savedOutcome: AuditRecord['savedOutcome'];
   if (event.type === 'effect.resolved') {
-    savedOutcome = z.enum(['settled', 'released']).parse(d['outcome']);
+    savedOutcome = resolvedOutcome.parse(d['outcome']);
   }
   return { ...invitationMetadata(event, d), ...takeoverMetadata(event, d),
     ...membershipMetadata(event, d), ...publicationMetadata(event, d),
@@ -246,5 +249,6 @@ export function metadata(event: EventEnvelope, d: Record<string, unknown>, posit
     actor: actor(event, d), ...(digest ? { commandRef: digest } : {}),
     source: auditSource(event),
     status: eventStatus(event, d),
-    ...(reason ? { reason } : {}), ...(cents !== undefined ? { amountCents: cents } : {}) };
+    ...(reason ? { reason } : {}),
+    ...(cents !== undefined ? { amountCents: cents } : {}) };
 }

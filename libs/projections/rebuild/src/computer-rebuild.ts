@@ -10,6 +10,7 @@ import { computers, replayComputers, replayComputersTable } from '@opencrane/pro
 import { ProjectionRunner } from "@opencrane/projections/runner";
 import type { EventSource } from '@opencrane/projections/models/event-source';
 
+import type { RebuildOptions } from './models/rebuild-options.model.ts';
 import { rows } from './table-rows.ts';
 
 /** Clear the temporary table and progress left by this or an interrupted rebuild. */
@@ -23,12 +24,13 @@ async function removeComputerReplay(tx: Query): Promise<void>
 
 /** Rebuild the computer read model. Reactions and Kubernetes are not loaded here. */
 export async function rebuildComputersProjection(
-  db: Db, source: EventSource, logger: Logger, { verify = false }: { verify?: boolean } = {},
+  db: Db, source: EventSource, logger: Logger, { verify = false }: RebuildOptions = {},
 )
 {
   if (!db.lock)
     throw new Error('Online computers rebuild requires projection locking');
-  return db.lock(computers.name, async (locked) =>
+  /** Hold the lock from the first read until the new rows are in place. */
+  async function rebuildLocked(locked: Db)
   {
     const current = new ProjectionRunner(locked, source, logger);
     const rebuilt = new ProjectionRunner(locked, source, logger);
@@ -44,7 +46,8 @@ export async function rebuildComputersProjection(
         throw new Error('Rebuilt computers state differs from the live projection');
       const head = await source.head();
       await rebuilt.run(replayComputers, { toSequence: head });
-      await locked.transaction(async (tx) =>
+      /** Replace the live rows, position and history of applied events together. */
+      async function switchRows(tx: Query): Promise<void>
       {
         await tx.query('SET LOCAL lock_timeout = \'250ms\'');
         await tx.query(`LOCK TABLE computers, ${replayComputersTable} IN ACCESS EXCLUSIVE MODE`);
@@ -58,14 +61,18 @@ export async function rebuildComputersProjection(
         await tx.query('DELETE FROM projection_generations WHERE name = $1', [replayComputers.name]);
         if (!unchanged)
           await tx.query('UPDATE projection_generations SET generation = generation + 1 WHERE name = $1', [computers.name]);
-      });
+      }
+      await locked.transaction(switchRows);
       return { previousSequence: liveCheckpoint, sequence: head, verified: verify, changed: !unchanged };
     } catch (error) {
-      await locked.transaction(removeComputerReplay).catch((cleanupError: unknown) =>
-      {
-        throw new AggregateError([error, cleanupError], 'Computers rebuild and cleanup failed');
-      });
+      try {
+        await locked.transaction(removeComputerReplay);
+      } catch (cleanupError) {
+        throw new AggregateError([error, cleanupError], 'Computers rebuild and cleanup failed',
+          { cause: cleanupError });
+      }
       throw error;
     }
-  });
+  }
+  return db.lock(computers.name, rebuildLocked);
 }

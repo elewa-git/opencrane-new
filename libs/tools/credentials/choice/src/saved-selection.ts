@@ -48,10 +48,16 @@ export function sameReceipt(row: StoredEvent, attempted: EventEnvelope)
   return receipt(row);
 }
 
+/** Hold what was found about the account when the choice was checked. */
+type CheckedAccount = {
+  connectionId: string | null;
+  available: boolean;
+  oauth: { profileRevision: number } | null;
+};
+
 /** Refuse a choice based on an old page, a replaced connection or an unusable account. */
 export function requireCurrentSelection(selection: Selection, rows: StoredEvent[],
-  checked: { connectionId: string | null; available: boolean;
-    oauth: { profileRevision: number } | null })
+  checked: CheckedAccount)
 {
   let connectionId = checked.connectionId;
   if (selection.action === 'clear') {

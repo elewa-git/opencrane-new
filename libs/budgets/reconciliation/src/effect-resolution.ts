@@ -72,9 +72,20 @@ export function originalResolutionReceipt(rows: StoredEvent[], silo: string, per
 /** Require the evidence to support either a zero release or the exact charge. */
 export function sufficient(payload: z.infer<typeof effectResolvedDataSchema>)
 {
-  return payload.outcome === 'released'
-    ? payload.settledCents === 0 && payload.evidence.every(e => e.kind === 'dispatch_record')
-    : payload.evidence.every(e => e.kind === 'provider_receipt' && e.amountCents === payload.settledCents);
+  type Evidence = typeof payload.evidence[number];
+  /** Accept only a record that the call was never sent. */
+  function showsNotSent(evidence: Evidence)
+  {
+    return evidence.kind === 'dispatch_record';
+  }
+  /** Accept only a provider receipt for exactly the settled amount. */
+  function showsExactCharge(evidence: Evidence)
+  {
+    return evidence.kind === 'provider_receipt' && evidence.amountCents === payload.settledCents;
+  }
+  if (payload.outcome === 'released')
+    return payload.settledCents === 0 && payload.evidence.every(showsNotSent);
+  return payload.evidence.every(showsExactCharge);
 }
 
 /** Check the original number text before parsing a proposed resolution. */

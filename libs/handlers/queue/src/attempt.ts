@@ -51,15 +51,21 @@ export async function withinAttempt<T>(
     },
   };
   let abort!: () => void;
-  const aborted = new Promise<never>((_resolve, reject) => {
-    abort = /** Stop waiting for the handler as soon as its attempt is cancelled. */
-      () =>
+  /** Reject as soon as the attempt is cancelled, even if that happened before this point. */
+  function waitForAbort(_resolve: (value: never) => void, reject: (reason: Error) => void)
+  {
+    /** Stop waiting for the handler as soon as its attempt is cancelled. */
+    function stopWaiting()
+    {
       reject(new Error("Handler attempt aborted", { cause: signal.reason }));
+    }
+    abort = stopWaiting;
     signal.addEventListener("abort", abort, { once: true });
     if (signal.aborted) {
       abort();
     }
-  });
+  }
+  const aborted = new Promise<never>(waitForAbort);
   try {
     const context = { signal, deadline };
     const result = await Promise.race([work(query, context), aborted]);

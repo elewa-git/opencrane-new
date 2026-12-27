@@ -16,6 +16,11 @@ export function requireParticipantConversation(access: Access)
   throw new ChatRefused('Group or shared child conversation required');
 }
 
+/** Require a member to have agreed to share the earlier messages. */
+const reviewAcknowledged = z.literal(true);
+/** Refuse a review answer where there is nothing to review. */
+const noReview = z.never();
+
 /** Require agreement to share earlier messages when inviting someone to a side chat. */
 export function requireHistoryReview(input: Input, access: Access)
 {
@@ -24,10 +29,10 @@ export function requireHistoryReview(input: Input, access: Access)
       let acknowledged: unknown;
       if ('historyReleaseAcknowledged' in input)
         acknowledged = input.historyReleaseAcknowledged;
-      z.literal(true).parse(acknowledged);
+      reviewAcknowledged.parse(acknowledged);
     }
   } else if ('historyReleaseAcknowledged' in input) {
-    z.never().parse(input.historyReleaseAcknowledged);
+    noReview.parse(input.historyReleaseAcknowledged);
   }
 }
 

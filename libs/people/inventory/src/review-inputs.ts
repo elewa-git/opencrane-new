@@ -61,7 +61,8 @@ export async function recordedInputs(options: GroupOptions, memberId: string, de
 }
 
 /** Identify why the index could not support a complete review. */
-export function unavailableIndexSections(inputs: { current: boolean; withinLimits: boolean })
+export function unavailableIndexSections(
+  inputs: Pick<Awaited<ReturnType<typeof recordedInputs>>, 'current' | 'withinLimits'>)
 {
   const unavailable = new Set<string>();
   if (!inputs.current) {

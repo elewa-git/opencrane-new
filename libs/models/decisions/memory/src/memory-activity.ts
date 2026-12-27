@@ -27,6 +27,12 @@ const savedExecutionModeSchema = computerTurnStartedDataSchema.options[0].shape.
 
 const identifier = recordIdSchema;
 
+/** Read who started the turn, where it runs and whether it may use Memory. */
+const startedTurn = z.object({
+  requesterId: identifier, conversationId: identifier, threadId: identifier,
+  executionMode: z.optional(z.string()),
+});
+
 /** Check that the requested thread belongs to this live Computer and restricted turn. */
 export async function prepareMemoryActivity(store: EventStore, binding: Binding, claims: ThreadIdentity,
   parsed: MemoryPermission, deadline: number | ActivityReadOptions)
@@ -44,8 +50,7 @@ export async function prepareMemoryActivity(store: EventStore, binding: Binding,
   const activity = await decisionActivity(store, binding.silo, claims.assistant,
     claims.conversation, claims.turn, deadline);
   const start = requireLiveComputer(activity, claims);
-  const recorded = z.object({ requesterId: identifier, conversationId: identifier,
-    threadId: identifier, executionMode: z.string().optional() }).parse(start.event.data);
+  const recorded = startedTurn.parse(start.event.data);
   if (recorded.requesterId !== claims.requester || recorded.conversationId !== claims.conversation ||
       recorded.threadId !== claims.thread)
     throw new Error('Memory turn refused');

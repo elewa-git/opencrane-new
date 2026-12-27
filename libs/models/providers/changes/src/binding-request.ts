@@ -15,7 +15,8 @@ import { ProviderConflict } from '@opencrane/models-providers-registry';
 
 import type { BindingIdentity, BindingPayload } from './models/provider-choice.model.ts';
 
-const sequence = z.int().nonnegative();
+const integer = z.int();
+const sequence = integer.nonnegative();
 
 const positions = {
   commandId: recordIdSchema,
@@ -43,7 +44,7 @@ const pause = { ...common, action: z.literal('pause') };
 
 /** Accept a choice, a pause or a new chat default, with the positions the administrator saw. */
 export const commandSchema = z.discriminatedUnion('action', [
-  z.object(select).strict(), z.object(pause).strict(), z.object(selectChatDefault).strict(),
+  z.strictObject(select), z.strictObject(pause), z.strictObject(selectChatDefault),
 ]);
 
 /** Hold a checked request with the assistant or installation it applies to. */

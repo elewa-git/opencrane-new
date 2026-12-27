@@ -20,6 +20,9 @@ const savedMessage = z.object(messageFields);
 
 const closedTurn = z.object({ turnId: z.string() });
 
+/** Read why a turn was asked to stop. */
+const stopReason = z.object({ reason: z.optional(z.string()) });
+
 /** Start with no saved positions so the first read processes the complete conversation. */
 export function emptyChat(): ChatSummary
 {
@@ -43,8 +46,12 @@ export function addChat(summary: ChatSummary, row: StoredEvent)
     rememberMessage(summary, row);
 
   let closedTurnId: string | undefined;
-  const budgetStopped = event.type === 'agent.turn_stop_requested' &&
-    z.object({ reason: z.string().optional() }).parse(event.data).reason === 'budget';
+  let budgetStopped = false;
+  if (event.type === 'agent.turn_stop_requested')
+  {
+    const stop = stopReason.parse(event.data);
+    budgetStopped = stop.reason === 'budget';
+  }
   if (event.type === 'agent.turn_completed' || event.type === 'agent.turn_failed' || budgetStopped) {
     closedTurnId = closedTurn.parse(event.data).turnId;
   }

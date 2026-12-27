@@ -55,7 +55,8 @@ export function retirementRows(current: Inventory, assistants: StoredEvent[], pr
   /** Give each preview a consistent order for its affected choices. */
   function compareChoices(left: (typeof rows)[number], right: (typeof rows)[number])
   {
-    return choiceKey(left).localeCompare(choiceKey(right));
+    const leftKey = choiceKey(left);
+    return leftKey.localeCompare(choiceKey(right));
   }
   rows.sort(compareChoices);
   return { rows, owners };

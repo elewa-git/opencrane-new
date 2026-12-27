@@ -124,6 +124,9 @@ async function startParticipant(db: Query, event: EventEnvelope,
     [event.silo, conversationId, participantId, position, event.id, latestActivity]);
 }
 
+/** Hold the database column that names a person in the chat. */
+type ParticipantRow = { participant_id: string };
+
 /**
  * Start or end a person’s time in the chat. Ignore a repeated change, and throw when the chat is
  * full.
@@ -137,12 +140,12 @@ async function foldParticipant(db: Query, event: EventEnvelope,
   const participantId: unknown = Reflect.get(event.data, 'participantId');
   if (typeof participantId !== 'string')
     throw new Error('Invalid participant id');
-  const current = await db.query<{ participant_id: string }>(
+  const current = await db.query<ParticipantRow>(
     `SELECT participant_id FROM conversation_participants
       WHERE silo = $1 AND conversation_id = $2 AND end_position IS NULL`,
     [event.silo, conversationId]);
   /** Check whether the person is already in the chat. */
-  function matchesParticipant(row: { participant_id: string })
+  function matchesParticipant(row: ParticipantRow)
   {
     return row.participant_id === participantId;
   }

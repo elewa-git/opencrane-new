@@ -12,7 +12,8 @@ export function containsClaim(row: StoredEvent): boolean
 /** Use the generation from the most recent claim and reject incomplete claims. */
 export function generation(events: StoredEvent[]): number
 {
-  const data = events.findLast(({ event }) => event.type === 'computer.claimed')?.event.data;
+  const claim = events.findLast(containsClaim);
+  const data = claim?.event.data;
   const value: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, 'generation') : undefined;
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1)
     throw new Error('Missing computer generation');

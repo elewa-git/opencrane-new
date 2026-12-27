@@ -43,6 +43,9 @@ export async function readEvidence(file: string): Promise<unknown>
   }
 }
 
+/** Recognise the error from linking to a file that is already there. */
+const alreadySaved = z.object({ code: z.literal('EEXIST') });
+
 /** Keep a copy of the observation until the event store can confirm the save. */
 export async function saveEvidence(file: string, directory: string, event: EventEnvelope)
 {
@@ -58,7 +61,7 @@ export async function saveEvidence(file: string, directory: string, event: Event
     try {
       await link(temporary, file);
     } catch (error) {
-      const exists = z.object({ code: z.literal('EEXIST') }).safeParse(error);
+      const exists = alreadySaved.safeParse(error);
       if (!exists.success) {
         throw error;
       }

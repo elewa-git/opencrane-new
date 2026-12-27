@@ -15,6 +15,7 @@ import {
 import { ProjectionRunner } from "@opencrane/projections/runner";
 import type { EventSource } from '@opencrane/projections/models/event-source';
 
+import type { RebuildOptions } from './models/rebuild-options.model.ts';
 import { rows } from './table-rows.ts';
 
 /** Clear the temporary tables and progress left by this or an interrupted rebuild. */
@@ -49,45 +50,50 @@ async function sameMcpState(db: Query): Promise<boolean>
       rows(db, replayMcpCatalogueTables.toolModes, "silo, server_id, tool_name"),
     ]),
   ]);
-  return comparisons.every(([current, rebuilt]) =>
-    JSON.stringify(current) === JSON.stringify(rebuilt),
-  );
+  for (const [current, rebuilt] of comparisons)
+  {
+    if (JSON.stringify(current) !== JSON.stringify(rebuilt))
+      return false;
+  }
+  return true;
 }
 
 /** Replace the live rows and position together. Try three times when readers hold the tables. */
 async function switchMcpTables(db: Db, changed: boolean): Promise<void>
 {
+  /** Replace the live rows, position and history of applied events together. */
+  async function switchRows(tx: Query): Promise<void>
+  {
+    await tx.query("SET LOCAL lock_timeout = '250ms'");
+    await tx.query(`LOCK TABLE mcp_catalogue, mcp_tool_modes, mcp_publication_records,
+      ${replayMcpCatalogueTables.publications},
+      ${replayMcpCatalogueTables.catalogue}, ${replayMcpCatalogueTables.toolModes}
+      IN ACCESS EXCLUSIVE MODE`);
+    await tx.query("TRUNCATE mcp_catalogue, mcp_tool_modes, mcp_publication_records");
+    await tx.query(`INSERT INTO mcp_catalogue SELECT * FROM ${replayMcpCatalogueTables.catalogue}`);
+    await tx.query(`INSERT INTO mcp_tool_modes SELECT * FROM ${replayMcpCatalogueTables.toolModes}`);
+    await tx.query(`INSERT INTO mcp_publication_records
+      SELECT * FROM ${replayMcpCatalogueTables.publications}`);
+    await replayMcpCatalogue.drop(tx);
+    await tx.query("DELETE FROM projection_events WHERE projection = $1", [mcpCatalogue.name]);
+    await tx.query("UPDATE projection_events SET projection = $1 WHERE projection = $2", [
+      mcpCatalogue.name,
+      replayMcpCatalogue.name,
+    ]);
+    await tx.query("DELETE FROM projection_checkpoints WHERE name = $1", [mcpCatalogue.name]);
+    await tx.query("UPDATE projection_checkpoints SET name = $1 WHERE name = $2", [
+      mcpCatalogue.name,
+      replayMcpCatalogue.name,
+    ]);
+    await tx.query("DELETE FROM projection_generations WHERE name = $1", [replayMcpCatalogue.name]);
+    // Like members: a repair that changed state starts a new generation, so readers reload.
+    if (changed) {
+      await tx.query("UPDATE projection_generations SET generation = generation + 1 WHERE name = $1", [mcpCatalogue.name]);
+    }
+  }
   for (let attempt = 1; ; attempt++) {
     try {
-      await db.transaction(async (tx) =>
-      {
-        await tx.query("SET LOCAL lock_timeout = '250ms'");
-        await tx.query(`LOCK TABLE mcp_catalogue, mcp_tool_modes, mcp_publication_records,
-          ${replayMcpCatalogueTables.publications},
-          ${replayMcpCatalogueTables.catalogue}, ${replayMcpCatalogueTables.toolModes}
-          IN ACCESS EXCLUSIVE MODE`);
-        await tx.query("TRUNCATE mcp_catalogue, mcp_tool_modes, mcp_publication_records");
-        await tx.query(`INSERT INTO mcp_catalogue SELECT * FROM ${replayMcpCatalogueTables.catalogue}`);
-        await tx.query(`INSERT INTO mcp_tool_modes SELECT * FROM ${replayMcpCatalogueTables.toolModes}`);
-        await tx.query(`INSERT INTO mcp_publication_records
-          SELECT * FROM ${replayMcpCatalogueTables.publications}`);
-        await replayMcpCatalogue.drop(tx);
-        await tx.query("DELETE FROM projection_events WHERE projection = $1", [mcpCatalogue.name]);
-        await tx.query("UPDATE projection_events SET projection = $1 WHERE projection = $2", [
-          mcpCatalogue.name,
-          replayMcpCatalogue.name,
-        ]);
-        await tx.query("DELETE FROM projection_checkpoints WHERE name = $1", [mcpCatalogue.name]);
-        await tx.query("UPDATE projection_checkpoints SET name = $1 WHERE name = $2", [
-          mcpCatalogue.name,
-          replayMcpCatalogue.name,
-        ]);
-        await tx.query("DELETE FROM projection_generations WHERE name = $1", [replayMcpCatalogue.name]);
-        // Like members: a repair that changed state starts a new generation, so readers reload.
-        if (changed) {
-          await tx.query("UPDATE projection_generations SET generation = generation + 1 WHERE name = $1", [mcpCatalogue.name]);
-        }
-      });
+      await db.transaction(switchRows);
       return;
     } catch (error) {
       if (!(error instanceof Error && "code" in error && error.code === "55P03") || attempt === 3)
@@ -102,13 +108,14 @@ export async function rebuildMcpCatalogueProjection(
   db: Db,
   source: EventSource,
   logger: Logger,
-  { verify = false }: { verify?: boolean } = {},
+  { verify = false }: RebuildOptions = {},
 )
 {
   if (!db.lock) {
     throw new Error("Online MCP catalogue rebuild requires projection locking");
   }
-  return db.lock(mcpCatalogue.name, async (locked) =>
+  /** Hold the lock from the first read until the new rows are in place. */
+  async function rebuildLocked(locked: Db)
   {
     const current = new ProjectionRunner(locked, source, logger);
     const rebuilt = new ProjectionRunner(locked, source, logger);
@@ -138,5 +145,6 @@ export async function rebuildMcpCatalogueProjection(
       }
       throw error;
     }
-  });
+  }
+  return db.lock(mcpCatalogue.name, rebuildLocked);
 }

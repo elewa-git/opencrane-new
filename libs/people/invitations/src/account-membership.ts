@@ -8,7 +8,7 @@ const identityFields = z.object({ issuer: z.string(), sub: z.string() });
 export const fields = z.object({
   identity: identityFields.optional(),
   invitedIdentity: identityFields.optional(),
-  expiresAt: z.string().optional(),
+  expiresAt: z.optional(z.string()),
 });
 
 /** Identify a sign-in account by its provider and the provider's own id for the person. */
