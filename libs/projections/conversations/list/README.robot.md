@@ -27,3 +27,11 @@ bounded query and checks the visible revision again before returning the page.
 A full scan of 100 rows can leave the list incomplete. The response must never
 give a position or page count derived from denied candidates.
 [Main](../../main/README.robot.md#bounded-conversation-candidates) owns replay.
+
+## Verification
+
+The [database tests](test/conversation-list.test.ts) check the exact revision
+text, a missing generation, invalid creation data and a damaged archive
+position. They change only the disposable database to simulate damage.
+The [route tests](../../../../apps/server/test/conversations/direct/lists.test.ts)
+also check denied chats, late joins, page limits and signed cursors.

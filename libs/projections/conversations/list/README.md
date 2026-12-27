@@ -44,9 +44,12 @@ the revision again before returning the next cursor.
 
 From the repository root, run the [Server list cases](../../../../apps/server/test/conversations/direct/lists.test.ts).
 They use the [Server test services](../../../../apps/server/README.md).
+The [reader tests](test/README.md) need a local NATS test server and
+a disposable PostgreSQL server whose `PG_TEST_URL` permits creating a database.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/projections-conversations-list
+nice -n 10 npx vitest run --maxWorkers=1 libs/projections/conversations/list/test
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/direct/lists.test.ts
 ```
 
