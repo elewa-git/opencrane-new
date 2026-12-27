@@ -14,6 +14,8 @@ import { MemoryRefused, scopeFor } from '@opencrane/memory';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { memorySnapshot } from '@opencrane/memory-history';
 
+import type { CandidateRow } from './initial.types.ts';
+
 const identifier = recordIdSchema;
 export const previewParams = z.strictObject({ conversationId: identifier, turnId: identifier });
 const sessionSchema = z.object({ mode: z.literal('agent_session'), createdBy: identifier,
@@ -117,7 +119,7 @@ async function candidates(options: MemoryOptions, scope: Scope, preference: bool
     kind = 'preference';
   }
   const values = [options.silo, scope.scopeId, kind, preference, asOf];
-  const result = await options.db.query(`SELECT memory_id, revision, kind, ciphertext, key_id,
+  const result = await options.db.query<CandidateRow>(`SELECT memory_id, revision, kind, ciphertext, key_id,
     expires_at FROM memory_facts WHERE silo=$1 AND scope_id=$2 AND kind=$3
     AND ($4 OR pinned=true) AND content_status='available'
     AND (expires_at IS NULL OR expires_at::timestamptz > $5::timestamptz)
