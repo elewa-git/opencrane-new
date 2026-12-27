@@ -149,8 +149,7 @@ async function refreshMembership(
     serverIds = serverIdsFromRows(result.rows, silo, signal);
   } catch (cause) {
     await watch.reconcile([]);
-    const errorOptions = { cause };
-    throw new Error(rowsUnavailable, errorOptions);
+    throw new Error(rowsUnavailable, { cause });
   }
   await watch.reconcile(serverIds);
   return serverIds;
