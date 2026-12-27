@@ -137,7 +137,7 @@ for the rules that apply when adding a dependency.
 | [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `events-conversations`, `events-envelope`, `events-memory-changes`, `handlers-jobs`, `handlers-recovery`, `handlers-subscriptions`, `observability`, `observability-handlers`, `projections` |
 | [`libs/handlers/recovery`](../../libs/handlers/recovery/README.md) | `handlers-recovery` | `event-store`, `observability`, `projections` |
 | [`libs/handlers/selection`](../../libs/handlers/selection/README.md) | `handlers-selection` | `events` |
-| [`libs/handlers/subscriptions`](../../libs/handlers/subscriptions/README.md) | `handlers-subscriptions` | None |
+| [`libs/handlers/subscriptions`](../../libs/handlers/subscriptions/README.md) | `handlers-subscriptions` | `events` |
 | [`libs/isolation/main`](../../libs/isolation/main/README.md) | `isolation` | `auth`, `event-store`, `events-digest`, `events-egress`, `projections` |
 | [`libs/memory/agent-evidence`](../../libs/memory/agent-evidence/README.md) | `memory-agent-evidence` | `event-store`, `events`, `events-conversations`, `events-conversations-reports`, `events-memory-context`, `isolation`, `memory`, `memory-recall`, `memory-recorded-facts`, `memory-tools`, `models` |
 | [`libs/memory/change-access`](../../libs/memory/change-access/README.md) | `memory-change-access` | `authz`, `conversations`, `event-store`, `events`, `memory`, `memory-history`, `people`, `protocol-memory-reads` |

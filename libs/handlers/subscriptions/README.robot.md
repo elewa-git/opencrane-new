@@ -2,6 +2,12 @@
 
 Read [README.md](README.md) for the role of the comparison at startup and during upgrades.
 
+## Active workers
+
+Use `RegisteredSubscription` for the catalogue name and ordered event types of
+a live worker. A saved [subscription](src/subscriptions.types.ts) may also refer
+to a retired job. The operator needs both lists to plan an upgrade.
+
 ## Input
 
 Import `subscriptionChanges(stored, current)` from

@@ -1,5 +1,6 @@
 import { handlerSubscriptions, type HandlerName } from "@opencrane/events/handlers";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
+import type { RegisteredSubscription } from '@opencrane/handlers-subscriptions/types';
 import type { Query } from "@opencrane/projections/db";
 
 export interface HandlerAttempt {
@@ -7,9 +8,7 @@ export interface HandlerAttempt {
   deadline: number;
 }
 
-export interface Handler {
-  readonly name: HandlerName;
-  readonly eventTypes: readonly string[];
+export interface Handler extends RegisteredSubscription {
   // Write SQL through this transaction. External calls need their own safe
   // retry rule because a local receipt cannot make them part of this commit.
   handle(event: EventEnvelope, transaction: Query, attempt?: HandlerAttempt): Promise<void>;
@@ -26,7 +25,7 @@ export function registerHandler(
     handle,
   });
 }
-export function checkHandlers(handlers: readonly Handler[]): string {
+export function checkHandlers(handlers: readonly RegisteredSubscription[]): string {
   const names = new Set<string>();
   for (const handler of handlers) {
     if (
