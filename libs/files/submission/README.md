@@ -41,7 +41,7 @@ flowchart LR
 - Check who may upload or deliver a file and recognise an earlier attempt.
 - Check that an assistant's file matches the size and digest in its report.
 - Ask the worker to check the contents before sending the bytes for scanning.
-- Match a scan result to the submitted bytes and the approved virus list.
+- Match a [scan result](../scanning/README.md) to the submitted bytes and approved virus list.
 - Use [shared refusals](../main/README.md) to distinguish a refusal from a service outage.
 
 ## Processes it handles

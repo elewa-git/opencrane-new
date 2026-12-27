@@ -388,6 +388,12 @@
           ]
         },
         {
+          "name": "Scanning",
+          "paths": [
+            "libs/files/scanning/src/"
+          ]
+        },
+        {
           "name": "Storage",
           "paths": [
             "libs/files/storage/src/"

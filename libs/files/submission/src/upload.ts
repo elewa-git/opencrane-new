@@ -8,7 +8,8 @@ import type { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import { FileRefusal, FileUnavailable, isDependencyOutage } from '@opencrane/files/refusals';
 import { inspectionReason } from '@opencrane/files-inspection/refusal';
-import type { FileOptions, InspectedFileOptions, ScanVerdict } from './options.types.ts';
+import type { FileOptions, InspectedFileOptions } from './options.types.ts';
+import type { ScanVerdict } from '@opencrane/files-scanning/types';
 
 type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
 

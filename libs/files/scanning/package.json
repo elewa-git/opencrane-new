@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/files-scanning",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Describe the virus scan result that the upload handler can accept for a file.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./types": "./src/scan.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-files": "0.1.0"
+  }
+}

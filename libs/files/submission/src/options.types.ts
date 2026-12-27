@@ -1,10 +1,7 @@
 /** @file Limit what file submission can ask of the event store, object store and scanner. */
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { FileScanResult } from '@opencrane/events-files/names';
-
-/** Keep the scanner's admission result compatible with saved uploads and refusals. */
-export type ScanVerdict = typeof FileScanResult[keyof typeof FileScanResult];
+import type { ScanVerdict } from '@opencrane/files-scanning/types';
 
 /** Allow submission to store the checked bytes without access to downloads or deletion. */
 export interface FileOptions

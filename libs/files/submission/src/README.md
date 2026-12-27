@@ -8,7 +8,7 @@ Request an isolated format check and verify the virus scan. Give the server a sa
 
 ## Main files
 
-- [Upload options](options.types.ts) describe the scan verdict and limit access
+- [Upload options](options.types.ts) use the [scan verdict](../../scanning/src/scan.types.ts) and limit access
   to the scanner, stored bytes and event history.
 - [assistant-file.ts](assistant-file.ts) checks the bytes the assistant supplied for this turn.
 - [upload.ts](upload.ts) checks for a saved result, inspects the file and saves a clean upload.

@@ -154,6 +154,7 @@ Attach, scan, make available and serve a file. Keep visibility, scan status and 
 | Submission | May this member submit the file here? | `libs/files/submission/src/` | [`fileCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/commands.ts#L122) |
 | Inspection | Do the contents match a supported file type? | `libs/files/inspection/src/` | [`inspectFile`](../../libs/files/inspection/src/types-worker.ts) |
 | Refusals | How should a file operation report a refusal or outage? | `libs/files/main/src/` | [`FileRefusal`](../../libs/files/main/src/refusals.ts) |
+| Scanning | Which scan result applies to these bytes? | `libs/files/scanning/src/` | [`ScanVerdict`](../../libs/files/scanning/src/scan.types.ts) |
 | Storage | Where is the content held? | `libs/files/storage/src/` | [`storageClient`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/storage.ts#L117) |
 | Delivery | Which uploads can the member see and open? | `libs/files/delivery/src/` | [`sendFile`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/delivery.ts#L5) |
 

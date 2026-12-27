@@ -188,6 +188,7 @@
                 "@opencrane/files",
                 "@opencrane/files-delivery",
                 "@opencrane/files-inspection",
+                "@opencrane/files-scanning",
                 "@opencrane/files-storage",
                 "@opencrane/files-submission",
                 "@opencrane/handlers",

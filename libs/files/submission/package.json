@@ -26,6 +26,7 @@
     "@opencrane/events-files": "0.1.0",
     "@opencrane/files": "0.1.0",
     "@opencrane/files-inspection": "0.1.0",
+    "@opencrane/files-scanning": "0.1.0",
     "zod": "4.6.6"
   }
 }

@@ -38,7 +38,7 @@ decides whether the approved list is out of date.
 
 Await `scanFile` to obtain a validation function. After rechecking access,
 await that function to get a `ScanVerdict`. Import this type from
-`@opencrane/files-submission/options`. It follows the [recorded scan
+`@opencrane/files-scanning/types`. It follows the [recorded scan
 results](../../events/files/src/file-event-type.ts). A clean result changes from
 `clean` to `outdated` when the list reaches 24 hours old. Malware still gives
 `infected`. [Scanner tests](../../../scripts/upload-scanner.test.mjs) exercise

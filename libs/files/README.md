@@ -17,6 +17,7 @@ a file. These packages help the server and the recovery tools handle its content
 - [Inspection](inspection/README.md) identifies file contents in a worker started by Server.
 - [Submission](submission/README.md) checks the upload and verifies the scan
   returned by the [ClamAV service](../../infra/clamav/service.mjs).
+- [Scanning](scanning/README.md) defines the verdict the upload handler receives.
 - [Storage](storage/README.md) connects to MinIO for uploads, downloads and backups.
 
 MinIO holds the file itself. The [file command](submission/src/commands.ts)
