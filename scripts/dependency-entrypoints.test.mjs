@@ -349,15 +349,13 @@ function checksConnectionEntrypoints(rule)
   return rule.name === 'public-entry-only-libs-events-connections-main';
 }
 
-/** Keep profile checks in the account package alongside the separate secret reference. */
+/** Expose account identifiers to the tools that check owners and OAuth scopes. */
 function checksConnectionOwner()
 {
   const rule = configuration.forbidden.find(checksConnectionEntrypoints);
-  const names = ['accounts.ts', 'oauth.ts', 'profiles.ts', 'secret-reference.ts'];
+  const names = ['accounts.ts', 'identifiers.ts', 'oauth.ts', 'profiles.ts', 'secret-reference.ts'];
   const folder = 'libs/events/connections/main/src/';
   checkFieldOwner(rule, folder, names);
-  const publicFiles = new RegExp(rule.to.pathNot);
-  expect(publicFiles.test(folder + 'identifiers.ts')).toBe(false);
   const main = configuration.forbidden.find(checksEventEntrypoints);
   const registry = new RegExp(main.to.pathNot);
   expect(registry.test(eventsSource + 'connections.ts')).toBe(false);
@@ -404,7 +402,13 @@ function memoryTextEntrypoints(rule)
   return rule.name === 'public-entry-only-libs-events-memory-text';
 }
 
-/** Match the four declared Memory contracts and reject private paths with the same name. */
+/** Find the package shared by the writers and readers of private turn records. */
+function memoryContextEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-memory-context';
+}
+
+/** Protect private modules and require each Memory check to come from its current owner. */
 function allowsTheSharedMemoryContract()
 {
   const rule = configuration.forbidden.find(checksEventEntrypoints);
@@ -413,7 +417,12 @@ function allowsTheSharedMemoryContract()
   const textRule = configuration.forbidden.find(memoryTextEntrypoints);
   checkFieldOwner(textRule, 'libs/events/memory/text/src/', ['memory-text.ts']);
   expect(publicEntrypoints.test(eventsSource + 'internal/memory-text.ts')).toBe(false);
-  const modules = ['memory.ts', 'memory-recall.ts', 'memory-context.ts'];
+  const contextRule = configuration.forbidden.find(memoryContextEntrypoints);
+  const records = ['memory-context.ts', 'memory-context.types.ts', 'values.ts'];
+  checkFieldOwner(contextRule, 'libs/events/memory/context/src/', records);
+  const nestedContext = expect(publicEntrypoints.test(eventsSource + 'internal/memory-context.ts'));
+  nestedContext.toBe(false);
+  const modules = ['memory.ts', 'memory-recall.ts'];
   for (const name of modules)
   {
     expect(publicEntrypoints.test(eventsSource + name)).toBe(true);
