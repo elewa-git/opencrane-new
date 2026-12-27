@@ -11,7 +11,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { chatGptResultSchema, type ChatGptCommand } from '@opencrane/protocol/chatgpt';
 
-import type { ChatGptLink } from '../src/admission/chatgpt/link.ts';
+import type { ChatGptLink } from '../src/admission/chatgpt/link.types.ts';
 import {
   availableChatGptPlan, confirmChatGptPlan, PersonalPlanFailure, sendCommand,
 } from '../src/admission/chatgpt/plan-client.ts';

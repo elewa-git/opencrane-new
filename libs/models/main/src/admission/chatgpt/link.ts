@@ -1,7 +1,7 @@
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { chatGptCommandSchema, type ChatGptCommand,
-  type ChatGptResult, type ChatGptUsage } from '@opencrane/protocol/chatgpt';
-import type { ChatGptPlanRefusal } from '@opencrane/protocol/chat';
+  type ChatGptResult } from '@opencrane/protocol/chatgpt';
+import type { ChatGptLink, ChatGptGrants } from './link.types.ts';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { credentialStore } from '@opencrane/secrets/chatgpt';
@@ -10,16 +10,13 @@ import type { Client } from './provider.types.ts';
 import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 import { accountUsage, type UsageReader } from './usage.ts';
 import type { ChatGptPlanConfirmation, ChatGptPlanSelection } from './plan.ts';
-import { createRenewal, type ChatGptRenewal } from './renewal.ts';
+import { createRenewal } from './renewal.ts';
 import { createReply } from './responses.ts';
 import type {
-  AdmitReply, ChatGptReply, ChatGptResponses, PersonalReplyInput,
+  AdmitReply, ChatGptResponses, PersonalReplyInput,
 } from './responses.types.ts';
 
 type Fresh = () => Promise<void>;
-export type ChatGptLink = (
-  silo: string, memberId: string, command: ChatGptCommand, fresh: Fresh,
-) => Promise<ChatGptResult>;
 type Start = Extract<ChatGptCommand, { action: 'start' }>;
 type Callback = Extract<ChatGptCommand, { action: 'callback' }>;
 interface Attempt {
@@ -31,22 +28,6 @@ interface Attempt {
   returnTo: 'account' | 'spending';
   claimed: boolean;
   timer: NodeJS.Timeout;
-}
-
-/** Renews the signed-in member's grant inside the models process. Returns no tokens. */
-export type ChatGptRenew = (silo: string, memberId: string, fresh: Fresh) => Promise<ChatGptRenewal>;
-
-/** Keep sign-in, renewal and the offline reply on one encrypted store. */
-export interface ChatGptGrants {
-  link: ChatGptLink;
-  renew: ChatGptRenew;
-  planAvailability: (silo: string, memberId: string, model: string) =>
-    Promise<{ offerId: string; tested: boolean; email?: string; refusal?: ChatGptPlanRefusal;
-      usage?: ChatGptUsage } | null>;
-  confirmPlan: (plan: ChatGptPlanSelection, fresh: Fresh) => Promise<string>;
-  confirmSavedPlan: (plan: ChatGptPlanConfirmation, fresh: Fresh) => Promise<string>;
-  reply: (silo: string, memberId: string, request: PersonalReplyInput, fresh: Fresh,
-    admit?: AdmitReply) => Promise<ChatGptReply>;
 }
 
 /** Give the browser connection status and any verified email while keeping tokens private. */

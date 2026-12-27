@@ -3,7 +3,7 @@ import type { ServerResponse } from 'node:http';
 import { AuthorityRefused } from '@opencrane/authz/checks/authority';
 import type { modelAdmission } from '../decision-context.ts';
 import type { LocalCall } from '../admission/model-request.types.ts';
-import type { ChatGptGrants } from '../admission/chatgpt/link.ts';
+import type { ChatGptGrants } from '../admission/chatgpt/link.types.ts';
 
 /** Encode each data field on one line so answer text cannot introduce a second event. */
 function frame(event: { type: string; [key: string]: unknown }) {

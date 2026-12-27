@@ -7,7 +7,7 @@ import { tokenIssuer } from '@opencrane/auth/tokens';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { vi } from 'vitest';
 import { BudgetActor } from '../../src/budgets/actor.ts';
-import type { ChatGptGrants } from '../../src/admission/chatgpt/link.ts';
+import type { ChatGptGrants } from '../../src/admission/chatgpt/link.types.ts';
 import type { ChatGptPlanConfirmation } from '../../src/admission/chatgpt/plan.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';

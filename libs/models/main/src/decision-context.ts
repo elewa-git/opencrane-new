@@ -18,7 +18,7 @@ import { readFirstEvent } from '@opencrane/event-store/first-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
-import type { ChatGptGrants } from './admission/chatgpt/link.ts';
+import type { ChatGptGrants } from './admission/chatgpt/link.types.ts';
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
 import { requireOrganisationTurn, turnRootBinding } from './budgets/root-budget.ts';
