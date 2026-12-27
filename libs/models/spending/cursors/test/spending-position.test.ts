@@ -1,3 +1,4 @@
+/** @file Exercise spending report restarts, signed positions and parser failures. */
 import { assert, it, vi } from 'vitest';
 import { z } from 'zod';
 import { continuation as calls, SpendingRestart as RestartCalls }
@@ -219,9 +220,11 @@ function _normaliseParseFailure()
   const continuation = page.next(1, 2);
   const rejected = 'invalid input';
 
-  function rejectInput(): never
+  // An aborted signal rethrows its original reason even when the caller supplied plain text.
+  const aborted = AbortSignal.abort(rejected);
+  function rejectInput(): void
   {
-    throw rejected;
+    aborted.throwIfAborted();
   }
   const parser = vi.spyOn(JSON, 'parse');
   parser.mockImplementationOnce(rejectInput);
