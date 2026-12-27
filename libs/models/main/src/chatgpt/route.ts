@@ -11,7 +11,7 @@ import { signedValue } from '@opencrane/models-decision-request/signed-value';
 import {
   activeMember, MemberAccessRefused, readActiveMember,
 } from '@opencrane/people/member-authority';
-import { chatGptCommandSchema } from '@opencrane/protocol/chatgpt';
+import { chatGptCommandSchema } from '@opencrane/protocol-models-chatgpt';
 
 import { reportFailure } from '../admission/chatgpt/diagnostics.ts';
 import { chatGptPlanCommandSchema } from '../admission/chatgpt/plan.ts';

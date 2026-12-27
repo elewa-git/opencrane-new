@@ -8,7 +8,7 @@ import {
   chatGptCommandSchema,
   currentChatGptUsage,
   type ChatGptResult,
-} from '@opencrane/protocol/chatgpt';
+} from '@opencrane/protocol-models-chatgpt';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

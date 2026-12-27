@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { WelcomeRefusal } from '@opencrane/protocol-agents-welcome/types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { memberRoleSchema } from '@opencrane/events-people-membership';
-import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
+import { chatGptAccountSchema, chatGptUsageSchema } from '@opencrane/protocol-models-chatgpt';
 import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,

@@ -45,7 +45,7 @@ reader may do now.
 - [Budget scope](../../../events/fields/src/budget.types.ts) identifies the payer.
   [Spending choices](../../models/spending/src/spending.types.ts) cover stops and call reviews.
 - [The private budget](../../models/budgets/src/member-budget.ts) describes a member’s own budget summary.
-- [`chatgpt.ts`](chatgpt.ts) checks private account messages and hides expired readings.
+- [`chatgpt.ts`](../../models/chatgpt/src/chatgpt.ts) checks private account messages and hides expired readings.
 - [`approvals.ts`](../../tools/approvals/src/approvals.ts) defines what the browser can see about an approval.
 
 ## How it connects

@@ -10,7 +10,7 @@ import { chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema } from '@opencrane/p
 import {
   chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema, currentChatGptUsage,
   type ChatGptCommand, type ChatGptResult,
-} from '@opencrane/protocol/chatgpt';
+} from '@opencrane/protocol-models-chatgpt';
 
 import { chatTask, modelForTask } from '../../selection/routing.ts';
 import { personalPlanPath } from './personal-plan-path.ts';

@@ -9,7 +9,7 @@ import { createLogger } from '@opencrane/observability';
 import type { Binding } from '@opencrane/authz/client';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { chatGptResultSchema } from '@opencrane/protocol/chatgpt';
+import { chatGptResultSchema } from '@opencrane/protocol-models-chatgpt';
 import { BudgetActor } from '../../src/budgets/actor.ts';
 import type { ChatGptLink } from '../../src/admission/chatgpt/link.types.ts';
 import type { ChatGptResponses } from '../../src/admission/chatgpt/responses.types.ts';

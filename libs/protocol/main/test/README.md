@@ -31,7 +31,7 @@ optional fields appear.
 - [Provider refusals](../../models/providers/test/README.md) distinguish missing prices from denied choices.
 - [Tool access tests](../../tools/access/test/README.md) check audience limits and permission receipts.
 - [Shared assistant tests](../../agents/shared/test/README.md) check choices and results.
-- [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
+- [`chatgpt-usage.test.ts`](../../models/chatgpt/test/chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
 - [Budget limits and saved stops](../../models/budgets/test/README.md) check which payers need a name,
   how the reply labels a stop and which call amounts may appear.
 - [Conversation frames](../../connection/socket/test/conversation-frames.test.ts) check private budgets,

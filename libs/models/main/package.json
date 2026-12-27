@@ -106,6 +106,7 @@
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
     "@opencrane/protocol-models-chat-default": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0",
     "@opencrane/protocol-models-providers": "0.1.0",
     "@opencrane/protocol-models-verification": "0.1.0",
     "@opencrane/protocol-tools-approvals": "0.1.0",

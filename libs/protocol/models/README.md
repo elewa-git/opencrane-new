@@ -15,6 +15,7 @@ The [Models domain](../../models/README.md) decides what was spent.
 [Provider checks](provider-checks/README.md) match gateway receipts to reviewed connections.
 [Provider replies](providers/README.md) check connection details and refusal reasons.
 [Model usage](usage/README.md) checks which assistants use a model.
+[Personal ChatGPT plan](chatgpt/README.md) checks account linking, the validated redirect and when usage expires.
 
 [Budget contracts](budgets/README.md) check limits, stopped turns and the private
 monthly summary in chat. [Spending](spending/README.md) describes the three reports, from the original

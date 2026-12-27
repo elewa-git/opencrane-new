@@ -176,7 +176,7 @@ Choose a path under `@opencrane/protocol` from the message being checked.
 - [`/personal-connections`](src/personal-connections.ts) checks account settings and consent.
   Import profile and connection types from
   [`/personal-connections/types`](src/personal-connections.types.ts).
-  [`/chatgpt`](src/chatgpt.ts) checks ChatGPT account replies and usage readings.
+  [`@opencrane/protocol-models-chatgpt`](../models/chatgpt/src/chatgpt.ts) checks ChatGPT account replies and usage readings.
 
 Browser callers import `isRecordId` from
 [the identifier package](../record/ids/README.robot.md). Backend validators import

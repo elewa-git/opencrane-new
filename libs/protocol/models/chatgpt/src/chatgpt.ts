@@ -1,3 +1,4 @@
+/** @file Check account commands and hide stale ChatGPT usage from the member. */
 import { z } from 'zod';
 
 const destination = z.enum(['account', 'spending']);
@@ -6,6 +7,7 @@ const context = {
   origin: z.url().max(512),
 };
 
+/** Match each status, sign-in or disconnect request to its browser session and site. */
 export const chatGptCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ ...context, action: z.literal('status') }),
   z.strictObject({ ...context, action: z.literal('start'), returnTo: destination }),
@@ -13,6 +15,7 @@ export const chatGptCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ ...context, action: z.literal('callback'), state: z.string().min(1).max(512),
     code: z.string().min(1).max(4096).optional(), denied: z.boolean().optional() }),
 ]);
+/** Describe a checked command for a member’s personal ChatGPT account. */
 export type ChatGptCommand = z.infer<typeof chatGptCommandSchema>;
 
 // Codex reports seconds. Exclude millisecond timestamps before converting for display.
@@ -33,12 +36,15 @@ const manualResets = z.strictObject({
   expiresAt: z.array(unixSeconds),
 }).refine(possibleDates);
 
+/** Check Unix timestamps, usage windows and optional counts of available resets. */
 export const chatGptUsageSchema = z.strictObject({
   checkedAt: unixSeconds,
   windows: z.array(windowSchema).max(2),
   manualResets: manualResets.optional(),
 });
+/** Describe the usage last reported for the connected account. */
 export type ChatGptUsage = z.infer<typeof chatGptUsageSchema>;
+/** Hide a usage reading once it reaches this age in seconds. */
 export const CHATGPT_USAGE_MAX_AGE_SECONDS = 300;
 
 /** Retire each window independently. An expired credit invalidates the last known count. */
@@ -62,8 +68,10 @@ export function currentChatGptUsage(usage: ChatGptUsage | undefined,
   }
 }
 
+/** Accept only the email address the member may see when checking a linked account. */
 export const chatGptAccountSchema = z.strictObject({ email: z.email().max(320).optional() });
 const statusFields = { ...chatGptAccountSchema.shape, returnTo: destination.optional() };
+/** Accept usage only for a connected account and limit redirects to OpenAI sign-in. */
 export const chatGptResultSchema = z.union([
   z.strictObject({ status: z.literal('connected'), ...statusFields, usage: chatGptUsageSchema.optional() }),
   z.strictObject({ status: z.enum(['unavailable', 'ready', 'cancelled', 'failed',
@@ -74,4 +82,5 @@ export const chatGptResultSchema = z.union([
       !url.hash && url.pathname === '/api/accounts/authorize';
   }) }),
 ]);
+/** Describe the account status or sign-in redirect returned to the browser. */
 export type ChatGptResult = z.infer<typeof chatGptResultSchema>;

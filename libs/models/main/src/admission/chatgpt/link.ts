@@ -4,7 +4,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import {
   chatGptCommandSchema, type ChatGptCommand, type ChatGptResult,
-} from '@opencrane/protocol/chatgpt';
+} from '@opencrane/protocol-models-chatgpt';
 import { credentialStore } from '@opencrane/secrets/chatgpt';
 import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 

@@ -273,6 +273,7 @@
                 "@opencrane/protocol-models-access",
                 "@opencrane/protocol-models-budgets",
                 "@opencrane/protocol-models-chat-default",
+                "@opencrane/protocol-models-chatgpt",
                 "@opencrane/protocol-models-effects",
                 "@opencrane/protocol-models-provider-checks",
                 "@opencrane/protocol-models-providers",

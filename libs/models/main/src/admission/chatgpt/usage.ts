@@ -1,4 +1,4 @@
-import { chatGptUsageSchema, currentChatGptUsage } from '@opencrane/protocol/chatgpt';
+import { chatGptUsageSchema, currentChatGptUsage } from '@opencrane/protocol-models-chatgpt';
 import { z } from 'zod';
 import { reportFailure } from './diagnostics.ts';
 

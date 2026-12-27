@@ -8,8 +8,7 @@
     "./chat": "./src/chat.ts",
     "./integrations": "./src/integrations.ts",
     "./personal-connections": "./src/personal-connections.ts",
-    "./personal-connections/types": "./src/personal-connections.types.ts",
-    "./chatgpt": "./src/chatgpt.ts"
+    "./personal-connections/types": "./src/personal-connections.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -32,6 +31,7 @@
     "@opencrane/protocol-agents-welcome": "0.1.0",
     "@opencrane/protocol-conversations": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0",
     "@opencrane/protocol-record-receipts": "0.1.0",
     "@opencrane/protocol-tools-access": "0.1.0",
     "@opencrane/protocol-tools-register": "0.1.0",

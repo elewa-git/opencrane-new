@@ -1,7 +1,7 @@
 /** @file Share the member's plan operations without exposing their saved grant. */
 
 import type { ChatGptPlanRefusal } from '@opencrane/protocol/chat';
-import type { ChatGptCommand, ChatGptResult, ChatGptUsage } from '@opencrane/protocol/chatgpt';
+import type { ChatGptCommand, ChatGptResult, ChatGptUsage } from '@opencrane/protocol-models-chatgpt';
 
 import type { ChatGptPlanConfirmation, ChatGptPlanSelection } from './plan.ts';
 import type { ChatGptRenewal } from './renewal.ts';

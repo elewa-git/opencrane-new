@@ -10,7 +10,7 @@ import { EventStore } from '@opencrane/event-store/jetstream';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
-import { chatGptResultSchema } from '@opencrane/protocol/chatgpt';
+import { chatGptResultSchema } from '@opencrane/protocol-models-chatgpt';
 
 import type { ProviderOptions } from '../../../src/providers/routes.types.ts';
 import { buildServer } from '../../../src/server.ts';
