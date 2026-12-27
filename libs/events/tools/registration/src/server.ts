@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { PrincipalKind } from '@opencrane/events-envelope';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventEnvelope, EventInput } from '@opencrane/events-envelope/types';
 import { id } from '@opencrane/events-fields';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 
@@ -64,4 +64,13 @@ export function readHostedInstallation(event: EventEnvelope)
     return;
   const { serverId, locator, installation } = record;
   return { serverId, locator, installation };
+}
+
+/** Keep each MCP server change on the stream named by its server ID. */
+export function validMcpIdentity<Payload>(event: EventInput<Payload>): boolean {
+  if (typeof event.data !== 'object' || event.data === null) {
+    return false;
+  }
+  const serverId: unknown = Reflect.get(event.data, 'serverId');
+  return typeof serverId === 'string' && event.subject === `mcp-${serverId}`;
 }

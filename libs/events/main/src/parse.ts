@@ -14,12 +14,13 @@ import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEv
 import { checkDelegationEvent } from '@opencrane/events-computers/delegation';
 import { checkRoutineEvent } from './routines.ts';
 import { validMcpInstanceEvent } from '@opencrane/events-tools-instances';
+import { validMcpIdentity } from '@opencrane/events-tools-registration/server';
 // Select the registered schema before handing saved fields to a reader.
 // For example, message.posted must carry ciphertext. Refuse a record
 // that contains plain text even if its shared metadata passes.
 import { z } from 'zod';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
-import type { EventEnvelope, EventInput } from '@opencrane/events-envelope/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { getEventDefinition } from './event-lookup.ts';
 
 // A minimal check just to read `type` safely off an input we don't know
@@ -148,15 +149,6 @@ function memoryEventSchema(type: string): z.ZodType<EventEnvelope> | undefined {
     default:
       return undefined;
   }
-}
-
-/** Keep each MCP server change on the stream named by its server ID. */
-function validMcpIdentity<Payload>(event: EventInput<Payload>): boolean {
-  if (typeof event.data !== 'object' || event.data === null) {
-    return false;
-  }
-  const serverId: unknown = Reflect.get(event.data, 'serverId');
-  return typeof serverId === 'string' && event.subject === `mcp-${serverId}`;
 }
 
 /** Match a maintenance command to the member, source and scope that requested it. */

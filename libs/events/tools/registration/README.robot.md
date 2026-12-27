@@ -11,6 +11,14 @@ addresses and `hostedLocatorSchema` for images.
 A remote locator is an HTTP or HTTPS URL. A hosted locator is an image pinned by
 its SHA-256 digest. A valid locator alone grants no permission to contact it.
 
+## Server stream
+
+Import `validMcpIdentity` from `@opencrane/events-tools-registration/server`.
+The [event parser](../../main/src/parse.ts) applies it to each entry whose
+registered stream is `mcp`. Require a string `data.serverId` and the exact
+subject `mcp-<serverId>`. The event’s own schema checks the other fields.
+Service instances keep their [own checks](../instances/README.robot.md).
+
 ## Hosted installation
 
 Use `hostedImageInstallationSchema` from `@opencrane/events-tools-registration/installation`

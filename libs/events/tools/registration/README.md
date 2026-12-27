@@ -9,13 +9,15 @@ address means and what the organisation will have to check before using it.
 ## Where it fits
 
 The [Events registry](../../main/src/mcp-events.ts) checks the saved source
-before accepting a registration. The [catalogue projection](../../../projections/main/src/mcp-catalogue.ts)
-uses it when showing the server to an administrator. Both use this small
-[Events](../../README.md) package in memory.
+before accepting a registration. The [event parser](../../main/src/parse.ts)
+uses the same package to check that each server change belongs to the right stream.
+The [catalogue projection](../../../projections/main/src/mcp-catalogue.ts)
+also uses this [Events](../../README.md) package to show a server to an administrator.
+These checks run in memory.
 
 ```mermaid
 flowchart LR
-  events["Events registry"] -.-> registration["Tool server registration"]
+  events["Event registry and parser"] -.-> registration["Tool server registration"]
   view["Catalogue projection"] -.-> registration
   registration -.-> principal["Event envelope<br/>member identity"]
   registration -.-> egress["Egress<br/>public host and port"]
@@ -49,6 +51,7 @@ Run from the repository root. The registry tests include both forms of registrat
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-registration
+nice -n 10 npx vitest run libs/events/main/test/registry.test.ts
 nice -n 10 npx vitest run tests/events/registry/test/security-rules.test.ts
 ```
 
