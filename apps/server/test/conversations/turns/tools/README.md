@@ -17,6 +17,7 @@ an operation.
   calls, including retry after a lost reply and cancellation during takeover.
 - [Personal key release](personal-key-dispatch.test.ts) matches a tool request to the saved
   credential release and checks that the permit cannot be used twice.
+  It also checks that a slow certificate check cannot send a key after permission expires.
 - [Turn input](../../../../../computer/test/turns/input/turn-input.test.ts) checks attachment paths, limits on
   extracted text and how the request labels remembered content.
 - [Reading permission](turn-tool-readers.test.ts) checks account selection

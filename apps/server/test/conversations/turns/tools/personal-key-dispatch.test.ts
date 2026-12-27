@@ -2,7 +2,11 @@
 
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { it, onTestFinished } from 'vitest';
+import type { IncomingMessage } from 'node:http';
+import type { RequestOptions } from 'node:https';
+import { checkServerIdentity, type PeerCertificate } from 'node:tls';
+
+import { it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -24,8 +28,10 @@ const permitRequest = z.object({ requestId: requestReferenceSchema });
 const quote = z.object({ actedAs: z.string(), quoteId: z.string() });
 const toolReply = z.object({ result: z.object({ isError: z.boolean(), structuredContent: quote }) });
 
-/** Authorise a tool call and reject a second dispatch with the same permit. */
-async function releaseOwnVerifiedKey()
+const permissionWindowMs = 2_000;
+
+/** Review and choose a personal key, then obtain a fresh permit for the member's tool call. */
+async function approvedCall()
 {
   const runtime = await fixture();
   onTestFinished(runtime.close.bind(runtime));
@@ -94,9 +100,21 @@ async function releaseOwnVerifiedKey()
   const dispatchUrl = runtime.options.dispatchUrl + '/dispatch' + path;
   const dispatchHeaders = { 'content-type': 'application/json', 'x-opencrane-mcp-permit': permit };
   const request = { method: HttpMethod.Write, body, headers: dispatchHeaders };
+  /** Count the reads made after the permission check, including any attempt to replay it. */
+  function readCount()
+  {
+    return credentialReads;
+  }
+  return { runtime, setup, request, dispatchUrl, permit, readCount };
+}
+
+/** Authorise a tool call and reject a second dispatch with the same permit. */
+async function releaseOwnVerifiedKey()
+{
+  const { setup, request, dispatchUrl, permit, readCount } = await approvedCall();
   const sent = await fetch(dispatchUrl, request);
   assert.equal(sent.status, 200);
-  assert.equal(credentialReads, 1);
+  assert.equal(readCount(), 1);
   const text = await sent.text();
   assert.equal(text.includes(setup.accounts[0].key), false);
   const response = toolReply.parse(JSON.parse(text));
@@ -106,7 +124,7 @@ async function releaseOwnVerifiedKey()
   await checkRelease(setup, permit);
   const replay = await fetch(dispatchUrl, request);
   assert.equal(replay.status, 403);
-  assert.equal(credentialReads, 1);
+  assert.equal(readCount(), 1);
   const historyRows = await history(setup.nats.store, `mcp-${setup.serverId}`, 'test');
   assert.ok(historyRows.length > 4);
 }
@@ -129,3 +147,61 @@ async function checkRelease(setup: Awaited<ReturnType<typeof personalKeyFixture>
 }
 it('releases only the verified member key after a product review, save and selection',
   releaseOwnVerifiedKey, 120_000);
+
+/** Delay TLS only after the key has been verified, selected and released for the approved call. */
+async function lateBearerHandshake()
+{
+  const { runtime, setup, request, dispatchUrl, permit, readCount } = await approvedCall();
+  let verified = 0;
+  let sent = 0;
+
+  /** Count complete HTTP writes, including any request whose reply failed. */
+  function written()
+  {
+    sent++;
+  }
+
+  /** Finish the real certificate check once the remaining time has run out. */
+  function delayed(hostname: string, certificate: PeerCertificate)
+  {
+    const failure = checkServerIdentity(hostname, certificate);
+    verified++;
+    const late = performance.now() + permissionWindowMs;
+    const clock = vi.spyOn(performance, 'now');
+    clock.mockReturnValue(late);
+    return failure;
+  }
+
+  /** Keep DNS, address pinning and HTTPS on the same loopback test service. */
+  function connect(url: URL, options: RequestOptions, receive: (reply: IncomingMessage) => void)
+  {
+    const start = setup.remote.network.request;
+    assert.ok(start);
+    const settings = { ...options, checkServerIdentity: delayed };
+    const outgoing = start(url, settings, receive);
+    outgoing.once('finish', written);
+    return outgoing;
+  }
+
+  runtime.dispatchOptions.remoteNetwork = { ...setup.remote.network, request: connect };
+  try
+  {
+    const refused = await fetch(dispatchUrl, request);
+    assert.equal(verified, 1);
+    assert.equal(sent, 0);
+    assert.equal(refused.status, 502);
+  }
+  finally
+  {
+    vi.restoreAllMocks();
+  }
+
+  await checkRelease(setup, permit);
+  const replay = await fetch(dispatchUrl, request);
+  assert.equal(replay.status, 403);
+  assert.equal(readCount(), 1);
+  assert.equal(verified, 1);
+  assert.equal(sent, 0);
+}
+
+it('withholds a selected bearer key when permission expires during TLS', lateBearerHandshake);
