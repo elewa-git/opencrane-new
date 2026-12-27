@@ -11,6 +11,10 @@ reading a conversation.
 
 ## Main files
 
+- [Context failures](chat-context-failure.test.ts) check the close code and
+  reason when access ends or a lookup fails. They also inspect the real
+  service log for private details.
+
 - [Changing permissions](permissions/README.md) covers removals and slow reads.
 
 - [Membership](chat-membership.test.ts) checks the current state of a

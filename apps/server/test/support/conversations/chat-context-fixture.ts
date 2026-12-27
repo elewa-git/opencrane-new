@@ -19,6 +19,7 @@ import type { Query } from '@opencrane/projections/db';
 import { budgets } from '@opencrane/budgets-accounting';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
+import type { LogDestination } from '@opencrane/observability/logger.types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { socketClose } from '../sockets/socket-close.ts';
 import { socketInbox, socketMessage } from '../sockets/socket-inbox.ts';
@@ -46,7 +47,7 @@ const contextExample = {
 } as const;
 
 /** Start isolated services with access for Alice and Bob and no other members. */
-export async function chatContextFixture()
+export async function chatContextFixture(logDestination?: LogDestination)
 {
   const configOverrides = { expectedOrgId: 'org-test' };
   const config = testAuthConfig(configOverrides);
@@ -65,7 +66,7 @@ export async function chatContextFixture()
   const reads = contextReads(database);
   const feed = await connectMemberFeed(String(dbs.queue.options.connectionString));
   const chat = { silo: fixtureSilo, store: nats.store, db: reads.db, binding, feed };
-  const server = await contextServer(config, chat, feed);
+  const server = await contextServer(config, chat, feed, logDestination);
   const events = contextEvents(nats.store, auth, database, runner, config.issuerUrl);
   async function permitAssistant(memberId: string, assistantId: string, silo = fixtureSilo)
   {
@@ -212,9 +213,9 @@ async function initialMessage(socket: WebSocket)
 
 /** Serve the real socket route and close every connection with the fixture. */
 async function contextServer(config: AuthConfig, chat: ChatOptions,
-  feed: Awaited<ReturnType<typeof connectMemberFeed>>)
+  feed: Awaited<ReturnType<typeof connectMemberFeed>>, logDestination?: LogDestination)
 {
-  const serverOptions = { chat };
+  const serverOptions = logDestination === undefined ? { chat } : { chat, logDestination };
   const app = buildServer(config, serverOptions);
   const socketOptions = {
     chat, binding: chat.binding, store: chat.store, feed,
