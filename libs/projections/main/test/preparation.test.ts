@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import * as observability from '@opencrane/observability/handler-log';
+import * as observability from '@opencrane/observability-handlers';
 import { createLogger } from '@opencrane/observability';
 import { event } from '@opencrane/event-store/testing';
 import { ProjectionRunner } from '../src/runner.ts';

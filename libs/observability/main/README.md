@@ -16,14 +16,16 @@ The [Observability domain](../README.md) gives the
 a common way to report a failure. This package filters the log fields and writes
 to the program's console. The hosting system collects that output. Server also
 starts tracing and sends timings to a collector when one is configured.
+[Handler recording](../handlers/README.md) uses the same logger and request
+context when a worker processes an event.
 
 ```mermaid
 flowchart LR
-  parent["libs/<br/>shared libraries"] --> obs["libs/observability<br/>safe logs and traces"]
-  server["apps/server<br/>back end"] -.-> obs
+  server["apps/server<br/>back end"] -.-> obs["libs/observability/main<br/>logs and context"]
   ops["apps/ops<br/>background workers"] -.-> obs
-  handlers["libs/handlers<br/>background jobs"] -.-> obs
-  projections["libs/projections<br/>read tables"] -.-> obs
+  handlers["libs/handlers<br/>background jobs"] -.-> attempts["Handler attempts"]
+  projections["libs/projections<br/>read tables"] -.-> attempts
+  attempts -.-> obs
   obs -->|writes logs| output["Console output<br/>collected by hosting"]
   server -->|sends timing records| collector["Trace collector<br/>optional service"]
 ```
@@ -35,8 +37,8 @@ flowchart LR
 - Hide member and conversation ids in selected web addresses, such as a
   conversation's history page.
 - Carry safe request ids into later work so related log lines can be found together.
-- Record when an event handler starts, finishes or fails, and how long it takes.
-  A [handler](../../../GLOSSARY.md#reaction-handler) runs work after a saved change.
+- Carry the event details supplied by [handler recording](../handlers/README.md)
+  while a [handler](../../../GLOSSARY.md#reaction-handler) runs after a saved change.
 - Check failures from the [Server tracing adapter](../../../apps/server/src/telemetry/README.md)
   before Server records them in its log.
 
@@ -45,8 +47,8 @@ flowchart LR
 1. **A service starts.** It creates a logger. The server also starts tracing when
    a collector address is configured.
 2. **A request or job runs.** Log lines carry safe identifiers for the work. The
-   handler helper records its duration and result, then passes failures back to the
-   caller to decide what happens next.
+   [handler recorder](../handlers/src/handler-log.ts) records the duration
+   and result, then passes failures back to the caller.
 3. **The server shuts down.** It sends any waiting timing records. If sending
    fails, it gives the service the checked cause. The service decides whether
    to log it and continue or signal that shutdown failed.

@@ -178,8 +178,9 @@ participants, visible activity or the first close. The
 checkpoint is checked again under the existing cross-process lock. Other event
 types keep their separate transactions. No access or event-store append rule changes.
 
-Every handler attempt uses observability's `runHandler`, including preparation and
-the transaction commit. A reply batch uses its last event as the log reference.
+Every handler attempt uses [`runHandler`](../../observability/handlers/README.robot.md)
+from `@opencrane/observability-handlers`, including preparation and the transaction
+commit. A reply batch uses its last event as the log reference.
 Preparation still happens outside the transaction.
 `test/streaming.test.ts` checks a 28,224-character reply against a fixed two-second
 bound with a ten-millisecond commit delay in an in-memory PostgreSQL engine.

@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 
 import { runHandler } from '../src/handler-log.ts';
-import { recordingLogger } from './recording-logger.ts';
+import { recordingLogger } from '@opencrane/observability/testing/recording-logger';
 
 // Keep this file separate from the tests that register a tracer provider.
 // The default tracer supplies an all-zero id which must never appear in logs.

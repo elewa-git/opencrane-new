@@ -5,14 +5,12 @@ credentials and private fields out of logs.
 
 ## What it is responsible for
 
-Carry request context across asynchronous work, clean log fields before output and set up optional
-tracing.
+Carry request context across asynchronous work, clean log fields before output and attach
+trace details when the host enables tracing.
 
 ## Main files
 
 - [`context.ts`](context.ts) keeps request details together while work is running.
-- [`handler-log.ts`](handler-log.ts) links a handler's log lines to its trace and rethrows
-  the original error so the worker can decide whether to try again.
 - [`logger.ts`](logger.ts) creates the shared logger.
   [Service logger](service-logger.types.ts) describes the instance callers pass to other modules.
 - [`sanitize.ts`](sanitize.ts) checks causes before logging and removes private
@@ -24,7 +22,8 @@ tracing.
 
 The [server](../../../../apps/server/README.md) and [workers](../../../../apps/ops/README.md) choose
 which operations to record. Keep application decisions and the handling of errors with those
-callers.
+callers. [Handler recording](../../handlers/src/README.md) adds the event
+details for one attempt to that context.
 
 See the [observability guide](../README.md) for the wider context.
 

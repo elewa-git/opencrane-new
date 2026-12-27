@@ -2,16 +2,16 @@
 
 For people, read [README.md](README.md) first.
 
-This package supplies structured logs, async context and manual handler spans for
-Node services. The server, background workers, event handlers and projections use it
-for logs. Only the server starts tracing. It does not store business truth
-or guarantee delivery to a collector.
+This package supplies structured logs and request context for Node services.
+Server, background workers, event handlers and projections use the logger.
+Only Server starts tracing. Business history stays in the event store.
+A collector can miss traces if the service shuts down before export.
 
 ## Public contract and usage
 
 Import `createLogger` from [the logger](src/logger.ts) at `@opencrane/observability`.
 This lets a listener write diagnostics without starting the tracing service.
-From the repository root:
+Run the example from the repository root.
 
 ```sh
 node --experimental-strip-types --input-type=module -e "import { createLogger } from '@opencrane/observability'; createLogger('example').info({operation: 'startup'}, 'ready')"
@@ -19,7 +19,7 @@ node --experimental-strip-types --input-type=module -e "import { createLogger } 
 
 The package root loads only the logger and its dependencies. Import the
 [request context](src/context.ts) from `@opencrane/observability/context` and
-the [handler wrapper](src/handler-log.ts) from `@opencrane/observability/handler-log`.
+the [handler recorder](../handlers/README.robot.md) from `@opencrane/observability-handlers`.
 [Server](../../../apps/server/src/telemetry/README.md) owns the trace exporter and its shutdown.
 Use `@opencrane/observability/service-logger.types` for the `Logger` returned by
 `createLogger`. Modules that only accept a logger need no runtime import.
@@ -32,17 +32,18 @@ actual log bytes. Use `text()` to check the complete output for leaks. Use
 `lines()` to read the log fields. It ignores empty lines, keeps special keys such
 as `__proto__` and rejects malformed JSON, arrays and scalars at the root.
 
-This emits a JSON log line. `LOG_LEVEL` defaults to `info`.
-Use `runWithContext` for safe request/entity identifiers, and `runHandler` to record
-handler start, completion or failure and duration. Handler failures are rethrown.
-Callers own retry deadlines and duplicate-delivery behaviour. Never log personal content.
+Tests can also import `recordingLogger` from
+`@opencrane/observability/testing/recording-logger` to connect the service
+logger to that sink. The [handler tests](../handlers/test/README.md) use it
+to check the exact output. Production code imports neither fixture.
 
-The handler passes `logCauseSchema` output to the logger and keeps the original
-failure for the caller. The span records the original Error. A plain rejected
-object may define its own conversion to text, so the span records `[Redacted]`
-for that cause. Structured fields remain available to the logger's redaction
-rules. The handler records fixed fields even without a collector and omits
-the all-zero trace id of an inactive tracer.
+Service logs use JSON. `LOG_LEVEL` defaults to `info`.
+Use `runWithContext` for safe identifiers and `runHandler` to log each attempt.
+The caller decides how long to retry and what to do with a repeated delivery.
+Keep personal content out of logs.
+
+[Handler failure recording](../handlers/README.robot.md#output) preserves
+the original cause and passes checked fields to the service logger.
 
 Pass plain [log fields](src/sanitize.types.ts) to `sanitizeLogFields`. The copy
 keeps nested arrays and objects. The logger can omit undefined fields before
@@ -77,8 +78,9 @@ npm test -- libs/observability
 npm run typecheck -w libs/observability/main
 ```
 
-Tests cover nested credential redaction and whole-query removal, context isolation, span identifiers,
-and handler success and failure. No live collector is qualified here.
+Tests cover nested credential redaction, whole-query removal, context isolation
+and span identifiers. [Handler tests](../handlers/test/README.md) cover success and failure.
+The tests use a local recorder. They do not check delivery to a live collector.
 The shared modules use Pino, Zod and the OpenTelemetry API. Only Server imports
 the SDK and OTLP exporter. Tests may inject disposable providers.
 This package owns process-local context only. Restart loses buffered diagnostics;

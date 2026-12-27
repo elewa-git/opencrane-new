@@ -115,7 +115,7 @@ Run this from the repository root.
 ```sh
 nice -n 10 npm run lint:readmes
 nice -n 10 npm run lint:jsdoc
-nice -n 10 npm run lint:jsdoc -- --modules tests/fixtures/demo-mcp/src libs/observability/main/src
+nice -n 10 npm run lint:jsdoc -- --modules tests/fixtures/demo-mcp/src libs/observability/main/src libs/observability/handlers/src
 nice -n 10 npm run lint:jsdoc -- --modules-all
 nice -n 10 npm run lint:style
 nice -n 10 npm run lint:web-types

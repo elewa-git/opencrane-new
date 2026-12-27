@@ -16,6 +16,7 @@ change history.
 - [`memory-keys.ts`](memory-keys.ts) checks the storage size and manages the key for each revision.
 - [`memory.ts`](memory.ts) indexes words and records the facts behind each revision.
 - [`runner.ts`](runner.ts) reads events and advances each projection.
+  [Handler recording](../../../observability/handlers/README.md) measures individual attempts.
 - [`model-access.ts`](model-access.ts) lists possible recipients for grants and spending limits.
 - [`db.ts`](db.ts) defines the database operations available to projections.
 - [`pg.ts`](pg.ts) connects to PostgreSQL.

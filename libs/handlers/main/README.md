@@ -27,14 +27,16 @@ The [nightly Memory job](../../memory/preparation/src/handler.ts) sends the scop
 identifiers to [Agent Gateway](../../../apps/agent-gateway/README.md).
 Its [private route](../../memory/preparation/src/receiver.ts)
 checks the request before allowing preparation.
+The queue uses [handler recording](../../observability/handlers/README.md)
+to log attempts when it can share the event details safely.
 
 ```mermaid
 flowchart LR
   ops["apps/ops<br/>background workers"] -.->|starts dispatcher| handlers["libs/handlers/main<br/>background job queue"]
   nats["NATS JetStream<br/>saved event log"] -->|delivers events| handlers
   handlers -->|confirms queued work| nats
-  handlers -.-> events["libs/events/main<br/>job subscriptions"]
-  handlers -.-> store["libs/event-store<br/>event decoding"]
+  handlers -.-> events["Events and Event Store<br/>subscriptions and decoding"]
+  handlers -.-> attempts["Observability<br/>Handler attempts"]
   handlers -->|saves jobs and position| pg["PostgreSQL<br/>job storage"]
   handlers -->|runs registered permission job| authz["libs/authz/main<br/>permission updates"]
   handlers -->|runs registered Memory job| memory["libs/memory/preparation<br/>request to Agent Gateway"]

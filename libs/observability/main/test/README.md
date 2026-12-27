@@ -16,13 +16,12 @@ trace.
 - [`cause.test.ts`](cause.test.ts) checks error details and redaction of nested causes.
 - [`sanitize.test.ts`](sanitize.test.ts) covers headers, nested fields and malformed log lines.
 - [`context.test.ts`](context.test.ts) checks how request context travels.
-- [`handler-log.test.ts`](handler-log.test.ts) compares the real logger output with the
-  recorded trace and checks which failure goes back to the caller.
-- [`handler-log-no-span.test.ts`](handler-log-no-span.test.ts) covers a handler with no active trace.
 
 ## How it connects
 
-These checks exercise the [implementation](../src/README.md). The [worker
+These checks exercise the [implementation](../src/README.md).
+The [handler tests](../../handlers/test/README.md) also use the recording logger
+through `@opencrane/observability/testing/recording-logger`. The [worker
 tests](../../../handlers/main/test/README.md) cover the job itself.
 
 See the [observability guide](../README.md) for the wider context.

@@ -20,6 +20,8 @@ It belongs to the event core.
 [apps/server](../../../apps/server/README.md) reads its tables.
 It reads saved events, checks their definitions and stores the results in PostgreSQL.
 Callers check access before returning private data.
+The runner uses [handler recording](../../observability/handlers/README.md)
+to log an attempt and track how long it takes.
 When rebuilding a tool policy, use the
 [Memory review](../memory/installation/README.md) to check the exact
 tool definitions supplied by this installation.
@@ -34,6 +36,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -.->|resumes live reads and updates tables| projections["libs/projections<br/>read tables"]
   server["apps/server<br/>back end"] -.->|reads facts and checks their sources| projections
   models["libs/models<br/>AI access rules"] -.->|checks budget tables, decisions and routines| projections
+  projections -.-> attempts["Observability<br/>Handler attempts"]
   projections -.-> store["libs/event-store<br/>saved event log"]
   projections -.->|checks event and built-in Memory definitions| events["libs/events<br/>event definitions"]
   projections -->|reads and writes tables through small connection pools| pg["PostgreSQL<br/>content database"]

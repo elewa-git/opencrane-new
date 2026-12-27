@@ -4,10 +4,10 @@ import type { Attributes, Span } from '@opentelemetry/api';
 import type { Logger } from 'pino';
 import type { z } from 'zod';
 
-import { getContext, runWithContext } from './context.ts';
+import { getContext, runWithContext } from '@opencrane/observability/context';
 import type { HandlerRun } from './handler-log.types.ts';
-import { REDACTED_VALUE } from './redact.ts';
-import { logCauseSchema } from './sanitize.ts';
+import { REDACTED_VALUE } from '@opencrane/observability/redact';
+import { logCauseSchema } from '@opencrane/observability/sanitize';
 
 const tracer = trace.getTracer('@opencrane/observability');
 

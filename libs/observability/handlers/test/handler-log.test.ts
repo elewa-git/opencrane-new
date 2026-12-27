@@ -8,9 +8,9 @@ import {
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { runWithContext } from '../src/context.ts';
+import { runWithContext } from '@opencrane/observability/context';
 import { runHandler } from '../src/handler-log.ts';
-import { recordingLogger } from './recording-logger.ts';
+import { recordingLogger } from '@opencrane/observability/testing/recording-logger';
 
 // OpenTelemetry keeps the first real tracer it resolves. Keep one provider and clear
 // its records between tests so each test sees only its own spans.

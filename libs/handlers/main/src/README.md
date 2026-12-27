@@ -17,6 +17,7 @@ interruptions.
 - [Nightly Memory](../../../memory/preparation/src/handler.ts) sends the saved night to Agent Gateway.
 - [`dispatcher.ts`](dispatcher.ts) routes incoming events to registered work.
 - [`queue.ts`](queue.ts) connects the workers to the job queue.
+  [Handler recording](../../../observability/handlers/README.md) measures individual attempts.
 - [`job-key.ts`](job-key.ts) identifies jobs so repeated deliveries can be recognised.
 
 ## How it connects

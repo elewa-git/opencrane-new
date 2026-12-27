@@ -12,6 +12,8 @@ the member's message.
 This shared library supports the [business and platform domains](../../docs/architecture/areas.md).
 Its [main package](main/README.md) runs inside the services and workers that use it.
 It writes structured logs to the process output. The hosting system collects them.
+[Handler recording](handlers/README.md) uses that logger to follow one attempt
+to handle a saved event.
 
 [Server](../../apps/server/src/main.ts) can also send traces to a configured
 OpenTelemetry collector. A trace shows the timing of related steps.
@@ -22,8 +24,9 @@ OpenTelemetry collector. A trace shows the timing of related steps.
 flowchart LR
   server["apps/server<br/>member requests"] -.-> obs["libs/observability<br/>logs and timing"]
   ops["apps/ops<br/>background workers"] -.-> obs
-  handlers["libs/handlers<br/>job delivery"] -.-> obs
-  views["libs/projections<br/>read table updates"] -.-> obs
+  handlers["libs/handlers<br/>job delivery"] -.-> attempts["Handler attempts"]
+  views["libs/projections<br/>read table updates"] -.-> attempts
+  attempts -.-> obs
   obs -->|writes structured logs| output["Process output<br/>service logs"]
   server -->|exports configured traces| collector["OpenTelemetry collector<br/>request timings"]
 ```
@@ -71,5 +74,5 @@ runWithContext({ requestId: 'example-1' }, recordStart);
 ## Where to read more
 
 - [Logging and tracing settings](main/README.robot.md) explain filtering and shutdown.
-- [Handler logging](main/src/handler-log.ts) records one attempt at a job.
+- [Handler logging](handlers/src/handler-log.ts) records one attempt at a job.
 - [Projections](../projections/README.md) explains how workers update read tables.

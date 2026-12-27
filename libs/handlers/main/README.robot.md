@@ -42,8 +42,10 @@ Use a dedicated silo database and its `pgboss` schema; jobs and handler SQL
 writes must share the supplied database. The role needs schema/table creation
 and DML rights. Run `npm run provision` with command credentials first (R3 by
 default; `NATS_REPLICAS=1` for local tests). Start
-telemetry in the host for real trace ids; every valid handler attempt uses
-observability's `runHandler` (name, event id, stream, attempt), except memory and connection cleanup.
+telemetry in the host for real trace ids. Import
+[`runHandler`](../../observability/handlers/README.robot.md) from
+`@opencrane/observability-handlers`. It records the handler name, event id,
+event type, stream and attempt. Memory and connection cleanup omit these logs.
 Welcome completion also omits this attempt log because its stream id identifies
 the member. A failed attempt stores a fixed error without its private cause.
 Its attempt errors may contain private custody details, so the runtime replaces them with
