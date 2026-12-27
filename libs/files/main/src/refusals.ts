@@ -23,6 +23,20 @@ export const FileRefusalKind = {
   Delivery: 'delivery_refused',
 } as const;
 
+/** Tell a file client why it did not receive the requested list, download or upload receipt. */
+export const FileReplyStatus = {
+  /** Wait for the file list to include the latest recorded upload. */
+  Applying: 'applying',
+  /** Only the creator can learn that a requested path is missing. */
+  NotFound: 'not_found',
+  /** The request did not pass the file or permission checks. */
+  Refused: 'refused',
+  /** Server could not reach one of the required services. */
+  Unavailable: 'unavailable',
+  /** Hide private details when Server cannot finish the request. */
+  Failed: 'failed',
+} as const;
+
 /** Identify which service stopped the file operation. */
 export const FileDependency = {
   /** The service could not read or store the file bytes. */

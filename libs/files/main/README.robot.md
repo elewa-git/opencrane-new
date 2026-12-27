@@ -3,6 +3,9 @@
 Import each value directly from `@opencrane/files/refusals`.
 A refused request has a public message, a kind and an HTTP status.
 Only a failed document check supplies the optional inspection reason.
+Use `FileReplyStatus` for a file response without a result. Only the creator
+can receive `not_found`. The `applying` reply means a recent upload still
+needs to appear in the file list.
 Use `FileRefusalKind` for a request refusal. Use `FileDependency` to identify an
 outage in the object store, scanner or event store. Each outage has status 503. Preserve the
 original error in the cause and keep it out of member replies.

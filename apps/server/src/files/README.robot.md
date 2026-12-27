@@ -9,7 +9,11 @@ download private files.
 
 Fastify limits the body of an upload to `maximumFileBytes` from the
 [file contract](../../../../libs/events/files/src/file-events.ts).
-That limit applies separately to each file.
+That limit applies separately to each file. Use `FileReplyStatus` from
+[the file error contract](../../../../libs/files/main/README.robot.md)
+when an operation produces no file result. Keep the cause of a validation
+error out of the reply. Log the error name for an unexpected failure
+without logging the message, file name or uploaded bytes.
 
 After checking chat access, Server passes the join position to
 [Delivery](../../../../libs/files/delivery/README.robot.md#delivery). A missing
