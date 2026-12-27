@@ -9,6 +9,11 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/runner';
 
+type FailedRequest = {
+  intent_id: string;
+  failed_attempt: number | null;
+};
+
 /** Prepare a table of unfinished requests and indexes for recovery and first input lookups. */
 async function create(db: Query) {
   await db.query(`CREATE TABLE IF NOT EXISTS child_requests_v4 (
@@ -41,7 +46,7 @@ async function apply(db: Query, event: EventEnvelope, position: number) {
       data.childConversationId, event.id]);
   } else if (event.type === 'conversation.child_retry_requested') {
     const { data } = childRetryRequestedEventSchema.parse(event);
-    const result = await db.query(`SELECT intent_id, failed_attempt FROM child_requests_v4
+    const result = await db.query<FailedRequest>(`SELECT intent_id, failed_attempt FROM child_requests_v4
       WHERE silo = $1 AND parent_id = $2 AND request_id = $3 AND failure_id = $4`,
     [event.silo, data.conversationId, data.requestId, data.failureEventId]);
     for (const row of result.rows) {

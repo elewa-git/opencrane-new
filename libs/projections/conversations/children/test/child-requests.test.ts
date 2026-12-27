@@ -3,9 +3,15 @@ import assert from 'node:assert/strict';
 
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
+import type { childRetryRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { childRequests } from '../src/child-requests.ts';
 import { database } from '@opencrane/projections/testing';
+
+type SavedFailure = Pick<SavedRequest, 'failed_attempt' | 'failure_id'>;
+
+type RetryChanges = Partial<ReturnType<typeof childRetryRequestedDataSchema.parse>>;
+type ActivationChanges = Partial<ReturnType<typeof childActivatedDataSchema.parse>>;
 
 let storage: Awaited<ReturnType<typeof database>>;
 async function setup() {
@@ -30,7 +36,7 @@ const failure: EventEnvelope = { ...intent, id: 'failure', commandId: 'failure',
   type: 'conversation.child_start_failed', principal: { kind: 'system', id: 'opencrane-server' },
   data: { conversationId: 'parent', requestId: 'request', childConversationId: 'child',
     intentEventId: 'intent', attempt: 1, stage: 'create', reason: 'access_refused' } };
-function retry(patch: object = {}, silo = 'test'): EventEnvelope {
+function retry(patch: RetryChanges = {}, silo = 'test'): EventEnvelope {
   const data = { conversationId: 'parent', requestId: 'request', retryId: 'retry',
     failureEventId: 'failure', attempt: 2, ...patch };
   return { ...intent, id: 'retry', commandId: 'retry', correlation: {}, silo,
@@ -41,12 +47,12 @@ async function seedFailure() {
   await childRequests.apply(storage.db, failure, 4);
 }
 async function savedFailure(silo = 'test') {
-  const result = await storage.db.query(
+  const result = await storage.db.query<SavedFailure>(
     'SELECT failed_attempt, failure_id FROM child_requests_v4 WHERE silo = $1 AND intent_id = $2',
     [silo, 'intent']);
   return result.rows;
 }
-async function keepsUnrelatedFailure(patch: object, silo: string) {
+async function keepsUnrelatedFailure(patch: RetryChanges, silo: string) {
   await seedFailure();
   if (silo === 'other') {
     const otherIntent = { ...intent, silo };
@@ -98,7 +104,7 @@ async function retiresOnlyActivation() {
   expect(await savedFailure()).toEqual([]);
 }
 it('keeps saved first inputs queued until matching activation', retiresOnlyActivation);
-async function keepsWrongActivation(patch: object, silo: string) {
+async function keepsWrongActivation(patch: ActivationChanges, silo: string) {
   await childRequests.apply(storage.db, intent, 3);
   const saved = childActivatedDataSchema.parse(activation.data);
   const data = { ...saved, ...patch };
