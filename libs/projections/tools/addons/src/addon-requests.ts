@@ -2,8 +2,13 @@
 import { addonRequestedDataSchema, addonDecidedDataSchema } from '@opencrane/events-tools-requests';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { addonRequestsSchema } from '@opencrane/protocol-tools-addons';
+import type { AddonRequestRow } from '@opencrane/protocol-tools-addons/types';
 import type { Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/runner';
+
+type SavedRequest = Pick<AddonRequestRow, 'requestedAt' | 'requesterName' | 'decision'> & {
+  details: ReturnType<typeof addonRequestedDataSchema.parse>;
+};
 
 /** Keep one row for each request in its own installation. */
 async function create(db: Query) {
@@ -35,15 +40,15 @@ async function apply(db: Query, event: EventEnvelope) {
 export const addonRequests: Projection = { name: 'addon-requests', create, drop, apply };
 
 /** Supply a member ID for a private list. Verify administrator access before returning the full queue. */
-export async function readAddonRequests(db: Query, silo: string, memberId?: string) {
-  const result = await db.query(`SELECT requests.details,
+export async function readAddonRequests(db: Query, silo: string, memberId?: string): Promise<AddonRequestRow[]> {
+  const result = await db.query<SavedRequest>(`SELECT requests.details,
     requests.requested_at AS "requestedAt", requests.decision,
     COALESCE(members.display_name, 'Former member') AS "requesterName"
     FROM addon_requests requests LEFT JOIN members
       ON members.silo = requests.silo AND members.member_id = requests.member_id
     WHERE requests.silo = $1 AND ($2::text IS NULL OR requests.member_id = $2)
     ORDER BY requests.requested_at DESC, requests.request_id`, [silo, memberId ?? null]);
-  const rows = [];
+  const rows: AddonRequestRow[] = [];
   for (const row of result.rows) {
     const details = addonRequestedDataSchema.parse(row['details']);
     const request = { ...details, requestedAt: row['requestedAt'],
