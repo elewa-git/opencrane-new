@@ -1,10 +1,18 @@
+/** @file Exchange sign-in details with the identity provider and prepare the member’s session. */
 import { URL } from 'node:url';
 
 import * as client from 'openid-client';
 
 import { isIdentityAllowed, type AuthConfig } from '@opencrane/auth/config';
-import type { LoginRedirect, LoginVerification } from './oidc-client.types.ts';
 import type { SessionData } from '@opencrane/auth/session';
+
+import type { LoginRedirect, LoginVerification } from './oidc-client.types.ts';
+
+/** Convert the local clock to the seconds used by provider tokens. */
+const millisecondsPerSecond = 1_000;
+
+/** Require the provider to ask the person to sign in again for a sensitive action. */
+const freshAuthentication = { max_age: '0', prompt: 'login' } as const;
 
 /** Thrown when the identity provider rejects or cannot complete a login. */
 export class OidcLoginError extends Error
@@ -57,7 +65,7 @@ export async function buildLoginRedirect(
   const state = client.randomState();
   const nonce = client.randomNonce();
   const parameters = {
-    ...(requireFreshAuthentication ? { max_age: '0', prompt: 'login' } : {}),
+    ...(requireFreshAuthentication ? freshAuthentication : {}),
     redirect_uri: config.redirectUri,
     scope: config.scopes,
     code_challenge: codeChallenge,
@@ -114,13 +122,13 @@ export async function completeLogin(
   }
 
   const claims = tokens.claims();
-  if (!claims || typeof claims.sub !== 'string' || claims.sub === '')
+  if (!claims || typeof claims.sub !== 'string' || claims.sub.length === 0)
   {
     throw new OidcLoginError('the identity provider returned no subject claim');
   }
 
   const orgId = claims[config.orgClaim];
-  if (typeof orgId !== 'string' || orgId === '')
+  if (typeof orgId !== 'string' || orgId.length === 0)
   {
     throw new OidcLoginError(`the identity provider returned no "${config.orgClaim}" claim`);
   }
@@ -141,7 +149,8 @@ export async function completeLogin(
 
   // Expire the session when the ID token expires or the configured limit is
   // reached, whichever comes first.
-  const exp = Math.min(claims.exp, Math.floor(Date.now() / 1000) + config.sessionMaxAgeSeconds);
+  const sessionStartsAt = Math.floor(Date.now() / millisecondsPerSecond);
+  const exp = Math.min(claims.exp, sessionStartsAt + config.sessionMaxAgeSeconds);
 
   const session: SessionData = {
     sub: claims.sub, orgId, roles, authTime, exp,
@@ -173,7 +182,8 @@ export async function buildLogoutUrl(
   try
   {
     const discovered = await _discover(config);
-    if (!discovered.serverMetadata().end_session_endpoint)
+    const metadata = discovered.serverMetadata();
+    if (!metadata.end_session_endpoint)
     {
       return null;
     }
@@ -184,7 +194,8 @@ export async function buildLogoutUrl(
     {
       params['post_logout_redirect_uri'] = config.postLogoutRedirectUri;
     }
-    return client.buildEndSessionUrl(discovered, params).href;
+    const logout = client.buildEndSessionUrl(discovered, params);
+    return logout.href;
   }
   catch
   {

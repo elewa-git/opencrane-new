@@ -1,3 +1,5 @@
+/** @file Describe the verification details kept between redirecting and returning to Server. */
+
 /** Match the provider's reply to the sign-in that began in this browser. */
 export interface LoginVerification
 {
