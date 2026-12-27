@@ -1,15 +1,17 @@
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db } from '@opencrane/projections/db';
-import type { ConnectionScanStore } from './options.types.ts';
+import type { ConnectionScanOptions, ConnectionScanStore } from './options.types.ts';
 import { reconcileConnectionPage } from './connection-reconciliation.ts';
 
 const scanIntervalMs = 15 * 60 * 1000;
 
 /** Check private copies during live maintenance. Keep page details inside this loop. */
-export async function scanConnections(store: EventStore, db: Pick<Db, 'lock'>,
-  custody: ConnectionScanStore, logger: Pick<Logger, 'info'>,
-  silo: string, signal: AbortSignal, intervalMs = scanIntervalMs): Promise<void> {
+export async function scanConnections(
+  store: EventStore, db: Pick<Db, 'lock'>,
+  custody: ConnectionScanStore, options: ConnectionScanOptions,
+): Promise<void>
+{
+  const { silo, signal, intervalMs = scanIntervalMs, logger } = options;
   let continuation: string | undefined;
   let previousUnknown = false;
   /** Keep the next page private and stop on the first uncertain result. */

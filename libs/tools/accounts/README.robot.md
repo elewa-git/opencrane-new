@@ -861,7 +861,8 @@ private details. The scan can remove the copy later without clearing the failed 
 
 [Ops](../../../apps/ops/README.robot.md#scheduled-private-connection-maintenance)
 starts the [scan](src/connection-scan.ts) only when private storage is configured.
-`scanConnections` receives the configured worker silo and passes it to every page check.
+`scanConnections` receives the silo, stop signal and logger together in
+[`ConnectionScanOptions`](src/options.types.ts). Every page uses the same silo.
 It runs one pass at startup, then on a fixed 15-minute timer. Tests pass
 shorter intervals. Pages run sequentially to the end; ticks during work are skipped.
 An unknown page waits for the next tick with the same private continuation. A second

@@ -2169,9 +2169,8 @@ function runningScan(test: Awaited<ReturnType<typeof candidateFixture>>, interva
     pageCompleted.resolve();
     pageCompleted = Promise.withResolvers<void>();
   }
-  const logger = { info };
-  const done = scanConnections(events.store, test.db, test.store.restart(), logger,
-    'test', stop.signal, intervalMs);
+  const options = { silo: 'test', signal: stop.signal, intervalMs, logger: { info } };
+  const done = scanConnections(events.store, test.db, test.store.restart(), options);
   async function close() {
     stop.abort();
     expect(await done).toBeUndefined();

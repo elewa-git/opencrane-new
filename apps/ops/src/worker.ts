@@ -252,8 +252,8 @@ try {
           stop.abort();
         }
         // Let dispatch start even while custody is slow. Shutdown waits for the current page.
-        const scanning = scanConnections(commandStore, content!.db, maintenance.scan, logger,
-          silo, stop.signal);
+        const options = { silo, signal: stop.signal, logger };
+        const scanning = scanConnections(commandStore, content!.db, maintenance.scan, options);
         connectionScan = scanning.catch(scanFailed);
       }
       if (memoryDirectory) {

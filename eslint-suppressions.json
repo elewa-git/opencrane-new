@@ -235,11 +235,6 @@
       "count": 1
     }
   },
-  "libs/tools/accounts/src/connection-scan.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/secrets/main/src/custody/connection-stage-journal.ts": {
     "max-lines-per-function": {
       "count": 1
