@@ -11,10 +11,22 @@ export const DirectAction = {
   Read: 'read',
 } as const;
 
+const position = z.int();
+const archiveCommand = z.strictObject({
+  id: chatIdSchema,
+  action: z.literal(DirectAction.Archive),
+  joinEventId: chatIdSchema,
+  archived: z.boolean(),
+  expectedArchivePosition: position.nonnegative(),
+});
+
+const readCommand = z.strictObject({
+  id: chatIdSchema,
+  action: z.literal(DirectAction.Read),
+  joinEventId: chatIdSchema,
+  throughPosition: position.positive(),
+  throughEventId: chatIdSchema,
+});
+
 /** Check the submitted command shape before comparing it with the current join and history. */
-export const chatStateCommandSchema = z.discriminatedUnion('action', [
-  z.strictObject({ id: chatIdSchema, action: z.literal('archive'),
-    joinEventId: chatIdSchema, archived: z.boolean(), expectedArchivePosition: z.int().nonnegative() }),
-  z.strictObject({ id: chatIdSchema, action: z.literal('read'), joinEventId: chatIdSchema,
-    throughPosition: z.int().positive(), throughEventId: chatIdSchema }),
-]);
+export const chatStateCommandSchema = z.discriminatedUnion('action', [archiveCommand, readCommand]);
