@@ -2,8 +2,7 @@
 // Copyright (c) 2026 Jente Rosseel
 // Adapt the OC1 Secret and HMAC checks. Keep their notice in connection-custody.NOTICE.
 /** @file Save and recover a connection credential in its versioned Kubernetes Secret. */
-import { sha256Hex } from '@opencrane/events-digest';
-import { createHash } from 'node:crypto';
+import { metadataFor, nameFor, prefix, recordFor } from './connection-custody-identity.ts';
 import { digest, equalDigest } from './connection-custody-digest.ts';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import { z } from 'zod';
@@ -30,7 +29,6 @@ const pageSchema = z.object({
   metadata: z.object({ continue: z.string().max(4096).optional() }),
   items: z.array(z.unknown()).max(25),
 });
-const prefix = 'opencrane.ai/';
 
 /** Keep credentials in one namespace reached through the server's private kubectl proxy. */
 export function connectionCustody(apiUrl: string, namespace: string, keyring: Keyring,
@@ -522,47 +520,10 @@ function checkedStage(input: unknown): CustodyStage
   }
   return stage;
 }
-/** Give retries of the same connection generation a stable storage name. */
-function nameFor(input: CustodyStage)
-{
-  const coordinates = [input.siloId, input.connectionId, input.profileId];
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(coordinates));
-  if (input.purpose === 'company') {
-    hash.update('company');
-  }
-  if (input.attemptId !== undefined) {
-    hash.update(JSON.stringify(['oauth-attempt', input.attemptId]));
-    return `mcp-${hash.digest('hex').slice(0, 40)}-attempt`;
-  }
-  return `mcp-${hash.digest('hex').slice(0, 40)}-g${input.generation}`;
-}
-/** Identify the connection and operation that the stored object belongs to. */
-function metadataFor(input: CustodyStage)
-{
-  const labels: Record<string, string> = { 'app.kubernetes.io/managed-by': 'opencrane-server' };
-  const annotations: Record<string, string> = {};
-  for (const [field, value] of Object.entries(input)) {
-    if (['endpointDigest', 'operationId', 'expectedSequence', 'appendUntil'].includes(field)) {
-      annotations[`${prefix}${field}`] = String(value);
-    } else {
-      const digest = sha256Hex(String(value));
-      const labelDigest = digest.slice(0, 40);
-      labels[`${prefix}${field}`] = `sha256-${labelDigest}`;
-    }
-  }
-  return { labels, annotations };
-}
 
 /** Distinguish an original object from a replacement at the same name. */
 function sameIdentity(actual: ConnectionIdentity, expected: ConnectionIdentity)
 {
   return actual.reference === expected.reference && actual.uid === expected.uid
     && actual.resourceVersion === expected.resourceVersion;
-}
-/** Keep the operation and its deadline available for recovery without the credential. */
-function recordFor(input: CustodyStage)
-{
-  return { operationId: input.operationId, reference: nameFor(input),
-    expectedSequence: input.expectedSequence, appendUntil: input.appendUntil };
 }

@@ -15,6 +15,7 @@ Two copies with the same contents can belong to different requests.
 - [connection-custody-file.ts](connection-custody-file.ts) checks the private settings
   before opening the store. Only an absent mount leaves the store disabled.
 - [connection-custody.ts](connection-custody.ts) creates and checks Kubernetes Secrets.
+- [Object identity](connection-custody-identity.ts) gives retries the same storage name.
 - [connection-stage-journal.ts](connection-stage-journal.ts) records the object identity for recovery.
 - [connection-stage-lock.ts](connection-stage-lock.ts) coordinates work on a profile through PostgreSQL.
 - [credential-patterns.ts](credential-patterns.ts) checks replies for copied private text.
