@@ -2,7 +2,7 @@
 
 import type { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import type { remember } from '@opencrane/memory-changes/commands';
-import type { MemoryContext, ThreadIdentity } from '@opencrane/memory/tool-context';
+import type { MemoryContext, ThreadIdentity } from '@opencrane/memory-tools/tool-context';
 import type { MemoryTool } from '../../../../memory/mcp/examples.ts';
 import type { memoryCatalogue } from '../../catalogue.ts';
 import type { call, headers, metadata } from '../fixture.ts';

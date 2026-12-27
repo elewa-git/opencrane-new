@@ -2273,7 +2273,7 @@ native calls and production admission remain NOT RUN or disabled.
 
 ## Initial personal memory input
 
-Computer imports only the turn identity fields from the [signed Memory contract](../../libs/memory/main/README.robot.md#signed-tool-requests).
+Computer imports only the turn identity fields from the [signed Memory contract](../../libs/memory/tools/README.robot.md#signed-tool-requests).
 The TypeScript compiler removes this import. The image does not need Memory's
 verifier or a connection to the event store.
 

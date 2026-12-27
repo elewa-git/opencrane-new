@@ -1,5 +1,5 @@
 /** @file Limit the Memory tool reply to what the corresponding command can confirm. */
-import type { MemoryToolReply } from '@opencrane/memory/tool-reply';
+import type { MemoryToolReply } from '@opencrane/memory-tools/tool-reply';
 
 import type { remember } from '@opencrane/memory-changes/commands';
 import type { correct } from '@opencrane/memory-changes/correct';

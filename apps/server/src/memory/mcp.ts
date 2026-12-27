@@ -3,7 +3,7 @@ import { memoryRecallTool as recallTool, memoryServerInfo as serverInfo } from '
 import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RegisterOptions } from 'fastify';
 import { MemoryToolRefused, type MemoryContext, verifyMemoryContext }
-  from '@opencrane/memory/tool-context';
+  from '@opencrane/memory-tools/tool-context';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import type { AuthConfig } from '@opencrane/auth/config';

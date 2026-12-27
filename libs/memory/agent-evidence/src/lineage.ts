@@ -7,7 +7,7 @@ import { memoryContextEvent } from '@opencrane/events/memory-context';
 import { correctTool, forgetTool } from '@opencrane/events/memory-recall';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { eventOnly, RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
-import type { MemoryContext } from '@opencrane/memory/tool-context';
+import type { MemoryContext } from '@opencrane/memory-tools/tool-context';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';

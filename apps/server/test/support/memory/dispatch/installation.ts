@@ -7,7 +7,7 @@ import { dirname } from 'node:path';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
 
-import type { MemoryDispatch } from '@opencrane/memory/tool-context';
+import type { MemoryDispatch } from '@opencrane/memory-tools/tool-context';
 import { grantStream } from '@opencrane/authz/members';
 import {
   catalogueEvidence, fixture, reviewCatalogue, toolEvidence,

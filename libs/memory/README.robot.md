@@ -6,6 +6,8 @@
 Its operations module reports timings and fixed reasons for refusals.
 Its [shared readers](main/README.robot.md#shared-readers) check access history.
 It owns the access decision used by [Server](../../apps/server/src/memory/README.robot.md).
+The [request verifier](tools/README.robot.md) checks the signature on a Memory
+tool call and matches its fields to the request. The verifier cannot grant access.
 [Recorded facts](recorded-facts/README.robot.md) checks supporting revisions
 and rebuilds the list of facts supplied to a turn. Models and Conversations
 can both use it without importing each other.

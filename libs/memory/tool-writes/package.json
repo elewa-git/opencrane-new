@@ -16,6 +16,7 @@
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-agent-evidence": "0.1.0",
     "@opencrane/memory-changes": "0.1.0",
-    "@opencrane/memory-recall": "0.1.0"
+    "@opencrane/memory-recall": "0.1.0",
+    "@opencrane/memory-tools": "0.1.0"
   }
 }

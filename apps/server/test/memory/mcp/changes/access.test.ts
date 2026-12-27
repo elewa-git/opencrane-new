@@ -17,7 +17,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
-import { verifyMemoryContext } from '@opencrane/memory/tool-context';
+import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { catalogueEvidence, reviewCatalogue } from '@opencrane/models/testing';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';

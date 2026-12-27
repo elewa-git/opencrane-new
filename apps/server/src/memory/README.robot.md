@@ -202,8 +202,8 @@ that incremental read. No refused append is sent again.
 
 [Memory operations](../../../../libs/memory/main/README.robot.md#operation-logs)
 reports the same fixed reasons for reads and writes.
-The [MCP handler](mcp.ts) parses the request in Models and checks the gateway's
-signature with [shared Memory](../../../../libs/memory/main/README.robot.md#signed-tool-requests).
+The [MCP handler](mcp.ts) parses the request in Models and checks the
+signature with [the Memory verifier](../../../../libs/memory/tools/README.robot.md#signed-tool-requests).
 Keep request consumption in Server and current access checks in Models.
 
 The MCP preparation and execution handlers log `memory.tool_refused` with a fixed stage

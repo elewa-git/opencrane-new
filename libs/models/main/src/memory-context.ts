@@ -1,9 +1,9 @@
 /** @file Check the active turn and current grants before the gateway sends a private Memory call. */
 
 import { measureMemoryStep } from '@opencrane/memory/timing';
-import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
+import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
 import { MemoryToolRefused, type MemoryContext, type MemoryDispatch,
-  type ThreadIdentity } from '@opencrane/memory/tool-context';
+  type ThreadIdentity } from '@opencrane/memory-tools/tool-context';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';

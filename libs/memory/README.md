@@ -11,6 +11,7 @@ the same chat can have different rights to the same fact.
 [Web](../../apps/web/src/app/features/memory/README.md) shows the current
 person's scopes. [Server](../../apps/server/src/memory/README.md) checks
 the session and asks [Memory access](main/README.md) who can use each scope.
+The [request verifier](tools/README.md) checks that the agent’s tool call belongs to one turn.
 Models uses [recorded facts](recorded-facts/README.md) to check whether
 the facts supplied to a turn are still current.
 Conversations uses the same package to rebuild what that turn received.
@@ -36,12 +37,11 @@ are gone before recording completion.
 ```mermaid
 flowchart LR
   server["apps/server<br/>requests and replies"] -.-> access["libs/memory/main<br/>scope access"]
+  server -.-> tools["libs/memory/tools<br/>signed requests"]
   server -.-> history["libs/memory/history<br/>facts and sources"]
   server -.-> changes["libs/memory/changes<br/>fact changes"]
   server -.-> recall["libs/memory/recall<br/>private fact delivery"]
-  ops["apps/ops<br/>background jobs"] -.-> cleanup["libs/memory/cleanup<br/>old revisions"]
-  ops -.-> facts["libs/memory/recorded-facts<br/>revision checks"]
-  changes -.-> facts
+  changes -.-> facts["libs/memory/recorded-facts<br/>revision checks"]
   recall -.-> facts
   changes -.-> recall
   changes -.-> history
@@ -49,7 +49,6 @@ flowchart LR
   changes -.-> store["libs/event-store<br/>saved decisions"]
   recall -.-> store
   access -.-> store
-  cleanup -.-> store
 ```
 
 ## What it is responsible for
@@ -78,6 +77,7 @@ The [test guide](main/README.robot.md) lists the services they use.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory
+nice -n 10 npm run typecheck -w @opencrane/memory-tools
 nice -n 10 npm run typecheck -w @opencrane/memory-recorded-facts
 nice -n 10 npm run typecheck -w @opencrane/memory-history
 nice -n 10 npm run typecheck -w @opencrane/memory-change-access
@@ -95,6 +95,7 @@ nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 ## Where to read more
 
 - [Main package](main/README.md) explains permissions and safe operation logs.
+- [The request verifier](tools/README.md) checks the fields that bind a tool call to a live turn.
 - [History](history/README.md) explains search, paging and links to messages.
 - [Recall](recall/README.md) explains which facts may support a later change.
 - [Preparation](preparation/README.md) checks the night requested by the dispatcher.

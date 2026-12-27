@@ -11,8 +11,8 @@ import { TurnOriginRefused } from '@opencrane/authz/checks/turn-origin';
 import { ModelAccessRefused } from '@opencrane/authz/checks/authority';
 import { BudgetRefused } from '../budgets/budget-refusal.ts';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
-import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
-import { MemoryToolRefused } from '@opencrane/memory/tool-context';
+import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
+import { MemoryToolRefused } from '@opencrane/memory-tools/tool-context';
 import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people/paying-group';
 import { NativeDelegationDisabled } from '../native-call-check.ts';
 

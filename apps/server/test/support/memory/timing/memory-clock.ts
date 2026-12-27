@@ -1,6 +1,6 @@
 import { onTestFinished, vi } from 'vitest';
 import { decodeJwt } from 'jose';
-import * as context from '@opencrane/memory/tool-context';
+import * as context from '@opencrane/memory-tools/tool-context';
 
 let clockActive = false;
 

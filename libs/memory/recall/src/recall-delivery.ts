@@ -6,7 +6,7 @@ import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@ope
 import { type memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
-import type { MemoryContext } from '@opencrane/memory/tool-context';
+import type { MemoryContext } from '@opencrane/memory-tools/tool-context';
 import type { memoryRights } from '@opencrane/models/memory-context';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { MemoryOptions } from '@opencrane/memory/access/types';

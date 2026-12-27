@@ -6,7 +6,7 @@ import { expect, vi } from 'vitest';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { envelope } from '@opencrane/event-store/model-event';
-import { verifyMemoryContext } from '@opencrane/memory/tool-context';
+import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { ActorId, MessageField } from '../../../../conversations/examples.ts';

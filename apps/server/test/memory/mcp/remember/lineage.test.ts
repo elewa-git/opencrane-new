@@ -21,7 +21,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
-import { verifyMemoryContext } from '@opencrane/memory/tool-context';
+import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { messageObjectSchema } from '@opencrane/protocol-json';

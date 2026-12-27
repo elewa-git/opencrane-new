@@ -2,7 +2,7 @@
 
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
-import { MemoryToolRefusal } from './tool-reply.types.ts';
+import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
 import { RefusalReason } from './operations.types.ts';
 
 const logger = createLogger('server-memory');

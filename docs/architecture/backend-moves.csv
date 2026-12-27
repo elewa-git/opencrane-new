@@ -422,7 +422,7 @@ libs/models/src/mcp.ts,Split,libs/tools/catalogue/src/dispatch/ + libs/memory/re
 libs/models/src/member-authority.ts,Move,libs/people/main/src/effective-access/,People and access / Effective access,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/member-budget.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."
 libs/models/src/memory-context-fold.ts,Split,libs/memory/recall/src/ + libs/conversations/main/src/turns/,Memory / Recall + Conversations / Turns,0,Share the meaning of a withdrawal in Memory. Conversations owns the evidence recorded for a turn.
-libs/models/src/memory-context.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
+libs/models/src/memory-context.ts,Split,libs/memory/tools/src/ + libs/models/main/src/,Memory / Recall + Models and spending / Call admission,0,Check the signed request in Memory. Models checks the live turn and current grants.
 libs/models/src/memory-history.ts,Move,libs/memory/history/src/,Memory / History,0,Read the saved memory history for an authorised scope.
 libs/models/src/memory-lineage.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
 libs/models/src/memory-policy.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,Keep policy and publication together. Review enforcement separately.

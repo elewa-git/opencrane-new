@@ -8,7 +8,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
-import type { MemoryDispatch } from '@opencrane/memory/tool-context';
+import type { MemoryDispatch } from '@opencrane/memory-tools/tool-context';
 import type { ApprovedTool, RemoteTarget } from '@opencrane/tools-remote/exchange.types';
 import type { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
 

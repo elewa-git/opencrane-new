@@ -28,36 +28,8 @@ or replay facts already supplied to a turn.
 Use [Memory History](../history/README.robot.md) to read a page of facts
 or check a source message. It depends on Conversations for message access.
 
-## Signed tool requests
-
-`memoryContextClaims` checks the fields of an already decoded payload. The Server
-fixture uses it to inspect a successful request. It does not authenticate the
-caller or grant access. Keep signature and request checks in `verifyMemoryContext`.
-
-[The verifier](src/tool-context.ts) exports `verifyMemoryContext` through
-`@opencrane/memory/tool-context`. The [Server handler](../../../apps/server/src/memory/mcp.ts)
-passes the token, configured issuer and public keys, and the parsed request.
-Use the local key set, ES256 and audience `memory-mcp`. Require both issue
-and expiry times. Apply the [operation lifetime](../../events/main/src/memory-recall.ts)
-and check the expiry again in milliseconds.
-
-Compare the body digest, method or operation, scope, thread and call id before
-using the returned `MemoryContext`. Models still checks the live turn and rights.
-Keep the same `MemoryToolRefused` class in Server, Models and Changes so callers
-recognise a refusal without reading the underlying error text.
-
-The [contract tests](../../models/main/test/memory-context.test.ts) exercise
-the Models parser and this verifier together. The [gateway tests](../../../apps/server/test/memory/mcp/README.md)
-also check that a signed pass cannot be reused.
-
-## Private tool replies
-
-Import `MemoryToolRefusal` and the type `MemoryToolReply<Result>` from
-`@opencrane/memory/tool-reply`. Use the same refusal names for writes, checks in
-Models and private logs. Only the configuration refusal includes its reason in
-the response from Decisions.
-Return a single result in `structuredContent`. Keep the `content` array empty
-so the reply contains no second copy of the private text.
+For tool calls, [verify the signed request](../tools/README.robot.md#signed-tool-requests)
+before checking the current scope and grants.
 
 ## Ordering and limits
 

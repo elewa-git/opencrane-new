@@ -4,7 +4,7 @@ import type { Clock } from '@opencrane/event-store/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { MemoryTool } from '@opencrane/events/memory-server-id';
-import type { ThreadIdentity } from '@opencrane/memory/tool-context';
+import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 
 import { parseMemoryRequest } from './mcp.ts';

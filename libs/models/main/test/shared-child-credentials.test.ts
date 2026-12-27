@@ -4,7 +4,7 @@ import { turnTokenAudience } from '@opencrane/auth/tokens';
 import { grantStream } from '@opencrane/authz/members';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { parseMemoryRequest } from '../src/mcp.ts';
-import { verifyMemoryContext } from '@opencrane/memory/tool-context';
+import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from './fixture.ts';
 
 async function allowFixtureTool(setup: Awaited<ReturnType<typeof fixture>>) {
