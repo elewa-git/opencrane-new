@@ -30,24 +30,21 @@ async function refusesText()
 {
   const message = request(Buffer.from('{}'));
   message.setEncoding('utf8');
-  const decoded = expect(readBody(message));
-  await decoded.rejects.toThrow('Invalid request');
+  await expect(readBody(message)).rejects.toThrow('Invalid request');
 }
 
 /** Do not replace an invalid UTF-8 sequence with a different character. */
 async function refusesInvalidEncoding()
 {
   const text = request(Buffer.from([34, 0xff, 34]));
-  const invalid = expect(readBody(text));
-  await invalid.rejects.toThrow(TypeError);
+  await expect(readBody(text)).rejects.toThrow(TypeError);
 }
 
 /** Refuse an ambiguous key before any route can make a different choice. */
 async function refusesDuplicateKey()
 {
   const ambiguous = request(Buffer.from('{"a":1,"a":2}'));
-  const duplicates = expect(readBody(ambiguous));
-  await duplicates.rejects.toThrow('Invalid or ambiguous JSON');
+  await expect(readBody(ambiguous)).rejects.toThrow('Invalid or ambiguous JSON');
 }
 
 /** An optional body may be empty. It must still be valid JSON if anything was sent. */
@@ -55,11 +52,9 @@ async function checksEmptyBody()
 {
   const empty = await readBody(request(), true);
   assert.strictEqual(empty, '');
-  const missing = expect(readBody(request()));
-  await missing.rejects.toThrow('Invalid or ambiguous JSON');
+  await expect(readBody(request())).rejects.toThrow('Invalid or ambiguous JSON');
   const whitespace = request(Buffer.from(' '));
-  const blank = expect(readBody(whitespace, true));
-  await blank.rejects.toThrow('Invalid or ambiguous JSON');
+  await expect(readBody(whitespace, true)).rejects.toThrow('Invalid or ambiguous JSON');
 }
 
 /** Count bytes before decoding so a multibyte character cannot bypass the limit. */
@@ -71,8 +66,7 @@ async function checksBodyLimit()
   const checked = await readBody(request(bytes));
   assert.strictEqual(checked, exact);
   const larger = request(bytes, Buffer.from([0xff]));
-  const oversized = expect(readBody(larger));
-  await oversized.rejects.toThrow('Request too large');
+  await expect(readBody(larger)).rejects.toThrow('Request too large');
 }
 
 it('keeps the original bytes of a checked private command', preservesRequest);
@@ -128,8 +122,7 @@ async function signedBytes()
   const oversized = Buffer.alloc(maxRequestBodyBytes + 1, 32);
   for (const bytes of [marked, invalid, trailing, repeated, oversized])
   {
-    const result = expect(readSignedBytes(request(bytes)));
-    await result.rejects.toThrow();
+    await expect(readSignedBytes(request(bytes))).rejects.toThrow();
   }
 
   // Preserve the old text decoder for routes which do not forward the bytes.

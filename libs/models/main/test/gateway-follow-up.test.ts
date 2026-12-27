@@ -54,24 +54,19 @@ async function admitsCapturedFollowUp()
   try {
     const request = { ...codexFollowUp, model, max_output_tokens: outputTokens };
     const response = await setup.call({}, request);
-    const admission = expect(response.status, response.text);
-    admission.toBe(200);
+    expect(response.status, response.text).toBe(200);
     const initialCalls = setup.received();
-    const initialCount = expect(initialCalls);
-    initialCount.toBe(1);
+    expect(initialCalls).toBe(1);
 
     for (const item of invalidContinuations()) {
       const invalidRequest = { ...request, input: [item] };
       const refused = await setup.call({}, invalidRequest);
-      const refusal = expect(refused.status, refused.text);
-      refusal.toBe(403);
+      expect(refused.status, refused.text).toBe(403);
     }
 
     const totalCalls = setup.received();
-    const finalCount = expect(totalCalls);
-    finalCount.toBe(1);
-    const reservations = expect(setup.actor.state.reservations);
-    reservations.toHaveLength(1);
+    expect(totalCalls).toBe(1);
+    expect(setup.actor.state.reservations).toHaveLength(1);
   } finally {
     await setup.close();
   }

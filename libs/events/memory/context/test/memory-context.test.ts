@@ -64,8 +64,7 @@ function acceptsSavedTurns()
   for (const record of records)
   {
     const result = memoryContextRecordedDataSchema.parse(record);
-    const resultCheck = expect(result);
-    resultCheck.toEqual(record);
+    expect(result).toEqual(record);
   }
 }
 
@@ -83,8 +82,7 @@ function refusesMismatchedFields()
   for (const record of invalid)
   {
     const result = memoryContextRecordedDataSchema.safeParse(record);
-    const accepted = expect(result.success);
-    accepted.toBe(false);
+    expect(result.success).toBe(false);
   }
 }
 

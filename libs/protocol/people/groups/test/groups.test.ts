@@ -24,10 +24,8 @@ const sample = {
 function readsGroup()
 {
   const upgraded = { ...sample, futureField: true };
-  const row = expect(groupRowSchema.parse(upgraded));
-  row.toStrictEqual(sample);
-  const response = expect(groupsResponseSchema.parse({ rows: [upgraded] }));
-  response.toStrictEqual({ rows: [sample] });
+  expect(groupRowSchema.parse(upgraded)).toStrictEqual(sample);
+  expect(groupsResponseSchema.parse({ rows: [upgraded] })).toStrictEqual({ rows: [sample] });
 }
 
 function protectsPrivateRecords()
@@ -47,8 +45,7 @@ function checksName()
   const fullName = 'a'.repeat(200);
   const expected = { commandId: 'cmd', groupId: 'group', name: fullName };
   const padded = { ...expected, name: '  ' + fullName + '  ' };
-  const checked = expect(createGroupCommandSchema.parse(padded));
-  checked.toStrictEqual(expected);
+  expect(createGroupCommandSchema.parse(padded)).toStrictEqual(expected);
 
   const invalid = [
     { ...expected, name: ' ' }, { ...expected, name: 'a\0b' },
@@ -83,8 +80,7 @@ function checksUpdates()
   ];
   for (const projection of updates) {
     const change = { ...receipt, projection };
-    const checked = expect(groupChangeSchema.parse(change));
-    checked.toStrictEqual(change);
+    expect(groupChangeSchema.parse(change)).toStrictEqual(change);
   }
   const incomplete = { ...receipt, projection: { content: 'current' } };
   assert.equal(groupChangeSchema.safeParse(incomplete).success, false);

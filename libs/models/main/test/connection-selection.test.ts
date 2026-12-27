@@ -1206,8 +1206,7 @@ async function invalidatesRelease(kind: string) {
   try {
     const request = test.auditRequest();
     const pending = confirmCredentialRelease(nats.store, 'test', request, changedAccess);
-    const response = expect(pending);
-    await response.rejects.toThrow('Release unavailable');
+    await expect(pending).rejects.toThrow('Release unavailable');
     expect(changed).toBe(true);
     expect(await nats.store.head(test.releaseSubject)).toBe(0);
   } finally {

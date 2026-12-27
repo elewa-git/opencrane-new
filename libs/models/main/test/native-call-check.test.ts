@@ -109,26 +109,19 @@ async function request(context: Context, fields: NativeClaims, path: string = au
   // Send invalid JSON so reaching the final refusal proves the body was never parsed.
   const options = { method: 'POST', headers, body: 'not json' };
   const response = await fetch(`${context.options.decisionUrl}${path}`, options);
-  const refusedStatus = expect(response.status);
-  refusedStatus.toBe(403);
+  expect(response.status).toBe(403);
   const result = responseSchema.parse(await response.json());
   const rows = await history(context.nats.store, `decision-${result.requestId}`, 'test');
-  const decisionCount = expect(rows);
-  decisionCount.toHaveLength(1);
-  const recordedDecision = expect(rows[0]?.event.data);
-  recordedDecision.toMatchObject({ outcome: accessExamples.Denied });
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.event.data).toMatchObject({ outcome: accessExamples.Denied });
   return result.error;
 }
 async function noSpending(context: Context, position: number)
 {
-  const budgetPosition = expect(await context.nats.store.head('budget-test'));
-  budgetPosition.toBe(position);
-  const reservationCount = expect(context.actor.state.reservations);
-  reservationCount.toHaveLength(0);
-  const dispatchCount = expect(context.actor.state.dispatches);
-  dispatchCount.toHaveLength(0);
-  const providerCalls = expect(context.received());
-  providerCalls.toBe(0);
+  expect(await context.nats.store.head('budget-test')).toBe(position);
+  expect(context.actor.state.reservations).toHaveLength(0);
+  expect(context.actor.state.dispatches).toHaveLength(0);
+  expect(context.received()).toBe(0);
 }
 
 let context: Context;
@@ -156,17 +149,14 @@ async function reachesFinalRefusal(depth: number)
   try {
     for (const path of [authorisationPath, '/authorize/mcp/fixture/installed',
       '/authorize/mcp/memory/server']) {
-      const publicRefusal = expect(await request(context, fields, path));
-      publicRefusal.toBe(disabled);
+      expect(await request(context, fields, path)).toBe(disabled);
     }
     const signed = await context.sign(fields, 'decision-service');
     const headers = { 'x-turn-token': signed, 'session-id': binding.threadId };
     for (const path of ['/v1/responses', '/mcp/fixture/installed']) {
       const reply = await context.call(headers, {}, path);
-      const replyCode = expect(reply.status);
-      replyCode.toBe(403);
-      const replyBody = expect(reply.text);
-      replyBody.toContain(disabled);
+      expect(reply.status).toBe(403);
+      expect(reply.text).toContain(disabled);
     }
     const budgetCheck = expect(check).not;
     budgetCheck.toHaveBeenCalled();
@@ -197,8 +187,7 @@ async function refusesClaim(field: string, value: typeof changedClaims[number][1
   // Keep the chain valid so this case reaches the saved requester comparison.
   if (field === claimExamples.Requester)
     fields.delegation = [String(value), first.delegationId];
-  const invalidClaim = expect(await request(context, fields));
-  invalidClaim.toBe(refused);
+  expect(await request(context, fields)).toBe(refused);
   if (field === claimExamples.Delegation || field === claimExamples.Task) {
     const changedCheck = expect(directCheck(fields)).rejects.not;
     await changedCheck.toThrow(disabled);
@@ -219,8 +208,7 @@ async function refusesRead(change: string)
       yield* original(...args);
       return;
     }
-    const deadline = expect(args[2]);
-    deadline.toBeLessThanOrEqual(performance.now() + accessWindowMs);
+    expect(args[2]).toBeLessThanOrEqual(performance.now() + accessWindowMs);
     if (change === readExamples.Unavailable)
       throw new Error('private values');
     if (change === readExamples.Missing)
@@ -241,13 +229,11 @@ async function refusesRead(change: string)
   }
   context.nats.store.readStream = readStream;
   try {
-    const publicRefusal = expect(await request(context, claims(context, second)));
-    publicRefusal.toBe(refused);
+    expect(await request(context, claims(context, second))).toBe(refused);
   } finally {
     context.nats.store.readStream = original;
   }
-  const restoredRequest = expect(await request(context, claims(context, second)));
-  restoredRequest.toBe(disabled);
+  expect(await request(context, claims(context, second))).toBe(disabled);
 }
 it.each([
   readExamples.Missing, readExamples.Legacy, readExamples.Mismatched,
@@ -262,8 +248,7 @@ async function refusesActivity(change: string)
     await admit(isolated, first);
     await admit(isolated, second);
     const position = await isolated.nats.store.head('budget-test');
-    const initialRefusal = expect(await request(isolated, claims(isolated, second)));
-    initialRefusal.toBe(disabled);
+    expect(await request(isolated, claims(isolated, second))).toBe(disabled);
     let subject = 'conversation-conversation';
     let type = change;
     let data: Record<string, EventPayload[string]> = { conversationId: 'conversation',
@@ -297,8 +282,7 @@ async function refusesActivity(change: string)
       source: 'opencrane-server', principal: { kind: accessExamples.System, id: 'opencrane-server' },
       time: new Date().toISOString(), correlation: {} };
     await isolated.nats.seed([event]);
-    const staleChain = expect(await request(isolated, claims(isolated, second)));
-    staleChain.toBe(refused);
+    expect(await request(isolated, claims(isolated, second))).toBe(refused);
     await noSpending(isolated, position);
   } finally {
     await isolated.close();
@@ -315,8 +299,7 @@ async function acceptsUnrelatedActivity()
 {
   await context.append('conversation-conversation', activityExamples.TurnCompleted, {
     conversationId: 'conversation', turnId: 'unrelated' });
-  const unrelatedTurn = expect(await request(context, claims(context, second)));
-  unrelatedTurn.toBe(disabled);
+  expect(await request(context, claims(context, second))).toBe(disabled);
 }
 it('ignores completion of an unrelated turn', acceptsUnrelatedActivity);
 
@@ -348,8 +331,7 @@ async function refusesEmptyModelScope()
 {
   const narrow = { ...child('narrow'), scopes: { ...scopes, models: [] } };
   await admit(context, narrow);
-  const missingScope = expect(await request(context, claims(context, narrow)));
-  missingScope.toBe(refused);
+  expect(await request(context, claims(context, narrow))).toBe(refused);
   const unverifiedScope = expect(directCheck(claims(context, narrow))).rejects;
   await unverifiedScope.toThrow(
     'Descendant model scope refused');
@@ -401,8 +383,7 @@ it('refuses an unavailable computer read without exposing stored values',
 async function refusesMissingComputerRecord()
 {
   const fields = { ...claims(context, first), delegation: ['alice', readExamples.Missing] };
-  const publicRefusal = expect(await request(context, fields));
-  publicRefusal.toBe(refused);
+  expect(await request(context, fields)).toBe(refused);
   const missingComputer = expect(directCheck(fields)).rejects;
   await missingComputer.toThrow('Descendant admission missing or closed');
 }

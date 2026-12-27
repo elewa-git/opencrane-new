@@ -86,8 +86,7 @@ function checkInstallation()
     installation: imageInstallation,
   };
   const saved = readHostedInstallation(image);
-  const actual = expect(saved);
-  actual.toEqual(expected);
+  expect(saved).toEqual(expected);
 }
 
 /** Reject an unrelated event, a missing principal, a service, an agent and a different member. */
@@ -107,8 +106,7 @@ function rejectOtherPrincipals()
   for (const report of reports)
   {
     const result = readHostedInstallation(report);
-    const check = expect(result);
-    check.toBeUndefined();
+    expect(result).toBeUndefined();
   }
 }
 
@@ -123,8 +121,7 @@ function rejectOtherRegistrations()
   {
     const report = { ...image, data };
     const result = readHostedInstallation(report);
-    const check = expect(result);
-    check.toBeUndefined();
+    expect(result).toBeUndefined();
   }
 }
 

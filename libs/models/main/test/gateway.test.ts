@@ -405,8 +405,7 @@ async function checkReleasedReservations(setup: GatewayFixture)
   const expected: StoredEvent['event']['data'][] = [];
   for (const { id } of setup.actor.state.reservations)
     expected.push({ reservationId: id, permitId: id, settledCents: 0, outcome: undispatched });
-  const recorded = expect(settlements);
-  recorded.toEqual(expected);
+  expect(settlements).toEqual(expected);
   setup.advance();
   await setup.actor.expire();
   const released = expect.soft(totals(setup.actor.state, setup.actor.now()));
@@ -449,8 +448,7 @@ async function releasesUndispatchedReservations()
     const charged = expect(totals(recovered.state, recovered.now()));
     charged.toMatchObject({ reservedCents: 0, todayCents: 1, monthCents: 1, ...limits });
     await setup.runner.rebuild(budgets);
-    const replayed = expect(await readBudget(setup.db, 'test'));
-    replayed.toEqual(recovered.state);
+    expect(await readBudget(setup.db, 'test')).toEqual(recovered.state);
   } finally {
     await replacement?.close();
     await setup.close();
@@ -692,12 +690,10 @@ async function recoversOldTariffUsage()
     }
     await until(latestSettled);
     strictEqual(recovered.state.reservations.at(-1)?.settledCents, 1);
-    const charged = expect(totals(recovered.state));
-    charged.toMatchObject({ reservedCents: 0, todayCents: 257 });
+    expect(totals(recovered.state)).toMatchObject({ reservedCents: 0, todayCents: 257 });
     strictEqual(setup.received(), 1);
     await setup.runner.rebuild(budgets);
-    const replayed = expect(await readBudget(setup.db, 'test'));
-    replayed.toEqual(recovered.state);
+    expect(await readBudget(setup.db, 'test')).toEqual(recovered.state);
   } finally {
     await replacement?.close();
     await setup.close();

@@ -26,8 +26,7 @@ export async function refreshFixture(mode: string = ProviderMode.Valid)
 {
   const test = await exchangeFixture(mode, true, renewableLifetimeSeconds);
   const evidence = await test.run();
-  const confirmationStatus = expect((await confirmAccount(test, evidence)).status);
-  confirmationStatus.toBe('saved');
+  expect((await confirmAccount(test, evidence)).status).toBe('saved');
   const rows = await history(events.store, test.subject, 'test');
   const generation = foldConnection(rows).data!;
   if (generation.activation.reason !== oauthConfirmation) {

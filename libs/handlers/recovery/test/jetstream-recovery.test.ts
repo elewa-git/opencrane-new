@@ -56,20 +56,15 @@ async function waitsBeforeEachRetry()
   await advanceTime(0);
   for (const [index, wait] of delaysMs.entries()) {
     await advanceTime(wait - 1);
-    const beforeWait = expect(read);
-    beforeWait.toHaveBeenCalledTimes(index + 1);
-    const progress = expect(report);
-    progress.toHaveBeenLastCalledWith(
+    expect(read).toHaveBeenCalledTimes(index + 1);
+    expect(report).toHaveBeenLastCalledWith(
       { operation: request, phase: expectedPhase.Pending, attempts: index + 1 },
     );
     await advanceTime(1);
-    const afterWait = expect(read);
-    afterWait.toHaveBeenCalledTimes(index + 2);
+    expect(read).toHaveBeenCalledTimes(index + 2);
   }
-  const reply = expect(result);
-  await reply.resolves.toBe('reply');
-  const resumed = expect(report);
-  resumed.toHaveBeenLastCalledWith(
+  await expect(result).resolves.toBe('reply');
+  expect(report).toHaveBeenLastCalledWith(
     { operation: request, phase: expectedPhase.Succeeded, attempts: 4 },
   );
 }
@@ -85,17 +80,13 @@ async function cancelsBackoff()
   const rejected = outcome.rejects.toHaveProperty('name', 'AbortError');
   await advanceTime(0);
   await advanceTime(50);
-  const priorReads = expect(read);
-  priorReads.toHaveBeenCalledTimes(1);
-  const priorReports = expect(report);
-  priorReports.toHaveBeenCalledTimes(1);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(report).toHaveBeenCalledTimes(1);
   stop.abort();
   await rejected;
   await advanceTime(1500);
-  const finalReads = expect(read);
-  finalReads.toHaveBeenCalledTimes(1);
-  const finalReports = expect(report);
-  finalReports.toHaveBeenCalledTimes(1);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(report).toHaveBeenCalledTimes(1);
 }
 it('cancels a scheduled retry during its backoff wait', cancelsBackoff);
 
@@ -108,10 +99,8 @@ async function rejectsPermanentFailure()
   const outcome = expect(result);
   const rejected = outcome.rejects.toBe(permanent);
   await advanceTime(0);
-  const initialRead = expect(read);
-  initialRead.toHaveBeenCalledTimes(1);
-  const noRetry = expect(report);
-  noRetry.not.toHaveBeenCalled();
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(report).not.toHaveBeenCalled();
   await rejected;
 }
 it('rejects a permanent failure immediately', rejectsPermanentFailure);
@@ -126,11 +115,8 @@ async function preservesDriverFailure()
   const read = vi.fn<() => Promise<string>>();
   read.mockRejectedValueOnce(rawFailure);
   const result = recoverJetStreamOperation(read, operation);
-  const outcome = expect(result);
-  await outcome.rejects.toBe(rawFailure);
-  const classifications = expect(classify);
-  classifications.not.toHaveBeenCalled();
-  const reports = expect(report);
-  reports.not.toHaveBeenCalled();
+  await expect(result).rejects.toBe(rawFailure);
+  expect(classify).not.toHaveBeenCalled();
+  expect(report).not.toHaveBeenCalled();
 }
 it('preserves a non-Error failure without classifying or retrying it', preservesDriverFailure);

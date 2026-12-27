@@ -161,12 +161,9 @@ class SecretService
       return;
     }
     const limit = Number(url.searchParams.get('limit'));
-    const selectorCheck = expect(url.searchParams.get('labelSelector'));
-    selectorCheck.toBe(SecretWire.managedBy);
-    const limitCheck = expect(limit);
-    limitCheck.toBeGreaterThan(0);
-    const limitCheck2 = expect(limit);
-    limitCheck2.toBeLessThanOrEqual(25);
+    expect(url.searchParams.get('labelSelector')).toBe(SecretWire.managedBy);
+    expect(limit).toBeGreaterThan(0);
+    expect(limit).toBeLessThanOrEqual(25);
     const items: Secret[] = [];
     const names = [...this.secrets.keys()];
     names.sort();

@@ -3322,8 +3322,7 @@ async function checksRemoteEvidence(mode: typeof remoteSaveFailures[number])
         evidence: 'adapter_response_received', observedAt: new Date().toISOString(), durationMs: 0 };
       await writeFile(setup.options.usageFile, `${JSON.stringify(forged)}\n`);
       const usageReporter = localUsageReporter(setup.actor);
-      const rejectedReport = expect(ingestUsage(usageReporter, setup.options.usageFile));
-      await rejectedReport.rejects.toThrow();
+      await expect(ingestUsage(usageReporter, setup.options.usageFile)).rejects.toThrow();
       expect(await history(setup.nats.store, subject, 'test')).toHaveLength(1);
     }
     const response = await send(setup, value);

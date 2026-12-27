@@ -90,8 +90,7 @@ function renewsEvidence()
   const check = record('mcp.catalogue_checked', { serverId: 'fixture',
     schemaDigest: discovery.schemaDigest, checkedAt, expiresAt, outcome: Example.Unchanged });
   const after = applyToolPolicy(before, check, 2);
-  const updated = expect(after);
-  updated.toMatchObject({ sequence: 2, policyRevision: 1, checkedAt, expiresAt });
+  expect(after).toMatchObject({ sequence: 2, policyRevision: 1, checkedAt, expiresAt });
   assert.deepEqual(after.tools, before.tools);
   assert.strictEqual(after.catalogue, before.catalogue);
 }
@@ -107,8 +106,7 @@ function retainsSnapshots()
   const after = applyToolPolicy(before, change, 2);
   assert.deepEqual(after.previousCatalogue, before.catalogue);
   assert.deepEqual(after.catalogue, catalogue);
-  const updated = expect(after);
-  updated.toMatchObject({ policyRevision: 2, published: false, tools: [] });
+  expect(after).toMatchObject({ policyRevision: 2, published: false, tools: [] });
 }
 it('retains before and after definitions and blocks changed tools', retainsSnapshots);
 
@@ -139,12 +137,10 @@ async function rebuildsEvidence()
       'policy' | 'server_name' | 'server_version' | 'tool_count'>;
     const details = 'SELECT policy, server_name, server_version, tool_count FROM mcp_catalogue';
     const before = await storage.db.query<SavedDetails>(details);
-    const initialEntry = expect(before.rows[0]);
-    initialEntry.toMatchObject({
+    expect(before.rows[0]).toMatchObject({
       server_name: 'Fixture', server_version: '3.1', tool_count: 0,
     });
-    const initialPolicy = expect(before.rows[0]?.policy);
-    initialPolicy.toMatchObject({ checkedAt, expiresAt,
+    expect(before.rows[0]?.policy).toMatchObject({ checkedAt, expiresAt,
       catalogue: { ...discovery, schemaDigest: emptyDigest, toolCount: 0, tools: [] },
       previousCatalogue: discovery, sequence: 5, policyRevision: 5, published: false });
     await storage.reopen();
@@ -158,12 +154,10 @@ async function rebuildsEvidence()
     const restarted = new ProjectionRunner(storage.db, nats.reader, logger);
     await restarted.run(mcpCatalogue);
     const afterRestart = await storage.db.query<SavedDetails>(details);
-    const restartedEntry = expect(afterRestart.rows[0]);
-    restartedEntry.toMatchObject({
+    expect(afterRestart.rows[0]).toMatchObject({
       server_name: null, server_version: null, tool_count: 1,
     });
-    const restartedPolicy = expect(afterRestart.rows[0]?.policy);
-    restartedPolicy.toMatchObject({ published: false,
+    expect(afterRestart.rows[0]?.policy).toMatchObject({ published: false,
       sequence: 8, catalogue: discovery });
     await rebuildMcpCatalogueProjection(storage.db, nats.reader, logger, { verify: true });
     const restored = await storage.db.query<SavedDetails>(details);
@@ -194,8 +188,7 @@ function discoveryCannotReview()
     connectionId: 'installed', toolRevision: revision, mode: Example.Allow, setBy: 'admin' });
   const captured = applyToolPolicy(emptyToolPolicy(), capture, 1);
   const changed = applyToolPolicy(captured, mode, 2);
-  const choices = expect(changed.tools);
-  choices.toMatchObject([{ reviewed: false, mode: Example.Block }]);
+  expect(changed.tools).toMatchObject([{ reviewed: false, mode: Example.Block }]);
   assert.deepEqual(applyToolPolicy(emptyToolPolicy(), capture, 1).tools, changed.tools);
 }
 it('keeps discovery claims and legacy mode choices blocked during replay', discoveryCannotReview);

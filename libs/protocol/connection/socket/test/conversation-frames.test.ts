@@ -26,14 +26,11 @@ const context = {
 
 function acceptsOptionalBudget()
 {
-  const original = expect(serverMessageSchema.parse(context));
-  original.toEqual(context);
+  expect(serverMessageSchema.parse(context)).toEqual(context);
   const current = { ...context, budget };
-  const updated = expect(serverMessageSchema.parse(current));
-  updated.toEqual(current);
+  expect(serverMessageSchema.parse(current)).toEqual(current);
   const subscription = { type: frameExample.Subscribe, topic: 'chat-context', budget: true };
-  const requested = expect(chatContextSubscribeSchema.parse(subscription));
-  requested.toEqual(subscription);
+  expect(chatContextSubscribeSchema.parse(subscription)).toEqual(subscription);
 }
 it('keeps old context messages readable and permits an optional private budget summary',
   acceptsOptionalBudget);
@@ -43,8 +40,7 @@ function restrictsContextSubscription()
 {
   const subscription = { type: frameExample.Subscribe, topic: 'chat-context' };
   const result = chatContextSubscribeSchema.parse(subscription);
-  const original = expect(result);
-  original.toEqual(subscription);
+  expect(result).toEqual(subscription);
 
   const attempts = [
     { ...subscription, memberId: 'bob' },
@@ -90,10 +86,8 @@ const notice = {
 
 function acceptsNotification()
 {
-  const chatNotice = expect(chatMessageSchema.parse(notice));
-  chatNotice.toEqual(notice);
-  const serverNotice = expect(serverMessageSchema.parse(notice));
-  serverNotice.toEqual(notice);
+  expect(chatMessageSchema.parse(notice)).toEqual(notice);
+  expect(serverMessageSchema.parse(notice)).toEqual(notice);
 }
 it('accepts the typed stop notification in the shared server protocol', acceptsNotification);
 
@@ -121,8 +115,7 @@ const frame = {
 
 function strictIdentity()
 {
-  const clearance = expect(privateOutputClearedSchema.parse(frame));
-  clearance.toEqual(frame);
+  expect(privateOutputClearedSchema.parse(frame)).toEqual(frame);
   const extraFields = ['data', 'text', 'position', 'requesterId', 'token'];
   for (const name of extraFields)
   {

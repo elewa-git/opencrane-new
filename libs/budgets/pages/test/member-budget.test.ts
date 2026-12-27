@@ -142,8 +142,7 @@ function refusesUnsafeTotal(): void
   {
     memberBudgetSummary(state, 'alice', 'personal-alice', now);
   }
-  const result = expect(calculate);
-  result.toThrow('overflow');
+  expect(calculate).toThrow('overflow');
 }
 it('refuses an unsafe sum rather than rounding the member’s money', refusesUnsafeTotal);
 

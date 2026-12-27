@@ -36,8 +36,7 @@ const inventory = { checkedAt, complete: false, unavailableSections: ['tools'] }
 
 function protectsPrivateDetails()
 {
-  const checkedRejected = expect(toolAccessExplanationSchema.parse(rejected));
-  checkedRejected.toStrictEqual(rejected);
+  expect(toolAccessExplanationSchema.parse(rejected)).toStrictEqual(rejected);
   const details = [
     { reviewRevision: 'v4' }, { profile: 'unavailable' }, { sources: [source] },
     { policySequence: 1 }, { complete: true }, { availability: 'available' },
@@ -51,8 +50,7 @@ function protectsPrivateDetails()
     ...review, serverId: 'one', requesterId: 'alex', sources: [source],
     reviewRevision: 'v4', complete: true, unavailableSections: [],
   };
-  const checkedPermitted = expect(toolAccessExplanationSchema.parse(permitted));
-  checkedPermitted.toStrictEqual(permitted);
+  expect(toolAccessExplanationSchema.parse(permitted)).toStrictEqual(permitted);
 }
 
 function limitsExplanations()
@@ -62,8 +60,7 @@ function limitsExplanations()
     tools.push(review);
   const checks = { ...eligibility, toolExplanations: tools };
   const page = { ...inventory, rows: [{ ...member, eligibility: checks }] };
-  const checkedPage = expect(memberAccessSchema.parse(page));
-  checkedPage.toStrictEqual(page);
+  expect(memberAccessSchema.parse(page)).toStrictEqual(page);
   tools.push(review);
   assert.equal(memberAccessSchema.safeParse(page).success, false);
 }
@@ -78,8 +75,7 @@ function checksDeparture()
     routines: unavailable, personalConnections: available, personalComputer: [],
     retainedHistory: null, permissions: { remove: false },
   };
-  const checkedDeparture = expect(memberDepartureSchema.parse(departure));
-  checkedDeparture.toStrictEqual(departure);
+  expect(memberDepartureSchema.parse(departure)).toStrictEqual(departure);
   const missing = { ...departure, ownershipSequence: undefined };
   assert.equal(memberDepartureSchema.safeParse(missing).success, false);
   const invalid = { ...departure, permissions: { remove: 'yes' } };

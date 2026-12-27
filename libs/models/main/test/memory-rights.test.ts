@@ -138,8 +138,7 @@ async function allowsLocalRead()
   const savedScope = expect(rights.scope);
   const expected = { scopeId, ownerId: 'alice' };
   savedScope.toMatchObject(expected);
-  const lookups = expect(savedMemoryPolicy);
-  lookups.toHaveBeenCalledWith(store, binding.silo, permission, deadline);
+  expect(savedMemoryPolicy).toHaveBeenCalledWith(store, binding.silo, permission, deadline);
 }
 
 it('checks the same saved grants for a local read', allowsLocalRead);
@@ -149,10 +148,8 @@ async function refusesOtherThread()
   const permission = memoryReadPermission('another-thread');
   const deadline = performance.now() + 2_000;
   const access = memoryRights(store, binding, claims, permission, deadline);
-  const result = expect(access);
-  await result.rejects.toThrow('Memory thread refused');
-  const lookups = expect(savedMemoryPolicy);
-  lookups.not.toHaveBeenCalled();
+  await expect(access).rejects.toThrow('Memory thread refused');
+  expect(savedMemoryPolicy).not.toHaveBeenCalled();
 }
 
 it('refuses discovery for a different thread before reading policy', refusesOtherThread);
@@ -268,8 +265,7 @@ async function refusesExpiredRememberPolicy() {
       performance.now() + 2000);
     dates.mockReturnValue(now + 100);
     await expect(rights.confirm()).rejects.toThrow('MCP context unavailable');
-    const lookups = expect(savedMemoryPolicy);
-    lookups.toHaveBeenCalledTimes(1);
+    expect(savedMemoryPolicy).toHaveBeenCalledTimes(1);
   } finally {
     dates.mockRestore();
   }

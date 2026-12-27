@@ -23,16 +23,14 @@ function checksRecordedFields()
   assert.strictEqual(fields.scanWarning, fileUploadedDataSchema.shape.scanWarning);
   const input = { ...saved, extra: 'ignored' };
   const reply = fileUploadReceiptSchema.parse(input);
-  const receipt = expect(reply);
-  receipt.toStrictEqual(saved);
+  expect(reply).toStrictEqual(saved);
   const fileId = expectTypeOf(reply.fileId);
   fileId.toEqualTypeOf<string>();
   const scanWarning = expectTypeOf(reply.scanWarning);
   scanWarning.toEqualTypeOf<typeof outdated | undefined>();
   const warning = { ...saved, scanWarning: outdated };
   const warned = fileUploadReceiptSchema.parse(warning);
-  const warnedReceipt = expect(warned);
-  warnedReceipt.toStrictEqual(warning);
+  expect(warned).toStrictEqual(warning);
 }
 
 it('checks file and screenshot replies against the saved event fields', checksRecordedFields);

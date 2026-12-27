@@ -71,8 +71,7 @@ function acceptsExistingConversationRows(outcome: string): void
     if (definition.type.startsWith(toolCallPrefix))
       continue;
     const data = chatRowSchema.shape.data.parse(definition.example);
-    const checkedData = expect(data);
-    checkedData.toStrictEqual(definition.example);
+    expect(data).toStrictEqual(definition.example);
     const row = { id: definition.type, position: rows.length + 1, type: definition.type,
       time: '2026-10-06T12:00:00Z', data };
     rows.push(row);

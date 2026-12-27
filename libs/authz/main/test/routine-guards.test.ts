@@ -182,8 +182,7 @@ async function invalidMemberData(data: null | number)
   const damaged = { ...joinedMember('alice'), id: 'invalid' };
   damageEventData(damaged, data);
   context.events.push(damaged);
-  const result = expect(await context.read());
-  result.toEqual(unavailable);
+  expect(await context.read()).toEqual(unavailable);
 }
 const invalidMembers = it.each([null, 7]);
 invalidMembers('refuses non-object member history: %s', invalidMemberData);

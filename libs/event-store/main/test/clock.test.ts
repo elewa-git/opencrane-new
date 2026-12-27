@@ -83,16 +83,13 @@ async function isolatedDuplicateWindow()
       const selected = await jetstreamManager(first.connection);
       const untouched = await jetstreamManager(other.connection);
       const initial = await selected.streams.info(stream);
-      const defaultWindow = expect(initial.config.duplicate_window);
-      defaultWindow.toBe(120_000_000_000);
+      expect(initial.config.duplicate_window).toBe(120_000_000_000);
 
       await shortenDuplicateWindow(first.connection);
       const current = await selected.streams.info(stream);
-      const shortened = expect(current.config.duplicate_window);
-      shortened.toBe(100_000_000);
+      expect(current.config.duplicate_window).toBe(100_000_000);
       const second = await untouched.streams.info(stream);
-      const original = expect(second.config.duplicate_window);
-      original.toBe(120_000_000_000);
+      expect(second.config.duplicate_window).toBe(120_000_000_000);
     } finally {
       await other.close();
     }

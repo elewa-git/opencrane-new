@@ -15,10 +15,8 @@ const command = {
 function checksFirstRevision()
 {
   const parsed = providerSwitchOnCommandSchema.parse(command);
-  const commandIdCheck = expect(providerSwitchOnCommandSchema.shape.commandId);
-  commandIdCheck.toBe(recordIdSchema);
-  const parsedCheck = expect(parsed);
-  parsedCheck.toStrictEqual(command);
+  expect(providerSwitchOnCommandSchema.shape.commandId).toBe(recordIdSchema);
+  expect(parsed).toStrictEqual(command);
   const parsedType = expectTypeOf(parsed);
   parsedType.toEqualTypeOf<ProviderSwitchOnCommand>();
   parsedType.toEqualTypeOf<typeof command>();
@@ -43,8 +41,7 @@ const invalid = [
 function rejectsInvalidCommand(input: (typeof invalid)[number])
 {
   const result = providerSwitchOnCommandSchema.safeParse(input);
-  const accepted = expect(result.success);
-  accepted.toBe(false);
+  expect(result.success).toBe(false);
 }
 
 it.each(invalid)('refuses an invalid switch-on command %j', rejectsInvalidCommand);

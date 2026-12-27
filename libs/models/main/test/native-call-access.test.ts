@@ -139,16 +139,12 @@ async function checkRoutes(context: Context, fields: NativeClaims, expected: str
     for (const path of ['/authorize', '/authorize/mcp/fixture/installed',
       '/authorize/mcp/memory/server']) {
       const response = await fetch(`${context.options.decisionUrl}${path}`, options);
-      const refusalCode = expect(response.status);
-      refusalCode.toBe(403);
+      expect(response.status).toBe(403);
       const result = schema.parse(await response.json());
-      const safeReason = expect(result.error);
-      safeReason.toBe(expected);
+      expect(result.error).toBe(expected);
       const rows = await history(context.nats.store, `decision-${result.requestId}`, 'test');
-      const decisionCount = expect(rows);
-      decisionCount.toHaveLength(1);
-      const decisionOutcome = expect(rows[0]?.event.data);
-      decisionOutcome.toMatchObject({ outcome: accessExamples.Deny });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.event.data).toMatchObject({ outcome: accessExamples.Deny });
     }
     for (const [subject] of reads.mock.calls) {
       const unrelatedStream = expect(subject).not;
@@ -160,14 +156,10 @@ async function checkRoutes(context: Context, fields: NativeClaims, expected: str
     reservation.toHaveBeenCalled();
     const dispatchAttempt = expect(dispatch).not;
     dispatchAttempt.toHaveBeenCalled();
-    const budgetPosition = expect(await context.nats.store.head('budget-test'));
-    budgetPosition.toBe(position);
-    const reservationCount = expect(context.actor.state.reservations);
-    reservationCount.toHaveLength(0);
-    const dispatchCount = expect(context.actor.state.dispatches);
-    dispatchCount.toHaveLength(0);
-    const providerCalls = expect(context.received());
-    providerCalls.toBe(0);
+    expect(await context.nats.store.head('budget-test')).toBe(position);
+    expect(context.actor.state.reservations).toHaveLength(0);
+    expect(context.actor.state.dispatches).toHaveLength(0);
+    expect(context.received()).toBe(0);
   } finally {
     vi.restoreAllMocks();
   }
@@ -181,10 +173,8 @@ async function revokedModel()
     const revoke = { resourceType: accessExamples.Model, resourceId: root.model,
       granteeId: 'alice', granteeKind: accessExamples.Member, revokedBy: 'alice' };
     const saved = await context.append(grantStream('model', root.model), 'grant.revoked', revoke);
-    const permissionApplied = expect(await context.auth.applied(saved.id));
-    permissionApplied.toBe(false);
-    const modelStillAllowed = expect((await context.auth.use('person', 'alice', 'model', root.model)).allowed);
-    modelStillAllowed.toBe(true);
+    expect(await context.auth.applied(saved.id)).toBe(false);
+    expect((await context.auth.use('person', 'alice', 'model', root.model)).allowed).toBe(true);
     for (const binding of children) {
       const fields = claims(context, binding);
       const staleGrant = expect(directCheck(context, fields)).rejects;
@@ -213,10 +203,8 @@ async function savedPayer()
     await context.stopDispatch();
     const removal = { teamId: 'sales', memberId: 'alice', removedBy: 'alice' };
     await context.append('team-sales', 'team.member_removed', removal);
-    const savedTeamAllowed = expect((await context.auth.team('alice', 'sales')).allowed);
-    savedTeamAllowed.toBe(true);
-    const otherTeamAllowed = expect((await context.auth.team('alice', 'other')).allowed);
-    otherTeamAllowed.toBe(true);
+    expect((await context.auth.team('alice', 'sales')).allowed).toBe(true);
+    expect((await context.auth.team('alice', 'other')).allowed).toBe(true);
     const reason = refusalExamples.Payer;
     for (const binding of children) {
       const fields = claims(context, binding);
@@ -251,8 +239,7 @@ async function sharedCalls(change: typeof changeExamples[keyof typeof changeExam
       const closed = { conversationId: 'child', closedBy: 'alice' };
       await context.append('participation-child', 'conversation.closed', closed);
     }
-    const canStillPost = expect((await context.auth.conversation('alice', 'child', 'post')).allowed);
-    canStillPost.toBe(true);
+    expect((await context.auth.conversation('alice', 'child', 'post')).allowed).toBe(true);
     for (const binding of children) {
       const fields = claims(context, binding);
       if (change === changeExamples.NoClass)
@@ -305,10 +292,8 @@ async function removedDuringAccess()
     const fields = claims(context, children[0]!);
     const changedAccess = expect(directCheck(context, fields)).rejects;
     await changedAccess.toThrow(refusalExamples.Participation);
-    const membershipRemoved = expect(removed);
-    membershipRemoved.toBe(true);
-    const permissionStillGranted = expect((await context.auth.conversation('alice', 'child', 'post')).allowed);
-    permissionStillGranted.toBe(true);
+    expect(removed).toBe(true);
+    expect((await context.auth.conversation('alice', 'child', 'post')).allowed).toBe(true);
     await checkRoutes(context, fields, 'Request refused or decision service unavailable');
   } finally {
     vi.restoreAllMocks();

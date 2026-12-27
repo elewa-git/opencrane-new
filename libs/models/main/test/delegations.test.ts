@@ -154,21 +154,16 @@ function checkTasks(
 )
 {
   assert.lengthOf(original.tasks, 3);
-  const child = expect(original.tasks[0]);
-  child.toMatchObject({
+  expect(original.tasks[0]).toMatchObject({
     root_id: 'root', parent_delegation_id: null,
     outcome: expected.outcome, start_position: '2', outcome_position: '6',
   });
-  const grandchild = expect(original.tasks[1]);
-  grandchild.toMatchObject({ root_id: 'root', parent_delegation_id: 'child' });
-  const legacy = expect(original.tasks[2]);
-  legacy.toMatchObject({ root_id: null, start: expected.legacy });
+  expect(original.tasks[1]).toMatchObject({ root_id: 'root', parent_delegation_id: 'child' });
+  expect(original.tasks[2]).toMatchObject({ root_id: null, start: expected.legacy });
 
   assert.lengthOf(original.turns, 2);
-  const closed = expect(original.turns[0]);
-  closed.toMatchObject({ root_id: 'root', status: cancelled });
-  const open = expect(original.turns[1]);
-  open.toMatchObject({ root_id: 'root', status: null });
+  expect(original.turns[0]).toMatchObject({ root_id: 'root', status: cancelled });
+  expect(original.turns[1]).toMatchObject({ root_id: 'root', status: null });
 }
 
 async function rebuildsTasksWithoutEffects()
@@ -216,10 +211,8 @@ async function rebuildsTasksWithoutEffects()
     await runner.rebuild(delegations);
     await runner.rebuild(budgets);
     await runner.run(delegations);
-    const rebuiltTasks = expect(await rows(storage.db));
-    rebuiltTasks.toEqual(original);
-    const rebuiltBudget = expect(await readBudget(storage.db, 'test'));
-    rebuiltBudget.toEqual(originalBudget);
+    expect(await rows(storage.db)).toEqual(original);
+    expect(await readBudget(storage.db, 'test')).toEqual(originalBudget);
     assert.strictEqual(await nats.reader.head(), position);
   } finally {
     await storage.close();

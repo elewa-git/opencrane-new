@@ -17,8 +17,7 @@ function refusesUnsafeCallId(callId: string)
 {
   const data = { ...decision, callId };
   const parsed = decisionRecordedDataSchema.safeParse(data);
-  const accepted = expect(parsed.success);
-  accepted.toBe(false);
+  expect(parsed.success).toBe(false);
 }
 it.each(unsafeCallIds)('refuses unsafe call id %j before storing a decision', refusesUnsafeCallId);
 
@@ -28,8 +27,7 @@ function acceptsSupportedCallId(callId: string | undefined)
 {
   const data = { ...decision, callId };
   const parsed = decisionRecordedDataSchema.safeParse(data);
-  const accepted = expect(parsed.success);
-  accepted.toBe(true);
+  expect(parsed.success).toBe(true);
 }
 it.each(supportedCallIds)('accepts a safe call id or an older decision without one: %j',
   acceptsSupportedCallId);
@@ -43,8 +41,7 @@ function readsSavedDecisions(route: string)
   {
     const record = { ...decision, route, outcome };
     const saved = decisionRecordedDataSchema.parse(record);
-    const result = expect(saved);
-    result.toEqual(record);
+    expect(saved).toEqual(record);
   }
 }
 
@@ -56,8 +53,7 @@ function rejectsUnsupportedValues()
   for (const value of [invalidRoute, invalidOutcome])
   {
     const parsed = decisionRecordedDataSchema.safeParse(value);
-    const result = expect(parsed.success);
-    result.toBe(false);
+    expect(parsed.success).toBe(false);
   }
 }
 

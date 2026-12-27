@@ -182,8 +182,7 @@ async function currentTotals()
 /** Keep the month total and the zero pending amount visible after each delivery. */
 async function checkMonthlyCharge(monthCents: number)
 {
-  const balance = expect(await currentTotals());
-  balance.toMatchObject({ monthCents, reservedCents: 0 });
+  expect(await currentTotals()).toMatchObject({ monthCents, reservedCents: 0 });
 }
 
 async function readsMoneyAfterProjectionStops()
@@ -193,8 +192,7 @@ async function readsMoneyAfterProjectionStops()
   await runner.run(budgets);
   const savedReservation = await readBudget(postgres.db, Account.Silo);
   const reservation = budgetSummary(savedReservation, clock);
-  const stored = expect(reservation);
-  stored.toMatchObject({
+  expect(reservation).toMatchObject({
     monthCents: 0,
     reservedCents: 0,
   });
@@ -219,8 +217,7 @@ async function readsMoneyAfterProjectionStops()
   const projected = await readBudget(postgres.db, Account.Silo);
   const snapshot = budgetSummary(projected, clock);
   assert.deepEqual(snapshot, await currentTotals());
-  const finalCalls = expect(await allPages());
-  finalCalls.toMatchObject([
+  expect(await allPages()).toMatchObject([
     { reservationId: normal, heldCents: 0, settledCents: 1 },
     { reservationId: interrupted, heldCents: 0, settledCents: 1 },
   ]);
@@ -298,18 +295,15 @@ async function boundsReservationProjectionQueries()
   const current = await postgres.db.query<{ data: CurrentEffect }>(
     'SELECT data FROM model_current_effects WHERE silo = $1 AND permit_id = $2',
     [Account.Silo, permitId]);
-  const permitCharge = expect(current.rows[0]?.data);
-  permitCharge.toMatchObject({ permitId, position,
+  expect(current.rows[0]?.data).toMatchObject({ permitId, position,
     payingGroupId: Account.Support, assistantId: Account.SalesAssistant, heldCents: 0,
     settledCents: null, amounts: [3, 3], budgetPosition: position,
     effectPosition: position - 1, reservedAt: clock.toISOString() });
-  const singleReservation = expect(await allPages());
-  singleReservation.toMatchObject([{ reservationId: permitId,
+  expect(await allPages()).toMatchObject([{ reservationId: permitId,
     payingGroupId: Account.Support, assistantId: Account.SalesAssistant, heldCents: 0 }]);
   const summary = await postgres.db.query<{ state: BudgetState }>(
     'SELECT state FROM model_budgets WHERE silo = $1', [Account.Silo]);
-  const storedBalance = expect(summary.rows[0]?.state);
-  storedBalance.toMatchObject({ reservations: [{ id: permitId,
+  expect(summary.rows[0]?.state).toMatchObject({ reservations: [{ id: permitId,
     amountCents: 120, call: modelCall }] });
   // Keep the new index within the three round trips already needed for a reservation.
   assert.ok(queries <= 3);
@@ -358,8 +352,7 @@ async function keepsOriginalMoney()
   assert.deepEqual(await allPages(), before);
   assert.deepEqual(await allPages({ month: '2026-10' }), before);
   assert.deepEqual(await allPages({ month: '2026-11' }), []);
-  const priorCharges = expect(before);
-  priorCharges.toMatchObject([
+  expect(before).toMatchObject([
     { reservationId: oldCall, permitId: oldCall, payingGroupId: Account.Sales,
       heldCents: 0, settledCents: null, evidence: 'held', day: '2026-10-31', month: '2026-10' },
     { reservationId: late, payingGroupId: Account.Support, assistantId: Account.SupportAssistant,
@@ -373,10 +366,8 @@ async function keepsOriginalMoney()
     settled += row.settledCents ?? 0;
   }
   assert.deepEqual({ held, settled }, { held: 0, settled: 250 });
-  const novemberTotals = expect(totals(actor.state, clock));
-  novemberTotals.toMatchObject({ reservedCents: held, monthCents: 0 });
-  const octoberTotals = expect(totals(actor.state, new Date('2026-10-31')));
-  octoberTotals.toMatchObject({ monthCents: settled });
+  expect(totals(actor.state, clock)).toMatchObject({ reservedCents: held, monthCents: 0 });
+  expect(totals(actor.state, new Date('2026-10-31'))).toMatchObject({ monthCents: settled });
   const actorBefore = structuredClone(actor.state);
   const result = await rebuildBudgetProjection(postgres.db, nats.reader, logger, { verify: true });
   assert.equal(result.changed, false);
@@ -429,15 +420,12 @@ async function removesLegacyHolds()
     [budgets.name]);
   await assert.rejects(currentPage(), { message: /unavailable/u });
   await initialiseBudgetProjection(postgres.db, nats.reader, logger);
-  const legacyCalls = expect(await allPages());
-  legacyCalls.toMatchObject([{ permitId, heldCents: 0, settledCents: null }]);
-  const legacyCharges = expect((await currentPage()).rows);
-  legacyCharges.toMatchObject([{
+  expect(await allPages()).toMatchObject([{ permitId, heldCents: 0, settledCents: null }]);
+  expect((await currentPage()).rows).toMatchObject([{
     permitId, heldCents: 0, settledCents: null, state: Outcome.Unconfirmed,
   }]);
   const legacyEffect = await readEffect(nats.reader, Account.Silo, permitId);
-  const result = expect(legacyEffect);
-  result.toMatchObject({
+  expect(legacyEffect).toMatchObject({
     reservedCents: 0, settledCents: null, state: Outcome.Unconfirmed,
   });
 }
@@ -660,8 +648,7 @@ async function pagesSavedEffects(mode: ReplayMode)
   assert.equal(first.next, all[19]?.position);
   assert.equal(first.sequence, await nats.store.head());
   assert.ok(first.generation >= 0);
-  const firstChanges = expect(all.slice(0, 3));
-  firstChanges.toMatchObject([
+  expect(all.slice(0, 3)).toMatchObject([
     { type: Report.Observed, outcome: Outcome.Success, costCents: 0,
       settledCents: null, resolvedBy: null, changeRef: null },
     { type: Report.Uncertain, outcome: null, costCents: null, settledCents: null },
@@ -766,20 +753,17 @@ async function preservesSeparateEvidence()
   await nats.seed([saved]);
   await runner.run(budgets);
   const resolved = await effectPages(permitId);
-  const decisionEvidence = expect(resolved);
-  decisionEvidence.toMatchObject([{ eventId: saved.id, time: saved.time,
+  expect(resolved).toMatchObject([{ eventId: saved.id, time: saved.time,
     type: Report.Resolved, settledCents: 0, changeRef: saved.commandId, resolvedBy: 'owner' }]);
   const calls = await allPages();
-  const originalCall = expect(calls);
-  originalCall.toMatchObject([{ month: '2026-10', heldCents: 0, settledCents: null }]);
+  expect(calls).toMatchObject([{ month: '2026-10', heldCents: 0, settledCents: null }]);
   const first = effectEvent(0, permitId);
   const conflict = effectEvent(3, permitId);
   await nats.seed([first, conflict]);
   await runner.run(budgets);
   const before = await effectPages(permitId);
   assert.equal(before.length, 3);
-  const lateReports = expect(before.slice(1));
-  lateReports.toMatchObject([{ costCents: 0 }, { costCents: 3 }]);
+  expect(before.slice(1)).toMatchObject([{ costCents: 0 }, { costCents: 3 }]);
   // Deliver the same event again without the transport's temporary deduplication key.
   const stream = jetstream(nats.connection);
   await stream.publish(wireSubject(first.subject), JSON.stringify(first));
@@ -810,11 +794,9 @@ async function verifiesResolverIdentity()
   await nats.seed(records);
   await runner.run(budgets);
   const rows = await effectPages();
-  const confirmed = expect(rows[0]);
-  confirmed.toMatchObject({ resolvedBy: 'owner', changeRef: valid.commandId });
+  expect(rows[0]).toMatchObject({ resolvedBy: 'owner', changeRef: valid.commandId });
   for (const row of rows.slice(1)) {
-    const untrusted = expect(row);
-    untrusted.toMatchObject({ resolvedBy: null, changeRef: null });
+    expect(row).toMatchObject({ resolvedBy: null, changeRef: null });
   }
 }
 it('exposes resolver details only for the matching server, human and permit binding',
@@ -950,10 +932,8 @@ async function matchesCurrentEffectRules()
   const pending = (await currentPage()).rows[1];
   const detail = await readEffect(nats.store, Account.Silo, released);
   assert.ok(detail);
-  const pendingDetail = expect(pending);
-  pendingDetail.toMatchObject({ state: detail.state, effectPosition: detail.sequence });
-  const pendingCharge = expect(pending);
-  pendingCharge.toMatchObject({ state: Outcome.Pending, heldCents: 0, settledCents: null });
+  expect(pending).toMatchObject({ state: detail.state, effectPosition: detail.sequence });
+  expect(pending).toMatchObject({ state: Outcome.Pending, heldCents: 0, settledCents: null });
   await actor.settleRecorded(released, resolution.id);
   await settle(late, 70);
   const first = effectEvent(0, disputed);
@@ -962,8 +942,7 @@ async function matchesCurrentEffectRules()
   await settle(disputed, 3);
   await runner.run(budgets);
   const result = await currentPage();
-  const allCharges = expect(result.rows);
-  allCharges.toMatchObject([
+  expect(result.rows).toMatchObject([
     { permitId: oldCall, payingGroupId: Account.Sales, assistantId: Account.SalesAssistant,
       state: Outcome.Unconfirmed, heldCents: 0, settledCents: null },
     { permitId: released, payingGroupId: Account.Support, assistantId: Account.SupportAssistant,
@@ -979,8 +958,7 @@ async function matchesCurrentEffectRules()
     assert.ok(originalRow);
     const detail = await readEffect(nats.store, Account.Silo, row.permitId);
     assert.ok(detail);
-    const chargeDetail = expect(row);
-    chargeDetail.toMatchObject({ state: detail.state, conflict: detail.conflict,
+    expect(row).toMatchObject({ state: detail.state, conflict: detail.conflict,
       settledCents: detail.settledCents, effectPosition: detail.sequence });
     assert.equal(row.position, originalRow.position);
     assert.equal(row.reservedAt, '2026-10-31T23:59:00.000Z');
@@ -997,8 +975,7 @@ async function matchesCurrentEffectRules()
   assert.deepEqual(updated.rows[0], result.rows[0]);
   assert.deepEqual(updated.rows[1], result.rows[1]);
   assert.deepEqual(updated.rows[3], result.rows[3]);
-  const newEvidence = expect(updated.rows[2]);
-  newEvidence.toMatchObject({ ...result.rows[2],
+  expect(updated.rows[2]).toMatchObject({ ...result.rows[2],
     effectPosition: await nats.store.head() });
 }
 it('matches current effect rules while keeping original attribution without holding funds',

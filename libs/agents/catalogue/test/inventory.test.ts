@@ -165,8 +165,7 @@ async function refusesMalformedFields(fields: ToolFields, reason: string)
   const discovered = await inventory([candidate, sibling]);
   const names = discovered.tools.map(toolName);
   assert.deepEqual(names, ['sibling']);
-  const refusal = expect(discovered);
-  refusal.toMatchObject({ toolCount: 1, rejectedTools: [{ reason }] });
+  expect(discovered).toMatchObject({ toolCount: 1, rejectedTools: [{ reason }] });
 }
 it.each(invalidFields)(
   'excludes malformed declared Tool fields %j with a safe field-specific reason',
@@ -207,8 +206,7 @@ async function refusesUnreachableHeaders(keywords: ToolFields)
   const inputSchema = { type: schemaType.Object, ...keywords };
   const discovered = await inventory([{ ...validTool, inputSchema }]);
   const rejectedTools = [{ reason: refusalReason.Unreachable }];
-  const refusal = expect(discovered);
-  refusal.toMatchObject({ toolCount: 0, rejectedTools });
+  expect(discovered).toMatchObject({ toolCount: 0, rejectedTools });
 }
 it.each(unreachablePaths)(
   'excludes headers outside a static properties path: %j',
@@ -223,8 +221,7 @@ async function checksHeaderUniquenessPerTool()
   const tool = { ...validTool, inputSchema: { type: schemaType.Object, properties } };
   const rejected = await inventory([tool]);
   const rejectedTools = [{ reason: refusalReason.Duplicate }];
-  const refusal = expect(rejected);
-  refusal.toMatchObject({ toolCount: 0, rejectedTools });
+  expect(rejected).toMatchObject({ toolCount: 0, rejectedTools });
 
   zone['x-mcp-header'] = 'Zone';
   const enabled = { type: schemaType.Boolean, 'x-mcp-header': 'Region' };
@@ -287,8 +284,7 @@ async function refusesAmbiguousType(type: HeaderType)
   const inputSchema = { type: schemaType.Object, properties: { region } };
   const discovered = await inventory([{ ...validTool, inputSchema }]);
   const rejectedTools = [{ name: 'read', reason: refusalReason.AmbiguousHeader }];
-  const refusal = expect(discovered);
-  refusal.toMatchObject({ toolCount: 0, tools: [], rejectedTools });
+  expect(discovered).toMatchObject({ toolCount: 0, tools: [], rejectedTools });
 }
 it.each(invalidHeaderTypes)(
   'excludes a header parameter with prohibited or ambiguous type %j',
@@ -308,8 +304,7 @@ async function refusesHeaderName(header: string | number)
   const names = discovered.tools.map(toolName);
   assert.deepEqual(names, ['read']);
   const rejectedTools = [{ name: 'bad', reason: refusalReason.Name }];
-  const refusal = expect(discovered);
-  refusal.toMatchObject({ toolCount: 1, rejectedTools });
+  expect(discovered).toMatchObject({ toolCount: 1, rejectedTools });
   assert.notInclude(JSON.stringify(discovered), 'Injected');
 }
 it.each(invalidNames)(

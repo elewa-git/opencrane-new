@@ -149,8 +149,7 @@ async function retriesCompleteUsage() {
     await appendFile(file, '\n');
     const appends = vi.spyOn(fixture.nats.store, 'append');
     appends.mockRejectedValueOnce(new Error('Temporary event-store failure'));
-    const rejectedReport = expect(ingestUsage(usageReporter, file, cursor));
-    await rejectedReport.rejects.toThrow('Temporary');
+    await expect(ingestUsage(usageReporter, file, cursor)).rejects.toThrow('Temporary');
     await ingestUsage(usageReporter, file, cursor);
     reads.mockClear();
     await ingestUsage(usageReporter, file, cursor);

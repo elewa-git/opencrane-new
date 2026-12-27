@@ -78,8 +78,7 @@ export async function settleWithoutAlert()
     await recovered.start();
     await recovered.settleRecorded(reservation.id, eventId);
     await recovered.settleRecorded(reservation.id, eventId);
-    const denied = expect(recovered.beginCall(reservation.call));
-    await denied.rejects.toThrow(spendingCap);
+    await expect(recovered.beginCall(reservation.call)).rejects.toThrow(spendingCap);
     await checkSingleSettlement(setup);
     const alerts = await history(setup.nats.store, `security-${reservation.id}`, silo);
     assert.equal(alerts.length, 0);
@@ -119,8 +118,7 @@ export async function retrySettlement()
     const effect = reports[0]!.event;
     const replacement = new BudgetActor(setup.nats.store, silo);
     await replacement.start();
-    const oldWriter = expect(setup.actor.settle(effect));
-    await oldWriter.rejects.toThrow(replacedWriter);
+    await expect(setup.actor.settle(effect)).rejects.toThrow(replacedWriter);
     assert.equal(totals(setup.actor.state).reservedCents, 0);
     await replacement.settle(effect);
     await replacement.settle(effect);

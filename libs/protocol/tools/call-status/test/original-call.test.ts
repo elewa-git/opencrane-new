@@ -26,8 +26,7 @@ function acceptsSavedStatus()
 {
   for (const retry of ['eligible', 'unknown', 'ended']) {
     const body = { ...status, retry, attempts: [permit] };
-    const checked = expect(originalCallStatusSchema.parse(body));
-    checked.toStrictEqual(body);
+    expect(originalCallStatusSchema.parse(body)).toStrictEqual(body);
   }
 }
 
@@ -46,8 +45,7 @@ function readsObservations()
     const dates = { startedAt: usedAt, observedAt: '2026-11-19T14:03:06Z' };
     const attempt = { ...permit, ...observation, ...dates };
     const reply = { ...status, retry: 'unknown', attempts: [attempt] };
-    const checked = expect(originalCallStatusSchema.parse(reply));
-    checked.toStrictEqual(reply);
+    expect(originalCallStatusSchema.parse(reply)).toStrictEqual(reply);
   }
 }
 

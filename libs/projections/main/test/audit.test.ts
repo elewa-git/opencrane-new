@@ -75,8 +75,7 @@ async function omitsRedactedViews()
     await auditTrail.apply(db.db, event, 1);
     const result = await db.db.query<{ metadata: z.core.util.JSONType }>(
       'SELECT metadata FROM audit_entries WHERE event_id = $1', ['command-view']);
-    const metadata = expect(result.rows[0]?.metadata);
-    metadata.not.toHaveProperty('view');
+    expect(result.rows[0]?.metadata).not.toHaveProperty('view');
   } finally {
     await db.close();
   }

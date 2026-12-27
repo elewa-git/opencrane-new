@@ -217,17 +217,13 @@ function checkMemoryReplay()
         { memory_id: 'root', content_status: ContentState.Erased, search_text: null, search_vector: null },
         { memory_id: 'unrelated', search_text: 'Independent text' },
       ];
-      const hiddenCheck = expect(await hiddenRows());
-      hiddenCheck.toMatchObject(expected);
-      const visibleIdsCheck = expect(await readMemoryFactIds(storage.db, root.silo, root.scopeId));
-      visibleIdsCheck.toEqual([]);
+      expect(await hiddenRows()).toMatchObject(expected);
+      expect(await readMemoryFactIds(storage.db, root.silo, root.scopeId)).toEqual([]);
       await storage.reopen();
       runner = new ProjectionRunner(storage.db, nats.reader, logger);
       await runner.rebuild(pending);
-      const replayedRows = expect(await hiddenRows());
-      replayedRows.toMatchObject(expected);
-      const keyFilesCheck = expect(await readdir(directory));
-      keyFilesCheck.toEqual(files);
+      expect(await hiddenRows()).toMatchObject(expected);
+      expect(await readdir(directory)).toEqual(files);
       assert.equal(keys.status(root), ContentState.Available);
     });
 
@@ -251,22 +247,18 @@ function checkMemoryReplay()
         return fail;
       }
       const failing = { ...projection, prepare };
-      const failedIndex = expect(runner.run(failing));
-      await failedIndex.rejects.toThrow('Injected index failure');
-      const snapshotCheck = expect(await state());
-      snapshotCheck.toEqual(before);
+      await expect(runner.run(failing)).rejects.toThrow('Injected index failure');
+      expect(await state()).toEqual(before);
       assert.equal(await runner.checkpoint(projection), 2);
       await runner.run(projection);
-      const hiddenCheck = expect(await hiddenRows());
-      hiddenCheck.toEqual([
+      expect(await hiddenRows()).toEqual([
         { memory_id: 'child', content_status: ContentState.Erased, search_text: null, search_vector: null },
         { memory_id: 'root', content_status: ContentState.Erased, search_text: null, search_vector: null },
       ]);
       const changes = (await state()).changes;
       const changesCheck = expect(changes);
       changesCheck.toContainEqual(expect.objectContaining({ outcome: ChangeOutcome.Forgotten, revision: '2' }));
-      const encodedChanges = expect(JSON.stringify(changes));
-      encodedChanges.not.toContain('Private');
+      expect(JSON.stringify(changes)).not.toContain('Private');
     });
 
   it('keeps tombstones permanent across duplicate delivery and later writes with historical links',
@@ -286,14 +278,11 @@ function checkMemoryReplay()
       const laterRoot = { ...original!.event, id: 'root-again', commandId: 'root-again' };
       await nats.seed([laterRoot, changedChild]);
       await runner.run(projection);
-      const visibleIdsCheck = expect(await readMemoryFactIds(storage.db, root.silo, root.scopeId));
-      visibleIdsCheck.toEqual([]);
+      expect(await readMemoryFactIds(storage.db, root.silo, root.scopeId)).toEqual([]);
       const before = await state();
       await runner.rebuild(projection);
-      const snapshotCheck = expect(await state());
-      snapshotCheck.toEqual(before);
-      const beforeDependenciesCheck = expect(before.dependencies);
-      beforeDependenciesCheck.toContainEqual(expect.objectContaining({
+      expect(await state()).toEqual(before);
+      expect(before.dependencies).toContainEqual(expect.objectContaining({
         memory_id: 'child', dependency_id: 'root',
       }));
     });
@@ -315,12 +304,10 @@ function checkMemoryReplay()
       const later = { ...original, id: 'later-link', commandId: 'later-link', data };
       await nats.seed([later]);
       await runner.run(projection);
-      const visibleIdsCheck = expect(await readMemoryFactIds(storage.db, root.silo, root.scopeId));
-      visibleIdsCheck.toEqual([]);
+      expect(await readMemoryFactIds(storage.db, root.silo, root.scopeId)).toEqual([]);
       const before = await state();
       await runner.rebuild(projection);
-      const snapshotCheck = expect(await state());
-      snapshotCheck.toEqual(before);
+      expect(await state()).toEqual(before);
     });
 
   it('indexes whole invoice numbers and their words across replay', async function invoice()
@@ -343,21 +330,17 @@ function checkMemoryReplay()
     {
       const query = 'inv & 12 & café';
       const matches = await readMemoryFactIds(storage.db, 'test', invoice.scopeId, query);
-      const matchesCheck = expect(matches);
-      matchesCheck.toEqual([{ memory_id: 'invoice' }, { memory_id: 'longer' }]);
-      const exactResultsCheck = expect(await readExact());
-      exactResultsCheck.toEqual([{ memory_id: 'invoice', search_text: text }]);
+      expect(matches).toEqual([{ memory_id: 'invoice' }, { memory_id: 'longer' }]);
+      expect(await readExact()).toEqual([{ memory_id: 'invoice', search_text: text }]);
       const longMatch = await readMemoryFactIds(storage.db, 'test', invoice.scopeId, 'tail');
-      const longMatchCheck = expect(longMatch);
-      longMatchCheck.toEqual([{ memory_id: 'oversized' }]);
+      expect(longMatch).toEqual([{ memory_id: 'oversized' }]);
     }
     await checkInvoice();
     // Restore the earlier word-only index for already-projected facts before upgrading.
     await storage.db.query(`UPDATE memory_facts
       SET search_vector=to_tsvector('simple', replace(search_text, '-', ' '))
       WHERE silo=$1 AND scope_id=$2`, ['test', invoice.scopeId]);
-    const exactResultsCheck = expect(await readExact());
-    exactResultsCheck.toEqual([]);
+    expect(await readExact()).toEqual([]);
     await runner.rebuild(projection);
     await checkInvoice();
   });
@@ -377,8 +360,7 @@ function checkMemoryReplay()
       }
       const initial = [{ memory_id: 'derived', dependency_count: 1 },
         { memory_id: 'source', dependency_count: 0 }];
-      const countsCheck = expect(await counts());
-      countsCheck.toEqual(initial);
+      expect(await counts()).toEqual(initial);
       const subject = 'scope-' + origin.scopeId;
       const saved = await readEventAt(nats.reader, subject, 2, Infinity);
       const original = memoryWrittenEventSchema.parse(saved!.event);
@@ -388,21 +370,17 @@ function checkMemoryReplay()
       await nats.seed([repeated]);
       await runner.run(projection);
       const expected = [{ memory_id: 'derived', dependency_count: 2 }, initial[1]];
-      const afterAdditionalLink = expect(await counts());
-      afterAdditionalLink.toEqual(expected);
+      expect(await counts()).toEqual(expected);
       await storage.db.query('ALTER TABLE memory_facts DROP COLUMN dependency_count');
       await runner.initialise(projection);
       const upgraded = [{ memory_id: 'derived', dependency_count: null },
         { memory_id: 'source', dependency_count: null }];
-      const afterUpgrade = expect(await counts());
-      afterUpgrade.toEqual(upgraded);
+      expect(await counts()).toEqual(upgraded);
       await nats.seed([{ ...repeated, id: 'duplicate', commandId: 'duplicate' }]);
       await runner.run(projection);
-      const afterDuplicate = expect(await counts());
-      afterDuplicate.toEqual(upgraded);
+      expect(await counts()).toEqual(upgraded);
       await runner.rebuild(projection);
-      const replayedCounts = expect(await counts());
-      replayedCounts.toEqual(expected);
+      expect(await counts()).toEqual(expected);
     });
 
   it('quarantines earlier control text without stopping replay', async function controls()
@@ -417,16 +395,14 @@ function checkMemoryReplay()
     assert.equal(await runner.checkpoint(earlier), 1);
     const rows = await storage.db.query<SearchFields>(
       'SELECT content_status, search_text, search_vector FROM memory_facts');
-    const returnedRows = expect(rows.rows);
-    returnedRows.toEqual([
+    expect(rows.rows).toEqual([
       { content_status: ContentState.Quarantined, search_text: null, search_vector: null },
     ]);
     await runner.rebuild(earlier);
     assert.equal(await runner.checkpoint(earlier), 1);
     const rebuilt = await storage.db.query<SearchFields>(
       'SELECT content_status, search_text, search_vector FROM memory_facts');
-    const rebuiltRowsCheck = expect(rebuilt.rows);
-    rebuiltRowsCheck.toEqual(rows.rows);
+    expect(rebuilt.rows).toEqual(rows.rows);
   });
 
   async function state()
@@ -450,12 +426,9 @@ function checkMemoryReplay()
       await append('last', MemoryExample.Owner, MemoryExample.Text, dependencies);
       await runner.run(projection);
       const before = await state();
-      const beforeFactsCheck = expect(before.facts);
-      beforeFactsCheck.toHaveLength(3);
-      const beforeChangesCheck = expect(before.changes);
-      beforeChangesCheck.toHaveLength(3);
-      const beforeDependenciesCheck = expect(before.dependencies);
-      beforeDependenciesCheck.toEqual([{ silo: 'test', scope_id: first.scopeId,
+      expect(before.facts).toHaveLength(3);
+      expect(before.changes).toHaveLength(3);
+      expect(before.dependencies).toEqual([{ silo: 'test', scope_id: first.scopeId,
         memory_id: 'last', revision: '1', dependency_id: 'first', dependency_revision: '1' }]);
       const metadata = await storage.db.query<MetadataRow>(`SELECT owner_id, revision, kind, pinned,
         expires_at, sources, content_status FROM memory_facts WHERE memory_id = 'first'`);
@@ -468,29 +441,22 @@ function checkMemoryReplay()
       encodedChanges.not.toContain('Deliveries');
       const scopeParameters = [first.silo, first.scopeId];
       const ordered = await readMemoryFactIds(storage.db, first.silo, first.scopeId);
-      const orderedCheck = expect(ordered);
-      orderedCheck.toEqual([{ memory_id: 'first' }, { memory_id: 'last' }]);
+      expect(ordered).toEqual([{ memory_id: 'first' }, { memory_id: 'last' }]);
       const search = await storage.db.query<{ memory_id: string }>(`SELECT memory_id FROM memory_facts
         WHERE silo = $1 AND scope_id = $2 AND search_vector @@ to_tsquery('simple', $3)
         ORDER BY position`, [...scopeParameters, 'deliver:* & café']);
-      const searchRowsCheck = expect(search.rows);
-      searchRowsCheck.toEqual(ordered);
+      expect(search.rows).toEqual(ordered);
       const excluded = await readMemoryFactIds(storage.db, first.silo, first.scopeId, 'banana');
-      const excludedCheck = expect(excluded);
-      excludedCheck.toEqual([]);
-      const foreignMatchesCheck = expect(await readMemoryFactIds(storage.db, 'other', first.scopeId));
-      foreignMatchesCheck.toEqual([]);
+      expect(excluded).toEqual([]);
+      expect(await readMemoryFactIds(storage.db, 'other', first.scopeId)).toEqual([]);
       const bobScope = memoryScopeId('test', MemoryExample.Person, 'bob');
-      const bobMatchesCheck = expect(await readMemoryFactIds(storage.db, 'test', bobScope, 'banana'));
-      bobMatchesCheck
+      expect(await readMemoryFactIds(storage.db, 'test', bobScope, 'banana'))
         .toEqual([{ memory_id: 'foreign' }]);
       const indexResult = await storage.db.query<{ indexdef: string }>(
         "SELECT indexdef FROM pg_indexes WHERE indexname = 'memory_facts_search'",
       );
-      const indexDefinition = expect(indexResult.rows[0]?.indexdef);
-      indexDefinition.toContain('USING gin');
-      const beforeIndexesCheck = expect(before.indexes);
-      beforeIndexesCheck.toEqual(expect.arrayContaining([
+      expect(indexResult.rows[0]?.indexdef).toContain('USING gin');
+      expect(before.indexes).toEqual(expect.arrayContaining([
         expect.objectContaining({ indexname: 'memory_facts_order' }),
         expect.objectContaining({ indexname: 'memory_facts_pkey' }),
       ]));
@@ -502,21 +468,16 @@ function checkMemoryReplay()
       const env = { ...process.env, ...nats.env('projection'), DATABASE_URL: url.href,
         MEMORY_KEY_DIRECTORY: directory };
       const args = ['--experimental-strip-types', 'apps/ops/src/replay.ts', 'memory'];
-      const runCommandCheck = expect(execute(process.execPath, args, { env }));
-      await runCommandCheck.rejects.toThrow('stop');
+      await expect(execute(process.execPath, args, { env })).rejects.toThrow('stop');
       const confirmedArgs = [...args, '--confirm-memory-stopped'];
       const output = await execute(process.execPath, confirmedArgs, { env });
-      const outputStdoutCheck = expect(output.stdout);
-      outputStdoutCheck.toContain('PASS: memory rebuilt through event 3');
-      const snapshotCheck = expect(await state());
-      snapshotCheck.toEqual(before);
+      expect(output.stdout).toContain('PASS: memory rebuilt through event 3');
+      expect(await state()).toEqual(before);
       const rebuiltSearch = await storage.db.query<{ memory_id: string }>(`SELECT memory_id FROM memory_facts
         WHERE silo = $1 AND scope_id = $2 AND search_vector @@ to_tsquery('simple', $3)
         ORDER BY position`, [...scopeParameters, 'deliver:* & café']);
-      const rebuiltSearchRowsCheck = expect(rebuiltSearch.rows);
-      rebuiltSearchRowsCheck.toEqual(search.rows);
-      const keyFilesCheck = expect(await readdir(directory));
-      keyFilesCheck.toEqual(keyFiles);
+      expect(rebuiltSearch.rows).toEqual(search.rows);
+      expect(await readdir(directory)).toEqual(keyFiles);
       runner = new ProjectionRunner(storage.db, nats.reader, logger);
       assert.equal(await runner.checkpoint(projection), 3);
     });
@@ -540,16 +501,13 @@ function checkMemoryReplay()
         return fail;
       }
       const crashing = { ...projection, prepare };
-      const interruptedWrite = expect(runner.run(crashing));
-      await interruptedWrite.rejects.toThrow('Injected crash');
-      const snapshotCheck = expect(await state());
-      snapshotCheck.toEqual(before);
+      await expect(runner.run(crashing)).rejects.toThrow('Injected crash');
+      expect(await state()).toEqual(before);
       assert.equal(await runner.checkpoint(projection), 1);
       const processed = await storage.db.query<{ event_id: string }>(
         "SELECT event_id FROM projection_events WHERE projection = 'memory' ORDER BY event_id",
       );
-      const processedRowsCheck = expect(processed.rows);
-      processedRowsCheck.toEqual([{ event_id: 'first' }]);
+      expect(processed.rows).toEqual([{ event_id: 'first' }]);
       await storage.reopen();
       runner = new ProjectionRunner(storage.db, nats.reader, logger);
       await runner.run(projection, { attempt: 2 });
@@ -565,16 +523,14 @@ function checkMemoryReplay()
       const unavailable = await storage.db.query<SearchFields>(
         'SELECT content_status, search_text, search_vector FROM memory_facts',
       );
-      const unavailableRowsCheck = expect(unavailable.rows);
-      unavailableRowsCheck.toEqual([
+      expect(unavailable.rows).toEqual([
         { content_status: ContentState.Unavailable, search_text: null, search_vector: null },
       ]);
       const live = await append('live');
       const encrypted = keys.encrypt(live, 'fixture');
       const keyPath = `${directory}/${encrypted.keyId.slice(4)}`;
       await rename(keyPath, `${keyPath}-away`);
-      const projectionResult = expect(runner.run(projection));
-      await projectionResult.rejects.toThrow('Memory key store unavailable');
+      await expect(runner.run(projection)).rejects.toThrow('Memory key store unavailable');
       assert.equal(await runner.checkpoint(projection), 1);
       await rename(`${keyPath}-away`, keyPath);
       await rename(directory, `${directory}-away`);
@@ -587,8 +543,7 @@ function checkMemoryReplay()
       }
       const observed: Db = { query: original.query.bind(original), transaction };
       const stopped = new ProjectionRunner(observed, nats.reader, logger);
-      const invalidReplay = expect(stopped.run(projection));
-      await invalidReplay.rejects.toThrow('Memory key store unavailable');
+      await expect(stopped.run(projection)).rejects.toThrow('Memory key store unavailable');
       assert.equal(transactions, 0);
       assert.equal(await runner.checkpoint(projection), 1);
       await rename(`${directory}-away`, directory);
@@ -598,8 +553,7 @@ function checkMemoryReplay()
       const rows = await storage.db.query<{ memory_id: string; search_text: string | null }>(
         'SELECT memory_id, search_text FROM memory_facts ORDER BY position',
       );
-      const returnedRows = expect(rows.rows);
-      returnedRows.toEqual([
+      expect(rows.rows).toEqual([
         { memory_id: 'destroyed', search_text: null },
         { memory_id: 'live', search_text: MemoryExample.Text },
       ]);
@@ -615,17 +569,14 @@ function checkMemoryReplay()
       await runner.run(projection);
       const rows = await storage.db.query<LegacyRow>(`SELECT scope_kind, owner_id, revision, ciphertext,
         key_id, content_status, search_text, search_vector FROM memory_facts`);
-      const returnedRows = expect(rows.rows);
-      returnedRows.toEqual([{ scope_kind: null, owner_id: null, revision: null,
+      expect(rows.rows).toEqual([{ scope_kind: null, owner_id: null, revision: null,
         ciphertext: data.ciphertext, key_id: 'key:old', content_status: ContentState.Quarantined,
         search_text: null, search_vector: null }]);
       await runner.rebuild(projection);
-      const stateChangesCheck = expect((await state()).changes);
-      stateChangesCheck.toEqual([
+      expect((await state()).changes).toEqual([
         expect.objectContaining({ outcome: ChangeOutcome.Quarantined }),
       ]);
-      const keyFilesCheck = expect(await readdir(directory));
-      keyFilesCheck.toEqual([]);
+      expect(await readdir(directory)).toEqual([]);
       assert.equal(await runner.checkpoint(projection), 1);
     });
 
@@ -644,20 +595,16 @@ oldEntries(
       }
       const envelope = { ...saved, type, subject: 'scope-old', data };
       await nats.seed([envelope]);
-      const projectionResult = expect(runner.run(projection));
-      await projectionResult.rejects.toThrow('Memory change is not supported');
-      const snapshotCheck = expect(await state());
-      snapshotCheck.toEqual(before);
+      await expect(runner.run(projection)).rejects.toThrow('Memory change is not supported');
+      expect(await state()).toEqual(before);
       assert.equal(await runner.checkpoint(projection), 1);
     });
 
   it('refuses direct application before writing any rows', async function direct()
   {
-    const directApplyCheck = expect(projection.apply(storage.db, event('direct'), 1));
-    await directApplyCheck
+    await expect(projection.apply(storage.db, event('direct'), 1))
       .rejects.toThrow('requires ProjectionRunner preparation');
-    const stateFactsCheck = expect((await state()).facts);
-    stateFactsCheck.toEqual([]);
+    expect((await state()).facts).toEqual([]);
     assert.equal(await runner.checkpoint(projection), 0);
   });
 
@@ -709,11 +656,9 @@ damagedEntries(
       }
       const observed = { query: originalDb.query.bind(originalDb), transaction };
       const stopped = new ProjectionRunner(observed, source, logger);
-      const invalidReplay = expect(stopped.run(projection));
-      await invalidReplay.rejects.toThrow(message);
+      await expect(stopped.run(projection)).rejects.toThrow(message);
       assert.equal(transactions, 0);
-      const snapshotCheck = expect(await state());
-      snapshotCheck.toEqual(before);
+      expect(await state()).toEqual(before);
       assert.equal(await runner.checkpoint(projection), 0);
     });
 
@@ -741,8 +686,7 @@ damagedEntries(
         const after = await state();
         // The additional historical link changes only its count on the retained row.
         const expectedCount = before.dependencies.length + 1;
-        const afterFactsCheck = expect(after.facts);
-        afterFactsCheck.toEqual([{ ...before.facts[0], dependency_count: expectedCount }]);
+        expect(after.facts).toEqual([{ ...before.facts[0], dependency_count: expectedCount }]);
         const afterDependenciesCheck = expect(after.dependencies);
         afterDependenciesCheck.toHaveLength(expectedCount);
         afterDependenciesCheck.toEqual(expect.arrayContaining(before.dependencies));
@@ -751,8 +695,7 @@ damagedEntries(
         }));
       }
       assert.equal(await runner.checkpoint(projection), 3);
-      const stateChangesCheck = expect((await state()).changes);
-      stateChangesCheck.toHaveLength(3);
+      expect((await state()).changes).toHaveLength(3);
     });
 
   it('keeps written change history identical after a key is destroyed and replayed',
@@ -761,14 +704,11 @@ damagedEntries(
       const first = await append('first');
       await runner.run(projection);
       const before = (await state()).changes;
-      const beforeCheck = expect(before);
-      beforeCheck.toEqual([expect.objectContaining({ outcome: ChangeOutcome.Written })]);
+      expect(before).toEqual([expect.objectContaining({ outcome: ChangeOutcome.Written })]);
       keys.delete(first);
       await runner.rebuild(projection);
-      const stateChangesCheck = expect((await state()).changes);
-      stateChangesCheck.toEqual(before);
-      const stateFactsCheck = expect((await state()).facts);
-      stateFactsCheck.toEqual([
+      expect((await state()).changes).toEqual(before);
+      expect((await state()).facts).toEqual([
         expect.objectContaining({ content_status: ContentState.Unavailable, search_text: null }),
       ]);
     });
@@ -785,20 +725,16 @@ damagedEntries(
     await writeFile(path, Buffer.alloc(31));
     const generation = await storage.db.query<GenerationRow>('SELECT * FROM projection_generations');
     const processed = await storage.db.query<ProcessedRow>('SELECT * FROM projection_events ORDER BY event_id');
-    const rebuildResult = expect(runner.rebuild(projection));
-    await rebuildResult.rejects.toThrow('Memory key store damaged');
-    const snapshotCheck = expect(await state());
-    snapshotCheck.toEqual(before);
+    await expect(runner.rebuild(projection)).rejects.toThrow('Memory key store damaged');
+    expect(await state()).toEqual(before);
     assert.equal(await runner.checkpoint(projection), 2);
     const generationsCheck = expect(await storage.db.query<GenerationRow>('SELECT * FROM projection_generations'));
     generationsCheck.toEqual(generation);
-    const processedEventsCheck = expect(await storage.db.query<ProcessedRow>('SELECT * FROM projection_events ORDER BY event_id'));
-    processedEventsCheck
+    expect(await storage.db.query<ProcessedRow>('SELECT * FROM projection_events ORDER BY event_id'))
       .toEqual(processed);
     await writeFile(path, bytes);
     await runner.rebuild(projection);
-    const restoredSnapshot = expect(await state());
-    restoredSnapshot.toEqual(before);
+    expect(await state()).toEqual(before);
   });
 }
 

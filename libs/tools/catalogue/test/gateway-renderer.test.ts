@@ -126,14 +126,12 @@ function completeRoutes()
   const saved = record();
   const renderedRoutes = routes(saved);
   assert.lengthOf(renderedRoutes, 10);
-  const egress = expect(route(saved, 'egress-capability'));
-  egress.toMatchObject({
+  expect(route(saved, 'egress-capability')).toMatchObject({
     matches: [{ path: { exact: '/egress/capability' }, method: 'POST' }],
     policies: { jwtAuth: { audiences: ['agentgateway'] } },
     backends: [{ host: '127.0.0.1:3104' }],
   });
-  const models = expect(route(saved, 'models'));
-  models.toMatchObject({
+  expect(route(saved, 'models')).toMatchObject({
     matches: [{ path: { exact: '/v1/responses' }, method: 'POST' }],
     backends: [{ policies: { backendAuth: { key: { file: settings.keyFile } } } }],
   });
@@ -143,8 +141,7 @@ function completeRoutes()
   assert.nestedPropertyVal(memory, 'backends[0].host', '127.0.0.1:3105');
   for (const serverId of ['alpha', 'bravo']) {
     const path = `/mcp/${serverId}/installed`;
-    const reviewed = expect(route(saved, `mcp-${serverId}-installed`));
-    reviewed.toMatchObject({
+    expect(route(saved, `mcp-${serverId}-installed`)).toMatchObject({
       matches: [{ path: { exact: path }, method: 'POST' }],
       policies: {
         authorization: { rules: [
@@ -233,8 +230,7 @@ function accountsForModelRequests()
   const prefix = 'route=default/personal-model http.status=';
   for (const status of [200, 403, 404, 409, 503])
     assert.isUndefined(gatewayUsage(prefix + status));
-  const denied = expect(gatewayUsage(prefix + 401));
-  denied.toMatchObject({ outcome: failedRequest, reason: rejectedToken });
+  expect(gatewayUsage(prefix + 401)).toMatchObject({ outcome: failedRequest, reason: rejectedToken });
   const incomplete = expect(gatewayUsage('route=default/models http.status=200'));
   incomplete.toMatchObject({ outcome: unconfirmedUsage, reason: missingObservation });
 }
@@ -337,8 +333,7 @@ function blocksAllNames()
   for (const tool of blocked.tools) {
     tool.mode = blockedAccess;
   }
-  const closed = expect(route(record([blocked]), 'mcp-alpha-installed'));
-  closed.toHaveProperty(
+  expect(route(record([blocked]), 'mcp-alpha-installed')).toHaveProperty(
     'policies.authorization.rules', ['false']);
 }
 it('keeps a route with no enabled names closed', blocksAllNames);

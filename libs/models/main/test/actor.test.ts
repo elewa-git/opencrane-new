@@ -78,8 +78,7 @@ async function keepsDistinctReports()
   await actor.effect(permit, correction);
 
   const reports = await history(nats.store, `effect-${permit}`, 'test');
-  const distinctReports = expect(reports);
-  distinctReports.toHaveLength(2);
+  expect(reports).toHaveLength(2);
   const saved = reports[0]?.event;
   const revised = reports[1]?.event;
   const first = { type: effectObserved, data: { usage: original } };

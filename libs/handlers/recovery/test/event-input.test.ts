@@ -8,20 +8,16 @@ import { EventReadTimeoutError } from '@opencrane/projections/runner';
 function recognisesInterruptedReads()
 {
   const timeout = new EventReadTimeoutError(new Error('No next event'));
-  const finiteRead = expect(isEventInputUnavailable(timeout));
-  finiteRead.toBe(true);
-  const disconnected = expect(isEventInputUnavailable(new TimeoutError()));
-  disconnected.toBe(true);
+  expect(isEventInputUnavailable(timeout)).toBe(true);
+  expect(isEventInputUnavailable(new TimeoutError())).toBe(true);
 }
 
 function rejectsUnrelatedErrors()
 {
   const failure = new Error('EVENTS stream is incomplete');
-  const gap = expect(isEventInputUnavailable(failure));
-  gap.toBe(false);
+  expect(isEventInputUnavailable(failure)).toBe(false);
   const nameOnly = { name: 'EventReadTimeoutError' };
-  const unrelated = expect(isEventInputUnavailable(nameOnly));
-  unrelated.toBe(false);
+  expect(isEventInputUnavailable(nameOnly)).toBe(false);
 }
 
 it('recognises a finite read timeout or a store outage', recognisesInterruptedReads);

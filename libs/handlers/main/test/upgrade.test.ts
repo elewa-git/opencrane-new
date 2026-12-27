@@ -513,8 +513,7 @@ function upgradeTests() {
           progress: undefined,
         };
         const attempted = scanUpgrade(scanning, current.nats.store, scan, false);
-        const rejected = expect(attempted);
-        await rejected.rejects.toThrow(message);
+        await expect(attempted).rejects.toThrow(message);
       } finally {
         runtime.options.db = originalDb;
       }

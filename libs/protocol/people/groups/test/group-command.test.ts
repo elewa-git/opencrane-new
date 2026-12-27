@@ -32,8 +32,7 @@ function usesPath()
   for (const action of [submitted.Add, submitted.Remove]) {
     const body = { ...membership, action };
     const request = check.parse(body);
-    const checked = expect(groupCommandSchema.parse(request));
-    checked.toStrictEqual({ ...body, groupId: 'sales' });
+    expect(groupCommandSchema.parse(request)).toStrictEqual({ ...body, groupId: 'sales' });
     assert.equal(groupCommandSchema.safeParse(body).success, false);
   }
 }

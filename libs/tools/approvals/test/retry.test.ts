@@ -33,8 +33,7 @@ function checksProof()
         accepted.push(attempt);
     }
   }
-  const proof = expect(accepted);
-  proof.toEqual([
+  expect(accepted).toEqual([
     { ...permit, outcome: unsent, evidence: 'connection_refused' },
     { ...permit, outcome: unsent, evidence: 'adapter_dispatch_refused' },
   ]);
@@ -44,10 +43,8 @@ function rejectsMissingAttempt()
 {
   const missing = provedUnsent(undefined);
   const unusedEvidence = provedUnsent(permit);
-  const first = expect(missing);
-  first.toBe(false);
-  const second = expect(unusedEvidence);
-  second.toBe(false);
+  expect(missing).toBe(false);
+  expect(unusedEvidence).toBe(false);
 }
 
 it('accepts only evidence that excludes a repeat call to the tool', checksProof);
@@ -56,8 +53,7 @@ it('requires a recorded refusal even when a permit was used', rejectsMissingAtte
 function acceptsServerRetry()
 {
   const result = isSavedRetry(request, approved);
-  const saved = expect(result);
-  saved.toBe(true);
+  expect(result).toBe(true);
 }
 
 function rejectsOtherRecords()
@@ -68,16 +64,14 @@ function rejectsOtherRecords()
   for (const last of cases)
   {
     const result = isSavedRetry(last, approved);
-    const saved = expect(result);
-    saved.toBe(false);
+    expect(result).toBe(false);
   }
 }
 
 function rejectsDeniedRequest()
 {
   const result = isSavedRetry(request, denied);
-  const saved = expect(result);
-  saved.toBe(false);
+  expect(result).toBe(false);
 }
 
 it('recognises an approved retry recorded by Server', acceptsServerRetry);

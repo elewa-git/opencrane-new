@@ -191,8 +191,7 @@ class Provider
       client_id: this.test.configuration.clientId,
       refresh_token: this.refreshMode === ProviderMode.Next ? Sample.nextRefresh : Sample.refresh,
     };
-    const grantFieldsCheck = expect(Object.fromEntries(parameters));
-    grantFieldsCheck.toEqual(expected);
+    expect(Object.fromEntries(parameters)).toEqual(expected);
     await this.beforeReply?.();
     if (this.refreshMode === ProviderMode.Lost) {
       response.destroy();
@@ -263,12 +262,9 @@ class Provider
     const verifier = parameters.get('code_verifier') ?? Sample.missingVerifier;
     const digest = Buffer.from(sha256Hex(verifier), 'hex');
     const url = new URL(this.test.started.consentUrl);
-    const challengeCheck = expect(digest.toString('base64url'));
-    challengeCheck.toBe(url.searchParams.get('code_challenge'));
-    const consentCodeCheck = expect(parameters.get('code'));
-    consentCodeCheck.toBe('private-callback-canary');
-    const requestUrlCheck = expect(request.url);
-    requestUrlCheck.toBe('/token');
+    expect(digest.toString('base64url')).toBe(url.searchParams.get('code_challenge'));
+    expect(parameters.get('code')).toBe('private-callback-canary');
+    expect(request.url).toBe('/token');
     this.sends++;
     response.setHeader('content-type', 'application/json');
     await this.beforeReply?.();

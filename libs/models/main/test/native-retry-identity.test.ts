@@ -209,8 +209,7 @@ async function keepsAccessDeadline()
   const native = nativeCall();
   const call = grantModelCall(actor, modelCall, 'body', check, undefined, interrupted, native);
   await assert.rejects(call, /Model call retry refused/u);
-  const access = expect(begin.mock.calls[0]?.[1]);
-  access.toHaveProperty('deadline', deadline);
+  expect(begin.mock.calls[0]?.[1]).toHaveProperty('deadline', deadline);
 }
 
 it('keeps a shorter access deadline when checking a native call again', keepsAccessDeadline);

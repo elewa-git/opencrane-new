@@ -158,16 +158,14 @@ function keepsLargerCharge()
   const expected = {
     expired: true, settledCents: 2, outcome: ReceiptOutcome.Pending, outcomeUnknown: true,
   };
-  const savedCharge = expect(state.reservations[0]);
-  savedCharge.toMatchObject(expected);
+  expect(state.reservations[0]).toMatchObject(expected);
   const larger = { ...receipt, settledCents: 5, outcome: ReceiptOutcome.Invalid };
   function damagedOutcome()
   {
     applyBudget(state, { ...settled, data: larger }, 6);
   }
   assert.throws(damagedOutcome, z.ZodError);
-  const appliedCharge = expect(state.reservations[0]);
-  appliedCharge.toMatchObject({ ...expected, settledCents: 5 });
+  expect(state.reservations[0]).toMatchObject({ ...expected, settledCents: 5 });
 }
 
 it('applies the largest exact charge before checking the latest outcome', keepsLargerCharge);

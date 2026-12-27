@@ -49,8 +49,7 @@ async function compareReports()
     { id: newest, name: 'alpha', stream: 'next', retry_count: 2, output: { reason: serviceOffline } },
     { id: lastQueue, name: 'zulu', stream: 'last', retry_count: 3, output: null },
   ];
-  const report = expect(details);
-  report.toEqual(expected);
+  expect(details).toEqual(expected);
 
   const short = await failedJobSummaries(storage.db);
   const summaries = [
@@ -58,8 +57,7 @@ async function compareReports()
     { id: newest, name: 'alpha', stream: 'next' },
     { id: lastQueue, name: 'zulu', stream: 'last' },
   ];
-  const upgrade = expect(short);
-  upgrade.toEqual(summaries);
+  expect(short).toEqual(summaries);
 }
 
 it('sorts by queue then creation time and keeps failure details out of upgrades', compareReports);
@@ -73,8 +71,7 @@ async function cancelOriginal()
 
   for (const id of [newest, diagnostic, active]) {
     const attempt = cancelFailedJob(storage.db, id);
-    const refusal = expect(attempt);
-    await refusal.rejects.toThrow('No failed job was found with that id');
+    await expect(attempt).rejects.toThrow('No failed job was found with that id');
   }
 
   const result = await storage.db.query<{ id: string }>(

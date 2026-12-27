@@ -29,8 +29,7 @@ export function runningScan(test: ScanInput, intervalMs?: number)
   async function close()
   {
     stop.abort();
-    const result = expect(await done);
-    result.toBeUndefined();
+    expect(await done).toBeUndefined();
   }
 
   /** Wait for completed page reports without introducing a separate polling deadline. */

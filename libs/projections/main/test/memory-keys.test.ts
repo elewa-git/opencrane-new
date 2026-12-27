@@ -74,25 +74,21 @@ function matchesSavedSize()
     const maximum = '🦀'.repeat(1024);
     const examples = ['a', 'é', '雪', '🦀', maximum];
     const preview = memoryStoragePlaceholder(maximum);
-    const keyStatus = expect(keys.status(current));
-    keyStatus.toBe(MemoryKeyStatus.Missing);
+    expect(keys.status(current)).toBe(MemoryKeyStatus.Missing);
     const expectedId = 'key:' + '0'.repeat(64);
-    const previewId = expect(preview.keyId);
-    previewId.toBe(expectedId);
+    expect(preview.keyId).toBe(expectedId);
     keys.provision(current);
     for (const text of examples) {
       const placeholder = memoryStoragePlaceholder(text);
       const stored = keys.encrypt(current, text);
       const content = Buffer.from(placeholder.ciphertext, 'base64');
       const padding = Buffer.alloc(Buffer.byteLength(text) + 28);
-      const previewBytes = expect(content);
-      previewBytes.toEqual(padding);
+      expect(content).toEqual(padding);
       const sample = fixtureEvent(placeholder.ciphertext, placeholder.keyId);
       const actual = fixtureEvent(stored.ciphertext, stored.keyId);
       const expectedSize = Buffer.byteLength(JSON.stringify(actual));
       const previewSize = Buffer.byteLength(JSON.stringify(sample));
-      const measured = expect(previewSize);
-      measured.toBe(expectedSize);
+      expect(previewSize).toBe(expectedSize);
     }
   }
   withKeys(check);

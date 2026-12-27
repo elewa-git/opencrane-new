@@ -343,10 +343,8 @@ async function rejectsFailedShutdown()
   const readEvents = vi.spyOn(test.source, 'eventInfo');
   const capture = captureScheduledBackup(test.options, test.source);
   const refusal = { cause: { kind: backupFailure.Scheduled, reason: backupFailure.Pause } };
-  const failedBackup = expect(capture);
-  await failedBackup.rejects.toMatchObject(refusal);
-  const details = expect(capture);
-  await details.rejects.not.toThrow(secret);
+  await expect(capture).rejects.toMatchObject(refusal);
+  await expect(capture).rejects.not.toThrow(secret);
   assert.equal(readEvents.mock.calls.length, 0);
   assert.deepEqual(await readdir(test.directory), []);
   const commands = await readFile(test.calls, 'utf8');
@@ -431,8 +429,7 @@ async function restoresPermissionReplicas()
   const probe = vi.spyOn(test.source, 'kube');
   probe.mockImplementation(readDeployment);
   await captureScheduledBackup(test.options, test.source);
-  const queries = expect(probe);
-  queries.toHaveBeenCalledWith(scale);
+  expect(probe).toHaveBeenCalledWith(scale);
   const calls = await readFile(test.calls, 'utf8');
   assert.ok(calls.includes('scale deployment/admin-api --replicas=3'));
   assert.ok(calls.includes('rollout status deployment/admin-api --timeout=60s'));

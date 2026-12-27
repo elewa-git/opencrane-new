@@ -104,8 +104,7 @@ export async function explainModelCall()
     const before = await readAudit(setup.db, silo, auditQuery);
     assert.equal(before.rows.length, 1);
     const first = before.rows[0]!;
-    const decision = expect(first);
-    decision.toMatchObject({
+    expect(first).toMatchObject({
       requestId, conversationId: auditQuery.conversationId, turnId: 'turn',
       decision: auditExample.Allow, outcome: auditExample.Success, reservedCents: 0, settledCents: 1,
       permitId: setup.actor.state.reservations[0]?.id,
@@ -113,15 +112,13 @@ export async function explainModelCall()
     const types: string[] = [];
     for (const record of first.records)
       types.push(record.type);
-    const observed = expect(types);
-    observed.toEqual(expect.arrayContaining(permitRecords));
+    expect(types).toEqual(expect.arrayContaining(permitRecords));
     const saved = JSON.stringify(before);
     assert.ok(!saved.includes(auditMarker));
     const usageReporter = localUsageReporter(setup.actor);
     await ingestUsage(usageReporter, setup.options.usageFile);
     await setup.runner.rebuild(auditTrail);
-    const after = expect(await readAudit(setup.db, silo, auditQuery));
-    after.toEqual(before);
+    expect(await readAudit(setup.db, silo, auditQuery)).toEqual(before);
     assert.equal(setup.received(), 1);
     assert.equal(setup.actor.state.reservations.length, 1);
   }
@@ -174,8 +171,7 @@ export async function separateForgedRequests()
     const usageReporter = localUsageReporter(setup.actor);
     await ingestUsage(usageReporter, setup.options.usageFile);
     await setup.runner.run(auditTrail);
-    const original = expect(await readAudit(setup.db, silo, query));
-    original.toEqual(request);
+    expect(await readAudit(setup.db, silo, query)).toEqual(request);
     const before = await readAudit(setup.db, silo);
     for (const id of evidence)
     {
@@ -193,8 +189,7 @@ export async function separateForgedRequests()
     }
     await ingestUsage(usageReporter, setup.options.usageFile);
     await setup.runner.rebuild(auditTrail);
-    const replay = expect(await readAudit(setup.db, silo));
-    replay.toEqual(before);
+    expect(await readAudit(setup.db, silo)).toEqual(before);
     const usage = await readFile(setup.options.usageFile, 'utf8');
     assert.ok(!usage.includes(secretMarker));
   }
@@ -265,8 +260,7 @@ export async function keepTrustedDecisions()
     {
       assert.ok(row.requestId);
       assert.ok(requestIds.includes(row.requestId));
-      const decision = expect(row);
-      decision.toMatchObject({ decision: auditExample.Deny, outcome: auditExample.NotDispatched });
+      expect(row).toMatchObject({ decision: auditExample.Deny, outcome: auditExample.NotDispatched });
       const records: string[] = [];
       for (const record of row.records)
         records.push(record.type);
@@ -275,8 +269,7 @@ export async function keepTrustedDecisions()
     assert.equal(setup.received(), 0);
     await ingestUsage(usageReporter, setup.options.usageFile);
     await setup.runner.rebuild(auditTrail);
-    const replay = expect(await readAudit(setup.db, silo, auditQuery));
-    replay.toEqual(before);
+    expect(await readAudit(setup.db, silo, auditQuery)).toEqual(before);
   }
   finally
   {
@@ -313,8 +306,7 @@ export async function refuseDuringAuditOutage()
     const alerts = await history(setup.nats.store, `security-${unmatched}`, silo);
     assert.equal(alerts.length, 1);
     assert.equal(alerts[0]?.event.type, securityAlert);
-    const alert = expect(alerts[0]?.event.data);
-    alert.toMatchObject({ reason: auditExample.NoPermit });
+    expect(alerts[0]?.event.data).toMatchObject({ reason: auditExample.NoPermit });
     const fault = interruptAppends(setup, decisionRecord, failedWrite);
     try
     {
@@ -328,8 +320,7 @@ export async function refuseDuringAuditOutage()
     const unaudited = setup.actor.state.reservations.at(-1)!;
     await setup.actor.effect(unaudited.id, usage);
     const saved = await history(setup.nats.store, `security-${unaudited.id}`, silo);
-    const reason = expect(saved[0]?.event.data);
-    reason.toMatchObject({ reason: auditExample.NoPermit });
+    expect(saved[0]?.event.data).toMatchObject({ reason: auditExample.NoPermit });
     assert.equal(unaudited.settledCents, 0);
     await setup.runner.run(auditTrail);
     const audit = await readAudit(setup.db, silo);

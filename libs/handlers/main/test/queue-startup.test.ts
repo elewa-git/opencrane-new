@@ -48,8 +48,7 @@ async function failedSettingsReloadStopsStartup(failure: Error | string | undefi
     ready = true;
   }
   try {
-    const startup = expect(startWorker());
-    await startup.rejects.toBe(failure);
+    await expect(startWorker()).rejects.toBe(failure);
     assert.lengthOf(failedRead.mock.calls, 1);
     assert.isEmpty(pollers.mock.calls);
     assert.isFalse(ready);
