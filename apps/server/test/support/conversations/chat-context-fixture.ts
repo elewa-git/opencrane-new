@@ -63,13 +63,18 @@ export async function chatContextFixture() {
     permitAssistant, foreignAssistant, close };
 }
 
+/** Keep the precise caller's row type through the pause before the read. */
+type ProjectionRow = Awaited<ReturnType<Query['query']>>['rows'][number];
+/** Forward the original parameter list and deadline without inspecting either. */
+type QueryArguments = Parameters<Query['query']>;
+
 function contextReads(database: Query) {
   let count = 0;
   let pending: Promise<void> | undefined;
   let releaseRead: (() => void) | undefined;
   let enteredRead: (() => void) | undefined;
-  async function query<Row extends Record<string, unknown>>(
-    sql: string, parameters?: unknown[], options?: { deadline: number },
+  async function query<Row extends ProjectionRow, Values extends QueryArguments[1]>(
+    sql: string, parameters?: Values, options?: QueryArguments[2],
   ) {
     if (sql.startsWith('SELECT assistant_id FROM computers')) {
       count++;
