@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { event, natsFixture } from '@opencrane/event-store/testing';
@@ -11,7 +11,7 @@ import { createLogger } from '@opencrane/observability';
 
 import type { McpCatalogueRow } from '../src/mcp-catalogue.types.ts';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '../src/tool-policy.ts';
-import { mcpCatalogue } from '../src/mcp-catalogue.ts';
+import { mapMcpCatalogueRows, mcpCatalogue } from '../src/mcp-catalogue.ts';
 import { ProjectionRunner } from '../src/runner.ts';
 import { rebuildMcpCatalogueProjection } from '../src/rebuild.ts';
 import { applyPublicationRecord } from '../src/publication-status.ts';
@@ -284,3 +284,143 @@ async function storesOnlySafeRegistrationFields()
 }
 it('does not copy a hosted registration locator or payload into publication records',
   storesOnlySafeRegistrationFields);
+
+// Treat displayed text and saved names as independent examples of the register contract.
+const ServerSource = {
+  Catalogue: 'catalogue',
+  Remote: 'remote_url',
+  Package: 'package',
+} as const;
+const Stage = {
+  Registered: 'registered',
+  Discovered: 'discovered',
+  Published: 'published',
+  Unpublished: 'unpublished',
+  ToolsChanged: 'tools_changed',
+  Rejected: 'rejected',
+  Unrecognised: 'newer_state',
+} as const;
+const State = {
+  Ready: 'ready',
+  Checking: 'checking',
+  NeedsInput: 'needs_input',
+  Disabled: 'disabled',
+  Unknown: 'unknown',
+} as const;
+const catalogueReference = 'dictionary';
+const changed = '10 Oct 2026, 12:00';
+const registerRow: McpCatalogueRow = {
+  server_id: 'mcp-example_remote', source_kind: Example.Remote,
+  locator: 'https://example.test:8443/private-path?internal=1',
+  catalogue_ref: null, server_name: null, server_version: null, tool_count: null,
+  lifecycle: Stage.Registered, changed_at: checkedAt, modes: null,
+};
+
+function identifyServerSource()
+{
+  const fromCatalogue = { ...registerRow, catalogue_ref: catalogueReference };
+  const locator = 'registry.example.test/tool@sha256:' + '0123456789abcdef'.repeat(4);
+  const image = { ...registerRow, source_kind: Example.Hosted, locator };
+  const [entry, remote, hosted] = mapMcpCatalogueRows([fromCatalogue, registerRow, image]);
+  assert.deepEqual(entry?.source,
+    { kind: ServerSource.Catalogue, label: 'Catalogue', detail: catalogueReference });
+  assert.equal(remote?.name, 'Example Remote');
+  assert.deepEqual(remote?.source,
+    { kind: ServerSource.Remote, label: 'Remote URL', detail: 'example.test:8443' });
+  assert.equal(remote?.version, 'Version not provided');
+  assert.deepEqual(hosted?.source, {
+    kind: ServerSource.Package, label: 'Package',
+    detail: 'registry.example.test/tool@sha256:0123456789ab…',
+  });
+  assert.equal(hosted?.version, 'Digest 0123456789ab');
+}
+
+it('hides remote paths and shows only a short image digest in the register', identifyServerSource);
+
+const reports = [
+  { lifecycle: Stage.Registered, kind: State.Checking,
+    label: 'Applying / checking', detail: 'Validating server…' },
+  { lifecycle: Stage.Discovered, kind: State.NeedsInput,
+    label: 'Needs input', detail: 'Pending review' },
+  { lifecycle: Stage.ToolsChanged, kind: State.NeedsInput,
+    label: 'Needs input', detail: 'Pending review · tools changed' },
+  { lifecycle: Stage.Rejected, kind: Example.Failed,
+    label: 'Failed', detail: 'Validation failed; review before trying again' },
+  { lifecycle: Stage.Published, kind: State.Disabled,
+    label: 'Unavailable', detail: 'No fresh tool catalogue check' },
+  { lifecycle: Stage.Unpublished, kind: State.Disabled,
+    label: 'Disabled', detail: 'Unpublished ' + changed },
+  { lifecycle: Stage.Unrecognised, kind: State.Unknown,
+    label: 'Outcome unknown', detail: 'Check the server status' },
+];
+
+function reportStage(report: typeof reports[number])
+{
+  const { lifecycle, kind, label, detail } = report;
+  const sample = { ...registerRow, lifecycle };
+  const [entry] = mapMcpCatalogueRows([sample]);
+  assert.deepEqual(entry?.status, { kind, label, detail });
+}
+
+it.each(reports)('reports the exact register status for $lifecycle', reportStage);
+
+function reportCurrentPublication()
+{
+  vi.useFakeTimers();
+  try
+  {
+    vi.setSystemTime(checkedAt);
+    const publication = record('mcp.server_published', { serverId: 'fixture', publishedBy: 'admin' });
+    const policy = applyToolPolicy(discovered(), publication, 2);
+    const row = { ...registerRow, server_id: 'fixture', lifecycle: Stage.Published, policy };
+    const [entry] = mapMcpCatalogueRows([row]);
+    const ready = { kind: State.Ready, label: 'Ready', detail: 'Published ' + changed };
+    assert.deepEqual(entry?.status, ready);
+  }
+  finally
+  {
+    vi.useRealTimers();
+  }
+}
+
+it('shows the UTC publication time for a fresh and available policy', reportCurrentPublication);
+
+async function recordStages()
+{
+  const storage = await database('pg');
+  try
+  {
+    await mcpCatalogue.create(storage.db);
+    const serverId = 'fixture';
+    const registration = { serverId, kind: Example.Remote, locator: 'https://fixture.example.test',
+      registeredBy: 'admin' };
+    const change = { serverId, previousSchemaDigest: schemaDigest, newSchemaDigest: emptyDigest };
+    const steps = [
+      { event: record('mcp.server_registered', registration), stage: Stage.Registered },
+      { event: record('mcp.server_discovered', discovery), stage: Stage.Discovered },
+      { event: record('mcp.server_published', { serverId, publishedBy: 'admin' }),
+        stage: Stage.Published },
+      { event: record('mcp.server_unpublished', { serverId, unpublishedBy: 'admin' }),
+        stage: Stage.Unpublished },
+      { event: record('mcp.tools_changed', change), stage: Stage.ToolsChanged },
+      { event: record('mcp.server_rejected', { serverId, reason: Example.Timeout }),
+        stage: Stage.Rejected },
+      { event: record('mcp.server_registered', registration), stage: Stage.Registered },
+    ];
+    let position = 0;
+    for (const step of steps)
+    {
+      position += 1;
+      await mcpCatalogue.apply(storage.db, step.event, position);
+      const saved = await storage.db.query<Pick<McpCatalogueRow, 'lifecycle'>>(
+        'SELECT lifecycle FROM mcp_catalogue');
+      assert.equal(saved.rows[0]?.lifecycle, step.stage);
+    }
+  }
+  finally
+  {
+    await storage.close();
+  }
+}
+
+it('keeps all saved lifecycle names through re-registration', recordStages);
