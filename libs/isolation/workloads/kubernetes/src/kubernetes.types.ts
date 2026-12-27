@@ -28,3 +28,21 @@ export interface SandboxState
   /** Identify the Pod generation that may receive a credential. */
   podUid?: string;
 }
+
+/** Preserve every JSON field when sending a retained resource back to Kubernetes. */
+export type KubernetesValue =
+  | string
+  | number
+  | boolean
+  | null
+  | KubernetesValue[]
+  | KubernetesResource;
+
+/**
+ * Carry the controller's extra fields through a replacement.
+ * Inventory readers can omit optional fields that the API did not supply.
+ */
+export type KubernetesResource = {
+  /** Read one property or leave it absent when the controller omitted it. */
+  [field: string]: KubernetesValue | undefined;
+};

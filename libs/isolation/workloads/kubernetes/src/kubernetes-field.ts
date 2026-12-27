@@ -1,12 +1,51 @@
 /** @file Read the Kubernetes fields that identify a Pod and report when it is ready. */
 import { z } from 'zod';
 
+import type { KubernetesResource, KubernetesValue } from './kubernetes.types.ts';
+
+// The controller can add fields that must survive a template replacement.
+const document = z.custom<object>(z.util.isPlainObject);
+const resource = z.record(z.string(), z.json());
+const resourceList = z.object({ items: z.array(z.json()) });
+
+/** Keep the original keys when replacing a controller's resource, including opaque label names. */
+function hasResourceFields(value: object): value is KubernetesResource
+{
+  return resource.safeParse(value).success;
+}
+
+/** Reject a primitive or list where kubectl promised one resource. */
+export function readResource(output: string): KubernetesResource
+{
+  const result = document.safeParse(JSON.parse(output));
+  if (!result.success || !hasResourceFields(result.data))
+    throw new Error('Invalid Kubernetes response');
+  return result.data;
+}
+
+/** Keep each list entry in order, including malformed identities that must prevent a stop. */
+export function resourceItems(output: string): KubernetesValue[] | undefined
+{
+  const parsed = resourceList.safeParse(JSON.parse(output));
+  return parsed.data?.items;
+}
+
+/** Identify an object in a validated reply before reading fields or updating a template. */
+export function isResource(value: KubernetesValue | undefined): value is KubernetesResource
+{
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 /** Read a nested Kubernetes field, returning undefined when an optional path is absent. */
-export function kubernetesField(object: unknown, ...path: string[]): unknown {
-  let current = object;
-  for (const key of path) {
-    if (typeof current !== 'object' || current === null) return undefined;
-    current = Reflect.get(current, key);
+export function kubernetesField(value: KubernetesValue | undefined,
+  ...path: string[]): KubernetesValue | undefined
+{
+  let current = value;
+  for (const key of path)
+  {
+    if (!isResource(current))
+      return undefined;
+    current = current[key];
   }
   return current;
 }
