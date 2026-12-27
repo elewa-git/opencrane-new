@@ -8,9 +8,13 @@ import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispa
 
 import type { LocalPermit, LocalRoute } from './forward.types.ts';
 
+/** Close an inactive socket without repeating a request that may already have run. */
+const upstreamIdleTimeoutMs = 30_000;
+
 /** Send a permitted request to its bound upstream once and stream the reply to the caller. */
 export function forward(route: LocalRoute, permit: LocalPermit, body: string, res: ServerResponse,
-  memoryContext?: string) {
+  memoryContext?: string)
+{
   const destination = new URL(`http://${route.upstream}`);
   const method = permit.memory?.method ?? toolCallMethod;
   const toolName = method === toolCallMethod ? permit.toolName : '';
@@ -23,7 +27,8 @@ export function forward(route: LocalRoute, permit: LocalPermit, body: string, re
   const transport = { method: 'POST', headers };
   destination.pathname = `/mcp/${route.serverId}/${route.connectionId}`;
   /** Return the tool response without allowing it to set a Gateway decision header. */
-  function receive(upstream: IncomingMessage) {
+  function receive(upstream: IncomingMessage)
+  {
     const replyHeaders = { ...upstream.headers };
     delete replyHeaders[DecisionRefusal.DecisionHeader];
     res.writeHead(upstream.statusCode ?? 502, replyHeaders);
@@ -34,7 +39,8 @@ export function forward(route: LocalRoute, permit: LocalPermit, body: string, re
   // Never follow a redirect or retry a call whose outcome may be unknown.
   const upstream = request(destination, transport, receive);
   /** Report a failed upstream once. Close a partial reply instead of sending new headers. */
-  function failed() {
+  function failed()
+  {
     if (res.headersSent) {
       res.destroy();
       return;
@@ -43,10 +49,11 @@ export function forward(route: LocalRoute, permit: LocalPermit, body: string, re
     res.end();
   }
   /** Close a stalled connection without repeating a call that may have reached the tool. */
-  function timedOut() {
+  function timedOut()
+  {
     upstream.destroy();
   }
-  upstream.setTimeout(30_000, timedOut);
+  upstream.setTimeout(upstreamIdleTimeoutMs, timedOut);
   upstream.on('error', failed);
   upstream.end(body);
 }

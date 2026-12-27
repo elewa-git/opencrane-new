@@ -1,10 +1,12 @@
 /** @file Use one permitted tool call and record whether it reached its destination. */
 
-import { DecisionEventType, DecisionOutcome } from '@opencrane/events-decisions';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+import { requireOnlyAdmissions } from '@opencrane/authz-tools';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
-import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { isBuiltInMemory } from '@opencrane/tools-dispatch/memory';
+import { envelope } from '@opencrane/event-store/model-event';
+import { DecisionEventType, DecisionOutcome } from '@opencrane/events-decisions';
 import {
   remoteDispatchAdapter,
   ToolAdmissionEventType,
@@ -12,44 +14,59 @@ import {
   ToolDispatchOutcome,
   toolDispatchStartId,
 } from '@opencrane/events-tools-calls/dispatch';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
+import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
-import type {
-  McpDispatchAttempt, McpDispatchOptions, McpPermitRequest, Permit,
-  Route, ToolDispatchServices,
-}
-  from './mcp-dispatch.types.ts';
-import { requirePermit, dispatchRemoteTarget, dispatchDigest as digest,
-  requireFreshDispatch, toolDispatchPrefix, toolReceiver }
-  from './mcp-dispatch-request.ts';
+import { createLogger } from '@opencrane/observability';
+import { isBuiltInMemory } from '@opencrane/tools-dispatch/memory';
+import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
 import {
   toolPermitHeader, toolRevisionHeader,
 } from '@opencrane/tools-dispatch/route';
-import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
+import { forward } from '@opencrane/tools-local';
 import { forwardRemote, remoteExchange } from '@opencrane/tools-remote/exchange';
 import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
-import { createLogger } from '@opencrane/observability';
-import { forward } from '@opencrane/tools-local';
+
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
+import {
+  requireGatewayAcknowledgement, requireGatewayPosition,
+} from './admission/gateway-admission.ts';
+import type { BudgetActor } from './budgets/actor.ts';
+import {
+  requirePermit, dispatchRemoteTarget, dispatchDigest as digest,
+  requireFreshDispatch, toolDispatchPrefix, toolReceiver,
+} from './mcp-dispatch-request.ts';
+import type {
+  McpDispatchAttempt, McpDispatchOptions, McpPermitRequest, Permit,
+  Route, ToolDispatchServices,
+} from './mcp-dispatch.types.ts';
+import { personalDispatch, personalUnavailable } from './personal-mcp-dispatch.ts';
 import {
   DispatchStartReplyLost,
   recordAdapterObservation,
   recordToolObservation,
   requireNewStart,
 } from './tool-dispatch.ts';
-import { requireGatewayAcknowledgement, requireGatewayPosition } from './admission/gateway-admission.ts';
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
-import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
-import { requireOnlyAdmissions } from '@opencrane/authz-tools';
-import { personalDispatch, personalUnavailable } from './personal-mcp-dispatch.ts';
-import { type BudgetActor } from './budgets/actor.ts';
-import { envelope } from '@opencrane/event-store/model-event';
+
+/** Bound the number of unused permits retained by one Gateway process. */
+const maximumPendingPermits = 1024;
+/** Limit a call with no personal credential or signed Memory pass to two seconds. */
+const standardPermitLifetimeMs = 2_000;
+/** Give a refusal one more second to reach the log without extending access. */
+const refusalEvidenceTimeoutMs = 1_000;
+/** Include the first write when counting attempts after concurrent admissions. */
+const maximumAdmissionAttempts = 3;
+/** Generate a fresh signing key of this size for each Gateway process. */
+const permitSigningKeyBytes = 32;
 
 type Policy = McpPermitRequest['policy'];
+
 /** Require a way to release the selected personal credential when a remote tool needs one. */
-function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) {
+function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean)
+{
   if (policy.policy.accountMode === ToolAccountMode.None)
     return true;
   return policy.policy.accountMode === ToolAccountMode.Personal && Boolean(policy.personal) &&
@@ -58,8 +75,10 @@ function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) 
 
 /** Reject a call if the release names a different account or selection revision. */
 function requirePersonalRelease(policy: Policy,
-  release: PersonalCredentialRelease | undefined) {
-  if (!policy.personal) return;
+  release: PersonalCredentialRelease | undefined)
+{
+  if (!policy.personal)
+    return;
   if (!release || release.profileId !== policy.personal.profileId ||
       release.generation !== policy.personal.generation ||
       release.selectionRevision !== policy.personal.selectionRevision) {
@@ -69,9 +88,11 @@ function requirePersonalRelease(policy: Policy,
 
 /** Reject an unregistered destination or one that cannot verify the approved revision. */
 function routeFor(serverId: string, connectionId: string,
-  options: McpDispatchOptions | undefined) {
+  options: McpDispatchOptions | undefined)
+{
   /** Match both identifiers so two connections to the same server stay separate. */
-  function matches(route: Route) {
+  function matches(route: Route)
+  {
     return route.serverId === serverId && route.connectionId === connectionId;
   }
   options?.requireCatalogue?.(serverId);
@@ -91,7 +112,8 @@ function requireContract(policy: Policy, options: McpDispatchOptions | undefined
     throw new Error('Hosted image admission unavailable');
   }
   /** Check whether this policy refers to a route in the installed catalogue. */
-  function configured(route: Route) {
+  function configured(route: Route)
+  {
     return route.serverId === policy.policy.serverId &&
       route.connectionId === policy.policy.connectionId;
   }
@@ -113,14 +135,15 @@ function requireContract(policy: Policy, options: McpDispatchOptions | undefined
 }
 
 /** Limit each permit according to the tool and the credential it needs. */
-function dispatchLifetimeMs(policy: Policy) {
+function dispatchLifetimeMs(policy: Policy)
+{
   if (isBuiltInMemory(policy.policy)) {
     return memoryContextLifetimeMs(policy.name);
   }
   if (policy.personal) {
     return maximumReleaseLifetimeMs;
   }
-  return 2_000;
+  return standardPermitLifetimeMs;
 }
 
 /** Give the tool listener one spending check without exposing the rest of the writer. */
@@ -165,20 +188,23 @@ const refusalMessage = 'MCP dispatch refused';
 const evidenceUnavailable = 'evidence_unavailable';
 
 /** Keep each single-use permit with the gateway that will consume it. */
-export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOptions) {
+export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOptions)
+{
   const { store, silo } = actor;
   const logger = createLogger('mcp-dispatch');
-  const signingKey = randomBytes(32);
+  const signingKey = randomBytes(permitSigningKeyBytes);
   const pending = new Map<string, Permit>();
   const consumer = { pending, silo };
 
   /** Read the generation that Gateway has confirmed it can serve. */
-  function acknowledged() {
+  function acknowledged()
+  {
     return options?.acknowledged?.() ?? null;
   }
 
   /** Bind the route and personal selection before Approver checks the call. */
-  function bindPolicy(policy: Policy) {
+  function bindPolicy(policy: Policy)
+  {
     const route = requireContract(policy, options);
     const dispatchBinding = digest(JSON.stringify([route, policy.personal]));
     return { ...policy, dispatchBinding };
@@ -201,9 +227,10 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     const lifetime = dispatchLifetimeMs(policy);
     const expiresAt = Math.min(Date.now() + lifetime, Date.parse(policy.policy.expiresAt!));
     for (const [token, permit] of pending) {
-      if (permit.expiresAt <= Date.now()) pending.delete(token);
+      if (permit.expiresAt <= Date.now())
+        pending.delete(token);
     }
-    if (pending.size >= 1024 || expiresAt <= Date.now() || !policy.revision) {
+    if (pending.size >= maximumPendingPermits || expiresAt <= Date.now() || !policy.revision) {
       throw new Error('MCP dispatch unavailable');
     }
     const binding = { requestId, silo, route: { ...route },
@@ -246,7 +273,8 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     const startedAt = performance.now();
     const permit = requirePermit(req, body, selected, consumer.silo);
     const expectedPath = `${toolDispatchPrefix}${permit.route.serverId}/${permit.route.connectionId}`;
-    if (req.url !== expectedPath) throw new Error('MCP dispatch route refused');
+    if (req.url !== expectedPath)
+      throw new Error('MCP dispatch route refused');
     const route = requireCurrentRoute(permit);
     const remaining = Math.max(0, permit.expiresAt - Date.now());
     const deadline = Math.min(performance.now() + remaining, permit.accessDeadline);
@@ -378,8 +406,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   async function recordRefusedStart(permit: Permit, observe: RemoteObserver | undefined,
     startedAt: number)
   {
-    // Allow one second to save evidence only. This cannot extend permission to send.
-    const deadline = performance.now() + 1000;
+    const deadline = performance.now() + refusalEvidenceTimeoutMs;
     if (permit.route.locator) {
       // Record proof only after a confirmed start and before opening any connection.
       if (observe) {
@@ -399,7 +426,8 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
 
   /** Stop a send if Gateway or the tool policy changed during admission. */
   async function requirePublishedPositions(permit: Permit, admittedPosition: number,
-    deadline: number) {
+    deadline: number)
+  {
     if (!permit.gatewayBinding) {
       return;
     }
@@ -457,7 +485,8 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   /** Refuse a replaced route or a remote destination whose catalogue is no longer watched. */
-  function requireCurrentRoute(permit: Permit) {
+  function requireCurrentRoute(permit: Permit)
+  {
     if (permit.gatewayBinding) {
       requireGatewayAcknowledgement(permit.gatewayBinding, acknowledged);
     }
@@ -486,7 +515,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       generation: route.generation! };
     const event = envelope(silo, subject, ToolAdmissionEventType.DispatchAdmitted, payload);
     let expectedSequence = position;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < maximumAdmissionAttempts; attempt += 1) {
       await permit.confirmAccess();
       await requireGatewayPosition(store, silo, permit.gatewayBinding,
         acknowledged, deadline);
@@ -498,7 +527,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       const result = await store.append(command);
       if (result.status === AppendStatus.Appended)
         return result.sequence;
-      if (result.status !== AppendStatus.Conflict || attempt === 2) {
+      if (result.status !== AppendStatus.Conflict || attempt + 1 === maximumAdmissionAttempts) {
         throw new Error('MCP admission refused');
       }
       const currentPosition = await store.head(subject, deadline);
