@@ -146,8 +146,14 @@ a poll's lease check always stops the process, even when the cause looks
 like a broker timeout. Only in this case, close the private listeners
 before stopping the Gateway child.
 
-A separate service would need to learn which Gateway reports have been delivered
-before expiring holds. This listener only sees requests that reached it.
+The listener sees only requests that reached Budget. Before deploying separate
+Gateway replicas, require every active reader to confirm delivery of all
+complete reports up to the requested point before changing month or expiring
+holds. For backup, stop and flush each child first, then require its
+[final read](../agent-gateway/README.robot.md#gateway-usage-file) to succeed.
+An idle listener alone cannot prove that a reader has finished. A missing
+confirmation or a change of writer must prevent success. Keep each file
+with its reader and check recovery after a reader or writer is replaced.
 It cannot tell whether another Gateway has unsent reports or needs to
 retry a disconnected request. It would also need permission to record effects and
 alerts without gaining authority to grant permits. The command-only writer

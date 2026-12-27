@@ -16,7 +16,7 @@ Memory destination before starting the services.
 - [Memory route](models-memory.ts) checks the destination and generation together.
 - [Service types](models-main.types.ts) describe the Gateway, Budget and Approver
   services that the launcher supplies. Gateway starts the private relays
-  under the current budget lease. The launcher binds spending commands
+  and binds one usage reader under the current budget lease. The launcher binds spending commands
   to the locked session separately from Approver. Budget checks that session
   between reading local usage, changing month and expiring reservations.
 

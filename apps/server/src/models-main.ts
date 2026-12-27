@@ -18,7 +18,6 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { prepareNightlyMaintenance } from '@opencrane/memory-maintenance/maintenance-preparation';
 import { decisionConversationReader } from '@opencrane/models/decision-conversation';
-import { ingestUsage } from '@opencrane/models/gateway';
 import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
 import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
@@ -261,16 +260,15 @@ async function runAsLeader(
   );
   let decision: PrivateListeners | undefined;
   let gateway: RunningGateway | undefined;
-  const usageFile = `${directory}/usage.jsonl`;
-  const usageCursor = { offset: 0 };
   const usageReporter = localUsageReporter(actor);
+  const usage = gatewayServices.gatewayUsageReader(directory, usageReporter);
   let finalPollCompleted = false;
 
   /** Require the installed provider mode before advancing the Gateway file cursor. */
   async function readUsage(): Promise<void>
   {
     await requireCurrentMode();
-    await ingestUsage(usageReporter, usageFile, usageCursor);
+    await usage.poll();
   }
 
   /** Stop the catalogue check before closing the sockets it uses. */
@@ -301,7 +299,7 @@ async function runAsLeader(
     if (!finalPollCompleted)
       return;
     await locked.query('SELECT 1');
-    await ingestUsage(usageReporter, usageFile, usageCursor, true);
+    await usage.finish();
   }
 
   /** Close Approver and drain the installer while its event store is still available. */
@@ -336,7 +334,7 @@ async function runAsLeader(
     }
     const gatewayOptions = {
       binary: gatewayBinary, configFile: `${directory}/gateway.json`,
-      usageFile,
+      usageFile: usage.file,
       ...modelRoute,
       port: Number(required('MODEL_GATEWAY_PORT')),
       readinessPort: Number(required('MODEL_READINESS_PORT')),

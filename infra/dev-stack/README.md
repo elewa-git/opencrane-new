@@ -20,8 +20,8 @@ Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares K
 Server sends Gateway signed commands over loopback and personal MCP keys over mutual TLS.
 [Certificate tests](key-check-certificates.ts) cover Gateway, Approver and Budget.
 Offline website checks verify the slot and issue separate certificates for each service pair.
-[Gateway startup](private-gateway.ts) keeps the credential reader with Gateway
-and checks each remote catalogue page with the local Approver on the same lease.
+[Gateway startup](private-gateway.ts) keeps the credential and usage readers with Gateway.
+It checks each remote catalogue page with the local Approver under the budget lease.
 Tests use [Isolation](../../libs/isolation/README.md) to check computers in Kubernetes
 and [Computers](../../libs/computers/README.md) to measure wake time after a pause.
 A private socket lets the models container call the host server’s Memory tools.

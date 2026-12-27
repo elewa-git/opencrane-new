@@ -11,7 +11,7 @@ import type {
 import type { ProviderVerificationOptions } from '@opencrane/models/provider-routes.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { EgressRelayRegistry } from '@opencrane/models/egress-relay';
-import type { StartGateway } from '@opencrane/models/gateway-types';
+import type { GatewayUsageReporter, StartGateway } from '@opencrane/models/gateway-types';
 import type { Db, Query } from '@opencrane/projections/db';
 import type { PersonalOAuthRefreshOptions } from '@opencrane/tools-accounts/options';
 
@@ -37,11 +37,24 @@ interface GatewayRelays
   close: () => Promise<void>;
 }
 
+/** Keep one usage file and its read position for the lifetime of the Gateway child. */
+interface GatewayUsageFile
+{
+  /** Tell the child where to append reports for this installation. */
+  readonly file: string;
+  /** Send complete lines and remember the first unconfirmed byte. */
+  poll: () => Promise<void>;
+  /** Reject an incomplete report after the child has flushed and closed the file. */
+  finish: () => Promise<void>;
+}
+
 /** Supply the operations that Agent Gateway owns while the silo has a leader. */
 export interface GatewayServices
 {
   /** Start the gateway with this installation's private listeners. */
   startGateway: StartGateway;
+  /** Bind one usage file to the current writer before the child starts. */
+  gatewayUsageReader: (directory: string, reporter: GatewayUsageReporter) => GatewayUsageFile;
   /** Recover the current installation's receipts before accepting permits on private ports. */
   startRelays: (
     store: EventStore,

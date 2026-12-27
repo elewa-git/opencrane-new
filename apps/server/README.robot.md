@@ -2587,7 +2587,8 @@ For polling and shutdown, the
 [local reporter](../../libs/budgets/settlement/README.robot.md#local-usage-reports)
 supplies the silo, its event store and one `reportUsage` callback. The reader
 does not receive the actor's spending settings or admission operations.
-The models process keeps one usage-file byte offset for its 100 ms ticks.
+Use one [Gateway reader](../agent-gateway/README.robot.md#gateway-usage-file)
+for the 100 ms ticks and the final read. Pass its file path to the child.
 [Budget](../budget/src/usage/poll.ts) checks the writer session before
 the process starts the catalogue and configuration checks. Only a healthy
 Gateway continues to the NATS metadata check and the usage reader. The

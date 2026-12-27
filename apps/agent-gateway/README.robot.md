@@ -138,6 +138,21 @@ If a private handler fails before sending headers, the listener returns an empty
 503. After headers it interrupts the response. Log only the error name because
 a signed request can contain confidential data. Shutdown waits for accepted work.
 
+## Gateway usage file
+
+The [launcher](../server/src/models-main.ts) supplies a directory and one
+reporter for the active Budget lease. [The reader](src/commands/usage-reader.ts)
+gives the child its `usage.jsonl` path. Each `poll()` continues at the first
+byte the writer has not confirmed. Give the same reader one `finish()`
+call after the child has stopped and the launcher has checked the original
+lease. Fail shutdown on unconfirmed delivery, an incomplete line or loss
+of a file already read. Both operations use the
+[same line checks](../../libs/models/main/src/admission/README.robot.md#gateway-configuration-checks-and-call-usage).
+
+A replacement starts at byte zero. The writer checks each report against
+the saved permit. Replaying the file cannot authorise a dispatch. The
+cursor lives in memory. This does not recover unsaved bytes after a crash.
+
 ## Private usage reporter
 
 [usageClient](src/commands/usage.ts) submits one checked provider report over

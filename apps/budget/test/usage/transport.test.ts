@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import type { ClientRequest, IncomingMessage, ServerResponse } from 'node:http';
 import { createServer, request } from 'node:https';
 import { tmpdir } from 'node:os';
@@ -25,7 +25,7 @@ import {
 } from '../../../../infra/dev-stack/key-check-certificates.ts';
 import { budgetIdentities } from '../../../../infra/dev-stack/test/budget-command.ts';
 import { localService } from '../../../../infra/dev-stack/test/service-name.ts';
-import { usageReporter } from '../../../../infra/dev-stack/test/usage.ts';
+import { privateUsageReader, usageReporter } from '../../../../infra/dev-stack/test/usage.ts';
 import { runBudget } from '../../src/main.ts';
 import { startPrivateUsage } from '../../src/usage/listener.ts';
 import { budgetPoll } from '../../src/usage/poll.ts';
@@ -98,6 +98,69 @@ async function result(actor: BudgetActor, id: string)
   const stored = await actor.store.readEvent(position);
   return stored.event;
 }
+
+/** Keep the last confirmed byte on failure and start a replacement reader from the file's start. */
+async function resumesGatewayFile()
+{
+  const { roles, directory, log, database } = await installation(namespace);
+
+  /** Check the real Gateway client against the same writer and its original lease. */
+  async function serve(locked: Db, actor: BudgetActor)
+  {
+    const first = { id: await reserve(actor), inputTokens: 100_000, outputTokens: 2000 };
+    const second = { id: await reserve(actor), outcome: fixture.Error };
+    const file = join(directory, 'usage.jsonl');
+    const partial = JSON.stringify(first) + '\n' + JSON.stringify(second);
+    const listener = await startPrivateUsage(actor, locked, 0, roles.writer, namespace);
+    try
+    {
+      localService();
+      const createReader = privateUsageReader.bind(
+        undefined, directory, log, listener.port, roles.gateway, namespace,
+      );
+      const effects = vi.spyOn(actor, 'effect');
+      const reader = createReader();
+      assert.equal(reader.file, file);
+      await reader.poll();
+      await writeFile(file, partial);
+      await reader.poll();
+      await reader.poll();
+      assert.equal(effects.mock.calls.length, 1);
+      const saved = await result(actor, first.id);
+
+      await appendFile(file, '\n');
+      effects.mockRejectedValueOnce(new Error('Usage write refused'));
+      await assert.rejects(reader.poll());
+      assert.equal(effects.mock.calls.length, 2);
+      assert.equal(effects.mock.calls[1]?.[0], second.id);
+      await reader.finish();
+      assert.equal(effects.mock.calls.length, 3);
+      assert.equal(effects.mock.calls[2]?.[0], second.id);
+      const rejected = await result(actor, second.id);
+
+      const replacement = createReader();
+      await replacement.poll();
+      assert.equal(effects.mock.calls.length, 5);
+      assert.equal(effects.mock.calls[3]?.[0], first.id);
+      assert.equal(effects.mock.calls[4]?.[0], second.id);
+      assert.deepEqual(await result(actor, first.id), saved);
+      assert.deepEqual(await result(actor, second.id), rejected);
+      await appendFile(file, '{');
+      await replacement.poll();
+      await assert.rejects(replacement.finish(), /incomplete at shutdown/u);
+      assert.equal(effects.mock.calls.length, 5);
+    }
+    finally
+    {
+      await listener.close();
+    }
+  }
+
+  await runBudget(database, log.store, silo, serve);
+}
+
+it('resumes the Gateway usage file after refusal and replays it on replacement',
+  resumesGatewayFile, testTimeoutMs);
 
 /** Make an actual append but end the connection before the caller can see a reply. */
 async function recoversUsage()

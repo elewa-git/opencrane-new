@@ -58,8 +58,12 @@ that reader. Server keeps the forms and saves the key.
 Without access to the saved credential store, personal dispatch stays disabled.
 
 Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
-checks its executable and writes the approved routes. Send usage reports back to
-the budget writer. For an outside connection, open a temporary port and hand the socket to
+checks its executable and writes the approved routes. The
+[usage reader](src/commands/usage-reader.ts) sends complete reports to the
+budget writer. It remembers where to resume if a report fails and checks
+the final line when the child stops.
+
+For an outside connection, open a temporary port and hand the socket to
 [Models](../../libs/models/main/src/admission/egress-relay.ts). Models checks
 that the permit is still valid and asks [Isolation](../../libs/isolation/README.md)
 to check the destination. Knowing a port number alone grants no access.
