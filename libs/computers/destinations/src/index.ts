@@ -1,10 +1,22 @@
 /** @file Check current administrator access before reading or changing the allowed websites. */
 import { randomUUID } from 'node:crypto';
 
+import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
-import { sha256HexOfJson } from '@opencrane/events-digest';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { egressDomainsDataSchema, egressDomainsEvent, egressPolicySubject } from '@opencrane/events-egress/domains';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import {
+  egressDomainsDataSchema, egressDomainsEvent, egressPolicySubject,
+} from '@opencrane/events-egress/domains';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
+import { ProviderConflict } from '@opencrane/models/providers';
+import {
+  activeMember, MemberAccessRefused, readActiveMember,
+} from '@opencrane/people/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import {
   egressDomainsCommandSchema,
   egressDomainsStateSchema,
@@ -13,26 +25,32 @@ import { checkedWebsiteReply } from '@opencrane/protocol-computers-destinations/
 import type {
   CheckWebsitePermission, WebsitePermissionRequest,
 } from '@opencrane/protocol-computers-destinations/approval.types';
-import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
-import { ProviderConflict } from '@opencrane/models/providers';
-import { activeMember, MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
-import { currentMembership } from '@opencrane/people/ownership/state';
-import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
+
 import type { EgressDomainsCommand, EgressOptions } from './destinations.types.ts';
 
+/** Bound the settings lookup before the shorter write check starts. */
+const settingsHistoryWindowMs = 10_000;
+
+/** Report a stale list or changed command without including the saved websites. */
+const staleSettingsMessage = 'Conflict';
+
 /** Refuse a permission check from a different customer installation. */
-function requireSilo(options: EgressOptions) {
+function requireSilo(options: EgressOptions)
+{
   if (options.silo !== options.binding.silo) {
     throw new Error('Wrong silo');
   }
 }
 
 /** Show the last saved list only to a current owner or admin. */
-export async function readDomains(options: EgressOptions, memberId: string) {
+export async function readDomains(options: EgressOptions, memberId: string)
+{
   requireSilo(options);
-  await readActiveMember(options.store, options.binding, memberId, 'admin');
-  const policy = await readEgressDomains(options.store, options.silo, performance.now() + 10_000);
-  return egressDomainsStateSchema.parse({ domains: policy.domains, sequence: policy.sequence });
+  await readActiveMember(options.store, options.binding, memberId, RequiredMemberPermission.Admin);
+  const deadline = performance.now() + settingsHistoryWindowMs;
+  const policy = await readEgressDomains(options.store, options.silo, deadline);
+  const settings = { domains: policy.domains, sequence: policy.sequence };
+  return egressDomainsStateSchema.parse(settings);
 }
 
 /** Resolve an exact replay or a conflict before starting the final write deadline. */
@@ -40,8 +58,8 @@ async function prepareChange(options: EgressOptions, memberId: string, value: Eg
 {
   requireSilo(options);
   const input = egressDomainsCommandSchema.parse(value);
-  await readActiveMember(options.store, options.binding, memberId, 'admin');
-  const deadline = performance.now() + 10_000;
+  await readActiveMember(options.store, options.binding, memberId, RequiredMemberPermission.Admin);
+  const deadline = performance.now() + settingsHistoryWindowMs;
   const current = await readEgressDomains(options.store, options.silo, deadline);
   // Check admin access before replay, then accept only the same caller and saved fields.
   if (current.saved?.event.commandId === input.commandId) {
@@ -49,11 +67,11 @@ async function prepareChange(options: EgressOptions, memberId: string, value: Eg
     const original = egressDomainsDataSchema.parse(saved.data);
     if (saved.principal?.id !== memberId || original.expectedSequence !== input.expectedSequence ||
         original.domains.length !== input.domains.length) {
-      throw new ProviderConflict('Conflict');
+      throw new ProviderConflict(staleSettingsMessage);
     }
     for (let index = 0; index < input.domains.length; index++) {
       if (original.domains[index] !== input.domains[index]) {
-        throw new ProviderConflict('Conflict');
+        throw new ProviderConflict(staleSettingsMessage);
       }
     }
     const savedList = { domains: current.domains, sequence: current.sequence };
@@ -61,7 +79,7 @@ async function prepareChange(options: EgressOptions, memberId: string, value: Eg
     return { input, deadline, replay };
   }
   if (current.sequence !== input.expectedSequence) {
-    throw new ProviderConflict('Conflict');
+    throw new ProviderConflict(staleSettingsMessage);
   }
   return { input, deadline, replay: undefined };
 }
@@ -73,8 +91,8 @@ async function writeAuthority(options: EgressOptions, memberId: string, deadline
   const membership = await currentMembership(options.store, options.silo, memberId,
     undefined, deadline);
   const fresh = await ownershipWriteAccess(options.store, membership.positions);
-  await activeMember(options.store, options.binding, memberId,
-    { requiredRole: 'admin', fresh, membership });
+  const authority = { requiredRole: RequiredMemberPermission.Admin, fresh, membership };
+  await activeMember(options.store, options.binding, memberId, authority);
   return { fresh, positions: membership.positions };
 }
 
@@ -84,17 +102,31 @@ async function appendDomains(
   fresh: Awaited<ReturnType<typeof ownershipWriteAccess>>,
 )
 {
-  const data = { domains: input.domains, expectedSequence: input.expectedSequence,
-    changedBy: memberId };
-  const event = serverEvent({ subject: egressPolicySubject(options.silo), silo: options.silo,
-    type: 'egress.domains_set', commandId: input.commandId, data,
-    principal: { kind: 'human', id: memberId } });
+  const data = {
+    domains: input.domains,
+    expectedSequence: input.expectedSequence,
+    changedBy: memberId,
+  };
+  const record = {
+    subject: egressPolicySubject(options.silo),
+    silo: options.silo,
+    type: egressDomainsEvent.type,
+    commandId: input.commandId,
+    data,
+    principal: { kind: PrincipalKind.Human, id: memberId },
+  };
+  const event = serverEvent(record);
   // Recheck access during the append so losing admin rights cannot save a new setting.
-  const command = { event, expectedSequence: input.expectedSequence,
-    checkAccess: fresh, deadline: fresh.deadline, historyChecked: true as const };
+  const command = {
+    event,
+    expectedSequence: input.expectedSequence,
+    checkAccess: fresh,
+    deadline: fresh.deadline,
+    historyChecked: true as const,
+  };
   const result = await options.store.append(command);
-  if (result.status !== 'appended') {
-    throw new ProviderConflict('Conflict');
+  if (result.status !== AppendStatus.Appended) {
+    throw new ProviderConflict(staleSettingsMessage);
   }
   return { domains: input.domains, sequence: result.sequence };
 }

@@ -6,6 +6,7 @@ import { BadReadInput, registerPermissionRoutes } from '@opencrane/admin-request
 import type { PermissionOperations } from '@opencrane/admin-requests/operations';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { grantStream } from '@opencrane/authz/members';
+import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import {
   publicGrantRow,
@@ -14,6 +15,7 @@ import {
 } from '@opencrane/models/access-projection';
 import { models } from '@opencrane/models-pricing';
 import { readActiveMember } from '@opencrane/people/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections/model-access';
 import {
@@ -80,9 +82,9 @@ function permissionOperations(
 async function readAccess(request: FastifyRequest, reply: FastifyReply,
   options: ModelAccessOptions, memberId: string)
 {
-  await readActiveMember(options.store, options.binding, memberId, 'admin');
+  await readActiveMember(options.store, options.binding, memberId, RequiredMemberPermission.Admin);
   const { modelId } = parseInput(parameters.safeParse(request.params));
-  const subject = grantStream('model', modelId);
+  const subject = grantStream(AssistantGrantResource.Model, modelId);
   const expectedSequence = await options.store.head(subject);
   const position = await options.store.head();
   const checkpoint = await projectionCheckpoint(options.db);
@@ -124,7 +126,7 @@ async function readAccess(request: FastifyRequest, reply: FastifyReply,
 async function readCandidates(request: FastifyRequest, reply: FastifyReply,
   options: ModelAccessOptions, memberId: string)
 {
-  await readActiveMember(options.store, options.binding, memberId, 'admin');
+  await readActiveMember(options.store, options.binding, memberId, RequiredMemberPermission.Admin);
   parseInput(parameters.safeParse(request.params));
   const query = parseInput(modelAccessCandidatesQuerySchema.safeParse(request.query));
   const position = await options.store.head();
