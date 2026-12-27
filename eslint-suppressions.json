@@ -392,9 +392,6 @@
   "libs/models/main/src/mcp-dispatch.ts": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "max-params": {
-      "count": 3
     }
   },
   "libs/models/main/src/mcp.ts": {

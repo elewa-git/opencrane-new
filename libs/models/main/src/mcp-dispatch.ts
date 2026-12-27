@@ -10,7 +10,7 @@ import {
 } from '@opencrane/events-tools-calls/dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
-  McpDispatchOptions, McpPermitRequest, Permit,
+  McpDispatchAttempt, McpDispatchOptions, McpPermitRequest, Permit,
   PersonalDispatchRequest, Route, ToolDispatchServices, ToolEventLog,
 }
   from './mcp-dispatch.types.ts';
@@ -217,7 +217,8 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   /** Send only the approved body to the route that still matches the permit. */
-  async function handle(req: IncomingMessage, res: ServerResponse, body: string) {
+  async function handle(req: IncomingMessage, res: ServerResponse, body: string)
+  {
     const startedAt = performance.now();
     const permit = consumePermit(req, body, consumer);
     const expectedPath = `${toolDispatchPrefix}${permit.route.serverId}/${permit.route.connectionId}`;
@@ -242,8 +243,10 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     const personalRequest = { permit, target, body, res, deadline,
       dispatch: options?.credentialDispatch, network: options?.remoteNetwork ?? {} };
     const personal = personalDispatch(store, silo, personalRequest);
-    if (personal) permit.prepareCredential = personal.prepare;
-    const observe = await admitCall(req, res, permit, route, position, deadline, startedAt);
+    if (personal)
+      permit.prepareCredential = personal.prepare;
+    const delivery = { request: req, response: res, permit, startedAt, deadline };
+    const observe = await admitCall(delivery, route, position);
     if (personal) {
       try {
         await personal.send(observe!);
@@ -251,7 +254,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       catch (error)
       {
         const failure = decisionFailureSchema.safeParse(error).data;
-        await reportRefusal(permit, observe, startedAt, 'credential_release', deadline, failure);
+        await reportRefusal(delivery, observe, 'credential_release', failure);
         throw error;
       }
       return;
@@ -265,13 +268,15 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   /** Check spending and current access before the tool receives the request. */
-  async function admitCall(req: IncomingMessage, res: ServerResponse, permit: Permit,
-    route: Route, position: number, deadline: number, startedAt: number) {
+  async function admitCall(delivery: McpDispatchAttempt, route: Route, position: number)
+  {
+    const { request: req, response: res, permit, deadline } = delivery;
     const dispatch = { callId: permit.requestId, decisionId: permit.budget.decisionId,
       bodyDigest: permit.bodyDigest, modelCall: permit.budget.modelCall,
       ...(permit.budget.rootId === undefined ? {} : { rootId: permit.budget.rootId }) };
     /** Repeat the access, route and expiry checks after waiting for the budget writer. */
-    async function confirmSend() {
+    async function confirmSend()
+    {
       await permit.confirmAccess();
       await requireGatewayPosition(store, silo, permit.gatewayBinding,
         acknowledged, deadline);
@@ -292,7 +297,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       await actor.admitDispatch(dispatch, confirmSend, permit.budget.admittedAt,
         undefined, admissionDeadline);
       stage = 'mcp_admission';
-      const admittedPosition = await admit(req, res, permit, route, position, deadline);
+      const admittedPosition = await admit(delivery, route, position);
       if (!route.locator && permit.gatewayBinding) {
         stage = 'dispatch_start';
         await requirePublishedPositions(permit, admittedPosition, deadline);
@@ -315,16 +320,17 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     catch (error)
     {
       const failure = decisionFailureSchema.safeParse(error).data;
-      await reportRefusal(permit, observe, startedAt, stage, deadline, failure);
+      await reportRefusal(delivery, observe, stage, failure);
       throw error;
     }
     return observe;
   }
 
   /** Record why the call stopped without disclosing its contents or masking the failure. */
-  async function reportRefusal(permit: Permit, observe: RemoteObserver | undefined,
-    startedAt: number, stage: string, deadline: number, error: Error | undefined)
+  async function reportRefusal(delivery: McpDispatchAttempt, observe: RemoteObserver | undefined,
+    stage: string, error: Error | undefined)
   {
+    const { permit, startedAt, deadline } = delivery;
     const diagnostic = { stage, reason: privateDecisionReason(error),
       elapsedMs: Math.ceil(performance.now() - startedAt),
       accessRemainingMs: Math.max(0, Math.floor(deadline - performance.now())) };
@@ -443,8 +449,9 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   /** Order a call against policy changes. Retry only past other admissions to this server. */
-  async function admit(req: IncomingMessage, res: ServerResponse, permit: Permit,
-    route: Route, position: number, deadline: number) {
+  async function admit(delivery: McpDispatchAttempt, route: Route, position: number)
+  {
+    const { request: req, response: res, permit, deadline } = delivery;
     const subject = `mcp-${route.serverId}`;
     const payload = { serverId: route.serverId, connectionId: route.connectionId,
       requestId: permit.requestId, toolName: permit.toolName,
