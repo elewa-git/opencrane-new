@@ -33,3 +33,22 @@ function acceptsOrganisationDomainSetting()
 }
 it('accepts an optional organisation domain list with the saved admin identity',
   acceptsOrganisationDomainSetting);
+
+const nonHumanWriters = ['agent', 'system'];
+
+function rejectsNonHumanWriter(kind: string)
+{
+  const principal = { kind, id: saved.data.changedBy };
+  const change = { ...saved, principal };
+  assert.isFalse(parseEventByType(change).success);
+}
+
+it.each(nonHumanWriters)('rejects a website list saved by a matching %s ID', rejectsNonHumanWriter);
+
+function rejectsMissingWriter()
+{
+  const change = { ...saved, principal: undefined };
+  assert.isFalse(parseEventByType(change).success);
+}
+
+it('rejects a website change without a recorded author', rejectsMissingWriter);

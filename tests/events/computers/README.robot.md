@@ -18,8 +18,9 @@ digest and a fixed reason. Reject raw requests, Computer details and turn lists.
 ## Website settings
 
 Pass `egress.domains_set` through `parseEventByType`. Accept a domain or an
-empty list. Refuse a wildcard for a public suffix, a different principal or
-a subject belonging to another installation.
+empty list. Require a human author who matches the saved member ID. The same
+ID on an agent or a service must fail, as must a missing author. Refuse a
+wildcard for a public suffix or a subject belonging to another installation.
 
 ## Verification
 
