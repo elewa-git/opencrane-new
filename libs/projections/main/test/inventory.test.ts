@@ -32,6 +32,9 @@ async function keepsMembersUpdatingAfterViewRefusal(): Promise<void>
   const storage = await database('pg');
   const logger = createLogger('inventory-test', { level: 'silent' });
   const runner = new ProjectionRunner(storage.db, nats.reader, logger);
+  // Pin the historical values independently of the live record definitions.
+  const admission = 'admission';
+  const joinedWireValue = 'joined';
   let position = 0;
   async function append(type: string, subject: string, data: EventPayload)
   {
@@ -65,14 +68,14 @@ async function keepsMembersUpdatingAfterViewRefusal(): Promise<void>
   try {
     await runner.initialise(members);
     await appendExample('computer.claimed', 'computer-asst_1');
-    const refusal = { attemptId: 'refused-view', reason: 'admission' };
+    const refusal = { attemptId: 'refused-view', reason: admission };
     await append('computer.view_refused', 'view-refused-view', refusal);
     await appendExample('computer.view_started', 'view-started-view');
     await appendExample('member.invited', 'member-alice');
     await appendExample('member.joined', 'member-alice');
     await runner.run(members);
     const joined = await storage.db.query<MemberRow>('SELECT member_id, status FROM members');
-    expect(joined.rows).toEqual([{ member_id: 'alice', status: 'joined' }]);
+    expect(joined.rows).toEqual([{ member_id: 'alice', status: joinedWireValue }]);
     expect(await runner.checkpoint(members)).toBe(5);
     const computers = await storage.db.query<ComputerRow>('SELECT subject, link_id FROM inventory_inputs '
       + "WHERE category = 'computer' AND link_kind = 'assistant'");
