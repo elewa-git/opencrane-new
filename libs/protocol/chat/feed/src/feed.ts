@@ -18,8 +18,6 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 
 /** Check whether the assistant’s computer is ready, starting, recovering or unnecessary. */
 export const computerStateSchema = z.enum(['ready', 'starting', 'recovering', 'not_applicable']);
-/** Describe the computer state shown beside an open conversation. */
-export type ComputerState = z.infer<typeof computerStateSchema>;
 /** Ask for live updates after the last conversation position the browser has seen. */
 export const chatSubscribeSchema = z.object({ type: z.literal('subscribe'), topic: z.literal('conversation'),
   conversationId: chatIdSchema, since: z.int().nonnegative(), generation: z.int().nonnegative().optional() }).strict();
@@ -190,6 +188,3 @@ export const chatFeedSchema = z.object({
   computerLostAt: z.string().datetime().optional(),
   dispatcherReady: z.boolean().optional(),
 });
-
-/** Describe one displayable event in a chat page or live update. */
-export type ChatRow = z.infer<typeof chatRowSchema>;

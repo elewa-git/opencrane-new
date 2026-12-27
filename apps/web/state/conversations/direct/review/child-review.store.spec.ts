@@ -1,7 +1,7 @@
 import { afterEach, assert, it, vi } from 'vitest';
 import { childReviewInputSchema } from '@opencrane/protocol-conversations-children';
-import type { ChatConversation } from '@opencrane/protocol-chat-directory';
-import type { ChatRow } from '@opencrane/protocol-chat-feed';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { deferredReply } from '../../../../test/support/deferred-reply';
 import { ChildReviewStore } from './child-review.store';
 

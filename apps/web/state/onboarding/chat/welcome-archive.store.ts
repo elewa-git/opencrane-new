@@ -1,6 +1,7 @@
 /** @file Follow one request to archive or restore a completed welcome conversation. */
 import { signal } from '@angular/core';
-import { chatListWithWelcomeSchema, type WelcomeListRow } from '@opencrane/protocol-chat-directory';
+import { chatListWithWelcomeSchema } from '@opencrane/protocol-chat-directory';
+import type { WelcomeListRow } from '@opencrane/protocol-chat-directory/types';
 import { welcomeArchiveReceiptSchema } from '@opencrane/protocol-agents-welcome';
 import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/types';
 import { postOnboardingCommand } from '../requests/onboarding-command';

@@ -5,8 +5,8 @@ import {
   chatFeedSchema,
   chatSubscribeSchema,
   chatUpdateKind,
-  type ChatRow,
 } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 
 import { isPrivateFrame } from '../../connection/private-frame';

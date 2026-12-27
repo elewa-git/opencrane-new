@@ -6,8 +6,8 @@ import {
 } from '@opencrane/protocol-agents-shared';
 import {
   chatRowSchema,
-  type ChatRow,
 } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { validateEventMessageSchema } from '../src/checks.ts';
 import {
   modelAssistantsSchema,

@@ -1,5 +1,6 @@
 import { assert } from 'vitest';
-import { chatFeedSchema, chatRowSchema, type ChatRow } from '@opencrane/protocol-chat-feed';
+import { chatFeedSchema, chatRowSchema } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import type { SocketLike } from '../../../../../../state/connection/websocket.types';

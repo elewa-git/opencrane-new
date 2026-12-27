@@ -1,7 +1,7 @@
 /** @file Read files and rejected screenshots from authorised conversation rows. */
 
 import { z } from 'zod';
-import type { ChatRow } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';

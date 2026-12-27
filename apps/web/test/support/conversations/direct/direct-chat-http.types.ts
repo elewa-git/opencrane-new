@@ -1,4 +1,4 @@
-import type { ChatRow } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import type { z } from 'zod';
 import type { submittedObject } from './direct-chat-command.validator';
 

@@ -9,10 +9,12 @@ import { conversations } from '@opencrane/projections/conversations';
 import { history } from '@opencrane/event-store/event-history';
 import type { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
-import { chatListSchema, type ChatConversation } from '@opencrane/protocol-chat-directory';
+import { chatListSchema } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
 import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
 import { chatParticipantsSchema } from '@opencrane/protocol-chat-participants';
-import { chatFeedSchema, type ChatRow } from '@opencrane/protocol-chat-feed';
+import { chatFeedSchema } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 
 import { buildServer } from '../../../src/server.ts';
 import { directFixture } from '../../support/conversations/sessions/direct-fixture.ts';

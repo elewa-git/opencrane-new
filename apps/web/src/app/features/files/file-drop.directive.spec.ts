@@ -1,7 +1,7 @@
 import { assert } from 'vitest';
 import type { WorkspaceReadReply } from '../../../../test/support/conversations/workspace/workspace-capture.types';
-import type { ChatConversation } from '@opencrane/protocol-chat-directory';
-import type { ChatRow } from '@opencrane/protocol-chat-feed';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { savedFileReceipt } from '../../../../test/support/conversations/workspace-message';
 import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../test/support/conversations/workspace/workspace-fixture';
 

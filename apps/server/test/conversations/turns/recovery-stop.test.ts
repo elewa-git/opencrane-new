@@ -9,7 +9,8 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { chatDisplayData, hasDisplayText } from '@opencrane/conversations/display';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { chatRowSchema, type ChatRow } from '@opencrane/protocol-chat-feed';
+import { chatRowSchema } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 
 import { recoveryComputer } from '../../../../computer/test/support/bridge/recovery.ts';
 import { replayConversation } from '../../../../web/test/conversations/replay-conversation.ts';

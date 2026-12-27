@@ -1,6 +1,7 @@
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { chatGptPlanOfferIdSchema, type ChatGptPlanRefusal } from '@opencrane/protocol-models-chatgpt/plan';
+import { chatGptPlanOfferIdSchema } from '@opencrane/protocol-models-chatgpt/plan';
+import type { ChatGptPlanRefusal } from '@opencrane/protocol-models-chatgpt/plan/types';
 import { z } from 'zod';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { modelForTask } from '../../selection/routing.ts';

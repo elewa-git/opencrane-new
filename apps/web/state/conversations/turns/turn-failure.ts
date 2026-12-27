@@ -1,6 +1,6 @@
 /** @file Explain an interrupted reply without disclosing private provider details. */
 
-import type { ChatRow } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { TurnReason, TurnState } from './chat-state.types.ts';
 
 /** Label a reply when the saved turn has failed. */

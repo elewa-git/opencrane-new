@@ -1,7 +1,8 @@
 /** @file Keep one assistant chat in step with saved history, access and the live connection. */
 
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
-import { chatListSchema, type ChatConversation } from '@opencrane/protocol-chat-directory';
+import { chatListSchema } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
 import { sessionDefaults } from '@opencrane/protocol-conversations/session-defaults';
 
 import { WebSocketStore } from '../../connection/websocket.store';

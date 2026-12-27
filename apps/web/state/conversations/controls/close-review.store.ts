@@ -2,8 +2,8 @@
 
 import { signal, type Signal } from '@angular/core';
 import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
-import type { ChatConversation } from '@opencrane/protocol-chat-directory';
-import type { ChatRow } from '@opencrane/protocol-chat-feed';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { z } from 'zod';
 import type { Colleague } from '../direct/recipients/recipient-picker.types';
 import { ConversationStatus } from '../list/conversation-list.types';

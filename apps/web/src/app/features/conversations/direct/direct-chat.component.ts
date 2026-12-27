@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, HostListener, afterEveryRender, effect, inject,
   viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
-import type { ChatRow } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { PaperSurface } from '../../../elements/appearance/paper';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';

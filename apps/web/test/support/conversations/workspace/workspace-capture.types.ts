@@ -1,7 +1,8 @@
 import type { ComponentFixture } from '@angular/core/testing';
-import type { chatFeedSchema, ChatRow } from '@opencrane/protocol-chat-feed';
+import type { chatFeedSchema } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import type { chatGroupSnapshotSchema } from '@opencrane/protocol-chat-participants';
-import type { ChatContext } from '@opencrane/protocol-chat-context';
+import type { ChatContext } from '@opencrane/protocol-chat-context/types';
 import type { chatListSchema } from '@opencrane/protocol-chat-directory';
 import type { ApprovalPage } from '@opencrane/protocol-tools-approvals/types';
 import type { appendReceiptSchema } from '@opencrane/protocol-record-receipts';

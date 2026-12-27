@@ -5,8 +5,10 @@ import { chatContextSchema } from '@opencrane/protocol-chat-context';
 import {
   chatColleaguesSchema, chatParticipantsSchema,
 } from '@opencrane/protocol-chat-participants';
-import { chatListSchema, type ChatConversation } from '@opencrane/protocol-chat-directory';
-import { chatFeedSchema, type ChatRow } from '@opencrane/protocol-chat-feed';
+import { chatListSchema } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
+import { chatFeedSchema } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { z } from 'zod';
 import { retryRead } from '../../../connection/reads/read-retry';

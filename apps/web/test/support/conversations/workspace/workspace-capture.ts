@@ -1,6 +1,6 @@
 import { fixtureElement } from '../../fixture-element';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
-import type { ChatRow } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { readWorkspacePost } from './workspace-command.validator';

@@ -1,7 +1,7 @@
 /** @file Coordinate one visit to direct chat and release protected data when access ends. */
 
 import { signal } from '@angular/core';
-import type { ChatConversation } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 
 import { type WebSocketStore } from '../../connection/websocket.store';

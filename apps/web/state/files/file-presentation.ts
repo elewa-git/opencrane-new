@@ -1,6 +1,6 @@
 /** @file Describe conversation files and screenshots using their saved evidence. */
 
-import type { ChatConversation } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
 import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 import type { ChatAttachment } from './records/attachment.types.ts';

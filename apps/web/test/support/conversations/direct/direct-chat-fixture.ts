@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { assert, vi } from 'vitest';
-import { computerStateSchema, type ChatRow } from '@opencrane/protocol-chat-feed';
+import { computerStateSchema } from '@opencrane/protocol-chat-feed';
+import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { DirectChatComponent } from '../../../../src/app/features/conversations/direct/direct-chat.component';
 import { RANDOM_SOURCE, SOCKET_FACTORY } from '../../../../state/connection/socket-factory';

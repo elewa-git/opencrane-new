@@ -1,5 +1,5 @@
 import { assert } from 'vitest';
-import type { ChatContext } from '@opencrane/protocol-chat-context';
+import type { ChatContext } from '@opencrane/protocol-chat-context/types';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { chooseModel, fixturePlanOfferId, fixtureTrialOfferId, mountWelcomeWorkspace,
   sendAfterDisconnect, sendPlanTrial } from '../../../../../../test/support/onboarding/welcome-workspace';

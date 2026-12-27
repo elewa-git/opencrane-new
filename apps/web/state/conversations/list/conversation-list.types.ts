@@ -1,8 +1,10 @@
 /** @file Identify saved conversations, list sections and access failures for the browser. */
 
 import {
-  chatListChangedSchema, welcomeListRowSchema, type ChatConversation, type WelcomeListRow,
+  chatListChangedSchema,
+  welcomeListRowSchema,
 } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation, WelcomeListRow } from '@opencrane/protocol-chat-directory/types';
 import {
   assistantKindSchema,
   conversationModeSchema,

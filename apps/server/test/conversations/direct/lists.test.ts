@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { conversations } from '@opencrane/projections/conversations';
 import { envelope } from '@opencrane/event-store/model-event';
 import { messageObjectSchema } from '@opencrane/protocol-json';
-import { chatListSchema, type ChatConversation } from '@opencrane/protocol-chat-directory';
+import { chatListSchema } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
 
 import { directFixture } from '../../support/conversations/sessions/direct-fixture.ts';
 import {

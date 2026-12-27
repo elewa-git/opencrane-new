@@ -6,7 +6,8 @@
   "description": "Check the rows and live updates that keep an open conversation in sync with Server.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/feed.ts"
+    ".": "./src/feed.ts",
+    "./types": "./src/feed.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

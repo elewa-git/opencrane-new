@@ -6,7 +6,8 @@
   "description": "Check which assistant and account choices are available when a member opens chat.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/context.ts"
+    ".": "./src/context.ts",
+    "./types": "./src/context.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

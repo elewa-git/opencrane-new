@@ -12,8 +12,6 @@ export const memoryAdmissionSchema = z.object({
   state: z.literal('disabled'),
   failing: z.array(z.string()),
 }).strict();
-/** Describe the checks that kept memory disabled for the current chat. */
-export type MemoryAdmission = z.infer<typeof memoryAdmissionSchema>;
 
 const planOffer = chatGptAccountSchema.extend({
   offerId: chatGptPlanOfferIdSchema,
@@ -34,5 +32,3 @@ export const chatContextSchema = z.object({
     'spending', 'unavailable', 'read_only']).optional(),
   assistantId: z.string().nullable(), memoryAdmission: memoryAdmissionSchema.optional(),
 });
-/** Describe the account choices and assistant available to the signed-in member. */
-export type ChatContext = z.infer<typeof chatContextSchema>;

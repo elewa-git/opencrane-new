@@ -1,6 +1,6 @@
 import type { memberAuthorisation } from '@opencrane/authz/members';
 import type { ProviderVerificationOptions } from '@opencrane/models/chatgpt-verification.types';
-import type { ChatContext } from '@opencrane/protocol-chat-context';
+import type { ChatContext } from '@opencrane/protocol-chat-context/types';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 
 /** Server supplies the model policy and the service that checks an offered plan. */

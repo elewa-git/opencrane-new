@@ -6,7 +6,8 @@
   "description": "Check conversation list pages, the welcome entry and changes to the saved list.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/directory.ts"
+    ".": "./src/directory.ts",
+    "./types": "./src/directory.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

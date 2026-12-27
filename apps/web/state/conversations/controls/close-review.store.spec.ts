@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { appendedChatResponse } from '../../../test/support/conversations/workspace-message';
 import { failedChatChangeResponse, savedChatChangeResponse } from '../../../test/support/conversations/conversation-change';
 import type { CloseConversation } from '../direct/requests/chat-api.types';
-import type { ChatConversation } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory/types';
 import { signal } from '@angular/core';
 import { CloseDialogStore, CloseReviewStore, closedByName } from './close-review.store';
 
