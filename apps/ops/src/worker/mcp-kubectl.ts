@@ -2,7 +2,7 @@
 import { execFile as execFileCallback } from 'node:child_process';
 import { promisify } from 'node:util';
 
-import { mcpCommandFailure } from '@opencrane/isolation/workloads/mcp-kubernetes';
+import { mcpCommandFailure } from '@opencrane/isolation-workloads-kubernetes/mcp';
 
 const execFile = promisify(execFileCallback);
 const commandLimits = { timeout: 10_000, maxBuffer: 2_000_000 };

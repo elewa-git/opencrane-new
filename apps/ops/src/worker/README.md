@@ -22,7 +22,7 @@ operator the complete list of choices when the argument is missing or invalid.
 The [launcher](../worker.ts) supplies the argument. The [projector](../projector/README.md)
 uses the selected mode to keep related tables up to date.
 The [dispatcher](../dispatcher/README.md) handles events separately.
-[Isolation](../../../../libs/isolation/main/src/workloads/kubernetes/README.md)
+[Isolation](../../../../libs/isolation/workloads/kubernetes/README.md)
 checks computer ownership and the personal tool workload before requesting a change.
 
 ## How to run or test it

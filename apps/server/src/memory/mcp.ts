@@ -7,7 +7,7 @@ import {
   memoryRecallTool as recallTool, memoryServerInfo as serverInfo,
 } from '@opencrane/events/memory-recall';
 import { MemoryTool } from '@opencrane/events/memory-server-id';
-import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
+import { personalMemoryReadiness } from '@opencrane/isolation-workloads-readiness';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import type { AgentChangeAdmission } from '@opencrane/memory-agent-evidence/admission.types';

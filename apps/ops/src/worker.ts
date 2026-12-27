@@ -37,7 +37,7 @@ import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cl
 import {
   recoverWelcomeCompletion,
 } from '@opencrane/agents-personal-onboarding-completion/welcome-recovery';
-import { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
+import { McpKubernetes } from '@opencrane/isolation-workloads-kubernetes/mcp';
 import { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue/gateway/prepare';
 import { stopMcpInstanceHandler } from '@opencrane/tools-instances/stop';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';

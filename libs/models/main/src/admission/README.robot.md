@@ -1079,7 +1079,7 @@ added. Complete loaded-reference checks on every dispatch remain separate work.
 
 Use the same `LoadedMemoryRefused` error as
 [Isolation](../../../../isolation/main/README.robot.md#unavailable-personal-context).
-Import the class from `@opencrane/isolation/loaded-memory-refused`. Approver
+Import the class from `@opencrane/isolation-workloads-readiness/refusal`. Approver
 recognises the error by its class and keeps the cause private.
 
 `prepareLoadedMemory` uses the shared `memory-context-fold` on the turn's saved evidence.

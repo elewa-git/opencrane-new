@@ -8,7 +8,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { approvalActivity, confirmDecisionAccess } from '@opencrane/models/decision-activity';
-import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { memoryHistory } from '@opencrane/memory/access-history';

@@ -3,7 +3,7 @@
 import type { AuthorityPermissions } from '@opencrane/authz/checks/authority';
 import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { permissionUnavailable } from '@opencrane/memory/permissions';
 import { MemoryOperation } from '@opencrane/memory-operations/measurements.types';

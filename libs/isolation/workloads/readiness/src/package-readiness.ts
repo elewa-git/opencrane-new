@@ -1,3 +1,4 @@
+/** @file Check the personal Memory key directory before admitting work and again before use. */
 import { lstatSync } from 'node:fs';
 import { lstat } from 'node:fs/promises';
 import { checkMemberKeyFiles } from '@opencrane/projections/member-key-custody';

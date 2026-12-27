@@ -12,7 +12,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryRights } from '../src/memory-context.ts';
-import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { prepareLoadedMemory } from '../src/loaded-memory.ts';
 import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';

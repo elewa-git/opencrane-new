@@ -20,7 +20,7 @@ import {
   confirmDecisionAccess,
   requireActiveConversationTurn,
 } from '@opencrane/models/decision-activity';
-import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { decisionAuthorityFence } from '@opencrane/authz/checks/authority';

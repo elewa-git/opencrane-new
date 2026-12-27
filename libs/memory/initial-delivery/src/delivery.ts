@@ -23,8 +23,8 @@ import type { MemoryContextRecord } from '@opencrane/events-memory-context/types
 import {
   MemoryContextAction, MemoryContextEventType, MemoryContextReason, MemoryDelivery,
 } from '@opencrane/events-memory-context/values';
-import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
-import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
+import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
+import { personalMemoryReadiness } from '@opencrane/isolation-workloads-readiness';
 import { scopeFor } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { memoryHistory } from '@opencrane/memory/access-history';

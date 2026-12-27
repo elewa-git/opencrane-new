@@ -11,7 +11,7 @@ import {
 } from '@opencrane/events-tools-instances';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
-import type { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
+import type { McpKubernetes } from '@opencrane/isolation-workloads-kubernetes/mcp';
 import {
   applyMcpInstance, McpInstancePhase, type McpInstanceState,
 } from '@opencrane/projections/mcp-instances';

@@ -32,7 +32,7 @@ import { createLogger } from '@opencrane/observability';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { z } from 'zod';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 import { bridgeControl } from './bridge/bridge-control.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';

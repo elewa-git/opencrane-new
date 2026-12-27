@@ -93,7 +93,7 @@
     "@opencrane/events-memory-context": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
-    "@opencrane/isolation": "0.1.0",
+    "@opencrane/isolation-workloads-readiness": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/observability": "0.1.0",

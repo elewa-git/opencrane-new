@@ -22,7 +22,7 @@ The collector alone runs the journeys and saves the result.
 
 ## Computer lifecycle
 
-Extend `SandboxClient` from `@opencrane/isolation/workloads/kubernetes` in
+Extend `SandboxClient` from `@opencrane/isolation-workloads-kubernetes` in
 [Server](../../../apps/server/src/computers/sandbox.ts) and
 [Ops](../../../apps/ops/src/worker/sandbox.ts). Pass the kubeconfig path and
 namespace. The pool defaults to `computer` and storage to `10Gi`.
@@ -30,11 +30,11 @@ Both apps run `kubectl` with the command arguments and limits supplied by Isolat
 Queries allow 30 seconds and 2 MB of output. Writes pass JSON on standard input,
 support cancellation and stop after 30 seconds. Isolation checks labels and home volume
 ownership before replacing a suspended computer's template. The caller owns
-the decision to start or pause. See the [client](src/workloads/kubernetes/README.md).
+the decision to start or pause. See the [client](../workloads/kubernetes/README.md).
 
 ## Personal tool servers
 
-Import `McpKubernetes` from `@opencrane/isolation/workloads/mcp-kubernetes`.
+Import `McpKubernetes` from `@opencrane/isolation-workloads-kubernetes/mcp`.
 Ops supplies the namespace and [command](../../../apps/ops/src/worker/mcp-kubectl.ts).
 The worker limits each command to ten seconds and 2 MB of output.
 `stop` checks the saved `McpInstanceState` from `@opencrane/projections/mcp-instances`. It checks
@@ -167,11 +167,11 @@ nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts libs/models
 ## Unavailable personal context
 
 `LoadedMemoryRefused` carries the public message `memory_context_unavailable`
-and an optional cause. Import the class from `@opencrane/isolation/loaded-memory-refused`
+and an optional cause. Import the class from `@opencrane/isolation-workloads-readiness/refusal`
 so checks of the saved context and the computer's key directory use the same constructor.
 Keep the cause within the service.
 
-Import `personalMemoryReadiness` from `@opencrane/isolation/workloads/package-readiness`.
+Import `personalMemoryReadiness` from `@opencrane/isolation-workloads-readiness`.
 It checks a supplied path or `MEMORY_KEY_DIRECTORY`.
 It returns the device and inode as `directoryId` and a `confirm` function.
 Confirm the same directory, owner and key files again before use. The check

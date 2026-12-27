@@ -1,131 +1,81 @@
-# Isolation checks for computers, tool servers and private Memory
+# Process protection and private Memory deployment checks
 
-[OpenCrane](../../../README.md) › [Shared libraries](../../README.md) › [Isolation](../README.md) › Isolation checks for computers, tool servers and private Memory
+[OpenCrane](../../../README.md) › [Shared libraries](../../README.md) › [Isolation](../README.md) › Process protection and private Memory deployment checks
 
-A person asks for work → **Isolation checks the computer, service or key files** → The calling app continues or refuses
+A service starts → **Protect its private data and check the saved result** → The service continues or refuses
 
 ## What this is
 
-People give their assistants private files, saved facts and personal tools.
-Each person needs their assistant's computer and keys to stay their own, even
-when many assistants run on the same cluster. A Pod can be replaced, a key file
-can change hands and an old check can stop matching the current installation.
+People trust their assistants with private files and saved facts. While a service works on them, that text sits in the memory of a running process. If the process crashes, Linux can write its memory to a file that someone else might read. A check that once passed can also stop matching the installation that is running today.
 
-This package catches those changes before an app acts. It checks who owns a
-computer, stops the correct personal tool server, protects service processes
-and confirms that the private Memory installation still matches its saved check.
+This package deals with both risks. It turns off process dumps, checks challenges on local sockets and confirms that a saved private Memory result still matches the current installation.
 
-For example, [Ops](../../../apps/ops/src/worker.ts) asks the Kubernetes client
-to resume a person's assistant. The client checks the computer and its files
-before it changes the Pod.
-
-Callers import each part by its package path.
+For example, [Computer](../../../apps/computer/src/supervisor/service-protection.ts) uses the process protections to keep a person's private text out of crash dumps. It imports the setup by its package path.
 
 ```ts
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
-import { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
-import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
 import { prepareServiceProtection } from '@opencrane/isolation/protection';
 ```
 
-These give the caller the computer client, the tool server client, the private
-Memory installation check and the setup for service protection.
-
 ## Where it fits
 
-This package belongs to the [Isolation libraries](../README.md) and the wider
-[Isolation area](../../../docs/architecture/areas.md#isolation).
+This package belongs to the [Isolation libraries](../README.md) and the wider [Isolation area](../../../docs/architecture/areas.md#isolation).
 
-- **Ops** uses the [Kubernetes clients](src/workloads/kubernetes/README.md) to
-  manage assistant computers and stop personal tool servers.
-- **Server** [checks the running computer](../../../apps/server/src/computers/sandbox.ts)
-  before connecting or sending a short-lived credential. It also
-  [checks the key directory](../../../apps/server/src/memory/mcp.ts) before
-  writing personal Memory.
-- **Computer** uses the
-  [process protections](../../../apps/computer/src/supervisor/service-protection.ts)
-  to keep private text out of crash dumps.
-- **Models** shares the [Memory refusal](src/workloads/loaded-memory-refused.ts)
-  with Server, so callers recognise the same failure.
-- **Private Memory checks** in
-  [the qualification scripts](../../../scripts/private-memory-qualification/README.md)
-  use the [Server launcher](../../../apps/server/src/qualification/README.md) to
-  run a check in a container.
-
-Each app starts its own commands. Isolation prepares their arguments and checks
-what comes back. [Projections](../../projections/README.md) supplies the checks
-for the key files.
+- **Computer** protects the processes that handle an assistant's private text.
+- **Server** protects its own process and supplies the [launcher](../../../apps/server/src/qualification/README.md) that runs a private Memory check in a container.
+- **Private Memory checks** in [the qualification scripts](../../../scripts/private-memory-qualification/README.md) use that launcher and the shared checks in this package.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.-> isolation["libs/isolation/main<br/>protection and workloads"]
+  computer["apps/computer<br/>assistant computer"] -.-> isolation["libs/isolation/main<br/>process protection"]
   server["apps/server<br/>chat and personal Memory"] -.-> isolation
-  computer["apps/computer<br/>assistant computer"] -.-> isolation
-  models["libs/models<br/>AI access rules"] -.-> isolation
   checks["scripts<br/>private Memory checks"] -.-> isolation
-  isolation -.-> projections["libs/projections<br/>key file checks"]
-  isolation -.-> auth["libs/auth"]
-  isolation -.-> digest["libs/events/digest"]
-  ops -->|manages computers and tool servers| kube["Kubernetes"]
-  server -->|checks Pods and delivers credentials| kube
+  isolation -.-> digest["@opencrane/events-digest"]
+  isolation -.-> zod["zod"]
+  isolation -.-> node["Node.js"]
+  checks -->|run a check through the launcher| server
+  isolation -->|turns off process dumps| linux["Linux"]
 ```
 
 Dotted arrows show imports. Solid arrows show calls made while the apps run.
 
 ### Business logic
 
-- A computer changes only after its Pod labels and home volume ownership pass.
-- A personal tool server stops only when it matches the saved run.
-- Personal Memory is written only while the key directory and its files still
-  belong to the service.
-- A saved private Memory result counts only while it matches the current
-  installation.
+- A service handles private text only after its process protection passes.
+- A challenge on a local socket must pass its check before the caller relies on the answer.
+- A saved private Memory result counts only while it matches the current installation.
+- A container check and its children must stop before another check can start.
 
 ```mermaid
 flowchart TD
-  request["An app asks to act"] --> kind{"What is affected?"}
-  kind -->|Assistant computer| owner{"Do the Pod labels and<br/>home volume match?"}
-  kind -->|Personal tool server| run{"Does it match<br/>the saved run?"}
-  kind -->|Key files| keys{"Do the directory and files<br/>belong to the service?"}
+  request["A service needs a check"] --> kind{"What is being checked?"}
+  kind -->|Process protection| dumps{"Are process dumps<br/>turned off?"}
+  kind -->|Local socket| challenge{"Does the challenge pass?"}
   kind -->|Private Memory| install{"Does the saved result match<br/>this installation?"}
-  owner -->|Yes| proceed["The app continues"]
-  run -->|Yes| proceed
-  keys -->|Yes| proceed
+  dumps -->|Yes| proceed["The caller continues"]
+  challenge -->|Yes| proceed
   install -->|Yes| proceed
-  owner -->|No| refuse["The action is refused"]
-  run -->|No| refuse
-  keys -->|No| refuse
+  dumps -->|No| refuse["The check fails"]
+  challenge -->|No| refuse
   install -->|No| refuse
 ```
 
 ## What it is responsible for
 
-- **Service protection.** Disable process dumps and check each challenge on the
-  local sockets that Server and Computer open. Stop a container check and its
-  children before another check can start.
-- **Private Memory installation.** Check whether the saved result still applies
-  to this installation. Share one refusal for an unavailable key or saved fact.
-- **Computer workloads.** Check Pod labels and home volume ownership before
-  changing a computer.
-- **MCP workloads.** Check that a personal tool server still matches the saved
-  run before stopping it. MCP is the protocol assistants use to reach tools.
-- **Key directories.** Check that the personal key directory and its files still
-  belong to the service.
+- **Service protection.** Turn off process dumps and check each challenge on the local sockets that Server and Computer open.
+- **Container checks.** Stop a check and its children before another check can start.
+- **Private Memory deployment.** Decide whether a saved result still applies to this installation.
 
-Address checks, remote HTTPS requests and website egress belong to the sibling
-[network libraries](../network/README.md).
+Neighbouring packages handle the other isolation checks.
+
+- [Kubernetes workloads](../workloads/kubernetes/README.md) checks computers and stops personal tool servers.
+- [Memory readiness](../workloads/readiness/README.md) rechecks key ownership and holds the shared refusal for unavailable personal context.
+- [Network libraries](../network/README.md) cover address checks, remote HTTPS requests and website egress.
 
 ## Processes it handles
 
-1. **An assistant resumes work.** The worker chooses when to resume. The
-   Kubernetes client checks the computer and its files before changing the Pod.
-2. **A person stops a tool server.** Ops checks the saved request. The client
-   stops only the matching run and waits until its Pod and controller are gone.
-3. **A person's Memory is updated.** Server checks the key directory and its
-   files before it writes.
-4. **A developer checks a deployment.** The collector supplies a fixed command.
-   Server supervises the check in the container and stops any children left
-   behind. Isolation compares the saved result with the current installation.
+1. **A service starts.** Server or Computer prepares its protection so that private text stays out of crash dumps.
+2. **A caller checks a service.** The caller sends a challenge over a local socket. This package checks it.
+3. **A developer checks a deployment.** The collector supplies a fixed command. Server supervises the check in the container and stops any children left behind. This package compares the saved result with the current installation.
 
 ## How to run or test it
 
@@ -141,9 +91,7 @@ The first command checks the package's types. The second tests service protectio
 ## Where to read more
 
 - [Contracts and tests](README.robot.md) gives the technical detail for this package.
-- [Kubernetes clients](src/workloads/kubernetes/README.md) explains how the workers manage workloads.
+- [Source guide](src/README.md) shows where the code lives.
 - [Process protection](src/protection/README.md) explains how services answer local checks.
-- [Network libraries](../network/README.md) covers address checks, remote HTTPS requests and egress.
+- [Computer and tool workloads](../workloads/README.md) covers computers, tool servers and Memory keys.
 - [Isolation](../README.md) introduces the whole group of libraries.
-- [Projections](../../projections/README.md) covers the key file checks.
-- [Models](../../models/README.md) explains how permissions and spending limits apply.

@@ -49,7 +49,7 @@ import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
   from './decision-activity.ts';
 import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
   from './decision-context.ts';
-import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { prepareLoadedMemory } from './loaded-memory.ts';
 import { parseMcpCall, requireMcpThread } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy } from './mcp.ts';

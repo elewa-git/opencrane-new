@@ -90,6 +90,8 @@
     "@opencrane/files-scanning": "0.1.0",
     "@opencrane/files-submission": "0.1.0",
     "@opencrane/isolation": "0.1.0",
+    "@opencrane/isolation-workloads-kubernetes": "0.1.0",
+    "@opencrane/isolation-workloads-readiness": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-agent-evidence": "0.1.0",
     "@opencrane/memory-changes": "0.1.0",

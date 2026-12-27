@@ -8,10 +8,10 @@ apps/ops/src/gateway-configuration.ts,Move,libs/tools/catalogue/src/,Tools and a
 apps/ops/src/hosted-image-check.ts,Split,libs/tools/catalogue/src/hosted/ + libs/handlers/main/src/recovery/,Tools and accounts / Tool catalogue + Record / Projection and replay,1,Select pending hosted image checks in Tools. Reuse missing job recovery in Handlers.
 apps/ops/src/hosted-image-inputs.ts,Split,apps/dispatcher/src/ + libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,1,Load settings at startup in Dispatcher. Tools prepares the inputs for a hosted image check.
 apps/ops/src/jobs.ts,Split,apps/ops/src/ + libs/handlers/main/src/jobs/,Record / Projection and replay,0,Keep operator flags and output in Ops. Move failed job queries and cancellation to Handlers.
-apps/ops/src/kubernetes-field.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
-apps/ops/src/kubernetes.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
+apps/ops/src/kubernetes-field.ts,Move,libs/isolation/workloads/kubernetes/src/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
+apps/ops/src/kubernetes.ts,Move,libs/isolation/workloads/kubernetes/src/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
 apps/ops/src/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/lifecycle/src/ + libs/event-store/main/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,Separate agent creation from computer claims and lifecycle. Use bounded reads and retire the old shared history function.
-apps/ops/src/mcp-kubernetes.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
+apps/ops/src/mcp-kubernetes.ts,Move,libs/isolation/workloads/kubernetes/src/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
 apps/ops/src/mcp-stop.ts,Move,libs/tools/catalogue/src/instances/,Tools and accounts / Tool catalogue,1,Decide when to stop a tool instance. Supply the workload operation from Isolation.
 apps/ops/src/memory-cleanup.ts,Move,libs/memory/cleanup/src/,Memory / Changes,1,Recover cleanup in the original order. Keep failed jobs distinct from missing jobs.
 apps/ops/src/migrate-budget-default.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
@@ -231,7 +231,7 @@ apps/server/src/memory/maintenance-root.ts,Split,libs/memory/maintenance/src/ + 
 apps/server/src/memory/maintenance.ts,Split,libs/memory/maintenance/src/ + libs/memory/maintenance-history/src/,Memory / Changes,1,"Own maintenance scheduling facts, preparation and maintenance runs."
 apps/server/src/memory/mcp.ts,Keep,apps/server/src/memory/,App wiring,0,"Keep HTTP and tool request handling, installation checks and computer transport in Server."
 apps/server/src/memory/message-source.ts,Move,libs/memory/history/src/,Memory / History,0,Read saved facts and resolve their source status.
-apps/server/src/memory/package-readiness.ts,Move,libs/isolation/main/src/workloads/,Isolation / Workload boundary,0,Extract deployment readiness. Leave HTTP handling in the app.
+apps/server/src/memory/package-readiness.ts,Move,libs/isolation/workloads/readiness/src/,Isolation / Workload boundary,0,Extract deployment readiness. Leave HTTP handling in the app.
 apps/server/src/memory/preparation.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
 apps/server/src/memory/reads.ts,Move,libs/memory/history/src/,Memory / History,0,Read saved facts and resolve their source status.
 apps/server/src/memory/recall-delivery.ts,Move,libs/memory/recall/src/,Memory / Recall,1,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."

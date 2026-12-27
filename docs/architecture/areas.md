@@ -197,7 +197,7 @@ Enforce allowed routes with workload isolation, network policy, admission checks
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Workload boundary | How is the computer contained? | `libs/isolation/main/src/workloads/` | [`SandboxClient`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/ops/src/kubernetes.ts#L19) |
+| Workload boundary | How is the computer contained? | `libs/isolation/workloads/kubernetes/src/`, `libs/isolation/workloads/readiness/src/` | [`SandboxClient`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/ops/src/kubernetes.ts#L19) |
 | Network enforcement | Can this connection reach the approved destination? | `libs/isolation/network/addresses/src/`, `libs/isolation/network/egress/src/`, `libs/isolation/network/https/src/` | [`connectEgressDestination`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/egress-guard.ts#L43) |
 
 ### Record

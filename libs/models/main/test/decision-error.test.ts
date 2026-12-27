@@ -1,4 +1,4 @@
-import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { JetStreamApiError } from '@nats-io/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { expect, it, onTestFinished, vi } from 'vitest';

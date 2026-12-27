@@ -1,0 +1,33 @@
+# Kubernetes client source
+
+[OpenCrane](../../../../../README.md) › [Shared libraries](../../../../README.md) › [Isolation](../../../README.md) › [Computer and tool workloads](../../README.md) › [Kubernetes clients for computers and tool servers](../README.md) › Kubernetes client source
+
+Decide what should run → **Check and prepare the change** → Run the command in the cluster
+
+This folder contains the clients that check assistant computers and personal tool servers before a caller changes them.
+
+## Main files
+
+- [kubernetes.ts](kubernetes.ts) contains the computer client and its ownership checks. It is the package root.
+- [mcp-kubernetes.ts](mcp-kubernetes.ts) stops a personal tool server and waits until its workload and Pod have gone. It is the `/mcp` entry.
+- [kubernetes-field.ts](kubernetes-field.ts) reads nested fields, owner references and readiness conditions from cluster replies. It is private to this package.
+
+## Boundaries
+
+The clients supply command arguments, deadlines and cancellation signals. The callers run `kubectl`. Ops chooses the namespace and supplies the saved run when a tool server must stop.
+
+## Who calls it
+
+- [Server computer requests](../../../../../apps/server/src/computers/sandbox.ts)
+- [Ops computer requests](../../../../../apps/ops/src/worker/sandbox.ts)
+- [Ops tool server commands](../../../../../apps/ops/src/worker/mcp-kubectl.ts)
+
+## How to test it
+
+Run this from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/isolation-workloads-kubernetes
+```
+
+See the [package guide](../README.md) for the worker tests and the [technical guide](../README.robot.md) for exact contracts.

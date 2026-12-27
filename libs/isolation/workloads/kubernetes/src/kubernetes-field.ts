@@ -1,3 +1,4 @@
+/** @file Read the Kubernetes fields that identify a Pod and report when it is ready. */
 import { z } from 'zod';
 
 /** Read a nested Kubernetes field, returning undefined when an optional path is absent. */

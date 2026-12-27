@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/isolation-workloads-kubernetes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check computer ownership and stop the right personal tool server in Kubernetes.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/kubernetes.ts",
+    "./mcp": "./src/mcp-kubernetes.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -10,7 +10,7 @@ projections or the `openfga` authorisation projection from the silo's complete
 `EVENTS` stream. The replay entrypoint never publishes events or runs reactions. Run it from the
 repository root on Node 22.
 
-The worker and the server use `SandboxClient` from `@opencrane/isolation/workloads/kubernetes`.
+The worker and the server use `SandboxClient` from `@opencrane/isolation-workloads-kubernetes`.
 The package backup inventory uses the same library to check computer labels,
 ownership of the home volume and suspension. These checks perform no writes.
 
@@ -90,7 +90,7 @@ is a fixture, and hosted execution remains closed.
 ## Test dependencies
 
 [Server tests](../server/test/README.md) import `SandboxClient` from
-`@opencrane/isolation/workloads/kubernetes` and the lifecycle handlers, computer history, suspend and
+`@opencrane/isolation-workloads-kubernetes` and the lifecycle handlers, computer history, suspend and
 resume functions from `@opencrane/computers-lifecycle`. They use
 [`@opencrane/memory-cleanup/memory-cleanup`](../../libs/memory/cleanup/README.md)
 for memory cleanup.
@@ -961,7 +961,7 @@ Bridge delivery ordering is separate follow-up work.
 `MCP_KUBE_NAMESPACE` enables `stop-mcp-instance` in both the dispatcher manifest and
 the worker. The worker gives [the Tools stop handler](../../libs/tools/instances/main/src/mcp-stop.ts)
 a workload client. The handler passes the saved run and stop ID to `McpKubernetes` from
-`@opencrane/isolation/workloads/mcp-kubernetes`. The worker supplies the
+`@opencrane/isolation-workloads-kubernetes/mcp`. The worker supplies the
 [command](src/worker/mcp-kubectl.ts), which runs `kubectl` with `KUBECONFIG`.
 Changing the manifest needs the existing stopped handler upgrade procedure.
 Rebuilds never run this reaction. Wake, apply and release remain unavailable.

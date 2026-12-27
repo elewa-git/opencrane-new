@@ -848,7 +848,7 @@ commands. Never run live handlers while replaying history.
 | `worker.ts` and `dispatcher-database.ts` | Dispatcher opens the two pools, wires handlers, recovers work before accepting jobs and manages shutdown. |
 | `dispatcher-handlers.ts`, `event-input.ts` and `jobs.ts` | `libs/handlers` supplies the enabled handler names for live work and upgrades, failure classification and job queries. Ops owns command input and output. |
 | `lifecycle.ts` and `computer-activity.ts` | Agents creates the personal agent. Computers claims, pauses, resumes and watches the computer. Replace the shared full history reader with bounded facts. |
-| `kubernetes.ts`, `kubernetes-field.ts` and `mcp-kubernetes.ts` | `isolation/workloads` owns the Kubernetes operations. Move the hosted workload template with its consumers, including the installation checks. |
+| `kubernetes.ts`, `kubernetes-field.ts` and `mcp-kubernetes.ts` | `isolation/workloads/kubernetes` owns the Kubernetes operations. Move the hosted workload template with its consumers, including the installation checks. |
 | `departure-cleanup.ts` and `welcome-recovery.ts` | People coordinates departure. Agents identifies unfinished welcomes. Handlers restores missing work. |
 | Nightly work and [Memory cleanup](libs/memory/cleanup/README.md) | Memory checks the chosen facts and recovers cleanup jobs. Ops supplies the scheduler, queue and separate content connection. |
 | `hosted-image-*.ts` and `mcp-stop.ts` | Tools owns image checks and tool instance transitions. Dispatcher supplies the scanner and workload operations. |

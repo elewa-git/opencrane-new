@@ -8,7 +8,7 @@ import {
   assertComputerLabels,
   assertHomeOwnership,
   isFullySuspended,
-} from '@opencrane/isolation/workloads/kubernetes';
+} from '@opencrane/isolation-workloads-kubernetes';
 import { captureBounds, descriptorSchema } from './event-backup.ts';
 import { checkHistory, readPrivateFile, restoreEventBackup } from './event-restore.ts';
 

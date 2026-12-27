@@ -52,7 +52,7 @@ ask the supervisor to stop work. The
 the private Kubernetes connection. The [Computers library](../../../../libs/computers/README.md)
 checks conversation access and computer identity, handles desktop messages
 and captures screenshots. It also reports [when permission expires](../../../../libs/computers/viewing/src/view-lease.ts).
-[Isolation](../../../../libs/isolation/main/src/workloads/kubernetes/README.md)
+[Isolation](../../../../libs/isolation/workloads/kubernetes/README.md)
 prepares the commands and checks Pod ownership. Server opens the command and
 passes the credential through standard input, outside the command arguments.
 [Desktop delivery](viewing/view-delivery.ts) sends a [pause notice](../../../../libs/protocol/computers/viewing/README.md)

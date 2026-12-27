@@ -3,7 +3,7 @@ import {
   assertComputerLabels,
   assertHomeOwnership,
   isFullySuspended,
-} from '@opencrane/isolation/workloads/kubernetes';
+} from '@opencrane/isolation-workloads-kubernetes';
 import { ownedKubectl } from './packaged.ts';
 import type { PackageOwner } from './packaged.types.ts';
 

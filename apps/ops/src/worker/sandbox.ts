@@ -2,7 +2,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 
-import { SandboxClient as Sandbox } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient as Sandbox } from '@opencrane/isolation-workloads-kubernetes';
 
 const execute = promisify(execFile);
 

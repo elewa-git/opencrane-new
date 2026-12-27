@@ -2,7 +2,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { sha256Hex } from '@opencrane/events-digest';
-import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { prepareRemote } from '@opencrane/isolation-network-https';
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';

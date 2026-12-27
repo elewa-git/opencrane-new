@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth/tokens';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
 import type { Logger } from '@opencrane/observability/service-logger.types';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 import { executorStop } from '../../computers/desktop/stop-executor.ts';
 import { readyBridgePass } from './bridge-control.ts';
 import type { WatchOptions } from '../turns/bridge-conversation.types.ts';
