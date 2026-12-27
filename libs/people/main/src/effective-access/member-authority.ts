@@ -26,7 +26,7 @@ const administrativeRoles: readonly string[] = [recordedRole.owner, recordedRole
 
 /** Deny access until the access system has applied ownership, role changes and removals. */
 export async function activeMember(
-  store: EventStore, binding: Binding, memberId: string,
+  store: Parameters<typeof authorityFence>[0], binding: Binding, memberId: string,
   options: ActiveMemberOptions,
 )
 {
@@ -53,7 +53,7 @@ export async function activeMember(
 
 /** Check the saved membership and current permission for a read. */
 export async function readActiveMember(
-  store: EventStore, binding: Binding, memberId: string,
+  store: Pick<EventStore, 'readStream'>, binding: Binding, memberId: string,
   requiredRole: RequiredMemberPermission = RequiredMemberPermission.Member,
   applied?: AppliedMembershipFact,
 )

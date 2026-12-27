@@ -108,7 +108,8 @@ function profileMatchesSelection(profile: ReturnType<typeof foldConnection>,
     saved.activation.connectionId === selection.connectionId;
 }
 /** Read direct and team grant receipts before confirming the connection's access. */
-async function grantFacts(store: EventStore, binding: Binding, userId: string, serverId: string)
+async function grantFacts(store: Pick<EventStore, 'readStream'>, binding: Binding,
+  userId: string, serverId: string)
 {
   const deadline = performance.now() + 10_000;
   const subject = grantStream('mcp_server', serverId);
@@ -190,7 +191,7 @@ function savedGrant(
 }
 /** Check saved grants and projected permissions before confirming access for a write. */
 async function access(
-  store: EventStore, binding: Binding, userId: string, serverId: string,
+  store: Parameters<typeof authorityFence>[0], binding: Binding, userId: string, serverId: string,
   writing: boolean | PersonalKeyReview = false,
 )
 {
@@ -240,7 +241,8 @@ async function access(
   }
   return fresh;
 }
-async function confirmPositions(store: EventStore, positions: Map<string, number>, deadline: number) {
+async function confirmPositions(store: Pick<EventStore, 'head'>, positions: Map<string, number>,
+  deadline: number) {
   for (const [subject, sequence] of positions) {
     if (await store.head(subject, deadline) !== sequence) {
       throw new SelectionConflict('Selection conflict');
@@ -503,7 +505,7 @@ function accountStatus(account: AccountEvidence, serverExpiresAt: number, includ
 
 /** Pass the original review only for the final check before releasing a candidate key. */
 export async function requirePersonalConnectionAccess(
-  store: EventStore, binding: Binding, userId: string, serverId: string,
+  store: Parameters<typeof authorityFence>[0], binding: Binding, userId: string, serverId: string,
   writing: boolean | PersonalKeyReview = false,
 )
 {
