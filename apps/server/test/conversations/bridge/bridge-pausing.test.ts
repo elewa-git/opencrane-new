@@ -10,6 +10,19 @@ import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { envelope } from '@opencrane/event-store/model-event';
 import { savePausing, savePaused, saveFailed } from '@opencrane/computers-control-pausing/writer';
 
+import {
+  bridgeQuiet, computerSubject, ControlPhase, controlRequested, controlTimeout, executorStop,
+  TakeoverRecord,
+} from '../../computers/control/examples.ts';
+import { MessageField, WorkStatus } from '../examples.ts';
+
+type PauseOutcome = typeof ControlPhase.Paused | typeof ControlPhase.Failed;
+
+const appendConflict = 'conflict';
+const proofComplete = 'complete';
+const proofUnavailable = 'unavailable';
+const executorExited = 'exited';
+
 let cleanup: (() => Promise<void>) | undefined;
 
 async function closeFixture()
@@ -29,15 +42,15 @@ async function setup(affectedTurnIds = ['first', 'second'])
   const binding = { generation: 1, podUid: 'pod', takeoverId: 'takeover', affectedTurnIds };
   const intent = { ...binding, computerId: 'computer', assistantId: 'assistant',
     conversationId: 'chat', requesterId: 'alice', requesterEventId: 'first',
-    leaseId: 'takeover', reason: 'requester_requested' };
-  await test.seed([envelope('test', 'computer-assistant', 'takeover.requested', intent)]);
+    leaseId: 'takeover', reason: controlRequested };
+  await test.seed([envelope('test', computerSubject, TakeoverRecord.Requested, intent)]);
   const control = await readComputerControl(test.store, 'test', 'assistant');
-  if (!control || control.phase !== 'requested')
+  if (!control || control.phase !== ControlPhase.Requested)
     throw new Error('Missing request');
   const requested = control;
-  const position = await test.store.head('computer-assistant');
-  const receipt = { kind: 'executor_stop', ...binding, epoch: 'supervisor-epoch',
-    executionQuiet: true, executionInventory: [], desktopInventory: [], quietProof: 'complete',
+  const position = await test.store.head(computerSubject);
+  const receipt = { kind: executorStop, ...binding, epoch: 'supervisor-epoch',
+    executionQuiet: true, executionInventory: [], desktopInventory: [], quietProof: proofComplete,
     controlEnabled: false };
   function save(report: z.core.util.JSONType)
   {
@@ -57,7 +70,7 @@ async function refusesMissingField(field: string)
   const append = vi.spyOn(test.store, 'append');
   await assert.rejects(test.save(receipt));
   assert.equal(append.mock.calls.length, 0);
-  assert.equal(await test.store.head('computer-assistant'), test.position);
+  assert.equal(await test.store.head(computerSubject), test.position);
 }
 it.each(requiredFields)('requires the single supervisor field %s before appending',
   refusesMissingField);
@@ -66,10 +79,10 @@ async function refusesWrongKind()
 {
   const test = await setup();
   const append = vi.spyOn(test.store, 'append');
-  const wrongReceipt = { ...test.receipt, kind: 'bridge_quiet' };
+  const wrongReceipt = { ...test.receipt, kind: bridgeQuiet };
   await assert.rejects(test.save(wrongReceipt));
   assert.equal(append.mock.calls.length, 0);
-  assert.equal(await test.store.head('computer-assistant'), test.position);
+  assert.equal(await test.store.head(computerSubject), test.position);
 }
 it('refuses a receipt from a different operation before appending', refusesWrongKind);
 
@@ -80,7 +93,7 @@ async function checksReadBack(missing: boolean)
   async function wrongReply(...args: Parameters<typeof append>)
   {
     const result = await append(...args);
-    if (result.status !== 'appended')
+    if (result.status !== WorkStatus.Appended)
       return result;
     const sequence = missing ? result.sequence + 1 : test.position;
     return { ...result, sequence };
@@ -90,28 +103,28 @@ async function checksReadBack(missing: boolean)
   const failure = { message: 'Stop unavailable' };
   await assert.rejects(test.save(test.receipt), failure);
   // Confirm the append happened, but its reply did not prove which event was saved.
-  assert.equal(await test.store.head('computer-assistant'), test.position + 1);
+  assert.equal(await test.store.head(computerSubject), test.position + 1);
 }
 it.each([false, true])('refuses mismatched read-back with a missing event: %s', checksReadBack);
 
 async function refusesAppend()
 {
   const test = await setup();
-  const result = { status: 'conflict' as const };
+  const result = { status: appendConflict } as const;
   const observedAppend = vi.spyOn(test.store, 'append');
   observedAppend.mockResolvedValue(result);
   const read = vi.spyOn(test.store, 'readStream');
   const failure = { message: 'Stop unavailable' };
   await assert.rejects(test.save(test.receipt), failure);
   assert.equal(read.mock.calls.length, 0);
-  assert.equal(await test.store.head('computer-assistant'), test.position);
+  assert.equal(await test.store.head(computerSubject), test.position);
 }
 it('refuses an unsuccessful append before reading it back', refusesAppend);
 
-async function savesBoundOutcome(phase: 'paused' | 'failed', fromPausing: boolean)
+async function savesBoundOutcome(phase: PauseOutcome, fromPausing: boolean)
 {
   const test = await setup();
-  if (phase === 'paused')
+  if (phase === ControlPhase.Paused)
   {
     const evidence = { bridgeEpoch: 'bridge-epoch', report: test.receipt };
     await assert.rejects(savePaused(test.store, 'test', test.requested, test.position, evidence));
@@ -119,10 +132,10 @@ async function savesBoundOutcome(phase: 'paused' | 'failed', fromPausing: boolea
   if (fromPausing)
     await test.save(test.receipt);
   const control = await readComputerControl(test.store, 'test', 'assistant');
-  if (!control || control.phase === 'unverified')
+  if (!control || control.phase === ControlPhase.Unverified)
     throw new Error('Missing control');
-  const position = await test.store.head('computer-assistant');
-  if (phase === 'paused')
+  const position = await test.store.head(computerSubject);
+  if (phase === ControlPhase.Paused)
   {
     const evidence = { bridgeEpoch: 'new-bridge', report: test.receipt };
     await savePaused(test.store, 'test', control, position, evidence);
@@ -131,16 +144,21 @@ async function savesBoundOutcome(phase: 'paused' | 'failed', fromPausing: boolea
   {
     await saveFailed(test.store, 'test', control, position);
   }
-  const reason = phase === 'failed' ? 'pause_timeout' : 'requester_requested';
+  const reason = phase === ControlPhase.Failed ? controlTimeout : controlRequested;
   const rebuilt = await readComputerControl(test.reader, 'test', 'assistant');
   const outcome = expect(rebuilt);
   outcome.toMatchObject({ phase, reason });
   const ended = await readComputerControl(test.store, 'test', 'assistant');
-  if (!ended || ended.phase === 'unverified')
+  if (!ended || ended.phase === ControlPhase.Unverified)
     throw new Error('Missing outcome');
   await assert.rejects(saveFailed(test.store, 'test', ended, position));
 }
-it.each([['paused', true], ['failed', false], ['failed', true]] as const)(
+const finalOutcomes = [
+  [ControlPhase.Paused, true],
+  [ControlPhase.Failed, false],
+  [ControlPhase.Failed, true],
+] as const;
+it.each(finalOutcomes)(
   'saves and rebuilds bound %s without outside calls, after pausing: %s', savesBoundOutcome);
 
 async function refusesQuietReceipt(changes: Record<string, z.core.util.JSONType>)
@@ -148,39 +166,40 @@ async function refusesQuietReceipt(changes: Record<string, z.core.util.JSONType>
   const test = await setup();
   await test.save(test.receipt);
   const control = await readComputerControl(test.store, 'test', 'assistant');
-  if (!control || control.phase === 'unverified')
+  if (!control || control.phase === ControlPhase.Unverified)
     throw new Error('Missing control');
-  const position = await test.store.head('computer-assistant');
+  const position = await test.store.head(computerSubject);
   const receipt = { ...test.receipt, ...changes };
   const evidence = { bridgeEpoch: 'bridge-epoch', report: receipt };
   await assert.rejects(savePaused(test.store, 'test', control, position, evidence));
-  assert.equal(await test.store.head('computer-assistant'), position);
+  assert.equal(await test.store.head(computerSubject), position);
 }
 it.each([{ epoch: 'other' }, { podUid: 'other' }, { generation: 2 }, { takeoverId: 'other' },
   { affectedTurnIds: ['second', 'first'] }, { extra: true }, { ['__proto__']: 'unexpected' },
   { executionInventory: ['process'] },
-  { desktopInventory: 'unavailable' }, { desktopInventory: ['browser'] },
-  { quietProof: 'unavailable' }])('refuses incomplete or misbound quiet proof %j',
+  { desktopInventory: proofUnavailable }, { desktopInventory: ['browser'] },
+  { quietProof: proofUnavailable }])('refuses incomplete or misbound quiet proof %j',
   refusesQuietReceipt);
 
-async function refusesMismatchedFold(phase: 'paused' | 'failed')
+async function refusesMismatchedFold(phase: PauseOutcome)
 {
   const test = await setup();
   await test.save(test.receipt);
   const binding = { assistantId: 'assistant', computerId: 'computer', generation: 1,
     podUid: 'pod', takeoverId: 'other', affectedTurnIds: ['first', 'second'] };
-  let data: z.core.util.JSONType = { ...binding, reason: 'pause_timeout' };
-  if (phase === 'paused')
+  let data: z.core.util.JSONType = { ...binding, reason: controlTimeout };
+  if (phase === ControlPhase.Paused)
   {
     data = { ...binding, bridgeEpoch: 'bridge-epoch', supervisorEpoch: 'supervisor-epoch',
-      quietProof: 'complete' };
+      quietProof: proofComplete };
   }
-  await test.seed([envelope('test', 'computer-assistant', `takeover.${phase}`, data)]);
+  const event = phase === ControlPhase.Paused ? TakeoverRecord.Paused : TakeoverRecord.Failed;
+  await test.seed([envelope('test', computerSubject, event, data)]);
   const rebuilt = await readComputerControl(test.store, 'test', 'assistant');
   const outcome = expect(rebuilt);
-  outcome.toMatchObject({ phase: 'unverified' });
+  outcome.toMatchObject({ phase: ControlPhase.Unverified });
 }
-it.each(['paused', 'failed'] as const)('keeps a mismatched %s fold unverified',
+it.each([ControlPhase.Paused, ControlPhase.Failed] as const)('keeps a mismatched %s fold unverified',
   refusesMismatchedFold);
 
 async function failsOversizedRequest()
@@ -192,7 +211,7 @@ async function failsOversizedRequest()
   await saveFailed(test.store, 'test', test.requested, test.position);
   const rebuilt = await readComputerControl(test.store, 'test', 'assistant');
   const outcome = expect(rebuilt);
-  outcome.toMatchObject({ phase: 'failed', affectedTurnIds: turns });
+  outcome.toMatchObject({ phase: ControlPhase.Failed, affectedTurnIds: turns });
 }
 it('can fail a saved request that exceeds the signed gate cap', failsOversizedRequest);
 
@@ -202,9 +221,9 @@ async function recordedPauseEvents(success: boolean)
   const test = await setup();
   await test.save(test.receipt);
   const control = await readComputerControl(test.store, 'test', 'assistant');
-  if (control?.phase !== 'pausing')
+  if (control?.phase !== ControlPhase.Pausing)
     throw new Error('Missing pause in progress');
-  const position = await test.store.head('computer-assistant');
+  const position = await test.store.head(computerSubject);
   if (success)
   {
     const proof = { bridgeEpoch: 'new-bridge', report: test.receipt };
@@ -213,7 +232,7 @@ async function recordedPauseEvents(success: boolean)
   else
     await saveFailed(test.store, 'test', control, position);
 
-  const records = test.store.readStream('computer-assistant', test.position + 1);
+  const records = test.store.readStream(computerSubject, test.position + 1);
   const saved: StoredEvent[] = [];
   for await (const record of records)
     saved.push(record);
@@ -225,34 +244,34 @@ async function recordedPauseEvents(success: boolean)
   const result = next.event;
   const identity = { assistantId: 'assistant', computerId: 'computer', generation: 1,
     podUid: 'pod', takeoverId: 'takeover', affectedTurnIds: ['first', 'second'] };
-  const principal = { kind: 'system', id: 'opencrane-server' };
+  const principal = { kind: MessageField.System, id: 'opencrane-server' };
   for (const event of [started, result])
   {
-    assert.equal(event.subject, 'computer-assistant');
+    assert.equal(event.subject, computerSubject);
     assert.equal(event.silo, 'test');
     assert.equal(event.source, 'opencrane-server');
     assert.deepEqual(event.principal, principal);
     assert.equal(event.commandId, event.id);
   }
   const pausing = { ...identity, bridgeEpoch: 'bridge-epoch', supervisorEpoch: 'supervisor-epoch',
-    executionProof: 'exited', quietProof: 'unavailable' };
-  assert.equal(started.type, 'takeover.pausing');
+    executionProof: executorExited, quietProof: proofUnavailable };
+  assert.equal(started.type, TakeoverRecord.Pausing);
   assert.equal(started.id,
     'd943b441afe7ed9d9f4f6497b92525c58ca862072899ac3fd69fe3367ef03162');
   assert.deepEqual(started.data, pausing);
   if (success)
   {
     const paused = { ...identity, bridgeEpoch: 'new-bridge', supervisorEpoch: 'supervisor-epoch',
-      quietProof: 'complete' };
-    assert.equal(result.type, 'takeover.paused');
+      quietProof: proofComplete };
+    assert.equal(result.type, TakeoverRecord.Paused);
     assert.equal(result.id,
       '49da1e823f16a03625a7d39c169fbcaba08a2f8c914cff0a145ad2180c188fa0');
     assert.deepEqual(result.data, paused);
   }
   else
   {
-    const timedOut = { ...identity, reason: 'pause_timeout' };
-    assert.equal(result.type, 'takeover.failed');
+    const timedOut = { ...identity, reason: controlTimeout };
+    assert.equal(result.type, TakeoverRecord.Failed);
     assert.equal(result.id,
       '68b61cd3814d4843dded1fe71ced04bdd6ece33e8b8769356510818b00a9e8d0');
     assert.deepEqual(result.data, timedOut);

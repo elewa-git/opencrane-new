@@ -12,6 +12,12 @@ export const controlRequested = 'requester_requested';
 /** Identify evidence from the supervisor that stopped the executor. */
 export const executorStop = 'executor_stop';
 
+/** Keep a receipt for a quiet bridge distinct from an executor stop receipt. */
+export const bridgeQuiet = 'bridge_quiet';
+
+/** Refuse control when the Computer did not prove it had stopped in time. */
+export const controlTimeout = 'pause_timeout';
+
 /** Distinguish the steps a caller can see while waiting to take over. */
 export const ControlPhase = {
   /** Keep work blocked until the Computer replies. */
@@ -20,6 +26,10 @@ export const ControlPhase = {
   Pausing: 'pausing',
   /** Allow the handover to continue once all required evidence arrives. */
   Paused: 'paused',
+  /** Record a request that ended without handing over control. */
+  Failed: 'failed',
+  /** Reject a reply that does not match the pending request. */
+  Unverified: 'unverified',
 } as const;
 
 /** Identify the saved changes used to rebuild a handover. */
