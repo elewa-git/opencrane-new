@@ -137,6 +137,8 @@
     "@opencrane/memory-turn-privacy": "0.1.0",
     "@opencrane/memory-write-admission": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/models-chatgpt-client": "0.1.0",
+    "@opencrane/models-chatgpt-link": "0.1.0",
     "@opencrane/models-lifecycle": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/models-providers-changes": "0.1.0",

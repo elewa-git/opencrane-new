@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/models-chatgpt-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Request a model response through a linked personal plan.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./path": "./src/personal-plan-path.ts",
+    "./verification.types": "./src/verification-options.types.ts",
+    ".": "./src/plan-client.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/models-chatgpt-plan": "0.1.0",
+    "@opencrane/models-routing": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

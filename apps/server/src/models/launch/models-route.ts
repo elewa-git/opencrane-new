@@ -1,8 +1,8 @@
 /** @file Select the organisation’s provider route and configure personal sign-in separately. */
 import { resolve } from 'node:path';
 
-import { createChatGptGrantsFromFile } from '@opencrane/models/chatgpt-link';
-import type { ChatGptResponses } from '@opencrane/models/chatgpt-responses';
+import { createChatGptGrantsFromFile } from '@opencrane/models-chatgpt-link';
+import type { ChatGptResponses } from '@opencrane/models-chatgpt-link/responses.types';
 import type { PersonalPlanOptions } from '@opencrane/models/chatgpt-route.types';
 
 import { usesPackagedProvider } from '../../runtime/provider-mode.ts';

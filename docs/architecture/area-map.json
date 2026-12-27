@@ -336,6 +336,10 @@
         {
           "name": "Call admission",
           "paths": [
+            "libs/models/chatgpt/client/src/",
+            "libs/models/chatgpt/link/src/",
+            "libs/models/chatgpt/plan/src/",
+            "libs/models/chatgpt/sign-in/src/",
             "libs/models/decision-audit/src/",
             "libs/models/decision-request/src/",
             "libs/models/requests/src/",

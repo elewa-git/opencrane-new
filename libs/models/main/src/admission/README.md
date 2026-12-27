@@ -44,12 +44,14 @@ Check permission again before making the connection and while it stays open.
 - [Signed commands](../../../decision-request/src/signed-value.validator.ts) keep the original fields until the
   budget or provider service has checked the signature.
 - [Request checks](../../../decision-request/README.md) reject oversized or unreadable input.
-- [private-callers.ts](../../../../computers/private-callers/src/private-callers.ts) keeps a private turn tied to its computer thread.
-- [Grant lists](../../../access/src/access-projection.ts) show where each permission came from and
-  whether the tables include the latest changes.
+- [Private turn callers](../../../../computers/private-callers/README.md) keep a private turn tied to its computer thread.
+- [Model access](../../../access/README.md) keeps the [grant lists](../../../access/src/access-projection.ts). They show where
+  each permission came from and whether the tables include the latest changes.
 - [Grant errors](../../../access/src/access-change-errors.ts) distinguish a conflict from an uncertain change.
-- [Provider checks](providers/README.md) check readiness and the payer for each turn.
-- [Personal ChatGPT plans](chatgpt/README.md) check the account, offer and provider reply.
+- [Provider checks](providers/README.md) test the connection and check it again before a call.
+- [Turn admission](../../../providers/turns/README.md) checks provider pauses and the payer for each turn.
+- [Plan offers](../../../chatgpt/plan/README.md) check the account and offer for a personal ChatGPT plan.
+  [Personal plan replies](../../../chatgpt/link/README.md) read the provider's reply.
 - [decision-conversation.ts](decision-conversation.ts) checks indexed positions against the log.
 - [decision-conversation-catchup.ts](decision-conversation-catchup.ts) shares a pending read.
 - [decision-summary.ts](decision-summary.ts) retains payer facts without keeping message text.
@@ -62,7 +64,7 @@ Check permission again before making the connection and while it stays open.
   where it records usage. [gateway.ts](gateway.ts) verifies the binary before
   [Agent Gateway](../../../../../apps/agent-gateway/src/main.ts) starts it and reads its reports.
   The last read rejects a truncated report so the writer can flag a failed shutdown.
-- [model-request.ts](../../../requests/src/model-request.ts) checks the model, output limit and tool requests.
+- [Model requests](../../../requests/README.md) check the model, output limit and tool requests.
   [Request types](../../../requests/src/model-request.types.ts) describe those checked values.
 - [response-values.ts](../../../requests/src/response-values.ts) names the provider's answer fields and
   the events the personal plan reader and simulated provider share.

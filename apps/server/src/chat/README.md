@@ -223,7 +223,7 @@ This folder handles conversations between people and with assistants. It saves m
 checks which models they may use and who can pay. An unfinished member gets
 a plain refusal before any assistant work starts.
 With a simulated provider a member can test a
-[linked ChatGPT account](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) in private chat,
+[linked ChatGPT account](../../../../libs/models/chatgpt/client/src/plan-client.ts) in private chat,
 even at the organisation limit. After a successful test, they can choose the plan
 alongside the organisation's managed model. Each offer names both models and can
 include the member's current plan limits. The organisation pays for ordinary sends.

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 import { it, vi } from 'vitest';
 
-import * as grants from '@opencrane/models/chatgpt-link';
+import * as grants from '@opencrane/models-chatgpt-link';
 
 import { modelGatewayRoute, personalPlanOptions } from '../../../src/models/launch/models-route.ts';
 

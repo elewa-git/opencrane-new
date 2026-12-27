@@ -1,5 +1,5 @@
 import type { memberAuthorisation } from '@opencrane/authz/members';
-import type { ProviderVerificationOptions } from '@opencrane/models/chatgpt-verification.types';
+import type { ProviderVerificationOptions } from '@opencrane/models-chatgpt-client/verification.types';
 import type { ChatContext } from '@opencrane/protocol-chat-context/types';
 import type { ParticipationOptions } from '@opencrane/people-groups/options';
 

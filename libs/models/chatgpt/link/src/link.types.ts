@@ -3,8 +3,8 @@
 import type { ChatGptPlanRefusal } from '@opencrane/protocol-models-chatgpt/plan/types';
 import type { ChatGptCommand, ChatGptResult, ChatGptUsage } from '@opencrane/protocol-models-chatgpt';
 
-import type { ChatGptPlanConfirmation, ChatGptPlanSelection } from './plan.ts';
-import type { ChatGptRenewal } from './renewal.ts';
+import type { ChatGptPlanConfirmation, ChatGptPlanSelection } from '@opencrane/models-chatgpt-plan';
+import type { ChatGptRenewal } from '@opencrane/models-chatgpt-sign-in/renewal';
 import type { AdmitReply, ChatGptReply, PersonalReplyInput } from './responses.types.ts';
 
 type Fresh = () => Promise<void>;

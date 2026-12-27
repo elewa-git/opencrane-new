@@ -85,7 +85,7 @@ serves all three callers. They share the checks for a repeated upload. Only the
 HTTP handler registers a route. Server starts a worker for each inspection.
 Only that worker imports [the document parser](../../libs/files/inspection/src/types-worker.ts).
 Chat also takes the private provider settings
-from [Models](../../libs/models/main/src/admission/chatgpt/verification-options.types.ts).
+from [Models](../../libs/models/chatgpt/client/src/verification-options.types.ts).
 
 ```mermaid
 flowchart LR

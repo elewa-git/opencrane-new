@@ -33,21 +33,21 @@ the models process.
 
 | File | Start here when |
 | --- | --- |
-| [registration.ts](registration.ts) | Check the hosted registration and whether the client requires a secret. |
-| [link.types.ts](link.types.ts) | See what the private account route and model checks can ask the grant store to do. |
-| [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
-| [plan-client.ts](plan-client.ts) | Follow a request from Server for account details, a plan offer or confirmation for one message. |
-| [personal-plan-path.ts](personal-plan-path.ts) | Find the private route shared by the client and Agent Gateway. |
-| [verification-options.types.ts](verification-options.types.ts) | Check which address and signing functions Server supplies. |
-| [plan.ts](plan.ts) | Check how a private message stays tied to the chosen trial or tested offer. |
-| [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |
-| [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
-| [responses.types.ts](responses.types.ts) | Match a private reply to the original turn, deadline and dispatch record. |
-| [responses.ts](responses.ts) | Check whether the current consent and model completed a simulated reply or hit a limit. |
+| [registration.ts](../../../../chatgpt/sign-in/src/registration.ts) | Check the hosted registration and whether the client requires a secret. |
+| [link.types.ts](../../../../chatgpt/link/src/link.types.ts) | See what the private account route and model checks can ask the grant store to do. |
+| [link.ts](../../../../chatgpt/link/src/link.ts) | A callback expires, is repeated or races with a disconnect. |
+| [plan-client.ts](../../../../chatgpt/client/src/plan-client.ts) | Follow a request from Server for account details, a plan offer or confirmation for one message. |
+| [personal-plan-path.ts](../../../../chatgpt/client/src/personal-plan-path.ts) | Find the private route shared by the client and Agent Gateway. |
+| [verification-options.types.ts](../../../../chatgpt/client/src/verification-options.types.ts) | Check which address and signing functions Server supplies. |
+| [plan.ts](../../../../chatgpt/plan/src/plan.ts) | Check how a private message stays tied to the chosen trial or tested offer. |
+| [usage.ts](../../../../chatgpt/plan/src/usage.ts) | Check which current usage windows and manual reset details reach the member. |
+| [renewal.ts](../../../../chatgpt/sign-in/src/renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
+| [responses.types.ts](../../../../chatgpt/link/src/responses.types.ts) | Match a private reply to the original turn, deadline and dispatch record. |
+| [responses.ts](../../../../chatgpt/link/src/responses.ts) | Check whether the current consent and model completed a simulated reply or hit a limit. |
 | [steps.ts](steps.ts) | Check why a tool result can continue a reply only once. |
-| [provider.types.ts](provider.types.ts) | Distinguish a revoked grant from a temporary failure that leaves it usable. |
-| [provider.ts](provider.ts) | The registration, consent, signed identity or a token renewal reply needs checking. |
-| [diagnostics.ts](diagnostics.ts) | A failure needs reporting without exposing tokens. |
+| [provider.types.ts](../../../../chatgpt/sign-in/src/provider.types.ts) | Distinguish a revoked grant from a temporary failure that leaves it usable. |
+| [provider.ts](../../../../chatgpt/sign-in/src/provider.ts) | The registration, consent, signed identity or a token renewal reply needs checking. |
+| [diagnostics.ts](../../../../chatgpt/plan/src/diagnostics.ts) | A failure needs reporting without exposing tokens. |
 
 ## How it connects
 

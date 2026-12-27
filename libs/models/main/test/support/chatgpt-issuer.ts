@@ -1,6 +1,6 @@
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { expect, vi } from 'vitest';
-import type { ChatGptLink } from '../../src/admission/chatgpt/link.types.ts';
+import type { ChatGptLink } from '@opencrane/models-chatgpt-link/types';
 
 const issuer = 'https://auth.openai.com';
 const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',

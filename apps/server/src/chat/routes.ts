@@ -52,7 +52,7 @@ import { AppendStatus } from '@opencrane/event-store-receipts';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
-import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models/chatgpt-plan-client';
+import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models-chatgpt-client';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { PayingGroupRefused } from '@opencrane/people-access/paying-group';

@@ -14,7 +14,7 @@ needs the session's origin. Both routes require an authenticated session.
 The server resolves the member from the session and checks current membership.
 Disabled installations report `unavailable`. A transport failure is retryable.
 
-[Models](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) sends
+[Models](../../../../libs/models/chatgpt/client/src/plan-client.ts) sends
 the signed request to the private models process. The browser cookie stays in Server.
 The [message route](../chat/README.robot.md) uses this same client to request a
 private plan reference, signing the offer ID with the message details. The chat

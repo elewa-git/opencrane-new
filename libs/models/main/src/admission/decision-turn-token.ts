@@ -6,8 +6,8 @@ import { providerTurnBindingSchema } from '@opencrane/events-models-providers/tu
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
 import type { CheckedDecisionCredentials } from '../decision-context.types.ts';
 import { responsesPath } from '@opencrane/models-routing';
-import type { ChatGptGrants } from './chatgpt/link.types.ts';
-import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
+import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
+import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
 
 const turnTokenLabel = 'turn';
 const sharedTurnClass = 'shared_only';

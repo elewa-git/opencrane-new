@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/models-chatgpt-plan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the linked ChatGPT plan and report remaining usage.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./diagnostics": "./src/diagnostics.ts",
+    "./usage": "./src/usage.ts",
+    ".": "./src/plan.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/budgets-reservations": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/models-routing": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0",
+    "@opencrane/secrets-chatgpt": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

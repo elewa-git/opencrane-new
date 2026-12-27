@@ -4,16 +4,20 @@
 
 **Setting up an AI provider**
 
-Test the connection → **Settle work and switch on** → Check each paid call
+Receive a connection test or paid call → **Check the request and connection** → Return the result or refuse
 
 An organisation's chosen provider must be ready before assistants start making paid calls
-through it. This step tests the connection, manages the switch to managed calls and finds
-the right payer for each turn.
+through it. This step checks signed provider requests, tests the connection and checks it
+again before each paid call.
 
 ## What it is responsible for
 
-Keep a queued turn with its original payer. Pause new work before switching on
-managed calls. Refuse the change while earlier spending remains unsettled.
+Check each signed request and build the gateway request for a connection test.
+Check the connection again before a paid call.
+
+[Provider lifecycle changes](../../../../providers/changes/README.md) turns on managed calls.
+[Provider draining and turn admission](../../../../providers/turns/README.md) pauses new work
+and keeps a queued turn with its original payer.
 
 ## Main files
 
@@ -24,20 +28,21 @@ managed calls. Refuse the change while earlier spending remains unsettled.
   [Verification types](provider-verification.types.ts) distinguish a skipped test from an unsent or paid attempt.
   The [verification agent](../../../../../agents/verification/README.md) sends the paid request.
   Both use the [same contract](../../../../../protocol/models/verification/README.md).
-- [provider-drain.ts](../../../../providers/turns/src/provider-drain.ts) pauses new work before switch-on.
-- [provider-switch-on.ts](../../../../providers/changes/src/provider-switch-on.ts) checks open work and unsettled spending.
-- [provider-turns.ts](../../../../providers/turns/src/provider-turns.ts) finds the payer and provider choice for a turn.
+- [Provider draining and turn admission](../../../../providers/turns/README.md) pauses new work before switch-on.
+  It also finds the payer and provider choice for a turn.
+- [Provider lifecycle changes](../../../../providers/changes/README.md) checks open work and unsettled spending.
 - [decision-provider.ts](decision-provider.ts) checks the connection again before a call.
 
 ## How it connects
 
-Administrators start the switch-on through the provider routes, and Conversations uses the
-saved provider choice to prepare each turn.
+Administrators test a connection through the provider routes, and the decision service uses
+these checks before each paid call.
 
 The [provider routes](../../../../../../apps/server/src/providers/routes.ts) handle
-the admin's switch-on request.
+the admin's switch-on request, and [provider lifecycle changes](../../../../providers/changes/README.md)
+checks whether it can go ahead.
 [Conversations](../../../../../conversations/admission/main/src/admission.ts)
-uses the saved [provider choices](../../../../providers/README.md) to prepare
+uses the saved provider choice from [turn admission](../../../../providers/turns/README.md) to prepare
 each turn. The [decision service](../../decision.ts) checks the call before using
 a provider key from [Secrets](../../../../../secrets/README.md).
 
@@ -47,13 +52,14 @@ See the [detailed guide](README.robot.md) for provider readiness, draining and a
 
 ```mermaid
 flowchart TD
-  decision{"Is all earlier spending settled?"} -->|Yes| yesPath["Continue the switch-on checks"]
-  decision -->|No| noPath["Refuse the change"]
+  decision{"Does the connection pass the check before a call?"} -->|Yes| yesPath["Continue the call checks"]
+  decision -->|No| noPath["Refuse the call"]
 ```
 
-- New work pauses before managed calls are switched on, and the change is refused while
+- [Turn admission](../../../../providers/turns/README.md) pauses new work before managed calls are
+  switched on and keeps a queued turn with its original payer.
+- [Provider lifecycle changes](../../../../providers/changes/README.md) refuses the switch-on while
   earlier spending is unsettled.
-- A queued turn keeps its original payer.
 - The connection is checked again before each call, even if it passed an earlier test.
 
 ## How to run or test it

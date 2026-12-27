@@ -8,15 +8,15 @@ import {
 import { credentialStore } from '@opencrane/secrets-chatgpt';
 import type { Credential } from '@opencrane/secrets-chatgpt/schema';
 
-import { reportFailure, requireFresh } from './diagnostics.ts';
+import { reportFailure, requireFresh } from '@opencrane/models-chatgpt-plan/diagnostics';
 import type { ChatGptLink, ChatGptGrants } from './link.types.ts';
-import type { ChatGptPlanConfirmation, ChatGptPlanSelection } from './plan.ts';
-import { authorize, exchange, loadClient, verifyDiscovery } from './provider.ts';
-import { GrantStatus, type Client } from './provider.types.ts';
-import { createRenewal } from './renewal.ts';
+import type { ChatGptPlanConfirmation, ChatGptPlanSelection } from '@opencrane/models-chatgpt-plan';
+import { authorize, exchange, loadClient, verifyDiscovery } from '@opencrane/models-chatgpt-sign-in/provider';
+import { GrantStatus, type Client } from '@opencrane/models-chatgpt-sign-in/types';
+import { createRenewal } from '@opencrane/models-chatgpt-sign-in/renewal';
 import { createReply } from './responses.ts';
 import type { AdmitReply, ChatGptResponses, PersonalReplyInput } from './responses.types.ts';
-import { accountUsage, type UsageReader } from './usage.ts';
+import { accountUsage, type UsageReader } from '@opencrane/models-chatgpt-plan/usage';
 
 /** Handle only the operations validated by the personal sign-in protocol. */
 const LinkCommand = {

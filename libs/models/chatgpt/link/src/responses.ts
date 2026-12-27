@@ -16,11 +16,11 @@ import { containsCredentialText, credentialPatterns } from '@opencrane/secrets-r
 import { chatGptRequestBody, localCall, requestSchema, ToolKind } from '@opencrane/models-requests';
 import type { LocalCall, ModelRequest } from '@opencrane/models-requests/types';
 import { AnswerField, ResponseEvent } from '@opencrane/models-requests/values';
-import { reportFailure, requireFresh } from './diagnostics.ts';
-import { createPlanOffers, planReference } from './plan.ts';
-import { manageUsageUrl, responsesEndpoint } from './provider.ts';
-import { GrantStatus } from './provider.types.ts';
-import type { createRenewal } from './renewal.ts';
+import { reportFailure, requireFresh } from '@opencrane/models-chatgpt-plan/diagnostics';
+import { createPlanOffers, planReference } from '@opencrane/models-chatgpt-plan';
+import { manageUsageUrl, responsesEndpoint } from '@opencrane/models-chatgpt-sign-in/provider';
+import { GrantStatus } from '@opencrane/models-chatgpt-sign-in/types';
+import type { createRenewal } from '@opencrane/models-chatgpt-sign-in/renewal';
 import type {
   AdmitReply, ChatGptReply, ChatGptResponses, CompletedReply, OfferedTool,
   PersonalReplyInput, ProviderReply, UsageRefusal,

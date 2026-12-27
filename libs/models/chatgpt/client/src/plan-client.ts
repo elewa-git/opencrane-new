@@ -14,7 +14,7 @@ import {
 
 import { chatTask, modelForTask } from '@opencrane/models-routing';
 import { personalPlanPath } from './personal-plan-path.ts';
-import type { ChatGptPlanCommand, ChatGptPlanConfirmation } from './plan.ts';
+import type { ChatGptPlanCommand, ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
 import type { PersonalPlanClientOptions } from './verification-options.types.ts';
 
 type Member = Pick<ChatGptPlanConfirmation, 'silo' | 'memberId'>;

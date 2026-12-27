@@ -11,10 +11,10 @@ import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { chatGptResultSchema, type ChatGptCommand } from '@opencrane/protocol-models-chatgpt';
 
-import type { ChatGptLink } from '../src/admission/chatgpt/link.types.ts';
+import type { ChatGptLink } from '@opencrane/models-chatgpt-link/types';
 import {
   availableChatGptPlan, confirmChatGptPlan, PersonalPlanFailure, sendCommand,
-} from '../src/admission/chatgpt/plan-client.ts';
+} from '@opencrane/models-chatgpt-client';
 import { fixture } from './fixture.ts';
 import { startTestDecision } from './support/test-decision.ts';
 

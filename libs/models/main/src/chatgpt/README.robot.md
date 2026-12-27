@@ -8,7 +8,7 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 Import `PersonalPlanOptions` from `@opencrane/models/chatgpt-route.types`.
 Supply either the account link alone or the grant store that also owns linking.
 The [route types](route.types.ts) combine those options with the installation issuer.
-The [plan client](../admission/chatgpt/plan-client.ts) runs inside Server.
+The [plan client](../../../chatgpt/client/src/plan-client.ts) runs inside Server.
 It sends `POST /personal-plan` to the private Agent Gateway command listener.
 Check the account, offer or confirmation schema before exposing any reply.
 Discard malformed or stale usage on an otherwise valid offer. A malformed
@@ -39,8 +39,8 @@ registration alone is insufficient. Confirm the granted scopes and resource
 with OpenAI before enabling this integration. No live grant was used for local tests.
 
 Mount a private JSON file in the models process with the following fields.
-The [registration schema](../admission/chatgpt/registration.ts) determines the
-[client type](../admission/chatgpt/provider.types.ts). The provider uses it to
+The [registration schema](../../../chatgpt/sign-in/src/registration.ts) determines the
+[client type](../../../chatgpt/sign-in/src/provider.types.ts). The provider uses it to
 select the token request headers.
 
 | Field | Required value |
@@ -137,14 +137,14 @@ a retry or a switch to company payment.
 Release the queue at the start of the request so the member can disconnect while waiting
 for a reply. Only the stand-in receives the authenticated POST to `/v1/responses`.
 
-Use `@opencrane/models/chatgpt-responses` for the
-[provider type](../admission/chatgpt/responses.types.ts).
+Use `@opencrane/models-chatgpt-link/responses.types` for the
+[provider type](../../../chatgpt/link/src/responses.types.ts).
 [Request validation](../../../requests/src/model-request.ts) checks each function parameter
 as JSON even when supplied directly. Keep the full item until its completion
 event, then check the status, tool kind and allowed fields. The reader and
 [stand-in](stand-in.ts) use the same [event names](../../../requests/src/response-values.ts).
 
-[The reply reader](../admission/chatgpt/responses.ts) accepts up to 1 MiB of server-sent events
+[The reply reader](../../../chatgpt/link/src/responses.ts) accepts up to 1 MiB of server-sent events
 from the stand-in. It joins text deltas and accepts completed function and custom calls
 only for tools offered in this request. It checks names, namespaces, call ids and exposed
 credentials. The final event must confirm completion for the requested model. A request

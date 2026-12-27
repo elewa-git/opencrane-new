@@ -28,7 +28,7 @@ location without opening a key. Managed calls still refuse a configured fallback
 ## Personal ChatGPT sign-in
 
 After the [session and origin checks](src/providers/README.robot.md#personal-chatgpt-link),
-Server uses [Models](../../libs/models/main/src/admission/chatgpt/plan-client.ts)
+Server uses [Models](../../libs/models/chatgpt/client/src/plan-client.ts)
 to sign a member-specific command for the private models process.
 Both a private status read and an eligible member’s chat offer can return current
 plan windows and manual reset counts.

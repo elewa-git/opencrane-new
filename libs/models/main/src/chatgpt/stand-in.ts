@@ -9,7 +9,7 @@ import { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/pla
 import { AnswerField, ResponseEvent } from '@opencrane/models-requests/values';
 import type { modelAdmission } from '../decision-context.ts';
 import type { LocalCall } from '@opencrane/models-requests/types';
-import type { ChatGptGrants } from '../admission/chatgpt/link.types.ts';
+import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
 
 const payer = 'chatgpt';
 const uncertain = chatGptPlanRefusalSchema.shape.reason.enum.uncertain;

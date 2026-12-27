@@ -12,14 +12,21 @@ and who pays for it.
 
 ## What it is responsible for
 
-Choose a model, check access before sending and account for usage afterwards.
+Check access, approvals, tool permissions, routes and payer before sending, and account for usage afterwards.
 [People](../../../people/README.md) checks membership and access to shared side chats.
 [Secrets](../../../secrets/README.md) stores private credentials.
 
 ## Main files
 
-- [Selection](../../routing/README.md) covers the task default, saved model choices and prices.
-- [Admission](admission/README.md) checks the actual request and the current turn.
+- [Model routing](../../routing/README.md) is a peer package that selects the task's
+  model and prepares its gateway request. Peer packages also cover
+  [model requests](../../requests/README.md), [model access](../../access/README.md),
+  [provider lifecycle changes](../../providers/changes/README.md),
+  [provider registry](../../providers/registry/README.md) and
+  [provider draining and turn admission](../../providers/turns/README.md).
+  [Pricing](../../pricing/README.md) supplies model prices.
+- [Admission](admission/README.md) checks the actual request, provider route selection
+  and the current turn.
 - [The private listener](../../../../apps/approver/src/main.ts) passes each gateway request
   to [decision.ts](decision.ts). It verifies the turn, prepares any private context
   and checks access before allowing a call. [Personal tool checks](personal-tool-context.ts)
@@ -42,7 +49,9 @@ Choose a model, check access before sending and account for usage afterwards.
   only when the request has an outcome recorder and is ready to send.
 - [Native call checks](native-call-check.ts) match the authenticated Computer and
   signed turn to the original delegation. The [turn and reservation inputs](native-call.types.ts)
-  keep the original deadline separate from the request bytes and permit.
+  keep the original deadline separate from the request bytes and permit. Computer's own
+  [Private turn callers](../../../computers/private-callers/README.md) package issues
+  and matches short-lived credentials for each private turn.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
 - [Key verification](../../../tools/credentials/registration/src/identity.ts) and [sign-in settings](../../../tools/credentials/oauth/src/oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).
@@ -64,7 +73,12 @@ Choose a model, check access before sending and account for usage afterwards.
   for [Gateway configuration](admission/gateway-generation.ts).
 - [Memory](../../../memory/recorded-facts/src/memory-lineage.ts) checks whether a saved fact
   and its sources are still usable.
-- [ChatGPT sign-in](chatgpt/README.md) explains account linking and simulated personal replies.
+- [Personal plan route and stand-in](chatgpt/README.md) covers personal plan route
+  selection and simulated personal replies in development. Peer packages cover
+  [ChatGPT sign-in and renewal](../../chatgpt/sign-in/README.md),
+  [personal plan linking and replies](../../chatgpt/link/README.md),
+  [plan offers and usage](../../chatgpt/plan/README.md) and
+  [the personal plan client](../../chatgpt/client/README.md).
 
 ## How it connects
 

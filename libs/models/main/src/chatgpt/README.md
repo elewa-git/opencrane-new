@@ -13,8 +13,10 @@ simulated, while live chats still use the organisation's provider.
 ## What it is responsible for
 
 This folder handles signed requests and sends simulated replies.
-[Secrets](../../../../secrets/chatgpt/README.md) keeps the encrypted grant. [Personal plan checks](../admission/chatgpt/README.md) decide which account
-and offer apply.
+[Secrets](../../../../secrets/chatgpt/README.md) keeps the encrypted grant.
+[Sign-in and renewal](../../../chatgpt/sign-in/README.md) verifies the account and renews the grant when due.
+[Personal plan linking](../../../chatgpt/link/README.md) manages the link and reads provider replies.
+[Plan offers](../../../chatgpt/plan/README.md) prepares each offer and checks the member's selection.
 
 ## Main files
 
@@ -27,8 +29,8 @@ and offer apply.
 
 ## How it connects
 
-Server signs each command for one member, and the browser receives a sign-in link or status
-while the tokens stay in private storage.
+Server uses the [personal plan client](../../../chatgpt/client/README.md) to sign each command
+for one member. The browser receives a sign-in link or status while the tokens stay in private storage.
 
 ### Business logic
 
@@ -52,18 +54,20 @@ check its status and disconnect it. The member keeps the same account when movin
 Account and Spending.
 
 The [server](../../../../../apps/server/src/providers/personal-plan.ts) handles the browser request.
-The [plan client](../admission/chatgpt/plan-client.ts) signs a command for one member.
+The [personal plan client](../../../chatgpt/client/README.md) signs a command for one member.
 The private [Agent Gateway listener](../admission/gateway-commands.ts) receives the command on `/personal-plan`.
 [Auth](../../../../auth/README.md) verifies the command for the `chatgpt-link` audience.
 [People](../../../../people/README.md) checks membership in the same installation.
-With a simulated provider, a linked member can request a trial. One store handles
-linking, checking plan availability, confirming the payer and sending private replies.
+With a simulated provider, a linked member can request a trial.
+[Personal plan linking](../../../chatgpt/link/README.md) manages the link and reads private replies.
+[Plan offers](../../../chatgpt/plan/README.md) checks plan availability and the confirmed choice.
 Only a completed test reply qualifies the current account and model.
 The same check identifies a refusal or lost reply even on the first test.
 Each offer can show current usage from the same sign-in. Signing in again requires a fresh reading.
 
 The browser receives a sign-in URL or a status and, when available, a verified email.
-The tokens stay in the models process and its private storage. Renewal returns only what
+The tokens stay in the models process and its private storage.
+[Renewal](../../../chatgpt/sign-in/README.md) returns only what
 happened. In offline tests the [decision service](../decision-context.ts) asks the budget
 actor to allow each private model request. The models process reads the stored grant
 and checks the turn’s permissions and Memory. Just before sending, it checks the original

@@ -79,7 +79,7 @@ Gateway keeps the reader for approved calls when Server starts the private liste
 - Deliver the owner's approved onboarding persona to their personal assistant.
   Save replies and checked files from personal chats with Memory on.
 - Show each signed-in member their account, budget and model use, tools and connections.
-- Use [Models](../../libs/models/main/src/admission/chatgpt/plan-client.ts) to link a
+- Use [Models](../../libs/models/chatgpt/client/src/plan-client.ts) to link a
   personal ChatGPT subscription when the operator has enabled it.
   Show the models available to that member and any current limits on their plan.
   In offline tests, offer the plan as a payer only after one private test reply.

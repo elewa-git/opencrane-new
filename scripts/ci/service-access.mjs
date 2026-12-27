@@ -111,7 +111,7 @@ const commandClients = new Map([
   ['apps/server/src/providers/routes.ts', 'verify'],
   ['apps/server/src/integrations/routes.ts', 'setBudget'],
   ['apps/server/src/chat/children/child-start-client.ts', 'requestChildStart'],
-  ['libs/models/main/src/admission/chatgpt/plan-client.ts', 'postCommand'],
+  ['libs/models/chatgpt/client/src/plan-client.ts', 'postCommand'],
 ]);
 const maintenanceOrigins = new Set([
   'http://server:43007', 'http://127.0.0.1:43007',

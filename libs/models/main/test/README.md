@@ -26,8 +26,12 @@ concurrent calls can finish and that the next paid call stops at the limit.
 
 - [Relay startup](egress-startup.test.ts) checks that cancellation stops new permits
   while shutdown records each interrupted connection once.
-- [Provider retries](../../providers/changes/test/provider-change.test.ts) check saved fields and key references without
-  connecting to a provider.
+- [Provider retries](../../providers/changes/test/provider-change.test.ts) live in
+  [Provider lifecycle changes](../../providers/changes/README.md) and check saved fields
+  and key references without connecting to a provider. Inside this folder,
+  [`provider-routes.test.ts`](provider-routes.test.ts) and
+  [`provider-turn-contract.test.ts`](provider-turn-contract.test.ts) check provider
+  route selection and admission behaviour.
 - [Settlement](reconcile.test.ts) checks the last report after a graceful stop, replay and a lost file.
   If a write fails, the reader retries that line before processing later reports.
 - [Tool follow-ups](gateway-follow-up.test.ts) send a captured Codex request through the gateway.
@@ -36,6 +40,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
   and original deadline. [Access checks](native-call-access.test.ts) cover revoked group
   spending and shared participation. [Native budget tests](native-budget.test.ts) check that
   the public route refuses before reading the body and a retry cannot spend twice.
+  Private turn caller credentials are covered in Computer's own
+  [Private turn callers](../../../computers/private-callers/README.md) package.
 - [Approval checks](approval-turn.test.ts) distinguish an ended turn from a new
   message that makes an earlier tool approval stale.
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
@@ -105,7 +111,19 @@ concurrent calls can finish and that the next paid call stops at the limit.
 Developers run these tests against the models code to find out whether a change has weakened
 access checks, payment choices or recovery after a restart.
 
-These checks exercise the [implementation](../src/README.md). Use the [protocol
+The tests in this folder exercise the [main implementation](../src/README.md),
+including integration checks for personal plan turns, model requests and provider
+admission. Peer package suites live beside their own libraries in
+[Model routing](../../routing/README.md), [Model requests](../../requests/README.md),
+[Model access](../../access/README.md),
+[Provider lifecycle changes](../../providers/changes/README.md),
+[Provider registry](../../providers/registry/README.md),
+[Provider draining and turn admission](../../providers/turns/README.md),
+[ChatGPT sign-in and renewal](../../chatgpt/sign-in/README.md),
+[Personal plan linking and replies](../../chatgpt/link/README.md),
+[Plan offers and usage](../../chatgpt/plan/README.md),
+[Personal plan client](../../chatgpt/client/README.md) and Computer's
+[Private turn callers](../../../computers/private-callers/README.md). Use the [protocol
 tests](../../../protocol/connection/checks/test/README.md) for browser message formats. Check the package guide for
 integration service requirements.
 

@@ -14,7 +14,7 @@ import { providerVerificationPath } from '@opencrane/protocol-models-verificatio
 import type { BudgetActor } from '../budgets/actor.ts';
 import { configureBudget } from '../budgets/budget-config.ts';
 import { personalPlanRoute } from '../chatgpt/route.ts';
-import { personalPlanPath } from './chatgpt/personal-plan-path.ts';
+import { personalPlanPath } from '@opencrane/models-chatgpt-client/path';
 import { childStartRoute } from './decision-child-start.ts';
 import type { DecisionServiceIdentity } from './decision-listener.types.ts';
 import type {

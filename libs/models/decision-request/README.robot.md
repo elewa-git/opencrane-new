@@ -5,7 +5,7 @@
 Import from `@opencrane/models-decision-request`. No server, database,
 environment variables or persistent state are required.
 
-- `maxRequestBodyBytes` is 1,048,576 bytes. The [personal response reader](../main/src/admission/chatgpt/responses.ts)
+- `maxRequestBodyBytes` is 1,048,576 bytes. The [personal response reader](../chatgpt/link/src/responses.ts)
   uses the same upper bound.
 - `readBody(req, allowEmpty = false)` reads the incoming stream once. Pass an
   untouched Node request. A string chunk or a body above the byte limit fails

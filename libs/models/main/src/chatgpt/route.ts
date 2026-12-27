@@ -13,8 +13,8 @@ import {
 } from '@opencrane/people-access/member-authority';
 import { chatGptCommandSchema } from '@opencrane/protocol-models-chatgpt';
 
-import { reportFailure } from '../admission/chatgpt/diagnostics.ts';
-import { chatGptPlanCommandSchema } from '../admission/chatgpt/plan.ts';
+import { reportFailure } from '@opencrane/models-chatgpt-plan/diagnostics';
+import { chatGptPlanCommandSchema } from '@opencrane/models-chatgpt-plan';
 import type { PersonalPlanService } from './route.types.ts';
 
 const personalCommand = z.union([chatGptCommandSchema, chatGptPlanCommandSchema]);

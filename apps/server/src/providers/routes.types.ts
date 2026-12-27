@@ -6,7 +6,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 
 import type { ProviderSecrets } from '@opencrane/secrets-files/provider-secrets.types';
-import type { ProviderVerificationOptions } from '@opencrane/models/chatgpt-verification.types';
+import type { ProviderVerificationOptions } from '@opencrane/models-chatgpt-client/verification.types';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 
 /** Look up the signed-in member and verify their authority before changing provider settings. */

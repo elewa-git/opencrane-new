@@ -6,8 +6,8 @@ import type { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgp
 
 import type { AnswerField } from '@opencrane/models-requests/values';
 import type { LocalCall, ModelRequest } from '@opencrane/models-requests/types';
-import type { manageUsageUrl } from './provider.ts';
-import type { ChatGptRenewal } from './renewal.ts';
+import type { manageUsageUrl } from '@opencrane/models-chatgpt-sign-in/provider';
+import type { ChatGptRenewal } from '@opencrane/models-chatgpt-sign-in/renewal';
 
 /** Only the trusted provider inside Models receives the authenticated request. */
 export type ChatGptResponses = (request: Request) => Promise<Response>;

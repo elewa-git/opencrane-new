@@ -24,7 +24,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { DecisionAudit } from '@opencrane/models-decision-audit';
 import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 
-import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
+import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
 import { internalRoutes } from './admission/decision-internal.ts';
 import type {
   DecisionHandlerOptions, DecisionServiceIdentity, ToolPermitIssuer,

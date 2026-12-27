@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ChatGptCommand } from '@opencrane/protocol-models-chatgpt';
-import type { UsageAccount } from '../src/admission/chatgpt/usage.ts';
-import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
-import { createChatGptGrantsFromFile, createChatGptLinkFromFile } from '../src/admission/chatgpt/link.ts';
-import type { ChatGptLink } from '../src/admission/chatgpt/link.types.ts';
+import type { UsageAccount } from '@opencrane/models-chatgpt-plan/usage';
+import { linkLogger } from '@opencrane/models-chatgpt-plan/diagnostics';
+import { createChatGptGrantsFromFile, createChatGptLinkFromFile } from '@opencrane/models-chatgpt-link';
+import type { ChatGptLink } from '@opencrane/models-chatgpt-link/types';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 
 const issuer = 'https://auth.openai.com';

@@ -16,6 +16,7 @@
   "dependencies": {
     "@opencrane/authz": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/models-chatgpt-client": "0.1.0",
     "@opencrane/models-providers-turns": "0.1.0",
     "@opencrane/models-routing": "0.1.0",
     "@opencrane/people-groups": "0.1.0",

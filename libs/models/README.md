@@ -23,7 +23,7 @@ writer, which decides the charge.
 ```mermaid
 flowchart LR
   chat["apps/server<br/>chat and reports"] -.-> models["libs/models<br/>selection and spending"]
-  proxy["apps/computer<br/>assistant request routing"] -.-> models
+  proxy["apps/computer<br/>assistant request routing"] -.-> routing["libs/models/routing<br/>model routes and gateway requests"]
   gateway["AgentGateway<br/>request forwarding"] -->|asks for permission| service["apps/server<br/>private models process"]
   service -.-> models
   chat -.-> pages["Spending reports<br/>pages and cursors"]
@@ -69,10 +69,25 @@ list and the tariff used for an earlier reservation or a new call.
 [Decision audit](decision-audit/README.md) saves each permission outcome before a permit is released.
 The [spending report](spending/README.md) [page readers](spending/pages/README.md)
 use [signed cursors](spending/cursors/README.md) to keep the same filters on later pages.
-[Conversations](../conversations/admission/main/src/admission.ts)
-checks whether a turn can start. The [computer proxy](../../apps/computer/src/gateway/proxy.ts)
-uses the task to choose a model. Both import the [main package](main/README.md),
-which supplies the selection, access and spending rules.
+[Conversations](../conversations/admission/main/src/admission.ts) checks whether a turn can
+start using the [main package](main/README.md), which supplies decision checks, budgets,
+approvals, tool permissions and provider route selection. That package also has the gateway
+and decision request handlers for models and tools. The live HTTP listeners sit outside it.
+The [computer proxy](../../apps/computer/src/gateway/proxy.ts) uses
+[Model routing](routing/README.md) to choose a model for a task and prepare its gateway
+request. [Model requests](requests/README.md) checks incoming streaming
+model requests, formats and local tools before admission.
+[Model access](access/README.md) records matching model grants as events and keeps
+access lists caught up with those changes. Provider administration and draining sit
+in [Provider lifecycle changes](providers/changes/README.md),
+[Provider registry](providers/registry/README.md) and
+[Provider draining and turn admission](providers/turns/README.md).
+Personal ChatGPT plan flows sit in [ChatGPT sign-in and renewal](chatgpt/sign-in/README.md),
+[Personal plan linking and replies](chatgpt/link/README.md),
+[Plan offers and usage](chatgpt/plan/README.md) and
+[Personal plan client](chatgpt/client/README.md).
+Short-lived credentials for a Computer's private turn belong to Computer's own
+[Private turn callers](../computers/private-callers/README.md) package.
 
 The [models process](../../apps/server/src/models-main.ts) runs the private
 decision service and the code that updates budgets. AgentGateway asks that

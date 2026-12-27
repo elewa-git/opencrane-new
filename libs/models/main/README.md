@@ -50,15 +50,26 @@ flowchart TD
 <details>
 <summary>Technical details</summary>
 
-This package supplies the [Models domain](../README.md) with the checks
-that decide whether an assistant can spend money or use a tool.
-[Conversations](../../conversations/admission/main/src/admission.ts) uses it
-to prepare chat turns. The [computer proxy](../../../apps/computer/src/gateway/proxy.ts)
-imports the [routing rules](../routing/src/routing.ts) from `@opencrane/models-routing`.
-Use the [package exports](package.json) to load only the module you need. A caller
-that calculates a route does not need to load the budget writer or the gateway.
-The welcome flow in `libs/agents` uses the same identity
-for the member's personal assistant.
+This package supplies the [Models domain](../README.md) with the checks that decide whether
+an assistant can spend money or use a tool. It contains the handlers for gateway and decision
+requests about models and tools. Live HTTP listeners are kept outside this package.
+[Conversations](../../conversations/admission/main/src/admission.ts) uses it to prepare chat
+turns. Use the [package exports](package.json) to load only the module you need, such as
+provider route selection, decision checks, budgets or gateway admission. The welcome flow in
+`libs/agents` uses the same identity for the member's personal assistant.
+
+The [computer proxy](../../../apps/computer/src/gateway/proxy.ts) has no dependency on this
+package. It takes its model route and gateway request from the
+[routing rules](../routing/src/routing.ts) in [Model routing](../routing/README.md)
+(`@opencrane/models-routing`). Computer's own
+[Private turn callers](../../computers/private-callers/README.md) package issues and matches
+short-lived credentials for a private turn.
+
+Peer packages handle related work. [Model requests](../requests/README.md) checks streaming
+requests before admission, and [Model access](../access/README.md) keeps access lists up to
+date. [Providers](../providers/README.md) covers provider changes, connection authorisation
+and draining. [ChatGPT](../chatgpt/README.md) covers personal plan sign-in, linking, offers
+and signed commands.
 
 The [private launcher](../../../infra/dev-stack/private-services.ts) runs
 [Approver](../../../apps/approver/README.md) alongside the
@@ -96,9 +107,8 @@ It waits for HTTPS to verify the site while the permission is still valid.
 
 ## What it is responsible for
 
-- Choose a model for the task and check that its provider can receive the request.
-- Report [provider readiness and saved changes](../providers/changes/src/provider-change.ts)
-  when an administrator opens settings or checks a lost reply.
+- Select the provider or personal plan route for an admitted call and check that its
+  provider can receive the request.
 - Check current membership, model grants, permissions and the payer for the turn.
 - Rebuild [profile history](../../tools/credentials/history/README.md) before replacing a key.
 - Use [profile checks](../../tools/credentials/profiles/README.md) before saving a personal account.
@@ -114,9 +124,6 @@ It waits for HTTPS to verify the site while the permission is still valid.
 - Check [who may review or resolve a charge](src/budgets/settlement/effect-access.ts).
 - Ask [Budget accounting](../../budgets/accounting/README.md) to check the charge when
   resolving a disputed call.
-- Show [Admin](../../admin/permissions/src/models/access-routes.ts)
-  [where a grant came from](../access/src/access-projection.ts) and whether the
-  list has caught up. Report a refused change or a result that still needs checking.
 - Check the member’s [saved choice](src/tool-permissions.ts), reviewed tool,
   one-use approvals and personal account before a call.
 - Supply [Tools](../../tools/approvals/README.md) with the saved approval and turn activity
@@ -128,15 +135,15 @@ It waits for HTTPS to verify the site while the permission is still valid.
   sign-in settings and saved account events.
 - Refuse a call that relies on a memory the assistant can no longer use.
 - Check permitted web destinations and record the outcome of each connection.
-- Send [signed plan requests](src/admission/chatgpt/plan-client.ts) from Server to the
-  models process. Keep offers and usage tied to the verified sign-in.
+- Check personal plan admission steps, select personal plan routes and supply the
+  simulated provider used in development.
 - Check the saved tool list before [Tools](../../tools/catalogue/src/gateway/README.md)
   delivers it. Check the running gateway’s confirmation again before a call.
 
 ## Processes it handles
 
 1. **A member asks the assistant a question.** The server finds the model and payer.
-   The [decision service](src/decision.ts) checks the turn and asks the
+   The [decision handler](src/decision.ts) checks the turn and asks the
    [budget writer](src/budgets/actor.ts) to hold money before a paid call. If a limit
    prevents the hold, the gateway cannot send the request.
 2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
@@ -153,7 +160,9 @@ It waits for HTTPS to verify the site while the permission is still valid.
 
 ## How to run or test it
 
-Run the first two commands from the repository root. For settlement tests,
+Run the first two commands from the repository root. The routing test runs from
+[Model routing](../routing/README.md), and `model-request.test.ts` and
+`reconcile.test.ts` live inside `libs/models/main/test`. For settlement tests,
 set `PG_TEST_URL` to a disposable PostgreSQL database and follow the
 [test service setup](README.robot.md#run-and-test).
 
@@ -163,7 +172,8 @@ nice -n 10 npx vitest run libs/models/routing/test/routing.test.ts libs/models/m
 nice -n 10 npx vitest run libs/models/main/test/reconcile.test.ts
 ```
 
-To look up the model for a chat message without starting a paid call, use
+To look up the model for a chat message without starting a paid call, call
+[Model routing](../routing/README.md).
 
 ```ts
 import { modelForTask } from '@opencrane/models-routing';
@@ -174,8 +184,8 @@ const model = modelForTask('chat_turn');
 ## Where to read more
 
 - [Models and spending](../../../docs/architecture/areas.md#models-and-spending) maps the domain.
-- [Application responsibilities](../../../ARCHITECTURE.md#application-responsibilities) explains the planned separation of Decisions.
+- [Application responsibilities](../../../ARCHITECTURE.md#application-responsibilities) describes what each application does.
 - [Why requests pass through AgentGateway](../../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
 - [Why JetStream keeps the event log](../../../docs/adr/0001-event-store-nats-jetstream.md) explains replay.
-- [Source guide](src/README.md) traces selection, access checks and charges.
+- [Source guide](src/README.md) traces decision checks, route and connection selection, tool permissions and charges.
 - [Contracts and settings](README.robot.md) cover prices, checks and tests.

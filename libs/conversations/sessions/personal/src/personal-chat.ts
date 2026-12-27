@@ -1,7 +1,7 @@
 import { chatModelPolicy } from '@opencrane/models/decision-provider';
 import { modelForTask } from '@opencrane/models-routing';
 import { personalBudgetStatus } from '@opencrane/models-providers-turns';
-import { availableChatGptPlan } from '@opencrane/models/chatgpt-plan-client';
+import { availableChatGptPlan } from '@opencrane/models-chatgpt-client';
 import type { ModelUse, PersonalModelOptions, Setup } from './personal-chat.types.ts';
 
 /** A grant for the organisation's model cannot authorise a different personal model. */
