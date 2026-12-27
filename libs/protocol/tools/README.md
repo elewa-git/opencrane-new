@@ -23,6 +23,7 @@ list is current enough to confirm its first publication.
 [Hosted images](hosted/README.md) checks the admission status of a hosted tool image.
 [Installation](installation/README.md) checks registry searches, results,
 registration receipts and the first list of tools.
+[Server facts](facts/README.md) checks server installation, account, granted access and availability data.
 [Definitions](definitions/README.md) checks the saved name, input fields
 and extra information a tool supplied.
 [Call status](call-status/README.md) checks saved attempts and the retry result

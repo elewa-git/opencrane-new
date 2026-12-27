@@ -15,11 +15,9 @@
     "@opencrane/events": "^0.1.0",
     "@opencrane/events-conversations-activity": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
-    "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
-    "@opencrane/events-grants": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",
@@ -30,14 +28,11 @@
     "@opencrane/protocol-json": "0.1.0",
     "@opencrane/protocol-models-chatgpt": "0.1.0",
     "@opencrane/protocol-record-receipts": "0.1.0",
-    "@opencrane/protocol-tools-access": "0.1.0",
-    "@opencrane/protocol-tools-register": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
     "@opencrane/protocol-agents-shared": "0.1.0",
     "@opencrane/protocol-connection-checks": "0.1.0",
-    "@opencrane/protocol-models-access": "0.1.0",
     "@opencrane/protocol-models-usage": "0.1.0"
   }
 }

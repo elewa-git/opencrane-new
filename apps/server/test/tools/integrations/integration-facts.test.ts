@@ -22,7 +22,7 @@ import { modelAccess } from '@opencrane/projections/model-access';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { integrationFactsSchema } from '@opencrane/protocol/integrations';
+import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { buildServer } from '../../../src/server.ts';

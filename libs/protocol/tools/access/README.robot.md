@@ -9,7 +9,7 @@ Import [list and reference types](src/tool-access.types.ts) from `@opencrane/pro
 `initialReviewAudienceSchema` requires current content and permission results.
 The editor and saved facts use [receipt progress](../../record/receipts/src/progress.ts).
 Read `toolGrantMembershipSchema` from `@opencrane/protocol-tools-access/membership`
-for [saved facts](../../main/src/integrations.ts) and publication review.
+for [saved facts](../facts/src/integration-facts.ts) and publication review.
 Each grant includes a current permission result and a membership state of
 `joined`, `invited`, `departed`, `unknown` or null. There is no page limit.
 The [confirmation store](../../../../apps/web/state/tools/publication/initial-review-confirmation.store.ts)

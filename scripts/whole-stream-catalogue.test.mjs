@@ -32,7 +32,8 @@ import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
 import { readPublication } from '@opencrane/projections/publication-status';
-import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
+import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import type { GroupOptions } from '@opencrane/people/group-options';
 import { loadToolAccess } from './policy/access-reads.ts';`,
   readerExport: 'export { parameters, loadFacts };',
@@ -114,6 +115,9 @@ const catalogueChanges = [
   }],
   ['original alias', factsExample, {
     previous: factsExample.previous.replace('readToolPolicy', 'other as readToolPolicy'),
+  }],
+  ['retired integration facts import', factsExample, {
+    readerImports: factsExample.readerImports.replace('protocol-tools-facts', 'protocol/integrations'),
   }],
   ['old Protocol path', factsExample, {
     readerImports: factsExample.readerImports.replace('protocol/integrations', 'protocol'),

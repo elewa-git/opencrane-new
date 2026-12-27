@@ -13,7 +13,7 @@ a receipt for another resource and the characters allowed in an explanation link
 
 ## How it connects
 
-Run the [checks](../src/tool-access.ts) in memory. The [policy examples](../../../main/test/tool-policy-reply.test.ts)
+Run the [checks](../src/tool-access.ts) in memory. The [grant tests](../../../tools/facts/test/integration-facts.test.ts)
 also compare grant states across tool and model settings.
 
 ## How to run or test it
