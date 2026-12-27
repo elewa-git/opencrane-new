@@ -1,13 +1,19 @@
-import { expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/entry';
 
-function recognisedDestination(next: string) {
+/** Allow Server to add fields without changing the page Web opens. */
+function recognisedDestination(next: string): void
+{
   const reply = { next, note: 'Ignore additional fields' };
-  expect(onboardingEntrySchema.parse(reply)).toEqual({ next });
+  const result = onboardingEntrySchema.parse(reply);
+  assert.deepEqual(result, { next });
 }
 
-function rejectUnexpectedDestination(next: string | null | undefined) {
-  expect(onboardingEntrySchema.safeParse({ next }).success).toBe(false);
+/** Refuse arbitrary destinations even if they resemble a local page. */
+function rejectUnexpectedDestination(next: string | null | undefined): void
+{
+  const result = onboardingEntrySchema.safeParse({ next });
+  assert.isFalse(result.success);
 }
 
 it.each(['survey', 'persona', 'welcome', 'workspace'])(

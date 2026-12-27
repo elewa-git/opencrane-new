@@ -20,7 +20,6 @@ const example = {
   generate: 'generate',
   replace: 'replace',
   edit: 'edit',
-  survey: 'survey',
   confirmed: 'confirmed',
   uncertain: 'unknown',
 } as const;
@@ -100,20 +99,23 @@ it('requires omitted pronouns and custom tasks to be recorded as null', requireN
 it('rejects malformed group IDs and unsupported choices', rejectUnknownChoices);
 it('keeps the known answer when the server adds an unfamiliar field', keepSupportedFields);
 
+// Keep this reply independent of the commands that create a new answer.
+const progressExample = { survey: 'survey', skip: 'skip' } as const;
+const restoredName: NameAnswers = { step: 1, preferredName: 'Jo', pronouns: null };
 const progress: Progress = {
-  state: example.survey,
-  allowedActions: ['skip'],
+  state: progressExample.survey,
+  allowedActions: [progressExample.skip],
   survey: {
     generation: 1, position: 1, nextStep: 2,
-    steps: [{ time: '2026-10-14T09:30:00.000Z', answers: { ...name } }],
+    steps: [{ time: '2026-10-14T09:30:00.000Z', answers: { ...restoredName } }],
   },
 };
 
 function preserveStepDetails()
 {
   const parsed = progressSchema.parse(progress);
-  assert.deepEqual(parsed.survey.steps[0]?.answers, name);
-  assert.deepEqual(parsed.allowedActions, ['skip']);
+  assert.deepEqual(parsed.survey.steps[0]?.answers, restoredName);
+  assert.deepEqual(parsed.allowedActions, [progressExample.skip]);
 }
 
 function rejectInvalidProgress()
@@ -122,7 +124,7 @@ function rejectInvalidProgress()
   const badPosition = { ...survey, position: -1 };
   const badGeneration = { ...survey, generation: 0 };
   const badStep = { ...survey, nextStep: 5 };
-  const badTime = { ...survey, steps: [{ time: 'unknown', answers: name }] };
+  const badTime = { ...survey, steps: [{ time: 'unknown', answers: restoredName }] };
   for (const invalid of [badPosition, badGeneration, badStep, badTime]) {
     assert.isFalse(progressSchema.safeParse({ ...progress, survey: invalid }).success);
   }
@@ -167,7 +169,7 @@ it('keeps only the step number when an answer cannot be restored', stripsUnusabl
 
 // The fixtures deliberately spell the wire values independently of the application.
 const savedStates = [
-  'not_started', 'survey', 'review', 'welcome_active', 'completion_pending', 'completed',
+  'not_started', progressExample.survey, 'review', 'welcome_active', 'completion_pending', 'completed',
 ] as const;
 
 /** Reopening a later part of setup must still expose the saved survey. */
