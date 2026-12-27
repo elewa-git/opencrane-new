@@ -31,15 +31,36 @@ export interface PersonalOAuthRefreshOptions extends PersonalOAuthDependencies
   loadConfiguration: OAuthConfigurationLoader;
 }
 
-/** Add optional account services to the signed-in member’s access checks. */
-export interface GroupOptions extends MembershipOptions {
-  /** Renew or connect a personal account when sign-in is configured. */
-  personalOAuth?: PersonalOAuthDependencies;
-  /** Save a personal key only when secure storage is available. */
-  personalKeys?: PersonalKeyDependencies;
+/** Identify installed sign-in methods without exposing a store or an identity check. */
+export interface ConnectionServices
+{
+  /** Check that the profile lock required to store a key is available. */
+  personalKeys?: Pick<PersonalKeyDependencies, 'db'>;
+  /** Check that the profile lock required for sign-in is available. */
+  personalOAuth?: Pick<PersonalOAuthDependencies, 'db'>;
   /** Read the service’s current sign-in settings before offering a connection. */
   loadOAuthConfiguration?: OAuthConfigurationLoader;
 }
+
+/** Check membership and report account availability without reading or staging credentials. */
+export type GroupOptions = MembershipOptions & ConnectionServices;
+
+/** Allow the key form to verify and stage a submission after checking access. */
+export interface PersonalKeyOptions extends GroupOptions
+{
+  /** Verify the submitted key and stage it without reading any saved key. */
+  personalKeys?: PersonalKeyDependencies;
+}
+
+/** Allow only the sign-in routes to exchange a provider response for a credential. */
+export interface PersonalOAuthOptions extends GroupOptions
+{
+  /** Complete sign-in when the installation supports OAuth. */
+  personalOAuth?: PersonalOAuthDependencies;
+}
+
+/** Supply both sign-in methods when Server registers the personal account routes. */
+export type AccountRouteOptions = PersonalKeyOptions & PersonalOAuthOptions;
 
 /** Identify an eligible tool server before suggesting a sign-in method. */
 export type Candidate = Pick<TurnToolServerState, 'serverId' | 'connectionId' | 'serverInfo'>;
@@ -51,9 +72,6 @@ export type Target = {
   /** Installed connection that must still belong to the server. */
   connectionId: string;
 };
-
-/** Include only the installed services that can change the sign-in method. */
-export type ConnectionServices = Pick<GroupOptions, 'personalKeys' | 'personalOAuth' | 'loadOAuthConfiguration'>;
 
 /** Describe the saved registration checked against the provider setup. */
 export type ConnectionCatalogue = Awaited<ReturnType<typeof readCatalogueState>>;

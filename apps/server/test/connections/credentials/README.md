@@ -14,7 +14,8 @@ credential on a turn.
 - [Assistant consent](personal-key-consent.test.ts) checks the account selections on a turn
   before and after a member changes who may use their key.
 - [personal-key-notice.test.ts](personal-key-notice.test.ts)
-- [personal-key-routes.test.ts](personal-key-routes.test.ts)
+- [Key routes](personal-key-routes.test.ts) check refusal and saved settings. The Server
+  type check also fails if the route can read keys or chat notices can stage them.
 - [personal-key-turn.test.ts](personal-key-turn.test.ts)
 
 ## How it connects
@@ -27,5 +28,6 @@ supply sessions, grants and local tool responses.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
+nice -n 10 npx tsc --noEmit -p apps/server/tsconfig.json
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/connections/credentials
 ```

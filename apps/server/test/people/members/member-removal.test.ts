@@ -23,7 +23,7 @@ import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../../../src/server.ts';
-import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { removalStatus } from '@opencrane/people/removal';
 import { invitationChange } from '@opencrane/people/invitations';
 import { recordMemberRefusal } from '@opencrane/people/refusals';

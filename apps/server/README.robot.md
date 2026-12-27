@@ -6758,6 +6758,9 @@ The server, Models and dispatcher use `connectionCustodyFromFile` from
 `@opencrane/secrets` to load `CONNECTION_CUSTODY_FILE`.
 The server and Models also use `providerSecrets` from the same library for provider keys.
 Bearer choices need no OAuth configuration. Keys never enter replies or request logs.
+[Account route types](../../libs/tools/accounts/src/options.types.ts) restrict key
+submission to verification and staging. Sign-in hints only check for the profile
+lock and current settings. These types do not isolate the running process.
 [Server](src/integrations/personal/personal-oauth-context.ts) reads the consent cookie
 with the [Tools validator](../../libs/tools/accounts/src/oauth/personal-oauth-handoff.validator.ts)
 and checks the current session before accepting the saved attempt.

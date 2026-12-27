@@ -29,7 +29,8 @@ For company accounts, check that the verified profile still has its saved creden
 - [personal-connection-setup.ts](personal-connection-setup.ts) checks which sign-in method to offer.
 - [Chat notices](personal-connection-needs.ts) check which services the member can use.
   [The sign-in hint](personal-connection-hint.ts) checks the settings for one eligible service.
-- [options.types.ts](options.types.ts) describes the account services Server can supply.
+- [Account options](options.types.ts) separate key submission and OAuth sign-in from
+  the checks that tell a member which forms are available.
 - [prepare-oauth-tool-servers.ts](prepare-oauth-tool-servers.ts) builds the remaining list.
 - [Company accounts](company/README.md) records admin choices and checks the stored credential.
 - [Private storage](release/README.md) keeps sign-in settings and tokens out of replies.

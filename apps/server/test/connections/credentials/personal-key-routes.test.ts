@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import Fastify, { type FastifyBaseLogger } from 'fastify';
-import { it, onTestFinished, vi } from 'vitest';
+import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 
 import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createLogger } from '@opencrane/observability';
 import { personalConnectionSettingsSchema } from '@opencrane/protocol/personal-connections';
+import type { connectionSetup } from '@opencrane/tools-accounts/personal/setup';
 
 import { registerPersonalKeyRoutes } from '../../../src/integrations/personal/personal-key-routes.ts';
 import { registerPersonalConnectionNeeds } from '../../../src/integrations/access/personal-needs-route.ts';
@@ -364,3 +365,27 @@ async function checksSavedSelection()
 }
 it('reads the member selection exactly once without testing or storing a key',
   checksSavedSelection, fixtureTimeoutMs);
+
+/** Fail type checking if a key handler or a sign-in hint can read a saved credential. */
+function keyRoutePermissions()
+{
+  type KeyOptions = NonNullable<Parameters<typeof registerPersonalKeyRoutes>[2]>;
+  type KeyService = NonNullable<KeyOptions['personalKeys']>;
+  const custody = expectTypeOf<keyof KeyService['custody']>();
+  custody.toEqualTypeOf<'stage'>();
+  const signIn = expectTypeOf<keyof NonNullable<KeyOptions['personalOAuth']>>();
+  signIn.toEqualTypeOf<'db'>();
+
+  type Lookup = ReturnType<typeof connectionSetup>;
+  const keys = expectTypeOf<keyof NonNullable<Lookup['personalKeys']>>();
+  keys.toEqualTypeOf<'db'>();
+  const providers = expectTypeOf<keyof NonNullable<Lookup['personalOAuth']>>();
+  providers.toEqualTypeOf<'db'>();
+
+  type Needs = NonNullable<Parameters<typeof registerPersonalConnectionNeeds>[2]>;
+  const keyHint = expectTypeOf<keyof NonNullable<Needs['personalKeys']>>();
+  keyHint.toEqualTypeOf<'db'>();
+  const signInHint = expectTypeOf<keyof NonNullable<Needs['personalOAuth']>>();
+  signInHint.toEqualTypeOf<'db'>();
+}
+it('limits key setup to staging and sign-in hints to availability checks', keyRoutePermissions);

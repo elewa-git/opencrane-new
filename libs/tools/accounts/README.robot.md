@@ -24,8 +24,13 @@ administrator check and `/oauth/revoke` for the signed-in member's request.
 ## Saving a personal key
 
 Server calls [Personal keys](../credentials/personal/README.robot.md) directly.
-The optional `personalKeys` field in [GroupOptions](src/options.types.ts)
-carries the services needed to save the member's credential.
+[AccountRouteOptions](src/options.types.ts) combines the two sign-in methods
+when Server registers the routes. The key route takes `PersonalKeyOptions`.
+It can verify a submission and call `stage` on the store. It cannot read a saved
+key through that interface. Only `PersonalOAuthOptions` supplies sign-in operations
+to the OAuth routes. The `GroupOptions` and `ConnectionSetup` types let readers
+check whether each service has a profile lock without exposing either store.
+These are TypeScript restrictions. They do not isolate processes or change storage.
 
 ## Failed provider sign-in
 

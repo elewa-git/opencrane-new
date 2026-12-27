@@ -6,6 +6,7 @@ import {
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
+import type { AccountRouteOptions } from '@opencrane/tools-accounts/options';
 import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
 import { seedOwnership } from '@opencrane/people/ownership/state';
 import { providerSecrets } from '@opencrane/secrets/provider-secrets';
@@ -121,12 +122,14 @@ const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
 const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
 const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;
-const keySettings = connectionCustody && verifyPersonalKey && modelDb ? {
-  personalKeys: { custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey },
-} : {};
-const oauthSettings = connectionCustody && modelDb ? {
-  personalOAuth: { custody: connectionCustody, db: modelDb.db },
-} : {};
+const keySettings: Pick<AccountRouteOptions, 'personalKeys'> =
+  connectionCustody && verifyPersonalKey && modelDb ? {
+    personalKeys: { custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey },
+  } : {};
+const oauthSettings: Pick<AccountRouteOptions, 'personalOAuth'> =
+  connectionCustody && modelDb ? {
+    personalOAuth: { custody: connectionCustody, db: modelDb.db },
+  } : {};
 let preparePersonalOAuth: PreparePersonalOAuth | undefined;
 if (chat && modelDb && connectionCustody && oauthFile) {
   const refreshOptions = { store: chat.store, binding: chat.binding, db: modelDb.db,

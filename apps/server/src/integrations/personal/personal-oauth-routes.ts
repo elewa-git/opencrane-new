@@ -16,7 +16,7 @@ import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPer
 import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
 import type { PersonalOAuthContext, PersonalOAuthCallback }
   from '@opencrane/tools-accounts/oauth/context';
-import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import type { GroupOptions, PersonalOAuthOptions } from '@opencrane/tools-accounts/options';
 
 import { sameOrigin } from '../../members/guard.ts';
 import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
@@ -46,7 +46,7 @@ const cancelledReply = { status: PersonalOAuthOutcome.Cancelled } as const;
 
 /** Separate consent, callback and completion so a status read cannot finish a sign-in. */
 export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions)
+  options?: PersonalOAuthOptions)
 {
   const postOptions = { bodyLimit: consentBodyLimitBytes, errorHandler: invalidBody };
   app.post(consentPath, postOptions, handler);

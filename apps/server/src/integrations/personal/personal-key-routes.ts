@@ -13,7 +13,7 @@ import { requirePersonalConnectionAccess } from '@opencrane/models/connection-se
 import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
-import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import type { GroupOptions, PersonalKeyOptions } from '@opencrane/tools-accounts/options';
 import { readSelectionHistory } from '@opencrane/tools-accounts/profile-list';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
@@ -44,7 +44,7 @@ const emptyQuery = emptyQueryObject.strict();
 
 /** Keep personal key uploads small and return safe errors for malformed submissions. */
 export function registerPersonalKeyRoutes(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions)
+  options?: PersonalKeyOptions)
 {
   app.get('/api/my/tools/:serverId/connection', handler);
   const postOptions = { bodyLimit: maximumSubmissionBytes, errorHandler: invalidKeyBody };

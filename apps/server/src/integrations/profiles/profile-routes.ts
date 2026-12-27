@@ -8,7 +8,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { readAdminDisableChange } from '@opencrane/tools-accounts/admin-disable';
 import { readAdminConnectionProfile } from '@opencrane/tools-accounts/admin-profile';
-import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import type { GroupOptions, AccountRouteOptions } from '@opencrane/tools-accounts/options';
 import { readOwnConnectionChange } from '@opencrane/tools-accounts/own-change';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
@@ -35,7 +35,7 @@ const selectionParameters = z.strictObject({ serverId: id, changeRef: id });
 
 /** Register personal tool settings and the routes that recover an earlier change. */
 export function registerConnectionProfileRead(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions, catalogue?: IntegrationOptions['catalogue'])
+  options?: AccountRouteOptions, catalogue?: IntegrationOptions['catalogue'])
 {
   const read = profileReader(config, options);
   registerMyTools(app, config, options, catalogue);
