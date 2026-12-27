@@ -7,7 +7,7 @@ const { options } = production;
 /** Apply the same restrictions on sensitive operations to separate app test folders. */
 function _checksRestrictedOperations(rule)
 {
-  return rule.name === 'private-chat-fixture-only-in-plan-and-memory-tests' ||
+  return rule.name === 'private-chat-fixture-only-in-plan-tests' ||
     rule.name === 'gateway-delivery-only-in-its-tests' ||
     rule.name === 'authz-backfill-only-in-replay-and-tests' ||
     rule.name === 'storage-lease-only-in-client-readiness-and-pilot-storage' ||

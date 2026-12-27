@@ -581,12 +581,9 @@ it.each([
 const accountSource = 'libs/tools/accounts/';
 const restrictedCases = [
   {
-    rule: 'private-chat-fixture-only-in-plan-and-memory-tests',
+    rule: 'private-chat-fixture-only-in-plan-tests',
     target: 'tests/fixtures/models-requests/test/private-chat.ts',
     allowed: [
-      'apps/computer/test/gateway/personal-model.test.ts',
-      'apps/server/test/models/plans/personal-plan-turn.test.ts',
-      'apps/server/test/support/memory/private/private-recall-provider.ts',
       'apps/server/test/support/models/private-plan-chats.ts',
     ],
   },

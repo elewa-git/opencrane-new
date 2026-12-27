@@ -144,12 +144,9 @@ function _restrictedEntry(name, target, importers)
   };
 }
 
-// Only the existing plan and Memory tests may read a private model conversation.
-const privateChatFixture = _restrictedEntry('private-chat-fixture-only-in-plan-and-memory-tests',
+// Keep private conversation setup in the personal plan fixture.
+const privateChatFixture = _restrictedEntry('private-chat-fixture-only-in-plan-tests',
   'tests/fixtures/models-requests/test/private-chat.ts', [
-    'apps/computer/test/gateway/personal-model.test.ts',
-    'apps/server/test/models/plans/personal-plan-turn.test.ts',
-    'apps/server/test/support/memory/private/private-recall-provider.ts',
     'apps/server/test/support/models/private-plan-chats.ts',
   ]);
 

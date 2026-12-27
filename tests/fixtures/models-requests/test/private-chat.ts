@@ -26,7 +26,6 @@ import { modelForTask, modelGatewayRequest } from '@opencrane/models-routing';
 import { registration, rotatedReply, session, testIssuer } from '@opencrane/models-chatgpt-fixture/issuer';
 import { privateChatHistory } from './model-admission.ts';
 import { developmentReply, managedProvider, modelIssuer, send } from './model-request.ts';
-export { readModelEvents, send } from './model-request.ts';
 import { testSpending } from './spending.ts';
 
 export type PrivateChat = Omit<ReturnType<typeof privateChatHistory>['alice'], 'startTurn'>;
