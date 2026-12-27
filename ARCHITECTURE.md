@@ -695,6 +695,8 @@ Only that worker loads the [file parsers](libs/files/inspection/README.md).
 Submission reads the inspection result separately. It shares
 [file errors](libs/files/main/README.md) with Delivery and Storage. Neither
 package needs to load the upload commands to recognise an outage.
+Server supplies the [scanner client](libs/files/scanning/README.md).
+The installation checks use the same client without loading chat history.
 
 ```mermaid
 flowchart LR
@@ -703,6 +705,8 @@ flowchart LR
   artifact["Computer artefact receiver"] --> submit
   submit -->|asks for format| worker["Server · worker thread"]
   worker --> inspect["Files · inspection"]
+  submit -->|requests a scan| scan["Files · scanning"]
+  scan -->|HTTPS| clam["ClamAV"]
   submit --> storage["Files · storage"]
   submit --> record["Record · append outcome"]
 ```

@@ -13,7 +13,7 @@ import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { desktopConnection } from './computers/desktop/desktop.ts';
 import { storageClient } from '@opencrane/files-storage';
-import { scanFile } from '@opencrane/files-submission/scanner';
+import { scanFile } from '@opencrane/files-scanning';
 import type { FileOptions } from './files/routes.ts';
 // Entry point: starts the Fastify server and attaches the WebSocket
 // server to its underlying HTTP server. Run with:

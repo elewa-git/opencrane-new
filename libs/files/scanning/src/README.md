@@ -1,20 +1,22 @@
-# Scan results
+# ClamAV client
 
-Give the scanner and the upload handler one description of a verified result.
+Send an upload to the approved scanner and check the reply before storage.
 
 ## What it is responsible for
 
-Keep clean, infected and outdated verdicts compatible with the saved event.
+Refuse mismatched replies. Recheck the approved list and expiry before accepting the verdict.
 
 ## Main files
 
+[scanner.ts](scanner.ts) checks the HTTPS result and returns a function that rechecks it.
 [scan.types.ts](scan.types.ts) derives the result type from the event contract.
 
 ## How it connects
 
+[Server](../../../../apps/server/src/main.ts) supplies the scanner settings.
 [Upload options](../../submission/src/options.types.ts) pass the same type to
 [Submission](../../submission/src/upload.ts) for a member, screenshot or assistant.
 
 ## How to run or test it
 
-Run `nice -n 10 npm run typecheck -w @opencrane/files-scanning` from the repository root.
+Run `nice -n 10 npx vitest run scripts/upload-scanner.test.mjs` from the repository root.

@@ -6,8 +6,7 @@ checking access. The result describes saved uploads and contains no file bytes.
 
 ## Package contracts
 
-- [Submission](../submission/README.robot.md) provides `scanFile`.
-- [Scanning](../scanning/README.robot.md) provides `ScanVerdict`.
+- [Scanning](../scanning/README.robot.md) provides `scanFile` and `ScanVerdict`.
 - [Files](../main/README.robot.md) provides `FileRefusal`, `FileUnavailable`,
   `isDependencyOutage` and `parseFileInput`.
 - [Inspection](../inspection/README.robot.md) provides `inspectionReason`.

@@ -15,9 +15,9 @@ a file. These packages help the server and the recovery tools handle its content
 - [Shared refusals](main/README.md) give file operations one way to report a failure.
 - [Delivery](delivery/README.md) matches each request to an upload the member can see.
 - [Inspection](inspection/README.md) identifies file contents in a worker started by Server.
-- [Submission](submission/README.md) checks the upload and verifies the scan
-  returned by the [ClamAV service](../../infra/clamav/service.mjs).
-- [Scanning](scanning/README.md) defines the verdict the upload handler receives.
+- [Submission](submission/README.md) rechecks access and records the upload outcome.
+- [Scanning](scanning/README.md) verifies that the [ClamAV service](../../infra/clamav/service.mjs)
+  scanned the same bytes against an approved virus list.
 - [Storage](storage/README.md) connects to MinIO for uploads, downloads and backups.
 
 MinIO holds the file itself. The [file command](submission/src/commands.ts)
@@ -29,11 +29,12 @@ because replaying events cannot recreate the original bytes.
 flowchart LR
   server["apps/server<br/>chat attachments"] -.-> files["File delivery"]
   files -.-> failures["Shared refusals"]
+  scan -.-> failures
   storage -.-> failures
   submission -.-> failures
   server -.->|runs in a worker| inspection["File inspection"]
   server -.-> storage["Storage"]
-  submission -->|requests a virus scan| scan["ClamAV<br/>virus scanner"]
+  submission -->|requests a virus scan| scan["Scanning<br/>ClamAV client"]
   storage -->|reads and writes files| objects["MinIO<br/>attachment storage"]
   server -.->|checks access and saves the result| submission["Submission"]
   submission -->|records the upload result| history["NATS JetStream<br/>conversation history"]

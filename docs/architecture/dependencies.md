@@ -101,6 +101,9 @@ flowchart LR
   upload -->|calls supplied inspector| worker["Server · inspection worker"]
   worker --> parser["Files · inspection"]
   upload --> failures["Files · shared refusals"]
+  upload -->|calls supplied scanner| scan["Files · scanning"]
+  probe["Installer · readiness check"] --> scan
+  scan --> failures
   delivery["Files · delivery"] --> failures
   storage["Files · storage"] --> failures
   chat["Server · chat options"] --> settings["Private verification settings"]

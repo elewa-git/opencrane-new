@@ -4,7 +4,8 @@ Check a document before the server stores it as a chat attachment.
 
 ## What it is responsible for
 
-Request an isolated format check and verify the virus scan. Give the server a safe reason to return if a check fails.
+Request an isolated format check and a virus scan. Give Server a safe reason
+to return if a check fails.
 
 ## Main files
 
@@ -13,14 +14,13 @@ Request an isolated format check and verify the virus scan. Give the server a sa
 - [assistant-file.ts](assistant-file.ts) checks the bytes the assistant supplied for this turn.
 - [upload.ts](upload.ts) checks for a saved result, inspects the file and saves a clean upload.
 - [commands.ts](commands.ts) checks session access and records a file outcome in the chat.
-- [scanner.ts](scanner.ts) sends bytes over HTTPS and checks the identity of the reply.
 
 ## How it connects
 
 [Shared refusals](../../main/README.md) distinguish a refused file from an unavailable service.
 [Inspection](../../inspection/README.md) checks file contents in a worker started by Server.
 The [upload route](../../../../apps/server/src/files/routes.ts) checks access again
-after the [scanner](../../../../infra/clamav/service.mjs) replies. A member can
+after the [scanner client](../../scanning/src/scanner.ts) receives a reply. A member can
 attach a clean file with a warning if the virus list is overdue. A screenshot or
 assistant upload must wait for a current list.
 

@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { z } from 'zod';
-import type { ScanVerdict } from '@opencrane/files-scanning/types';
+import type { ScanVerdict } from './scan.types.ts';
 import { FileUnavailable } from '@opencrane/files/refusals';
 
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/u);

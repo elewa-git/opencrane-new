@@ -9,14 +9,12 @@
     "./assistant-file": "./src/assistant-file.ts",
     "./commands": "./src/commands.ts",
     "./options": "./src/options.types.ts",
-    "./upload": "./src/upload.ts",
-    "./scanner": "./src/scanner.ts"
+    "./upload": "./src/upload.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth": "0.1.0",
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",

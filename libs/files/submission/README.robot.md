@@ -1,6 +1,6 @@
-# File inspection and scanning
+# File submission contracts
 
-Use `@opencrane/files-submission/scanner` for the ClamAV request and verdict,
+Use `@opencrane/files-scanning` for the ClamAV request and verdict,
 `@opencrane/files-inspection/refusal` for the reason a file failed
 inspection and `@opencrane/files/refusals` for shared failures.
 [Storage](../storage/README.robot.md) imports the same `FileUnavailable`
@@ -21,28 +21,9 @@ and safe refusal codes. Only the worker imports the parser.
 
 ## Scanner
 
-[scanFile(settings, bytes, binding)](src/scanner.ts) needs an HTTPS URL ending
-in `/scan/upload`, a CA file, a private key path, an issuer and a silo. Supply
-one manifest digest or a file containing one or two approved digests. The
-binding identifies the silo and file. See [Server's scanner settings](../../../apps/server/src/files/README.robot.md).
-
-[Server startup](../../../apps/server/src/main.ts) supplies `SCANNER_URL`,
-`SCANNER_CA_FILE`, `TOKEN_SIGNING_KEY_FILE` and `TOKEN_ISSUER`.
-`SCANNER_APPROVED_MANIFEST_FILE` takes precedence over `SCANNER_MANIFEST_DIGEST`.
-
-The client sends up to 20 MiB after the service accepts the headers. The
-attempt has a 60-second limit. The complete JSON reply must fit in 4 KiB.
-The result must match the upload and the approved virus list. Only clean
-and infected verdicts are valid in the reply. The upload service alone
-decides whether the approved list is out of date.
-
-Await `scanFile` to obtain a validation function. After rechecking access,
-await that function to get a `ScanVerdict`. Import this type from
-`@opencrane/files-scanning/types`. It follows the [recorded scan
-results](../../events/files/src/file-event-type.ts). A clean result changes from
-`clean` to `outdated` when the list reaches 24 hours old. Malware still gives
-`infected`. [Scanner tests](../../../scripts/upload-scanner.test.mjs) exercise
-mismatched replies and changes to the approved digests.
+Server supplies [scanFile](../scanning/README.robot.md#scanner) for the configured silo.
+Recheck access before accepting the verdict. A failure to reach the scanner
+leaves the upload unconfirmed.
 
 ## Refusals
 

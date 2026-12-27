@@ -14,7 +14,7 @@ and calls [uploadFile](src/upload.ts). The [screenshot route](../../../apps/serv
 and [assistant uploads](../../../apps/server/src/files/artifacts.ts) use the
 same checks. [Server](../../../apps/server/src/files/inspection/README.md) starts a worker
 thread that runs the [format checks](../inspection/README.md).
-[The scanner client](src/scanner.ts) sends the bytes to the separate
+[The scanner client](../scanning/README.md) sends the bytes to the separate
 [ClamAV service](../../../infra/clamav/service.mjs) over HTTPS.
 
 Server supplies a [storage client](../storage/README.md) for MinIO.
@@ -22,7 +22,7 @@ Server supplies a [storage client](../storage/README.md) for MinIO.
 records the result through [Event Store](../../event-store/README.md).
 The event in NATS JetStream identifies the file. MinIO holds its contents.
 The [development stack](../../../infra/dev-stack/scanner-settings.ts) uses
-[the scanner](src/scanner.ts) to send a sample through the same client
+[the scanner](../scanning/src/scanner.ts) to send a sample through the same client
 before declaring the service ready.
 
 ```mermaid
@@ -32,7 +32,7 @@ flowchart LR
   submission -.-> store["libs/event-store<br/>saved upload results"]
   submission -->|requests format| worker["Server worker<br/>document inspection"]
   worker -.-> parser["libs/files/inspection<br/>file parsers"]
-  submission -->|sends bytes over HTTPS| scanner["ClamAV<br/>virus checks"]
+  submission -->|asks for a scan| scanner["libs/files/scanning<br/>ClamAV client"]
   submission -->|stores accepted files| storage["MinIO<br/>private file storage"]
 ```
 
@@ -41,7 +41,7 @@ flowchart LR
 - Check who may upload or deliver a file and recognise an earlier attempt.
 - Check that an assistant's file matches the size and digest in its report.
 - Ask the worker to check the contents before sending the bytes for scanning.
-- Match a [scan result](../scanning/README.md) to the submitted bytes and approved virus list.
+- Recheck access before accepting the [scan result](../scanning/README.md).
 - Use [shared refusals](../main/README.md) to distinguish a refusal from a service outage.
 
 ## Processes it handles
@@ -84,5 +84,5 @@ const fileId = uploadIdentity('example', 'team-chat', 'member', 'request-1');
 
 - [The domain map](../../../docs/architecture/areas.md#files) describes the file packages.
 - [Source guide](src/README.md) explains how Server submits an upload.
-- [Inspection and scan contracts](README.robot.md) give the limits and settings.
+- [Submission contracts](README.robot.md) explain how to check access and reuse a saved result.
 - [Upload API](../../../docs/architecture/upload-api.md) lists the reasons for refusals.

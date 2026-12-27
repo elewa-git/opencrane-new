@@ -2,28 +2,35 @@
 
 ## What this is
 
-Describe the virus scan result that the upload handler can accept for a file.
+Check an upload against an approved virus list and verify that the reply matches the file.
 A clean file can still need a warning when the scanner used an old virus list.
 The [Files domain](../README.md) needs to keep that result separate from an infection.
 
 ## Where it fits
 
-[Submission](../submission/README.md) waits for the scanner, checks access
+[Server](../../../apps/server/src/main.ts) supplies this client to the upload handler.
+The [installer](../../../infra/package/upgrade-recovery-files-effects.ts) and the
+[development stack](../../../infra/dev-stack/scanner-settings.ts) can check the
+same service without loading chat commands. [Submission](../submission/README.md)
+waits for the scanner, checks access
 again and asks for the final verdict. The result uses the same values as
 [File events](../../events/files/README.md) so replay preserves the original warning.
 
 ```mermaid
 flowchart LR
-  scanner["Scanner client<br/>verified reply"] -.->|returns| scanning["Scanning<br/>verdict"]
-  upload["Submission<br/>upload check"] -.->|accepts| scanning
-  scanning -.->|uses recorded values| events["File events<br/>scan results"]
-  scanner -->|sends file bytes| clam["ClamAV<br/>virus check"]
+  server["Server<br/>upload route"] -.->|supplies| scan["Scanning<br/>HTTPS client"]
+  probe["Installer<br/>readiness check"] -.->|imports| scan
+  upload["Submission<br/>upload check"] -->|asks for a verdict| scan
+  scan -.->|uses recorded values| events["File events<br/>scan results"]
+  scan -.->|signs request| auth["Auth<br/>short-lived token"]
+  scan -->|sends file bytes| clam["ClamAV<br/>virus check"]
 ```
 
 ## What it is responsible for
 
-Keep the type of a checked scan result in one place. The caller decides
-whether a warning is acceptable for a member upload or a screenshot.
+- Send the bytes over HTTPS with a short-lived token tied to one upload.
+- Match the reply to the request, silo, file, digest and byte count.
+- Check the approved virus list and expiry again after the caller rechecks access.
 
 ## Processes it handles
 
@@ -53,6 +60,6 @@ const result: ScanVerdict = FileScanResult.Clean;
 
 ## Where to read more
 
-- [Source guide](src/README.md) locates the result type.
+- [Source guide](src/README.md) locates the client and its result type.
 - [Scan contracts](README.robot.md) explain when a verdict is final.
 - [Upload workflow](../submission/README.md) explains how the file is saved.
