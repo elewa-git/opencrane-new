@@ -18,19 +18,33 @@ export interface IdentityAttempt
   verifier: string;
 }
 
+/** Distinguish a lost grant from a temporary failure when using a personal plan. */
+export const GrantStatus = {
+  /** A new token has replaced the saved one. */
+  Renewed: 'renewed',
+  /** The provider no longer accepts this grant. */
+  Revoked: 'revoked',
+  /** The provider did not confirm a result. Keep the grant for a later attempt. */
+  Unavailable: 'unavailable',
+  /** Access failed before the request could be sent. */
+  Refused: 'refused',
+  /** The selected consent is no longer current. */
+  Stale: 'stale',
+} as const;
+
 /** Replace the saved grant only after a successful renewal for the same account. */
 export type Renewal =
   | {
     /** The provider confirmed a replacement grant. */
-    outcome: 'renewed';
+    outcome: typeof GrantStatus.Renewed;
     /** Keep the replacement tokens inside the models process. */
     credential: Credential;
   }
   | {
     /** The member must sign in again before personal requests can resume. */
-    outcome: 'revoked';
+    outcome: typeof GrantStatus.Revoked;
   }
   | {
     /** Leave the saved grant in place when the provider cannot confirm renewal. */
-    outcome: 'unavailable';
+    outcome: typeof GrantStatus.Unavailable;
   };
