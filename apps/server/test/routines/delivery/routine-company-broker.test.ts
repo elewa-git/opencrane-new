@@ -239,8 +239,10 @@ async function fixture(options: FixtureOptions = {})
   }
   function confirm(action: typeof BrokerExample.Claim | typeof BrokerExample.Recover = BrokerExample.Claim)
   {
-    return confirmCredentialRelease(nats.store, RoutineExample.Silo, userId, decisionId,
-      release, prepareAccess, action, loadConfiguration, readProfile);
+    const request = {
+      requesterId: userId, decisionId, release, loadConfiguration, readCompanyProfile: readProfile,
+    };
+    return confirmCredentialRelease(nats.store, RoutineExample.Silo, request, prepareAccess, action);
   }
   return { userId, serverId, requestId, approvalId, release, prepared, rights, auth, confirm };
 }

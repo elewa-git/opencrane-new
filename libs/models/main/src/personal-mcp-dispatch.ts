@@ -15,8 +15,8 @@ export async function preparePersonalCredential(store: EventStore, silo: string,
       checkAccess: confirmAccess };
     return Promise.resolve(access);
   }
-  const broker = credentialBroker(store, dispatch.db, dispatch.custody, silo,
-    decisionId, context, dispatch.loadConfiguration, prepareAccess, sendAccess);
+  const delivery = { decisionId, prepareAccess, sendAccess };
+  const broker = credentialBroker(store, silo, dispatch, context, delivery);
   await broker.prepare();
   return broker.send;
 }

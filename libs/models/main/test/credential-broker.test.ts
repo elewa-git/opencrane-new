@@ -127,9 +127,11 @@ async function fixture(settings: { serverId?: string; secrets?: Map<string, stri
   }
   const db = pgDb(storage.queue);
   function broker(raw: typeof context = context, callback = send,
-    permission: PrepareCredentialAccess = prepareAccess) {
-    return credentialBroker(nats.store, db, custody, 'test', decision.id, raw,
-      saved.loadConfiguration, permission, callback);
+    permission: PrepareCredentialAccess = prepareAccess)
+  {
+    const services = { db, custody, loadConfiguration: saved.loadConfiguration };
+    const delivery = { decisionId: decision.id, prepareAccess: permission, sendAccess: callback };
+    return credentialBroker(nats.store, 'test', services, raw, delivery);
   }
   return { ...saved, userId, release, decision, context, broker, sends, custody, db,
     stage: stage!, secrets, fetch, fetchSecret, selectionSubject, prepareAccess, send };
@@ -529,8 +531,9 @@ async function keepsPreparedRequestsBoundToTheirOwners() {
     profileId: 'bob-oauth' });
   const bobBroker = bob.broker();
   await bobBroker.prepare();
+  const settings = { loadConfiguration: bob.loadConfiguration };
   const evidence = await credentialReleaseEvidence(nats.store, 'test', bob.decision.id,
-    bob.release, bob.loadConfiguration);
+    bob.release, settings);
   const replacement = { release: bob.release, evidence };
   const context = { ...alice.context };
   const aliceBroker = alice.broker(context);
@@ -651,8 +654,9 @@ async function timedFixture() {
 
 async function releaseDeadline(expired: boolean) {
   const { clock, test } = await timedFixture();
+  const settings = { loadConfiguration: test.loadConfiguration };
   const evidence = await credentialReleaseEvidence(nats.store, 'test', test.decision.id,
-    test.release, test.loadConfiguration);
+    test.release, settings);
   const prepared = { release: test.release, evidence };
   const head = nats.store.head.bind(nats.store);
   async function savedHead(subject?: string) {

@@ -9,15 +9,14 @@ import type { PersonalCredentialRelease } from '@opencrane/events-tools-credenti
 import { CredentialOwner, maximumReleaseLifetimeMs }
   from '@opencrane/events-tools-credentials/values';
 import { history } from '@opencrane/event-store/event-history';
-import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence } from './credential-release.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { refuse } from '@opencrane/tools-credentials-release/refusal';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import type {
-  CredentialAccess, CredentialSendRequest, PrepareCredentialAccess, PreparedCredentialRelease,
+  CredentialAccess, CredentialBrokerServices, CredentialDelivery,
+  CredentialSendRequest, PreparedCredentialRelease,
 } from './credential-release.types.ts';
 import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
@@ -34,7 +33,7 @@ export function credentialBrokerContext(release: PersonalCredentialRelease) {
 type PersonalPreparedRelease = PreparedCredentialRelease & {
   release: PersonalCredentialRelease;
 };
-type Custody = Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
+type Custody = CredentialBrokerServices['custody'];
 
 /** Prevent the personal broker from using a company credential. */
 function personalEvidence(evidence: PreparedCredentialRelease['evidence']) {
@@ -65,9 +64,10 @@ async function binding(store: EventStore, silo: string,
 }
 
 /** Keep one request private. The caller supplies authenticated context and live dispatch checks. */
-export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custody: Custody,
-  silo: string, decisionId: string, raw: ReturnType<typeof credentialBrokerContext>, loadConfiguration: OAuthConfigurationLoader,
-  prepareAccess: PrepareCredentialAccess, sendAccess: (material: string) => Promise<void>) {
+export function credentialBroker(store: EventStore, silo: string, services: CredentialBrokerServices,
+  raw: ReturnType<typeof credentialBrokerContext>, delivery: CredentialDelivery) {
+  const { db, custody, loadConfiguration } = services;
+  const { decisionId, prepareAccess, sendAccess } = delivery;
   let used = false;
   let prepared: PersonalPreparedRelease | undefined;
   // Copy before any wait, so caller mutation cannot replace the authenticated request.
@@ -111,8 +111,8 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
       /** Keep the credential locked until the send or receipt check finishes. */
       async function work(locked: Db) {
         if (recover) {
-          return confirmCredentialRelease(store, silo, release.userId, decisionId, release,
-            prepare, 'recover', loadConfiguration);
+          const audit = { requesterId: release.userId, decisionId, release, loadConfiguration };
+          return confirmCredentialRelease(store, silo, audit, prepare, 'recover');
         }
         const request = { silo, decisionId, release, loadConfiguration,
           prepareAccess: prepare, sendAccess, prepared };
@@ -137,8 +137,8 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
   async function prepare() {
     if (used) refuse();
     const release = await binding(store, silo, context);
-    const evidence = await credentialReleaseEvidence(store, silo, decisionId, release,
-      loadConfiguration);
+    const settings = { loadConfiguration };
+    const evidence = await credentialReleaseEvidence(store, silo, decisionId, release, settings);
     prepared = { release, evidence };
   }
   /** Consume this broker before invoking the transport, even if it fails. */
@@ -237,8 +237,9 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
 /** Reject expired accounts and any request that already has a release receipt. */
 async function readSendEvidence(store: EventStore, request: CredentialSendRequest) {
   const { silo, decisionId, release, loadConfiguration } = request;
+  const settings = { loadConfiguration };
   const checked = request.prepared?.evidence ?? await credentialReleaseEvidence(store,
-    silo, decisionId, release, loadConfiguration);
+    silo, decisionId, release, settings);
   const evidence = personalEvidence(checked);
   if (!evidence.oauth || evidence.receipts.length !== 0 ||
       !Number.isFinite(evidence.expiresAt) || Date.now() >= evidence.expiresAt) {

@@ -18,19 +18,19 @@ import { refuse } from '@opencrane/tools-credentials-release/refusal';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
 import { assistantMayUsePersonalKey } from '@opencrane/tools-credentials-consent';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { routineCompanyAskFacts, routineCompanyReleaseFacts }
   from './routine-company-release.ts';
-import type { CompanyProfileReader } from './connection-selection.types.ts';
+import type { SelectionDependencies } from './connection-selection.types.ts';
 import type {
-  CredentialAccess, PrepareCredentialAccess, PreparedCredentialRelease,
+  CredentialAccess, CredentialAuditRequest, PrepareCredentialAccess, PreparedCredentialRelease,
 } from './credential-release.types.ts';
 import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
 /** Collect current account and permission records with the positions to check before use. */
 export async function credentialReleaseEvidence(store: EventStore, silo: string,
-  decisionId: string, release: Release, loadConfiguration?: OAuthConfigurationLoader,
-  readCompanyProfile?: CompanyProfileReader): Promise<PreparedCredentialRelease['evidence']> {
+  decisionId: string, release: Release, settings: SelectionDependencies = {},
+): Promise<PreparedCredentialRelease['evidence']> {
+  const { loadConfiguration, readCompanyProfile } = settings;
   requireLifetime(release);
   const deadline = performance.now() + 10_000;
   const positions = new Map<string, number>();
@@ -109,9 +109,8 @@ function confirmed(rows: StoredEvent[], expected: EventEnvelope) {
 
 /** Audit an already authorised call. The trusted caller supplies live dispatch checks. */
 export async function confirmCredentialRelease(store: EventStore, silo: string,
-  requesterId: string, decisionId: string, raw: Release,
-  prepareAccess: PrepareCredentialAccess, action: 'append' | 'recover' | 'claim' = 'append',
-  loadConfiguration?: OAuthConfigurationLoader, readCompanyProfile?: CompanyProfileReader) {
+  request: CredentialAuditRequest, prepareAccess: PrepareCredentialAccess,
+  action: 'append' | 'recover' | 'claim' = 'append') {
   let refusal: MemberAccessRefused | undefined;
   /** Keep a membership refusal even if the store later reports a write failure. */
   async function prepare() {
@@ -131,8 +130,7 @@ export async function confirmCredentialRelease(store: EventStore, silo: string,
     return { deadline: access.deadline, checkAccess };
   }
   try {
-    const receipt = await confirm(store, silo, requesterId, decisionId, raw, prepare, action,
-      loadConfiguration, readCompanyProfile);
+    const receipt = await confirm(store, silo, request, prepare, action);
     if (refusal) {
       throw refusal;
     }
@@ -149,29 +147,24 @@ export async function confirmCredentialRelease(store: EventStore, silo: string,
   }
 }
 /** Check the owner and gather history before the short access check starts. */
-async function prepareEvidence(store: EventStore, silo: string, requesterId: string,
-  decisionId: string, raw: Release, loadConfiguration?: OAuthConfigurationLoader,
-  readCompanyProfile?: CompanyProfileReader) {
+async function prepareEvidence(store: EventStore, silo: string, request: CredentialAuditRequest) {
   try {
-    const release = credentialReleaseSchema.parse(raw);
+    const { requesterId, decisionId } = request;
+    const release = credentialReleaseSchema.parse(request.release);
     if (release.userId !== requesterId || release.ownerId !== requesterId) {
       refuse();
     }
-    const evidence = await credentialReleaseEvidence(store, silo, decisionId, release,
-      loadConfiguration, readCompanyProfile);
+    const evidence = await credentialReleaseEvidence(store, silo, decisionId, release, request);
     return { release, evidence };
   } catch {
     return null;
   }
 }
 /** Check permission before disclosing whether the supplied release was valid. */
-async function confirm(store: EventStore, silo: string, requesterId: string,
-  decisionId: string, raw: Release, prepareAccess: PrepareCredentialAccess,
-  action: 'append' | 'recover' | 'claim', loadConfiguration?: OAuthConfigurationLoader,
-  readCompanyProfile?: CompanyProfileReader) {
+async function confirm(store: EventStore, silo: string, request: CredentialAuditRequest,
+  prepareAccess: PrepareCredentialAccess, action: 'append' | 'recover' | 'claim') {
   // Finish validation and history before the caller starts its two-second access check.
-  const prepared = await prepareEvidence(store, silo, requesterId, decisionId, raw,
-    loadConfiguration, readCompanyProfile);
+  const prepared = await prepareEvidence(store, silo, request);
   const access = await prepareAccess();
   // Report the caller's permission refusal before any validation or saved-evidence failure.
   if (!prepared) {

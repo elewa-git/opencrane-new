@@ -1086,11 +1086,16 @@ async function releaseFixture() {
     }
     return { deadline: fresh.deadline, checkAccess };
   }
-  async function confirm(raw: typeof release = release, action: 'append' | 'recover' = 'append') {
-    return confirmCredentialRelease(nats.store, 'test', test.userId, decision.id, raw,
-      prepareAccess, action);
+  function auditRequest(raw = release)
+  {
+    return { requesterId: test.userId, decisionId: decision.id, release: raw };
   }
-  return { ...test, release, decision, confirm, prepareAccess,
+  async function confirm(raw: typeof release = release, action: 'append' | 'recover' = 'append')
+  {
+    const request = auditRequest(raw);
+    return confirmCredentialRelease(nats.store, 'test', request, prepareAccess, action);
+  }
+  return { ...test, release, decision, confirm, prepareAccess, auditRequest,
     releaseSubject: `credential-${release.requestId}` };
 }
 
@@ -1199,8 +1204,10 @@ async function invalidatesRelease(kind: string) {
     return test.prepareAccess();
   }
   try {
-    await expect(confirmCredentialRelease(nats.store, 'test', test.userId, test.decision.id,
-      test.release, changedAccess)).rejects.toThrow('Release unavailable');
+    const request = test.auditRequest();
+    const pending = confirmCredentialRelease(nats.store, 'test', request, changedAccess);
+    const response = expect(pending);
+    await response.rejects.toThrow('Release unavailable');
     expect(changed).toBe(true);
     expect(await nats.store.head(test.releaseSubject)).toBe(0);
   } finally {
@@ -1244,8 +1251,8 @@ async function delayedReleaseHistory() {
   }
   const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(read);
   try {
-    const result = await confirmCredentialRelease(nats.store, 'test', test.userId,
-      test.decision.id, test.release, access);
+    const request = test.auditRequest();
+    const result = await confirmCredentialRelease(nats.store, 'test', request, access);
     expect(result.status).toBe('confirmed');
   } finally {
     spy.mockRestore();
@@ -1309,8 +1316,8 @@ async function releasePreparationRefusal(change: string, failedHistory: string) 
   reads.mockImplementation(read);
   const writes = vi.spyOn(nats.store, 'append');
   try {
-    const pending = confirmCredentialRelease(nats.store, 'test', test.userId,
-      test.decision.id, test.release, permission);
+    const request = test.auditRequest();
+    const pending = confirmCredentialRelease(nats.store, 'test', request, permission);
     await expect(pending).rejects.toBeInstanceOf(MemberAccessRefused);
     await expect(pending).rejects.toBe(refusal);
     expect(permission).toHaveBeenCalledTimes(1);
@@ -1341,8 +1348,8 @@ async function releaseHistoryFailureAfterPermission(failedHistory: string) {
   const permission = vi.fn(test.prepareAccess);
   const writes = vi.spyOn(nats.store, 'append');
   try {
-    const pending = confirmCredentialRelease(nats.store, 'test', test.userId,
-      test.decision.id, test.release, permission);
+    const request = test.auditRequest();
+    const pending = confirmCredentialRelease(nats.store, 'test', request, permission);
     await expect(pending).rejects.toThrow(/^Release unavailable$/u);
     await expect(pending).rejects.not.toBeInstanceOf(MemberAccessRefused);
     await expect(pending).rejects.not.toHaveProperty('cause');
@@ -1351,8 +1358,7 @@ async function releaseHistoryFailureAfterPermission(failedHistory: string) {
     expect(await nats.store.head(test.releaseSubject)).toBe(0);
 
     reads.mockRestore();
-    const receipt = await confirmCredentialRelease(nats.store, 'test', test.userId,
-      test.decision.id, test.release, permission);
+    const receipt = await confirmCredentialRelease(nats.store, 'test', request, permission);
     expect(receipt.status).toBe('confirmed');
     expect(receipt.eventId).toBe(`${test.decision.id}:release`);
     expect(permission).toHaveBeenCalledTimes(2);
@@ -1383,8 +1389,8 @@ async function releaseValidationRefusal(patch: Record<string, unknown>) {
     const writes = vi.spyOn(nats.store, 'append');
     const raw = { ...test.release, ...patch };
     try {
-      const pending = confirmCredentialRelease(nats.store, 'test', test.userId,
-        test.decision.id, raw, permission);
+      const request = test.auditRequest(raw);
+      const pending = confirmCredentialRelease(nats.store, 'test', request, permission);
       await expect(pending).rejects.toBe(refusal);
       expect(permission).toHaveBeenCalledTimes(1);
       expect(writes).not.toHaveBeenCalled();
@@ -1405,8 +1411,8 @@ async function releaseValidationAfterPermission(patch: Record<string, unknown>) 
   const writes = vi.spyOn(nats.store, 'append');
   const raw = { ...test.release, ...patch };
   try {
-    const pending = confirmCredentialRelease(nats.store, 'test', test.userId,
-      test.decision.id, raw, permission);
+    const request = test.auditRequest(raw);
+    const pending = confirmCredentialRelease(nats.store, 'test', request, permission);
     await expect(pending).rejects.toThrow(/^Release unavailable$/u);
     await expect(pending).rejects.not.toHaveProperty('cause');
     expect(permission).toHaveBeenCalledTimes(1);
@@ -1452,8 +1458,8 @@ async function releaseAppendAccessRefusal(message: string, laterFailure: string)
   const writes = vi.spyOn(nats.store, 'append');
   writes.mockImplementationOnce(appendFailure);
   try {
-    const pending = confirmCredentialRelease(nats.store, 'test', test.userId,
-      test.decision.id, test.release, permission);
+    const request = test.auditRequest();
+    const pending = confirmCredentialRelease(nats.store, 'test', request, permission);
     await expect(pending).rejects.toBe(refusal);
     expect(permission).toHaveBeenCalledTimes(1);
     expect(writes).toHaveBeenCalledTimes(1);
@@ -1521,8 +1527,8 @@ async function releaseReplayAfterRestart() {
     const rows = await history(restarted, test.releaseSubject, 'test');
     expect(rows).toHaveLength(1);
     const append = vi.spyOn(restarted, 'append');
-    const receipt = await confirmCredentialRelease(restarted, 'test', test.userId,
-      test.decision.id, test.release, test.prepareAccess);
+    const request = test.auditRequest();
+    const receipt = await confirmCredentialRelease(restarted, 'test', request, test.prepareAccess);
     expect(receipt).toEqual(first);
     expect(Object.keys(receipt)).toEqual(['status', 'eventId', 'sequence']);
     expect(append).not.toHaveBeenCalled();

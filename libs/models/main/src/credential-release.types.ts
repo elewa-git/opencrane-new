@@ -13,6 +13,7 @@ import type {
   OAuthConfigurationLoader, PreparePersonalOAuth,
 } from '@opencrane/tools-credentials-selection/types';
 
+import type { SelectionDependencies } from './connection-selection.types.ts';
 import type { routineCompanyReleaseFacts } from './routine-company-release.ts';
 
 /** Keep one permission check and its original deadline through the audit and the send. */
@@ -113,3 +114,22 @@ export interface PersonalCredentialRequest
   /** Pass the credential to the approved transport without retaining it. */
   sendAccess: CredentialSendRequest['sendAccess'];
 }
+
+/** Compare a supplied release with the independently authenticated requester and decision. */
+export interface CredentialAuditRequest extends SelectionDependencies
+{
+  /** Require the approved owner to be the member making this request. */
+  requesterId: string;
+  /** Read the exact decision saved for this release. */
+  decisionId: string;
+  /** Validate these fields against the decision before requesting access. */
+  release: CredentialRelease;
+}
+
+/** Provide only the lock, private account reader and settings needed during delivery. */
+export type CredentialBrokerServices = Pick<PersonalCredentialDispatch,
+  'db' | 'custody' | 'loadConfiguration'>;
+
+/** Bind the permission check and one-use sender to the same decision. */
+export type CredentialDelivery = Pick<CredentialSendRequest,
+  'decisionId' | 'prepareAccess' | 'sendAccess'>;
