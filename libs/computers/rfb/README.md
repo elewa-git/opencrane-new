@@ -46,12 +46,14 @@ scanning, storage and publication.
 
 ## How to run or test it
 
-Run from the repository root. The writer tests use the local NATS binary.
+Run from the repository root. The [traffic tests](test/README.md) use only
+local streams. The writer tests use the local NATS binary.
 The screenshot tests also need Docker and a disposable PostgreSQL server in
 `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers-rfb
+nice -n 10 npx vitest run libs/computers/rfb/test
 nice -n 10 npx vitest run apps/server/test/computers/control/writer-lease.test.ts
 nice -n 10 npx vitest run apps/server/test/computers/desktop/screenshots.test.ts
 ```

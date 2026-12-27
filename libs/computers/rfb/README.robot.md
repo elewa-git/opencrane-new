@@ -32,6 +32,7 @@ handles the file limits and checks access again.
 
 ## Verification
 
+Use [traffic tests](test/traffic.test.ts) for packet boundaries and PNG pixels.
 Run the [writer tests](../../../apps/server/test/computers/control/writer-lease.test.ts)
 for incomplete messages and expiry, the [view tests](../../../apps/server/test/computers/viewing/live-view.test.ts)
 for delivery and revocation, and the [screenshot tests](../../../apps/server/test/computers/desktop/screenshots.test.ts)
