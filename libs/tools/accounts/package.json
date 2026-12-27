@@ -32,7 +32,8 @@
     "./testing/consent": "./test/consent.ts",
     "./testing/maintenance": "./src/connection-reconciliation.ts",
     "./testing/needs": "./src/personal-connection-hint.ts",
-    "./testing/renewal": "./test/renewal.ts"
+    "./testing/renewal": "./test/renewal.ts",
+    "./testing/revoke": "./src/oauth/oauth-revoke-worker.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

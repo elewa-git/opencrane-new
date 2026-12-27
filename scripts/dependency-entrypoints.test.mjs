@@ -468,6 +468,11 @@ const accountCases = [
     allowed: ['libs/models/main/test/connection-custody.test.ts'],
   },
   {
+    rule: 'provider-revocation-only-in-custody-tests',
+    target: accountSource + 'oauth/oauth-revoke-worker.ts',
+    allowed: ['libs/models/main/test/connection-custody.test.ts'],
+  },
+  {
     rule: 'account-maintenance-only-in-cleanup-and-proof',
     target: accountSource + 'connection-reconciliation.ts',
     allowed: [

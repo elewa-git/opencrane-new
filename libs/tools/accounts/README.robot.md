@@ -413,7 +413,8 @@ There is no automatic provider revocation after this command.
 
 Only the [custody test](../../models/main/test/connection-custody.test.ts)
 calls [finishPersonalOAuthRevoke](src/oauth/oauth-revoke-worker.ts) through
-the [test entry point](test/renewal.ts). No HTTP route, background process or
+`@opencrane/tools-accounts/testing/revoke`. Both [dependency checks](../../../.dependency-cruiser.cjs)
+limit the worker to this test. No HTTP route, background process or
 event replay calls it. Tests supply the silo and original request after local revocation.
 It revalidates that saved revoke under the shared profile lock. The saved event alone
 permits the provider request and deletion; current membership is irrelevant to cleanup.
@@ -607,8 +608,8 @@ Replay retains account, generation and attempt; OAuth stays unavailable to beare
 [models process](../../../apps/server/src/models-main.ts) construct
 [personalOAuthRefresh](src/oauth/oauth-refresh-runtime.ts) for live calls.
 The only test entry for the individual steps is
-`@opencrane/tools-accounts/testing/renewal`. It includes the private revocation
-worker and excludes all raw token readers. Production code cannot import it.
+`@opencrane/tools-accounts/testing/renewal`. It excludes all raw token readers.
+Production code cannot import it.
 The package build excludes the test directory. Check both the
 [turn tests](../../../apps/server/test/connections/oauth/refresh/personal-oauth-refresh.test.ts) and
 [credential tests](../../models/main/test/connection-custody.test.ts).

@@ -156,6 +156,11 @@ const companyPreparation = _restrictedEntry('company-oauth-only-in-custody-tests
     'libs/models/main/test/connection-custody.test.ts',
   ]);
 
+const providerRevocation = _restrictedEntry('provider-revocation-only-in-custody-tests',
+  'libs/tools/accounts/src/oauth/oauth-revoke-worker.ts', [
+    'libs/models/main/test/connection-custody.test.ts',
+  ]);
+
 const accountMaintenance = _restrictedEntry('account-maintenance-only-in-cleanup-and-proof',
   'libs/tools/accounts/src/connection-reconciliation.ts', [
     'libs/tools/accounts/src/connection-cleanup.ts',
@@ -420,6 +425,7 @@ module.exports = {
     storageLease,
     accountHint,
     companyPreparation,
+    providerRevocation,
     accountMaintenance,
     imageParts,
     imageWalk,

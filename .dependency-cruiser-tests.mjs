@@ -14,6 +14,7 @@ function _checksRestrictedOperations(rule)
     rule.name === 'hosted-image-writer-only-in-scanner' ||
     rule.name === 'account-hint-only-in-needs-and-proof' ||
     rule.name === 'company-oauth-only-in-custody-tests' ||
+    rule.name === 'provider-revocation-only-in-custody-tests' ||
     rule.name === 'account-maintenance-only-in-cleanup-and-proof' ||
     rule.name === 'approval-requests-only-in-chat-route' ||
     rule.name === 'tool-grant-handler-only-in-settings-and-fixture' ||

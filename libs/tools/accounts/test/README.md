@@ -23,7 +23,9 @@ their existing tests can import the account cleanup steps.
   encoding a reply.
 - [oauth-identity.test.ts](oauth-identity.test.ts) checks signatures and account identifiers.
 - [Company sign-in](../src/company/company-oauth.ts) checks preparation in the custody tests.
-- [renewal.ts](renewal.ts) exposes individual renewal steps and the private revocation worker.
+- [renewal.ts](renewal.ts) exposes individual renewal steps.
+- The [revocation worker](../src/oauth/oauth-revoke-worker.ts) checks a private copy
+  before asking the provider to disconnect it. Only the custody tests may call it.
 
 ## How it connects
 
