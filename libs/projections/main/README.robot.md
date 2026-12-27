@@ -2,14 +2,14 @@
 
 ## Spending tables
 
-Models imports [table setup](src/budgets/tables.ts) from
+[Budget accounting](../../budgets/accounting/README.md) imports [table setup](src/budgets/tables.ts) from
 `@opencrane/projections/budgets/tables` and [replay checks](src/budgets/compare.ts)
 from `@opencrane/projections/budgets/compare`. Pass only the fixed table
 names chosen by the budget projection. They appear in the SQL itself.
 
 Read the live and replayed silo budgets in silo order. Compare calls, reports
 and current outcomes in pages of 200 by silo and reservation, event or permit
-identifier. Models owns the transaction that checks the tables and keeps reader
+identifier. Budget accounting owns the transaction that checks the tables and keeps reader
 grants when replacing their contents.
 
 ## Memory installation reviews

@@ -5,7 +5,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { parseEventByType } from '@opencrane/events/parse';
 import { event } from '@opencrane/event-store/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { budgets } from '@opencrane/models/accounting';
+import { budgets } from '@opencrane/budgets-accounting';
 import { ingestUsage } from '@opencrane/models/gateway';
 import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
 import { providerCommand, providerSecretRef } from '@opencrane/models/providers';

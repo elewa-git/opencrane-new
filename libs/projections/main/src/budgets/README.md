@@ -16,7 +16,7 @@ different database scan order cannot cause a false difference.
 
 ## How it connects
 
-[Models](../../../../models/main/src/budgets/README.md) calculates costs and
+[Budget accounting](../../../../budgets/accounting/README.md) calculates costs and
 applies each saved event. It imports `@opencrane/projections/budgets/tables` to set up
 the live and temporary PostgreSQL tables. It uses `@opencrane/projections/budgets/compare`
 to check that both sets of rows agree.

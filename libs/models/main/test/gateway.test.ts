@@ -18,7 +18,7 @@ import { auditTrail, readAudit } from '@opencrane/projections/audit';
 import { conversations, readConversation } from '@opencrane/projections/conversations';
 
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { budgets } from '../src/budgets/accounting/accounting.ts';
+import { budgets } from '@opencrane/budgets-accounting';
 import { ingestUsage } from '../src/admission/gateway.ts';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';

@@ -18,16 +18,16 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 
 ## How it connects
 
-[Projections](../../../../../projections/main/src/budgets/README.md) supplies the
-table definitions and compares batches. The [actor](../actor.ts) records budget
+[Projections](../../../projections/main/src/budgets/README.md) supplies the
+table definitions and compares batches. The [actor](../../../models/main/src/budgets/actor.ts) records budget
 events in NATS JetStream. Rebuilding the tables never requests another charge.
 
-The [report readers](../../../../spending/pages/README.md) ask for a bounded
+The [report readers](../../../models/spending/pages/README.md) ask for a bounded
 page of calls, changes or current charges. Accounting returns the rows,
-latest projection position and generation. [Server](../../../../../../apps/server/src/models/README.md)
+latest projection position and generation. [Server](../../../../apps/server/src/models/README.md)
 checks permission after the read.
 
-The [audit route](../../../../../../apps/server/src/audit/README.md) calls
+The [audit route](../../../../apps/server/src/audit/README.md) calls
 `readAccountingProgress` before checking the reader's current access. Read
 the call, its projection position and the rebuild generation together from
 PostgreSQL. Use the same silo and permit as the saved record. The model budget

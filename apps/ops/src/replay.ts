@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { rebuildBudgetProjection } from '@opencrane/models/budget-projection';
+import { rebuildBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
 import { deleteStoreById, listRebuildStores, type Binding } from "@opencrane/authz/client";
 import { rebuildMembers } from "@opencrane/authz/rebuild";
 import { connectEventStore } from "@opencrane/event-store/jetstream";

@@ -12,7 +12,7 @@ The current charges report shows the latest known amount for each call.
 
 Within [Models](../../README.md), the page readers run inside
 [Server](../../../../apps/server/src/models/README.md).
-They use [accounting](../../main/src/budgets/accounting/README.md) to
+They use [accounting](../../../budgets/accounting/README.md) to
 read tables that workers rebuild in PostgreSQL. A [cursor](../cursors/README.md)
 remembers the last row shown. Server checks the reader's permission
 again before returning a page or asking the reader to restart.
@@ -22,7 +22,7 @@ flowchart LR
   server["Server"] -.-> pages["Spending pages"]
   pages -.-> cursors["Spending cursors"]
   pages -.-> contracts["Report contracts"]
-  pages -.-> accounting["Models accounting"]
+  pages -.-> accounting["Budget accounting"]
   pages -->|checks saved position| log["Silo event log"]
   accounting -->|reads charges| database["PostgreSQL"]
   pages -->|checks table version| database

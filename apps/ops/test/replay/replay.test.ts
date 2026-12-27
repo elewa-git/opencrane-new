@@ -8,7 +8,7 @@ import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { budgets } from '@opencrane/models/accounting';
+import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { envelope } from '@opencrane/event-store/model-event';

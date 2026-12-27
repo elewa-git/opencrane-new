@@ -720,6 +720,8 @@ The [page reader](libs/budgets/pages/README.md) shows each member's charges.
 [Spending reports](libs/models/spending/pages/README.md) select public rows
 for administrators. They check the [saved position](libs/models/spending/cursors/README.md)
 against the report and the latest spending tables.
+[Budget accounting](libs/budgets/accounting/README.md) builds these tables
+from the event log. It supplies the same rows to replay and live readers.
 The [stop reader](libs/budgets/stops/README.md) supplies the allowance
 checks used by Conversations and Models. Server uses the same reader to
 explain a stop and to select which messages to send to the computer.
@@ -729,6 +731,11 @@ a personal ChatGPT plan affects model admission. A personal tool account belongs
 to Tools and accounts.
 
 ```text
+libs/budgets/accounting/src/
+  accounting.ts
+  accounting-progress.ts
+  current-effects.ts
+  rebuild.ts
 libs/budgets/ceilings/src/
   budget-change.ts
   budget-migration.ts
@@ -788,7 +795,6 @@ libs/models/main/src/
   budgets/
     actor.ts
     budget-config.ts
-    accounting/
     settlement/
 ```
 
@@ -796,7 +802,7 @@ libs/models/main/src/
 | --- | --- |
 | `routing.ts`, `providers.ts`, `provider-bindings.ts` | Model selection. Preserve the small `@opencrane/models/routing` export used by the computer image. |
 | `decision-provider.ts`, `provider-turns.ts`, `chatgpt/` | Call admission. Approver handles runtime permission checks. Models keeps personal plan choices. |
-| `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models supplies pricing. Budgets replays limits, reservations and final charges in integer euro cents. Projections supplies the read table operations. |
+| `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models supplies pricing. Budgets replays limits, reservations and final charges in integer euro cents. Accounting updates the spending tables. Projections supplies the indexes and compares batches. |
 | `ownership*.ts` | People owns ownership and changes to grants. |
 | `decision-grants.ts` | Authz reads the saved grants and keeps the position used to check a model decision. |
 | `personal-assistant-id.ts` | People derives the ID from membership. |

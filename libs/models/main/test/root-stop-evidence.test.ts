@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { replayBudgets } from '../src/budgets/accounting/accounting.ts';
+import { replayBudgets } from '@opencrane/budgets-accounting';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -15,7 +15,7 @@ import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { budgets } from '../src/budgets/accounting/accounting.ts';
+import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { budgetSummary } from '@opencrane/budgets-replay/totals';
 import type { BudgetState } from '@opencrane/budgets-replay/types';

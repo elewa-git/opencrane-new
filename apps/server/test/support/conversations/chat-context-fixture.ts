@@ -15,7 +15,7 @@ import { members } from '@opencrane/projections/members';
 import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
-import { budgets } from '@opencrane/models/accounting';
+import { budgets } from '@opencrane/budgets-accounting';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { buildServer } from '../../../src/server.ts';

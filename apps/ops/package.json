@@ -13,6 +13,7 @@
     "migrate:budget-default": "node --experimental-strip-types src/migrations/migrate-budget-default.ts"
   },
   "dependencies": {
+    "@opencrane/budgets-accounting": "0.1.0",
     "@opencrane/budgets-ceilings": "0.1.0",
     "@opencrane/budgets-pages": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",

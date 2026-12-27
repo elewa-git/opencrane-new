@@ -6,14 +6,11 @@
   "exports": {
     "./access-change-errors": "./src/admission/access-change-errors.ts",
     "./access-projection": "./src/admission/access-projection.ts",
-    "./accounting": "./src/budgets/accounting/accounting.ts",
-    "./accounting-progress": "./src/budgets/accounting/accounting-progress.ts",
     "./approval-invalidation": "./src/approval-invalidation.ts",
     "./approval-record": "./src/approval-record.ts",
     "./approvals": "./src/approvals.ts",
     "./bearer-connections": "./src/bearer-connections.ts",
     "./budget-actor": "./src/budgets/actor.ts",
-    "./budget-projection": "./src/budgets/accounting/rebuild.ts",
     "./budget-stop-handler": "./src/budgets/budget-stop-handler.ts",
     "./catalogue-authority": "./src/catalogue-authority.ts",
     "./chatgpt-link": "./src/admission/chatgpt/link.ts",
@@ -78,6 +75,7 @@
     "measure:summaries:memory": "node --experimental-strip-types --expose-gc --max-old-space-size=256 test/summary-memory.ts"
   },
   "dependencies": {
+    "@opencrane/budgets-accounting": "0.1.0",
     "@opencrane/budgets-ceilings": "0.1.0",
     "@opencrane/budgets-choices": "0.1.0",
     "@opencrane/budgets-pages": "0.1.0",
@@ -150,7 +148,6 @@
     "@opencrane/auth": "0.1.0",
     "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-models-budgets": "0.1.0",
-    "@opencrane/protocol-record-history": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-recorded-facts": "0.1.0",
     "@opencrane/tools-review": "0.1.0"

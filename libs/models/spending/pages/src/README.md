@@ -17,7 +17,7 @@ to carry on with an old position when workers replace the report tables.
 ## How it connects
 
 [Spending pages](../README.md) uses [cursors](../../cursors/README.md)
-to verify the saved place and [accounting](../../../main/src/budgets/accounting/README.md)
+to verify the saved place and [accounting](../../../../budgets/accounting/README.md)
 to read the spending tables. Server checks current access after each read.
 
 ## How to run or test it

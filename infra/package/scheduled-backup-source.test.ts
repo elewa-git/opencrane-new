@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { budgets } from '@opencrane/models/accounting';
+import { budgets } from '@opencrane/budgets-accounting';
 import { members } from '@opencrane/projections/members';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { computers } from '@opencrane/projections/computers';

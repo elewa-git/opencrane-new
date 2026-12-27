@@ -6497,7 +6497,7 @@ Only organisation history detail adds optional `currentAccounting` to checked
 `effect.resolved` records. List and participant history have no accounting progress.
 The saved choice, actor, date, event position and command digest remain unchanged.
 
-`readAccountingProgress` in `@opencrane/models/accounting-progress` reads the audit event by silo/event primary key and
+`readAccountingProgress` in `@opencrane/budgets-accounting/progress` reads the audit event by silo/event primary key and
 joins the call by the exact silo/reservation primary key. The checked resolution
 binding requires reservation id to equal permit id. Call permit and silo must match.
 Version 7 or later of the model-budget projection is required. The call, checkpoint

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { grantStream } from '@opencrane/authz/members';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { budgets } from '@opencrane/models/accounting';
+import { budgets } from '@opencrane/budgets-accounting';
 import { rootTotals } from '@opencrane/models/root-budget';
 import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import { startTestDecision } from '@opencrane/models/testing/decision';

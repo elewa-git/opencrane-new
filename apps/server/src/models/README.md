@@ -24,7 +24,7 @@ The routes below answer requests from the browser.
 The [server](../../README.md) registers these requests. [Providers](../providers/README.md) manages provider accounts. [Admin](../../../../libs/admin/permissions/README.md) handles model grants, tool access and web destinations.
 
 The [report readers](../../../../libs/models/spending/pages/README.md)
-select public fields from the [spending tables](../../../../libs/models/main/src/budgets/accounting/README.md).
+select public fields from the [spending tables](../../../../libs/budgets/accounting/README.md).
 The [report contracts](../../../../libs/protocol/models/spending/README.md) check the query and each public row.
 [Spending cursors](../../../../libs/models/spending/cursors/README.md)
 check the saved position and tell Server when a report must start again. Server checks current Owner or Admin access after

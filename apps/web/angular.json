@@ -115,6 +115,7 @@
                 "@opencrane/authz",
                 "@opencrane/authz-settings",
                 "@opencrane/budget",
+                "@opencrane/budgets-accounting",
                 "@opencrane/budgets-ceilings",
                 "@opencrane/budgets-choices",
                 "@opencrane/budgets-commands",

@@ -10,7 +10,7 @@ A page can show spending without replaying every charge since installation.
 ## Where it fits
 
 Within [Budgets](../README.md), this reader sits between Server and the
-[spending projection](../../models/main/src/budgets/accounting/README.md).
+[spending projection](../accounting/README.md).
 The projection stores a snapshot in PostgreSQL. For a current balance,
 the reader can apply newer events in memory using [Replay](../replay/README.md).
 

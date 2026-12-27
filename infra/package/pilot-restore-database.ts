@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Pool } from 'pg';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { initialiseBudgetProjection } from '@opencrane/models/budget-projection';
+import { initialiseBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { conversationKeys } from '@opencrane/projections/keys';
 import {

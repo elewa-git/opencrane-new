@@ -18,7 +18,7 @@ import * as capture from './backup-capture.ts';
 import { volumeExportDescriptorSchema } from './computer-volume-export.ts';
 import { collectUpgradeRecovery } from './upgrade-recovery.ts';
 import { checkUpgradeRecovery } from './upgrade-recovery-check.ts';
-import * as models from '@opencrane/models/budget-projection';
+import * as models from '@opencrane/budgets-accounting/rebuild';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { recoveryFiles } from './upgrade-recovery-files-fixture.ts';
 import { interruptAndRefuse, recoveryTarget } from './upgrade-recovery-fixture.ts';

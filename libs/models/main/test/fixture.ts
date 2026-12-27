@@ -37,7 +37,7 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { modelGrantHandler } from '../src/grants.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { budgets } from '../src/budgets/accounting/accounting.ts';
+import { budgets } from '@opencrane/budgets-accounting';
 import { ingestUsage } from '../src/admission/gateway.ts';
 import { models } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';

@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import type { natsFixture } from '@opencrane/event-store/testing';
 import type { Query } from '@opencrane/projections/db';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { readSpendingCalls, readCurrentEffects } from '@opencrane/models/accounting';
+import { readSpendingCalls, readCurrentEffects } from '@opencrane/budgets-accounting';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 

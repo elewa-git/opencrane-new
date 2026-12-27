@@ -12,10 +12,10 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { budgets } from '@opencrane/models/accounting';
+import { budgets } from '@opencrane/budgets-accounting';
 import {
   initialiseBudgetProjection, rebuildBudgetProjection,
-} from '@opencrane/models/budget-projection';
+} from '@opencrane/budgets-accounting/rebuild';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import {

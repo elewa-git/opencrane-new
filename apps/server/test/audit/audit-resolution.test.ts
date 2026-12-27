@@ -12,11 +12,11 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { budgets } from '@opencrane/models/accounting';
+import { budgets } from '@opencrane/budgets-accounting';
 import {
   initialiseBudgetProjection,
   rebuildBudgetProjection,
-} from '@opencrane/models/budget-projection';
+} from '@opencrane/budgets-accounting/rebuild';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { resolveEffect } from '@opencrane/models/reconciliation';
 import { priceTableId } from '@opencrane/models-pricing';

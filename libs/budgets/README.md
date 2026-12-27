@@ -12,7 +12,7 @@ earlier calls that have yet to report their final cost.
 
 [Budget](../../apps/budget/README.md) takes the writer lease for one silo.
 The [writer](../models/main/src/budgets/actor.ts) and the
-[spending projection](../models/main/src/budgets/accounting/README.md)
+[spending projection](accounting/README.md)
 use the same replay functions. [Budget events](../events/budgets/README.md)
 define the data that can be saved.
 
@@ -46,6 +46,8 @@ assistants an administrator can select.
 The [page reader](pages/README.md) reads the saved snapshot and can apply newer
 events before returning the balance. It also selects one member's charges
 by model for the private chat view.
+[Accounting](accounting/README.md) builds the tables that show both the
+original reservation and the charges reported later.
 [Turn spending stops](stops/README.md) checks that delegated work can still
 use the original allowance. It explains which calls a stop affected and
 which unfinished turns still need the message.

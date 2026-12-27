@@ -11,7 +11,7 @@ without giving the same money to a second call.
 ## Where it fits
 
 Within [Budgets](../README.md), the [writer](../../models/main/src/budgets/actor.ts)
-and [accounting](../../models/main/src/budgets/accounting/README.md) use these
+and [accounting](../accounting/README.md) use these
 functions for live changes and recovery. They supply the records in stream
 order. Replay works in memory and never connects to NATS or PostgreSQL.
 

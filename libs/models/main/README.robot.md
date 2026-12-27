@@ -31,7 +31,7 @@ and [hosted tools](#hosted-image-admission-receipts).
 - [Provider selection](src/selection/providers/README.robot.md) covers saved changes,
   the last key check and retirement previews.
 - [Provider admission](src/admission/providers/README.robot.md) covers activation and draining.
-- [Accounting](src/budgets/accounting/README.md) describes the current charge shown in change history.
+- [Accounting](../../budgets/accounting/README.md) describes the current charge shown in change history.
 - [Usage records](../../events/models/usage/README.robot.md) define the token counts on a receipt.
   `ingestUsage` sends [provider reports](../../events/effects/README.robot.md#gateway-reports)
   to the local writer or a `GatewayUsageReporter`. Both keep denials and tool
@@ -54,9 +54,9 @@ and [hosted tools](#hosted-image-admission-receipts).
 
 ## Spending page continuations
 
-[Accounting](src/budgets/accounting/README.md) supplies the spending rows,
+[Accounting](../../budgets/accounting/README.md) supplies the spending rows,
 projection position and generation to the [report readers](../spending/pages/README.robot.md).
-Use `@opencrane/models/accounting` for the database queries. Import `loadPage`
+Use `@opencrane/budgets-accounting` for the database queries. Import `loadPage`
 from the report's page module for public replies. The
 [cursors](../spending/cursors/README.robot.md) check the report and silo.
 [Server](../../../apps/server/src/models/README.md) checks access after the read.

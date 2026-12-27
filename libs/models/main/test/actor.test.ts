@@ -11,7 +11,7 @@ import { createLogger } from '@opencrane/observability';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { budgets } from '../src/budgets/accounting/accounting.ts';
+import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
