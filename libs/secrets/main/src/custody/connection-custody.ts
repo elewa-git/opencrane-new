@@ -10,6 +10,7 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 
 import { digest, equalDigest } from '@opencrane/secrets-stages/digest';
 import { metadataFor, nameFor, prefix, recordFor } from '@opencrane/secrets-stages/identity';
+import type { ConnectionIdentity, Keyring, Result } from './connection-custody.types.ts';
 import { readResponse, decodeToken, matchesMetadata } from './connection-custody-response.ts';
 import { connectionStageJournal } from './connection-stage-journal.ts';
 
@@ -17,12 +18,6 @@ import { custodyStageSchema, connectionIdentifierSchema as identifier }
   from '@opencrane/secrets-stages/stage';
 import type { ConnectionStage, CompanyConnectionStage, CustodyStage }
   from '@opencrane/secrets-stages/types';
-interface ConnectionIdentity { reference: string; uid: string; resourceVersion: string }
-interface Result {
-  status: 'staged' | 'recovered' | 'conflict' | 'unknown' | 'not_found' | 'deleted';
-  identity?: ConnectionIdentity;
-}
-interface Keyring { currentKeyId: string; keys: Readonly<Record<string, Buffer>> }
 const textSchema = z.string();
 const requiredIdentifier = textSchema.min(1);
 const maximumTokenCharacters = 11_000;
