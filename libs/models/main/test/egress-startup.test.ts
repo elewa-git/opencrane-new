@@ -1,3 +1,5 @@
+/** @file Check that stopped relay permits keep their close receipts during recovery. */
+import assert from 'node:assert/strict';
 import { testRelayHost } from './egress-fixture.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -5,7 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { egressObservationId } from '@opencrane/events-egress/observations';
+import {
+  egressObservationId, egressObservationSchema,
+} from '@opencrane/events-egress/observations';
 import { parseEventByType } from '@opencrane/events/parse';
 import { startEgress } from '../src/admission/egress-startup.ts';
 import { history } from '@opencrane/event-store/event-history';
@@ -164,3 +168,20 @@ async function shutdownClearsOwnedTimers() {
 }
 it('clears every startup and relay timer even when a recheck finishes after shutdown',
   shutdownClearsOwnedTimers);
+
+/** Stop admission at cancellation and save the same close record during final shutdown. */
+async function interruptBeforeShutdown()
+{
+  const test = await setup();
+  const permitId = await test.register();
+  test.runtime.interrupt();
+  await assert.rejects(test.register(), /egress_registration_refused/u);
+  await test.runtime.close();
+  const rows = await history(test.nats.store, `egress-${permitId}`, 'test');
+  assert.equal(rows.length, 1);
+  const saved = egressObservationSchema.parse(rows[0]?.event.data);
+  assert.equal(saved.relay.reason, 'unavailable');
+  assert.equal(saved.relay.bytesSent, 0);
+  assert.equal(saved.relay.bytesReceived, 0);
+}
+it('interrupts active permits immediately and records their closure once', interruptBeforeShutdown);

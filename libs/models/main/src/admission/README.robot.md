@@ -1190,8 +1190,10 @@ close record is checked against its silo-derived filename and existing receipt c
 then retried once and kept for normal running retries when pending. Invalid files stay in place and produce only `egress_receipt_refused`.
 Registration prepares one receipt before listening. Refused confirmation removes that
 prepared receipt and reports the refusal, so no empty receipt remains for retries.
-Closing captures the record through that receipt. Shutdown closes all relays as unavailable and waits up to two seconds
-for receipt saves. Restart scans evidence only; it never registers a relay.
+Closing captures the record through that receipt. `interrupt` stops further registration
+and closes active relays as unavailable. `close` also stops the retry timer and waits
+up to two seconds for receipt saves. Calling both records each closure once. Restart
+checks retained receipts without registering a relay.
 
 The [relay types](egress-relay.types.ts) take the close record and its six possible
 reasons from the [event contract](../../../../events/egress/src/egress-observation.ts).

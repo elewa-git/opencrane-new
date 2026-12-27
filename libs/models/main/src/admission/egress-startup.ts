@@ -2,7 +2,7 @@
 import { lstat, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { egressObservationId } from '@opencrane/events-egress/observations';
+import { EgressCloseReason, egressObservationId } from '@opencrane/events-egress/observations';
 import { createEgressReceipt, recoverEgressReceipt } from './egress-receipt.ts';
 import { EgressRelayRegistry } from './egress-relay.ts';
 import type { EgressCloseRecord, RelayHost } from './egress-relay.types.ts';
@@ -84,10 +84,17 @@ export async function startEgress(store: EventStore, silo: string, stateDirector
   }
   const retryTimer = setInterval(retryPending, 1000);
   retryTimer.unref();
+  /** Stop new permits and close active relays immediately, leaving receipts to drain on close. */
+  function interrupt()
+  {
+    registry.closeAll(EgressCloseReason.Unavailable);
+  }
+
   /** Stop the relays and wait briefly for final receipts and access checks. */
-  async function close() {
+  async function close()
+  {
     clearInterval(retryTimer);
-    registry.closeAll('unavailable');
+    interrupt();
     let timer: NodeJS.Timeout | undefined;
     /** Limit the shutdown wait to two seconds. */
     function deadline(resolve: () => void) {
@@ -101,5 +108,5 @@ export async function startEgress(store: EventStore, silo: string, stateDirector
       clearTimeout(timer);
     }
   }
-  return { registry, flush, close };
+  return { registry, flush, interrupt, close };
 }
