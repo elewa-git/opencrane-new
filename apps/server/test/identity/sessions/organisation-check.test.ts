@@ -2,13 +2,17 @@
 
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { it } from 'vitest';
+import { guardedSpendingRoute } from './spending-organisation.ts';
 
 const source = join(import.meta.dirname, '..', '..', '..', 'src');
 const signInRoutes = 'auth/routes.ts';
+const spending = join(source, 'models', 'spending');
+const spendingHandlerFile = join(spending, 'report.ts');
+const spendingRouteFile = join(spending, 'spending.ts');
 const permissionFile = fileURLToPath(import.meta.resolve('@opencrane/admin-requests'));
 const memberFile = fileURLToPath(import.meta.resolve('@opencrane/conversations/member-session'));
 // Claiming the first owner and creating or accepting invitations stay in the installation's own
@@ -30,8 +34,8 @@ interface SourceChecks
   calls: Set<string>;
   /** Flag string literals with the public API prefix. */
   hasApiPath: boolean;
-  /** Identify calls to Fastify route registration methods. */
-  registersRoute: boolean;
+  /** Count Fastify registrations so a checked route cannot cover an extra handler. */
+  registrations: number;
 }
 
 /** Find all Server TypeScript files, including nested routes. */
@@ -55,7 +59,7 @@ async function sourceFiles(directory: string): Promise<string[]>
 function inspectSource(file: string, text: string): SourceChecks
 {
   const parsed = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-  const checks: SourceChecks = { calls: new Set<string>(), hasApiPath: false, registersRoute: false };
+  const checks: SourceChecks = { calls: new Set<string>(), hasApiPath: false, registrations: 0 };
 
   /** Check each call and API path, including those inside route handlers. */
   function visit(node: ts.Node): void
@@ -70,7 +74,7 @@ function inspectSource(file: string, text: string): SourceChecks
       } else if (ts.isPropertyAccessExpression(expression)) {
         checks.calls.add(expression.name.text);
         if (routeMethods.has(expression.name.text)) {
-          checks.registersRoute = true;
+          checks.registrations++;
         }
       }
     }
@@ -156,6 +160,7 @@ function checksSessionOrganisation(routeChecks: SourceChecks, guardChecks: boole
 async function checksApiRouteFiles(): Promise<void>
 {
   const guardChecks = await guardChecksOrganisation();
+  const spendingHandler = await readFile(spendingHandlerFile, 'utf8');
   const offenders: string[] = [];
   const files = await sourceFiles(source);
   files.push(permissionFile);
@@ -165,10 +170,13 @@ async function checksApiRouteFiles(): Promise<void>
       continue;
     const text = await readFile(file, 'utf8');
     const checks = inspectSource(file, text);
-    const checksOrganisation = checksSessionOrganisation(checks, guardChecks);
-    if (checks.hasApiPath && checks.registersRoute && !checksOrganisation) {
+    if (!checks.hasApiPath || !checks.registrations)
+      continue;
+    const checksOrganisation = dirname(file) === spending
+      ? checks.registrations === 1 && guardedSpendingRoute(text, spendingHandler)
+      : checksSessionOrganisation(checks, guardChecks);
+    if (!checksOrganisation)
       offenders.push(name);
-    }
   }
   assert.deepEqual(offenders, []);
 }
@@ -177,3 +185,42 @@ it('compares the session organisation only through the shared check', comparesTh
 it('uses isIdentityAllowed only in sign-in routes', limitsSignInCheckToAuthRoutes);
 it('checks the organisation in every API route file except the first-owner claim',
   checksApiRouteFiles);
+
+/** Verify that only the imported factory can supply the route's actual handler. */
+async function checksSpendingRegistration()
+{
+  const route = await readFile(spendingRouteFile, 'utf8');
+  const handler = await readFile(spendingHandlerFile, 'utf8');
+  assert.equal(guardedSpendingRoute(route, handler), true);
+  const bypass = route.replace('app.get(reportPath, handle)', 'app.get(reportPath, other)');
+  const otherModule = route.replace('./report.ts', './different.ts');
+  const extra = route.replace('app.get(', 'app.get(reportPath, other); app.get(');
+  const shadow = route.replace('const handle', 'const spendingHandler = other; const handle');
+  assert.equal(guardedSpendingRoute(bypass, handler), false);
+  assert.equal(guardedSpendingRoute(otherModule, handler), false);
+  assert.equal(guardedSpendingRoute(extra, handler), false);
+  assert.equal(guardedSpendingRoute(shadow, handler), false);
+}
+
+/** A later, shadowed or unused organisation check cannot protect a spending lookup. */
+async function checksSpendingOrder()
+{
+  const route = await readFile(spendingRouteFile, 'utf8');
+  const handler = await readFile(spendingHandlerFile, 'utf8');
+  const check = 'isOrganisationSession(config, session)';
+  const missing = handler.replace(check, 'true');
+  const wrong = handler.replace('!isOrganisationSession', 'isOrganisationSession');
+  const earlyRead = handler.replace('if (!' + check, 'report.loadPage(); if (!' + check);
+  const shadow = handler.replace('const query', 'function isOrganisationSession() {} const query');
+  const bypass = handler.replace('return handle;', 'return other;');
+  const unexported = handler.replace('export function spendingHandler', 'function spendingHandler');
+  assert.equal(guardedSpendingRoute(route, missing), false);
+  assert.equal(guardedSpendingRoute(route, wrong), false);
+  assert.equal(guardedSpendingRoute(route, earlyRead), false);
+  assert.equal(guardedSpendingRoute(route, shadow), false);
+  assert.equal(guardedSpendingRoute(route, bypass), false);
+  assert.equal(guardedSpendingRoute(route, unexported), false);
+}
+
+it('requires the imported spending handler on the registered route', checksSpendingRegistration);
+it('requires the organisation refusal before any spending lookup', checksSpendingOrder);

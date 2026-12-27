@@ -11,6 +11,10 @@ stays out of both the sign-out reply and the server logs, even when the local se
 
 - [Organisation checks](organisation-check.test.ts) follow the session check through
   Server routes, member access and permission requests.
+- [Spending route checks](spending-organisation.ts) follow the registered callback into
+  the [report handler](../../../src/models/spending/report.ts). They require the
+  organisation refusal before the first lookup and reject a local replacement
+  for an imported check.
 - [Sign-out replies](logout-contract.test.ts) check redirects, session cookies and
   the warning for a refused address.
 
