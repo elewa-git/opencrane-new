@@ -105,6 +105,32 @@ export interface McpPermitRequest
   release?: Permit['release'];
 }
 
+/** Preserve each decision's outcome and reason when Gateway adds the selected route. */
+type PolicyFields<Policy extends McpPermitRequest['policy']> = {
+  [Field in keyof Policy]: Policy[Field];
+};
+
+/** Require the exact route and personal selection Gateway matched before the access check. */
+type BoundPolicy = PolicyFields<McpPermitRequest['policy'] & {
+  /** Refuse the call if the route or account has changed since the decision. */
+  dispatchBinding: string;
+}>;
+
+/** Restrict Approver to checking a route and issuing a permit. Gateway alone sends the call. */
+export interface McpPermitOperations
+{
+  /** Bind the selected route and personal account before the final permission check. */
+  bindPolicy: (policy: McpPermitRequest['policy']) => BoundPolicy;
+  /** Attach a single-use permit to an allowed response and leave other responses unchanged. */
+  setPermit: (
+    response: ServerResponse,
+    outcome: McpPermitRequest['policy']['outcome'],
+    approved: McpPermitRequest,
+  ) => void;
+  /** Read the latest publication confirmed by Gateway, or null before confirmation. */
+  acknowledged: () => GatewayAcknowledgement | null;
+}
+
 /** Allow one attempt to send the approved bytes while access is still valid. */
 export interface Permit extends ApprovedTool {
   /** Require the gateway to have acknowledged this published configuration. */

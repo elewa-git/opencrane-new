@@ -7,8 +7,7 @@ import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { PersonalPlanOptions } from '@opencrane/models-chatgpt-account-routes/types';
 import type { ReadPersonalPreparation }
   from '@opencrane/tools-credentials-personal-preparation/types';
-import type { mcpDispatch } from '../mcp-dispatch.ts';
-import type { McpDispatchOptions } from '@opencrane/tools-mcp-dispatch/types';
+import type { McpDispatchOptions, McpPermitOperations } from '@opencrane/tools-mcp-dispatch/types';
 import type { models } from '@opencrane/models-pricing';
 import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
 import type { ChildStartHandler } from '@opencrane/models-decisions-commands/types';
@@ -28,7 +27,7 @@ export interface DecisionListener
 }
 
 /** Allow Approver to bind and issue a permit without giving it the operation that sends a call. */
-export type ToolPermitIssuer = ReturnType<typeof mcpDispatch>['permits'] & {
+export type ToolPermitIssuer = McpPermitOperations & {
   /** Bind only the preparatory request. This cannot execute a Memory tool. */
   preparationRoute: ReturnType<typeof memoryPreparation>;
 };
