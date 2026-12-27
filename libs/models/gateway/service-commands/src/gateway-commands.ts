@@ -16,7 +16,7 @@ import { configureBudget } from '@opencrane/budgets-limits';
 import { personalPlanRoute } from '@opencrane/models-chatgpt-account-routes';
 import { personalPlanPath } from '@opencrane/models-chatgpt-client/path';
 import { childStartRoute } from '@opencrane/models-decisions-commands/child-start';
-import type { DecisionServiceIdentity } from './decision-listener.types.ts';
+import type { DecisionServiceIdentity } from '@opencrane/models-decisions-contracts';
 import type {
   BudgetCommandAuthority, CommandHandlers, GatewayCommandRoutes,
 } from '@opencrane/models-decisions-commands/types';

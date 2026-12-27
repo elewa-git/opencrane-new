@@ -12,7 +12,7 @@ import type { savedEventFields } from '@opencrane/events-envelope/testing';
 import { losslessJson } from '@opencrane/events-json';
 import * as reads from '@opencrane/memory-history';
 import * as delivery from '@opencrane/memory-recall/delivery';
-import * as decisions from '@opencrane/models/decision';
+import * as decisions from '@opencrane/models-decisions-handler';
 import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { buildPrivateTurnRecallTools, buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 

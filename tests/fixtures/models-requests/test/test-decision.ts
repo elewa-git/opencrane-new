@@ -11,10 +11,10 @@ import { createLogger } from '@opencrane/observability';
 
 import type {
   DecisionHandlerOptions, DecisionServiceIdentity, DispatchOptions,
-} from '@opencrane/models/decision-types';
+} from '@opencrane/models-decisions-contracts';
 import type { BudgetActor } from '@opencrane/budgets-actor';
-import { commandRoutes, gatewayCommands } from '@opencrane/models/gateway-commands';
-import { decisionHandler } from '@opencrane/models/decision';
+import { commandRoutes, gatewayCommands } from '@opencrane/models-gateway-service-commands';
+import { decisionHandler } from '@opencrane/models-decisions-handler';
 import { mcpDispatch, toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import type { send } from './model-request.ts';
 import { testSpending } from './spending.ts';

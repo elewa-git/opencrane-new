@@ -14,6 +14,11 @@ assistant could answer from a group's notes after the requester had lost access 
 Memory recall calls this package while preparing notes for a turn. It receives the checked
 access context and matching receipts, then uses them to continue the read.
 
+The package also [prepares signed Memory requests](src/memory-prepare-request.ts). Each request covers
+one operation and is tied to one generation and turn. The [request types](src/memory-prepare-request.types.ts)
+describe the claims and services used before private notes are loaded. Preparing a request does not
+give permission to send a tool call.
+
 ### Business logic
 
 ```mermaid

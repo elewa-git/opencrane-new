@@ -8,7 +8,8 @@
   "exports": {
     "./context": "./src/memory-context.ts",
     "./loaded": "./src/loaded-memory.ts",
-    "./preparation": "./src/memory-preparation.ts"
+    "./preparation": "./src/memory-preparation.ts",
+    "./request": "./src/memory-prepare-request.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -18,13 +19,16 @@
     "@opencrane/authz-checks": "0.1.0",
     "@opencrane/conversations-turns": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-computers-turns": "0.1.0",
     "@opencrane/events-conversations-session": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
     "@opencrane/events-memory-context": "0.1.0",
+    "@opencrane/events-memory-recall": "0.1.0",
     "@opencrane/events-memory-records": "0.1.0",
     "@opencrane/isolation-workloads-readiness": "0.1.0",
     "@opencrane/memory": "0.1.0",
@@ -32,6 +36,7 @@
     "@opencrane/memory-recorded-facts": "0.1.0",
     "@opencrane/memory-tools": "0.1.0",
     "@opencrane/models-decisions-activity": "0.1.0",
+    "@opencrane/models-decisions-contracts": "0.1.0",
     "@opencrane/models-decisions-conversation": "0.1.0",
     "@opencrane/people-access": "0.1.0",
     "@opencrane/projections-memory-key-custody": "0.1.0",

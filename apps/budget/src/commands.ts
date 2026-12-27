@@ -8,7 +8,7 @@ import {
 } from '@opencrane/budgets-commands/transport';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import type { SignedCommandHandler } from '@opencrane/models-decisions-commands/types';
-import { changeBudget } from '@opencrane/models/gateway-commands';
+import { changeBudget } from '@opencrane/models-gateway-service-commands';
 import { budgetCommandPath } from '@opencrane/protocol-models-budgets';
 
 import { checkLease } from './command/lease.ts';

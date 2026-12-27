@@ -19,7 +19,7 @@ Approver, Agent Gateway and the provider routes pass incoming requests here, the
 original text to check the signature.
 
 The [Approver](../../../apps/approver/README.md) owns the private listener.
-Its [request handler](../main/src/decision.ts) and other [Models](../README.md)
+Its [request handler](../decisions/handler/src/decision.ts) and other [Models](../README.md)
 routes use this library on incoming requests. It reads the existing connection.
 It opens no ports, stores no credentials and writes no events.
 
@@ -98,5 +98,5 @@ async function signedText(request: IncomingMessage)
 
 Read the [byte and connection requirements](README.robot.md),
 [implementation guide](src/README.md) and [request examples](test/README.md).
-The [admission guide](../main/src/admission/README.md) explains who checks
+The [admission guide](../decisions/README.md) explains who checks
 the requested operation.

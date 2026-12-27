@@ -525,7 +525,7 @@ operation to recover a receipt. For a send it claims a fresh receipt through
 `confirmPreparedCredentialRelease` and checks access again before delivery.
 
 The saved decision must include the identical `release` binding.
-[Tool decisions](../src/decision.ts) supply it for approved personal calls.
+[Tool decisions](../../decisions/handler/src/decision.ts) supply it for approved personal calls.
 Legacy decisions and release records without that binding cannot confirm.
 The helper checks the owner’s assistant consent, exact selected personal profile,
 generation, owner, installation,

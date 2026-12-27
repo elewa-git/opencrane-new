@@ -19,7 +19,7 @@ Gateway forwards calls that are permitted.
 
 This [Protocol](../../README.md) package runs in the silo. The
 [Approver](../../../../apps/approver/README.md) uses it through
-[Models](../../../models/main/src/decision.ts) to check what the agent asked
+[Models](../../../models/decisions/handler/src/decision.ts) to check what the agent asked
 for. The [Agent Gateway](../../../../apps/agent-gateway/README.md) forwards
 permitted calls. The [reply check](../../../tools/remote/README.md) uses the
 same request identifiers. [Tool calls](../../../events/tools/calls/README.md) defines

@@ -233,7 +233,7 @@ the assistant's Memory access stops another read. Only the Models process handle
 the personal credential. The simulated provider has no direct route to tools or Memory.
 
 The [in-memory request test](../../../tests/fixtures/models-requests/test/model-request.ts) calls the same
-[`decisionHandler`](../main/src/decision.ts) that `startDecision` uses. It signs the computer
+[`decisionHandler`](../decisions/handler/src/decision.ts) that `startDecision` uses. It signs the computer
 and turn passes and sends the proxy's `POST /v1/responses` request. Without a personal
 provider this route returns 404. With one, it can return only a personal reply.
 The same service checks organisation calls at `/authorize` and `/authorize/models/managed`.

@@ -11,7 +11,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import type { BudgetActor } from '@opencrane/budgets-actor';
 import type { DecisionIssuer } from '@opencrane/models-decisions-commands/types';
-import { commandRoutes } from '@opencrane/models/gateway-commands';
+import { commandRoutes } from '@opencrane/models-gateway-service-commands';
 import type { Db } from '@opencrane/projections/db';
 
 import { budgetClient } from '../../../apps/agent-gateway/src/commands/budget.ts';

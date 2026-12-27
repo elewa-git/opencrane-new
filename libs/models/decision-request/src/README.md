@@ -30,7 +30,7 @@ order while the receiving route checks the signature.
 The private routes pass in a request they have already received, then use the original bytes
 or decoded text to check its signature.
 
-The [private routes](../../main/src/admission/README.md) pass an existing request.
+The [private routes](../../decisions/README.md) pass an existing request.
 The caller decides whether an empty body is allowed and checks permissions.
 
 ### Business logic

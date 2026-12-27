@@ -5,7 +5,7 @@ Use `@opencrane/people` for saved membership and ownership checks.
 
 ## Permission records
 
-The [request handler](src/decision.ts) keeps a separate
+The [request handler](../decisions/handler/src/decision.ts) keeps a separate
 [DecisionAudit](../decision-audit/README.robot.md) for each call. Record
 the verified identity only after the turn and access checks. A failed
 append cannot produce a permit or a second denial record.
@@ -19,7 +19,7 @@ compares table updates with a saved event position. Server checks access first.
 Use the [shared errors](../access/src/access-change-errors.ts) through
 `@opencrane/models-access/errors`. The [grant routes](../../admin/requests/src/permission-routes.ts)
 match the same classes for both models and tools, so an uncertain write
-does not look like a refused change. See the [error contract](src/admission/README.robot.md#grant-changes).
+does not look like a refused change. See the [error contract](../decisions/README.robot.md#grant-changes).
 
 ## Find a contract
 
@@ -27,7 +27,7 @@ Start with [test setup](#run-and-test) to run the checks from the repository roo
 This guide covers [tool access](#per-tool-policy-p3-1), [catalogue updates](#publication-preparation-p3-4-pr-2a-part-of-45)
 and [hosted tools](#hosted-image-admission-receipts).
 
-- [Model admission](src/admission/README.robot.md) covers turn access, Memory and web connections.
+- [Model admission](../decisions/README.robot.md) covers turn access, Memory and web connections.
 - [Provider selection](../providers/changes/README.robot.md) covers saved changes,
   the last key check and retirement previews.
 - [Provider admission](../providers/README.robot.md) covers activation and draining.
@@ -64,8 +64,8 @@ from the report's page module for public replies. The
 
 ## Private listener
 
-[Approver](../../../apps/approver/README.md) uses `@opencrane/models/decision`
-to create a request handler. `@opencrane/models/decision-types` describes the
+[Approver](../../../apps/approver/README.md) uses `@opencrane/models-decisions-handler`
+to create a request handler. `@opencrane/models-decisions-contracts` describes the
 inputs and lifetime of that listener. The pricing table comes from
 `@opencrane/models-pricing`. The application opens and closes the socket.
 
@@ -100,7 +100,7 @@ override it with `DEFAULT_PAYING_GROUP_ID`. Replay never replaces a stored defau
 Server uses `GATEWAY_COMMAND_URL` and the existing `TOKEN_SIGNING_KEY_FILE` and
 `TOKEN_ISSUER` to send signed commands. Only the
 [command listener](../../../apps/agent-gateway/src/commands/README.md)
-accepts them. [commandRoutes](src/admission/gateway-commands.ts) binds the
+accepts them. [commandRoutes](../gateway/service-commands/src/gateway-commands.ts) binds the
 budget, provider verification, personal plan and child start operations.
 `gatewayCommands` selects the operation that verifies the signature and checks
 the caller’s current authority. The listener receives only the four functions.
@@ -1166,23 +1166,23 @@ Only the private [models process](../chatgpt/account-routes/src/route.ts) handle
 
 ### Grant memory budget and queue
 
-[Grant counts, queue limits and measurements](src/admission/README.robot.md#grant-memory-budget-and-queue).
+[Grant counts, queue limits and measurements](../decisions/README.robot.md#grant-memory-budget-and-queue).
 
 ### Loaded memory before dispatch (P4-15 PR 2d; Part of #97)
 
-[Access checks before sending a request](src/admission/README.robot.md#loaded-memory-before-dispatch-p4-15-pr-2d-part-of-97).
+[Access checks before sending a request](../decisions/README.robot.md#loaded-memory-before-dispatch-p4-15-pr-2d-part-of-97).
 
 ### Egress socket checks
 
-[Checks before connecting to a destination](src/admission/README.robot.md#egress-socket-checks).
+[Checks before connecting to a destination](../decisions/README.robot.md#egress-socket-checks).
 
 ### Private egress admission (Part of #61)
 
-[Private connection checks](src/admission/README.robot.md#private-egress-admission-part-of-61).
+[Private connection checks](../decisions/README.robot.md#private-egress-admission-part-of-61).
 
 ### Relay startup and revocation checks (Part of #61)
 
-[Relay recovery and revocation](src/admission/README.robot.md#relay-startup-and-revocation-checks-part-of-61).
+[Relay recovery and revocation](../decisions/README.robot.md#relay-startup-and-revocation-checks-part-of-61).
 
 ### Recorded draining before managed calls
 

@@ -18,7 +18,7 @@ The access checks in Models ask for the record to be saved and release a permit 
 the saved event ID comes back.
 
 This part of [Models and spending](../README.md) records the result of
-the [call checks](../main/src/decision.ts). It uses the same request ID
+the [call checks](../decisions/handler/src/decision.ts). It uses the same request ID
 when recovering a reservation. [Event Store](../../event-store/main/README.md)
 saves the decision in the silo log. The writer has no database or listener.
 

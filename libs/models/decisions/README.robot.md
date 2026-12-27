@@ -1,7 +1,7 @@
 # Model admission contracts
 
 For people, read [README.md](README.md) first.
-See the [Models contracts](../../README.robot.md) for related topics and [test setup](../../README.robot.md#run-and-test).
+See the [Models contracts](../main/README.robot.md) for related topics and [test setup](../main/README.robot.md#run-and-test).
 
 - Start with [gateway decisions](#conversation-records-for-gateway-decisions)
   and [refusal diagnostics](#private-gateway-refusal-diagnostics).
@@ -15,53 +15,53 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 ## Grant changes
 
 After an Owner or Admin asks to see grants or candidates, Server checks access
-and records the latest event position. [List progress](../../../access/src/access-projection.ts)
+and records the latest event position. [List progress](../access/src/access-projection.ts)
 uses the smallest checkpoint across `members`, `groups` and `model-access`, or
 zero if a checkpoint is missing. The list shows `applying` until every table
 has reached the recorded position. Each grant compares its own position with
 the same checkpoint. The grant source is `direct`, `group` or `assistant`.
 
-[Admin](../../../../admin/permissions/src/models/access-routes.ts) handles both
+[Admin](../../admin/permissions/src/models/access-routes.ts) handles both
 model and tool grants. Its error checks use the same
-[classes](../../../access/src/access-change-errors.ts) as the operations that save them.
+[classes](../access/src/access-change-errors.ts) as the operations that save them.
 A `TargetConflict` gives a reason for refusal. `ChangeUnknown` means the
 server cannot confirm the outcome, so the administrator needs the original
 command reference to check the result.
 
 ## Private listener routes
 
-The [listener settings](decision-listener.types.ts) pair the installation's credentials
+The [listener settings](contracts/src/decision-listener.types.ts) pair the installation's credentials
 and history reader with the available services.
-The [listener](../../../../../apps/approver/src/main.ts) binds to `127.0.0.1`. Pass a port to
+The [listener](../../../apps/approver/src/main.ts) binds to `127.0.0.1`. Pass a port to
 `startDecision` or let the operating system choose one. Wait for the returned
 URL before sending requests. Call `close` on shutdown to disconnect active
 requests and wait for the server to stop.
 
-[Gateway commands](gateway-commands.ts) handle the four signed operations on a
-[separate listener](../../../../../apps/agent-gateway/README.robot.md#signed-service-commands).
-[Approver](../../../decisions/internal-routes/src/decision-internal.ts) serves public keys and final provider permissions.
+[Gateway commands](../gateway/service-commands/src/gateway-commands.ts) handle the four signed operations on a
+[separate listener](../../../apps/agent-gateway/README.robot.md#signed-service-commands).
+[Approver](internal-routes/src/decision-internal.ts) serves public keys and final provider permissions.
 It returns `404` for the signed command paths.
 
-The [handler](../decision.ts) can ask the local gateway to issue permits.
+The [handler](handler/src/decision.ts) can ask the local gateway to issue permits.
 It cannot use them. For a new request, `verifyTurn`
 checks credentials, loads history and verifies any recorded routine allocation.
 It does not schedule work. `prepareCall` reads the body and any private context
 before starting the final access check. A failed reply uses the same
-[decision audit](../../../decision-audit/README.md) as the original request.
+[decision audit](../decision-audit/README.md) as the original request.
 
-[The tool path check](../../../decisions/turn-claims/src/decision-turn-token.ts) reads the two names in
+[The tool path check](turn-claims/src/decision-turn-token.ts) reads the two names in
 `/authorize/mcp/{serverId}/{connectionId}` without decoding either one.
 Run it before checking a personal account and again before issuing the permit.
 The prefix still routes a malformed tool request through the refusal handler.
 
-After checking access, Approver passes [the issuer](../mcp-dispatch.ts) one
-[`McpPermitRequest`](../../../../tools/mcp/dispatch/src/mcp-dispatch.types.ts) with the original request body,
+After checking access, Approver passes [the issuer](../main/src/mcp-dispatch.ts) one
+[`McpPermitRequest`](../../tools/mcp/dispatch/src/mcp-dispatch.types.ts) with the original request body,
 policy, deadline and spending checks. A Memory call includes the prepared signer.
 A personal call can carry a release reference. Only an allowed decision can set
-the [private permit header](../../../../tools/dispatch/src/route.ts).
+the [private permit header](../../tools/dispatch/src/route.ts).
 
-The [gateway receiver](../../../../../apps/agent-gateway/src/tool-listener.ts)
-alone sends `/dispatch/mcp/` requests to the [tool dispatcher](../../../../tools/mcp/dispatch/src/mcp-dispatch-request.ts).
+The [gateway receiver](../../../apps/agent-gateway/src/tool-listener.ts)
+alone sends `/dispatch/mcp/` requests to the [tool dispatcher](../../tools/mcp/dispatch/src/mcp-dispatch-request.ts).
 Startup and catalogue updates both require a plain loopback `dispatchUrl`
 on a different port from `decisionUrl` before installing a tool route. A failed permit check
 returns `403` with the refusal header. Only a refusal about previously loaded
@@ -69,40 +69,40 @@ Memory can also return its public reason.
 
 Serve `GET /jwks.json` and final provider checks before checking the assistant’s
 model or tool credentials. The launcher supplies exactly one handler for
-`POST /budgets`. Use the [Budget operation](../../../../../apps/budget/src/commands.ts)
-locally or the [private client](../../../../../apps/agent-gateway/src/commands/budget.ts)
+`POST /budgets`. Use the [Budget operation](../../../apps/budget/src/commands.ts)
+locally or the [private client](../../../apps/agent-gateway/src/commands/budget.ts)
 in isolation tests. Both paths check the original writer session and
 member permissions at the point of writing or confirming a receipt.
 Approver returns 404 for `POST /computer-lost`
-and `POST /settle`. The [Budget receiver](../../../../budgets/writer/src/settlement.ts)
-passes the stream or permit ID and event ID to the [writer](../../../../budgets/actor/src/actor.ts),
+and `POST /settle`. The [Budget receiver](../../budgets/writer/src/settlement.ts)
+passes the stream or permit ID and event ID to the [writer](../../budgets/actor/src/actor.ts),
 which reads the saved evidence.
 An unrecognised route still reaches the nightly and child checks, then the
 model and tool routes.
 
 ## Private request bodies
 
-[Request checks](../../../decision-request/README.robot.md) accept only buffers and reject a body
+[Request checks](../decision-request/README.robot.md) accept only buffers and reject a body
 above 1,048,576 bytes before decoding UTF-8 and checking for duplicate JSON keys.
 Return the original text so signed requests keep their key order and number
 spelling. Only the empty string may skip the JSON check when the caller allows
 an empty body. Personal responses use the same byte limit. Check the client
 connection before placing a hold so that a disconnected caller cannot start work.
 
-Use the [same value check](../../../decision-request/src/signed-value.validator.ts) for a provider command
+Use the [same value check](../decision-request/src/signed-value.validator.ts) for a provider command
 and a budget change. Apply it only to the result of `JSON.parse`. It keeps arrays
 and objects unchanged, including their key order. Verify the signature before
 interpreting fields or dropping unexpected ones.
 
 ## Recorded turns
 
-Models supplies the saved facts to [Authz](../../../../authz/turns/src/turn-binding-check.ts).
+Models supplies the saved facts to [Authz](../../authz/turns/src/turn-binding-check.ts).
 `requireRecordedActiveTurn` checks the first start and any close. `requireCurrentComputer`
 checks the computer generation. The caller retains the original access deadline.
 
 ## Recorded web domains
 
-[Isolation](../../../../isolation/network/egress/src/egress-domains.ts) reads the
+[Isolation](../../isolation/network/egress/src/egress-domains.ts) reads the
 saved list and position for the caller's silo. Models checks whether a pass
 can be used for the requested destination, then rechecks before connecting.
 
@@ -217,14 +217,14 @@ The refused request consumes no approval and dispatches no call. Later confirmat
 Sparse snapshots keep their checked position even when they omit output reports,
 so approval confirmation cannot replay those reports inside the short write check.
 
-The [decision summary](../../../decisions/conversation/src/decision-summary.ts) keeps only the conversation id and
+The [decision summary](conversation/src/decision-summary.ts) keeps only the conversation id and
 the recorded plan reference from each message. Keep a malformed saved reference
 until the payer check can reject it. Dropping it could change who pays.
-[The payer check](../../../decisions/model-admission/src/decision-context.ts) compares the message and turn
+[The payer check](model-admission/src/decision-context.ts) compares the message and turn
 references before checking the requester and validating the reference. An
-[admission test](../../../../../tests/integration/models/chatgpt/test/decision-payer.test.ts) covers mismatched references,
+[admission test](../../../tests/integration/models/chatgpt/test/decision-payer.test.ts) covers mismatched references,
 a changed requester and a missing paying group.
-[Activity checks](../../../decisions/activity/src/decision-activity.ts) compare turn ids without converting
+[Activity checks](activity/src/decision-activity.ts) compare turn ids without converting
 them. Ending or invalidating Memory stops the current turn's decision. A pass
 that excludes new loads also stops on other Memory changes for that turn.
 
@@ -245,7 +245,7 @@ transport allows fifteen seconds for the existing ten-second history preparation
 and the later two-second access check. This transport wait does not extend access
 or the lifetime of a signed Memory pass. Legacy model calls keep their earlier wait.
 
-`test/decision-fence.test.ts` keeps its refusal and money assertions unchanged.
+`tests/integration/models/admission/test/decision-fence.test.ts` keeps its refusal and money assertions unchanged.
 It checks history plus access exceeding two seconds, and a late decision after the
 gateway has timed out. The latter must record a refusal and leave no reservation or
 uncertain hold. `apps/server/test/tools/integrations/integration-access-gateway.test.ts` also advances
@@ -256,14 +256,14 @@ the bounded history read to finish before access reads.
 
 ## Gateway configuration checks and call usage
 
-Call [`localUsageReporter(actor)`](../../../../budgets/settlement/README.robot.md#local-usage-reports)
+Call [`localUsageReporter(actor)`](../../budgets/settlement/README.robot.md#local-usage-reports)
 once inside the active writer lease. Pass
 the result to both the poll and the final `ingestUsage` call. The reader
 uses the silo and event store for tool and Gateway evidence. The
-[usage contract](../../../../events/effects/README.robot.md#gateway-reports)
+[usage contract](../../events/effects/README.robot.md#gateway-reports)
 rejects caller-supplied prices and charges. The reader calls only
 `reportUsage` for a checked provider report. A rejection stops the current
-pass before advancing the offset. The [reconciliation tests](../../../../../tests/integration/models/usage/test/reconcile.test.ts)
+pass before advancing the offset. The [reconciliation tests](../../../tests/integration/models/usage/test/reconcile.test.ts)
 check the failed line runs again before any later report.
 
 Use the same byte offset when reading usage during shutdown. The ordinary poll
@@ -282,14 +282,14 @@ change the global event position during a conditional budget append and stop the
 Ordinary model, tool and provider refusal observations keep their existing behaviour.
 The `default/personal-model` route has no company reservation. Only its HTTP 401
 authentication failures enter the gateway audit. Models records personal dispatches.
-[Gateway startup](../../../../../apps/agent-gateway/test/gateway-start.test.ts)
+[Gateway startup](../../../apps/agent-gateway/test/gateway-start.test.ts)
 checks 200, 401 and 403 control responses, alongside the
 existing provider JWT refusal test.
 
 ## Private gateway refusal diagnostics
 
-The [request handler](../decision.ts) and [tool dispatcher](../mcp-dispatch.ts)
-use the same [private reason codes](../../../decisions/refusals/src/decision-refusal.ts).
+The [request handler](handler/src/decision.ts) and [tool dispatcher](../main/src/mcp-dispatch.ts)
+use the same [private reason codes](refusals/src/decision-refusal.ts).
 The decision service logs `Gateway request refused` at warn level before recording a
 caught refusal. Each line contains its generated `requestId`, route, check stage,
 elapsed milliseconds and a fixed reason label. The request id joins the private log
@@ -298,13 +298,13 @@ Only explicitly listed exception messages and known error classes select a label
 Keep the original error and its cause for classification. A directly constructed
 `ZodError` also means `invalid_request`. An object with only a matching
 `message` cannot claim a known failure. The dispatcher rethrows the original
-value after logging. [Failure tests](../../../../../tests/integration/models/refusals/test/decision-error.test.ts) check
+value after logging. [Failure tests](../../../tests/integration/models/refusals/test/decision-error.test.ts) check
 the reply and log for the same request.
 Unknown errors use `decision_unavailable`; raw errors, stacks, headers, credentials
 and request bodies are never included. The public response and event contract stay
 unchanged. Operators find these lines in the models process log, beside the gateway.
 
-`test/decision-refusal.test.ts` resumes a computer, restarts the decision service and
+`tests/integration/models/refusals/test/decision-refusal.test.ts` resumes a computer, restarts the decision service and
 calls the real gateway with current and stale credentials. It also checks malformed
 credentials and an unavailable event read with a secret canary in its exception.
 The authorised resumed call succeeds offline. The live rerun's 403 has not been
@@ -312,15 +312,15 @@ reproduced; its cause remains unresolved until a live run captures the diagnosti
 
 ## Egress socket checks
 
-The relay uses [`connectEgressDestination`](../../../../isolation/README.robot.md#egress-socket-checks)
+The relay uses [`connectEgressDestination`](../../isolation/README.robot.md#egress-socket-checks)
 from `@opencrane/isolation-network-egress/guard`. Isolation checks the TLS ClientHello and
 all DNS answers before opening a socket. The relay forwards the buffered bytes and owns both sockets.
-Remote MCP discovery uses the same [address checks](../../../../isolation/README.robot.md#address-checks).
+Remote MCP discovery uses the same [address checks](../../isolation/README.robot.md#address-checks).
 The existing gateway assertions remain. Additional cases use these socket checks
 behind real gateway/NATS fixtures and check exact bytes without outer credentials.
 
-The [app listener](../../../../../apps/agent-gateway/src/relay-listener.ts)
-binds a private port per permit. The [registry](../../../../isolation/network/relay/src/egress-relay.ts) checks access
+The [app listener](../../../apps/agent-gateway/src/relay-listener.ts)
+binds a private port per permit. The [registry](../../isolation/network/relay/src/egress-relay.ts) checks access
 before calling `open()` and owns both connected sockets. On a failed bind it
 closes the listener, records `failed` once and refuses reuse of the permit.
 Registration validates the destination and accepts expiry only within the next 60 seconds.
@@ -338,14 +338,14 @@ expired, revoked (explicit closure) or unavailable (explicit outage closure). Th
 The gateway fixture registers one relay after each allowed guarded CONNECT decision.
 Production admission tests also run the startup receipt wiring. Routing-only tests
 keep their relay checks without adding receipt file and event writes.
-Own checks are in [the relay receipt](../../../../../docs/process/p3-20-pr2c-relays.md).
+Own checks are in [the relay receipt](../../../docs/process/p3-20-pr2c-relays.md).
 
 NOT BUILT: checked-set fallback. Startup wiring is described below.
 Capabilities, admission rules and outage watchdogs are described below.
 Durable closure receipts are described below.
 Production startup enables CONNECT for supervised web requests. Fresh-install evidence
 is recorded with the feature’s journey.
-Own checks are recorded in [the receipt](../../../../../docs/process/p3-20-pr2b-guard.md).
+Own checks are recorded in [the receipt](../../../docs/process/p3-20-pr2b-guard.md).
 
 ## Durable relay closure receipts (P3-20 PR 2d; Part of #61)
 
@@ -390,8 +390,8 @@ Only the `computer-egress` JWT audience can reach this route. Model, MCP and pro
 routes retain their separate audiences. Personal Memory-on turns use the same domain
 list, current-access checks and saved egress Activity as ordinary personal turns.
 The saved assistant kind must be personal. Shared, team Memory and routine turns
-keep their existing refusals. Both [issuing the pass](../../../decisions/egress/src/egress-capability.ts)
-and [opening a connection](../../../decisions/egress/src/egress-admission.ts) check the saved turn. Even
+keep their existing refusals. Both [issuing the pass](egress/src/egress-capability.ts)
+and [opening a connection](egress/src/egress-admission.ts) check the saved turn. Even
 a malformed root reference excludes a turn from the personal Memory exception.
 An unsuccessful admission can close only the saved dispatch with the same
 silo, call and decision ids.
@@ -408,7 +408,7 @@ callback and single-use dispatch event. Paid model calls still require a matchin
 open hold. The fixture saves a decision first and consumes this gate before replying
 to extAuthz. The production admission handler is described below.
 
-`test/egress-gateway.test.ts` uses real disposable NATS and the checksum-verified
+`tests/integration/models/egress/test/egress-gateway.test.ts` uses real disposable NATS and the checksum-verified
 gateway with a recording loopback relay. The control service is a test fixture.
 It also verifies tokens strictly; the gateway JWT check alone permits clock skew.
 The fixture is not a production capability issuer or policy reader. Its optional
@@ -419,10 +419,10 @@ are described above. The binary removes raw Host before extAuthz;
 authority/Host disagreement still needs proof or the accepted broker fallback.
 The first routing-only receipt did not cover DNS or TLS checks. Open-tunnel expiry
 is now tested through the real gateway. The computer bridge uses this route for
-supervised shell web requests. The [personal Memory web journey](../../../../../docs/process/work-brief-1221-s3/journey.md)
+supervised shell web requests. The [personal Memory web journey](../../../docs/process/work-brief-1221-s3/journey.md)
 passed on one fresh package at both browser widths. Wider native qualification
 remains NOT RUN.
-The [receipt](../../../../../docs/process/p3-20-pr2-gateway.md) records this limited proof.
+The [receipt](../../../docs/process/p3-20-pr2-gateway.md) records this limited proof.
 
 ## Shared child model calls
 
@@ -464,7 +464,7 @@ It reads child and parent participation before the two-second authority check, t
 reads only later changes. Inherited joins must still match the original parent joins
 for the requester and chat creator. Rejoining the parent does not restore inherited
 access; an explicit child join can grant a new period. No authority watch is added.
-`test/shared-descendant-admission.test.ts` covers both levels, copied fields, narrowed
+`tests/integration/models/delegation/test/shared-descendant-admission.test.ts` covers both levels, copied fields, narrowed
 scopes, stale OpenFGA allows, closure, Stop, payer mismatch and two competing replicas.
 Descendants keep the requester, payer, generation, conversation, model and provider.
 Their model scopes narrow the recorded parent maximum; every other scope stays empty.
@@ -496,10 +496,10 @@ The future minting caller must also check current root, access and spending rule
 
 History and grant summaries load before the two-second access check. That check watches
 only the existing small authority streams. Later root activity is read incrementally.
-`test/descendant-admission.test.ts` uses real NATS, PostgreSQL, OpenFGA and gateway
+`tests/integration/models/delegation/test/descendant-admission.test.ts` uses real NATS, PostgreSQL, OpenFGA and gateway
 fixtures. The duplicate-window test uses the already installed Apache-2.0 NATS client
 (`@nats-io/jetstream` 3.4.0), declared as a test dependency.
-`test/delegation.test.ts` retains the refusal of native credentials and calls.
+`tests/integration/models/delegation/test/delegation.test.ts` retains the refusal of native credentials and calls.
 The tests cover lost replies at either append, retries after NATS duplicate expiry,
 competing starts, changed bindings and references, missing/legacy/closed records,
 unavailable reads and projection replay. These records grant no call authority and
@@ -518,10 +518,10 @@ start; saved event ids prevent duplicate records.
 The budget actor remembers reservations with saved uncertainty. `expire()` skips
 their repeated timeout checks. A restarted actor checks each old reservation once
 and remembers the existing uncertainty. Later usage still records its observation.
-`test/idle.test.ts` admits calls before checking unknown timeout outcomes. It keeps
+`tests/integration/models/usage/test/idle.test.ts` admits calls before checking unknown timeout outcomes. It keeps
 the call identity after expiry and restart, records uncertainty once, and retries
 an effect write that fails after the budget expiry write succeeds. The final-check
-cases in `test/decision-fence.test.ts` inject turn closure during the single access
+cases in `tests/integration/models/admission/test/decision-fence.test.ts` inject turn closure during the single access
 check after the audit. Their refusal, release and zero-send assertions are unchanged.
 Lost-output reports grant no authority. The existing output-report allowlist
 accepts `agent.output_lost` so it cannot refuse an in-flight call or a reader.
@@ -592,7 +592,7 @@ in two cases:
 
 These rules never add permission. OpenFGA still decides whether the requester
 and assistant can use the model. Unrelated typed member grants keep working.
-The [model API](../../../../../docs/api/providers.md#model-calls-during-grant-changes)
+The [model API](../../../docs/api/providers.md#model-calls-during-grant-changes)
 describes these extra refusals for callers.
 
 ### Grant memory budget and queue
@@ -626,13 +626,13 @@ cancelled when their callers time out.
 A call is refused before issuing a permit if the saved history ends before the
 summary's latest position. Processes must restart after an event-store restore.
 
-`test/decision-grants.test.ts` checks that 100,000 UUID grantees stay cached without
-full event payloads. `test/decision-cost.test.ts` checks 10,000 members on one
+`tests/integration/models/admission/test/decision-grants.test.ts` checks that 100,000 UUID grantees stay cached without
+full event payloads. `tests/integration/models/decision-history/test/decision-cost.test.ts` checks 10,000 members on one
 model and another eight models with 1,000 members each in one process. After
 warm-up, two rounds of real HTTP decisions use only later grant reads and finish
 within two seconds. It also covers 3,000 grantees, 15,000 edits to one grantee,
 revocations before and after the summary read, delayed team receipts and restored
-history. `test/decision-fence.test.ts` keeps all #198 refusal and harmless cases,
+history. `tests/integration/models/admission/test/decision-fence.test.ts` keeps all #198 refusal and harmless cases,
 including zero-cent release after an allow audit and disconnection.
 
 `decisionActivity` uses the auth `computer` summary and the models `decision-chat`
@@ -674,7 +674,7 @@ restore only while the stream remains below its old position. New events can
 pass that position again, so the guard cannot replace the restart. The restart
 is part of the restore drill. `confirm()` and its watched subjects are unchanged.
 
-`test/decision-cost.test.ts` drives real HTTP model admission at 10, 100 and 500
+`tests/integration/models/decision-history/test/decision-cost.test.ts` drives real HTTP model admission at 10, 100 and 500
 older turns with 10 and 3,000 chat events. It counts credentials, activity, access,
 reservation and audit reads together. The 500-turn count and long-chat count may
 exceed their short equivalents by at most two rows. It also checks cold catch-up,
@@ -686,7 +686,7 @@ It checks the 503 refusal, no provider call, the earlier reservation still held,
 and a zero-cent `not_dispatched` settlement for the refused call alone.
 It also checks that restoring either subject below its summary refuses another
 call without holding more money.
-`test/decision-activity.test.ts` checks warm reads, removed output/text, saved order
+`tests/integration/models/decision-history/test/decision-activity.test.ts` checks warm reads, removed output/text, saved order
 and the captured position. It also checks that an oversized decision summary is
 dropped and retains old approval activity when rebuilt. Two 10,000-turn chats
 with 600 replies of 300 chunks each stay on tail reads. Existing fence, authority,
@@ -743,7 +743,7 @@ confirmations when a command needs the full owner list. The ops worker uses
 `ownershipConfirmationHandler` to save the confirmation.
 
 Invitation acceptance uses these membership checks to recheck the sender's authority.
-The server owns the [bound invitation checks](../../../../../apps/server/README.robot.md#bound-invitation-checks).
+The server owns the [bound invitation checks](../../../apps/server/README.robot.md#bound-invitation-checks).
 
 `readActiveMember(..., requiredRole = 'member')` checks events, ownership and IAM once.
 `'admin'` requires Owner/Admin; reads use no `authorityFence` or conversation activity.
@@ -768,7 +768,7 @@ The decision service adds `x-opencrane-decision: refused` to its 402 and 403
 answers, including the error path. MCP backend reply policies remove this header
 from tool-server replies. They do not run for an authorisation refusal, which
 never reaches a backend. The computer proxy forwards no caller-supplied marker.
-`test/gateway.test.ts` checks both paths with the real agentgateway: a refused call
+`tests/integration/models/gateway/test/gateway.test.ts` checks both paths with the real agentgateway: a refused call
 keeps the marker with no upstream call; an allowed call whose tool server forges
 the marker loses it, while its status and body stay unchanged. A malformed tool
 call checks the decision error path too. The marker proves refusal before sending;
@@ -801,10 +801,10 @@ owners. Removed members get no grants from older creation events. Existing grant
 and revocations remain unchanged. Tests are `actor.test.ts`, `loss-backfill.test.ts`
 and `grants-backfill.test.ts`; settlement history remains covered by `reconcile.test.ts`.
 
-[Provider bindings](../../../providers/changes/src/provider-bindings.ts) read history before the two-second authority check and make one category-conditional append with `historyChecked`. Moves require both creation receipts, manage permissions and reviewed revisions. The default reaction never replaces a recorded choice or pause. Ordinary-call activation remains unavailable.
+[Provider bindings](../providers/changes/src/provider-bindings.ts) read history before the two-second authority check and make one category-conditional append with `historyChecked`. Moves require both creation receipts, manage permissions and reviewed revisions. The default reaction never replaces a recorded choice or pause. Ordinary-call activation remains unavailable.
 
 `providerDependencies` receives the read database from the provider route.
-It shares [the routine presence check](../../../../projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
+It shares [the routine presence check](../../projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
 with `providerRetirementPreview` and member inventory. Both Models callers import
 `providerRoutinePresence` from `@opencrane/projections/provider-routine-presence`. Provider replies expose
 only the status and category position, even when duplicate outcomes leave a row's
@@ -922,9 +922,9 @@ The real-service run returned HTTP 200 for both an absent recorded memory grant
 and a legacy mode-less turn, where HTTP 403 was required. Both now refuse before
 any fact query. The successful fixture records `restricted` explicitly.
 
-`test/memory-context.test.ts` checks a well-formed wrong-key signature, issuer,
+`tests/integration/models/memory/test/memory-context.test.ts` checks a well-formed wrong-key signature, issuer,
 audience, algorithm, required and bounded claims, lifetimes, independent request
-bindings, strict recall arguments and request limits. The [Memory tool suite](../../../../../apps/server/test/memory/mcp/README.md)
+bindings, strict recall arguments and request limits. The [Memory tool suite](../../../apps/server/test/memory/mcp/README.md)
 checks backend identities and starts, current permissions and revocations, missing
 keys, concurrent access and activity changes, the original deadline, the complete
 thread proxy → real gateway → backend call and model header removal.
@@ -979,22 +979,22 @@ references and command checks are described in `apps/server/README.robot.md`.
 
 ## Shared child records
 
-[`admitDescendant`](../../../decisions/native-delegation/src/descendant-admission.ts) starts its ten-second deadline
+[`admitDescendant`](native-delegation/src/descendant-admission.ts) starts its ten-second deadline
 before verifying the signature. `descendantAccess` checks the original
-[budget allowance](../../../../budgets/stops/src/budget-turn.ts), asks
-[People](../../../../people/main/README.robot.md#shared-chat-access-for-delegated-work)
+[budget allowance](../../budgets/stops/src/budget-turn.ts), asks
+[People](../../people/main/README.robot.md#shared-chat-access-for-delegated-work)
 to confirm shared participation and loads the model grants within that deadline.
 Private work skips the shared check.
 
-[Authz](../../../../authz/checks/src/authority.ts) uses the earlier of the
+[Authz](../../authz/checks/src/authority.ts) uses the earlier of the
 caller's deadline and two seconds after the start of the authority check.
-[`checkNativeCall`](../../../decisions/native-delegation/src/native-call-check.ts) already has the original start
-and [two-second deadline](../decision.ts) for preparation. The native call
+[`checkNativeCall`](native-delegation/src/native-call-check.ts) already has the original start
+and [two-second deadline](handler/src/decision.ts) for preparation. The native call
 stays disabled after checking access.
 
 Each confirmation checks activity, shared participation, the allowance and
 authority in that order. Models repeats the checks until it sees no change.
-[Conversations](../../../../conversations/main/README.robot.md#participation)
+[Conversations](../../conversations/main/README.robot.md#participation)
 chooses the start of visible history separately from the join that grants access.
 
 ## Private turn memory preview
@@ -1047,7 +1047,7 @@ switch-on records and is used for conditional appends. Skipping a marker changes
 only that writer position. An access-expired limit change or a refused reservation
 therefore leaves the reported revision valid for the next spending-limit change.
 A saved budget event advances both positions and makes an older client revision
-conflict. `test/actor.test.ts` checks retries with the projected revision, with and
+conflict. `tests/integration/models/usage/test/actor.test.ts` checks retries with the projected revision, with and
 without an open hold, and after switch-on refuses a reservation.
 A decision audit uses a fresh command id and `historyChecked: true` against zero.
 No earlier event can share that new command id.
@@ -1078,7 +1078,7 @@ added. Complete loaded-reference checks on every dispatch remain separate work.
 ## Loaded memory before dispatch (P4-15 PR 2d; Part of #97)
 
 Use the same `LoadedMemoryRefused` error as
-[Isolation](../../../../isolation/README.robot.md#unavailable-personal-context).
+[Isolation](../../isolation/README.robot.md#unavailable-personal-context).
 Import the class from `@opencrane/isolation-workloads-readiness/refusal`. Approver
 recognises the error by its class and keeps the cause private.
 
@@ -1137,7 +1137,7 @@ forwarding remain later rows. Fresh-install qualification and real model calls: 
 ## Private egress admission (Part of #61)
 
 `startDecision` accepts an optional `EgressRelayRegistry` for `/authorize/egress`.
-The handler lives in `src/admission/egress-admission.ts`. The `/egress/capability` route
+The handler lives in `libs/models/decisions/egress/src/egress-admission.ts`. The `/egress/capability` route
 checks both computer and turn passes before signing one destination and a web-fetch
 operation digest. Pass issuance does not authorise a send; CONNECT performs admission.
 `readEgressDomains` reads only the latest event on `egress-policy-<silo>`.
@@ -1196,8 +1196,8 @@ and closes active relays as unavailable. `close` also stops the retry timer and 
 up to two seconds for receipt saves. Calling both records each closure once. Restart
 checks retained receipts without registering a relay.
 
-The [relay types](../../../../isolation/network/relay/src/egress-relay.types.ts) take the close record and its six possible
-reasons from the [event contract](../../../../events/egress/src/egress-observation.ts).
+The [relay types](../../isolation/network/relay/src/egress-relay.types.ts) take the close record and its six possible
+reasons from the [event contract](../../events/egress/src/egress-observation.ts).
 The receipt writer still checks the address, byte counts and times before saving.
 
 Each relay checks every 500 ms, with no overlapping check. It retains its admitted
@@ -1270,13 +1270,13 @@ response header. Native admission is unchanged.
 
 ## Memory preparation request
 
-[Gateway](../../../../../apps/agent-gateway/src/tool-listener.ts) selects the
+[Gateway](../../../apps/agent-gateway/src/tool-listener.ts) selects the
 built-in Memory route and provides its generation. Approver signs the original
-request for that generation. Gateway sends the [preparation](../../../../tools/dispatch/src/memory.ts)
+request for that generation. Gateway sends the [preparation](../../tools/dispatch/src/memory.ts)
 before the short access check. The separate `preparing: true` credential lasts
 two seconds for Recall, Correct and Forget, and ten seconds for personal Remember.
 Only initial authentication uses that lifetime. Loading has a ten-second limit. The returned random `preparationId` and `inputGeneration` become signed claims
-on the later control. The [preparation claims](../memory-prepare-request.types.ts) carry the selected
+on the later control. The [preparation claims](memory/src/memory-prepare-request.types.ts) carry the selected
 operation and its binding to the original request. Check the status before reading
 the reply, then require exactly a preparation id and input generation before
 loading permissions. The preparation credential is refused on the execution route.
@@ -1288,7 +1288,7 @@ result. `memoryRights` uses those receipts only for already loaded events and ch
 current OpenFGA permissions and saved grants again. At the saved position, a
 revocation without a kind withdraws every matching identity. An unreadable kind
 cannot stand in for a missing one. Only a team owner or a team grant adds its
-team's receipts. Keep the [earlier identifier conversion](../../../../events/grants/src/legacy-identifier.ts)
+team's receipts. Keep the [earlier identifier conversion](../../events/grants/src/legacy-identifier.ts)
 only for those team references. A new access event with no prepared
 receipt refuses the call. Correct and Forget also prepare write-grant receipts.
 Their final access checks retain the original two-second deadline and grant positions.
@@ -1316,9 +1316,9 @@ one invalidation per context. Other terminal transitions retain their existing r
 
 ## Permission to use a scheduled turn
 
-[Authz](../../../../authz/turns/src/turn-origin.ts) verifies the trusted
+[Authz](../../authz/turns/src/turn-origin.ts) verifies the trusted
 conversation creation marker and the exact claim and frozen run.
-[Turn allocation](../../../decisions/turn-claims/src/turn-allocation.ts) matches that admission to the allocated
+[Turn allocation](turn-claims/src/turn-allocation.ts) matches that admission to the allocated
 budget root and recorded computer turn. Approver has no scheduler or delivery
 operation. Both checks read existing records. Routine history has a separate ten-second
 limit before access starts. `authorityFence` watches no routine or conversation
@@ -1429,7 +1429,7 @@ MCP and memory `currentAuthority` calls, scope selection and recorded-grant chec
 in one snapshot. The reader retains only rows
 at the original position and keeps the original deadline. Every authority call still
 checks receipts, live permissions, turn activity and changed access positions.
-Memory access and scope history use the [shared readers](../../../../memory/main/README.robot.md#shared-readers).
+Memory access and scope history use the [shared readers](../../memory/main/README.robot.md#shared-readers).
 Their saved events belong to one store and silo. Each access check copies only
 events at its original position. This saves repeated broker reads
 without retaining permission results.
@@ -1461,8 +1461,8 @@ permission to run. No allowance or uncertain call is closed by this check.
 ## Nightly preparation
 
 Approver returns 404 for this path. The
-[Agent Gateway listener](../../../../../apps/agent-gateway/src/maintenance-listener.ts) accepts only `scopeId` and `nightId`
-on `POST /maintenance/prepare`. The [worker](../../../../memory/preparation/src/handler.ts)
+[Agent Gateway listener](../../../apps/agent-gateway/src/maintenance-listener.ts) accepts only `scopeId` and `nightId`
+on `POST /maintenance/prepare`. The [worker](../../memory/preparation/src/handler.ts)
 takes both ids from a saved maintenance event. Keep the response body empty of
 private data. Return `503` when the outcome is uncertain, the request is
 invalid or preparation is unavailable. Both this route and the child start route
@@ -1471,11 +1471,11 @@ so the worker can stop retrying that night.
 
 ## Saved child start admission
 
-The internal [child start route](../../../decisions/commands/src/decision-child-start.ts) accepts a signed computer pass
+The internal [child start route](commands/src/decision-child-start.ts) accepts a signed computer pass
 and three ids on `POST /child-start`. These identify the conversation, turn and thread.
 It takes the assistant, computer and generation from the pass.
 Use `ChildStartRequest` from `@opencrane/models-decisions-commands/types` for the callback in Server.
-The [private route settings](../../../decisions/commands/src/decision-operations.types.ts) pair the silo from the
+The [private route settings](commands/src/decision-operations.types.ts) pair the silo from the
 budget actor with the configured issuer. The request cannot override either.
 The models process runs `startRecordedChild` with its single budget actor. That
 command verifies the saved computer report and original child intent before allocating or

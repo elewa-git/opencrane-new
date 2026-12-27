@@ -9,7 +9,7 @@ import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types'
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 
 import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
-import { prepareMemoryReads } from '@opencrane/models-decisions-memory/preparation';
+import { prepareMemoryReads } from './memory-preparation.ts';
 import type {
   MemoryDecisionRequest, MemoryPreparationClaims, MemoryPreparationServices,
 } from './memory-prepare-request.types.ts';

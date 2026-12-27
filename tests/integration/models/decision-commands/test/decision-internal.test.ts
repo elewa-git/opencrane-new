@@ -6,7 +6,7 @@ import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { commandRoutes } from '@opencrane/models/gateway-commands';
+import { commandRoutes } from '@opencrane/models-gateway-service-commands';
 import { fixture } from '@opencrane/models-runtime-fixture';
 import { send } from '@opencrane/models-requests-fixture/request';
 import { testSpending } from '@opencrane/models-requests-fixture/spending';

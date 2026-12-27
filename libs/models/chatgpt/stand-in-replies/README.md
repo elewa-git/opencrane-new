@@ -12,8 +12,8 @@ Computer.
 
 ## Where it fits
 
-The decision handling in the main models library calls `sendStandInReply` for a personal plan
-reply. The rebuilt stream answers the member’s Computer and finishes the private request.
+The [decision handler](../../decisions/handler/README.md) calls `sendStandInReply` for a personal
+plan reply. The rebuilt stream answers the member’s Computer and finishes the private request.
 
 ### Business logic
 

@@ -4,7 +4,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { BudgetActor } from '@opencrane/budgets-actor';
 import type {
   DecisionHandlerOptions, DecisionServiceIdentity,
-} from '@opencrane/models/decision-types';
+} from '@opencrane/models-decisions-contracts';
 
 /** Reuse the installed handler options and allow the listener to supply its default logger. */
 export interface ApproverSettings extends Partial<DecisionHandlerOptions>

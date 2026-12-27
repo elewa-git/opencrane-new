@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import type { CheckCataloguePage } from '@opencrane/tools-catalogue-approval/reference.types';
 import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
-import type { ToolListener } from '@opencrane/models/decision-types';
+import type { ToolListener } from '@opencrane/models-decisions-contracts';
 import { mcpDispatch } from '@opencrane/models/mcp-dispatch';
 import type { McpDispatchOptions, ToolDispatchServices } from '@opencrane/tools-mcp-dispatch/types';
 

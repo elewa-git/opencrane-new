@@ -7,7 +7,7 @@ import type {
   DecisionListener,
   DecisionServiceIdentity,
   DispatchOptions,
-} from '@opencrane/models/decision-types';
+} from '@opencrane/models-decisions-contracts';
 import type { ProviderVerificationOptions } from '@opencrane/models-providers-verification/routes.types';
 import type { BudgetActor } from '@opencrane/budgets-actor';
 import type { EgressRelayRegistry } from '@opencrane/isolation-network-relay';

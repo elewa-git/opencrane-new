@@ -4,7 +4,7 @@ import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 import type { Binding } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { prepareMemoryReceipts } from '@opencrane/models-decisions-memory/preparation';
-import { prepareMemoryDecision } from '../src/memory-prepare-request.ts';
+import { prepareMemoryDecision } from '@opencrane/models-decisions-memory/request';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

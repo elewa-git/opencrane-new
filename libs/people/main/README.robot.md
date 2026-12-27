@@ -103,7 +103,7 @@ Call the returned function with the original access deadline. It checks for
 events after each saved position and reports whether anything changed.
 A lost join, a close of the side chat, a position moving backwards or a change
 from a different silo stops the check. Models repeats its checks until stable
-within the [original time limits](../../models/main/src/admission/README.robot.md#shared-child-records).
+within the [original time limits](../../models/decisions/README.robot.md#shared-child-records).
 
 ## Group changes
 

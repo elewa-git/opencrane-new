@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/models-decisions-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Describe the services and limited permit operations available to Approver and Gateway.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/decision-listener.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/isolation-network-relay": "0.1.0",
+    "@opencrane/models-chatgpt-account-routes": "0.1.0",
+    "@opencrane/models-decisions-commands": "0.1.0",
+    "@opencrane/models-decisions-conversation": "0.1.0",
+    "@opencrane/models-decisions-egress": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-providers-verification": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/tools-credentials-personal-preparation": "0.1.0",
+    "@opencrane/tools-dispatch": "0.1.0",
+    "@opencrane/tools-mcp-dispatch": "0.1.0"
+  }
+}

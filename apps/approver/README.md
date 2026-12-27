@@ -89,7 +89,7 @@ The [separate listener](src/approval.ts) accepts a Gateway certificate
 over a private TLS connection. It returns a digest of the saved destination
 and review so Gateway must read the address from the same registration.
 
-In the shared process, open the loopback port, install the [request handler](../../libs/models/main/src/decision.ts)
+In the shared process, open the loopback port, install the [request handler](../../libs/models/decisions/handler/src/decision.ts)
 and close connections during shutdown. The caller supplies the existing
 writer. Starting another writer could allow two charges for the same request.
 An approved tool request goes back to [Agent Gateway](../agent-gateway/README.md).
@@ -122,4 +122,4 @@ nice -n 10 npx vitest run --maxWorkers=1 apps/approver/test
 ## Where to read more
 
 See the [listener contract](README.robot.md) and the
-[permission checks](../../libs/models/main/src/admission/README.md).
+[permission checks](../../libs/models/decisions/README.md).

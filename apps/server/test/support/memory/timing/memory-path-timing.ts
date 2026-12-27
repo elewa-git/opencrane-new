@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import type { fixture } from '@opencrane/models-runtime-fixture';
 import * as delivery from '@opencrane/memory-recall/delivery';
 import * as lineage from '@opencrane/memory-agent-evidence/lineage';
-import * as preparation from '../../../../../../libs/models/main/src/memory-prepare-request.ts';
+import * as preparation from '@opencrane/models-decisions-memory/request';
 import * as context from '@opencrane/models-decisions-memory/context';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

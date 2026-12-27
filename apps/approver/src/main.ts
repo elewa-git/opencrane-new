@@ -3,8 +3,8 @@
 import { once } from 'node:events';
 import { createServer, type Server } from 'node:http';
 
-import { decisionHandler } from '@opencrane/models/decision';
-import type { DecisionListener } from '@opencrane/models/decision-types';
+import { decisionHandler } from '@opencrane/models-decisions-handler';
+import type { DecisionListener } from '@opencrane/models-decisions-contracts';
 import { models } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 

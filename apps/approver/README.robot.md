@@ -115,12 +115,12 @@ replacement, refusal and shutdown with the [process tests](test/personal-main.te
 
 ## Request handling and shutdown
 
-Import the handler from `@opencrane/models/decision`. The listener reads prices
+Import the handler from `@opencrane/models-decisions-handler`. The listener reads prices
 from `@opencrane/models/pricing` and reports failures through
 `@opencrane/observability`. The shared listener types are available from
-`@opencrane/models/decision-types`.
+`@opencrane/models-decisions-contracts`.
 
-[Models](../../libs/models/main/src/admission/README.robot.md#private-listener-routes)
+[Models](../../libs/models/decisions/README.robot.md#private-listener-routes)
 describes current internal routes. Approver returns `404` for the four
 [signed commands](../agent-gateway/README.robot.md#signed-service-commands),
 `/maintenance/prepare`, `/dispatch/mcp/`,

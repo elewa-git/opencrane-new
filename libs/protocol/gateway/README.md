@@ -18,7 +18,7 @@ The decision handler and the Budget receiver use the same names when they report
 The caller can then recognise the refusal and explain it.
 
 This [Protocol](../README.md) package defines the words used in a refusal.
-The [decision handler](../../models/main/src/decision.ts) and
+The [decision handler](../../models/decisions/handler/src/decision.ts) and
 [Budget receiver](../../budgets/writer/src/settlement.ts) use the same names
 when reporting a denial. The [audit writer](../../models/decision-audit/README.md)
 saves the decision separately. Reading the header needs no access to that writer.

@@ -11,8 +11,8 @@ skipped, a request could reach a relay the decision service had not selected.
 
 ## Where it fits
 
-The gateway setup code in the main models library calls these route builders. It receives route
-settings to include in the Agent Gateway configuration.
+The [gateway runtime](../runtime/README.md) is the only caller of these route builders. It receives
+route settings to include in the Agent Gateway configuration.
 
 ### Business logic
 

@@ -28,7 +28,7 @@ import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
 import { internalRoutes } from '@opencrane/models-decisions-internal-routes';
 import type {
   DecisionHandlerOptions, DecisionServiceIdentity, ToolPermitIssuer,
-} from './admission/decision-listener.types.ts';
+} from '@opencrane/models-decisions-contracts';
 import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
   from '@opencrane/models-decisions-refusals';
 import { readBody, requireConnectedClient } from '@opencrane/models-decision-request';
@@ -54,7 +54,7 @@ import { prepareLoadedMemory } from '@opencrane/models-decisions-memory/loaded';
 import { parseMcpCall, requireMcpThread } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy } from '@opencrane/tools-mcp-policy';
 import { prepareMemoryContext, prepareMemorySend } from '@opencrane/models-decisions-memory/context';
-import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
+import { prepareMemoryDecision, memoryAccessStarted } from '@opencrane/models-decisions-memory/request';
 import { checkNativeCall } from '@opencrane/models-decisions-native-delegation';
 import { preparePersonalCall } from '@opencrane/models-decisions-personal-tools';
 import type { PersonalToolContext } from '@opencrane/tools-credentials-selection/types';

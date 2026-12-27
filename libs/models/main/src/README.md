@@ -4,15 +4,19 @@
 
 **Answering a member's message**
 
-Choose a model → **Check access and payer** → Account for the usage
+Check access and payer → **Release credentials and dispatch permitted tool calls** → Account for the usage
 
 A reply can involve a paid model, a connected tool and a saved memory, each with its own
-permission. This folder handles requests for these calls, sends approved tool requests and
-releases credentials. Nearby packages check access and payment.
+permission. This folder supplies the code that releases credentials and sends permitted tool
+requests. Keeping these steps together ties each credential to the request and account that
+were checked. The [permission handler](../../decisions/handler/README.md) decides whether a call
+may go ahead, and nearby packages check access and payment.
 
 ## What it is responsible for
 
-Check access, approvals, tool permissions, routes and payer before sending.
+Check the saved decision, account and tool route before releasing a credential or sending a call.
+The [permission handler](../../decisions/handler/README.md) checks access, approvals, tool
+permissions and payer first.
 [Gateway runtime](../../gateway/runtime/README.md) handles usage reports for settlement.
 [People](../../../people/README.md) checks membership and access to shared side chats.
 [Secrets](../../../secrets/README.md) stores private credentials.
@@ -28,13 +32,14 @@ Links without a leading `../` stay in this folder. Other links lead to related p
   [provider registry](../../providers/registry/README.md) and
   [provider draining and turn admission](../../providers/turns/README.md).
   [Pricing](../../pricing/README.md) supplies model prices.
-- [Admission](admission/README.md) keeps the signed command checks and the private listener's types
-  in this folder. [Gateway runtime](../../gateway/runtime/README.md) checks the gateway binary,
+- [Listener types](../../decisions/contracts/README.md) describe the private listener's settings
+  and handles. [Gateway service commands](../../gateway/service-commands/README.md) covers Agent
+  Gateway's own signed commands. [Gateway runtime](../../gateway/runtime/README.md) checks the gateway binary,
   writes its private configuration and handles usage reports.
   [Provider policy](../../providers/policy/README.md) checks whether the
   provider and model are still available for a call.
 - [The private listener](../../../../apps/approver/src/main.ts) passes each gateway request
-  to [decision.ts](decision.ts). It verifies the turn, prepares any private context
+  to [decision.ts](../../decisions/handler/src/decision.ts). It verifies the turn, prepares any private context
   and checks access before allowing a call. [Personal tool checks](../../decisions/personal-tools/src/personal-tool-context.ts)
   can ask Gateway to renew a sign-in and check the selected account without
   reading a delivery key. The [preparation types](../../../tools/credentials/personal-preparation/README.md)
@@ -56,7 +61,7 @@ Links without a leading `../` stay in this folder. Other links lead to related p
 - [Tool requests](../../../tools/mcp/dispatch/src/mcp-dispatch-request.ts) consume each permit once and check
   the deadline and client connection again before sending.
   [Tool permits](../../../tools/mcp/dispatch/README.md) owns these checks, the request and reply types
-  and the saved records. This folder sends the request.
+  and the saved records. Agent Gateway uses the code in this folder to send the request.
 - [Tool dispatch](mcp-dispatch.ts) checks the route and selects the
   [local sender](../../../tools/local/README.md) or the [remote sender](../../../tools/remote/README.md).
 - [Credential release](credential-release.ts) reads the saved evidence and calls
@@ -65,6 +70,7 @@ Links without a leading `../` stay in this folder. Other links lead to related p
   to the [broker](credential-broker.ts), which can release a credential once.
   The [remote adapter](../../../tools/remote/src/exchange.ts) receives that credential
   only when the request has an outcome recorder and is ready to send.
+  [Company credential release](routine-company-release.ts) supports existing routines only.
 - [Native call checks](../../decisions/native-delegation/src/native-call-check.ts) match the authenticated Computer and
   signed turn to the original delegation. The [turn and reservation inputs](../../decisions/native-delegation/src/native-call.types.ts)
   keep the original deadline separate from the request bytes and permit. Computer's own
@@ -96,7 +102,9 @@ Links without a leading `../` stay in this folder. Other links lead to related p
   for [Gateway configuration](../../../tools/gateway/publication/src/gateway-generation.ts).
 - [Memory](../../../memory/recorded-facts/src/memory-lineage.ts) checks whether a saved fact
   and its sources are still usable. [Memory access](../../decisions/memory/README.md) checks the member's
-  right to use loaded notes and saves the receipts for prepared reads.
+  right to use loaded notes and saves the receipts for prepared reads. Its
+  `@opencrane/models-decisions-memory/request` export prepares a Memory request. Preparing a
+  request does not give permission to send a tool call.
 - [Personal ChatGPT plans](../../chatgpt/README.md) still use a simulated provider.
   [Account routes](../../chatgpt/account-routes/README.md) handles signed requests to link or confirm a plan.
   [Stand-in replies](../../chatgpt/stand-in-replies/README.md) streams a checked reply to the member's
@@ -108,8 +116,11 @@ Links without a leading `../` stay in this folder. Other links lead to related p
 
 ## How it connects
 
-Conversations uses this code to prepare a turn, and Approver uses it to check requests from
-Agent Gateway. Ops sends saved usage reports back so Budget can settle the charge.
+Agent Gateway uses this code to send tool requests after permission is given.
+[Approver](../../../../apps/approver/README.md) uses the
+[permission handler](../../decisions/handler/README.md) to check requests from Agent Gateway.
+Conversations uses [Model decisions](../../decisions/README.md) to prepare a turn.
+Ops sends saved usage reports back so Budget can settle the charge.
 Computer uses only the separate [Model routing](../../routing/README.md) and
 [Private turn callers](../../../computers/private-callers/README.md) packages for these operations.
 It never imports this library.
@@ -122,6 +133,7 @@ and the budget writer, and starts the gateway. [Approver](../../../../apps/appro
 A missing report leaves the charge open for review.
 
 See the [detailed guide](README.robot.md) for personal accounts, company accounts and credential handling.
+The [decisions technical guide](../../decisions/README.robot.md) covers permission requests.
 
 ### Business logic
 

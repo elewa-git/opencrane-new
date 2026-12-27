@@ -11,8 +11,9 @@ account could be linked after access was removed.
 
 ## Where it fits
 
-The gateway command handler in the main models library passes personal account requests to
-`personalPlanRoute`. The route handles the link, status or plan request for the signed member.
+The [gateway service commands](../../gateway/service-commands/README.md) package passes personal
+account requests to `personalPlanRoute`. The route handles the link, status or plan request for the
+signed member.
 
 ### Business logic
 

@@ -353,7 +353,7 @@ when the gateway starts and stops.
 The [Approver listener](../../apps/approver/src/main.ts)
 opens a loopback socket. Its [test](../../apps/approver/test/decision-listener.test.ts)
 checks that shutdown closes unfinished requests. The
-[handler](../../libs/models/main/src/decision.ts) still uses the in-process
+[handler](../../libs/models/decisions/handler/src/decision.ts) still uses the in-process
 budget actor. Agent Gateway now owns the [MCP receiver](../../apps/agent-gateway/src/tool-listener.ts)
 and gives the handler only the operations to issue a permit. The two ports
 share a process until a permit can be checked safely across replicas.

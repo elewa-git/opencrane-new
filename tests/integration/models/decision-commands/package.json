@@ -15,7 +15,7 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-effects": "0.1.0",
-    "@opencrane/models": "0.1.0",
+    "@opencrane/models-gateway-service-commands": "0.1.0",
     "@opencrane/models-requests-fixture": "0.1.0",
     "@opencrane/models-runtime-fixture": "0.1.0",
     "zod": "4.6.6"

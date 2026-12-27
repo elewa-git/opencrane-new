@@ -40,7 +40,7 @@ Agent Gateway calls this service and uses its answer when deciding whether to co
 the request.
 
 The [launcher](../../../infra/dev-stack/private-services.ts) supplies the entry
-point to the existing budget leader. The [handler](../../../libs/models/main/src/decision.ts)
+point to the existing budget leader. The [handler](../../../libs/models/decisions/handler/src/decision.ts)
 checks requests using the credentials and writer supplied at startup.
 [Agent Gateway](../../agent-gateway/README.md) supplies the permit issuer and
 the operations to check public sign-in settings and request renewal.

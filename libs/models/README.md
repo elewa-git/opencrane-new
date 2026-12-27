@@ -25,9 +25,10 @@ the charge.
 flowchart LR
   chat["apps/server<br/>chat and reports"] -.-> models["libs/models<br/>selection and spending"]
   proxy["apps/computer<br/>assistant request routing"] -.-> routing["libs/models/routing<br/>model routes and gateway requests"]
-  gateway["AgentGateway<br/>request forwarding"] -->|asks for permission| service["apps/server<br/>private models process"]
-  service -.-> models
-  service -.-> budgets["libs/budgets<br/>holds and charges"]
+  gateway["AgentGateway<br/>request forwarding"] -->|asks for permission| service["apps/approver<br/>permission requests"]
+  service -.-> handler["libs/models/decisions/handler<br/>permission handler"]
+  handler -.-> models
+  handler -.-> budgets["libs/budgets<br/>holds and charges"]
   chat -.-> pages["Spending reports<br/>pages and cursors"]
   pages -.-> models
   models -.-> people["libs/people<br/>membership and groups"]
@@ -72,13 +73,17 @@ list and the tariff used for an earlier reservation or a new call.
 The [spending report](spending/README.md) [page readers](spending/pages/README.md)
 use [signed cursors](spending/cursors/README.md) to keep the same filters on later pages.
 [Conversations](../conversations/admission/main/src/admission.ts) checks whether a turn can
-start using [Model decisions](decisions/README.md). [Models](main/README.md) handles gateway
-requests and calls the checks they need. [Gateway](gateway/README.md) builds the provider and
+start using [Model decisions](decisions/README.md). [Approver](../../apps/approver/README.md) uses
+the [permission handler](decisions/handler/README.md) to check gateway requests.
+[Models](main/README.md) supplies credential release and the code Agent Gateway uses to send
+permitted tool requests. [Gateway](gateway/README.md) builds the provider and
 web relay routes. [Budgets](../budgets/README.md) covers spending limits and requests to stop
 spending. Model decisions use
 [saved conversation evidence](decisions/conversation/README.md) to check the payer and past
 approvals. [Private commands](decisions/commands/README.md) defines the accepted fields and
 caller identity for spending and child conversation requests.
+[Gateway service commands](gateway/service-commands/README.md) covers Agent Gateway's own signed
+commands.
 [Budget decisions](../budgets/actor/README.md) covers holds and charges, and
 [Charge review](../budgets/reconciliation/README.md) covers uncertain costs.
 The [computer proxy](../../apps/computer/src/gateway/proxy.ts) uses

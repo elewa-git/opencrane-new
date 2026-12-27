@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { request, Server } from 'node:http';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { BudgetActor } from '@opencrane/budgets-actor';
-import type { DecisionServiceIdentity } from '@opencrane/models/decision-types';
+import type { DecisionServiceIdentity } from '@opencrane/models-decisions-contracts';
 import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { privateChatHistory } from '@opencrane/models-requests-fixture/admission';
 

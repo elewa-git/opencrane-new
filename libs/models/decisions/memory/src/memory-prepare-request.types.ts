@@ -4,7 +4,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 
 import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
-import type { ToolPermitIssuer } from './admission/decision-listener.types.ts';
+import type { ToolPermitIssuer } from '@opencrane/models-decisions-contracts';
 import type { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 
 /** Prepare only tool calls with an input. Discovery and execution use different credentials. */

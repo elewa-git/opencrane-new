@@ -2,8 +2,8 @@
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 import type { ChildStartHandler } from '@opencrane/models-decisions-commands/types';
-import type { ToolListener } from '@opencrane/models/decision-types';
-import { commandRoutes } from '@opencrane/models/gateway-commands';
+import type { ToolListener } from '@opencrane/models-decisions-contracts';
+import { commandRoutes } from '@opencrane/models-gateway-service-commands';
 import type { McpDispatchOptions, ToolDispatchServices } from '@opencrane/tools-mcp-dispatch/types';
 import type { Db, Query } from '@opencrane/projections/db';
 

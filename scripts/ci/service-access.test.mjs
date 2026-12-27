@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import { inspectArchitecture } from './architecture.mjs';
 
 const permissionPaths = [
+  'libs/models/decisions/contracts/src/decision-listener.types.ts',
+  'libs/models/decisions/handler/src/decision.ts',
   'libs/models/decisions/activity/src/decision-activity.ts',
   'libs/models/decisions/egress/src/egress-admission.ts',
   'libs/models/decisions/internal-routes/src/decision-internal.ts',
@@ -92,6 +94,23 @@ function serviceOwners()
 }
 
 test('keep each service launch in its own application', serviceOwners);
+
+/** Restrict the direct service exports as well as their original package names. */
+function directServiceOwners()
+{
+  const check = "import { decisionHandler } from '@opencrane/models-decisions-handler';";
+  const receive = "import { gatewayCommands } from '@opencrane/models-gateway-service-commands';";
+  const handler = check + ' decisionHandler(actor);';
+  const receiver = receive + ' gatewayCommands(options);';
+  const gateway = 'apps/agent-gateway/src/commands/listener.ts';
+  const approver = 'apps/approver/src/main.ts';
+  assert.deepEqual(violations(handler, gateway), ['approver-handler']);
+  assert.deepEqual(violations(handler, approver), []);
+  assert.deepEqual(violations(receiver, approver), ['command-receiver']);
+  assert.deepEqual(violations(receiver, gateway), []);
+}
+
+test('keep the decision handler and signed command receiver in their owners', directServiceOwners);
 
 /** Check the direct writer export, including aliases, without blocking type-only consumers. */
 function budgetWriterOwner()

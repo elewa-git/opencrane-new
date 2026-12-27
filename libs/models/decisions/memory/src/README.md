@@ -11,5 +11,9 @@ apply.
 - [memory-context.ts](memory-context.ts) — Check turn, ownership and grants for Memory use
 - [memory-preparation.ts](memory-preparation.ts) — Collect history and receipts before the
   final check
+- [memory-prepare-request.ts](memory-prepare-request.ts) — Prepare signed requests for one Memory
+  operation in a specific generation and turn
+- [memory-prepare-request.types.ts](memory-prepare-request.types.ts) — Describe the claims and
+  services used before private notes are loaded
 
 [Verification](../README.robot.md#verification)

@@ -23,7 +23,7 @@ Keep the reply values identical across the services handling a denial.
 Models and the Budget receiver write these values into their replies, so a caller can
 recognise the refusal and link it to a request.
 
-[Models](../../../models/main/src/decision.ts) and the
+[Models](../../../models/decisions/handler/src/decision.ts) and the
 [Budget receiver](../../../budgets/writer/src/settlement.ts) write those replies.
 
 ### Business logic

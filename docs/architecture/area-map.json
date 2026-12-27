@@ -358,6 +358,9 @@
           "paths": [
             "libs/models/decisions/personal-tools/src/",
             "libs/models/gateway/runtime/src/",
+            "libs/models/gateway/service-commands/src/",
+            "libs/models/decisions/contracts/src/",
+            "libs/models/decisions/handler/src/",
             "libs/models/decisions/turn-claims/src/",
             "libs/models/providers/policy/src/",
             "libs/models/decisions/activity/src/",
@@ -381,8 +384,7 @@
             "libs/models/chatgpt/sign-in/src/",
             "libs/models/decision-audit/src/",
             "libs/models/decision-request/src/",
-            "libs/models/requests/src/",
-            "libs/models/main/src/admission/"
+            "libs/models/requests/src/"
           ]
         },
         {

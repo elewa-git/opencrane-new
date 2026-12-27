@@ -21,7 +21,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';
-import * as memoryPreparation from '../../../../../../libs/models/main/src/memory-prepare-request.ts';
+import * as memoryPreparation from '@opencrane/models-decisions-memory/request';
 import { ActorId } from '../../../conversations/examples.ts';
 import { eventTypeSchema } from '../../../support/memory/mcp/contracts.ts';
 import {

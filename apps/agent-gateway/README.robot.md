@@ -101,7 +101,7 @@ already in use and closes the sockets it opened. Server receives
 `GATEWAY_COMMAND_URL`. Computers and browsers receive neither setting.
 
 The [launcher](../../infra/dev-stack/private-services.ts) calls
-[commandRoutes](../../libs/models/main/src/admission/gateway-commands.ts) to bind
+[commandRoutes](../../libs/models/gateway/service-commands/src/gateway-commands.ts) to bind
 four operations to the current leader. The command listener receives only these
 functions. The writer, issuer and provider settings stay with the handlers.
 Each operation validates its own signed input and silo. Even a direct call to
@@ -147,7 +147,7 @@ byte the writer has not confirmed. Give the same reader one `finish()`
 call after the child has stopped and the launcher has checked the original
 lease. Fail shutdown on unconfirmed delivery, an incomplete line or loss
 of a file already read. Both operations use the
-[same line checks](../../libs/models/main/src/admission/README.robot.md#gateway-configuration-checks-and-call-usage).
+[same line checks](../../libs/models/decisions/README.robot.md#gateway-configuration-checks-and-call-usage).
 
 A replacement starts at byte zero. The writer checks each report against
 the saved permit. Replaying the file cannot authorise a dispatch. The

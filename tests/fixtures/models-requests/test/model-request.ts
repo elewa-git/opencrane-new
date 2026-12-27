@@ -9,7 +9,7 @@ import { vi } from 'vitest';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
 import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
-import { decisionHandler } from '@opencrane/models/decision';
+import { decisionHandler } from '@opencrane/models-decisions-handler';
 import type { DecisionConversationRead } from '@opencrane/models-decisions-conversation';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { managedKeyReference, modelAdmissionFixture, type AdmissionScenario } from './model-admission.ts';

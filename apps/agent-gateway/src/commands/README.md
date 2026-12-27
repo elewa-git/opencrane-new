@@ -38,7 +38,7 @@ Server sends the command, and Models directs it to the code that checks the sign
 current access before acting.
 
 The [launcher](../../../../infra/dev-stack/private-services.ts) supplies these
-operations after Budget takes its lease. [Models](../../../../libs/models/main/src/admission/gateway-commands.ts)
+operations after Budget takes its lease. [Models](../../../../libs/models/gateway/service-commands/src/gateway-commands.ts)
 routes each command to the code that verifies the signed request and checks current access.
 Only the [verification agent](../../../../libs/agents/verification/README.md) sends a paid test.
 

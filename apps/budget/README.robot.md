@@ -81,7 +81,7 @@ must leave the budget sequence unchanged. Neither DNS nor the spending
 transport is enabled in the installed launcher.
 
 The private listener checks the locked session before accepting a body.
-Both routes use [changeBudget](../../libs/models/main/src/admission/gateway-commands.ts)
+Both routes use [changeBudget](../../libs/models/gateway/service-commands/src/gateway-commands.ts)
 to check the signature. [Spending checks](../../libs/budgets/limits/src/budget-config.ts)
 verify the administrator and the selected scope. Probe the same session
 within the original access deadline, then check access again. Repeat this

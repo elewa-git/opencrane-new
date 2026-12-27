@@ -12,14 +12,18 @@ allowance that is no longer valid.
 
 ## Where it fits
 
-The main models library uses this code when handling decisions, and Agent Gateway uses the answer
-to allow or refuse a request. Preparing access to a personal tool does not authorise the call to be
-sent. The server, Agent Gateway and budget service also use parts of this shared code.
+The Approver application receives permission requests and uses the shared handler to answer them.
+Agent Gateway uses the answer to allow or refuse a request. It is the only path for assistants'
+model and tool calls, and it sends a tool request only after permission is given. Preparing access
+to a personal tool does not authorise the call to be sent. The server, Agent Gateway and budget
+service also use parts of this shared code. Only applications start listeners.
 
 ## Packages
 
 - [Conversation evidence for decisions](conversation/README.md)
 - [Private command contracts](commands/README.md)
+- [Decision listener types](contracts/README.md)
+- [Reusable permission handler](handler/README.md)
 - [Turn tokens and spending allocations](turn-claims/README.md)
 - [Current turn and access checks](activity/README.md)
 - [Model call checks](model-admission/README.md)
@@ -27,7 +31,9 @@ sent. The server, Agent Gateway and budget service also use parts of this shared
 - [Native calls and delegated turns](native-delegation/README.md)
 - [Personal tool authority and access checks](tool-preparation/README.md)
 - [Signed personal tool selection and turn checks](personal-tools/README.md)
-- [Loaded notes and read receipts](memory/README.md)
+- [Loaded notes, read receipts and Memory requests](memory/README.md)
 - [Outbound web access](egress/README.md)
 - [Verification keys and final provider permission](internal-routes/README.md)
 - [Safe refusals](refusals/README.md)
+
+[Technical guide](README.robot.md)
