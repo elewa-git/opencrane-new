@@ -241,7 +241,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/tools/hosted`](../../libs/protocol/tools/hosted/README.md) | `protocol-tools-hosted` | `events-tools-images` |
 | [`libs/protocol/tools/installation`](../../libs/protocol/tools/installation/README.md) | `protocol-tools-installation` | None |
 | [`libs/protocol/tools/permissions`](../../libs/protocol/tools/permissions/README.md) | `protocol-tools-permissions` | `events-tools-permissions` |
-| [`libs/protocol/tools/personal`](../../libs/protocol/tools/personal/README.md) | `protocol-tools-personal` | `events-fields`, `protocol-tools-register` |
+| [`libs/protocol/tools/personal`](../../libs/protocol/tools/personal/README.md) | `protocol-tools-personal` | `events-connections`, `events-fields`, `protocol-tools-register` |
 | [`libs/protocol/tools/policy`](../../libs/protocol/tools/policy/README.md) | `protocol-tools-policy` | `events-tools-catalogue`, `events-tools-gateway`, `protocol-record-receipts` |
 | [`libs/protocol/tools/publication`](../../libs/protocol/tools/publication/README.md) | `protocol-tools-publication` | `events-fields`, `events-tools-catalogue`, `protocol-tools-policy` |
 | [`libs/protocol/tools/register`](../../libs/protocol/tools/register/README.md) | `protocol-tools-register` | `protocol-status` |

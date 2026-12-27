@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/protocol-tools-register": "0.1.0",
     "zod": "4.6.6"
