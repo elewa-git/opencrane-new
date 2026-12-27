@@ -37,7 +37,8 @@ flowchart LR
 
 ## What it is responsible for
 
-- Write consistent, safe logs, with a shared test helper for inspecting the output.
+- Write consistent, safe logs, using a [test destination](../../../tests/fixtures/logging/README.md)
+  when checking the output.
 - Keep error details available to the logger while it removes private fields.
 - Hide member and conversation ids in selected web addresses, such as a
   conversation's history page.

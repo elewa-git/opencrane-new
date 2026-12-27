@@ -25,6 +25,7 @@ const reviewedModules = [
   'libs/observability/main/src',
   'libs/observability/redaction/src',
   'tests/fixtures/demo-mcp/src',
+  'tests/fixtures/logging/src',
 ];
 
 /** Preserve unusual file names and fail if Git cannot read the requested revision. */

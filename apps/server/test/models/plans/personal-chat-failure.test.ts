@@ -5,7 +5,7 @@ import { it, vi } from 'vitest';
 
 import { createLogger } from '@opencrane/observability';
 import { REDACTED_VALUE } from '@opencrane/observability-redaction';
-import { memorySink } from '@opencrane/observability/testing';
+import { memorySink } from '@opencrane/logging-fixture';
 
 import { withPersonalSetup } from '../../../src/chat/commands/personal-chat-setup.ts';
 import { ActorId } from '../../conversations/examples.ts';

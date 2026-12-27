@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LogFields } from '@opencrane/observability-redaction/types';
 import { sanitizeLogFields, sanitizeLogLine } from '../src/sanitize.ts';
-import { parseLogLine } from './record.ts';
+import { parseLogLine } from '@opencrane/logging-fixture/record';
 
 describe('sanitizeLogFields', () => {
   it('redacts the Authorization, Cookie, Set-Cookie and Proxy-Authorization headers and the api_key / x-api-key spellings, wherever they are nested', () => {

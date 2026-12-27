@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createLogger } from '../src/logger.ts';
 import { runWithContext } from '@opencrane/observability-context';
-import { memorySink } from './memory-sink.ts';
+import { memorySink } from '@opencrane/logging-fixture';
 import { recordingLogger } from './recording-logger.ts';
 
 afterEach(() => {

@@ -4,7 +4,7 @@ import { database } from '@opencrane/projections/testing';
 import { conversations, readConversation } from '@opencrane/projections/conversations';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { memorySink } from '@opencrane/observability/testing';
+import { memorySink } from '@opencrane/logging-fixture';
 import { chatCommand } from '@opencrane/conversations/commands';
 import { recordReport } from '../../../src/chat/reports/reports.ts';
 

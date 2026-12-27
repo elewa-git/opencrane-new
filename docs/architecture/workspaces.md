@@ -259,3 +259,4 @@ for the rules that apply when adding a dependency.
 | [`tests/events/registry`](../../tests/events/registry/README.md) | `test-events-registry` | `events`, `events-fields` |
 | [`tests/events/tools`](../../tests/events/tools/README.md) | `test-events-tools` | `events`, `events-definitions`, `events-tools-calls`, `events-tools-credentials`, `events-tools-requests` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events-json`, `events-tools-calls`, `events-tools-revisions` |
+| [`tests/fixtures/logging`](../../tests/fixtures/logging/README.md) | `logging-fixture` | `observability-redaction` |

@@ -27,7 +27,8 @@ Use `@opencrane/observability/logger.types` for log destinations,
 `@opencrane/observability/sanitize` for causes and
 [`@opencrane/observability-redaction`](../redaction/README.robot.md) for web addresses.
 
-Tests import `memorySink` from `@opencrane/observability/testing`. It collects the
+Tests import [`memorySink`](../../../tests/fixtures/logging/README.robot.md)
+from `@opencrane/logging-fixture`. It collects the
 actual log bytes. Use `text()` to check the complete output for leaks. Use
 `lines()` to read the log fields. It ignores empty lines, keeps special keys such
 as `__proto__` and rejects malformed JSON, arrays and scalars at the root.

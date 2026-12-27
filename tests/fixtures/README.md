@@ -33,6 +33,9 @@ test credentials and counts accepted changes. Its data lasts for one process.
 The [local identity provider](auth/README.md) signs in a test user and answers
 requests from the real OpenID Connect client.
 
+[In-memory logs](logging/README.md) let Server, Ops and Observability tests
+check the exact text a service wrote, including which details it hid.
+
 [NATS history checks](nats/README.md) compare receipts and saved events after
 a cluster loses its leader or temporarily stops accepting writes.
 

@@ -21,7 +21,7 @@ import { routines } from '@opencrane/projections/routines';
 import { database } from '@opencrane/projections/testing';
 import { createLogger } from '@opencrane/observability';
 import type { Logger } from '@opencrane/observability/service-logger.types';
-import { memorySink } from '@opencrane/observability/testing';
+import { memorySink } from '@opencrane/logging-fixture';
 import { openfga } from '@opencrane/authz/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { savedEventFields } from '@opencrane/events-envelope/testing';

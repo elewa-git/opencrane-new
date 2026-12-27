@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, it, vi } from 'vitest';
 import { REDACTED_VALUE } from '@opencrane/observability-redaction';
-import { memorySink } from '@opencrane/observability/testing';
+import { memorySink } from '@opencrane/logging-fixture';
 import { chatContextFixture } from '../../support/conversations/chat-context-fixture.ts';
 
 const failureOperationName = 'chat.context';
