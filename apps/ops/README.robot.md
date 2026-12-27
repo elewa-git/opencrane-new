@@ -1116,6 +1116,10 @@ missing files, changed subscriptions, and dispatch while the first list request 
 Shutdown tests hold that response until after SIGTERM and the runtime has stopped,
 including when the watcher rejects. A test-only module loader injects watcher and scan
 failures. The scan failure test checks automatic shutdown and private error redaction.
+Watcher, recovery marker and worker failures pass through
+[`serviceLogCause`](../../libs/observability/sanitisation/README.robot.md) before
+logging. The watcher test checks that the message survives and that the log omits
+the private authorisation value. Shutdown still waits for the original watcher.
 
 ## Other worker responsibilities
 

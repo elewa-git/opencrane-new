@@ -19,6 +19,8 @@ to check each computer and give it short-lived access. The [worker](src/worker/R
 runs the Kubernetes commands for computers and stops a
 [personal tool server](../../GLOSSARY.md#mcp-server-tool-server) after checking the saved run.
 [Secrets](../../libs/secrets/README.md) supplies the references for private credentials.
+[Observability](../../libs/observability/sanitisation/README.md) checks failure details
+and removes private fields before the worker writes a log line.
 
 ```mermaid
 flowchart LR

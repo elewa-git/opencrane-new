@@ -21,6 +21,7 @@ Record the order of shutdown and let a test release a paused operation.
   and the messages exchanged with the worker.
 - [Worker faults](worker-faults.ts) loads before a separate worker process
   and pauses a pull, a scan or a request to prepare gateway routes.
+  A simulated watcher failure checks that private fields stay out of service logs.
 
 ## How it connects
 

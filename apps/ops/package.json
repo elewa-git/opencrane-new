@@ -43,6 +43,7 @@
     "@opencrane/memory-cleanup": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/observability": "0.1.0",
+    "@opencrane/observability-sanitisation": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/projections-connections-profiles": "0.1.0",
     "@opencrane/projections-conversations-children": "0.1.0",

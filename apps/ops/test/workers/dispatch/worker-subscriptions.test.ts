@@ -227,6 +227,10 @@ async function workerWaitsBeforeStartingReactions(scenario: ScenarioName)
             return output.includes('Computer watcher failed');
           }
           await until(watcherFailed);
+          const watcherCause = expect(output);
+          watcherCause.toContain('Fixture watcher read failed');
+          const privateDetails = expect(output);
+          privateDetails.not.toContain('synthetic-private-watcher-response');
           async function readinessWithdrawn()
           {
             try {

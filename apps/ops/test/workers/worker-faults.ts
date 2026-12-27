@@ -20,7 +20,9 @@ async function failedWatcher(): Promise<void>
 {
   process.send?.(WorkerSignal.WatcherReady);
   await once(process, 'message');
-  throw new Error('Fixture watcher read failed');
+  const failure = new Error('Fixture watcher read failed');
+  const details = { authorization: 'synthetic-private-watcher-response' };
+  throw Object.assign(failure, details);
 }
 
 if (process.env['WORKER_TEST_FAULT'] === WorkerFault.Watcher) {

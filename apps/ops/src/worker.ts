@@ -1,3 +1,4 @@
+/** @file Start one Ops worker and drain its active jobs before disconnecting from storage. */
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import { scanConnections } from '@opencrane/tools-accounts/scan';
 import { connectionCleanupHandler } from '@opencrane/tools-accounts/cleanup';
@@ -24,6 +25,7 @@ import { dispatch } from '@opencrane/handlers/dispatcher';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
+import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import { scanNightlyMemory } from './nightly-memory.ts';
 import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
 import { openConnectionMaintenance } from './worker/connection-maintenance.ts';
@@ -67,7 +69,9 @@ const stop = new AbortController();
 const readinessFile = process.env['DEV_DISPATCHER_READY_FILE'];
 const recoveryFile = process.env['DEV_JETSTREAM_RECOVERY_FILE'];
 const jetStreamRecovery = new Map<JetStreamRecoveryStatus['operation'], string>();
-function reportRecovery(status: JetStreamRecoveryStatus) {
+/** Replace the local JetStream status file and report a write failure through the service logger. */
+function reportRecovery(status: JetStreamRecoveryStatus)
+{
   if (!recoveryFile) {
     return;
   }
@@ -83,7 +87,7 @@ function reportRecovery(status: JetStreamRecoveryStatus) {
     writeFileSync(temporary, content, writeOptions);
     renameSync(temporary, recoveryFile);
   } catch (error) {
-    const fields = { err: error };
+    const fields = { err: serviceLogCause.parse(error) };
     logger.error(fields, 'Worker JetStream recovery status could not be saved');
   }
 }
@@ -117,6 +121,23 @@ let runtime: HandlerRuntime | undefined;
 let commands: Awaited<ReturnType<typeof connectEventStore>> | undefined;
 let watcher: Promise<void> | undefined;
 let connectionScan: Promise<void> | undefined;
+
+/** Stop dispatch after a watcher failure and leave the original promise for shutdown to drain. */
+async function observeWatcher(work: Promise<void>)
+{
+  try
+  {
+    await work;
+  }
+  catch (error)
+  {
+    const fields = { err: serviceLogCause.parse(error) };
+    logger.error(fields, 'Computer watcher failed');
+    process.exitCode = 1;
+    stop.abort();
+  }
+}
+
 function contentDatabaseUrl() {
   const value = required('CONTENT_DATABASE_URL');
   try {
@@ -280,12 +301,7 @@ try {
       }
       const watchOptions = { silo, idleMs, signal: stop.signal, reportRecovery };
       watcher = watchComputers(commandStore, kube, tokens, deliverCredentials, watchOptions);
-      function watcherFailed(error: unknown) {
-        logger.error({ err: error }, 'Computer watcher failed');
-        process.exitCode = 1;
-        stop.abort();
-      }
-      void watcher.catch(watcherFailed);
+      void observeWatcher(watcher);
       if (readinessFile) {
         // Mark readiness only after the dispatcher opens its event consumer.
         stop.signal.throwIfAborted();
@@ -316,7 +332,8 @@ try {
   }
 } catch (error) {
   if (!(stop.signal.aborted && error instanceof Error && error.name === 'AbortError')) {
-    logger.error({ err: error }, 'Worker failed; inspect service health before restarting');
+    const fields = { err: serviceLogCause.parse(error) };
+    logger.error(fields, 'Worker failed; inspect service health before restarting');
     process.exitCode = 1;
   }
 } finally {
