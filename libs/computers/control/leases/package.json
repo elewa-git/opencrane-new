@@ -6,7 +6,8 @@
   "description": "Let one authorised session send input to a paused Computer for a limited time.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/writer-lease.ts"
+    ".": "./src/writer-lease.ts",
+    "./types": "./src/lease.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -10,7 +10,8 @@ The production HTTP switch and writer relay remain disabled. Internal tests use
 The saved source is Server. Member requests use the requester’s human
 identity. A system closure uses the writer-closure identity after a disconnect,
 expiry or loss of permission.
-Callers supply access checks. `WriterSlot` admits one session for a given silo and
+Callers import command types from `@opencrane/computers-control-leases/types`
+and supply access checks. `WriterSlot` admits one session for a given silo and
 assistant in this process. A new process has its own `writerProxyInstanceId`.
 [`writerStream`](../../rfb/src/rfb.ts) checks the slot before forwarding input. The original expiry limits
 renewals. Closure without proof leaves work paused. See the

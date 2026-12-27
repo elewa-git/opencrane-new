@@ -19,7 +19,7 @@ type Grants = Map<Grant['granteeKind'], Map<string, string>>;
 
 /** Start with no permission until the first saved grant. */
 function emptyGrants(): Grants {
-  return new Map();
+  return new Map<Grant['granteeKind'], Map<string, string>>();
 }
 
 /** Count active grants against the summary cache limit. */
@@ -39,7 +39,7 @@ function addDesktopGrant(grants: Grants, row: StoredEvent) {
     requireGrantSubject(event.subject, data);
     let identities = grants.get(data.granteeKind);
     if (!identities) {
-      identities = new Map();
+      identities = new Map<string, string>();
       grants.set(data.granteeKind, identities);
     }
     identities.set(data.granteeId, event.id);
@@ -58,7 +58,7 @@ function addDesktopGrant(grants: Grants, row: StoredEvent) {
 }
 
 /** Reject a grant saved against the wrong desktop. */
-function requireGrantSubject(subject: string, data: { resourceType: string; resourceId: string }) {
+function requireGrantSubject(subject: string, data: Pick<Grant, 'resourceType' | 'resourceId'>) {
   if (data.resourceType !== 'shared_desktop' || subject !== grantStream(data.resourceType,
     data.resourceId)) {
     throw new ChatRefused('Desktop grant refused');

@@ -4,6 +4,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { natsFixture, event } from '@opencrane/event-store/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
+import type { End } from '@opencrane/computers-control-leases/types';
 import { endWriter, grantWriter, renewWriter, returnWriter, WriterSlot,
   writerProxyInstanceId } from '@opencrane/computers-control-leases';
 import { viewerStream, writerStream } from '@opencrane/computers-rfb/streams';
@@ -510,7 +511,7 @@ async function resolvesEndAfterLostReadback(proved: boolean) {
     const slot = new WriterSlot(store, 'test', input, accessAllowed);
     expect(await slot.claim()).toBe(true);
   }
-  const command = { ...returnInput(input), commandId: 'end-after-lost-reply',
+  const command: End = { ...returnInput(input), commandId: 'end-after-lost-reply',
     reason: proved ? 'expired' : 'disconnect' };
   const expectedPhase = proved ? 'ended' : 'closure_unknown';
   let proofCalls = 0;

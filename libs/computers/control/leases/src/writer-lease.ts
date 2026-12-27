@@ -7,7 +7,6 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
-import type { z } from 'zod';
 import { computerSummary, type ComputerControl, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
@@ -18,12 +17,8 @@ import { takeoverStartedLeaseDataSchema, takeoverRenewedDataSchema,
 import { envelope } from '@opencrane/event-store/model-event';
 
 import { endSchema, grantSchema, readyIdentity, renewSchema, returnSchema } from './commands.ts';
+import type { AccessCheck, End, Grant, Renew, Return } from './lease.types.ts';
 
-type Grant = z.infer<typeof grantSchema>;
-type Renew = z.infer<typeof renewSchema>;
-type Return = z.infer<typeof returnSchema>;
-type End = z.infer<typeof endSchema>;
-type AccessCheck = () => Promise<void>;
 /** Identify a closure recorded by the system when the requester cannot complete the return. */
 const closureWriter = 'writer-closure';
 /** Bound the read back of a saved writer change independently of the writer session. */
@@ -128,7 +123,7 @@ function validReady(facts: Awaited<ReturnType<typeof current>>, input: Return) {
   }
 }
 /** Grant one short lease after the computer has confirmed that work is paused. */
-export async function grantWriter(store: EventStore, silo: string, raw: unknown,
+export async function grantWriter(store: EventStore, silo: string, raw: Grant,
   checkAccess: AccessCheck) {
   const input: Grant = grantSchema.parse(raw);
   if (input.proxyInstanceId !== writerProxyInstanceId) throw new Error('Control conflict');
@@ -161,7 +156,7 @@ export async function grantWriter(store: EventStore, silo: string, raw: unknown,
   return checkedControl(saved.control);
 }
 /** Renew a live writer session without extending the original deadline. */
-export async function renewWriter(store: EventStore, silo: string, raw: unknown,
+export async function renewWriter(store: EventStore, silo: string, raw: Renew,
   checkAccess: AccessCheck) {
   const input: Renew = renewSchema.parse(raw);
   if (input.proxyInstanceId !== writerProxyInstanceId) throw new Error('Control conflict');
@@ -192,7 +187,7 @@ export async function renewWriter(store: EventStore, silo: string, raw: unknown,
   return checkedControl(saved.control);
 }
 /** Stop local input even if saving the request to return control fails. */
-export async function returnWriter(store: EventStore, silo: string, raw: unknown,
+export async function returnWriter(store: EventStore, silo: string, raw: Return,
   checkAccess: AccessCheck) {
   const input: Return = returnSchema.parse(raw);
   // Close immediately. A slow computer read must not keep the old input slot open.
@@ -213,7 +208,7 @@ export async function returnWriter(store: EventStore, silo: string, raw: unknown
 }
 
 /** Record whether input drained and keep work paused when proof is missing. */
-export async function endWriter(store: EventStore, silo: string, raw: unknown,
+export async function endWriter(store: EventStore, silo: string, raw: End,
   proveInputDrained: () => Promise<string | undefined>, checkAccess: AccessCheck) {
   const input: End = endSchema.parse(raw);
   const slot = WriterSlot.closeCurrent(store, silo, input);
@@ -285,7 +280,7 @@ export class WriterSlot {
   private readonly inputAbort = new AbortController();
 
   /** Validate the grant and bind this writer to one assistant in one silo. */
-  constructor(store: EventStore, silo: string, raw: unknown, checkAccess: AccessCheck) {
+  constructor(store: EventStore, silo: string, raw: Grant, checkAccess: AccessCheck) {
     this.input = grantSchema.parse(raw);
     this.store = store;
     this.silo = silo;
@@ -363,7 +358,7 @@ export class WriterSlot {
     if (this.closed || this.owner || this.checking || WriterSlot.active.has(this.key)) return false;
     let consumed = WriterSlot.consumed.get(this.store);
     if (!consumed) {
-      consumed = new Set();
+      consumed = new Set<string>();
       WriterSlot.consumed.set(this.store, consumed);
     }
     const leaseKey = JSON.stringify([this.key, this.input.leaseId]);
@@ -445,7 +440,7 @@ export class WriterSlot {
     if (!this.claimed) return;
     let closed = WriterSlot.closed.get(this.store);
     if (!closed) {
-      closed = new Map();
+      closed = new Map<string, WriterSlot>();
       WriterSlot.closed.set(this.store, closed);
     }
     closed.set(this.key, this);

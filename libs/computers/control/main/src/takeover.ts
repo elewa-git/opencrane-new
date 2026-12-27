@@ -20,7 +20,9 @@ import { controlDesktopAccess } from './takeover-desktop-access.ts';
 import { viewAccess } from '@opencrane/computers-viewing/access';
 import { RequesterOnly, ControlConflict } from './takeover-errors.ts';
 import { savedControlRefusal, recordControlRefusal,
-  throwControlRefusal, type ControlWriteCheck } from './takeover-refusals.ts';
+  throwControlRefusal } from './takeover-refusals.ts';
+import type { ControlWriteCheck } from './control.types.ts';
+import type { Grant, Renew, Return } from '@opencrane/computers-control-leases/types';
 import { grantWriter, renewWriter, returnWriter, WriterSlot } from '@opencrane/computers-control-leases';
 
 class ControlUnavailable extends Error {}
@@ -41,7 +43,7 @@ const readySchema = z.object({
 });
 /** Copy the current control state and collect turns that have not finished. */
 function takeComputer(summary: ComputerSummary, sequence: number) {
-  const openTurns = [];
+  const openTurns: { turnId: string; row: StoredEvent }[] = [];
   for (const [turnId, turn] of summary.turns) {
     if (turn.firstStart && !turn.firstClose) {
       const open = { turnId, row: turn.firstStart };
@@ -53,7 +55,7 @@ function takeComputer(summary: ComputerSummary, sequence: number) {
 }
 // Keep HTTP requests disabled until returning control and recovery are available.
 /** Check the requester and the selected computer before saving a control request. */
-export async function requestControl(options: ChatOptions, memberId: string, raw: unknown) {
+export async function requestControl(options: ChatOptions, memberId: string, raw: ControlRequest) {
   const input = requestSchema.parse(raw);
   const { chat, computer: facts, accessOptions } = await loadControl(
     options, input.conversationId, input.requesterEventId);
@@ -156,7 +158,7 @@ async function checkedControl(options: ChatOptions, memberId: string, input: Con
 /** Identify the open turns to pause without taking over another member’s work. */
 function affectedTurns(facts: ReturnType<typeof takeComputer>, memberId: string,
   conversationId: string) {
-  const affectedTurnIds = [];
+  const affectedTurnIds: string[] = [];
   for (const turn of facts.openTurns) {
     const details = turnOwnerSchema.parse(turn.row.event.data);
     if (details.conversationId === conversationId && details.requesterId !== memberId) {
@@ -280,7 +282,7 @@ async function loadControl(options: ChatOptions, conversationId: string, turnId:
 }
 
 /** Limit desktop input to the requester while the original grant still holds. */
-async function writerAccess(options: ChatOptions, memberId: string, raw: unknown) {
+async function writerAccess(options: ChatOptions, memberId: string, raw: z.input<typeof writerIdentitySchema>) {
   const input = writerIdentitySchema.parse(raw);
   if (input.requesterId !== memberId) throw new RequesterOnly('Requester only');
   const loaded = await loadControl(options, input.conversationId, input.requesterEventId);
@@ -317,22 +319,22 @@ function writerReady(computer: ReturnType<typeof takeComputer> | undefined,
 }
 
 /** Grant temporary desktop input to the authorised requester. */
-export async function startRequesterWriter(options: ChatOptions, memberId: string, raw: unknown) {
+export async function startRequesterWriter(options: ChatOptions, memberId: string, raw: Grant) {
   const checkAccess = await writerAccess(options, memberId, raw);
   return grantWriter(options.store, options.silo, raw, checkAccess);
 }
 /** Keep the writer active only while its permissions hold. */
-export async function renewRequesterWriter(options: ChatOptions, memberId: string, raw: unknown) {
+export async function renewRequesterWriter(options: ChatOptions, memberId: string, raw: Renew) {
   const checkAccess = await writerAccess(options, memberId, raw);
   return renewWriter(options.store, options.silo, raw, checkAccess);
 }
 /** Record the end of the requester’s control. */
-export async function returnRequesterWriter(options: ChatOptions, memberId: string, raw: unknown) {
+export async function returnRequesterWriter(options: ChatOptions, memberId: string, raw: Return) {
   const checkAccess = await writerAccess(options, memberId, raw);
   return returnWriter(options.store, options.silo, raw, checkAccess);
 }
 /** Reserve a single writer for the checked computer session. */
-export function requesterWriterSlot(options: ChatOptions, memberId: string, raw: unknown) {
+export function requesterWriterSlot(options: ChatOptions, memberId: string, raw: Grant) {
   /** Recheck access for the lifetime of the writer. */
   async function checkAccess() {
     const currentCheck = await writerAccess(options, memberId, raw);
@@ -350,7 +352,7 @@ export async function controlStatus(options: ChatOptions, memberId: string,
   const privateFields = await requesterFields(options, control, memberId, conversationId, deadline);
   const access = { memberId, conversationId };
   await chatAccess(accessOptions, access);
-  const eligibleActions = [];
+  const eligibleActions: string[] = [];
   if (requestsEnabled && canRequest(chat, computer, memberId)) eligibleActions.push('request');
   let status = control?.phase ?? 'none';
   if (chat.created?.['mode'] !== 'agent_session') status = 'not_applicable';
@@ -374,7 +376,7 @@ function canRequest(chat: ChatFacts, computer: ReturnType<typeof takeComputer> |
 async function requesterFields(options: ChatOptions, control: ComputerSummary['control'],
   memberId: string, conversationId: string, deadline: number) {
   if (!control || control.phase === 'unverified' || control.requesterId !== memberId) return {};
-  const affectedTurnIds = [];
+  const affectedTurnIds: string[] = [];
   for (const turnId of control.affectedTurnIds) {
     const turn = await readChatFacts(options.store, options.silo, conversationId, turnId,
       undefined, undefined, deadline);
@@ -408,7 +410,7 @@ async function creationAccess(options: ChatOptions, conversationId: string, dead
     yield* options.store.readStream(name, from, deadline, closes, through);
   }
   /** Preserve the store’s other operations while reusing the creation event. */
-  function get(target: EventStore, key: string | symbol): unknown {
+  function get(target: EventStore, key: keyof EventStore): EventStore[keyof EventStore] {
     if (key === 'readStream') return readStream;
     return Reflect.get(target, key);
   }

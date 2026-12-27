@@ -9,7 +9,8 @@ waiting for outstanding messages and the Computer’s final reply.
 
 ## Main files
 
-[Commands](commands.ts) checks the identifying fields and expiry dates.
+[Command checks](commands.ts) validate the identifying fields and expiry dates.
+[Lease types](lease.types.ts) describe each command and how to check permission.
 [Writer leases](writer-lease.ts) handle grants, renewals and returns. The
 `WriterSlot` checks the current session and stops input when it loses permission.
 

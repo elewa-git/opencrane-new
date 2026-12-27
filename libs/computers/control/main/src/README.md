@@ -11,6 +11,7 @@ Recognise a retry and recover the original result.
 
 - [takeover-desktop-access.ts](takeover-desktop-access.ts) checks direct and group grants.
 - [takeover.ts](takeover.ts) checks who can request control, save an intent or return a lease.
+- [Control types](control.types.ts) describe the attempt and its final permission check.
 - [takeover-errors.ts](takeover-errors.ts) identifies control conflicts and requests by another member.
 - [takeover-refusals.ts](takeover-refusals.ts) records refusals and recognises a retry.
 
