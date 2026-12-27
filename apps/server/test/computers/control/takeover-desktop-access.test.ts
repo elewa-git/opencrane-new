@@ -5,13 +5,28 @@ import { objectId, TupleClient } from '@opencrane/authz/client';
 import { controlDesktopAccess } from '@opencrane/computers-control/access';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
 
+/** Keep the grant examples independent of the production permission checks. */
+const granteeExamples = { Team: 'team', Assistant: 'assistant' } as const;
+type Grantee = typeof granteeExamples[keyof typeof granteeExamples];
+
+const permissionExamples = {
+  Read: 'chat read',
+  Use: 'desktop use',
+  Receipt: 'grant receipt',
+} as const;
+type Permission = typeof permissionExamples[keyof typeof permissionExamples];
+
+const accessExamples = { Desktop: 'shared_desktop', Applied: 'ok' } as const;
+
 type Fixture = Awaited<ReturnType<typeof viewFixture>>;
 
-function open() {
+function open()
+{
   return Promise.resolve(new PassThrough());
 }
 
-async function createTeam({ append }: Fixture, groupId: string, applied = true) {
+async function createTeam({ append }: Fixture, groupId: string, applied = true)
+{
   const subject = `team-${groupId}`;
   await append(subject, 'team.created', { teamId: groupId, name: groupId, createdBy: 'alice' },
     applied);
@@ -21,8 +36,9 @@ async function createTeam({ append }: Fixture, groupId: string, applied = true) 
 }
 
 async function giveDesktop({ append }: Fixture, granteeId: string,
-  granteeKind: 'team' | 'assistant' = 'team') {
-  const resourceType = 'shared_desktop';
+  granteeKind: Grantee = granteeExamples.Team)
+{
+  const resourceType = accessExamples.Desktop;
   const resourceId = 'desktop';
   const subject = grantStream(resourceType, resourceId);
   return append(subject, 'grant.given', {
@@ -30,12 +46,14 @@ async function giveDesktop({ append }: Fixture, granteeId: string,
   }, true);
 }
 
-function access(fixture: Fixture) {
+function access(fixture: Fixture)
+{
   const options = { ...fixture, silo: 'test', store: fixture.nats.store };
   return controlDesktopAccess(options, 'alice', 'chat', 'desktop');
 }
 
-async function unconfirmedTeamDoesNotMaskAnotherTeam() {
+async function unconfirmedTeamDoesNotMaskAnotherTeam()
+{
   const fixture = await viewFixture(open);
   const auth = memberAuthorisation(fixture.binding);
   try {
@@ -44,8 +62,12 @@ async function unconfirmedTeamDoesNotMaskAnotherTeam() {
     await createTeam(fixture, 'current');
     const valid = await giveDesktop(fixture, 'current');
     const allowed = await access(fixture);
-    expect(allowed.receipts).toEqual([valid.id]);
-    expect((await auth.controlDesktop('alice', 'chat', 'desktop', allowed.receipts)).allowed)
+    const currentTeamReceipts = expect(allowed.receipts);
+    currentTeamReceipts.toEqual([valid.id]);
+    const canControl = expect(
+      (await auth.controlDesktop('alice', 'chat', 'desktop', allowed.receipts)).allowed
+    );
+    canControl
       .toBe(true);
 
     const { append } = fixture;
@@ -55,10 +77,13 @@ async function unconfirmedTeamDoesNotMaskAnotherTeam() {
     await append('team-current', 'team.member_removed', {
       teamId: 'current', memberId: 'alice', removedBy: 'bob',
     });
-    await expect(allowed.fresh()).rejects.toThrow('Paying group authority changed');
+    const changedMembership = expect(allowed.fresh()).rejects;
+    await changedMembership.toThrow('Paying group authority changed');
     // Keep the old OpenFGA tuple to prove that the saved removal decides access.
-    expect((await auth.team('alice', 'current')).allowed).toBe(true);
-    await expect(access(fixture)).rejects.toThrow(/^Desktop access required$/u);
+    const remainingTuple = expect((await auth.team('alice', 'current')).allowed);
+    remainingTuple.toBe(true);
+    const revokedAccess = expect(access(fixture)).rejects;
+    await revokedAccess.toThrow(/^Desktop access required$/u);
   } finally {
     await fixture.close();
   }
@@ -66,12 +91,14 @@ async function unconfirmedTeamDoesNotMaskAnotherTeam() {
 it('lets one current team grant control and refuses stale saved team access',
   unconfirmedTeamDoesNotMaskAnotherTeam, 30_000);
 
-async function sameNamedAssistantCannotGrantMemberAccess() {
+async function sameNamedAssistantCannotGrantMemberAccess()
+{
   const fixture = await viewFixture(open);
   try {
     await createTeam(fixture, 'alice');
-    await giveDesktop(fixture, 'alice', 'assistant');
-    await expect(access(fixture)).rejects.toThrow('Desktop access required');
+    await giveDesktop(fixture, 'alice', granteeExamples.Assistant);
+    const assistantGrant = expect(access(fixture)).rejects;
+    await assistantGrant.toThrow('Desktop access required');
   } finally {
     await fixture.close();
   }
@@ -79,14 +106,14 @@ async function sameNamedAssistantCannotGrantMemberAccess() {
 it('keeps assistant grants apart from team and individual desktop grants',
   sameNamedAssistantCannotGrantMemberAccess, 30_000);
 
-type Permission = 'chat read' | 'desktop use' | 'grant receipt';
-async function withholdPermission(fixture: Fixture, permission: Permission, eventId: string) {
+async function withholdPermission(fixture: Fixture, permission: Permission, eventId: string)
+{
   const client = new TupleClient(fixture.binding);
-  if (permission === 'grant receipt') {
+  if (permission === permissionExamples.Receipt) {
     const receipt = { user: objectId('silo', 'test'), relation: 'applied',
       object: objectId('projection_event', 'test', eventId) };
     await client.write([], [receipt]);
-  } else if (permission === 'desktop use') {
+  } else if (permission === permissionExamples.Use) {
     const resource = objectId('resource', 'test', 'shared_desktop', 'desktop');
     const team = objectId('team', 'test', 'current');
     await client.write([], [{ user: `${team}#member`, relation: 'use', object: resource }]);
@@ -97,28 +124,38 @@ async function withholdPermission(fixture: Fixture, permission: Permission, even
   }
 }
 
-async function checksOneOpenFgaControlCondition(permission: Permission) {
+async function checksOneOpenFgaControlCondition(permission: Permission)
+{
   const fixture = await viewFixture(open);
   const auth = memberAuthorisation(fixture.binding);
   try {
     await createTeam(fixture, 'current');
     const grant = await giveDesktop(fixture, 'current');
     const { receipts } = await access(fixture);
-    expect(receipts).toEqual([grant.id]);
-    expect((await auth.controlDesktop('alice', 'chat', 'desktop', receipts)).allowed).toBe(true);
+    const teamReceipts = expect(receipts);
+    teamReceipts.toEqual([grant.id]);
+    const controlBeforeRemoval = expect(
+      (await auth.controlDesktop('alice', 'chat', 'desktop', receipts)).allowed
+    );
+    controlBeforeRemoval.toBe(true);
     await withholdPermission(fixture, permission, grant.id);
-    expect((await auth.conversation('alice', 'chat', 'read')).allowed)
-      .toBe(permission !== 'chat read');
-    expect((await auth.use('person', 'alice', 'shared_desktop', 'desktop')).allowed)
-      .toBe(permission !== 'desktop use');
-    expect(await auth.applied(grant.id)).toBe(permission !== 'grant receipt');
+    const canRead = expect((await auth.conversation('alice', 'chat', 'read')).allowed);
+    canRead
+      .toBe(permission !== permissionExamples.Read);
+    const canUse = expect((await auth.use('person', 'alice', 'shared_desktop', 'desktop')).allowed);
+    canUse
+      .toBe(permission !== permissionExamples.Use);
+    const applied = expect(await auth.applied(grant.id));
+    applied.toBe(permission !== permissionExamples.Receipt);
     const denied = await auth.controlDesktop('alice', 'chat', 'desktop', receipts);
-    expect(denied).toMatchObject({ status: 'ok', allowed: false });
+    const accessAfterRemoval = expect(denied);
+    accessAfterRemoval.toMatchObject({ status: accessExamples.Applied, allowed: false });
   } finally {
     await fixture.close();
   }
 }
-it.each(['chat read', 'desktop use', 'grant receipt'] as const)(
+const withheldPermissions = Object.values(permissionExamples);
+it.each(withheldPermissions)(
   'requires the OpenFGA %s independently for a team-only control grant',
   checksOneOpenFgaControlCondition, 30_000,
 );
