@@ -72,11 +72,6 @@
       "count": 1
     }
   },
-  "libs/conversations/preferences/src/state.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "apps/server/src/computers/view.ts": {
     "max-lines-per-function": {
       "count": 1

@@ -73,8 +73,15 @@ const stateKind: SummaryKind<PreferenceSummary> = {
 };
 
 /** Read the position of a possible retry and the archive choice for this join. */
-function stateFacts(options: ChatOptions, memberId: string, conversationId: string,
-  joinEventId: string, commandId: string, deadline: number) {
+function stateFacts(
+  options: ChatOptions,
+  join: PreferenceJoin,
+  commandId: string,
+  deadline: number,
+)
+{
+  const { memberId, conversationId, joinEventId } = join;
+
   /** Return only the command and archive details the caller needs. */
   function take(summary: PreferenceSummary, sequence: number) {
     const archive = summary.archives.get(joinKey(conversationId, joinEventId));
@@ -86,20 +93,24 @@ function stateFacts(options: ChatOptions, memberId: string, conversationId: stri
 }
 
 /** Bind an archive or read command to the member, the join and the full request. */
-function preferenceEvent(options: ChatOptions, memberId: string,
-  conversationId: string, input: PreferenceCommand): EventEnvelope {
+function preferenceEvent(
+  options: ChatOptions,
+  join: PreferenceJoin,
+  input: PreferenceCommand,
+): EventEnvelope
+{
+  const { memberId } = join;
   const id = preferenceId(options.silo, memberId, input.id);
   // Keep the expected position too, so changing any command field cannot reuse its id.
   const request = preferenceHash(input);
-  const common: PreferenceJoin = { conversationId, memberId, joinEventId: input.joinEventId };
   let type: string;
   let data: z.infer<typeof preferenceData>;
   if (input.action === 'archive') {
     type = ConversationEventType.ArchiveSet;
-    data = { ...common, archived: input.archived };
+    data = { ...join, archived: input.archived };
   } else {
     type = ConversationEventType.ReadAdvanced;
-    data = { ...common, throughPosition: input.throughPosition,
+    data = { ...join, throughPosition: input.throughPosition,
       throughEventId: input.throughEventId };
   }
   return serverEvent({ id, commandId: input.id, type, data, silo: options.silo,
@@ -153,10 +164,15 @@ async function verifyRead(options: ChatOptions, conversationId: string,
 }
 
 /** Check membership, the current join and private session access before a write or retry. */
-async function preferenceWriteAccess(options: ChatOptions, memberId: string,
-  conversationId: string, input: PreferenceCommand,
+async function preferenceWriteAccess(
+  options: ChatOptions,
+  join: PreferenceJoin,
   session: Awaited<ReturnType<typeof privateSessionCreation>> | undefined,
-  inheritedSubjects: string[], deadline: number) {
+  inheritedSubjects: string[],
+  deadline: number,
+)
+{
+  const { memberId, conversationId, joinEventId } = join;
   const subjects = [`member-${memberId}`, `participation-${conversationId}`, ...inheritedSubjects];
   if (session) {
     subjects.push(`assistant-${session.created.assistantId}`);
@@ -165,7 +181,8 @@ async function preferenceWriteAccess(options: ChatOptions, memberId: string,
   const fresh = await conversationAccessFence(options.store, performance.now(), subjects, deadline);
   await activeChatMember(options, memberId, fresh);
   const current = await conversationParticipation(options, memberId, conversationId, fresh.deadline);
-  if (current.joinEventId !== input.joinEventId) throw new ChatConflict('Conversation join changed');
+  if (current.joinEventId !== joinEventId)
+    throw new ChatConflict('Conversation join changed');
   if (session) await requirePrivateReader(options, memberId, session);
   await fresh();
   return fresh;
@@ -187,10 +204,10 @@ export async function stateCommand(options: ChatOptions, memberId: string,
     await verifyRead(options, conversationId, input, access.historyPosition, deadline);
   }
   const inheritedSubjects = inheritedChildSubjects(access);
-  const event = preferenceEvent(options, memberId, conversationId, input);
+  const join: PreferenceJoin = { conversationId, memberId, joinEventId: input.joinEventId };
+  const event = preferenceEvent(options, join, input);
   for (let attempt = 0; attempt < 3; attempt++) {
-    const facts = await stateFacts(options, memberId, conversationId,
-      input.joinEventId, input.id, deadline);
+    const facts = await stateFacts(options, join, input.id, deadline);
     let previous: StoredEvent | undefined;
     if (facts.previous !== undefined) {
       previous = await options.store.readEvent(facts.previous, deadline);
@@ -201,8 +218,7 @@ export async function stateCommand(options: ChatOptions, memberId: string,
         input.archived !== facts.archive.archived) {
       throw new ChatConflict('Archive choice changed');
     }
-    const fresh = await preferenceWriteAccess(options, memberId, conversationId, input,
-      session, inheritedSubjects, deadline);
+    const fresh = await preferenceWriteAccess(options, join, session, inheritedSubjects, deadline);
     if (previous) return { status: 'appended' as const, sequence: previous.sequence };
     const command = { event, expectedSequence: facts.sequence, historyChecked: true as const,
       deadline: fresh.deadline };
@@ -221,7 +237,8 @@ export async function stateCommand(options: ChatOptions, memberId: string,
 export async function stateChange(options: ChatOptions, memberId: string,
   conversationId: string, commandId: string, joinEventId: string) {
   const deadline = performance.now() + 10_000;
-  const facts = await stateFacts(options, memberId, conversationId, joinEventId, commandId, deadline);
+  const join: PreferenceJoin = { conversationId, memberId, joinEventId };
+  const facts = await stateFacts(options, join, commandId, deadline);
   if (facts.previous === undefined) return undefined;
   const saved = await options.store.readEvent(facts.previous, deadline);
   const event = saved.event;
