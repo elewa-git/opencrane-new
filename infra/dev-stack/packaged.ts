@@ -801,6 +801,37 @@ export async function verifyReleaseKeys(owner: PackageOwner, release: KeyCheckRe
     requireRollbackWindow(review.expiresAt);
 }
 
+/**
+ * Prepare only the website roles for this slot. The offline checks call this directly.
+ * The installer does not invoke it during setup, upgrade or restore.
+ */
+export async function prepareWebsitePermissionSecrets()
+{
+  const { privateDirectoryCheck } = await import('./private-directories.ts');
+  const verifyDirectory = await privateDirectoryCheck(directory);
+  const owner = await verifyPackageOwner();
+  const { websitePermissionSecrets } = await import('../package/key-check-secrets-websites.ts');
+  const roles = websitePermissionSecrets(owner.namespace, owner.namespaceUid);
+  const readSecret = readKeyCheckSecret(owner);
+
+  /** Refuse a changed slot before staging files or removing the installer's temporary copy. */
+  async function read(name: string)
+  {
+    const record = await readSecret(name);
+    await verifyDirectory();
+    return record;
+  }
+
+  /** Recheck the staging directory before the installer submits each role to the original target. */
+  async function create(secret: ImmutablePackageSecret)
+  {
+    await verifyDirectory();
+    await createImmutableSecret(owner, secret);
+  }
+
+  return roles.install(directory, read, create);
+}
+
 /** Prepare new credentials only on installation or an explicitly approved application upgrade. */
 async function prepareKeyCheck(owner: PackageOwner, installed?: KeyCheckRelease)
 {

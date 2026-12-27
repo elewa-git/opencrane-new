@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import * as crypto from 'node:crypto';
 import { test } from 'node:test';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync,
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync,
   writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -762,6 +762,174 @@ async function refusesReplacedPackageNamespace() {
 }
 test('preparation and forwarding refuse a replacement namespace despite an updated owner record',
   refusesReplacedPackageNamespace);
+
+/** Give the installer real certificate files and keep every cluster request in this test. */
+async function websiteOwnerFixture(directory)
+{
+  const owner = {
+    worktree: process.cwd(), slot: '1', context: 'k3d-test-target',
+    namespace: 'opencrane-package-1', namespaceUid: 'website-original',
+    release: 'opencrane-package-1',
+  };
+  const namespace = { uid: owner.namespaceUid, annotations: {
+    'opencrane.dev/worktree': owner.worktree, 'opencrane.dev/slot': owner.slot,
+  } };
+  const target = { context: owner.context, kubeconfig: join(directory, 'target.kubeconfig') };
+  const secrets = new Map();
+  const writes = [];
+  const replacement = 'new-namespace';
+  const scenario = { replaceAfterWrite: false, redirectOnRead: false, replaceDirectory: false };
+  const identity = { secondary: true, stackId: owner.slot };
+
+  async function connection()
+  {
+    return target;
+  }
+
+  function execute(program, args, options, callback)
+  {
+    assert.equal(program, 'kubectl');
+    assert.equal(args[0], '--context=k3d-test-target');
+    assert.equal(options.env.KUBECONFIG, target.kubeconfig);
+    let stdout = '';
+    if (args.includes('namespace'))
+    {
+      assert.equal(args[3], owner.namespace);
+      stdout = JSON.stringify({ metadata: namespace });
+    }
+    else
+    {
+      assert.equal(args[1], '-n');
+      assert.equal(args[2], owner.namespace);
+      if (args[3] === 'get')
+      {
+        assert.equal(args[4], 'secret');
+        if (scenario.redirectOnRead)
+        {
+          const moved = directory + '-moved';
+          renameSync(directory, moved);
+          if (scenario.replaceDirectory)
+            mkdirSync(directory, { mode: 0o700 });
+          else
+            symlinkSync(moved, directory);
+          scenario.redirectOnRead = false;
+        }
+        const saved = secrets.get(args[5]);
+        if (saved)
+          stdout = JSON.stringify(saved);
+      }
+      else
+      {
+        assert.equal(args.join(' '),
+          '--context=k3d-test-target -n opencrane-package-1 create -f secret.json');
+        const temporary = secretFromDirectory(options.cwd);
+        const secret = JSON.parse(temporary['secret.json']);
+        const name = secret.metadata.name;
+        assert.equal(secret.metadata.namespace, owner.namespace);
+        assert(!secrets.has(name));
+        writes.push(name);
+        secrets.set(name, secret);
+        if (scenario.replaceAfterWrite)
+        {
+          namespace.uid = replacement;
+          owner.namespaceUid = replacement;
+        }
+      }
+    }
+    callback(null, { stdout, stderr: '' });
+  }
+
+  const replacements = {
+    'node:child_process': { execFile: execute },
+    './bounded-input.ts': { readBoundedText: ownerFiles(owner) },
+    './config.ts': { directory, root: owner.worktree },
+    './identity.ts': identity,
+    './target.ts': { targetConnection: connection },
+  };
+  const prepare = await loadPrivateFunction('infra/dev-stack/packaged.ts',
+    'prepareWebsitePermissionSecrets', replacements);
+  return { prepare, owner, namespace, target, secrets, writes, scenario, identity };
+}
+
+async function refuseOtherWebsiteOwner()
+{
+  const directory = mkdtempSync(join(tmpdir(), 'website-slot-'));
+  const slot = join(directory, 'slot');
+  const alias = join(directory, 'other-slot');
+  mkdirSync(slot, { mode: 0o700 });
+  symlinkSync(slot, alias);
+  try
+  {
+    const redirected = await websiteOwnerFixture(alias);
+    await assert.rejects(redirected.prepare(), /unsafe/u);
+    for (const replaceDirectory of [false, true])
+    {
+      const isolated = join(directory, 'substituted-' + String(replaceDirectory));
+      mkdirSync(isolated, { mode: 0o700 });
+      const changed = await websiteOwnerFixture(isolated);
+      changed.scenario.redirectOnRead = true;
+      changed.scenario.replaceDirectory = replaceDirectory;
+      await assert.rejects(changed.prepare(), /unsafe/u);
+      assert.deepEqual(readdirSync(isolated), []);
+    }
+    const fixture = await websiteOwnerFixture(slot);
+    const { owner, target, namespace, prepare } = fixture;
+    const original = owner.worktree;
+    fixture.identity.secondary = false;
+    await assert.rejects(prepare(), /secondary slot/u);
+    fixture.identity.secondary = true;
+    owner.worktree = alias;
+    await assert.rejects(prepare(), /own the slot/u);
+    owner.worktree = original;
+    target.context = 'k3d-other';
+    await assert.rejects(prepare(), /ownership differs/u);
+    target.context = owner.context;
+    namespace.annotations['opencrane.dev/slot'] = '2';
+    await assert.rejects(prepare(), /ownership differs/u);
+    namespace.annotations['opencrane.dev/slot'] = owner.slot;
+    assert.deepEqual(readdirSync(slot), []);
+    assert.equal(fixture.writes.length, 0);
+    fixture.scenario.replaceAfterWrite = true;
+    await assert.rejects(prepare(), /target changed/u);
+    assert.deepEqual(fixture.writes, ['website-request-admin-api']);
+  }
+  finally
+  {
+    rmSync(directory, { recursive: true });
+  }
+}
+
+test('refuse a redirected website slot and stop on namespace replacement', refuseOtherWebsiteOwner);
+
+async function bindWebsiteRolesToOwner()
+{
+  const directory = mkdtempSync(join(tmpdir(), 'website-owned-slot-'));
+  try
+  {
+    const { prepare, secrets, writes } = await websiteOwnerFixture(directory);
+    const receipt = await prepare();
+    assert.match(receipt.websitePermissionFingerprint, /^[a-f0-9]{64}$/u);
+    const current = await prepare();
+    assert.deepEqual(current, receipt);
+    const admin = 'website-request-admin-api';
+    const gateway = 'website-request-agent-gateway';
+    const reviewer = 'website-approval-agent-gateway';
+    assert.deepEqual(writes, [admin, gateway, reviewer, 'website-approval-approver']);
+    const original = secrets.get(gateway);
+    const wrong = { ...original, data: secrets.get(reviewer).data };
+    secrets.set(gateway, wrong);
+    await assert.rejects(prepare());
+    assert.equal(writes.length, 4);
+    assert.equal(readdirSync(directory).length, 1);
+  }
+  finally
+  {
+    rmSync(directory, { recursive: true });
+  }
+}
+
+test('issue only website roles for the checked slot and refuse swapped Gateway roles',
+  bindWebsiteRolesToOwner);
 
 async function stopsOwnershipChild(kind, cancellation, dispatchDelayMs = 0) {
   let now = 1000;

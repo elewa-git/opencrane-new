@@ -348,9 +348,11 @@ storage is content, and the upload command remains the only business write.
 
 ## Offline website permission credentials
 
-[websitePermissionSecrets](key-check-secrets-websites.ts) takes the verified
-namespace and UID after the installer checks ownership. Its tests supply
-the read and create operations. No installation command, chart, upgrade or
+[websitePermissionSecrets](key-check-secrets-websites.ts) takes the namespace
+and UID verified by the [installer](../dev-stack/packaged.ts). The
+[ownership tests](chart.test.mjs) replace the Kubernetes client. They check
+that the installer stops if its slot directory or namespace changes or
+the Gateway roles are swapped. No installation command, chart, upgrade or
 rollback reads these roles or grants their holders new access.
 
 Each immutable Secret holds only `ca.crt`, `tls.crt`, `tls.key` and `peer.crt`.

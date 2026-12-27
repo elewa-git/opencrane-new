@@ -16,6 +16,23 @@ async function checkDirectory(path: string)
     throw new Error(unavailable);
   }
   await access(path, constants.R_OK | constants.W_OK | constants.X_OK);
+  return details;
+}
+
+/** Keep each installer operation on the same directory even if its name is reused. */
+export async function privateDirectoryCheck(path: string)
+{
+  const initial = await checkDirectory(path);
+
+  /** Refuse an alias or a new directory in place of the one the installer checked. */
+  async function verify()
+  {
+    const current = await checkDirectory(path);
+    if (current.dev !== initial.dev || current.ino !== initial.ino)
+      throw new Error(unavailable);
+  }
+
+  return verify;
 }
 
 /** Only a missing directory can be created. Refuse access errors or invalid paths. */

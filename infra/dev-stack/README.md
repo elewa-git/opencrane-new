@@ -19,7 +19,7 @@ the request body. The saved approval use identifies the gateway’s decision.
 Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares Kubernetes.
 Server sends Gateway signed commands over loopback and personal MCP keys over mutual TLS.
 [Certificate tests](key-check-certificates.ts) cover Gateway, Approver and Budget.
-Offline website checks use separate issuers for each service pair.
+Offline website checks verify the slot and issue separate certificates for each service pair.
 [Gateway startup](private-gateway.ts) checks each remote catalogue page
 with the local Approver while the budget leader holds its lease.
 Tests use [Isolation](../../libs/isolation/README.md) to check computers in Kubernetes

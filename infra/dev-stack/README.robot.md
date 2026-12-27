@@ -119,8 +119,16 @@ The namespace and its UID select both issuer names and the staging directory.
 One signs the Admin API client and Gateway listener. The other signs the
 Gateway client and Approver listener. The four roles and both authorities
 must use different keys. Each listener certificate names only its Service
-in the checked namespace. The caller must first verify namespace ownership.
-These certificates do not enable a packaged route.
+in the checked namespace. These certificates do not enable a packaged route.
+
+[prepareWebsitePermissionSecrets](packaged.ts) takes no caller settings.
+It obtains the directory from the secondary slot and checks the worktree,
+target context, release, namespace UID and namespace annotations. The
+installer rechecks ownership for each Secret operation. A host
+[directory check](private-directories.ts) verifies the owner, private mode,
+device and directory number after each read and before each write.
+The [offline tests](../package/chart.test.mjs) use a disposable directory
+and substitute both the Kubernetes client and its target.
 
 The [website tests](test/website-permission.ts) use the same issuance and role
 checks on two pairs of disposable certificates. `temporaryWebsiteCredentials`
