@@ -2,7 +2,8 @@
 
 ## What this is
 
-Compare saved and proposed event subscriptions before starting or upgrading workers.
+Check that each live job subscribes to exactly the events in the catalogue.
+Compare the proposed subscriptions with the saved list before starting or upgrading workers.
 A subscription tells the dispatcher which saved events should create work for a job.
 When a release changes those subscriptions, an operator needs to know which events
 to replay and which jobs should stop receiving them.
@@ -16,6 +17,8 @@ The comparison runs inside each caller and has no database or network connection
 
 ```mermaid
 flowchart LR
+  catalogue["Event catalogue"] -->|Required triggers| checks
+  queue["Job queue"] -->|Registered jobs| checks
   dispatcher["Dispatcher startup"] -->|Saved and proposed lists| checks["Worker subscriptions"]
   upgrade["Offline upgrade"] -->|Saved and proposed lists| checks
   checks -->|Events added and removed per job| plan["Dispatcher upgrade plan"]
@@ -23,6 +26,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Reject duplicate jobs or triggers in a different order from the event catalogue.
+- Sort active jobs by name before the dispatcher saves the list.
 - Reject a list whose job names or event names cannot be read.
 - Identify subscriptions added to each job and those removed from it.
 - Leave the history scan and its checkpoint with the [dispatcher](../main/README.md).

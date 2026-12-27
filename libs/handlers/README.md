@@ -14,7 +14,8 @@ Handlers belongs to the [Record domain](../../docs/architecture/areas.md#record)
 from NATS JetStream. [Worker selection](selection/README.md) gives Ops the list
 of enabled jobs. The [main package](main/README.md) stores them in PostgreSQL
 and runs them in the worker process. [Subscription checks](subscriptions/README.md)
-identify which jobs need to start or stop receiving an event.
+check live jobs against the event catalogue and identify which jobs need to start
+or stop receiving an event.
 
 [Events](../events/README.md) names the jobs that follow each kind of change.
 The library that owns a job decides what to do. For instance,

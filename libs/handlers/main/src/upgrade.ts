@@ -8,7 +8,7 @@ import type {
 } from './dispatcher.types.ts';
 import { scanUpgrade, requireOnlySession } from "./upgrade-scan.ts";
 import { HandlerRuntime } from "./queue.ts";
-import { checkHandlers } from "./registration.ts";
+import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
 
 async function checkedSequence(source: EventSource, row: DispatcherState): Promise<number> {
   const sequence = Number(row.sequence);

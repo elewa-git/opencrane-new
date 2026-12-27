@@ -10,7 +10,7 @@ import { registerHandler } from "../src/registration.ts";
 import { upgradeHandlers } from "../src/upgrade.ts";
 import { dispatch } from "../src/dispatcher.ts";
 import { scanUpgrade } from "../src/upgrade-scan.ts";
-import { checkHandlers } from "../src/registration.ts";
+import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
 import { effect, fixture, until } from "./helpers.ts";
 import { sessionDiagnostics } from "./session-diagnostics.ts";
 import { upgradeFixtureHandlerNames } from './upgrade-fixture-handlers.ts';

@@ -4,6 +4,12 @@ Read [README.md](README.md) for the role of the comparison at startup and during
 
 ## Active workers
 
+Call [checkHandlers](src/registration.ts) from
+`@opencrane/handlers-subscriptions/registration` before opening the queue or
+saving a manifest. Each active job may appear once. Its event names must match
+the [catalogue](../../events/main/src/handlers.ts) in order. Save only the
+name and event types in job name order. Keep job functions in the worker.
+
 Use `RegisteredSubscription` for the catalogue name and ordered event types of
 a live worker. A saved [subscription](src/subscriptions.types.ts) may also refer
 to a retired job. The operator needs both lists to plan an upgrade.

@@ -8,6 +8,7 @@ Validate the saved lists and compare each job without reading events or opening 
 
 ## Main files
 
+- [registration.ts](registration.ts) checks live jobs against the event catalogue.
 - [changes.ts](changes.ts) identifies additions and removals.
 - [subscriptions.types.ts](subscriptions.types.ts) describes a saved subscription and a change.
 

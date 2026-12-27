@@ -12,7 +12,7 @@ import { ConnectionError, TimeoutError, type NatsConnection } from "@nats-io/tra
 import { decodeEvent } from "@opencrane/event-store/contract";
 import { isEventStoreUnavailable } from "@opencrane/event-store/nats-connection";
 import { readBeforeDeadline } from "@opencrane/event-store/jetstream";
-import { checkHandlers } from "./registration.ts";
+import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
 import { HandlerRuntime } from "./queue.ts";
 import { subscriptionChanges } from '@opencrane/handlers-subscriptions/changes';
 import type { DispatcherState } from './dispatcher.types.ts';

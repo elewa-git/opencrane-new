@@ -25,23 +25,3 @@ export function registerHandler(
     handle,
   });
 }
-export function checkHandlers(handlers: readonly RegisteredSubscription[]): string {
-  const names = new Set<string>();
-  for (const handler of handlers) {
-    if (
-      names.has(handler.name) ||
-      JSON.stringify(handler.eventTypes) !==
-        JSON.stringify(handlerSubscriptions[handler.name])
-    ) {
-      throw new Error(
-        "Duplicate handler or subscriptions differ from catalogue",
-      );
-    }
-    names.add(handler.name);
-  }
-  return JSON.stringify(
-    handlers
-      .map(({ name, eventTypes }) => ({ name, eventTypes }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-  );
-}

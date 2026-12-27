@@ -15,7 +15,8 @@ It runs inside the Ops worker.
 consumer that tracks event deliveries. [Ops](../../../apps/ops/src/worker.ts)
 uses [worker selection](../selection/README.md) to decide which jobs to run,
 then starts the [dispatcher](src/dispatcher.ts).
-[Subscription checks](../subscriptions/README.md) compare the proposed jobs with the saved ones.
+[Subscription checks](../subscriptions/README.md) check live triggers against the event catalogue
+and compare the proposed jobs with the saved ones.
 Setup and Ops both import
 `@opencrane/handlers/dispatcher` directly.
 

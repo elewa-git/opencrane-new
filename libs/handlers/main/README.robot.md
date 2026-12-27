@@ -3,7 +3,9 @@
 For people, read [README.md](README.md) first.
 
 This package dispatches saved events to reactions and runs their jobs in PostgreSQL.
-Register each reaction through [registration](src/registration.ts). Only workers
+Register each reaction through [registration](src/registration.ts).
+[Subscription checks](../subscriptions/src/registration.ts) verify the job and its
+ordered event names before starting the queue or saving a manifest. Only workers
 that run jobs need the [queue runtime](src/queue.ts). Ops uses
 [`@opencrane/memory-preparation/handler`](../../memory/preparation/src/handler.ts) to send a saved
 night to the private preparation listener on Agent Gateway.
