@@ -17,7 +17,7 @@ it('keeps the raw tool writer out of the policy reader', keepsCommandPrivate);
 
 const serverRequire = createRequire(new URL('../../../../apps/server/package.json', import.meta.url));
 
-/** Make callers name the operation they need, without loading every account implementation. */
+/** Require the caller to choose a public operation before loading a tool package. */
 function rejectsAggregate(specifier: string)
 {
   function loadFromServer()
@@ -28,7 +28,11 @@ function rejectsAggregate(specifier: string)
   assert.throws(loadFromServer, /Cannot find module|No "exports" main defined/u);
 }
 
-const aggregates = ['@opencrane/tools', '@opencrane/tools-accounts'];
+const aggregates = [
+  '@opencrane/tools',
+  '@opencrane/tools-accounts',
+  '@opencrane/tools-hosted-admission',
+];
 it.each(aggregates)('requires a specific tools module instead of %s', rejectsAggregate);
 
 const privateImports = [
@@ -36,6 +40,8 @@ const privateImports = [
   '@opencrane/tools-images-malware/walk',
   '@opencrane/tools-catalogue/hosted-admission',
   '@opencrane/tools-catalogue/src/hosted/hosted-admission.ts',
+  '@opencrane/tools-hosted-admission/hosted-admission',
+  '@opencrane/tools-hosted-admission/src/hosted-admission.ts',
   '@opencrane/tools-catalogue/image-scan-evidence',
   '@opencrane/tools-catalogue/src/hosted/image-scan-evidence.ts',
 ];
