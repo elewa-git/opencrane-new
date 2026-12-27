@@ -1,10 +1,10 @@
 # Private provider reports
 
-Let a test Gateway send the result of an approved model call to Budget.
+Record Gateway reports before changing the month or expiring reservations.
 
 ## What it is responsible for
 
-Allow token counts, an explicit error or uncertainty. The listener refuses
+Allow token counts, an explicit error or uncertainty. The test listener refuses
 a supplied price or amount. It confirms the permit only after the writer
 has handled the report.
 
@@ -15,8 +15,9 @@ report and checks that the writer still holds its database lease.
 
 [The poll](poll.ts) checks the same session and event log before the Gateway
 reader runs. It waits for successful delivery before the writer checks the
-month and any overdue reservations. It also checks whether the listener has
-accepted a report that is still arriving. Only the test starts a poll.
+month and any overdue reservations. The local reader is the sole source
+of reports. Tests with a private listener must also check whether another
+report is still arriving. A lost lease stops the writer in either case.
 
 ## How it connects
 

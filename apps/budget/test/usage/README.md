@@ -1,6 +1,6 @@
 # Provider report tests
 
-Check which evidence reaches the leased writer when it runs on a private port.
+Check local report delivery and the private connection to the leased writer.
 
 ## What it is responsible for
 
@@ -8,6 +8,11 @@ Reject the wrong service role, an unavailable lease and any attempt to
 choose the price. Keep the same file offset if the receipt is lost.
 
 ## Main files
+
+[Local polling tests](local-poll.test.ts) hold a read open and interrupt
+the lease before each step. They compare a real broker timeout during
+delivery with the same failure during a lease check. Only the first
+allows the launcher to retry.
 
 [Transport tests](transport.test.ts) interrupt a reply after saving a report.
 They replay that line and check the recorded amount at settlement. Repeating
@@ -31,5 +36,5 @@ right to store provider evidence.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/budget/test/usage/transport.test.ts`
+Run `nice -n 10 npx vitest run apps/budget/test/usage`
 with the NATS test binary and Docker or disposable PostgreSQL.
