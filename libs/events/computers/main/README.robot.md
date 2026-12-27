@@ -23,6 +23,9 @@ Import `DelegationEventType` and `ComputerTurnEventType` from
 `@opencrane/events-computers/delegation`. The first set names a child task’s
 start and completion. The second marks when the Computer starts and closes
 a turn. Use `nativeDelegationTask` to distinguish a child from a chat turn.
+`DelegationDataClass` distinguishes a shared child (`shared`) from a private
+turn (`private`). Models checks the saved value against the execution mode
+of the original turn before admitting the child.
 
 A version 1 start names the
 Computer admission by event id and position. The child cannot reuse a parent

@@ -8,7 +8,8 @@ Check saved lifecycle changes, tool profiles, delegated turns and earlier change
 
 ## Main files
 
-- [Delegation](delegation.ts) checks a child turn and the evidence for its final outcome.
+- [Delegation](delegation.ts) checks a child turn, which conversation data it
+  can use and the evidence for its final outcome.
 - [Lifecycle](lifecycle.ts) names claims, readiness and retirement and checks each record.
 - [Takeover](takeover.ts) accepts the earlier start and end records.
 - [Toolset](toolset.ts) names the built-in tools and checks the image, inventory and settings.

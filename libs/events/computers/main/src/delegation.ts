@@ -39,8 +39,11 @@ const earlierOutcomes = {
   Failure: 'failure',
 } as const;
 
-const dataClass = {
+/** Identify the conversation data a delegated turn may use. */
+export const DelegationDataClass = {
+  /** Use the material shared in the child conversation. */
   Shared: 'shared',
+  /** Keep the request within the member's private session. */
   Private: 'private',
 } as const;
 
@@ -110,7 +113,7 @@ const childTurn = z.strictObject({
   turnId: id,
   threadId: id,
   spawnItemId: id,
-  dataClass: z.enum(Object.values(dataClass)),
+  dataClass: z.enum(Object.values(DelegationDataClass)),
   sharingClass: turnSharingClassSchema.optional(),
   scopes,
 });
@@ -201,7 +204,7 @@ export const modernDelegationExample = {
   turnId: 'child-turn',
   threadId: 'child-thread',
   spawnItemId: 'spawn',
-  dataClass: dataClass.Private,
+  dataClass: DelegationDataClass.Private,
   scopes: {
     models: ['gpt-6-luna'],
     tools: [],
