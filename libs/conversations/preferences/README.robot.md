@@ -27,11 +27,22 @@ small access records again with the original deadline. Retry a conflict at
 most twice. A repeated command ID must match the original member, subject,
 request digest and data, including the original archive position.
 
+## Rebuilding the summary
+
+The [stream reader](../../event-store/main/src/stream-summary.ts) keeps up to
+64 member summaries for `chat-preferences`, with a combined estimate of 8 MiB
+per store. Count 256 bytes per saved command and 512 per archive choice.
+Dropping a summary only affects the next lookup. The saved events still
+supply the positions and choices when the reader rebuilds it.
+
 ## Confirming a saved choice
 
 For `stateChange`, Server supplies the current join ID. Match the member,
 conversation and command before comparing the conversations checkpoint
-with the saved sequence. An absent or earlier checkpoint means `applying`.
+with the saved sequence. Follow `chatChangeSchema` from
+`@opencrane/protocol/chat`. An absent or earlier checkpoint means `applying`.
+An equal or later checkpoint means `current`. A preference never changes
+permissions, so the permission status is always `current` on this reply.
 A missing or mismatched command returns no status.
 
 ## Verification
