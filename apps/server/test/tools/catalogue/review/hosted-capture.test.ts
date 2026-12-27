@@ -101,7 +101,8 @@ async function save(type: string, data: EventPayload, sequence: number,
 }
 
 /** Register an image with matching checks for one silo and one server. */
-async function admitted(expiryOffsetMs = 60_000, targetServerId = serverId, silo: string = installation)
+async function admitted(expiryOffsetMs = 60_000, targetServerId = serverId,
+  silo: string = installation, databaseAgeMs = 0)
 {
   const registration = { serverId: targetServerId, kind: hosted, locator, registeredBy: AccessRole.Admin,
     installation: { attemptId: 1, platform: x64,
@@ -112,10 +113,12 @@ async function admitted(expiryOffsetMs = 60_000, targetServerId = serverId, silo
   const expiresAt = new Date(Date.now() + expiryOffsetMs).toISOString();
   const receipt = { verdict: passedCheck, checkedAt, expiresAt, engineVersion: 'fixture',
     reportDigest: 'c'.repeat(64) };
-  const database = { ...receipt, databaseDigest: 'd'.repeat(64), databaseUpdatedAt: checkedAt };
+  const databaseUpdatedAt = new Date(Date.parse(checkedAt) - databaseAgeMs).toISOString();
+  const database = { ...receipt, databaseDigest: 'd'.repeat(64), databaseUpdatedAt };
   const checked = { serverId: targetServerId, attemptId: 1, imageDigest, platform: x64,
     checks: { signature: receipt, licence: receipt, vulnerability: database, malware: database } };
   await save(imageChecked, checked, registrationSequence, targetServerId, silo);
+  return Date.parse(databaseUpdatedAt);
 }
 
 /** Read the published catalogue and review from the saved history. */
@@ -170,6 +173,21 @@ it('keeps a clean signed image closed until this run has captured its definition
     const expiresAt = Date.parse(saved.admissionExpiresAt);
     assert.equal(isToolPolicyAvailable(admittedForUse, expiresAt), false);
   });
+
+/** A fresh receipt cannot extend the lifetime of the data the scanner used. */
+async function limitsCaptureToDatabaseAge()
+{
+  const dayMs = 86_400_000;
+  const hourMs = 3_600_000;
+  const updated = await admitted(2 * hourMs, serverId, installation, dayMs - hourMs);
+  const checked = transport();
+  await captureHostedStart(fixture.store, installation, serverId, run, checked);
+  const saved = await policy();
+  const expiry = new Date(updated + dayMs).toISOString();
+  assert.equal(saved.admissionExpiresAt, expiry);
+}
+
+it('ends admission once the scanner database is a day old', limitsCaptureToDatabaseAge);
 
 it('uses stable field ordering and changes the digest for edited declarations',
   async function detectsDefinitionChanges()
