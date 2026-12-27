@@ -1,20 +1,15 @@
 /** @file Validate the personal approval process without loading any Gateway or Budget settings. */
 
-import { BlockList, isIP } from 'node:net';
 import { basename } from 'node:path';
 
 import { permissions } from '@opencrane/authz-settings';
+import { serviceAddress } from '@opencrane/secrets-certificates/address';
 import { approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 import {
   approvalFile, approvalSetting, approvalSettings,
 } from '@opencrane/tools-credentials-approval/settings';
 
 const loopback = '127.0.0.1';
-const ipv4 = 'ipv4';
-const ipv6 = 'ipv6';
-const unspecified = new BlockList();
-unspecified.addAddress('0.0.0.0', ipv4);
-unspecified.addAddress('::', ipv6);
 const projectionFiles = {
   ca: 'ca.crt',
   certificate: 'projection.crt',
@@ -48,11 +43,7 @@ function projection(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv
 /** Bind the private listener to one IP, never a wildcard or a DNS result. */
 export function approvalAddress(address = loopback)
 {
-  const family = isIP(address);
-  const protocol = family === 6 ? ipv6 : ipv4;
-  if (!family || address.includes('%') || unspecified.check(address, protocol))
-    throw new Error('Personal approval requires a single Pod address');
-  return address;
+  return serviceAddress(address, 'Personal approval requires a single Pod address');
 }
 
 /** Default to loopback only when neither of the two Kubernetes fields is present. */

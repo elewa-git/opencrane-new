@@ -13,6 +13,8 @@ checks to confirm the caller's role and the validity of each certificate.
 [Secrets](../README.md) owns the shared signing request.
 [Approver](../../tools/credentials/approval/README.md) uses the same
 [private address](src/service-name.ts) when issuing and checking its certificate.
+[Admin API](../../../apps/admin-api/README.md) and Approver check that each
+listener has one [IP address](src/address.ts) before starting it.
 [Event Store](../../event-store/main/README.md) chooses the NATS identities.
 The [key installer](../../../infra/dev-stack/key-check-certificates.ts)
 uses a separate authority for Server and Agent Gateway. Both installers pass
@@ -20,13 +22,11 @@ the [Ops launcher](../../../apps/ops/src/provisioning/openssl.ts) to the issuer.
 
 ```mermaid
 flowchart LR
-  nats["NATS setup"] -->|peer name and roles| issue["Certificate issuer"]
-  gateway["Gateway setup"] -->|service identity| issue
-  approval["Private approval"] -->|service and namespace| name["Service certificate checks"]
-  gateway -->|service and namespace| name
-  budget["Budget and website permissions"] -->|required role and purpose| name
+  setup["NATS and Gateway setup"] -->|peer name and roles| issue["Certificate issuer"]
   issue -->|request and file paths| ops["Ops launcher"]
   ops -->|sign with the selected authority| files["Private setup directory"]
+  peers["Private services"] -->|peer name and role| checks["Certificate checks"]
+  apps["Admin API and Approver"] -->|listener IP| address["Address check"]
 ```
 
 ## What it is responsible for

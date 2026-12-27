@@ -1,15 +1,9 @@
 /** @file Check the installation settings before opening the Admin API's connections. */
-import { BlockList, isIP } from 'node:net';
 
 import { loadAuthConfig } from '@opencrane/auth/config';
+import { serviceAddress } from '@opencrane/secrets-certificates/address';
 
 const loopback = '127.0.0.1';
-const ipv4 = 'ipv4';
-const ipv6 = 'ipv6';
-const allInterfaces = new BlockList();
-allInterfaces.addAddress('0.0.0.0', ipv4);
-allInterfaces.addAddress('::', ipv6);
-
 const maximumPort = 65_535;
 const enabled = 'true';
 const disabled = 'false';
@@ -26,13 +20,9 @@ function required(env: NodeJS.ProcessEnv, name: string): string
 /** Use the Pod IP provided by Kubernetes. Reject wildcards and names that require DNS. */
 export function adminAddress(address: string = loopback): string
 {
-  const family = isIP(address);
-  if (family === 0 || address.includes('%'))
-    throw new Error('Admin API needs a single IP address');
-  const protocol = family === 6 ? ipv6 : ipv4;
-  if (allInterfaces.check(address, protocol))
-    throw new Error('Admin API cannot bind to all interfaces');
-  return address;
+  const invalid = 'Admin API needs a single IP address';
+  const wildcard = 'Admin API cannot bind to all interfaces';
+  return serviceAddress(address, invalid, wildcard);
 }
 
 /** Accept port zero for a local fixture and reject malformed addresses before binding. */

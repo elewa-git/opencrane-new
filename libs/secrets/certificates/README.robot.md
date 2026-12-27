@@ -17,6 +17,13 @@ public refusal text. Accept only single DNS labels of one to 63 characters.
 Use lower-case ASCII letters, digits and internal hyphens. The result is
 `<service>.<namespace>.svc`. Both peers use this exact name.
 
+## Listener addresses
+
+Use [serviceAddress](src/address.ts) from `@opencrane/secrets-certificates/address`
+to check one IPv4 or IPv6 address. Reject zone identifiers, DNS names and
+wildcards, including IPv4 wildcards written as IPv6. Each service owns
+its default address and public error messages.
+
 ## Role certificates
 
 Import [certificate and correctPeer](src/peers.ts) from
