@@ -1,3 +1,4 @@
+/** @file Check the tool and grant recipient before an administrator changes access. */
 import { z } from 'zod';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -12,8 +13,16 @@ import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 
 type AccessCommand = z.infer<typeof modelAccessCommandSchema>;
+
+/** Keep grant checks tied to the last saved change in the tool's availability. */
+const availabilityEvents = new Set<string>([
+  ToolRegistrationEventType.Registered, ToolDiscoveryEventType.Discovered,
+  ToolReviewEventType.Published, ToolRegistrationEventType.Rejected,
+  ToolReviewEventType.Unpublished,
+]);
 
 /** Require the same principal, target and change before returning a saved result. */
 function checkOriginal(saved: StoredEvent, event: EventEnvelope) {
@@ -68,19 +77,19 @@ async function prepareTargets(options: ModelAccessOptions, input: AccessCommand,
   const server = await history(options.store, serverSubject, options.silo, deadline);
   const registered = server[0]?.event;
   const fields = z.record(z.string(), z.unknown()).parse(registered?.data ?? {});
-  if (registered?.type !== 'mcp.server_registered' || fields['serverId'] !== serverId) {
+  if (registered?.type !== ToolRegistrationEventType.Registered || fields['serverId'] !== serverId) {
     throw new ProviderConflict();
   }
   const positions = new Map([[serverSubject, server.at(-1)!.sequence]]);
   if (input.action === 'revoke') return positions;
   /** Ignore unrelated activity when checking whether the tool can receive a new grant. */
   function changesAvailability(row: StoredEvent) {
-    return ['mcp.server_registered', ToolDiscoveryEventType.Discovered,
-      ToolReviewEventType.Published,
-      'mcp.server_rejected', 'mcp.server_unpublished'].includes(row.event.type);
+    return availabilityEvents.has(row.event.type);
   }
   const last = server.findLast(changesAvailability)!;
-  if (['mcp.server_rejected', 'mcp.server_unpublished'].includes(last.event.type)) {
+  const latestType = last.event.type;
+  if (latestType === ToolRegistrationEventType.Rejected ||
+      latestType === ToolReviewEventType.Unpublished) {
     throw new ProviderConflict();
   }
   const targetSubject = `${input.granteeKind}-${input.granteeId}`;

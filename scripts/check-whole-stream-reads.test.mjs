@@ -1202,6 +1202,67 @@ function namedGrantDiscovery()
 
 test('recognises catalogue discovery and publication in the grant check', namedGrantDiscovery);
 
+const registrationImport =
+  "import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';";
+const namedGrantImports = grantWithDiscovery + '\n' + registrationImport;
+const grantSelection = `  if (registered?.type !== 'mcp.server_registered') throw new Error();
+${originalAvailability}
+  const last = server.findLast(changesAvailability)!;
+  if (['mcp.server_rejected', 'mcp.server_unpublished'].includes(last.event.type)) {
+    throw new ProviderConflict();
+  }`;
+const namedSelection = `  if (registered?.type !== ToolRegistrationEventType.Registered) throw new Error();
+  function changesAvailability(row) {
+    return availabilityEvents.has(row.event.type);
+  }
+  const last = server.findLast(changesAvailability)!;
+  const latestType = last.event.type;
+  if (latestType === ToolRegistrationEventType.Rejected ||
+      latestType === ToolReviewEventType.Unpublished) {
+    throw new ProviderConflict();
+  }`;
+const selectedEvents = `const availabilityEvents = new Set<string>([
+  ToolRegistrationEventType.Registered, ToolDiscoveryEventType.Discovered,
+  ToolReviewEventType.Published, ToolRegistrationEventType.Rejected,
+  ToolReviewEventType.Unpublished,
+]);`;
+const namedOperations = grantOperations.replace('function checkOriginal',
+  selectedEvents + '\nfunction checkOriginal');
+const allGrantNames = {
+  original: grantOperations.replace('  for await', grantSelection + '\n  for await'),
+  imports: namedGrantImports,
+  body: namedOperations.replace('  for await', namedSelection + '\n  for await'),
+};
+
+function checksNamedGrantAvailability()
+{
+  const result = _splitGrant(allGrantNames);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 4; rebuild: 0');
+}
+
+test('recognises all five saved availability events for grants', checksNamedGrantAvailability);
+
+function refusesChangedGrantNames(part, from, to)
+{
+  const source = allGrantNames[part];
+  expect(source).toContain(from);
+  const replacement = source.replace(from, to);
+  const change = { ...allGrantNames, [part]: replacement };
+  const result = _splitGrant(change);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('new baseline entry in known');
+}
+
+test.each([
+  ['imports', 'registration/server', 'registration/source'],
+  ['body', 'ToolRegistrationEventType.Registered,', 'ToolRegistrationEventType.Rejected,'],
+  ['body', 'ToolReviewEventType.Unpublished,', 'ToolReviewEventType.Published,'],
+  ['body', 'Registered) throw', 'Rejected) throw'],
+  ['body', 'latestType === ToolReviewEventType.Unpublished', 'false'],
+  ['body', 'options.silo, deadline', 'options.silo, later'],
+])('rejects altered grant availability checks %#', refusesChangedGrantNames);
+
 const movedCheck = 'await history(options.store, serverSubject, options.silo, deadline);';
 const grantType = 'type AccessCommand = z.infer<typeof modelAccessCommandSchema>;';
 const grantWithoutType = grantOperations.replace(grantType, '');

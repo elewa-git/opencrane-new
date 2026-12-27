@@ -56,6 +56,42 @@ const discoveryImports = reviewImports.replace(optionsImport, discoveryImport + 
 const discoveredAvailability = `    return ['mcp.server_registered', ToolDiscoveryEventType.Discovered,
       ToolReviewEventType.Published,`;
 
+const registrationImport =
+  "import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';";
+const availabilityImports = discoveryImports + '\n' + registrationImport;
+const availabilityNames = `const availabilityEvents = new Set<string>([
+  ToolRegistrationEventType.Registered, ToolDiscoveryEventType.Discovered,
+  ToolReviewEventType.Published, ToolRegistrationEventType.Rejected,
+  ToolReviewEventType.Unpublished,
+]);`;
+const namedRefusal = `  const latestType = last.event.type;
+  if (latestType === ToolRegistrationEventType.Rejected ||
+      latestType === ToolReviewEventType.Unpublished) {`;
+const previousRefusal =
+  "  if (['mcp.server_rejected', 'mcp.server_unpublished'].includes(last.event.type)) {";
+const previousSelection = discoveredAvailability +
+  "\n      'mcp.server_rejected', 'mcp.server_unpublished'].includes(row.event.type);";
+
+/** Compare all five events and the two refusal cases before checking the original reads. */
+function availabilityCheck(tools)
+{
+  if (!hasExactImports(tools, availabilityImports))
+    return tools;
+  const selection = '    return availabilityEvents.has(row.event.type);';
+  const registration = 'registered?.type !== ToolRegistrationEventType.Registered';
+  if (!tools.includes(availabilityNames) || !tools.includes(selection) ||
+      !tools.includes(namedRefusal) || !tools.includes(registration))
+    return;
+  const imports = tools.replace(registrationImport + '\n', '');
+  const operations = imports.replace(availabilityNames, '');
+  const registered = operations.replace(registration, "registered?.type !== 'mcp.server_registered'");
+  const previous = registered.replace(selection, previousSelection);
+  const restored = previous.replace(namedRefusal, previousRefusal);
+  if (restored.includes('ToolRegistrationEventType') || restored.includes('availabilityEvents'))
+    return;
+  return restored;
+}
+
 /** Restore only the exact discovery comparison and reject any other use of the imported name. */
 function publicationCheck(tools)
 {
@@ -75,7 +111,10 @@ function originalGrantOperations(tools)
 {
   if (hasExactImports(tools, operationImports))
     return tools;
-  const reviewed = publicationCheck(tools);
+  const availability = availabilityCheck(tools);
+  if (!availability)
+    return;
+  const reviewed = publicationCheck(availability);
   if (!reviewed?.includes(namedAvailability))
     return;
   const withoutImport = reviewed.replace(reviewImport + '\n', '');
