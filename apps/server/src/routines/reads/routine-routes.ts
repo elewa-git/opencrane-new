@@ -11,37 +11,49 @@ import { readRoutineRuns, routineRunsQuery } from './routine-runs.ts';
 import { ListChanged } from '@opencrane/projections-pagination';
 import { readRoutineList, routineListQuery } from './routine-list.ts';
 
-const parameters = z.object({ routineId: recordIdSchema.optional() }).strict();
+const routeFields = z.object({ routineId: recordIdSchema.optional() });
+const parameters = routeFields.strict();
 
 /** Expose routine lists, individual records and past runs as read-only routes. */
 export function registerRoutineReads(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions) {
+  options?: GroupOptions)
+{
   app.get('/api/routines', handler);
   app.get('/api/routines/:routineId', handler);
   app.get('/api/routines/:routineId/runs', handler);
   /** Require an organisation session and an active member before serving any routine data. */
-  async function handler(request: FastifyRequest, reply: FastifyReply) {
+  async function handler(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
     if (!session) {
-      return reply.code(401).send({ status: 'refused' });
+      const response = reply.code(401);
+      return response.send({ status: 'refused' });
     }
     if (!isOrganisationSession(config, session)) {
-      return reply.code(403).send({ status: 'refused' });
+      const response = reply.code(403);
+      return response.send({ status: 'refused' });
     }
     if (!options) {
-      return reply.code(503).send({ status: 'unavailable' });
+      const response = reply.code(503);
+      return response.send({ status: 'unavailable' });
     }
     if (options.silo !== options.binding.silo) {
-      return reply.code(403).send({ status: 'refused' });
+      const response = reply.code(403);
+      return response.send({ status: 'refused' });
     }
     const parsed = parameters.safeParse(request.params);
     if (!parsed.success) {
-      return reply.code(400).send({ status: 'refused' });
+      const response = reply.code(400);
+      return response.send({ status: 'refused' });
     }
     const runs = request.routeOptions.url === '/api/routines/:routineId/runs';
     const query = routineRunsQuery.safeParse(request.query);
-    if (runs && !query.success) return reply.code(400).send({ status: 'refused' });
+    if (runs && !query.success)
+    {
+      const response = reply.code(400);
+      return response.send({ status: 'refused' });
+    }
     try {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
       if (!memberId) {
@@ -60,21 +72,29 @@ export function registerRoutineReads(app: FastifyInstance, config: AuthConfig,
       return reply.send(metadata);
     } catch (error) {
       if (error instanceof MemberAccessRefused) {
-        return reply.code(403).send({ status: 'refused' });
+        const response = reply.code(403);
+        return response.send({ status: 'refused' });
       }
       if (error instanceof ListChanged) {
-        return reply.code(409).send({ status: 'restart' });
+        const response = reply.code(409);
+        return response.send({ status: 'restart' });
       }
-      return reply.code(503).send({ status: 'unavailable' });
+      const response = reply.code(503);
+      return response.send({ status: 'unavailable' });
     }
   }
 }
 
 /** Validate the requested list view and send a page scoped to the signed-in member. */
 async function sendRoutineList(request: FastifyRequest, reply: FastifyReply,
-  options: GroupOptions, memberId: string, secret: string) {
+  options: GroupOptions, memberId: string, secret: string)
+{
   const query = routineListQuery.safeParse(request.query);
-  if (!query.success) return reply.code(400).send({ status: 'refused' });
+  if (!query.success)
+  {
+    const response = reply.code(400);
+    return response.send({ status: 'refused' });
+  }
   const page = await readRoutineList(options, memberId, query.data, secret);
   return reply.send(page);
 }
