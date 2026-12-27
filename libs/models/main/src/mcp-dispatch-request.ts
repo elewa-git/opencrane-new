@@ -5,7 +5,7 @@ import { sha256Hex } from '@opencrane/events-digest';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { prepareRemote } from '@opencrane/isolation/network/remote-https';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
-import { DecisionRefusal } from '@opencrane/models-decision-audit';
+import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 import { readBody } from '@opencrane/models-decision-request';
 import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
 

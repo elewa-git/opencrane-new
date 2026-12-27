@@ -26,6 +26,7 @@
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/models-decision-audit": "0.1.0",
+    "@opencrane/protocol-gateway": "0.1.0",
     "@opencrane/models-decision-request": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "zod": "4.6.6"

@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/protocol-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Identify a permission refusal from Agent Gateway.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./refusal": "./src/refusal.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

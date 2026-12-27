@@ -5,7 +5,7 @@ import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
 import { z, ZodError } from 'zod';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
-import { DecisionRefusal } from '@opencrane/models-decision-audit';
+import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 import { ModelRequestRefused } from '@opencrane/budgets-replay';
 import { TurnOriginRefused } from '@opencrane/authz/checks/turn-origin';
 import { ModelAccessRefused } from '@opencrane/authz/checks/authority';

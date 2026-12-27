@@ -2,12 +2,14 @@
 
 ## What this is
 
-Protocol defines the messages the website and the server exchange.
+Protocol defines the messages shared by OpenCrane clients and services.
 When someone opens Account, for example, the website needs to tell the
 difference between having no groups and waiting for the group list to update.
 The same rules on both sides give each reply a clear meaning.
 
 ## Where it fits
+
+[Gateway refusals](gateway/README.md) distinguish a denied request from an upstream error.
 
 [Conversation messages](conversations/README.md) include the
 [chat list checks](conversations/main/README.md) and

@@ -21,7 +21,8 @@ import type { PersonalCredentialRelease } from '@opencrane/events-tools-credenti
 import { CredentialOwner, maximumReleaseLifetimeMs, toolCallPurpose }
   from '@opencrane/events-tools-credentials/values';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { DecisionAudit, DecisionRefusal } from '@opencrane/models-decision-audit';
+import { DecisionAudit } from '@opencrane/models-decision-audit';
+import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { internalRoutes } from './admission/decision-internal.ts';

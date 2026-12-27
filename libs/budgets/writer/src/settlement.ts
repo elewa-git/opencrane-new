@@ -4,7 +4,8 @@ import { z } from 'zod';
 
 import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { DecisionAudit, DecisionRefusal } from '@opencrane/models-decision-audit';
+import { DecisionAudit } from '@opencrane/models-decision-audit';
+import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 import { readBody } from '@opencrane/models-decision-request';
 import { createLogger } from '@opencrane/observability';
 

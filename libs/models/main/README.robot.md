@@ -312,6 +312,8 @@ Tools & access screen, using the authenticated GET/POST
 `startGateway` adds fixed, operator-reviewed `/mcp/:serverId/:connectionId` routes.
 The gateway sends installed tool calls to its private listener at `/dispatch/mcp/...`.
 [Models](src/mcp-dispatch.ts) checks the saved permit and access.
+Use [Gateway refusal fields](../../protocol/gateway/README.robot.md) to
+distinguish a denied request from an upstream failure.
 `toolDispatchServices` gives that listener the silo id, event store and
 `admitDispatch` on the current writer. It forwards the same request, access
 check and deadline to the same queue. A personal credential limits the queue

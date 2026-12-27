@@ -2,7 +2,8 @@
 
 ## Refusal replies
 
-Approver and the Budget receiver use `DecisionRefusal` for the request ID and
+Approver and the Budget receiver import `DecisionRefusal` from
+[Gateway protocol](../../protocol/gateway/README.robot.md) for the request ID and
 denial headers, the saved reason and the safe reply when an audit fails.
 Only a confirmed append may accompany a recorded refusal.
 
