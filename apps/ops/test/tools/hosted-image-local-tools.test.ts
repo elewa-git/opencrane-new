@@ -20,7 +20,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
-import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
+import { readHostedAdmission } from '@opencrane/tools-hosted-admission/reader';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { verifyHostedImage } from '@opencrane/tools-images-verification';
 import { createLogger } from '@opencrane/observability';

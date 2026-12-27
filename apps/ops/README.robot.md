@@ -35,7 +35,7 @@ The [Ops launcher](src/dispatcher/images/checks.ts) starts Cosign, Syft, the Pyt
 licence checker and Grype without a shell. Each verifier selects its own arguments,
 environment, working directory and limits. The operator file cannot supply a callback.
 The [image worker](../../infra/clamav/image-worker.mjs)
-uses [Catalogue](../../libs/tools/catalogue/src/hosted/image-scan.ts) to claim one scan
+uses [Hosted admission](../../libs/tools/hosted/admission/src/image-scan.ts) to claim one scan
 in the MCP stream. The [Ops image walk](src/dispatcher/images/image-walk.ts)
 starts the [Python reader](src/dispatcher/images/image-walk.py) and uses the
 [malware client](../../libs/tools/images/malware/README.robot.md) on every regular file.

@@ -8,11 +8,11 @@ import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices'
 import { budgetReply } from '@opencrane/budgets-commands';
 import { budgetChange } from '@opencrane/budgets-ceilings/change';
 import { readPublication, publicationChange } from '@opencrane/projections/publication-status';
-import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
+import { readHostedAdmission } from '@opencrane/tools-hosted-admission/reader';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
   hostedCheckCommandSchema, missingHostedImage, requestHostedCheck,
-} from '@opencrane/tools-catalogue/hosted-request';
+} from '@opencrane/tools-hosted-admission/request';
 import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import { registerHosted, hostedRegistrationChange }
   from '@opencrane/tools-catalogue/hosted-registration';

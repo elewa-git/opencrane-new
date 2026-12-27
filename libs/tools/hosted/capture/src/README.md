@@ -17,7 +17,7 @@ requesting the service description and pages of tool definitions.
 
 ## How it connects
 
-The [image reader](../../../catalogue/src/hosted/hosted-image-reader.ts)
+The [image reader](../../admission/src/hosted-image-reader.ts)
 reads decisions from saved events. [Tool review](../../../review/README.md)
 rebuilds the policy from those events. The calling worker supplies the
 connection and the event store.

@@ -12,13 +12,13 @@ function mockClaim() {
 function mockWalk() {
   return { scanHostedImageAttempt: vi.fn() };
 }
-vi.mock('@opencrane/tools-catalogue/hosted-image-reader', mockModels);
-vi.mock('@opencrane/tools-catalogue/image-scan', mockClaim);
+vi.mock('@opencrane/tools-hosted-admission/reader', mockModels);
+vi.mock('@opencrane/tools-hosted-admission/scan', mockClaim);
 vi.mock('../apps/ops/src/dispatcher/images/image-admission-writer.ts', mockWriter);
 vi.mock('../apps/ops/src/dispatcher/images/image-walk.ts', mockWalk);
 
-import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
-import { claimHostedImageScan } from '@opencrane/tools-catalogue/image-scan';
+import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-hosted-admission/reader';
+import { claimHostedImageScan } from '@opencrane/tools-hosted-admission/scan';
 import { writeHostedAdmission } from '../apps/ops/src/dispatcher/images/image-admission-writer.ts';
 import { scanHostedImageAttempt } from '../apps/ops/src/dispatcher/images/image-walk.ts';
 import { runAndWriteHostedImageCheck, runHostedImageScan }

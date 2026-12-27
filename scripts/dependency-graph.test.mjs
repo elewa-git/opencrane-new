@@ -599,9 +599,9 @@ function refusesSubpathCycle() {
 }
 test('keeps cycles visible through a public subpath in a subfolder', refusesSubpathCycle);
 
-const imageScanImport = "import '@opencrane/tools-catalogue/image-scan';";
+const imageScanImport = "import '@opencrane/tools-hosted-admission/scan';";
 const hostedCommandImport = "import '@opencrane/tools-review/hosted-tool-command';";
-const hostedFolder = 'libs/tools/catalogue/src/hosted/';
+const hostedFolder = 'libs/tools/hosted/admission/src/';
 const malwareFolder = 'libs/tools/images/malware/src/';
 const partImport = "import '@opencrane/tools-images-malware/client';";
 const imageFolder = 'apps/ops/src/dispatcher/images/';
@@ -675,11 +675,12 @@ test('refuses direct malware scans from a route or a neighbouring module', refus
 /** Keep these published paths narrower than ordinary public library exports. */
 function _hostedEntries()
 {
+  library('tools/catalogue', '@opencrane/tools-catalogue');
   library('tools/review', '@opencrane/tools-review', {
     './hosted-tool-command': './src/hosted-tool-command.ts',
   });
-  library('tools/catalogue', '@opencrane/tools-catalogue', {
-    './image-scan': './src/hosted/image-scan.ts',
+  library('tools/hosted/admission', '@opencrane/tools-hosted-admission', {
+    './scan': './src/image-scan.ts',
   });
   write('libs/tools/review/src/hosted-tool-command.ts', 'export const policy = 1;');
   write(hostedFolder + 'image-scan.ts', 'export const claim = 1;');
@@ -694,7 +695,7 @@ function _acceptsHostedWriters()
     write(caller, [imageImport(caller, imageWriter), imageScanImport].join('\n'));
   write(proofTest, imageImport(proofTest, imageWriter));
   write('libs/tools/review/src/tool-policy.ts', "import './hosted-tool-command.ts';");
-  write(hostedFolder + 'hosted-registration.ts', hostedCommandImport);
+  write('libs/tools/catalogue/src/hosted/hosted-registration.ts', hostedCommandImport);
   write(hostedFolder + 'hosted-admission.ts', 'export const rowsFor = 1;');
   write(hostedFolder + 'hosted-request.ts',
     [hostedCommandImport, "import './hosted-admission.ts';"].join('\n'));
@@ -717,7 +718,7 @@ function _rejectsOtherHostedWriters()
   write(hostedFolder + 'internal.ts', "import './image-scan.ts';");
   write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);
   write(hostedFolder + 'other.ts', "import './hosted-admission.ts';");
-  write('libs/tools/catalogue/src/index.ts', "import './hosted/hosted-admission.ts';");
+  write(hostedFolder + 'index.ts', "import './hosted-admission.ts';");
   write(hostedFolder + 'hosted-capture.ts', "import './hosted-admission.ts';");
   const problems = ruleNames(['libs', 'infra', 'apps']);
   problems.sort();

@@ -378,7 +378,7 @@ The [image check](../../libs/tools/images/malware/README.robot.md#private-image-
 checks coverage and issues proof inside the caller’s process. The worker
 must present that exact proof to the
 [Ops writer](../../apps/ops/src/dispatcher/images/image-admission-writer.ts).
-[Catalogue](../../libs/tools/catalogue/src/hosted/image-scan.ts)
+[Hosted admission](../../libs/tools/hosted/admission/src/image-scan.ts)
 checks the saved attempt and prepares the event for that writer.
 
 `image-worker.d.mts` imports the `Scan` type from `@opencrane/tools-images-contracts/scan` for

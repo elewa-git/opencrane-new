@@ -22,7 +22,7 @@ import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { type hostedImageCheckedSchema, HostedImageVerdict } from '@opencrane/events-tools-images';
 import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
-import { foldHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
+import { foldHostedAdmission } from '@opencrane/tools-hosted-admission/reader';
 import { databaseLifetimeMs } from '@opencrane/tools-images-contracts/settings';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 

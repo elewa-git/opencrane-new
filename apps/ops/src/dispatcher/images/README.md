@@ -21,7 +21,7 @@ The [dispatcher](../hosted-image-inputs.ts) selects a registered image. The
 [input checks](../../../../../libs/tools/images/inputs/src/checks.ts) ask
 the tools to verify that image and return receipts to the worker.
 The [private worker](../../../../../infra/clamav/image-worker.mjs) asks
-[Catalogue](../../../../../libs/tools/catalogue/src/hosted/image-scan.ts)
+[Hosted admission](../../../../../libs/tools/hosted/admission/src/image-scan.ts)
 to claim this attempt and check the saved registration. Only the
 [malware client](../../../../../libs/tools/images/malware/README.md)
 sends individual files to the scanner.

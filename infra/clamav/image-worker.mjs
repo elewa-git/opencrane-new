@@ -1,8 +1,8 @@
 /** @file Claim and check a hosted tool image before submitting its evidence to the private writer. */
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { ImageClaimStatus, MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
-import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
-import { claimHostedImageScan } from '@opencrane/tools-catalogue/image-scan';
+import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-hosted-admission/reader';
+import { claimHostedImageScan } from '@opencrane/tools-hosted-admission/scan';
 import { writeHostedAdmission } from '../../apps/ops/src/dispatcher/images/image-admission-writer.ts';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import { scanHostedImageAttempt } from '../../apps/ops/src/dispatcher/images/image-walk.ts';

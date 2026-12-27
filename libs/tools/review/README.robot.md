@@ -17,7 +17,7 @@ The [event contracts](../../events/tools/catalogue/README.md) define the recorde
 ## Conditional writes
 
 The [policy commands](src/tool-policy.ts), [registration](../catalogue/src/hosted/hosted-registration.ts)
-and [scan request](../catalogue/src/hosted/hosted-request.ts) are the only allowed
+and [scan request](../hosted/admission/src/hosted-request.ts) are the only allowed
 callers of `saveToolCommand`. The two catalogue callers import it from
 `@opencrane/tools-review/hosted-tool-command`. Supply a [checked change](src/hosted-tool-command.types.ts)
 with the original command ID, expected sequence and loaded history. Keep the event

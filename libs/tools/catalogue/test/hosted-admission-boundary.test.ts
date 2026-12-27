@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { assert, it } from 'vitest';
-import * as imageReader from '@opencrane/tools-catalogue/hosted-image-reader';
+import * as imageReader from '@opencrane/tools-hosted-admission/reader';
 import * as policy from '@opencrane/tools-review/policy';
 
 function keepsWriterPrivate()

@@ -410,13 +410,13 @@ start a new attempt for the same image. An exact registration retry must match
 the member and the saved payload.
 
 The [image worker](../../../infra/clamav/image-worker.mjs) reads the active
-[attempt](src/hosted/hosted-image-reader.ts) through `@opencrane/tools-catalogue/hosted-image-reader`.
-Server uses the same reader for status. Only the [retry command](src/hosted/hosted-request.ts)
+[attempt](../hosted/admission/src/hosted-image-reader.ts) through `@opencrane/tools-hosted-admission/reader`.
+Server uses the same reader for status. Only the [retry command](../hosted/admission/src/hosted-request.ts)
 asks the policy writer for another check. The reader, retry command and
-[scan policy](src/hosted/image-scan.ts) share the
-[history and field checks](src/hosted/hosted-admission.ts).
+[scan policy](../hosted/admission/src/image-scan.ts) share the
+[history and field checks](../hosted/admission/src/hosted-admission.ts).
 Only the private worker, its Ops writer and their tests import
-`@opencrane/tools-catalogue/image-scan`. The policy prepares the event with
+`@opencrane/tools-hosted-admission/scan`. The policy prepares the event with
 the expected stream sequence. The Ops writer owns the conditional append. The image reader exposes
 only the saved decisions and scan attempts. The
 [boundary tests](test/hosted-admission-boundary.test.ts) check the application imports.
@@ -430,7 +430,7 @@ through another store wrapper or after restart. A lost claim reply also refuses
 another scan. Each caller puts a random claimant id in its event. Only a fresh
 append with that caller's saved id permits scanning. A duplicate saved reply
 does not. `writeHostedAdmission` records one `mcp.image_checked` per installation attempt.
-Its caller supplies one [proof](src/hosted/hosted-admission.types.ts). The
+Its caller supplies one [proof](../hosted/admission/src/hosted-admission.types.ts). The
 `scanEvidence` field must be the original object issued after the authenticated
 image walk. The writer calls `validateEvidence` to obtain the current clean
 verdict and the exact malware receipt being saved. The writer refuses an absent or invented proof,

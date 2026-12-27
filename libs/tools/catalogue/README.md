@@ -89,7 +89,7 @@ cannot supply tools for the review.
 checks the saved request before [Ops](../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
 loads the operator’s settings. A restart restores missing jobs.
 The worker refuses an image with a bad signature. A second worker checks
-for the [saved claim](src/hosted/hosted-admission.ts) before fetching image bytes.
+for the [saved claim](../hosted/admission/src/hosted-admission.ts) before fetching image bytes.
 An unavailable scanner leaves
 the image without a decision. Passing these checks alone cannot start a tool.
 

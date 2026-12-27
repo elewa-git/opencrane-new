@@ -7,7 +7,7 @@ import { data as eventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
+import { readHostedImageScanAttempt } from '@opencrane/tools-hosted-admission/reader';
 import type { Inputs } from '@opencrane/tools-images-contracts/scan';
 import { attemptSchema, blobPrefix, digest } from '@opencrane/tools-images-contracts/settings';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';

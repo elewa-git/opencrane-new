@@ -10,10 +10,10 @@ import {
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { AuthenticatedImageEvidence } from '@opencrane/tools-images-contracts/scan';
-import type { SubmittedResult } from '@opencrane/tools-catalogue/hosted-admission/types';
+import type { SubmittedResult } from '@opencrane/tools-hosted-admission/types';
 import { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission }
-  from '@opencrane/tools-catalogue/hosted-image-reader';
-import { claimHostedImageScan } from '@opencrane/tools-catalogue/image-scan';
+  from '@opencrane/tools-hosted-admission/reader';
+import { claimHostedImageScan } from '@opencrane/tools-hosted-admission/scan';
 
 import { writeHostedAdmission } from '../../src/dispatcher/images/image-admission-writer.ts';
 

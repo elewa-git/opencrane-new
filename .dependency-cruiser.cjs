@@ -192,7 +192,7 @@ const imageWriter = _restrictedEntry('hosted-image-writer-only-in-scanner',
 
 // Keep image claims and receipt preparation with the worker and its trusted writer.
 const imageScan = _restrictedEntry('hosted-image-scan-only-in-worker-and-writer',
-  'libs/tools/catalogue/src/hosted/image-scan.ts', [
+  'libs/tools/hosted/admission/src/image-scan.ts', [
     'infra/clamav/image-worker.mjs',
     'apps/ops/src/dispatcher/images/image-admission-writer.ts',
     'apps/ops/test/tools/hosted-admission.test.ts',
@@ -204,15 +204,15 @@ const hostedCommand = _restrictedEntry('hosted-command-only-in-registration-and-
   'libs/tools/review/src/hosted-tool-command.ts', [
     'libs/tools/review/src/tool-policy.ts',
     'libs/tools/catalogue/src/hosted/hosted-registration.ts',
-    'libs/tools/catalogue/src/hosted/hosted-request.ts',
+    'libs/tools/hosted/admission/src/hosted-request.ts',
   ]);
 
 // Raw image history is private to the reader, the retry command and the verified scanner.
 const hostedAdmission = _restrictedEntry('hosted-admission-only-in-catalogue-callers',
-  'libs/tools/catalogue/src/hosted/hosted-admission.ts', [
-    'libs/tools/catalogue/src/hosted/hosted-image-reader.ts',
-    'libs/tools/catalogue/src/hosted/hosted-request.ts',
-    'libs/tools/catalogue/src/hosted/image-scan.ts',
+  'libs/tools/hosted/admission/src/hosted-admission.ts', [
+    'libs/tools/hosted/admission/src/hosted-image-reader.ts',
+    'libs/tools/hosted/admission/src/hosted-request.ts',
+    'libs/tools/hosted/admission/src/image-scan.ts',
   ]);
 
 // Only the installation worker checks the original registration before recording a refusal.

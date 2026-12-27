@@ -4,19 +4,20 @@ An administrator needs to know which image a tool will use and what that image c
 
 ## What it is responsible for
 
-Check which saved receipts still apply to the requested tool image. An unavailable check cannot authorise a tool.
-For catalogue discovery, recheck the approved run before saving its list.
+Register the image and schedule its checks. [Hosted admission](../../../hosted/admission/README.md)
+checks the saved evidence. [Capture](../../../hosted/capture/README.md) binds
+a list of tools to one approved run.
 
 ## Main files
 
 - [Registration](hosted-registration.ts) checks retries against the recorded installation.
 - [Startup review](../../../credentials/startup/README.md) checks whether the tool needs a lasting secret.
 - [Image jobs](hosted-image-check.ts) match each request to the saved attempt and recover missing work.
-- [Admission types](hosted-admission.types.ts) distinguish the worker result from the current decision.
-- [Image decisions](hosted-image-reader.ts) rebuild the outcome from the saved registration and checks.
-- [Retry requests](hosted-request.ts) check the member and the saved revision before asking for another scan.
-- [Private history](hosted-admission.ts) reads the stream and checks the dates, claims and saved fields.
-- [Image checks](image-scan.ts) let the scanner claim a check and prepare its result.
+- [Admission types](../../../hosted/admission/src/hosted-admission.types.ts) distinguish the worker result from the current decision.
+- [Image decisions](../../../hosted/admission/src/hosted-image-reader.ts) rebuild the outcome from the saved registration and checks.
+- [Retry requests](../../../hosted/admission/src/hosted-request.ts) check the member and the saved revision before asking for another scan.
+- [Private history](../../../hosted/admission/src/hosted-admission.ts) reads the stream and checks the dates, claims and saved fields.
+- [Image checks](../../../hosted/admission/src/image-scan.ts) let the scanner claim a check and prepare its result.
 - [The Ops writer](../../../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
   verifies the original proof before it saves a result.
 - [Publisher verification](../../../images/verification/README.md) checks the image, platform and signature.

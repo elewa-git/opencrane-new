@@ -4,10 +4,10 @@ import { AppendStatus } from '@opencrane/event-store-receipts';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import type {
   HostedImageProof, SubmittedResult,
-} from '@opencrane/tools-catalogue/hosted-admission/types';
+} from '@opencrane/tools-hosted-admission/types';
 import {
   prepareHostedAdmission, savedImageCheckMatches,
-} from '@opencrane/tools-catalogue/image-scan';
+} from '@opencrane/tools-hosted-admission/scan';
 
 import { hasAuthenticatedImageEvidence } from './image-walk.ts';
 
