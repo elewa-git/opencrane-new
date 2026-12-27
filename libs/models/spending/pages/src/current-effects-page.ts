@@ -5,7 +5,8 @@ import type { CurrentEffectsQuery, CurrentEffectsResponse }
   from '@opencrane/protocol-models-spending/types';
 import type { BudgetPageOptions } from '@opencrane/budgets-pages/types';
 import { readCurrentEffects } from '@opencrane/budgets-accounting';
-import { pageReplaced, spendingPageTimeoutMs } from './spending-page.ts';
+import { spendingPageTimeoutMs } from '@opencrane/budgets-accounting/types';
+import { pageReplaced } from './spending-page.ts';
 
 type CurrentEffect = Awaited<ReturnType<typeof readCurrentEffects>>['rows'][number];
 

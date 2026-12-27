@@ -5,7 +5,8 @@ import type { SpendingEffectsQuery, SpendingEffectsResponse }
   from '@opencrane/protocol-models-spending/types';
 import type { BudgetPageOptions } from '@opencrane/budgets-pages/types';
 import { readSpendingEffects } from '@opencrane/budgets-accounting';
-import { pageReplaced, spendingGeneration, spendingPageTimeoutMs } from './spending-page.ts';
+import { spendingPageTimeoutMs } from '@opencrane/budgets-accounting/types';
+import { pageReplaced, spendingGeneration } from './spending-page.ts';
 
 type SavedEffect = Awaited<ReturnType<typeof readSpendingEffects>>['rows'][number];
 

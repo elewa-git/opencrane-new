@@ -5,6 +5,12 @@ import type { SpendingCallsResponse } from '@opencrane/protocol-models-spending/
 
 import type { currentEffectBudget } from './current-effects.ts';
 
+/** Require the version that rebuilds calls and effects from reported usage. */
+export const budgetProjectionVersion = 7;
+
+/** Share two seconds across the event position, spending rows and final generation check. */
+export const spendingPageTimeoutMs = 2_000;
+
 /** Retain the silo beside each public call until the page reader selects its public fields. */
 export type SpendingCall = SpendingCallsResponse['rows'][number] & {
   /** Identify which installation owns the reservation and charge. */

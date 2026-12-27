@@ -2,8 +2,8 @@ import type { Logger } from '@opencrane/observability/service-logger.types';
 import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
 import type { Db, Query } from '@opencrane/projections/db';
 import { rows, sameRows, versions } from '@opencrane/projections/budgets/compare';
-import { budgets, replayBudgets, budgetProjectionVersion } from './accounting.ts';
-import type { RebuildOptions } from './accounting.types.ts';
+import { budgets, replayBudgets } from './accounting.ts';
+import { budgetProjectionVersion, type RebuildOptions } from './accounting.types.ts';
 /** Clear temporary budget rows and replay progress in the same transaction. */
 async function removeReplay(db: Query) {
   await replayBudgets.drop(db);

@@ -3,9 +3,6 @@
 import type { Query } from '@opencrane/projections/db';
 import { budgets } from '@opencrane/budgets-accounting';
 
-/** Share two seconds across the event position, spending rows and final generation check. */
-export const spendingPageTimeoutMs = 2_000;
-
 const unavailable = 'Spending unavailable';
 
 /**

@@ -6,7 +6,8 @@ import type { SpendingCallsQuery, SpendingCallsResponse }
 import type { BudgetPageOptions } from '@opencrane/budgets-pages/types';
 import { readSpendingCalls } from '@opencrane/budgets-accounting';
 import type { SpendingCall } from '@opencrane/budgets-accounting/types';
-import { pageReplaced, spendingGeneration, spendingPageTimeoutMs } from './spending-page.ts';
+import { spendingPageTimeoutMs } from '@opencrane/budgets-accounting/types';
+import { pageReplaced, spendingGeneration } from './spending-page.ts';
 
 /** Show the reservation and recorded cost without including private call details. */
 function safeRow(call: SpendingCall): SpendingCallsResponse['rows'][number]

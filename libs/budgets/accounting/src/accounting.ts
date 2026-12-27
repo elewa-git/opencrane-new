@@ -13,9 +13,9 @@ import { createBudgetCalls, createBudgetEffects, createCurrentEffects }
 import { currentEffectFields, currentEffectSchema,
   currentEffectBudget, effectEvidence, effectOutcome, reportedCharge, updateCurrentEffectEvidence,
 } from './current-effects.ts';
+import { budgetProjectionVersion } from './accounting.types.ts';
 import type { AccountingWrite, CurrentEffect, SpendingCall } from './accounting.types.ts';
 
-export const budgetProjectionVersion = 7;
 type Reservation = BudgetState['reservations'][number];
 const budgetReferences = budgetReservedDataSchema.pick({
   reservationId: true, permitId: true,
