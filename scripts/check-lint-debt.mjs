@@ -171,12 +171,32 @@ function suppressionTotals(suppressions) {
   return totals;
 }
 
+/** Recognise only the custody test that moved from Models into the integration suite. */
+function formerCustodyLimit(before, entry)
+{
+  const target = 'tests/integration/models/credential-custody/test/connection-custody.test.ts';
+  if (entry.rule !== 'max-lines' || entry.file !== target)
+    return;
+  const original = 'libs/models/test/connection-custody.test.ts';
+  const grouped = 'libs/models/main/test/connection-custody.test.ts';
+  if (existsSync(original) || existsSync(grouped))
+    return;
+  const previous = findEntry(before, { ...entry, file: grouped }) ??
+    findEntry(before, { ...entry, file: original });
+  if (!previous)
+    return;
+  // The original limit was higher. Keep the reduction made before separating the suites.
+  const limitBeforeMove = 4658;
+  return { ...previous, max: Math.min(previous.max ?? 0, limitBeforeMove) };
+}
+
 /** Keep each file’s size limit when its library moves into the main package. */
 function compareEntries(before, after) {
   const problems = [];
   for (const entry of after) {
     const original = { ...entry, file: formerLibraryPath(entry.file) };
-    const previous = findEntry(before, entry) ?? findEntry(before, original);
+    const previous = findEntry(before, entry) ?? findEntry(before, original) ??
+      formerCustodyLimit(before, entry);
     const label = `${entry.file}: ${entry.rule}`;
     if (!previous) {
       problems.push(`${label}: new size exception`);

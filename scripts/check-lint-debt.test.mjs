@@ -272,3 +272,38 @@ function refusesFixtureSourceOverride()
 }
 
 test('checks size limits inside shared fixture workspaces', refusesFixtureSourceOverride);
+
+function tracksCustodyTest(previousFile, previousLimit, limit)
+{
+  const list = 'scripts/lint-size-exceptions.json';
+  const file = 'tests/integration/models/credential-custody/test/connection-custody.test.ts';
+  const previous = { ...entry, file: previousFile, max: previousLimit };
+  const current = { ...entry, file, max: limit };
+  write(previousFile, override.replace('520', String(previousLimit)));
+  json(list, [entry, previous]);
+  git('commit', '--quiet', '-m', 'Existing custody test');
+  const revision = git('rev-parse', 'HEAD');
+
+  write(file, override.replace('520', String(limit)));
+  json(list, [entry, previous, current]);
+  expect(runCheck(revision).stderr).toContain('new size exception');
+  git('rm', '--quiet', previousFile);
+  json(list, [entry, current]);
+  const moved = runCheck(revision);
+  expect(moved.status, moved.stderr).toBe(0);
+
+  write(file, override.replace('520', String(limit + 1)));
+  json(list, [entry, { ...current, max: limit + 1 }]);
+  expect(runCheck(revision).stderr).toContain(`rose from ${limit} to ${limit + 1}`);
+  const copy = file.replace('custody.test.ts', 'copy.test.ts');
+  renameSync(join(repository, file), join(repository, copy));
+  git('add', '--', file, copy);
+  json(list, [entry, { ...current, file: copy }]);
+  expect(runCheck(revision).stderr).toContain('new size exception');
+}
+
+test.each([
+  ['libs/models/test/connection-custody.test.ts', 6104, 4658],
+  ['libs/models/main/test/connection-custody.test.ts', 4658, 4658],
+  ['libs/models/main/test/connection-custody.test.ts', 4300, 4300],
+])('transfers only the reduced custody test limit from %s', tracksCustodyTest);
