@@ -22,6 +22,10 @@ to avoid returning facts across a rebuild.
 `memorySearchTerms` from [Projections](../../projections/main/README.md).
 The query limit is 256 UTF-8 bytes and eight terms after splitting hyphens.
 A search orders by exact match, pinned status, text rank and memory ID.
+Keep the cursor's `exact-pin-rank-id-v4` ordering name with that query.
+Import [`MemoryPageSettings`](src/facts.types.ts) from
+`@opencrane/memory-history/types` to restrict the number of
+whole facts and bytes sent for the same snapshot.
 An empty query orders by pinned status and memory ID.
 
 The default page limits are 20 facts and 16,384 bytes including the cursor.
@@ -48,6 +52,9 @@ that position against the silo and message ID. A [human message](../../events/co
 uses its event id. An [assistant report](../../events/conversations/reports/README.md)
 uses the message id in its data. Neither a refusal nor an
 unavailable source includes the hidden reference.
+Use `MemoryReadStatus` and `MemoryReadReason` from
+`@opencrane/protocol-memory-reads/values` for replies. Translate an erased
+revision to `forgotten`. Keep `quarantined` separate from a destroyed key.
 
 ## Verification
 

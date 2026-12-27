@@ -15,16 +15,21 @@ this package for the Memory panel or for a permitted search during a chat.
 
 The reader runs in Server. It compares the saved position in NATS JetStream
 with the copy in PostgreSQL before returning private text. The caller supplies
-both connections.
+both connections. The reader uses the same search terms as
+[Projections](../../projections/main/README.md) and checks assistant message
+ids against the [reports](../../events/conversations/reports/README.md).
+[Recorded facts](../recorded-facts/README.md) identifies an
+erased revision. [Memory read contracts](../../protocol/memory/reads/README.md)
+name the reason Server gives when it withholds text or a source.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>member requests"] -.-> history["libs/memory/history<br/>pages and sources"]
   recall["libs/memory/recall<br/>assistant requests"] -.-> history
   history -.-> events["libs/event-store<br/>saved messages"]
-  history -.-> reports["libs/events/conversations/reports<br/>assistant message names"]
   history -.-> chat["libs/conversations<br/>conversation membership"]
-  history -.-> search["libs/projections<br/>search terms"]
+  history -.-> status["libs/memory/recorded-facts<br/>erased revisions"]
+  history -.-> reasons["libs/protocol/memory/reads<br/>reply values"]
   history -->|reads facts and message positions| pg["PostgreSQL<br/>rebuilt read tables"]
 ```
 
@@ -63,7 +68,8 @@ following that reference.
 ```ts
 import { scopeAccess, scopeFor } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import { listFacts, readInput, type MemoryPageSettings } from '@opencrane/memory-history';
+import { listFacts, readInput } from '@opencrane/memory-history';
+import type { MemoryPageSettings } from '@opencrane/memory-history/types';
 
 export async function findInvoice(options: MemoryOptions, memberId: string,
   settings: MemoryPageSettings)

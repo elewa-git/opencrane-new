@@ -10,7 +10,8 @@ each source without exposing private message references.
 ## Main files
 
 - [reads.ts](reads.ts) selects facts, checks the read tables and signs page references.
-- [facts.types.ts](facts.types.ts) describes the columns returned for a page and a detail.
+- [facts.types.ts](facts.types.ts) describes page bounds, the snapshot, the
+  columns returned by each query and the sources that may be disclosed.
 - [detail-sources.ts](detail-sources.ts) decides what to show for each source.
 - [message-source.ts](message-source.ts) checks membership and the saved message.
 
@@ -19,6 +20,9 @@ each source without exposing private message references.
 [Server](../../../../apps/server/src/memory/routes.ts) supplies a scope and requester.
 [Conversations](../../../conversations/README.md) gives the most recent join position.
 The [Event Store](../../../event-store/README.md) confirms the selected message.
+[Recorded facts](../../recorded-facts/README.md) names erased revisions.
+[Memory read contracts](../../../protocol/memory/reads/README.md) define the
+reasons a client may receive in place of text or a link.
 
 ## How to run or test it
 

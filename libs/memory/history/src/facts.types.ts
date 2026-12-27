@@ -9,7 +9,10 @@ import type { MemoryOptions } from '@opencrane/memory/access/types';
 export type FactSource = z.infer<typeof memoryWrittenDataSchema>['sources'][number];
 
 /** A visible message must identify both the conversation and the original message. */
-export type MessageSource = Extract<FactSource, { conversationId: string }>;
+export type MessageSource = Extract<FactSource, {
+  /** Check the requester's membership of this conversation before showing its message. */
+  conversationId: string;
+}>;
 
 /** Read the saved position before using the rebuilt tables. */
 export type SnapshotOptions = {
