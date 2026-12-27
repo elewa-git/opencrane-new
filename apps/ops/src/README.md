@@ -15,7 +15,7 @@ verify a code change without starting a replay.
 - [Provisioning](provisioning/README.md) prepares the stream and the consumer that tracks delivery.
 - [Dispatcher](dispatcher/README.md) manages database pools, failed jobs and subscription upgrades.
 - [Worker commands](worker/README.md) list the supported arguments and check the selected job.
-- [worker.ts](worker.ts) starts workers with the [enabled reactions](../../../libs/handlers/main/src/dispatcher/README.md).
+- [worker.ts](worker.ts) starts workers with the [enabled reactions](../../../libs/handlers/selection/README.md).
 - [Memory cleanup](../../../libs/memory/cleanup/README.md) verifies that
   corrections and deletions have removed old keys and search results.
 - [departure-cleanup.ts](departure-cleanup.ts) coordinates

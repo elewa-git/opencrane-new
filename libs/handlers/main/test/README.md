@@ -11,7 +11,7 @@ Verify dispatch readiness and recovery separately from the business effect of ea
 
 - [Queue fixtures](helpers.ts) start PostgreSQL and NATS, and apply the test clock.
 - [Scheduling](nightly.test.ts) checks that two schedulers deliver a single job at 02:00 UTC.
-- [dispatcher-handlers.test.ts](dispatcher-handlers.test.ts) checks the order of optional jobs.
+- [Worker selection tests](../../selection/test/README.md) check the order of optional jobs.
 - [Recovery tests](../../recovery/test/README.md) check the handling of interrupted reads.
 - [`dispatcher-readiness.test.ts`](dispatcher-readiness.test.ts) checks when dispatch can start.
 - [`queue-startup.test.ts`](queue-startup.test.ts) covers queue initialisation.
@@ -26,8 +26,8 @@ See the [handlers guide](../README.md) for the wider context.
 
 ## How to run or test it
 
-Run this from the repository root.
+Run the queue startup test from the repository root with a disposable database in `PG_TEST_URL`.
 
 ```sh
-nice -n 10 npm test -- libs/handlers/main/test/dispatcher-handlers.test.ts
+nice -n 10 npm test -- libs/handlers/main/test/queue-startup.test.ts
 ```

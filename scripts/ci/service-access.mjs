@@ -312,7 +312,7 @@ function catalogueClient(binding, path)
   return /^@opencrane\/tools(?:-catalogue)?(?:\/remote)?$/u.test(binding.path);
 }
 
-const dispatcherNames = 'libs/handlers/main/src/dispatcher/dispatcher-handlers.ts';
+const dispatcherNames = 'libs/handlers/selection/src/dispatcher-handlers.ts';
 const nightlyReaction = 'libs/memory/preparation/src/handler.ts';
 const reaction = 'libs/budgets/writer/src/settlement-handler.ts';
 

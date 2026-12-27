@@ -10,7 +10,7 @@ interruptions.
 
 ## Main files
 
-- [Dispatcher settings](dispatcher/README.md) select enabled reactions for startup and upgrades.
+- [Dispatcher settings](../../selection/README.md) select enabled reactions for startup and upgrades.
 - The [jobs package](../../jobs/README.md) supplies the short report for subscription upgrades.
 - [Read recovery](../../recovery/README.md) identifies interruptions that workers can retry.
 - [Registration](registration.ts) binds one reaction to its event handler.

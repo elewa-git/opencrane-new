@@ -13,7 +13,8 @@ continue after a restart and retry work that fails.
 It runs inside the Ops worker.
 [Setup](../../../apps/ops/src/provisioning/provision.ts) creates the NATS
 consumer that tracks event deliveries. [Ops](../../../apps/ops/src/worker.ts)
-starts the [dispatcher](src/dispatcher.ts). Both import
+uses [worker selection](../selection/README.md) to decide which jobs to run,
+then starts the [dispatcher](src/dispatcher.ts). Both import
 `@opencrane/handlers/dispatcher` directly.
 
 When a member joins, [Events](../../events/main/src/handlers.ts) lists the jobs
@@ -32,7 +33,7 @@ to log attempts when it can share the event details safely.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.->|starts dispatcher| handlers["libs/handlers/main<br/>background job queue"]
+  ops["apps/ops<br/>worker selection"] -.->|registers enabled jobs| handlers["libs/handlers/main<br/>background job queue"]
   nats["NATS JetStream<br/>saved event log"] -->|delivers events| handlers
   handlers -->|confirms queued work| nats
   handlers -.-> events["Events and Event Store<br/>subscriptions and decoding"]
@@ -44,7 +45,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Give startup and upgrades the same list of enabled reactions.
+- Check the registered jobs against the subscriptions saved for this installation.
 - Read new events and queue the reactions that subscribe to them.
 - Help table workers and the computer watcher recognise interrupted event reads.
 - Run related jobs in order, such as changes for one member. Let unrelated jobs
@@ -89,7 +90,7 @@ flowchart LR
 The setup command waits up to five seconds for each NATS stream lookup or creation
 request. This gives a busy server time to create the event log before workers start.
 
-The [dispatcher tests](test/dispatcher-handlers.test.ts) check which jobs Ops enables.
+The [worker selection tests](../selection/test/README.md) check which jobs Ops enables.
 Run these commands from the repository root. The test command fetches the required
 tools before running the tests. PostgreSQL tests also need `PG_TEST_URL`, a
 PostgreSQL admin connection whose role can create databases:

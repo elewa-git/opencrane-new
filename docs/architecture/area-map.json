@@ -566,7 +566,8 @@
           "paths": [
             "libs/projections/main/src/",
             "libs/projections/memory/installation/src/",
-            "libs/handlers/main/src/"
+            "libs/handlers/main/src/",
+            "libs/handlers/selection/src/"
           ]
         }
       ],

@@ -1,5 +1,5 @@
 /** @file Reserve separate connections for dispatcher transactions and short queue queries. */
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { handlerWorkerConcurrency } from '@opencrane/handlers/queue';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { conversationKeys } from '@opencrane/projections/keys';
 import { personalKeyHandler } from '@opencrane/secrets-onboarding/personal';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import { database } from '@opencrane/projections/testing';
 

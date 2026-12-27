@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { modelRuntimeSettings } from './model-settings.ts';
 import { chartValues, renderChart, renderedResources } from './chart-render-fixture.mjs';
 

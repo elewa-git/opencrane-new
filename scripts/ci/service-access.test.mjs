@@ -19,6 +19,7 @@ function violations(source, path = 'apps/server/src/routes.ts')
     ['libs/authz/main/package.json', '{}'],
     ['libs/budgets/writer/package.json', '{}'],
     ['libs/handlers/main/package.json', '{}'],
+    ['libs/handlers/selection/package.json', '{}'],
     ['libs/memory/preparation/package.json', '{}'],
     ['libs/models/main/package.json', JSON.stringify(permissions)],
     ['libs/tools/catalogue/package.json', '{}'],
@@ -290,7 +291,8 @@ function privateEndpoints()
 test('match literal addresses only on the private hosts and routes', privateEndpoints);
 
 const worker = 'apps/ops/src/worker.ts';
-const subscriptions = 'libs/handlers/main/src/dispatcher/dispatcher-handlers.ts';
+const subscriptions = 'libs/handlers/selection/src/dispatcher-handlers.ts';
+const formerSubscriptions = 'libs/handlers/main/src/dispatcher/dispatcher-handlers.ts';
 const reaction = 'libs/budgets/writer/src/settlement-handler.ts';
 const listener = 'apps/budget/src/settlement.ts';
 const gateway = 'apps/agent-gateway/src/main.ts';
@@ -311,6 +313,7 @@ function settlementSettings()
   const routine = 'if (mode === WorkerMode.Routines) { ' + read + ' }';
   assert.deepEqual(violations(routine, worker), [address]);
   assert.deepEqual(violations(select, subscriptions), []);
+  assert.deepEqual(violations(select, formerSubscriptions), [address]);
   assert.deepEqual(violations(other, subscriptions), [address]);
   assert.deepEqual(violations(select, worker), [address]);
   assert.deepEqual(violations(read, subscriptions), [address]);
@@ -434,6 +437,7 @@ function maintenanceSettings()
   assert.deepEqual(violations(read, worker), ['maintenance-address']);
   assert.deepEqual(violations(dispatchOnly(read), worker), []);
   assert.deepEqual(violations(select, subscriptions), []);
+  assert.deepEqual(violations(select, formerSubscriptions), ['maintenance-address']);
   assert.deepEqual(violations(select, gateway), ['maintenance-address']);
   const direct = dispatchOnly(read + 'fetch(host);');
   assert.deepEqual(violations(direct, worker), ['maintenance-client']);

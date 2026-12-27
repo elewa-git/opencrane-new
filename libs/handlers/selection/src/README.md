@@ -12,8 +12,8 @@ Select the reactions that the current settings enable. The worker supplies the i
 
 ## How it connects
 
-[Ops](../../../../../apps/ops/README.md) uses the list at startup, when sizing the queue
-connections and during upgrades. [Development startup](../../../../../infra/dev-stack/README.md)
+[Ops](../../../../apps/ops/README.md) uses the list at startup, when sizing the queue
+connections and during upgrades. [Development startup](../../../../infra/dev-stack/README.md)
 checks the same list before starting the apps.
 
 ## How to run or test it
@@ -21,6 +21,6 @@ checks the same list before starting the apps.
 Run the selection tests from the repository root.
 
 ```sh
-nice -n 10 npx vitest run libs/handlers/main/test/dispatcher-handlers.test.ts
-nice -n 10 npm run typecheck -w libs/handlers/main -w apps/ops
+nice -n 10 npx vitest run libs/handlers/selection/test/dispatcher-handlers.test.ts
+nice -n 10 npm run typecheck -w libs/handlers/selection -w apps/ops
 ```

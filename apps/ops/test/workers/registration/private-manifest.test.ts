@@ -4,7 +4,7 @@ import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { prepareDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { preparePrivateDispatcher } from '../../../../../infra/dev-stack/private-dispatcher.ts';
 import { database } from '@opencrane/projections/testing';
 

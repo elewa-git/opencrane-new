@@ -4,7 +4,7 @@ import { registerHandler } from '@opencrane/handlers/registration';
 import { prepareDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 
 function noReaction(): Promise<void> {
   return Promise.reject(new Error('Startup must not run reactions'));

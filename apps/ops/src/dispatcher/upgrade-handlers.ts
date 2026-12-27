@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import type { HandlerName } from '@opencrane/events/handlers';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { upgradeHandlers } from '@opencrane/handlers/upgrade';

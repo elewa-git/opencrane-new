@@ -11,8 +11,9 @@ up. The person can close the page while those jobs run.
 
 Handlers belongs to the [Record domain](../../docs/architecture/areas.md#record).
 [Ops](../../apps/ops/src/worker.ts) starts the dispatcher, which reads events
-from NATS JetStream. The [main package](main/README.md) selects the jobs,
-stores them in PostgreSQL and runs them in the worker process.
+from NATS JetStream. [Worker selection](selection/README.md) gives Ops the list
+of enabled jobs. The [main package](main/README.md) stores them in PostgreSQL
+and runs them in the worker process.
 
 [Events](../events/README.md) names the jobs that follow each kind of change.
 The library that owns a job decides what to do. For instance,
@@ -22,6 +23,8 @@ The library that owns a job decides what to do. For instance,
 ```mermaid
 flowchart LR
   ops["apps/ops<br/>worker process"] -.-> jobs["libs/handlers<br/>dispatch and retries"]
+  ops -.->|chooses enabled jobs| selection["Worker selection"]
+  selection -.-> events
   jobs -.-> events["libs/events<br/>job subscriptions"]
   nats["NATS JetStream<br/>event log"] -->|delivers saved changes| jobs
   jobs -->|stores jobs and results| pg["PostgreSQL<br/>job queue"]
@@ -51,21 +54,22 @@ The [jobs package](jobs/README.md) lets operators inspect or cancel a failed ori
 
 ## How to run or test it
 
-Run from the repository root. The [dispatcher tests](main/test/dispatcher-handlers.test.ts)
+Run from the repository root. The [dispatcher tests](selection/test/dispatcher-handlers.test.ts)
 check job selection in memory without starting workers.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/handlers
-nice -n 10 npx vitest run libs/handlers/main/test/dispatcher-handlers.test.ts
+nice -n 10 npm run typecheck -w @opencrane/handlers-selection
+nice -n 10 npx vitest run libs/handlers/selection/test/dispatcher-handlers.test.ts
 ```
 
 Find out whether the default worker configuration includes computer claims.
 
 ```ts
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { HandlerQueue } from '@opencrane/events/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 
 const enabled = dispatcherHandlerNames({});
-const claimsComputers = enabled.includes('claim-computer');
+const claimsComputers = enabled.includes(HandlerQueue.ClaimComputer);
 ```
 
 ## Where to read more

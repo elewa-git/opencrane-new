@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 
 function enablesConfiguredCustody() {
   expect(dispatcherHandlerNames({})).not.toContain('cleanup-connection');

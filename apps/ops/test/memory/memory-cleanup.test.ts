@@ -14,7 +14,7 @@ import {
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { database } from '../../../../libs/projections/main/test/database.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { until } from '@opencrane/handlers/testing';
 
 describe.each(['person', 'group', 'assistant_notes'] as const)(

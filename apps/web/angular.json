@@ -199,6 +199,7 @@
                 "@opencrane/handlers",
                 "@opencrane/handlers-jobs",
                 "@opencrane/handlers-recovery",
+                "@opencrane/handlers-selection",
                 "@opencrane/isolation",
                 "@opencrane/logging-fixture",
                 "@opencrane/memory",

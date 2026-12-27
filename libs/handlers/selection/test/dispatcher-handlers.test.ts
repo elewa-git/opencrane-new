@@ -1,6 +1,6 @@
 /** @file Check how the dispatcher selects jobs for the services available to this installation. */
 import { assert, it } from 'vitest';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 
 /** Keep the names that an existing installation expects when no optional worker is enabled. */
 const defaults = [

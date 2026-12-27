@@ -23,7 +23,7 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import type { GrantRecipientKind } from '@opencrane/events-grants/types';
 import { MemberRole, teamCreated } from '@opencrane/events-people-membership';
 import { departureCleanupCompletedSchema, MemberEvent } from '@opencrane/events-people-membership/records';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { createLogger } from '@opencrane/observability';

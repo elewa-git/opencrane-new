@@ -59,12 +59,8 @@ starts that production command against an empty, separate NATS server each time.
 It does not retry provisioning. See the event-store package's
 [timeout contract](../../event-store/main/README.robot.md) for bounds and failure behaviour.
 
-`dispatcherHandlerNames(env, connectionCleanupAvailable)` supplies the ordered
-list for worker startup, database pool sizing, upgrades and development startup.
-Personal keys, connection and memory cleanup, nightly preparation and the private
-tool namespace each enable extra reactions. By default the connection cleanup
-choice uses `CONNECTION_CUSTODY_FILE`. The worker passes the result of opening
-the file so it only starts a reaction it can run.
+[Worker selection](../selection/README.robot.md) supplies the job names for
+startup, pool sizing and upgrades. Register the corresponding handlers in that order.
 
 `isEventInputUnavailable(error)` recognises `EventReadTimeoutError` from Projections
 and interruptions reported by `isEventStoreUnavailable`. The computer watcher

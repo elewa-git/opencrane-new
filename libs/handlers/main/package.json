@@ -6,7 +6,6 @@
   "description": "Queue and run background reactions to events.",
   "exports": {
     "./dispatcher": "./src/dispatcher.ts",
-    "./dispatcher/handlers": "./src/dispatcher/dispatcher-handlers.ts",
     "./registration": "./src/registration.ts",
     "./upgrade": "./src/upgrade.ts",
     "./queue": "./src/queue.ts",
