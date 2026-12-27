@@ -1,7 +1,15 @@
 # Server entry points and requests
 
-Start here to trace a browser request, a live conversation update or a call
-through the model gateway.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Server](../README.md) › Server entry points and requests
+
+**Using OpenCrane from the browser**
+
+Open the website → **Check and route the request** → See the result
+
+When someone sends a message or changes a setting on the website, the request needs to reach
+the right place. The server receives it, checks access and passes it on to be handled. A
+separate private process handles permission, spending and outside connections for AI model
+calls.
 
 ## What it is responsible for
 
@@ -42,10 +50,18 @@ and reported usage. The request handlers stay grouped by the work people do.
 
 ## How it connects
 
+The website shows members the results, while operations workers carry out the background
+work.
+
 The [website](../../web/README.md) presents the result to the member.
 [Operations workers](../../ops/README.md) carry out background work. See the
 [server guide](../README.md) for startup settings and the
 [server tests](../test/README.md) for example requests.
+
+### Business logic
+
+- Memory setup is accepted only after a supervised check inside the selected computer.
+- Usage is checked before an expired spending reservation is released.
 
 ## How to run or test it
 

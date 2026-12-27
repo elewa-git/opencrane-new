@@ -1,51 +1,14 @@
 # Chat
 
-Personal chats with Memory on offer the reviewed Recall, Remember, Correct and Forget
-tools on the member’s own assistant thread. Recall finds saved facts and records which
-ones the assistant loaded before returning their text. Remember saves a personal fact;
-Correct replaces one and Forget hides one. Every call checks the signed pass, current
-grants, the member’s own assistant and any facts already loaded by the turn.
-Other reviewed tools can share the same bounded list.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Chat
 
-[Conversations](../../../../libs/conversations/main/src/turns/history/initial-reply.ts)
-checks the size of the initial message and the reply that gives the computer its pass.
-The [chat contracts](README.robot.md) explain initial personal loading and pass renewal.
-Renewal checks access and loaded facts again without resending initial input. Correct,
-Forget, removal and Stop can refuse renewal. The older isolated-thread Recall helper
-checks its [discovery receipt](../../../../libs/events/main/src/recall-receipt.ts)
-and deployment settings. Ordinary personal threads do not use that exchange.
+**Working together in a conversation**
 
-This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
-[Server](commands/personal-chat-setup.ts) checks that the member has finished their welcome.
-[Conversations](../../../../libs/conversations/main/src/sessions/personal-chat.ts)
-checks which models they may use and who can pay. An unfinished member gets
-a plain refusal before any assistant work starts.
-With a simulated provider a member can test a
-[linked ChatGPT account](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) in private chat,
-even at the organisation limit. After a successful test, they can choose the plan
-alongside the organisation's managed model. Each offer names both models and can
-include the member's current plan limits. The organisation pays for ordinary sends.
-If Models cannot confirm a personal choice, the server leaves the message unsent.
-If the personal model becomes unavailable or the member signs in again before
-sending, the browser checks chat access before offering a new choice for the draft.
-Members can check why a saved trial or follow-up failed, including a lost reply.
-One message can name its author's scanned attachments. The command checks each file
-before saving the message. Keep the virus list warning visible on the saved file.
-Older messages still open without file references.
+Write a message → **Check access and deliver it** → Read the reply
 
-[Turn privacy](../../../../libs/memory/turn-privacy/src/report-memory.ts) checks which
-reports Server can save. Personal chats with Memory on save replies, command results and checked files.
-They can read clean files attached to the current message. Replies and files remain
-readable after a reload. Their completed turns let the computer sleep again.
-Forget removes the saved fact from Memory so
-future Memory reads cannot use it. Saved chat replies and command results stay,
-including any text that quoted the fact. Files the assistant already made stay too.
-
-For shared and routine work, after sending a completed private reply,
-the server keeps only its identity. It can ask
-the original browser to clear it when loaded memory changes or its computer connection
-closes. Another tab or session receives no copy. Browser display and removal are not
-connected yet.
+People use chats to talk to each other or ask an assistant for help. This part saves their
+messages, sends assistant work to the right computer and returns replies to those allowed to
+read them.
 
 ## What it is responsible for
 
@@ -203,17 +166,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 ## How it connects
 
-[Protocol](../../../../libs/protocol/conversations/list/README.md) checks list filters.
-[Pagination](../../../../libs/projections/pagination/README.md)
-ties each subsequent page to the same member, filters and list revision.
-
-[Request checks](../../../../libs/conversations/commands/README.md) separate a
-plan choice from the submitted message. [Routes](routes.ts) supply the member
-and perform the final access check. A saved change returns its receipt. If
-the write fails, the reply includes only the [status](../../../../libs/event-store/receipts/README.md).
-
-[Conversations](../../../../libs/conversations/README.md) saves messages, checks access and chooses earlier exchanges for each turn.
-The [server](../../README.md) registers chat requests and live connections for the [website](../../../web/README.md). [Members](../members/README.md) checks membership; [assistants](../assistants/README.md) defines shared assistants. [Files](../files/README.md), [computers](../computers/README.md), [memory](../memory/README.md) and [providers](../providers/README.md) supply attachments, desktop access, remembered facts and model choices. [The assistant computer](../../../computer/README.md) runs the work. [Shared models code](../../../../libs/models/README.md) decides spending and tool access; [background workers](../../../ops/README.md) keep read tables and permissions current.
+The website calls these handlers to open chats, send messages and receive live updates.
 
 ```mermaid
 flowchart LR
@@ -238,7 +191,81 @@ flowchart LR
   chat -->|checks deployment results| collector
 ```
 
+### Business logic
+
+- Unfinished welcomes and unconfirmed personal model choices stop a message before assistant
+  work starts.
+- Forgetting a fact stops future Memory reads, while saved replies quoting it remain.
+- Linked ChatGPT accounts use a simulated provider, and automatic routine execution stays
+  disabled.
+
+<details>
+<summary>Technical details</summary>
+
+Personal chats with Memory on offer the reviewed Recall, Remember, Correct and Forget
+tools on the member’s own assistant thread. Recall finds saved facts and records which
+ones the assistant loaded before returning their text. Remember saves a personal fact;
+Correct replaces one and Forget hides one. Every call checks the signed pass, current
+grants, the member’s own assistant and any facts already loaded by the turn.
+Other reviewed tools can share the same bounded list.
+
+[Conversations](../../../../libs/conversations/main/src/turns/history/initial-reply.ts)
+checks the size of the initial message and the reply that gives the computer its pass.
+The [chat contracts](README.robot.md) explain initial personal loading and pass renewal.
+Renewal checks access and loaded facts again without resending initial input. Correct,
+Forget, removal and Stop can refuse renewal. The older isolated-thread Recall helper
+checks its [discovery receipt](../../../../libs/events/main/src/recall-receipt.ts)
+and deployment settings. Ordinary personal threads do not use that exchange.
+
+This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
+[Server](commands/personal-chat-setup.ts) checks that the member has finished their welcome.
+[Conversations](../../../../libs/conversations/main/src/sessions/personal-chat.ts)
+checks which models they may use and who can pay. An unfinished member gets
+a plain refusal before any assistant work starts.
+With a simulated provider a member can test a
+[linked ChatGPT account](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) in private chat,
+even at the organisation limit. After a successful test, they can choose the plan
+alongside the organisation's managed model. Each offer names both models and can
+include the member's current plan limits. The organisation pays for ordinary sends.
+If Models cannot confirm a personal choice, the server leaves the message unsent.
+If the personal model becomes unavailable or the member signs in again before
+sending, the browser checks chat access before offering a new choice for the draft.
+Members can check why a saved trial or follow-up failed, including a lost reply.
+One message can name its author's scanned attachments. The command checks each file
+before saving the message. Keep the virus list warning visible on the saved file.
+Older messages still open without file references.
+
+[Turn privacy](../../../../libs/memory/turn-privacy/src/report-memory.ts) checks which
+reports Server can save. Personal chats with Memory on save replies, command results and checked files.
+They can read clean files attached to the current message. Replies and files remain
+readable after a reload. Their completed turns let the computer sleep again.
+Forget removes the saved fact from Memory so
+future Memory reads cannot use it. Saved chat replies and command results stay,
+including any text that quoted the fact. Files the assistant already made stay too.
+
+For shared and routine work, after sending a completed private reply,
+the server keeps only its identity. It can ask
+the original browser to clear it when loaded memory changes or its computer connection
+closes. Another tab or session receives no copy. Browser display and removal are not
+connected yet.
+
+[Protocol](../../../../libs/protocol/conversations/list/README.md) checks list filters.
+[Pagination](../../../../libs/projections/pagination/README.md)
+ties each subsequent page to the same member, filters and list revision.
+
+[Request checks](../../../../libs/conversations/commands/README.md) separate a
+plan choice from the submitted message. [Routes](routes.ts) supply the member
+and perform the final access check. A saved change returns its receipt. If
+the write fails, the reply includes only the [status](../../../../libs/event-store/receipts/README.md).
+
+[Conversations](../../../../libs/conversations/README.md) saves messages, checks access and chooses earlier exchanges for each turn.
+The [server](../../README.md) registers chat requests and live connections for the [website](../../../web/README.md). [Members](../members/README.md) checks membership; [assistants](../assistants/README.md) defines shared assistants. [Files](../files/README.md), [computers](../computers/README.md), [memory](../memory/README.md) and [providers](../providers/README.md) supply attachments, desktop access, remembered facts and model choices. [The assistant computer](../../../computer/README.md) runs the work. [Shared models code](../../../../libs/models/README.md) decides spending and tool access; [background workers](../../../ops/README.md) keep read tables and permissions current.
+
+
+
 Browse [all server entry points and request handlers](../README.md).
+
+</details>
 
 ## How to run or test it
 

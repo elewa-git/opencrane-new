@@ -1,6 +1,16 @@
 # Provider admission
 
-Check which provider handles a turn when an administrator changes the model settings.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Model configuration](../README.md) › Provider admission
+
+**Starting an assistant's turn**
+
+Member sends a message → **Choose and check the provider** → Computer records the turn
+
+An assistant can use its own model choice or the installation default, and an administrator
+may change either while someone is chatting. These tests check that a turn in progress keeps
+its saved choice and that a new turn is refused if its model is paused or its provider
+changes during the last spending check. A failure could send a member's work to the wrong
+provider.
 
 ## What it is responsible for
 
@@ -16,6 +26,9 @@ provider changes during the last spending check.
   can learn about existing Routines when a provider or projection is unavailable.
 
 ## How it connects
+
+Provider setup reads the current choices while a separate access check covers the caller,
+and the tests confirm that replaying history leaves both unchanged.
 
 [Provider setup](../../../src/providers/README.md) reads the current choices from NATS.
 OpenFGA checks the caller’s access. PostgreSQL supplies the latest Routine position.

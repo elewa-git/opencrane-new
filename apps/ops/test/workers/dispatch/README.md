@@ -1,7 +1,15 @@
 # Dispatcher tests
 
-Check that workers start once their subscriptions agree with the saved
-configuration, resume interrupted work and release their connections.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Background workers](../../../README.md) › [Background worker tests](../../README.md) › [Worker startup and recovery fixtures](../README.md) › Dispatcher tests
+
+**Keeping background work reliable**
+
+Match subscriptions to saved settings → **Interrupt a worker mid-task** → Resume the remaining jobs
+
+A worker can lose its database connection or restart halfway through a job. These tests
+interrupt it at chosen points, then check which events it acknowledged and what work
+remains. A failure could mean that a worker started before its subscriptions matched the
+saved settings, or could not safely continue after an interruption.
 
 ## What it is responsible for
 
@@ -22,6 +30,9 @@ as the dispatcher.
   remain when the dispatcher restarts.
 
 ## How it connects
+
+The worker fixtures start the dispatcher with its own event log and databases, so each test
+can inspect what remains after an interruption.
 
 The [worker fixtures](../README.md) start the [dispatcher](../../../src/worker.ts)
 and supply an isolated event log and databases. [Memory](../../memory/README.md)

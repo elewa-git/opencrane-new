@@ -1,7 +1,15 @@
 # Changes to conversation access
 
-Check what a member may still see when their access changes while a request
-or WebSocket subscription is in progress.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Conversation tests](../../README.md) › [Conversation access tests](../README.md) › Changes to conversation access
+
+**Reading a conversation**
+
+Start reading a chat → **Recheck changed access** → Continue or end access
+
+Access can change while someone is reading, for example when a member is removed during a
+slow history request. These tests cover removals, departures, rejoining, side conversations
+and closed chats. A failure could let a former member keep reading, or let a new message
+lock a person out of their own chat.
 
 ## What it is responsible for
 
@@ -24,6 +32,9 @@ both cases and check what a person can still read after a conversation closes.
   conversations with 100,000 saved messages.
 
 ## How it connects
+
+The conversation library checks saved permissions before it releases messages, and
+maintainers use these tests to confirm the result.
 
 The [access fixtures](../../../support/conversations/access/README.md) run
 [Server](../../../../src/chat/README.md) against OpenFGA, NATS and PostgreSQL.

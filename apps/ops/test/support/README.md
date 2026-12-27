@@ -1,7 +1,15 @@
 # Routine test controls
 
-Control when a routine becomes due and how two workers share responsibility
-for it during a restart.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Routine test controls
+
+**Checking scheduled routines**
+
+A test sets the time → **One worker is paused** → The other worker is checked
+
+Problems between two workers often depend on exact timing. These controls let a test set the
+clock and hold one database operation open while it watches the other worker. If a replay
+writes events or contacts a service, the test fails because old work could have been
+repeated.
 
 ## What it is responsible for
 
@@ -16,6 +24,9 @@ checks the other worker. The production worker still decides when to act.
 - [Effects](routine-effects.ts) fail the test if replay writes events or contacts a service.
 
 ## How it connects
+
+The routine tests choose where to pause and what to check, while the production worker still
+makes its own decisions about when to act and how to recover.
 
 The [worker tests](../README.md) choose a point to pause and check the outcome.
 The [worker](../../src/worker.ts) owns the real recovery behaviour.

@@ -1,7 +1,15 @@
 # A running private turn
 
-Give each delivery test an active conversation on a Computer, with one fact
-already loaded. The test can then change a fact or permission at a known point.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Server](../../../../../README.md) › [Server request and recovery tests](../../../../README.md) › [Server test fixtures](../../../README.md) › [Memory tool fixtures](../../README.md) › [Memory delivery fixtures](../README.md) › A running private turn
+
+**Checking delivery of private Memory**
+
+Load one fact into an active conversation → **Change the fact or its permission** → Check whether the reply continues or stops
+
+A member's access can change while an assistant is already working. This setup provides a
+running conversation with one loaded fact, so a test can edit that fact or remove a
+permission at a known point. A failure could mean that the assistant carried on with
+outdated access, or that a resumed session received the wrong text or missed a stop request.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ Release the connection, keys and temporary stores after the test.
 - [Examples](examples.ts) name the expected messages and competing changes.
 
 ## How it connects
+
+Polling and access tests share this setup. After a change, they trigger the next check and
+see whether the Server lets the turn continue.
 
 The [polling tests](../../../../memory/delivery/polling/README.md) and
 [access tests](../../../../memory/delivery/access/README.md) use the same bridge.

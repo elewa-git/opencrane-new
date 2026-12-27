@@ -1,7 +1,14 @@
 # Private Memory installation checks
 
-A saved privacy result belongs to one silo and installation. Replacing the
-container or its event store can invalidate the result.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Private Memory installation checks
+
+**Checking a private Memory installation**
+
+Choose the container → **Run the privacy check** → Compare the saved result
+
+Before relying on private Memory, the deployment owner needs evidence from the installation
+that is actually running. This step inspects the chosen container and runs a fixed check
+inside it. The result belongs to that one installation.
 
 ## What it is responsible for
 
@@ -19,12 +26,27 @@ the connection to the collector.
 
 ## How it connects
 
+Personal tools and the service that controls spending use these checks. A separate privacy
+check compares the container and its event history with the saved result.
+
 [Personal tools](../chat/personal-memory-tools.ts) and the
 [budget leader](../models-main.ts) use this reader.
 [Isolation](../../../../libs/isolation/qualification/src/deployment.ts)
 compares the silo, image, container and event stream with the saved result.
 The [collector](../../../../scripts/private-memory-qualification/README.md)
 uses the same supervisor when it gathers the original evidence.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Installation matches saved result?"} -->|Yes| yesPath["Result still applies"]
+  decision -->|No| noPath["Result cannot be relied on"]
+```
+
+- Replacing the container or its event store can invalidate an earlier result.
+- A timeout, excessive output or a lost collector connection stops the check and its child
+  processes.
 
 ## How to run or test it
 

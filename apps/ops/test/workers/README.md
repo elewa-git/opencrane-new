@@ -1,7 +1,15 @@
 # Worker startup and recovery fixtures
 
-Start a real Ops dispatcher and let a test stop one of its dependencies at
-a chosen point. Tests can then observe exactly when the worker shuts down.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Worker startup and recovery fixtures
+
+**Keeping background work reliable**
+
+Start the dispatcher → **Pause or break a dependency** → Observe recovery and shutdown
+
+Background jobs may still be running when a worker is told to stop. These test helpers start
+the real dispatcher, which hands out those jobs, then pause or break something it depends
+on. Tests can then check that the database and event store stay available until pending work
+has stopped.
 
 ## What it is responsible for
 
@@ -24,6 +32,9 @@ Record the order of shutdown and let a test release a paused operation.
   A simulated watcher failure checks that private fields stay out of service logs.
 
 ## How it connects
+
+Reaction tests run the dispatcher inside the test process, while gateway and subscription
+tests load the fault controls before starting a separate worker.
 
 [Reaction tests](dispatch/worker-reactions.test.ts) use the in-process dispatcher.
 [Gateway](dispatch/worker-gateway.test.ts) and [subscription](dispatch/worker-subscriptions.test.ts)

@@ -1,7 +1,15 @@
 # Conversations between people
 
-Follow a message from one member to the others who can read it. Check that closing
-a chat ends posting and that personal read and archive choices stay private.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Conversation tests](../README.md) › Conversations between people
+
+**Chatting with colleagues**
+
+Open a chat with colleagues → **Send and read messages** → Close or archive the chat
+
+Colleagues need to talk to each other without starting an assistant or spending a model
+budget. These tests follow a message from one member to the others, then check closing,
+reading progress and private archive choices. A failure could mean a removed person keeps
+reading, a retry posts the same message twice, or an ordinary chat starts paid work.
 
 ## What it is responsible for
 
@@ -24,6 +32,9 @@ between people must never start work on a Computer or spend a model budget.
   comparison.
 
 ## How it connects
+
+The tests act as two participants and a separate owner, then compare Server's replies with
+the saved events, permissions and conversation list.
 
 The [direct chat fixture](../../support/conversations/sessions/README.md) starts
 [Server](../../../src/chat/README.md) with two participants and a separate owner.

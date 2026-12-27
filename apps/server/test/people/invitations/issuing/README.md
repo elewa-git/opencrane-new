@@ -1,7 +1,16 @@
 # Invitation history and test server
 
-Check which invitation changes an administrator can trace after a retry,
-a change of role or a rebuild of the organisation's history.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [People requests in Server](../../README.md) › [Invitation and acceptance tests](../README.md) › Invitation history and test server
+
+**Joining an organisation**
+
+Owner issues an invitation → **Retry or change reviewer** → Administrator traces the history
+
+An administrator may need to explain what happened to an invitation after a retry, a change
+of role or a rebuild of the organisation's history. These tests compare what the caller can
+see with the invitation and refusal events that were saved. A failure could mean that part
+of the history is missing, or that someone sees past changes their current role does not
+allow.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ the records from the earlier request.
   result with the invitation and refusal events saved during the request.
 
 ## How it connects
+
+The invitation request tests share this Server setup, which can move the clock forward or
+replace Server while keeping the earlier records.
 
 The [invitation request tests](../invitations.test.ts) use the same
 fixture. Each suite starts its own PostgreSQL and OpenFGA fixtures.

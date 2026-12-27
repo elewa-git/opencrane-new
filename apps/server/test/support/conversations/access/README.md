@@ -1,7 +1,15 @@
 # Changing access during a chat
 
-Set up two members and a private assistant. Let a test change membership or
-delay a history query while a real conversation request is under way.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Server test fixtures](../../README.md) › [Conversation fixtures](../README.md) › Changing access during a chat
+
+**Protecting a private conversation**
+
+Open a chat → **Change membership during the request** → Check the reply or refusal
+
+Someone can lose access to a chat while Server is still preparing their reply. These helpers
+set up two members and a private assistant, then pause the request while membership changes.
+A failure in the tests could mean that a removed member received messages, files or approval
+cards, or that Server did more reading than expected.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ data a caller received and the work Server needed to return it.
 - [Examples](examples.ts) name the expected membership changes and refusal reasons.
 
 ## How it connects
+
+Permission tests choose when each change takes effect, while Server uses its own membership
+checks and database queries to decide the reply.
 
 The [permission tests](../../../conversations/access/permissions/README.md)
 choose when the event store and conversation tables change. [Socket helpers](../../sockets/README.md)

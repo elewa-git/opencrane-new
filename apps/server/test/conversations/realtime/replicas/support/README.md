@@ -1,8 +1,15 @@
 # Evidence from two Server processes
 
-Keep the process and message details needed to check a browser reconnect. A reader
-must return each saved member change once, even when the next connection reaches
-a different Server.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Server](../../../../../README.md) › [Server request and recovery tests](../../../../README.md) › [Conversation tests](../../../README.md) › [Live updates](../../README.md) › [Live updates across replicas](../README.md) › Evidence from two Server processes
+
+**Following a chat live**
+
+Read from one Server → **Record the reconnect evidence** → Compare updates with saved changes
+
+Proving that a browser reconnected correctly requires a record of which Server replied and
+where reading resumed. These helpers keep that evidence for the reconnect tests, while
+leaving browser cookies and member details out of the report. A failure here could hide a
+missed or repeated member change, or expose private details in test output.
 
 ## What it is responsible for
 
@@ -18,9 +25,21 @@ cookies and member details out of the test report.
 
 ## How it connects
 
+The reconnect tests use the recorded processes, reading positions and replies to check that
+each saved change arrived once.
+
 The [Server fixture](realtime-replicas-fixture.ts) starts the readers
 and checks each socket reply. The [replica checks](../realtime-replicas-check.ts)
 compare replies with saved changes.
+
+<details>
+<summary>Technical details</summary>
+
+Keep the process and message details needed to check a browser reconnect. A reader
+must return each saved member change once, even when the next connection reaches
+a different Server.
+
+</details>
 
 ## How to run or test it
 

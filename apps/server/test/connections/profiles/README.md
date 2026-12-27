@@ -1,6 +1,15 @@
 # Connection profiles
 
-Exercise a member’s private list of connected accounts.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Connection tests](../README.md) › Connection profiles
+
+**Connecting a personal account**
+
+Set up a connection → **List private profiles** → Select or revoke one
+
+A member's list of connected accounts is private, as are the records of changes made to it.
+These tests check what each member can see, who may withdraw a key and whether an earlier
+result can be recovered after a lost reply. A failure could reveal another member's account,
+allow revocation without a valid session or select an account twice.
 
 ## What it is responsible for
 
@@ -20,6 +29,9 @@ revocation requires a valid session.
   without selecting the account again.
 
 ## How it connects
+
+Server reads the profiles and checks who may select them, while the fixtures supply
+sessions, account changes and delayed replies.
 
 Server reads [profiles](../../../src/integrations/profiles/README.md) and checks
 [who can select a profile](../../../src/integrations/access/README.md). The

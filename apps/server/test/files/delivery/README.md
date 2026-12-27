@@ -1,6 +1,15 @@
 # File delivery and storage
 
-Follow an accepted file to the process that needs it.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [File requests](../README.md) › File delivery and storage
+
+**Sharing a file**
+
+Accept an uploaded file → **Store and deliver it** → Confirm the Computer received it
+
+Once a file is accepted, its contents still have to reach the Computer that needs them.
+These tests check each delivery receipt and what happens when storage, scanning or a receipt
+fails. A failure could mean an incomplete file arrives, or an outage is presented as a
+refusal of the file itself.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ Check chunk receipts and distinguish a storage or scanner outage from a refused 
   what happens when a receipt is lost.
 
 ## How it connects
+
+The tests give Server's file routes a test object store and scanner, then check the
+delivered bytes in a disposable Computer container.
 
 [Upload fixtures](../../support/uploads/README.md) provide the object store and scanner used
 by the file routes. The [Computer fixture](../../../../../tests/fixtures/computer/README.md)

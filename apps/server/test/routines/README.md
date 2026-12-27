@@ -1,6 +1,15 @@
 # Routine requests
 
-Check the saved choices that control scheduled work.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Routine requests
+
+**Running scheduled work**
+
+Save a Routine → **Check its requests and permissions** → Record the delivery receipt
+
+A Routine is a saved request for an assistant to do scheduled work, such as a regular
+report. These tests check who may run it, what it may spend and where the result goes. A
+failure could mean that work ran without permission or its receipt was wrong. Automatic
+scheduling stays disabled.
 
 ## What it is responsible for
 
@@ -25,6 +34,9 @@ installation. Leave automatic scheduling disabled.
 - [Start failures](bridge-refusal.test.ts) check what the Computer may learn after a refusal.
 
 ## How it connects
+
+Developers changing Routines run these checks against a test installation with a recorded
+run and a Computer that can receive it.
 
 [Routine fixtures](../support/routines/README.md) provide a recorded run and the Computer
 that can receive it.

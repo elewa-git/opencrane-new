@@ -1,6 +1,15 @@
 # Tool worker checks
 
-Check how a registered tool image is inspected and when a personal tool server can stop.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Tool worker checks
+
+**Adding a tool to an organisation**
+
+Register a tool image → **Scan it and check the evidence** → Save the checked result
+
+Before an organisation relies on a tool, its packaged image is scanned and the result is
+saved. These tests try invented scan evidence, repeated deliveries and stop requests that
+name the wrong workload. A failure could mean that false evidence was accepted or that
+someone else's running tool could be shut down.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ people’s Pods running when a stop request names the wrong workload.
 - [Cluster checks](cluster/README.md) test hosted tool admission and network isolation.
 
 ## How it connects
+
+The dispatcher supplies the image settings, and the Ops writer uses the catalogue to check
+each scan result before saving it.
 
 The [dispatcher](../../src/dispatcher/README.md) supplies image settings.
 The [Ops writer](../../src/dispatcher/images/image-admission-writer.ts)

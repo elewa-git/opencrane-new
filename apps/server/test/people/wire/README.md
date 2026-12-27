@@ -1,7 +1,15 @@
 # Membership examples on the wire
 
-Keep examples of saved records and HTTP replies independent of the code
-that produces them. A change in a reply must still fail a client test.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [People requests in Server](../README.md) › Membership examples on the wire
+
+**Checking membership replies**
+
+Server returns a member reply → **Compare with a fixed example** → Client test accepts or fails
+
+Apps that read membership details depend on exact names in each reply. These saved examples
+are kept apart from the code that produces the replies, so a test can catch an accidental
+change. A mismatch can warn that a client may no longer understand a reply. The examples
+leave permission checks to their own libraries.
 
 ## What it is responsible for
 
@@ -15,11 +23,21 @@ The real permission checks and validators stay in their own libraries.
 
 ## How it connects
 
+Invitation, group and departure tests compare their results with these values.
+
 The [invitation tests](../invitations/README.md) compare refusals, retries
 and the first directory reads against these values.
 The [group tests](../groups/README.md) read the saved membership.
 The [departure checks](../inventory/README.md) verify the result
 a reviewer sees when access changes during a request.
+
+<details>
+<summary>Technical details</summary>
+
+Keep examples of saved records and HTTP replies independent of the code
+that produces them. A change in a reply must still fail a client test.
+
+</details>
 
 ## How to run or test it
 

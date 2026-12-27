@@ -1,6 +1,15 @@
 # Private model service startup
 
-Check how the development stack starts paid model calls and recovers from a restart.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Model configuration](../README.md) › Private model service startup
+
+**Starting paid model calls**
+
+Launch the private service → **Load the saved configuration** → Accept or stop paid calls
+
+Paid model calls depend on a private service that can account for provider usage. These
+tests check how the development stack starts that service, moves to managed credentials
+after the recorded change and recovers from a restart. A failure could mean that calls
+continue when usage cannot be counted, or that an outdated route returns.
 
 ## What it is responsible for
 
@@ -26,6 +35,9 @@ the latest saved configuration and ignores outdated routes.
   managed calls and checks that diagnostics keep credentials private.
 
 ## How it connects
+
+The private service launcher starts each test process, a local provider records its requests
+and the tests compare those requests with saved events and service readiness.
 
 The [private service launcher](../../../../../infra/dev-stack/private-services.ts) starts
 each test process with separate loopback ports for Gateway commands, Approver,

@@ -1,6 +1,15 @@
 # Personal plan fixtures
 
-Exercise exact Recall in a personal subscription and check access after a grant is removed.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Server test fixtures](../../README.md) › [Memory tool fixtures](../README.md) › Personal plan fixtures
+
+**Checking Memory on a personal plan**
+
+Sign in a member with a personal plan → **Ask the assistant to recall one saved fact** → Remove the grant and check access again
+
+A member using a personal subscription may want their assistant to recall a saved fact. This
+fixture uses a scripted model to request one exact fact and answer with the returned text,
+while real services handle delivery and permissions. A failure could mean that the fact did
+not reach the reply, or that access continued after the grant was removed.
 
 ## What it is responsible for
 
@@ -13,6 +22,9 @@ from a saved fact. Keep tool delivery and permission checks on the real services
 - [private-recall-provider.ts](private-recall-provider.ts) requests one fact and answers with the returned text.
 
 ## How it connects
+
+The personal plan tests combine this scripted conversation with a signed-in member and a
+temporary key directory.
 
 [Private plan chats](../../models/private-plan-chats.ts) supplies the signed-in member.
 [Delivery fixtures](../delivery/README.md) supply the temporary key directory.

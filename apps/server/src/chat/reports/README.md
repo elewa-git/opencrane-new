@@ -1,7 +1,14 @@
 # Computer reports
 
-Save a Computer’s progress in the conversation and recognise messages it
-sends again after a reconnect.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Chat](../README.md) › Computer reports
+
+**Saving an assistant's progress**
+
+Assistant produces some work → **Save its report once** → Confirm it to the computer
+
+As an assistant works, its computer sends back reports of what it has done. This part saves
+that progress in the conversation and recognises reports sent again after a dropped
+connection.
 
 ## What it is responsible for
 
@@ -23,11 +30,20 @@ can release once it has saved a report from this connection.
 
 ## How it connects
 
+The chat connection passes each report here and confirms it to the computer after the save.
+
 The [chat bridge](../bridge.ts) receives reports and acknowledges them after
 the save. [Conversations](../../../../../libs/conversations/reports/README.md)
 checks each report and chooses which fields may enter the event log. The
 [receipt rules](../README.robot.md#computer-report-receipts) explain how
 Server recognises a retry.
+
+### Business logic
+
+- Every report must belong to the connected assistant and the saved turn.
+- Repeated reports are matched to their original receipts, even when they arrive in a
+  different batch.
+- Each receipt is kept when several pieces of text share one event.
 
 ## How to run or test it
 

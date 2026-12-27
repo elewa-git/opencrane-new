@@ -1,6 +1,15 @@
 # Server lifetime
 
-Observe Server from its first log line until the last socket closes.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Server lifetime
+
+**Running Server safely**
+
+Start Server and its dependencies → **Handle requests and write logs** → Close the last connection
+
+Operators need Server to start with the right dependencies, keep secrets out of its logs and
+finish cleanly when it stops. These tests watch it from the first log line until the last
+socket closes. A failure could mean that Server starts without something it needs, exposes
+private details or hangs during shutdown.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ processes.
 - [logging.test.ts](logging.test.ts)
 
 ## How it connects
+
+Process fixtures launch disposable copies of the services and create failures at chosen
+points, so each test can observe how Server responds.
 
 [Process fixtures](../support/process/README.md) launch disposable processes and control
 failure points during shutdown.

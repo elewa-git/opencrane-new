@@ -1,6 +1,15 @@
 # Model settings and personal plan fixtures
 
-Check an administrator’s model choices or follow a member from a plan offer to a completed reply.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Model settings and personal plan fixtures
+
+**Choosing a model and using a personal plan**
+
+Save a model choice or confirm a plan offer → **Follow a confirmed plan into a chat** → Check the saved choice or completed reply
+
+An administrator chooses which models are available, while a member may accept a personal
+plan before chatting. These fixtures follow both paths and simulate the reports a Computer
+would send. A failure could mean that a choice was saved incorrectly, a copied plan
+reference was accepted or a follow-up message ignored an exhausted spending limit.
 
 ## What it is responsible for
 
@@ -19,6 +28,9 @@ spending limit before a follow-up message.
 check that the server refuses a copied plan reference.
 
 ## How it connects
+
+Provider settings tests use the reply checks, and plan tests choose the provider and member
+before following the chat.
 
 [Provider settings tests](../../models/providers/README.md) check saved choices and retries.
 [Plan tests](../../models/plans/README.md) choose the provider and member.

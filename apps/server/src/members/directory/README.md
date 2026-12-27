@@ -1,7 +1,14 @@
 # Member directory
 
-Show the people in this installation. Administrators can inspect access,
-change roles and review the consequences of removing a member.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Members](../README.md) › Member directory
+
+**Managing people in an organisation**
+
+Person joins → **Review their access** → Change role or remove
+
+Before changing someone's role or removing them, an administrator needs to see what that
+person can use. The directory shows the people in the installation and the effect a removal
+would have.
 
 ## What it is responsible for
 
@@ -21,6 +28,9 @@ a recent join is still being applied, tell the browser when it can try again.
 
 ## How it connects
 
+The website shows these details in People and groups, and background workers apply any saved
+change.
+
 [Member replies](../shared/README.md) send refusal and availability statuses to the browser.
 
 [Server](../../server.ts) registers the routes. [People](../../../../../libs/people/main/src/membership/README.md)
@@ -28,6 +38,18 @@ checks the recorded membership and owns changes. The directory uses the
 PostgreSQL read tables and asks [Authz](../../../../../libs/authz/main/README.md)
 whether OpenFGA has applied a recent admission. [Ops](../../../../ops/README.md)
 applies saved changes in the background.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Can the caller manage members?"} -->|Yes| yesPath["Show management details"]
+  decision -->|No| noPath["Show only a header"]
+```
+
+- Members see only a small header for another person.
+- Email, groups and access records require current management permission.
+- When a recent join is still being applied, the browser is told when to try again.
 
 ## How to run or test it
 

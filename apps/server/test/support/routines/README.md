@@ -1,6 +1,15 @@
 # Routine sender fixtures
 
-Follow one scheduled run from admission to the private thread on a Computer.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Routine sender fixtures
+
+**Running a scheduled routine**
+
+Admit the scheduled run → **Send its instructions to a private thread** → Check what started, stopped or was charged
+
+A routine is designed to let an assistant carry out saved instructions at a scheduled time,
+but it is not generally available. These examples follow one test run into its private
+thread on a Computer. A failure could mean that work used the wrong thread, continued after
+access was removed or stopped another active thread.
 
 ## What it is responsible for
 
@@ -22,6 +31,9 @@ request another thread to check which turn may still use the original one.
   thread stays active.
 
 ## How it connects
+
+Sender tests pass these prepared values to the Server and Computer bridge, then compare the
+recorded starts, interrupts and spending limits.
 
 The [sender tests](../../routines/sender/routine-sender.test.ts) pass these values to the
 [Server sender](../../../src/routines/delivery/routine-sender.ts) and the Computer bridge.

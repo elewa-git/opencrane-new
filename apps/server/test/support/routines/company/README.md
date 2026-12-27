@@ -1,6 +1,15 @@
 # Company approval examples for Routines
 
-Prepare an assistant's company tool request for one saved occurrence.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Server test fixtures](../../README.md) › [Routine sender fixtures](../README.md) › Company approval examples for Routines
+
+**Approving a routine's company tool request**
+
+Prepare one saved run of a routine → **Change, remove or reuse its approval** → Check the recorded call and settlement
+
+A routine is designed to need approval for a company tool request, tied to that particular
+run. These examples let tests present an absent, changed or reused approval and tell those
+cases apart. A failure could mean that a tool ran without valid approval, or that its result
+and cost were attached to another run.
 
 ## What it is responsible for
 
@@ -15,6 +24,9 @@ an approval that was used twice.
 [Fixture options](broker.types.ts) identify the occurrence and the changes to make.
 
 ## How it connects
+
+The company broker test saves this approval and account history, and recovery checks confirm
+that the call, result and settlement belong together.
 
 The [company broker test](../../../routines/delivery/routine-company-broker.test.ts)
 saves the approval and account history. The [recovery checks](../../../../src/routines/recovery/README.md)

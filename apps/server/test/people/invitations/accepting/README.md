@@ -1,7 +1,15 @@
 # First reads after joining
 
-Check what a new member can see in People before the directory and the
-permission service have both caught up with the saved acceptance.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [People requests in Server](../../README.md) › [Invitation and acceptance tests](../README.md) › First reads after joining
+
+**Joining an organisation**
+
+Person accepts an invitation → **Open People for the first time** → Read permitted member details
+
+Someone who has just joined may open People before the directory and permission service have
+caught up. These tests check that new members can read their own entry and that only the
+right roles can see information about others. A failure could leave a new member unable to
+find themselves, or reveal other people's details to the wrong role.
 
 ## What it is responsible for
 
@@ -19,6 +27,9 @@ an invitation has expired or access has changed.
   which member records the Server reads to decide access.
 
 ## How it connects
+
+The joining tests share this setup, and the first reads show which member records Server
+used when deciding access.
 
 The [joining tests](../member-joined.test.ts) use the same setup. Each
 suite runs with PostgreSQL and the [member routes](../../../../src/members/README.md).

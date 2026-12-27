@@ -1,6 +1,15 @@
 # Model access and configuration
 
-Exercise the settings that determine which models a member can choose.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Model configuration](../README.md) › Model access and configuration
+
+**Setting up models for chat**
+
+Owner reads model settings → **Enable a provider** → Member chooses a model
+
+An owner's provider settings decide which models members can choose. These tests check what
+owners can read, how they enable a provider and how the service recovers from a lost reply
+or restart. A failure could mean that managed calls begin before money held for earlier
+calls is resolved, or that a repeated delivery changes the charge.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ Check what owners can read, how they enable providers and what happens during re
 - [provider-visual-contract.test.ts](provider-visual-contract.test.ts)
 
 ## How it connects
+
+Provider setup records the owner's choices, and those records determine which providers are
+available to members.
 
 [Provider setup](../../../src/providers/README.md) records the choices that determine which
 providers are available.

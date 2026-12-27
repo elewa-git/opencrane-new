@@ -1,7 +1,16 @@
 # Group request tests
 
-Check how an owner creates a group and how Server decides who may see
-the membership and ownership records.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [People requests in Server](../README.md) › Group request tests
+
+**Organising people into groups**
+
+Owner requests a group → **Save membership and ownership** → Permitted members read the group
+
+An owner can create a group to organise members, and only certain people may see its
+membership and ownership records. These tests check creation, updates and reads, including
+requests that are repeated or run slowly. A failure could mean that a retry saves a second
+change, that a removed person still sees the group or that an unrelated chat change blocks a
+valid read.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ when the caller has been removed and still work if only a chat changed.
   five routes while saved history or access changes.
 
 ## How it connects
+
+The member routes call the group operations, and the tests compare saved events with
+membership records and permission checks.
 
 The [member routes](../../../src/members/README.md) call the
 [group operations](../../../../../libs/people/main/src/membership/groups/README.md).

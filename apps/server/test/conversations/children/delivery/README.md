@@ -1,7 +1,15 @@
 # Starting and sharing a side conversation
 
-Check when an assistant may start work and what another chat can see
-when a person shares an answer.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Conversation tests](../../README.md) › [Side conversation tests](../README.md) › Starting and sharing a side conversation
+
+**Getting help in a side conversation**
+
+Ask an assistant for help → **Check who may start work** → Share the reviewed answer
+
+A person can take a question to an assistant in a side conversation, then share the reviewed
+answer with the original chat. These tests check that an unapproved start is refused before
+any spending limit is requested, and that sharing respects access to both chats. A failure
+could mean unapproved work begins or a private answer reaches the wrong readers.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ the original conversation.
   shared and what happens when a chat closes during the request.
 
 ## How it connects
+
+The tests send requests through Server's chat handlers and read the saved events to confirm
+what was actually shared.
 
 [Server chat handlers](../../../../src/chat/README.md) check the request
 against the [side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md).

@@ -1,6 +1,15 @@
 # Recorded routine events
 
-Build the history needed to test a routine without waiting for a scheduled run.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Server test fixtures](../../README.md) › [Routine sender fixtures](../README.md) › Recorded routine events
+
+**Running a scheduled routine**
+
+Record the routine's original command → **Add a stop for an exhausted allowance** → Check that the Computer sees the refusal
+
+A routine may run out of money before its next piece of paid work. These examples supply the
+recorded history for that moment, including a one-cent request against an exhausted
+allowance, so tests need no scheduled wait. A failure could mean that paid work continued
+after the budget stop, or that the Computer never saw the refusal.
 
 ## What it is responsible for
 
@@ -13,6 +22,9 @@ the budget writer when a test needs to refuse further paid work.
 of a one-cent request against an exhausted allowance.
 
 ## How it connects
+
+Sender and session tests add their own event identifiers, then use this history to interrupt
+a routine.
 
 [Sender tests](../../../routines/sender/routine-sender.test.ts) and
 [session tests](../../../routines/session/routine-session.test.ts) provide the event identifiers.

@@ -1,6 +1,14 @@
 # Assistants
 
-This folder lets admins set up an assistant that a group can share. It also shows people which shared assistants they can use, whether their computers are busy and whether they can start a chat.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Assistants
+
+**Setting up a shared assistant**
+
+Choose a name and groups → **Save the new assistant** → Start a chat
+
+A team may want to share one assistant instead of each person setting up their own. Here an
+admin's choices are checked and saved. Members can then see which shared assistants are
+available to them, whether each one is busy and whether they can start a chat.
 
 ## What it is responsible for
 
@@ -22,9 +30,25 @@ A paying group is the group charged for the assistant's work. Each assistant has
 
 ## How it connects
 
+The website uses the saved result to show progress while background workers arrange the
+assistant's computer.
+
 The [server](../../README.md) registers these requests. [People](../../../../libs/people/README.md) checks membership. [Chat](../chat/README.md) checks access to private sessions with shared assistants. [Read tables](../../../../libs/projections/README.md) supply computer details, while [background workers](../../../ops/README.md) apply saved changes.
 
 Browse [all server entry points and request handlers](../README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"May this person start a session?"} -->|Yes| yesPath["Offer a new chat"]
+  decision -->|No| noPath["Explain the refusal"]
+```
+
+- Both the owning group and the group paying for the work are checked before a new session
+  is offered.
+- Repeating a request returns the original saved result.
+- A refused request comes with a reason.
 
 ## How to run or test it
 

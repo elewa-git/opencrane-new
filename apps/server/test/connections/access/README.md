@@ -1,7 +1,16 @@
 # Access to connected accounts
 
-Check what a member and an administrator can read or change about a personal account.
-A saved profile never gives another member access to its credential.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Connection tests](../README.md) › Access to connected accounts
+
+**Connecting a personal account**
+
+Open a saved profile → **Check who may act** → Read, block or choose
+
+Members manage their own connected accounts, while an administrator needs a specific grant
+to inspect someone else's profile. These tests check who can read a profile, block its use
+or choose it for an assistant, even if membership changes during the request. A failure
+could expose private account details, accept a change from the wrong person or repeat a
+change when a request is retried.
 
 ## What it is responsible for
 
@@ -22,6 +31,9 @@ the original receipt without repeating the change.
   check that credentials stay out of responses and logs.
 
 ## How it connects
+
+Maintainers use the results to check the integration routes, including that credentials stay
+out of replies and logs.
 
 The [integration routes](../../../src/integrations/README.md) read saved accounts
 and check the member's current grants. The tests use local account records,

@@ -1,7 +1,15 @@
 # A Computer that can reconnect
 
-Start a local Computer connection with a saved message for each participant.
-Close the socket and reconnect to the same chat history to test recovery.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Server test fixtures](../../README.md) › [Computer bridge replay](../README.md) › A Computer that can reconnect
+
+**Testing a Computer connection**
+
+Save a message for each participant → **Close and reopen the connection** → Check which turns were delivered
+
+A dropped connection should leave a conversation ready to continue. This local Computer
+starts with saved messages, disconnects and returns to the same chat history. A failure in
+the tests that use it could mean that a message was lost, repeated or delivered when it
+should have been refused.
 
 ## What it is responsible for
 
@@ -16,6 +24,10 @@ The Server bridge decides whether to deliver a turn or refuse it.
 - [Examples](examples.ts) name the expected requests, interruptions and outcomes.
 
 ## How it connects
+
+Bridge recovery tests connect the real Server bridge to this Computer and compare the
+messages it recorded with the expected outcomes, including those under a daily spending
+limit.
 
 The [bridge recovery tests](../../../conversations/bridge/replay/README.md)
 start [Server’s bridge](../../../../src/chat/bridge.ts) with a test event store.

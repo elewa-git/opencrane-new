@@ -1,6 +1,15 @@
 # Memory maintenance permissions
 
-Check who may agree to the cost of scheduled Memory work and inspect its results.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Memory request fixtures](../README.md) › Memory maintenance permissions
+
+**Scheduling Memory maintenance**
+
+Agree who pays → **Check consent and approve an allowance** → Review the maintenance history
+
+Scheduled Memory work can cost money, so a member must first agree to it for a particular
+assistant and paying group. These tests check that the consent, facts and time window are
+still current before a nightly allowance is granted. A failure could allow spending without
+valid consent, or show the history to someone who has lost access.
 
 ## What it is responsible for
 
@@ -15,6 +24,9 @@ nightly allowance, check that the consent, facts and time window are still curre
   missing providers and recovery of an allowance when the first reply goes missing.
 
 ## How it connects
+
+The maintenance service asks the budget writer for an allowance, and the tests compare the
+rebuilt history page with the original reply.
 
 The [HTTP fixture](../../support/memory/http/README.md) records the setup in the event store.
 The [maintenance service](../../../../../libs/memory/maintenance/README.md)

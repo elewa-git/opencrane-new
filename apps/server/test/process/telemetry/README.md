@@ -1,6 +1,15 @@
 # Telemetry on shutdown
 
-Check that Server can close cleanly when the trace collector is unavailable.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server lifetime](../README.md) › Telemetry on shutdown
+
+**Shutting down Server**
+
+Operator stops Server → **Attempt the final trace upload** → Log the failure and close
+
+Server sends its final activity traces while shutting down, and the service that collects
+them may be unavailable. These tests make that last upload fail and check that Server still
+closes and reports the problem. A failure could mean that Server hangs, that the operator
+loses the original error or that unsupported details appear in the log without redaction.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ original error and stack or plain rejection text. An unsupported cause stays red
 The listener closes after each failure.
 
 ## How it connects
+
+As Server closes, its tracing code reports the failed upload, and shared logging code checks
+the error before it is recorded.
 
 [Server](../../../src/server.ts) runs its shutdown hooks.
 The [tracing adapter](../../../src/telemetry/README.md) reports the collector failure.

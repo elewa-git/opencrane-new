@@ -1,6 +1,15 @@
 # Desktop and takeover fixtures
 
-Provide a controllable desktop for viewing and takeover tests.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Desktop and takeover fixtures
+
+**Watching or taking over a Computer**
+
+Open the Computer view → **Request to watch or take control** → Check what the person can do
+
+A member who can read a chat can view its assistant's whole desktop. Taking control is a
+separate permission, and it is switched off in ordinary use. These helpers provide an
+isolated desktop and control the timing of each request. A failure could mean that someone
+saw or controlled a Computer when they should not have.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ Computer.
 - [takeover-probe.ts](takeover-probe.ts)
 
 ## How it connects
+
+Computer tests use this desktop to check what a person can view and when a writer may take
+control, without making that control available to members.
 
 [Computer tests](../../computers/README.md) check what a person can view and when a writer
 may take control.

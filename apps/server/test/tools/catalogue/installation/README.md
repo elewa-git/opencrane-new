@@ -1,6 +1,15 @@
 # Tool installation and catalogue monitoring
 
-Check whether a hosted tool can enter review and what happens to its catalogue after publication.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Tool requests](../../README.md) › [Tool catalogue](../README.md) › Tool installation and catalogue monitoring
+
+**Adding a hosted tool to the catalogue**
+
+Register the hosted tool → **Check its credentials** → Monitor the published catalogue
+
+A hosted tool needs safe credentials before its provider is contacted. These tests check
+that unsafe credentials are refused, that an interrupted registration recovers its original
+receipt and that the development test tool stays listed after monitoring runs. A failure
+could expose a provider to an unsafe request or make a published tool disappear.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ monitoring runs before the next request.
   with a remote registration whose provider cannot be reached.
 
 ## How it connects
+
+The development stack supplies the worker and example catalogue, and the tests use its saved
+events to check credential rules and rebuild the catalogue.
 
 The [development stack](../../../../../../infra/dev-stack/README.md) supplies the worker and
 the example catalogue. The tests use saved events to check the [credential

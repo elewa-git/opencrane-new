@@ -1,7 +1,15 @@
 # PostgreSQL connection tests
 
-Check that the installed services fit within the PostgreSQL connection
-limit and that a busy dispatcher can still read its queue.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Background workers](../../../README.md) › [Background worker tests](../../README.md) › [Worker startup and recovery fixtures](../README.md) › PostgreSQL connection tests
+
+**Keeping background work reliable**
+
+Add up the configured connections → **Fill every worker slot** → Confirm the queue still responds
+
+PostgreSQL accepts a limited number of connections, which the installed services must share.
+These tests compare the total those services may open with the packaged limit. They also
+keep every worker slot busy and check that the queue can still be read. Otherwise, a busy
+dispatcher could lose sight of waiting work.
 
 ## What it is responsible for
 
@@ -17,6 +25,9 @@ open in each worker slot and check that queue queries still finish.
   that occupied reaction slots cannot exhaust the queue pool.
 
 ## How it connects
+
+The worker fixture runs the real dispatcher, whose database settings reserve queue
+connections separately from reaction work.
 
 The [worker fixture](../README.md) runs the real dispatcher. Its
 [database configuration](../../../src/dispatcher/dispatcher-database.ts) reserves

@@ -1,6 +1,14 @@
 # Browser WebSocket connections
 
-Send a signed-in browser the updates that its current session may receive.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Browser WebSocket connections
+
+**Seeing live updates in the browser**
+
+Sign in → **Open a live connection** → Receive permitted updates
+
+Someone with a chat or member list open expects changes to appear as they happen. This part
+of the server keeps a live connection to their browser. It sends only the updates their
+current session may receive.
 
 ## What it is responsible for
 
@@ -22,10 +30,20 @@ or its session expires.
 
 ## How it connects
 
+Server startup supplies the listener and sign-in settings, while chat and the member
+directory provide the updates.
+
 [Server startup](../main.ts) supplies the HTTP listener and the sign-in settings.
 [Chat](../chat/live/README.md) handles conversation subscriptions. The
 [member directory](../members/README.md) and the live feed read the same
 projection. [Shutdown](../runtime/README.md) closes open sockets before Server exits.
+
+### Business logic
+
+- The browser's origin and session are checked before a connection is accepted.
+- Admin access is checked again before each directory update, and delivery stops when access
+  is lost.
+- A connection closes if it falls behind or its session expires.
 
 ## How to run or test it
 

@@ -1,7 +1,15 @@
 # Integration access and changes
 
-Check that only a permitted administrator can grant or revoke access to a tool server.
-Compare the command receipt with the changes visible to the next reader.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Tool requests](../README.md) › Integration access and changes
+
+**Granting access to a tool server**
+
+Choose who needs access → **Grant or revoke it** → Check the next tool call
+
+Administrators decide who may use a tool server, and those choices must survive delays and
+lost replies. These tests grant and revoke access, then check what the next reader sees. A
+failure could let the wrong person change access, accept a request from a separate isolated
+area or allow calls after access ended.
 
 ## What it is responsible for
 
@@ -25,6 +33,9 @@ or a browser loses the reply. Reject changed targets and requests from another s
 - [Fixture records](support/README.md) describe events used to make those changes.
 
 ## How it connects
+
+The tests use real saved events and permission checks, while a local tool server records
+connections to reveal any request sent after access was removed.
 
 The HTTP tests use the real event log, PostgreSQL projections and an isolated OpenFGA
 permission store. A local MCP server records each connection so the test can detect

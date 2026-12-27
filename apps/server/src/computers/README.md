@@ -1,6 +1,14 @@
 # Computers
 
-This folder lets people watch an assistant's desktop, take a screenshot and see computer status. It also contains the first steps for pausing assistant work before a person takes control; taking control is still switched off in normal use.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Computers
+
+**Watching an assistant at work**
+
+Open an assistant's chat → **View its desktop** → Save a screenshot
+
+Seeing an assistant's desktop helps people follow what it is doing. This part opens a
+read-only view for people who can read the chat and lets them save screenshots. Early steps
+for taking control exist, but production refuses control requests.
 
 ## What it is responsible for
 
@@ -42,6 +50,35 @@ The server checks that requester's access again after reading the computer. A cl
 
 ## How it connects
 
+The website uses these handlers for desktop views, screenshots and the computer list shown
+to owners and admins.
+
+```mermaid
+flowchart LR
+  server[Server] --> computers[Desktop views and capture]
+  chat[Chat] -->|delivers pause requests| computers
+  assistant[Assistant computer] -->|sends desktop pictures| computers
+  computers -.->|checks access and desktop messages| library[Computers library]
+  computers -->|saves screenshots| files[Files]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Can this person still read the chat?"} -->|Yes| yesPath["Keep the desktop visible"]
+  decision -->|No| noPath["End the view"]
+```
+
+- Viewers see the whole desktop, which the assistant uses across its chats, so private
+  details may be visible.
+- Screenshots are scanned, and access is checked again when they are saved.
+- Work counts as paused only when the current connection and supervisor both prove it is
+  quiet.
+
+<details>
+<summary>Technical details</summary>
+
 [Desktop event checks](../../../../libs/events/computers/viewing/src/views.ts) define
 the reasons the proxy records when it refuses a view or closes a session.
 
@@ -60,14 +97,7 @@ once when access lapses and waits for a new deadline before passing on pictures.
 Server logs the result without recording the ticket or picture. [Files](../files/README.md) scans and saves
 screenshots.
 
-```mermaid
-flowchart LR
-  server[Server] --> computers[Desktop views and capture]
-  chat[Chat] -->|delivers pause requests| computers
-  assistant[Assistant computer] -->|sends desktop pictures| computers
-  computers -.->|checks access and desktop messages| library[Computers library]
-  computers -->|saves screenshots| files[Files]
-```
+</details>
 
 ### Not done here
 

@@ -1,7 +1,15 @@
 # Gateway checks
 
-Check which Computer and turn credentials the gateway accepts and how
-the worker prepares a published tool catalogue.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Gateway checks
+
+**Checking gateway access**
+
+A computer or turn changes → **Tests send requests through the gateway** → Accepted requests are checked
+
+The gateway decides which requests from an assistant's computer get through. These tests
+suspend, resume and lose a computer, then check which credentials still work. A failure
+could mean an outdated credential is accepted, a valid one is refused or a stuck catalogue
+update keeps the worker busy.
 
 ## What it is responsible for
 
@@ -17,6 +25,9 @@ cannot keep the worker busy past its deadline.
   withdrawal and interrupted preparation.
 
 ## How it connects
+
+The credential checks run against a real gateway with a test service behind it, while the
+catalogue checks follow publication, withdrawal and interrupted preparation.
 
 [Authentication](../../../../libs/auth/main/README.md) issues credentials.
 The [catalogue worker](../../../../libs/tools/catalogue/README.md) prepares

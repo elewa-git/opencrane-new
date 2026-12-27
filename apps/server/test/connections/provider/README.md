@@ -1,6 +1,15 @@
 # Test login provider
 
-Run login and refresh paths against a local identity provider.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Connection tests](../README.md) › Test login provider
+
+**Connecting a personal account**
+
+Open the login form → **Sign in locally** → Renew the token
+
+Testing sign-in against a local identity provider makes awkward cases easy to repeat. These
+tests cover an ordinary login, a form that arrives late and a provider that refuses to renew
+access. A failure could mean that a person cannot finish signing in, or that a refused
+renewal is handled incorrectly.
 
 ## What it is responsible for
 
@@ -14,6 +23,9 @@ renewal.
 - [provider-login.test.ts](provider-login.test.ts)
 
 ## How it connects
+
+Server authentication checks the resulting session, and the tests supply the installation
+and caller.
 
 [Server authentication](../../../src/auth/README.md) checks the session. The tests supply
 the installation and caller.

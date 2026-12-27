@@ -1,7 +1,14 @@
 # Connection profiles
 
-A profile identifies one account a member can use with a tool. These routes
-let a member manage their accounts and an administrator block personal access.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Integrations](../README.md) › Connection profiles
+
+**Managing connected tool accounts**
+
+Member links an account → **Review its current status** → Disconnect it when needed
+
+People change jobs, replace accounts and sometimes need to cut off access quickly. This area
+lets members see and disconnect their own accounts, and lets administrators block personal
+access to a tool.
 
 ## What it is responsible for
 
@@ -26,6 +33,9 @@ A missing receipt tells the caller nothing about another member.
 
 ## How it connects
 
+The account pages use these replies to show whether each profile can still be used, and the
+tools service records any change.
+
 [Server](../../../README.md) checks the session and site.
 [Account settings](../../runtime/account-settings.ts) supply separate operations to
 the key and OAuth forms. The other routes receive availability checks only.
@@ -36,6 +46,19 @@ configuration used when disconnecting a profile.
 [Connection commands](../../../../../libs/models/main/src/bearer-connections.ts)
 record the change. Agents still need permission to use a connected tool.
 These routes never call the tool or return a stored key.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the profile usable?"} -->|Yes| yesPath["Show it as available"]
+  decision -->|No| noPath["Show it as unavailable"]
+```
+
+- An administrator's block leaves the stored key in place.
+- An assistant still needs permission to use a tool with a connected account.
+- A lost reply can be checked with the original change reference.
+- If the list changes between pages, the member starts again from the first page.
 
 ## How to run or test it
 

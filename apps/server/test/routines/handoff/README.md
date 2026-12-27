@@ -1,6 +1,15 @@
 # Handing a Routine to a Computer
 
-Check that a scheduled run reaches the approved thread once, even after a worker restarts.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Routine requests](../README.md) › Handing a Routine to a Computer
+
+**Running scheduled work**
+
+Prepare the run → **Wake the Computer and hand over** → Start the approved turn
+
+Once a scheduled run is prepared, a worker passes it to the Computer that will carry it out.
+That Computer may be asleep, or the worker may restart halfway through. A failure could mean
+that work arrived twice, reached a replaced Computer or continued after a cancellation or
+after the worker lost its right to spend.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ to spend, the Computer changes or the request is cancelled.
   private connection to a Computer.
 
 ## How it connects
+
+Developers compare the requests recorded by the test Computer with the approved thread to
+spot any unexpected turn.
 
 The [Routine fixtures](../../support/routines/README.md) provide the Computer and its
 recorded run. [Computer frames](../bridge-frames.ts) show which requests reached the

@@ -1,7 +1,14 @@
 # Personal connections
 
-A member links a tool account from the browser. Server checks who is signed in
-before it accepts a key or sends the member to a provider for consent.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Integrations](../README.md) › Personal connections
+
+**Connecting a personal account to a tool**
+
+Member picks a tool → **Verify key or consent** → Manage the linked account
+
+A member who wants an assistant to work with their own account must first link it. They can
+enter a key or give consent on the provider's site, and OpenCrane checks who is signed in
+before accepting either.
 
 ## What it is responsible for
 
@@ -19,6 +26,9 @@ site and the original session can finish it.
 
 ## How it connects
 
+The browser starts the connection, then Tools coordinates the save and the account settings
+show the result.
+
 [Cookie helpers](../../../../../libs/auth/cookies/README.md) read the sign-in attempt
 from the browser request. [Tools](../../../../../libs/tools/credentials/personal/README.md)
 coordinates a save.
@@ -34,6 +44,17 @@ The [key route’s interface](../../../../../libs/tools/accounts/src/options.typ
 lets it stage the submitted key. It has no operation to retrieve a saved key.
 [Tool accounts](../../../../../libs/tools/accounts/README.md) handle OAuth consent
 and completion. [Profile routes](../profiles/README.md) handle disconnection.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the key check pass?"} -->|Yes| yesPath["Continue linking the account"]
+  decision -->|No| noPath["Keep the existing key active"]
+```
+
+- Only the original session, on the same site, can finish a sign-in attempt.
+- Linking an account does not give an assistant access to it.
 
 ## How to run or test it
 

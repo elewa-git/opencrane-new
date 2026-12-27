@@ -1,7 +1,15 @@
 # Preparing a Routine delivery
 
-Check how the Server brings together a worker, a company account and a Computer to run
-one scheduled request.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Routine requests](../README.md) › Preparing a Routine delivery
+
+**Running scheduled work**
+
+A Routine becomes due → **Prepare its thread and allowance** → Release the message
+
+When a Routine is due, it needs a private thread, a spending allowance and permission to use
+its chosen tool. These tests change access, ownership or a credential while that preparation
+is under way. A failure could mean that a message was released after permission was lost, or
+that an interrupted delivery could not resume from its saved events.
 
 ## What it is responsible for
 
@@ -17,6 +25,9 @@ rechecks permission before it releases the message.
   work using the events that were actually saved.
 
 ## How it connects
+
+The delivery code is run against a local Computer that records what it receives, so
+developers can tell a prepared thread from a turn that has started.
 
 The [delivery code](../../../src/routines/delivery/README.md) uses NATS to save each step.
 OpenFGA verifies access. A local Computer records the frames it receives so a test can tell

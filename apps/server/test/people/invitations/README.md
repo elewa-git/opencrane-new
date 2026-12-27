@@ -1,7 +1,15 @@
 # Invitation and acceptance tests
 
-Check how an owner invites someone and how the right account joins the
-organisation, including when either person retries after a lost reply.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [People requests in Server](../README.md) › Invitation and acceptance tests
+
+**Joining an organisation**
+
+Owner sends an invitation → **Right account accepts** → New member opens People
+
+An invitation should bring the right person into an organisation, even when a reply is lost
+and someone tries again. These tests check who can invite, which account can accept and
+whether the assistant choice was settled before joining. A failure could mean that the wrong
+account joins, or that one repeated request leaves two saved changes.
 
 ## What it is responsible for
 
@@ -25,6 +33,9 @@ the assistant choice before the invited person joins.
   as soon as the invitation is accepted.
 
 ## How it connects
+
+The member routes apply the invitation rules, and the tests compare the reply with the saved
+events, member records and access checks.
 
 The [member routes](../../../src/members/README.md) use the
 [invitation rules](../../../../../libs/people/main/src/membership/invitations/README.md).

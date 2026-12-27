@@ -1,6 +1,15 @@
 # Kubernetes requests from Ops
 
-Check the commands sent to Kubernetes when Ops manages a Computer.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Background workers](../../../README.md) › [Background worker tests](../../README.md) › [Computer lifecycle tests](../README.md) › Kubernetes requests from Ops
+
+**Checking assistant computers**
+
+Ops prepares a computer change → **A substitute records the command** → The test inspects the request
+
+Ops manages assistant computers by sending commands to Kubernetes, the system that runs
+them. These tests capture commands and check the named running copy, the owner of its home
+storage and requests to renew credentials. A failure could mean a change is aimed at the
+wrong computer.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ returning it to the test.
 volume and the request sent when credentials rotate.
 
 ## How it connects
+
+Idle and Pod checks share the substitute command, which returns replies chosen by the test.
+No live cluster is involved.
 
 [Idle checks](../idle.test.ts) and the Pod checks use
 [Isolation](../../../../../libs/isolation/README.md) to prepare the arguments.

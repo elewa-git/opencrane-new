@@ -1,7 +1,15 @@
 # Side conversation recovery
 
-Check how Server resumes an interrupted start and how a person can retry
-a failed request without starting the same work twice.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Conversation tests](../../README.md) › [Side conversation tests](../README.md) › Side conversation recovery
+
+**Getting help in a side conversation**
+
+Request a side conversation → **Recover an interrupted start** → Continue with the assistant
+
+Server may restart while an assistant is being prepared, or a person may retry after an
+error. These tests check that the chosen message, assistant and audience survive, and that
+access still holds before the next attempt. A failure could mean the same work starts twice
+or an old error is blamed on a new attempt.
 
 ## What it is responsible for
 
@@ -23,6 +31,9 @@ still holds when the next attempt begins.
   prepared conversation available after a failed start.
 
 ## How it connects
+
+The tests interrupt Server's chat handlers at named stages, then compare the resumed work
+and the reply with the saved request.
 
 The [OpenFGA client](../../../../../../libs/authz/main/src/client.ts) lets
 the restart test withhold a receipt and then restore it. Server must wait

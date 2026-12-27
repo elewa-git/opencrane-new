@@ -1,7 +1,15 @@
 # Turn input and tool tests
 
-Check which files, text and reviewed tools an assistant receives for a
-turn and when the caller must give permission.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Conversation tests](../../README.md) › [Assistant turn tests](../README.md) › Turn input and tool tests
+
+**Asking an assistant for help**
+
+Attach files or text → **Offer reviewed tools** → Approve a held action
+
+An assistant may need a person's files or an outside account to complete a request. These
+tests check which content and reviewed tools it receives, and when someone must give
+permission. A failure could mean user text is treated as tool instructions, a permit is used
+twice or a personal key is sent after permission expires.
 
 ## What it is responsible for
 
@@ -26,6 +34,9 @@ an operation.
   circumstances that require approval.
 
 ## How it connects
+
+Server's chat handlers use the tool rules to assemble this input before the assistant can
+call an operation.
 
 [Server chat handlers](../../../../src/chat/README.md) assemble the input
 using the [tool rules](../../../../../../libs/tools/README.md). These

@@ -1,6 +1,15 @@
 # Upload requests
 
-Exercise the first checks on a file submitted by a member.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [File requests](../README.md) › Upload requests
+
+**Sharing a file**
+
+Choose a file → **Check the upload request** → See acceptance or refusal
+
+A member who uploads a file needs a clear answer if it cannot be accepted. These tests cover
+the first checks on file type, request size and malformed input, including SVG and office
+files. A failure could mean an unsuitable upload gets through or the member sees the wrong
+reason for a refusal.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ refused.
 - [office-upload.test.ts](office-upload.test.ts)
 
 ## How it connects
+
+Server's file routes turn the result of these checks into the response shown to the person
+uploading.
 
 [File routes](../../../src/files/README.md) translate these checks into the response a
 caller sees.

@@ -1,6 +1,14 @@
 # Reviewing a tool catalogue
 
-Check what a reviewer approved and whether a later change blocks a tool call.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Tool requests](../../README.md) › [Tool catalogue](../README.md) › Reviewing a tool catalogue
+
+**Reviewing a tool before use**
+
+Read the tool's price and permissions → **Record the reviewer's choice** → Check for changes before a call
+
+A reviewer approves a tool as it was described at that moment. If the tool server later
+advertises different capabilities, a call that was previously allowed must stop before it is
+sent. A failure here could mean that an assistant uses a tool in a form nobody reviewed.
 
 ## What it is responsible for
 
@@ -20,6 +28,9 @@ in the server’s advertised capabilities stops a previously permitted call befo
   server before and after a capability change or a catalogue refresh.
 
 ## How it connects
+
+Agent Gateway loads the reviewed configuration while an isolated tool server counts incoming
+requests, and the hosted checks use simulated observations without running the tool's image.
 
 The [tool catalogue](../README.md) supplies saved definitions. The Agent Gateway loads the
 reviewed configuration. Tests use an isolated MCP server to count requests and verify

@@ -1,7 +1,14 @@
 # Tool access
 
-A member checks which tools an assistant can use, chooses a linked account
-and sets permissions for individual tools.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Integrations](../README.md) › Tool access
+
+**Using a tool through an assistant**
+
+Admin grants tool access → **Choose account and permissions** → Assistant requests the tool
+
+A member may have two accounts for the same service and want an assistant to use only one.
+Here they choose that account, set permissions for each tool and see why access is available
+or missing.
 
 ## What it is responsible for
 
@@ -19,10 +26,23 @@ A saved choice still needs a current grant when the assistant uses the tool.
 
 ## How it connects
 
+Agent Gateway handles the later tool calls, while the tool accounts service checks the saved
+selection.
+
 [Server](../../../README.md) checks browser sessions and request origins.
 [Tool accounts](../../../../../libs/tools/accounts/README.md) check saved selections.
 The [personal connection routes](../personal/README.md) handle sign-in.
 [Agent Gateway](../../../../agent-gateway/README.md) handles tool calls.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the grant still current?"} -->|Yes| yesPath["Saved choice can apply"]
+  decision -->|No| noPath["Explain missing access"]
+```
+
+- Accounts the member can disconnect stay visible after a grant ends.
 
 ## How to run or test it
 

@@ -1,8 +1,15 @@
 # Preparing private Memory for a turn
 
-Server chooses the facts that a person’s assistant may use, then checks that
-the same person, Computer and turn still have permission to receive them.
-A saved preparation contains references, never the private text itself.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Memory request fixtures](../../README.md) › [Changes made through Memory tools](../README.md) › Preparing private Memory for a turn
+
+**Starting a private assistant turn**
+
+Select the member’s facts → **Recheck identity and access** → Release the facts to the Computer
+
+Before an assistant can use someone’s private facts, Server must choose them and confirm
+that the same person, Computer and turn may still receive them. The saved preparation holds
+references and leaves out the private text. A failure could mean that facts reach a turn
+after access has changed, or that a long conversation can no longer use Memory.
 
 ## What it is responsible for
 
@@ -24,6 +31,9 @@ permission check so a long conversation can still use Memory.
   that the Computer finally receives.
 
 ## How it connects
+
+The Recall service uses the prepared events and encrypted facts, while the tests reread the
+event log to confirm that a restart cannot release delivered text again.
 
 The [private turn](../../../support/memory/delivery/initial/README.md) prepares
 events, projections and encrypted facts for the [Recall service](../../../../../../libs/memory/recall/README.md).

@@ -1,6 +1,14 @@
 # Public routine metadata
 
-Follow a member’s request for routines, details or run history.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Routines in Server](../README.md) › Public routine metadata
+
+**Reviewing routines**
+
+Ask for routines → **Check access and show details** → Open the run history
+
+A member may want to know which routines exist and what happened on past runs. This step
+returns the details they may see, including missed periods and skipped slots. Instructions,
+messages and private links stay hidden.
 
 ## What it is responsible for
 
@@ -18,11 +26,26 @@ underlying view can require a fresh page.
 
 ## How it connects
 
+Signed-in members request these pages from Server, which checks saved membership and routine
+ownership before replying.
+
 [Server](../../server.ts) supplies the session settings, PostgreSQL projections
 and event store. The [access checks](../../../../../libs/authz/README.md) use
 saved membership and routine ownership before a response leaves Server.
 [Pagination](../../../../../libs/projections/pagination/README.md) checks the
 token before the reader compares the saved generation with the current one.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Reader has access?"} -->|Yes| yesPath["Show permitted details"]
+  decision -->|No| noPath["Keep the routine hidden"]
+```
+
+- Each page is filtered by the member's current access.
+- A change to the underlying view can mean the reader needs a fresh page.
+- Routine details mark execution as unavailable.
 
 ## How to run or test it
 

@@ -1,7 +1,14 @@
 # Workers and operator commands
 
-These programs perform work that continues after a request ends. Operators
-can also inspect jobs or rebuild the tables used to answer reads.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Background workers](../README.md) › Workers and operator commands
+
+**Keeping an installation running**
+
+A member's request is saved → **Workers finish the follow-up work** → The server reads the updated tables
+
+Some work carries on after a member's request has ended, such as waking an assistant's
+computer or cleaning up after someone leaves. These programs carry out that work in the
+background. Operators also use them to inspect jobs and repair an installation.
 
 ## What it is responsible for
 
@@ -36,11 +43,20 @@ verify a code change without starting a replay.
 
 ## How it connects
 
+The server handles requests from members, while these workers react to the events it saves
+and keep the tables behind its answers up to date.
+
 The [server](../../server/README.md) handles requests from members.
 Both use the [Kubernetes client](../../../libs/isolation/workloads/kubernetes/README.md)
 to check the computer's Pod and deliver its short-lived credential.
 The [operations package](../README.md) explains which background process to
 run, and the [tests](../test/README.md) check recovery and repetition.
+
+### Business logic
+
+- A replay rebuilds derived tables from saved events and can replace stored data, so use the
+  type check when you only need to verify a code change.
+- A saved stop request is checked before Isolation is asked to stop a tool server.
 
 ## How to run or test it
 

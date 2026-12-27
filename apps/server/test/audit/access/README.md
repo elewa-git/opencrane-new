@@ -1,7 +1,14 @@
 # Membership history
 
-Check which membership and ownership changes an administrator may inspect
-and how Server identifies the person who made each change.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Audit history](../README.md) › Membership history
+
+**Checking the organisation's audit history**
+
+Change a member's access → **Test the membership record** → Check who may read it
+
+When someone joins, changes role or is removed, an administrator should be able to see who
+made the change. These tests check those records after the history is replayed. A failure
+could name the wrong person or expose private details to a reader who has lost access.
 
 ## What it is responsible for
 
@@ -15,6 +22,9 @@ loses permission during a request must receive no private evidence.
   position and the page of records that the reader may see.
 
 ## How it connects
+
+The tests call the audit requests with signed sessions, including cases where access cannot
+be confirmed.
 
 The tests call [Server’s audit routes](../../../src/audit/README.md) with
 signed sessions. They replay membership records through local stores and check

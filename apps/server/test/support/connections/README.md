@@ -1,6 +1,15 @@
 # Connection fixtures
 
-Supply local accounts and credentials for private connection tests.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Connection fixtures
+
+**Connecting a private account**
+
+Sign in as a member → **Give consent or supply a key** → Use the connected account
+
+Members can connect their own accounts to tools, either by signing in to a provider or by
+supplying a key. These helpers act as local providers and secret storage, so tests can try
+approvals and refusals without a real account. A failure in those tests could mean that a
+refused sign-in was accepted or a credential was tied to the wrong member.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ Prepare OAuth consent, service credentials and local provider replies for accoun
 - [Personal keys](personal-key.ts) connect a member to the demo provider.
 
 ## How it connects
+
+Connection tests choose the account and the consent outcome for each request, then check how
+Server responds.
 
 [Connection tests](../../connections/README.md) choose the account and consent outcome for
 each request.

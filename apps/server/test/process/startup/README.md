@@ -1,6 +1,16 @@
 # Server startup
 
-Follow the public Server from configuration to its first HTTP and WebSocket requests.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server lifetime](../README.md) › Server startup
+
+**Starting Server**
+
+Read the configuration → **Open the public routes** → Accept the first connection
+
+Server must read its settings and open its public routes before anyone can sign in or
+connect a browser. These tests run the production entry point as a separate process and
+examine its first requests. A failure could mean that missing security settings go
+unnoticed, that request secrets reach the logs or that a route receives access to
+credentials it should never hold.
 
 ## What it is responsible for
 
@@ -22,6 +32,9 @@ how they handle a browser connection.
   which ownership failures reach the logger.
 
 ## How it connects
+
+Server startup gives the public routes and the link to Computers the same chat options. A
+separate test process captures Server's output for the sign-in and redaction checks.
 
 [Server startup](../../../src/main.ts) gives the [Computer bridge](../../../src/chat/bridge/README.md)
 and the [public routes](../../../src/server.ts) a shared set of chat options. The

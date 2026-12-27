@@ -1,6 +1,15 @@
 # Deciding a tool request
 
-Check that a member’s permission applies to one exact call and ends when the request changes.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Tool requests](../../README.md) › [Tool approvals](../README.md) › Deciding a tool request
+
+**Deciding on one exact tool call**
+
+Read the pending request → **Approve or refuse the call** → Check whether a retry is safe
+
+Approving a tool request gives permission for one exact call. These tests check what happens
+when a member decides in two tabs, loses a reply or tries again after an interruption. A
+failure could let an approval be reused, repeat a call the tool had already received or
+expose request details in status replies and audit logs.
 
 ## What it is responsible for
 
@@ -20,6 +29,9 @@ call. Keep request arguments out of status replies and the audit log.
   tool replies independently of Server.
 
 ## How it connects
+
+Test services run Server and the gateway with a tool that needs approval, then the approval
+reader checks the events saved after each decision.
 
 The [test services](../../../support/approvals/README.md) start Server and the gateway
 with a tool that needs approval. The [approval reader](../../../../../../libs/tools/approvals/README.md)

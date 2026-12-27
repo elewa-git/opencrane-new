@@ -1,7 +1,15 @@
 # Nightly Memory checks
 
-Check which saved revisions the nightly scan sends for review, even if
-two workers start together or a previous run is still pending.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Background workers](../../../README.md) › [Background worker tests](../../README.md) › [Memory worker tests](../README.md) › Nightly Memory checks
+
+**Checking the nightly Memory review**
+
+A review night falls due → **Tests start two scans** → The chosen revisions are compared
+
+The nightly Memory scan picks saved facts for review. These tests start two workers
+together, delay a run and stop a worker partway through. A failure could mean a second
+review is created, the wrong revisions are chosen or a missed night alters a member's saved
+facts.
 
 ## What it is responsible for
 
@@ -20,6 +28,9 @@ the member’s saved facts intact.
   until the parent test is ready to release both workers.
 
 ## How it connects
+
+The scan compares saved events with the facts in PostgreSQL, and the handlers schedule the
+work and deliver the saved result.
 
 The [Ops scan](../../../src/nightly-memory.ts) reads saved events and
 compares the projected facts in PostgreSQL. [Handlers](../../../../../libs/handlers/main/README.md)

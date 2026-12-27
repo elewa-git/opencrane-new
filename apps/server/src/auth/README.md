@@ -1,6 +1,14 @@
 # Auth
 
-This folder handles signing in and out of OpenCrane. It sends the browser to the sign-in service, checks the returning identity and keeps the person's session in an encrypted browser cookie.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Auth
+
+**Signing in to an organisation**
+
+Choose to sign in → **Confirm who you are** → Return to a safe page
+
+Before showing private chats, OpenCrane needs to know who is at the browser. This step sends
+the person to the sign-in service, checks the identity that comes back and keeps their
+session in an encrypted cookie. It also handles signing out.
 
 ## What it is responsible for
 
@@ -25,6 +33,9 @@ Session requests and live connections require the configured organisation. Produ
 
 ## How it connects
 
+The website uses the session to recognise the person, and later requests still check access
+to each chat or setting.
+
 The [server](../../README.md) registers these requests for the
 [website](../../../web/README.md). The [OpenID Connect client](../../../../libs/auth/oidc/README.md)
 checks sign-in. [Auth](../../../../libs/auth/main/README.md) protects the contents
@@ -35,6 +46,13 @@ names the reasons Server can send to the browser. Web chooses the wording.
 The route still checks access to chats or organisation settings.
 
 Browse [all server entry points and request handlers](../README.md).
+
+### Business logic
+
+- An unclear destination or failed welcome check sends the person home.
+- A recent sign-in for a tool approval must use the same account and browser session.
+- If the sign-in service cannot end its session, the page explains that only the OpenCrane
+  session ended.
 
 ## How to run or test it
 

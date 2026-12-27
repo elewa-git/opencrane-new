@@ -1,6 +1,15 @@
 # Computer access
 
-Check who can start a turn on a Computer, watch its desktop or take control.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Computer access
+
+**Checking access to an assistant's Computer**
+
+Ask to use a Computer → **Test turns and viewing access** → End access when permission ends
+
+Starting work on a Computer, watching its desktop and taking control of it each have their
+own checks. These tests cover repeated turns, two turns starting together and permission
+ending during a session. A failure could start work twice, use the wrong budget or leave
+someone connected after losing access.
 
 ## What it is responsible for
 
@@ -17,6 +26,10 @@ when the relevant permission ends.
 - [Viewing permissions](viewing/README.md)
 
 ## How it connects
+
+Contributors run them when changing turn handling or desktop access, using a known desktop,
+permissions and client messages. Temporary desktop control remains switched off in ordinary
+use.
 
 [Viewing fixtures](../support/viewing/README.md) supply a known desktop, permissions and
 client messages. [Turn handling](../../../../libs/computers/lifecycle/README.md) checks

@@ -1,8 +1,15 @@
 # Checking Memory before dispatch
 
-Keep private facts from reaching a model, tool or Computer once a member
-withdraws a fact or its permission. A request that was safe at the start
-can lose access before the service sends a reply.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Memory request fixtures](../README.md) › Checking Memory before dispatch
+
+**Answering with saved facts**
+
+Load facts into a turn → **Recheck access before sending** → Release or withhold the reply
+
+An assistant’s request can be safe when it starts and lose permission before it reaches a
+model or tool. These tests change facts and access at several points along that journey,
+then check what was sent and charged. Any failure could mean that private facts leave after
+withdrawal, a signed request is used twice or unrelated work is blocked.
 
 ## What it is responsible for
 
@@ -24,6 +31,9 @@ Keep new work possible when a change affects an unrelated fact.
   for a new credential.
 
 ## How it connects
+
+A real Agent Gateway runs with local model and tool servers, so the tests can tell a refused
+call from one whose answer was lost.
 
 The [test installation](../../support/memory/dispatch/README.md) starts a real
 Agent Gateway and a local Memory service. The tests read NATS events and

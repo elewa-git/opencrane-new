@@ -1,6 +1,15 @@
 # Memory HTTP test services
 
-Start an isolated Server for each suite that checks a member’s Memory requests.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Server test fixtures](../../README.md) › [Memory tool fixtures](../README.md) › Memory HTTP test services
+
+**Checking an assistant's private Memory**
+
+Start a Server with temporary data → **Send signed requests from different members** → Compare each reply with the expected result
+
+What a member can do with Memory depends on their rights. This setup gives each group of
+tests its own Server, members, facts and keys, including saved input for simulating a crash.
+A failure could mean that a member saw or changed the wrong fact, or that a request was
+handled incorrectly after a restart.
 
 ## What it is responsible for
 
@@ -15,6 +24,9 @@ Give the test members different rights. Close the services and remove the keys a
 - [Journal fields](journal.ts) preserve the saved input when simulating a crash.
 
 ## How it connects
+
+The read, change and maintenance suites share this setup, and each can restart its own
+Server without disturbing another suite.
 
 The [read](../../../memory/facts/README.md), [change](../../../memory/changes/README.md) and
 [maintenance](../../../memory/maintenance/README.md) suites share the setup. Each suite can

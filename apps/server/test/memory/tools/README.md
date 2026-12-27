@@ -1,6 +1,15 @@
 # Private Memory tools
 
-Exercise the private tools a member’s own assistant can use.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Memory request fixtures](../README.md) › Private Memory tools
+
+**Using Memory through a personal assistant**
+
+Check the member’s access → **Offer the approved private tools** → Record the change with a receipt
+
+Where Memory is set up and enabled, a member's personal assistant can offer private tools
+for working with saved facts. These tests check the list of tools, the caller's identity and
+the receipts for private changes. A failure could mean that a tool is offered to the wrong
+caller, or that a change cannot be confirmed.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ gateway.
 - [remember-backend-delivery.test.ts](remember-backend-delivery.test.ts)
 
 ## How it connects
+
+Shared Memory fixtures provide the saved facts and the local gateway callers that request
+and use these tools.
 
 [Memory fixtures](../../support/memory/README.md) supply saved facts and the local gateway
 callers used by these tests.

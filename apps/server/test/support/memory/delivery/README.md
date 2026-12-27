@@ -1,6 +1,15 @@
 # Memory delivery fixtures
 
-Exercise a private Memory request from the Computer through the gateway to the Server.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Server test fixtures](../../README.md) › [Memory tool fixtures](../README.md) › Memory delivery fixtures
+
+**Checking delivery of private Memory**
+
+Prepare a private turn on a Computer → **Send its Memory request through the gateway** → Check which facts the Server returned
+
+A private fact passes through several services before an assistant can use it. These
+fixtures follow that journey from the Computer through the gateway to the Server, and record
+the request that arrives. A failure could mean that a permitted fact went missing or that a
+fact reached a turn without the right to see it.
 
 ## What it is responsible for
 
@@ -24,8 +33,15 @@ facts the Server returned. The fixture cannot grant access by decoding a token.
 
 ## How it connects
 
+Delivery tests use the recorded request and returned facts to check the whole path, with
+signature and rights checks still made by the Server.
+
 The Computer and Server share [Memory request examples](../../../../../../tests/fixtures/computer/src/memory/README.md).
 The request still passes through the gateway and the Server's signature and rights checks.
+
+### Business logic
+
+- Reading the contents of a token does not grant access to a fact.
 
 ## How to run or test it
 

@@ -1,7 +1,15 @@
 # Built-in tools for a private turn
 
-Check which Memory tools a personal assistant may offer to the requester.
-The selected tool must match both the saved catalogue and the reviewed definition.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Memory request fixtures](../../README.md) › [Private Memory tools](../README.md) › Built-in tools for a private turn
+
+**Offering Memory tools to a personal assistant**
+
+Confirm the private turn → **Match the tool to its review** → Offer it to the requester
+
+A personal assistant should offer only the Memory tools that were reviewed and that its
+requester may use. These tests compare each tool with the saved catalogue and check its
+advertised input without running it. A failure could mean that an altered tool is offered,
+or that access lost while the catalogue was being read goes unnoticed.
 
 ## What it is responsible for
 
@@ -21,6 +29,10 @@ input against the parser without executing a tool.
   to the registered caller.
 
 ## How it connects
+
+The tool offer builder checks the turn, permissions and recorded installation evidence.
+These tests examine its offers locally, while the wider private tool tests also cover
+delivery through the Gateway.
 
 The [tool offer builder](../../../../../../libs/tools/offers/README.md) checks the
 turn, permissions and recorded installation evidence. These tests keep the catalogue

@@ -1,6 +1,15 @@
 # Renewing a turn with private facts
 
-Check whether a Computer can keep working with facts it received earlier.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Memory request fixtures](../../README.md) › [Checking Memory before dispatch](../README.md) › Renewing a turn with private facts
+
+**Continuing a private assistant turn**
+
+Work with facts already received → **Recheck access for renewal** → Continue with a fresh credential
+
+A longer piece of work may need a fresh credential before the assistant has finished. Server
+must first confirm that the member, the assistant and every loaded fact still have
+permission. A failing test could mean that work continues after access was withdrawn, or
+that the initial private input is sent a second time.
 
 ## What it is responsible for
 
@@ -15,6 +24,9 @@ still have permission. Never send the initial private input a second time.
   during the last checks before Server returns a signed token.
 
 ## How it connects
+
+The test Computer sends numbered reports over its connection, and the tests inspect the
+acknowledgements and the positions Server read from the event store.
 
 The [test Computer](../../../support/memory/dispatch/renewal-bridge.ts) sends
 numbered turn reports over a WebSocket. The tests inspect acknowledgements

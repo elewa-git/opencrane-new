@@ -1,7 +1,15 @@
 # Projector startup tests
 
-These tests check which tables each worker command selects, when it starts
-reading events and what happens if setup fails.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Projector startup tests
+
+**Checking table updates**
+
+Operator chooses a worker → **Tests record its startup** → Table order is compared
+
+Each worker command should prepare the right tables before it begins reading events. These
+tests check the selection, the order and what happens when setup fails. A failure could mean
+a table is left out, updated in the wrong order or prepared without the expected database
+lock.
 
 ## What it is responsible for
 
@@ -16,6 +24,9 @@ runner. They cancel the worker on the first poll and check the order in which
 it finishes the rest of that batch.
 
 ## How it connects
+
+The projector uses its real table definitions here, but its storage calls are replaced. The
+replay tests check interrupted reads against live services.
 
 The [projector](../../src/projector/README.md) uses the real table definitions.
 These tests replace the runner's storage calls. The [replay tests](../replay/README.md)

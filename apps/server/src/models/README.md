@@ -1,6 +1,14 @@
 # Models
 
-Owners and admins use these routes to review spending, budget choices and call results.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Models
+
+**Keeping AI spending under control**
+
+Model call is recorded → **Review its cost** → See who can receive limits
+
+An organisation needs to know who paid for an AI call and whether the charge later changed.
+Owners and admins use these pages to review spending and see which groups and assistants can
+receive a limit.
 
 ## What it is responsible for
 
@@ -21,6 +29,8 @@ The routes below answer requests from the browser.
 
 ## How it connects
 
+The website asks Server for each page, and Server reads the saved call and budget records.
+
 The [server](../../README.md) registers these requests. [Providers](../providers/README.md) manages provider accounts. [Admin](../../../../libs/admin/permissions/README.md) handles model grants, tool access and web destinations.
 
 The [report readers](../../../../libs/models/spending/pages/README.md)
@@ -30,6 +40,19 @@ The [report contracts](../../../../libs/protocol/models/spending/README.md) chec
 check the saved position and tell Server when a report must start again. Server checks current Owner or Admin access after
 every lookup, including a failed request for another page. A valid continuation
 alone never gives a reader access.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Still an owner or admin?"} -->|Yes| yesPath["Show the report page"]
+  decision -->|No| noPath["Refuse the request"]
+```
+
+- Calls appear in the UTC month when their cost was reserved.
+- Recorded changes stay separate from the current charge.
+- Owner or admin access is checked after every lookup, including when loading another page
+  fails.
 
 ### Not done here
 

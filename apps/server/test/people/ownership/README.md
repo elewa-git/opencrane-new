@@ -1,7 +1,15 @@
 # Ownership request tests
 
-Check how an organisation appoints an owner and what happens when
-someone changes a role or removes a member at the same time.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [People requests in Server](../README.md) › Ownership request tests
+
+**Transferring organisation ownership**
+
+Owner names a successor → **Save the ownership change** → New permissions take effect
+
+An organisation may appoint a new owner while another person is changing a role or removing
+a member. These tests check who may transfer ownership, which competing change is saved and
+what access follows. A failure could mean that the wrong person holds owner permissions, or
+that rebuilding saved history gives a different answer from the live events.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ permissions from saved history.
   when an earlier ownership record arrives late.
 
 ## How it connects
+
+The ownership rules use saved events, and the tests compare member records and permissions
+before and after those events are replayed.
 
 The [ownership rules](../../../../../libs/people/main/src/membership/ownership/README.md)
 use saved events in NATS. These tests compare the member records in

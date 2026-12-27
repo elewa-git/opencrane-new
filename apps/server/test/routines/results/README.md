@@ -1,6 +1,15 @@
 # Routine results and receipts
 
-Check when a run ends, when the next one can start and who can read the results.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Routine requests](../README.md) › Routine results and receipts
+
+**Running scheduled work**
+
+Finish the turn → **Check receipts and close the run** → Read results or start the next run
+
+A scheduled run needs a clear ending before the next one takes its place. These tests check
+that ending when a reply is lost, a receipt is missing or the settled amount changes during
+the check. A failure could start the next run too early, close a run twice or show results
+to someone who has lost access.
 
 ## What it is responsible for
 
@@ -19,6 +28,9 @@ membership or ownership take effect before the service returns a page of results
   rebuilds the list in PostgreSQL. An invalid page token must reveal no results.
 
 ## How it connects
+
+The recovery code compares budget records with saved events, and the tests use separate
+examples to confirm which result and history page should be returned.
 
 The [recovery code](../../../src/routines/recovery/README.md) checks evidence against the
 budget writer and the NATS event store. The [Routine examples](../examples.ts) identify the

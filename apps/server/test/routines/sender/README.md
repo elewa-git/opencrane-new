@@ -1,6 +1,15 @@
 # Sending and stopping a Routine
 
-Check the first turn on a Computer and the records that allow a worker to stop it.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Routine requests](../README.md) › Sending and stopping a Routine
+
+**Running scheduled work**
+
+Hand over the run → **Send or stop the turn** → Save the result and final charge
+
+A worker needs current permission to start a turn on a Computer, and a reliable way to stop
+it later. These tests change permissions and spending limits, request stops and restart the
+service. A failure could mean that work continued after access was lost, the original result
+disappeared or the run was charged twice.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ and must never charge for it twice.
   private output, saved receipts and the final charge.
 
 ## How it connects
+
+Developers use an approved example run to check that recovery replays the saved events
+before deciding whether the run can finish.
 
 The [Routine fixture](../../support/routines/README.md) supplies a Computer, budget
 writer and approved occurrence for each test. The [recovery code](../../../src/routines/recovery/README.md)

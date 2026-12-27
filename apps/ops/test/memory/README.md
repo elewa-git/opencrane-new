@@ -1,7 +1,15 @@
 # Memory worker tests
 
-Check that Ops can repeat a nightly scan or resume a cleanup job without
-bringing back forgotten information.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Memory worker tests
+
+**Checking that Memory forgets**
+
+A member corrects or forgets something → **Tests interrupt and repeat cleanup** → Remaining records are checked
+
+When a member corrects or forgets a saved fact, the old version should not return to Memory
+because cleanup stopped halfway. These tests restart and repeat that work, then check the
+remaining records and keys. They cover saved facts and do not show that chat messages are
+erased.
 
 ## What it is responsible for
 
@@ -24,6 +32,9 @@ the worker reports a malformed database address without printing credentials.
   for review and the recovery of a missed scan.
 
 ## How it connects
+
+The tests also start two copies of the nightly scan and check that a malformed database
+address is reported without printing credentials.
 
 [The nightly tests](maintenance/nightly-memory.test.ts) start two copies of the
 [Ops scan](../../src/nightly-memory.ts). The [Memory handlers](../../../../libs/memory/changes/README.md)

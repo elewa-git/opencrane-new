@@ -1,6 +1,15 @@
 # Tool approvals
 
-Follow an approval while the conversation around it keeps growing.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Tool requests](../README.md) › Tool approvals
+
+**Approving an assistant's tool request**
+
+Assistant asks to use a tool → **Member finds the request** → Member approves or refuses
+
+An approval request can sit in a conversation while new messages keep arriving. These tests
+check that each request stays tied to the right turn, appears only to members who may see it
+and can be listed within a set reading limit. A failure could link an approval to the wrong
+turn or show it to the wrong person.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ history the list may read.
 - [approval-tool-choices.test.ts](approval-tool-choices.test.ts)
 
 ## How it connects
+
+Approval fixtures connect a known chat to a test tool and the browser, giving the tests a
+complete request to follow.
 
 [Approval fixtures](../../support/approvals/README.md) connect a known chat to a test tool
 and the browser.

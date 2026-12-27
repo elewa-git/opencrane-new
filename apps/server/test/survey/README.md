@@ -1,6 +1,15 @@
 # Survey, persona and welcome tests
 
-Follow a member from their first saved answer to a completed welcome in the conversation list.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Survey, persona and welcome tests
+
+**Setting up a new member's assistant**
+
+Save survey answers → **Approve the assistant's text** → See the welcome conversation
+
+New members answer a short survey, review the exact text their assistant would use and then
+receive a welcome. These tests follow that journey, including a member who leaves halfway
+through or loses a reply. A failure could mean lost progress, exposed private answers or a
+changed record of what the member approved.
 
 ## What it is responsible for
 
@@ -19,6 +28,9 @@ replaying events preserves the original choice and the time the member approved 
   requests that Server must refuse.
 
 ## How it connects
+
+The tests send requests to a temporary Server, and its completion worker checks the saved
+answer before the welcome appears in the conversation list.
 
 The [test Server](../support/onboarding/survey-server.ts) starts temporary NATS, PostgreSQL
 and OpenFGA services. It sends commands to the [onboarding routes](../../src/onboarding/README.md).

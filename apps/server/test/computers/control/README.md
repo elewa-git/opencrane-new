@@ -1,6 +1,15 @@
 # Computer control
 
-Exercise the handover from an assistant to a human operator.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Computer access](../README.md) › Computer control
+
+**Taking over a Computer**
+
+Ask to take control → **Check grant and writer** → Operate the desktop
+
+These tests rehearse a person taking over a Computer from an assistant, although temporary
+desktop control is switched off in ordinary use. They include a withdrawn permission that
+the authorisation service has yet to register. A failure could mean that someone without
+permission gains control, or that two sessions type into the same desktop.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ active.
 - [Control over the Computer connection](bridge/README.md) covers delayed and lost replies.
 
 ## How it connects
+
+Maintainers use the results to check that Server's desktop control accepts the right person
+and keeps one active writer.
 
 [Desktop control](../../../../../libs/computers/control/main/README.md) checks
 requests. [Leases](../../../../../libs/computers/control/leases/README.md)

@@ -1,7 +1,15 @@
 # Background worker tests
 
-These tests check what happens when an event is delivered again, a worker
-stops, or another worker takes over a scheduled job.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Background workers](../README.md) › Background worker tests
+
+**Checking background work**
+
+An event or schedule triggers work → **Tests interrupt or repeat it** → Results are compared
+
+Background work can be delivered twice, stopped halfway or handed to another worker. These
+tests recreate those situations and check both the saved outcome and what was sent to
+outside services. A failure could mean duplicated work, lost progress or access left with
+the wrong person.
 
 ## What it is responsible for
 
@@ -33,6 +41,9 @@ have additional prerequisites in the [operations guide](../README.md).
 - [Routine fixtures](support/README.md) control clocks and transfers between workers.
 
 ## How it connects
+
+Maintainers use these results alongside the server tests, which cover the requests that
+start the work. Checks against a local Kubernetes cluster have extra prerequisites.
 
 The tests call the [worker implementation](../src/README.md).
 [Server tests](../../server/test/README.md) cover the requests that start

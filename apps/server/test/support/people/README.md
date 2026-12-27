@@ -1,6 +1,15 @@
 # People test fixtures
 
-Prepare the access changes that Server tests need before an invitation or during an active session.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › People test fixtures
+
+**Joining and leaving an organisation**
+
+Prepare an owner and a pending invitation → **Check the new member's first read** → Remove access during an active session
+
+People join an organisation by invitation, and an admin may later remove their access. These
+fixtures prepare both moments, including a reviewed removal that a test can submit at an
+exact time. A failure could mean that an invited person was admitted incorrectly, or that
+someone kept access after their removal.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ exactly when the member loses access.
   that submits the reviewed request.
 
 ## How it connects
+
+Invitation tests check the first member read, while gateway and viewer tests use the
+reviewed removal to check that access ends.
 
 The [invitation tests](../../people/invitations/README.md) check the first
 member read. The [gateway test](../../tools/access/removal-gateway.test.ts) and

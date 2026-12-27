@@ -1,7 +1,15 @@
 # Test installation for organisation settings
 
-Give Server a working organisation with an owner, an administrator and a
-member. Each test can change their roles and rebuild its own saved records.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Server test fixtures](../../README.md) › [Tool request fixtures](../README.md) › Test installation for organisation settings
+
+**Checking organisation tool settings**
+
+Start the test services → **Create an organisation with three roles** → Check settings and spending
+
+Tool settings depend on who is asking, so their tests need a realistic organisation. This
+test installation supplies an owner, an administrator and a member whose roles can change
+during a test. Each case gets fresh databases, events and permissions, while the permission
+service itself starts once for the whole suite.
 
 ## What it is responsible for
 
@@ -19,6 +27,10 @@ and remove the temporary signing key after each case.
   of the implementation.
 
 ## How it connects
+
+Tool administration, browser and spending tests send requests through this installation and
+compare the replies with separately recorded expectations, so a mismatch may reveal a wrong
+setting, permission or budget result.
 
 The [tool administration checks](../../../tools/integrations/administration/README.md),
 [browser journey](../../../tools/integrations/browser/README.md) and

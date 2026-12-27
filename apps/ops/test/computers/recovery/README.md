@@ -1,7 +1,15 @@
 # Computer recovery tests
 
-Check how Ops handles an old Computer loss and an interrupted read of the
-saved events for a Computer.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Background workers](../../../README.md) › [Background worker tests](../../README.md) › [Computer lifecycle tests](../README.md) › Computer recovery tests
+
+**Checking assistant computers**
+
+A computer loss is recorded → **Tests replay or interrupt it** → The latest claim is checked
+
+News of an old computer loss can arrive after a replacement has already been claimed. These
+tests check that the newer claim survives and that an interrupted reader resumes at its
+saved position. A failure could mean a healthy replacement is disturbed or missing events go
+unreported.
 
 ## What it is responsible for
 
@@ -16,6 +24,8 @@ watcher resumes a read at the saved position and reports missing events.
   reads and gaps in the event stream.
 
 ## How it connects
+
+The computer lifecycle worker relies on this saved history before it requests a replacement.
 
 The [lifecycle worker](../../../../../libs/computers/lifecycle/README.md)
 checks the saved history before requesting a replacement. The watcher

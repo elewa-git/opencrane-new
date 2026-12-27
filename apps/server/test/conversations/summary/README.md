@@ -1,7 +1,15 @@
 # Conversation summary tests
 
-Check what Server remembers from a long chat so that a later turn can
-find an earlier message or a report from the assistant's Computer.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Conversation tests](../README.md) › Conversation summary tests
+
+**Continuing a long conversation**
+
+Build up a long chat → **Read from the saved summary** → Find an earlier message
+
+A later turn may need an earlier message or Computer report from a long chat. These tests
+check that repeated reads start after the saved summary where possible, and that earlier
+facts can still be found. A separate measurement uses synthetic chats to show how much
+memory the summary keeps.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ original messages in the test.
   and reports heap use and the position of the next read.
 
 ## How it connects
+
+Server relies on the conversation library to read these saved facts when a later turn needs
+them.
 
 The [conversation library](../../../../../libs/conversations/main/README.md)
 reads saved facts for Server. The tests include real NATS history and a

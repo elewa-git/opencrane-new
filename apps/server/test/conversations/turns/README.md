@@ -1,7 +1,15 @@
 # Assistant turn tests
 
-Check when an assistant may start work, the input and tools Server
-provides and how a failed request is reported.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Conversation tests](../README.md) › Assistant turn tests
+
+**Asking an assistant for help**
+
+Send a request → **Check and prepare the turn** → Read the reply or reason
+
+Each request to an assistant passes access checks before Server prepares its input and
+tools. These tests check that order, along with what happens when someone presses Stop, the
+model fails or a Computer restarts. A failure could mean work starts without permission, or
+a reader sees a live reply that disagrees with the saved history.
 
 ## What it is responsible for
 
@@ -22,6 +30,9 @@ Check that a failed turn saves a reason the reader can use.
   which tools the assistant can use.
 
 ## How it connects
+
+Server's chat handlers use the conversation rules to select each request and the access
+checks that apply to it.
 
 [Server chat handlers](../../../src/chat/README.md) use the
 [conversation rules](../../../../../libs/conversations/main/README.md)

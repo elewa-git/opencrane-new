@@ -1,7 +1,15 @@
 # Member departure review tests
 
-Check the information an administrator can rely on before removing a
-member. The review must tell an empty result from missing evidence.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [People requests in Server](../README.md) › Member departure review tests
+
+**Removing a member**
+
+Administrator selects a member → **Review access and records** → Decide whether to remove
+
+Before removing a member, an administrator needs a reliable picture of their access,
+retained history and existing routines. These tests check that the review can tell an empty
+result from missing evidence, even while recent changes are waiting to be processed. A
+failure could lead an administrator to remove someone on the basis of an incomplete review.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ records. A review must stay bounded even when unrelated history is long.
   existing routine affects removal before and after replay.
 
 ## How it connects
+
+People reads the member records and checks them against the event log, so the administrator
+can see whether the review is complete.
 
 [People](../../../../../libs/people/main/src/membership/inventory/README.md)
 reads the member records in PostgreSQL and checks them against the event

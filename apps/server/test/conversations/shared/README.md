@@ -1,7 +1,15 @@
 # Shared assistant tests
 
-Check how people in a group use one assistant without gaining access
-to someone else's conversation.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Conversation tests](../README.md) › Shared assistant tests
+
+**Sharing an assistant with a group**
+
+Grant the group access → **Check each person's request** → Work in a separate session
+
+A group can share one assistant while each person's private session stays separate. These
+tests follow access from the first grant to a conversation on the assistant's Computer,
+including people joining and being removed. A failure could mean someone resumes a
+colleague's private session or uses the assistant without permission.
 
 ## What it is responsible for
 
@@ -22,6 +30,9 @@ the previous person's private session.
   of requester keeps the two sessions separate.
 
 ## How it connects
+
+The tests send requests through Server's chat handlers, which check membership and group
+grants before each turn.
 
 [Server chat handlers](../../../src/chat/README.md) check membership and
 group grants before a turn. The [side conversation tests](../children/README.md)

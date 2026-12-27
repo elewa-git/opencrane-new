@@ -1,7 +1,15 @@
 # Conversation tests
 
-Check what Server saves when a person sends a message, who can read it
-and what reaches an assistant.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Conversation tests
+
+**Holding a conversation**
+
+Send a message → **Save and check access** → Deliver the reply
+
+When someone sends a message, Server must save it, decide who may read it and pass the right
+information to an assistant. These tests follow that journey through to the reply another
+participant receives. A failure could mean a lost message, a private chat shown to the wrong
+person or an assistant working from the wrong information.
 
 ## What it is responsible for
 
@@ -34,6 +42,9 @@ memory used to keep those facts available.
 isolation and the reports that a requester can read.
 
 ## How it connects
+
+Maintainers use these checks to test Server's chat handlers against the conversation rules,
+with control over what was saved before each request.
 
 [Server chat handlers](../../src/chat/README.md) apply the
 [conversation rules](../../../../libs/conversations/main/README.md).

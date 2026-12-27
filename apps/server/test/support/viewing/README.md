@@ -1,7 +1,15 @@
 # Computer viewing fixtures
 
-Exercise live desktop access from a signed-in request through the permission
-check to the bytes sent by the Computer.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Computer viewing fixtures
+
+**Watching an assistant's Computer**
+
+Open a personal or team chat → **Check access to the desktop** → Show or hide the picture
+
+A person watching an assistant's desktop may lose access while the picture is still
+arriving. These fixtures recreate that moment with personal chats, team chats and shared
+child chats. They can hold an access check open while a test changes who may see the
+desktop.
 
 ## What it is responsible for
 
@@ -19,6 +27,10 @@ the picture. [Viewer messages](viewer-messages.ts) distinguish desktop bytes
 from the permission notices that tell the browser when to hide the picture.
 
 ## How it connects
+
+Reader tests use the decoded picture and permission notices to check each access change, and
+a failure could mean the desktop stays visible too long or is hidden from someone allowed to
+see it.
 
 The fixture uses NATS, PostgreSQL and OpenFGA. Each test provides its desktop
 connection and closes its session. [Reader tests](../../computers/viewing/live-view-reader.test.ts)

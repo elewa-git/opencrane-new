@@ -1,6 +1,15 @@
 # Budget editor and spending fixtures
 
-Check what administrators see after a payment group changes.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Budget editor and spending fixtures
+
+**Managing an organisation's spending**
+
+Open the budget editor → **Correct a changed payment group** → Save the limit
+
+An administrator may be editing a spending limit when the payment group behind it changes.
+These helpers recreate that moment, along with paid calls whose costs are already known. A
+failure could mean that the administrator lost a draft, saw the wrong charges or saved
+against the old group, or that an altered limit was accepted.
 
 ## What it is responsible for
 
@@ -21,6 +30,9 @@ shown in the editor and the controls at desktop and mobile widths.
 Both requests must be refused before either can reach the budget writer.
 
 ## How it connects
+
+Browser tests run the Web app against Server with one replaced directory reply, then send
+both save attempts to the budget service.
 
 [The browser journey](../../tools/integrations/browser/browser.test.ts) runs Web against
 Server. The fixture replaces one directory reply and sends both budget saves

@@ -1,6 +1,14 @@
 # Budget admission and renewal
 
-Check how a paid turn gets permission to start or continue.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Budget checks](../README.md) › Budget admission and renewal
+
+**Checking spending controls**
+
+Choose who pays → **Test the start or renewal** → Continue the paid turn
+
+A paid turn may ask to start at the same moment someone changes the spending limit. These
+tests check who pays, how queued turns start and which decision is recorded. A failure could
+let work start or continue without the right approval, or block a turn that should proceed.
 
 ## What it is responsible for
 
@@ -16,6 +24,9 @@ change to a limit.
 - [decision-measurement.test.ts](decision-measurement.test.ts)
 
 ## How it connects
+
+Contributors run them when changing how chat connects a saved spending decision to an active
+turn.
 
 [Chat budget handling](../../../src/chat/budgets/README.md) connects the saved spending
 decision to the active chat.

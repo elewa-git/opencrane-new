@@ -1,6 +1,15 @@
 # Computer bridge lifetime
 
-Exercise the connection from Server to a Computer.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Conversation tests](../README.md) › Computer bridge lifetime
+
+**Running an assistant's turn**
+
+Open the Computer connection → **Pause or suspend work** → Reconnect and continue
+
+An assistant's work depends on a connection between Server and the right Computer. These
+tests open that connection, pause it and bring it back after an interruption. A failure
+could mean that work reaches the wrong Computer or cannot continue after a reconnect. Some
+checks need a prepared development cluster.
 
 ## What it is responsible for
 
@@ -20,6 +29,9 @@ require a prepared development cluster.
 - [Recovering a connection](replay/README.md)
 
 ## How it connects
+
+Bridge fixtures play the Computer's side of the connection, so maintainers can control when
+it replies or disconnects.
 
 [Bridge fixtures](../../support/bridge/README.md) let tests control the Computer side of the
 connection.

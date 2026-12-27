@@ -1,6 +1,13 @@
 # Turn delivery
 
-Match a waiting message to the Computer running the right assistant.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Chat](../README.md) › Turn delivery
+
+**Getting a reply from an assistant**
+
+Member sends a message → **Match it to a computer** → Assistant starts work
+
+A saved message still has to reach the computer running the right assistant. This part finds
+waiting messages, checks that each may run and sends them on for the assistant to answer.
 
 ## What it is responsible for
 
@@ -23,10 +30,25 @@ the services it can use and the state retained for the next poll.
 
 ## How it connects
 
+The chat connection supplies the link to the computer, and this part decides when the next
+turn can use it.
+
 The [chat bridge](../bridge.ts) provides a socket for the Computer.
 [Conversations](../../../../../libs/conversations/main/README.md) builds each
 message. The [budget checks](../budgets/README.md) identify spending stops
 that still need delivery.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the turn still allowed to run?"} -->|Yes| yesPath["Send it to the computer"]
+  decision -->|No| noPath["Hold it back"]
+```
+
+- Access is checked again after tools are prepared and before the turn is sent.
+- A turn that has already started or been stopped is recognised before delivery.
+- A waiting stop check holds back only its own chat.
 
 ## How to run or test it
 

@@ -1,6 +1,16 @@
 # Memory request fixtures
 
-Check what a caller can learn about a saved fact or maintenance run.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Memory request fixtures
+
+**Using saved facts in a conversation**
+
+Save a fact from a message → **Ask to see its source** → Show the message or explain why it is unavailable
+
+A member who opens a saved fact may want to see the message it came from. That message might
+be temporarily unreachable, or the member might have no right to read it, and the two
+answers must stay distinct. If these tests fail, someone could be told that access was
+refused during a brief outage, or a maintenance read could wait on a lookup without a
+deadline.
 
 ## What it is responsible for
 
@@ -30,6 +40,9 @@ spending limit independently of the production schemas.
 lookups. Both fixtures leave the server's access decisions intact.
 
 ## How it connects
+
+The Memory tests use these fixtures to interrupt a message lookup or record maintenance
+queries while Server’s own access decisions stay in place.
 
 [Memory history](../../../../libs/memory/history/README.md) checks access to the
 conversation before using the message index in PostgreSQL. The fixture leaves

@@ -1,7 +1,15 @@
 # Turn admission tests
 
-Check the work Server must finish before starting an assistant turn and
-what gets saved if the model refuses a request.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Conversation tests](../../README.md) › [Assistant turn tests](../README.md) › Turn admission tests
+
+**Asking an assistant for help**
+
+Choose the paying account → **Check access to start** → Begin the assistant's turn
+
+Before an assistant starts work, Server confirms who is paying, whether the account is ready
+and whether access still holds. These tests also check that starting a turn needs a limited
+number of reads as the chat grows. A failure could mean slow starts in long chats,
+out-of-date access or raw model errors shown to readers.
 
 ## What it is responsible for
 
@@ -20,6 +28,9 @@ the number of reads needed to start a turn stays bounded as chat history grows.
   survive replay and raw model errors stay private.
 
 ## How it connects
+
+Server's chat handlers gather this evidence before a turn, and the tests compare the
+resulting report with the saved events.
 
 [Server chat handlers](../../../../src/chat/README.md) collect the access
 evidence for a turn. The tests check the report and the events that the

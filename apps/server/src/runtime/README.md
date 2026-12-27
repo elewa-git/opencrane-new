@@ -1,7 +1,14 @@
 # Server runtime
 
-Give handlers their account operations, record requests without private data and
-let active connections finish when Server stops.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Server runtime
+
+**Starting and stopping the server**
+
+Start with chosen settings → **Handle requests safely** → Finish work and shut down
+
+People may still be connected when the server needs to stop, and their requests can contain
+private details. This part gives account forms the operations they need and keeps private
+details out of request logs. It also gives active requests time to finish.
 
 ## What it is responsible for
 
@@ -29,6 +36,9 @@ a second signal or failed cleanup makes the process exit with an error.
 
 ## How it connects
 
+Server uses these settings when it registers its handlers, and startup supplies the
+listeners, grace period and cleanup.
+
 [Server](../server.ts) selects the operations for each form when Fastify registers
 the handlers. [Profile routes](../integrations/profiles/profile-routes.ts) receive
 only the settings used to check availability.
@@ -37,6 +47,20 @@ the cleanup function. [Redaction](../../../../libs/observability/redaction/READM
 removes private details from the request address. The
 [logger](../../../../libs/observability/main/README.md) checks the complete record.
 [Telemetry](../telemetry/README.md) flushes pending traces during shutdown.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Requests finish within grace period?"} -->|Yes| yesPath["Clean up and exit"]
+  decision -->|No| noPath["Exit with an error"]
+```
+
+- Key submission and account sign-in have separate operations, and either form can be
+  disabled.
+- Everything after the question mark in a web address is removed before a request is logged.
+- A missed deadline, second stop signal or failed cleanup makes the process exit with an
+  error.
 
 ## How to run or test it
 

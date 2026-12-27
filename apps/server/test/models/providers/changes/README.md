@@ -1,7 +1,15 @@
 # Changing a provider connection
 
-Check who can replace a saved credential, change the available models or start
-using managed model calls.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Model configuration](../../README.md) › [Provider settings](../README.md) › Changing a provider connection
+
+**Changing a provider connection**
+
+Administrator requests a change → **Check permission and competing changes** → Save the accepted connection
+
+An organisation may need to replace a provider key, change its available models or move to
+managed calls. These tests check who can make each change and what happens when two people
+save at once. A failure could leave an unused key behind, lose the accepted one or start
+managed calls before an outstanding payment has been accounted for.
 
 ## What it is responsible for
 
@@ -18,6 +26,9 @@ permission and evidence of any outstanding payment.
   and repeats the same command after reopening Server.
 
 ## How it connects
+
+The provider routes receive signed requests from the test installation, and the saved
+command and evidence show whether the switch could proceed.
 
 The [provider routes](../../../../src/providers/README.md) receive signed
 requests from the [test installation](../../../support/models/providers/README.md).

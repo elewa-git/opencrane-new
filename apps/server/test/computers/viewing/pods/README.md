@@ -1,6 +1,16 @@
 # Viewing a running Computer
 
-Run the viewer paths that depend on a real Pod.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Computer access](../../README.md) › [Viewing permissions](../README.md) › Viewing a running Computer
+
+**Watching a Computer at work**
+
+Prepare the development cluster → **View a running Computer** → Pause that Computer
+
+Some viewing problems appear only when a real Computer is running. These tests open a live
+view and pause a Computer on the development cluster, which must already have the documented
+desktop fixtures. A failure could mean that viewing or pausing breaks in a running
+environment. Missing fixtures can also stop the checks from working, so confirm the setup
+first.
 
 ## What it is responsible for
 
@@ -13,6 +23,9 @@ the documented desktop fixtures.
 - [live-view-pause.test.ts](live-view-pause.test.ts)
 
 ## How it connects
+
+Maintainers use the results to check viewer behaviour that depends on a running Computer,
+using known permissions and client messages.
 
 [Viewing fixtures](../../../support/viewing/README.md) supply a known desktop, permissions
 and client messages.

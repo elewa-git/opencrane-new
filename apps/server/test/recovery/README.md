@@ -1,6 +1,16 @@
 # Recovery checks
 
-Follow an archived installation through restoration.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Recovery checks
+
+**Restoring an archived installation**
+
+Open the archived installation → **Restore events and files** → Read restored data with writes blocked
+
+When an installation is restored from an archive, people need to trust that its history is
+intact. These tests check that restored events keep their identities, that current custody
+is respected and that reading works while writes remain blocked. A failure could mean that
+history has been altered, that custody is ignored or that someone can change the restored
+copy too early.
 
 ## What it is responsible for
 
@@ -16,6 +26,9 @@ restored reads work while writes remain blocked.
 - [Restoring files](objects/README.md)
 
 ## How it connects
+
+Server handles requests against the restored installation, and the tests use its replies to
+confirm which reads work and which writes are refused.
 
 [Server](../../src/README.md) handles requests against the restored installation.
 

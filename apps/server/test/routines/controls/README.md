@@ -1,7 +1,15 @@
 # Changes to Routine access and approvals
 
-Check what happens to a saved schedule and its current run when a member, an assistant
-or an approval is no longer available.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Routine requests](../README.md) › Changes to Routine access and approvals
+
+**Managing scheduled work**
+
+Save a Routine → **Change its owner, assistant or approval** → Settle the current run
+
+People leave, assistants are paused and approvals expire while scheduled work is still
+active. These tests check what then happens to the saved schedule and its current run. A
+failure could let a new owner read old work, apply the same command twice or leave reserved
+spending wrongly settled.
 
 ## What it is responsible for
 
@@ -17,6 +25,9 @@ When the caller loses a reply, return the saved outcome without applying the com
 - [Approval expiry](routine-approval-expiry.test.ts) exercises competing decisions and retries.
 
 ## How it connects
+
+Developers run the management commands and access restrictions against saved history, then
+rebuild the database view to confirm that a reassignment still protects earlier work.
 
 The tests use [management commands](../../../src/routines/management/README.md) and
 [access restrictions](../../../src/routines/restrictions/README.md) with NATS history.

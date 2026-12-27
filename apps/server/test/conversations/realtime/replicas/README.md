@@ -1,6 +1,15 @@
 # Live updates across replicas
 
-Follow a client across Server processes.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Conversation tests](../../README.md) › [Live updates](../README.md) › Live updates across replicas
+
+**Following a chat live**
+
+Lose the live connection → **Reconnect through another Server** → Continue from the saved place
+
+A browser that loses its connection may return through a different Server process. These
+tests check that updates continue in order from the saved place and that each browser stays
+inside its own isolated area, called a silo. A failure could mean missed or repeated
+updates, or information crossing between silos.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ process.
 - [Evidence](support/README.md) records the processes and updates behind these checks.
 
 ## How it connects
+
+Two Server processes share the same saved records while the tests interrupt connections,
+rebuild the directory and compare what the browser receives.
 
 Two Server processes read the same event store, directory projection and permission
 store. Tests can interrupt a connection or rebuild the directory while the browser is

@@ -1,7 +1,15 @@
 # Server test fixtures
 
-These helpers give server tests a known organisation, a caller and the
-outside services needed to exercise a request.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Server test fixtures
+
+**Testing the Server**
+
+Set up an organisation and caller → **Control replies and failures** → Check what the caller receives
+
+Many Server tests begin with the same things, including an organisation, a signed-in person
+and the outside services a request needs. These helpers provide them and can delay a reply
+or make a service fail at a chosen moment. If a helper is wrong, several tests may fail
+together or miss a real fault.
 
 ## What it is responsible for
 
@@ -59,6 +67,9 @@ conditions, keeping each expected result with its scenario.
 - [stalled-storage.ts](recovery/stalled-storage.ts) delays a storage operation.
 
 ## How it connects
+
+Server tests call these helpers for their starting conditions and keep the expected result
+beside each scenario.
 
 The [server tests](../README.md) decide what the caller should receive.
 The real [sign-in handlers](../../src/auth/README.md) own the authentication

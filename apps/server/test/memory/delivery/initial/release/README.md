@@ -1,7 +1,15 @@
 # Giving a Computer its first private input
 
-Check the final decision to send a private Memory block with a signed turn
-credential. The block may be used once, even when the connection drops.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Server](../../../../../README.md) › [Server request and recovery tests](../../../../README.md) › [Memory request fixtures](../../../README.md) › [Changes made through Memory tools](../../README.md) › [Preparing private Memory for a turn](../README.md) › Giving a Computer its first private input
+
+**Starting a private assistant turn**
+
+Prepare the selected facts → **Release the private input once** → Continue the conversation
+
+The first private input gives a Computer the facts it needs, together with a signed
+credential for the turn. Server may use that input only once, even if the connection drops.
+A failure in these tests could mean that facts are sent twice, that another person’s facts
+are included or that a late loss of access goes unnoticed.
 
 ## What it is responsible for
 
@@ -19,6 +27,9 @@ its byte limit and refuse a late change to access or a loaded fact.
   on a conversation that has already loaded Memory.
 
 ## How it connects
+
+After the earlier checks have prepared the facts, these tests request a credential, observe
+what reaches the Computer and reread the turn.
 
 The [initial delivery tests](../README.md) prepare the facts. These tests then
 ask Server for a credential, observe what reaches the Computer and reread the

@@ -1,6 +1,15 @@
 # Live updates
 
-Exercise private chat replies, member updates and budget notifications on live sockets.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Conversation tests](../README.md) › Live updates
+
+**Following a chat live**
+
+Open a live connection → **Receive permitted updates** → Lose access and disconnect
+
+People expect replies, member changes and budget notices to appear while they have a chat
+open. These tests check what each signed-in member receives and when Server must close the
+connection. A failure could mean private text appears in another browser session, or a reply
+stays visible after access to its source has ended.
 
 ## What it is responsible for
 
@@ -20,6 +29,9 @@ the reply if access to its source ends, even when other messages continue to arr
 - [Live updates across replicas](replicas/README.md)
 
 ## How it connects
+
+The tests connect as signed-in members and validate the messages they receive. The private
+reply checks also use a local Computer bridge to exercise Server's delivery code.
 
 [Socket fixtures](../../support/sockets/README.md) check incoming messages before a test
 makes assertions about them. The private reply checks connect the local Computer

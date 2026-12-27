@@ -1,7 +1,14 @@
 # Dispatcher setup
 
-The dispatcher gives each reaction a place to hold its database transaction.
-It must still be able to record new jobs when all the reactions are busy.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Workers and operator commands](../README.md) › Dispatcher setup
+
+**Reacting to saved events**
+
+An event is saved → **The dispatcher runs matching reactions** → Failed jobs await an operator
+
+When something changes, several reactions may need the database at once. The dispatcher
+gives each one a place to hold its transaction and keeps separate connections for the queue.
+New jobs can still be recorded when every reaction is busy.
 
 ## What it is responsible for
 
@@ -22,11 +29,21 @@ without running any reactions.
 
 ## How it connects
 
+The live worker and the operator command share the same selection of handlers, so an
+operator previews the subscriptions that the worker uses.
+
 The [live worker](../worker.ts) and the [operator command](../ops.ts) use
 the same [handler selection](../../../../libs/handlers/selection/README.md).
 The [jobs package](../../../../libs/handlers/jobs/README.md) queries the queue and applies
 cancellations. [Handlers](../../../../libs/handlers/main/README.md) owns job delivery and
 the upgrade procedure. Ops opens the connections and controls their lifetime.
+
+### Business logic
+
+- An operator can preview or apply subscription changes without running any reactions.
+- Upgrade arguments are checked before a database or event log connection opens.
+- Failed originals stay listed until an operator deals with them, and an operator can ask to
+  cancel one.
 
 ## How to run or test it
 

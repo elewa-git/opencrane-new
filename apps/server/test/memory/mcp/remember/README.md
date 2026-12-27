@@ -1,6 +1,15 @@
 # Saving a fact from an assistant turn
 
-Check that Remember uses only facts the assistant received on this turn.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Memory request fixtures](../../README.md) › [Private Memory tool requests](../README.md) › Saving a fact from an assistant turn
+
+**Saving a fact through an assistant**
+
+Recall supporting facts → **Verify the evidence and access** → Save one new fact
+
+An assistant can turn what it has learned during a conversation into a new saved fact. It
+must show which facts it received on that turn, so the new one has a traceable basis. A
+failure could mean that a fact is saved with incomplete evidence, stored for the wrong owner
+or duplicated after a lost answer.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ receipt and keep a single fact.
   or the write must be recovered.
 
 ## How it connects
+
+Real Recall replies supply the evidence, and Memory commands check it before saving the fact
+or settling an uncertain write.
 
 The [request helpers](../../../support/memory/mcp/requests/README.md) use real
 Recall replies. [Memory commands](../../../../../../libs/memory/changes/README.md)

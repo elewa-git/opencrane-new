@@ -1,7 +1,15 @@
 # Chat message tests
 
-Check how a member starts a conversation and posts a message, including
-when the supplied text cannot be stored.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Conversation tests](../README.md) › Chat message tests
+
+**Sending a chat message**
+
+Write a message → **Check and save it** → Read it in the chat
+
+When a member starts a conversation or posts a message, Server must decide whether the text
+can be stored. These tests check accepted messages, refused fields and text that storage
+does not support. A failure could mean a bad message enters the saved history and interrupts
+a later attempt to read it back.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ out of the event log so it cannot interrupt a later replay.
   an append and follows later messages through replay.
 
 ## How it connects
+
+The tests call the chat routes as a signed-in member, then read the event log and chat
+records to confirm what was saved.
 
 The [chat routes](../../../src/chat/README.md) use the
 [conversation rules](../../../../../libs/conversations/main/README.md).

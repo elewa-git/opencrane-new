@@ -1,7 +1,15 @@
 # Signed requests for Memory tool tests
 
-Prepare a request for one turn and collection, using the same local identity
-and backend as the running test.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Server](../../../../../README.md) › [Server request and recovery tests](../../../../README.md) › [Server test fixtures](../../../README.md) › [Memory tool fixtures](../../README.md) › [Local gateway and private Memory fixtures](../README.md) › Signed requests for Memory tool tests
+
+**Checking an assistant's private Memory**
+
+Choose a turn and a Memory collection → **Sign a request to recall, save or change a fact** → Check the reply and saved events
+
+A Memory tool request must match its turn and the facts it refers to. These helpers build
+signed requests in which a test can alter a single detail to reach a particular check. A
+failure could mean that the service accepted a mismatched request, refused a valid one or
+returned references that cannot be trusted.
 
 ## What it is responsible for
 
@@ -18,6 +26,9 @@ their preparation identifiers, references or proof.
   changes used by refusal cases.
 
 ## How it connects
+
+Memory tool tests send these requests to the running gateway, then use the validated replies
+to prepare later writes, corrections or removals.
 
 The [service fixture](../README.md) supplies the running gateway and Server.
 [Recall checks](../../../../../../../libs/memory/recall/README.md) validate the

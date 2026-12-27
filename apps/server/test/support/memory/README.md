@@ -1,7 +1,15 @@
 # Memory tool fixtures
 
-Check how private tools use saved facts, which rights they require and how
-long a request can wait for those checks.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Memory tool fixtures
+
+**Checking an assistant's private Memory**
+
+Give a test member some saved facts → **Ask a Memory tool to read or change one** → Compare the reply with the member's rights
+
+An assistant may need to read, save, correct or forget a saved fact. These test definitions
+describe what it sends for each action, so tests can check the rights required and how long
+a request may wait. A failure could mean that a tool accepts the wrong request, skips a
+right or waits too long.
 
 ## What it is responsible for
 
@@ -27,6 +35,9 @@ or forgetting a fact. Each test still chooses who has access.
 - [Personal plan fixtures](private/README.md) test a subscription that uses a private Memory tool.
 
 ## How it connects
+
+Memory tool tests combine these definitions with their own services and choose who has
+access in each case.
 
 The [Models helpers](../../../../../libs/models/main/test/support/catalogue-evidence.ts)
 calculate the revision of each definition. Each test starts the services it needs.

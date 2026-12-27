@@ -1,7 +1,16 @@
 # Side conversation tests
 
-Follow a message into a separate chat with an assistant. Check that
-a retry keeps the original audience, spending limit and first message.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Conversation tests](../README.md) › Side conversation tests
+
+**Starting a side conversation**
+
+Choose your message → **Open a separate chat** → Share a reviewed answer
+
+A person can take a message they wrote into a separate chat with an assistant, then send a
+reviewed answer back to the original conversation. These tests follow that path, including
+lost replies and interrupted starts. A failure could let someone start from another person's
+message, show information to the wrong participant or change the audience or spending limit
+on a retry.
 
 ## What it is responsible for
 
@@ -28,6 +37,9 @@ participant can see the information they receive.
   reply or an interrupted start.
 
 ## How it connects
+
+The side conversation rules check the source message, access and activation before an
+assistant starts, and the tests read back the saved events.
 
 [Server](../../../src/chat/README.md) handles incoming requests.
 The [side conversation rules](../../../../../libs/conversations/main/src/turns/children/README.md)

@@ -1,6 +1,15 @@
 # Personal OAuth refresh
 
-Check whether a tool may keep using the member’s account when a token expires.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Connection tests](../../README.md) › [OAuth consent and delivery](../README.md) › Personal OAuth refresh
+
+**Connecting a personal account**
+
+Find an expired token → **Renew permitted access** → Continue the tool call
+
+Access to a connected account can expire while a member still needs it. These tests check
+that renewal happens only while the member has access, and that they can give new consent if
+the provider refuses. A failure could renew access for someone who has lost it, or overwrite
+another profile's credentials when the member switches account during a renewal.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ credential operations and profile lock, and frees the database connection
 before the provider replies.
 
 ## How it connects
+
+A local provider and backing services let maintainers compare the saved profile with the
+account offered to tools.
 
 The [personal OAuth fixture](../../../support/connections/personal-oauth.ts) runs a local
 provider and starts the backing services. The tests compare the saved profile with the

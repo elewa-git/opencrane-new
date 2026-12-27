@@ -1,7 +1,15 @@
 # Verifying a model provider
 
-Check what an administrator can learn by testing a saved credential. A free
-connection check and a paid model answer are separate decisions.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Model configuration](../../README.md) › [Provider settings](../README.md) › Verifying a model provider
+
+**Connecting a model provider**
+
+Administrator saves a key → **Test the connection** → Decide on a paid answer
+
+After saving a provider key, an administrator needs to know whether it works. A free
+connection check and a paid model answer are separate decisions, so these tests cover each
+one. A failure could mean that money is spent without permission or consent, that a result
+is attached to the wrong connection or that an uncertain charge is presented as final.
 
 ## What it is responsible for
 
@@ -23,6 +31,9 @@ does not confirm a result, preserve uncertainty about the final charge.
   request is waiting to start, plus recovery after an expired reservation.
 
 ## How it connects
+
+Server receives each signed request, and the tests count the calls reaching a local provider
+and compare them with the events saved by the budget writer.
 
 [Server](../../../../src/providers/README.md) receives the signed request.
 The [test installation](../../../support/models/providers/README.md) starts

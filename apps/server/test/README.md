@@ -1,7 +1,15 @@
 # Server request and recovery tests
 
-These tests follow a request from the caller through the server and check
-what another request can see after a change.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Server](../README.md) › Server request and recovery tests
+
+**Checking the server before a change is accepted**
+
+Change server behaviour → **Run request and recovery tests** → Fix any failures
+
+A reply can be lost or a permission removed while someone's request is still in progress.
+These tests follow requests through the server and check access, responses and saved results
+together. A failure could mean someone sees private information, loses a saved result or
+gets the wrong answer after a retry.
 
 ## What it is responsible for
 
@@ -72,6 +80,9 @@ requests, dispatch attempts and how uncertain costs were settled.
 - [Support](support/README.md) sets up identities, services and controlled failures.
 
 ## How it connects
+
+Contributors run these tests when changing the server. Some cases use local stand-ins, so a
+pass does not prove that a live installation works.
 
 The [server implementation](../src/README.md) owns the request and its
 access checks. The bridge tests use [Computers](../../../libs/computers/lifecycle/README.md)

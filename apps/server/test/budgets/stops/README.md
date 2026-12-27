@@ -1,6 +1,15 @@
 # Stopping paid work
 
-Trace a spending stop from its receipt to the active turn.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Budget checks](../README.md) › Stopping paid work
+
+**Checking spending controls**
+
+Reach a spending limit → **Test the stop** → Check notices and charges
+
+When a payer reaches a spending limit, the stop has to reach both the member and the
+Computer. These tests check delivery during another call, a queued upload or a reconnect. A
+failure could let paid work continue, stop the wrong payer, repeat a notice or record an
+incorrect charge.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ chat open.
 - [bridge-budget-watcher.test.ts](bridge-budget-watcher.test.ts)
 
 ## How it connects
+
+Contributors run them when changing how chat delivers saved spending stops, using
+independent examples of the expected replies.
 
 [Chat budget handling](../../../src/chat/budgets/README.md) connects the saved spending
 decision to the active chat. [Budget stops](../../../../../libs/budgets/stops/README.md) reads

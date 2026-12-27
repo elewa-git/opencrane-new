@@ -1,7 +1,14 @@
 # Audit history
 
-Verify the history an administrator can see when access changes or an
-assistant uses a model or tool. Check how the history records an unsettled cost.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Audit history
+
+**Checking the organisation's audit history**
+
+Record access or assistant activity → **Test the visible history** → Correct missing or exposed records
+
+An administrator may need to see who changed access, what an assistant used or why a cost is
+unsettled. These tests check that history and the limits on who can read it. A failure could
+mean a record is wrong or private evidence has reached someone without permission.
 
 ## What it is responsible for
 
@@ -19,6 +26,9 @@ evidence out of the reply, including when permission changes during a read.
 - [Resolution](audit-resolution.test.ts) covers settlement, releases and late evidence.
 
 ## How it connects
+
+Contributors run them against disposable local services and compare replies with the history
+that the website can display.
 
 The [Server fixtures](../README.md) use disposable NATS, PostgreSQL and
 OpenFGA instances. The [history contract](../../../../libs/protocol/record/history/README.md)

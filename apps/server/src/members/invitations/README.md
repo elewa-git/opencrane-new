@@ -1,7 +1,14 @@
 # Invitation requests
 
-A manager can check an address, send an invitation and find out what happened
-if the reply was lost.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Members](../README.md) › Invitation requests
+
+**Joining an organisation**
+
+Manager enters an address → **Send or renew invitation** → Recipient confirms and joins
+
+New colleagues join through an invitation from someone allowed to manage members. This step
+checks that person, saves the invitation and lets them find out what happened if the reply
+was lost.
 
 ## What it is responsible for
 
@@ -20,12 +27,21 @@ visible. Status reads skip this wait.
 
 ## How it connects
 
+The website sends the form here, then People identifies the inviter and records the outcome.
+
 [Member replies](../shared/README.md) send refusal and availability statuses to the browser.
 
 [Server](../../server.ts) registers the routes. [People](../../../../../libs/people/main/src/membership/invitations/README.md)
 identifies the inviter and records the outcome in the event store.
 [Protocol](../../../../../libs/protocol/people/members/README.md) checks
 the form and reply fields shared with Web.
+
+### Business logic
+
+- Checking an address confirms that the caller can invite, and the recipient confirms the
+  address on acceptance.
+- A command may wait briefly for a newly admitted owner to become visible, while status
+  reads skip the wait.
 
 ## How to run or test it
 

@@ -1,7 +1,14 @@
 # Scheduled times
 
-Check what happens when a worker reaches a scheduled time late or another
-worker has already claimed it.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Background workers](../../../README.md) › [Background worker tests](../../README.md) › [Routine worker checks](../README.md) › Scheduled times
+
+**Checking scheduled routines**
+
+A scheduled time passes → **Tests change clocks or claims** → Saved order is checked
+
+A worker may arrive late, find a time already claimed or cross a change in local time. These
+tests repeat those moments with controlled clocks. A failure could mean a weekly routine
+lands at the wrong time, a skip changes the wrong occurrence or the saved order is broken.
 
 ## What it is responsible for
 
@@ -15,6 +22,9 @@ Protect the order of saved occurrences across restarts and local clock changes.
 - [Skips](routine-skip.test.ts) check that the worker changes only the intended occurrence.
 
 ## How it connects
+
+The worker reads the saved schedule, and the tests check that access is confirmed before a
+claim. Controlled clocks let maintainers repeat the same timing problem reliably.
 
 The [worker](../../../src/README.md) reads the saved schedule. The tests use
 [controlled clocks](../../support/README.md) to repeat the same timing conditions.

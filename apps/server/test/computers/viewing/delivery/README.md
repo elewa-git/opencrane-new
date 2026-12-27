@@ -1,6 +1,15 @@
 # Viewer delivery
 
-Follow a desktop frame across a connection that may be slow.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Computer access](../../README.md) › [Viewing permissions](../README.md) › Viewer delivery
+
+**Watching a Computer at work**
+
+Join the live view → **Deliver desktop frames** → End the viewing lease
+
+Once a viewer has joined, the desktop picture still has to reach them, perhaps over a slow
+connection. These tests follow the first frame, hold back an authorisation reply and let the
+viewer's lease expire while the desktop is open. A failure could mean a viewer waits without
+a picture, or stays connected after the lease has run out.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ desktop is open.
 - [live-view-proxy.test.ts](live-view-proxy.test.ts)
 
 ## How it connects
+
+Known desktops and client messages from the viewing fixtures let maintainers trace where a
+delivery problem began.
 
 [Viewing fixtures](../../../support/viewing/README.md) supply a known desktop, permissions
 and client messages.

@@ -1,6 +1,14 @@
 # Members
 
-This folder manages the people in an OpenCrane installation, their groups and who owns the installation. It handles invitations, joining, role changes and departure checks, so access follows the person's current membership.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Members
+
+**Managing people in an organisation**
+
+Owner claims the installation → **Invite and manage people** → Access follows current membership
+
+When someone joins, changes role or leaves, their access needs to change too. This area
+looks after invitations, groups, ownership and departures for one OpenCrane installation.
+Signing in alone does not make someone a member.
 
 ## What it is responsible for
 
@@ -52,6 +60,9 @@ consistent replies when a request fails.
 
 ## How it connects
 
+Chat, files, approvals and other requests use the shared member check before letting a
+person continue.
+
 ```mermaid
 flowchart LR
   server["Server"] --> members["Members"]
@@ -70,6 +81,15 @@ matches accounts to members and saves the outcome. It also supplies the chat ID 
 that routes recognise when a member request is refused.
 
 Browse [all server entry points and request handlers](../README.md).
+
+### Business logic
+
+- The first owner claims a new installation with a one-time code.
+- An invited person needs a recent sign-in with a verified email, and the inviter must still
+  be an owner or admin.
+- An ownership appointment waits until the successor confirms it.
+- Removal needs a complete access review, and saved removals take effect while permission
+  clean-up continues.
 
 ## How to run or test it
 

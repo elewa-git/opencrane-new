@@ -1,6 +1,14 @@
 # Budget stops in chat
 
-Show why an assistant stopped and which parts of the turn are still ending.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Chat](../README.md) › Budget stops in chat
+
+**Explaining a spending stop**
+
+Turn reaches a spending limit → **Stop work and explain why** → Member sees what is ending
+
+An assistant that suddenly stops can leave people wondering what happened. When a spending
+limit is the cause, this part shows the reason and which pieces of the turn are still
+ending.
 
 ## What it is responsible for
 
@@ -15,10 +23,25 @@ a stop for each affected turn.
 
 ## How it connects
 
+The website reads this status for the member, while the chat connection sends the stop to
+the computer.
+
 [Budget stops](../../../../../libs/budgets/stops/README.md) selects the recorded limits
 and spending evidence. [Budget messages](../../../../../libs/protocol/models/budgets/README.md)
 describe the fields the browser may receive. The [chat contract](../README.robot.md#spending-stops-on-the-computer-connection)
 shows when to send a stop.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has a spending stop been saved?"} -->|Yes| yesPath["Send the stop first"]
+  decision -->|No| noPath["Continue with the usual checks"]
+```
+
+- The saved stop reaches the computer before it can accept more work.
+- Membership is checked after the spending record loads.
+- A member's spending details stay protected when someone else reads the chat.
 
 ## How to run or test it
 

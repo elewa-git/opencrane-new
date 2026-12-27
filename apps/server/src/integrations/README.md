@@ -1,6 +1,14 @@
 # Integrations
 
-This folder lets admins register tools an assistant can use and review their access. It keeps finding changes in remote tools, reports whether reviewed tools are ready to use, and serves organisation spending settings.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Integrations
+
+**Giving assistants safe access to tools**
+
+Admin registers a tool → **Review and publish it** → Assistant requests a call
+
+An assistant may need an outside service to finish a task, and an admin must first decide
+what it can do there. This area handles tool registration, review and access, along with the
+organisation's spending settings. Live calls to hosted tools are still unavailable.
 
 ## What it is responsible for
 
@@ -93,6 +101,9 @@ only their own requests and outcomes. Requests and decisions grant no access.
 
 ## How it connects
 
+Admins and members use these settings from the website, and the models process uses the
+saved results to allow or refuse calls.
+
 The [server](../../README.md) registers these requests. [Models](../models/README.md) registers the tool-grant routes; [members](../members/README.md) supplies access reviews. The separate [models process](../models-main.ts) runs remote checks, gateway delivery and final decisions using the [models library](../../../../libs/models/README.md). [Background workers](../../../ops/README.md) apply saved changes to read tables and permissions.
 
 ```mermaid
@@ -107,6 +118,22 @@ flowchart LR
 ```
 
 Browse [all server entry points and request handlers](../README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the tool reviewed, published and permitted?"} -->|Yes| yesPath["Continue checking the call"]
+  decision -->|No| noPath["Keep the call blocked"]
+```
+
+- Admins review exact tool definitions and declared free use, even for read-only tools.
+- A failed check or changed definition pauses calls until fresh checks, a new review and
+  publication are confirmed.
+- Both the person and the assistant need permission, and removing either grant stops new and
+  waiting calls.
+- Connecting an account never selects it, and a company account never replaces a member's
+  choice.
 
 ## How to run or test it
 

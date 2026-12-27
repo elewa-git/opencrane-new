@@ -1,6 +1,15 @@
 # Correcting and forgetting a fact
 
-Check changes to one existing fact through the private Memory tools.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Memory request fixtures](../../README.md) › [Private Memory tool requests](../README.md) › Correcting and forgetting a fact
+
+**Changing a saved fact through an assistant**
+
+Recall the current fact → **Correct or forget that revision** → Return the recorded result
+
+A member may ask to correct a fact that somebody else has just changed. The service must
+refuse an outdated revision and recover the original result if a reply goes missing. When
+these tests fail, a newer correction could be overwritten, a repeated request could give a
+different result or a change could go ahead after access was withdrawn.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ command must recover the original result even when the caller lost its reply.
   closes or the member loses access before a result is returned.
 
 ## How it connects
+
+Memory commands record the change and its receipt, while the shared test setup supplies the
+backend and the final permission checks.
 
 The [shared fixture](../../../support/memory/mcp/README.md) supplies the backend
 and the final permission checks. [Memory commands](../../../../../../libs/memory/changes/README.md)

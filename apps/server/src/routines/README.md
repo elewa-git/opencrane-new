@@ -1,6 +1,14 @@
 # Routines in Server
 
-Use these handlers to inspect saved routines and trace how a change affects a run.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Routines in Server
+
+**Running a scheduled routine**
+
+Save a routine → **Check a change or run** → Review the run history
+
+A routine is work an assistant is set up to do on a schedule. This part of the server lets
+people inspect saved routines and trace how a pause, transfer or stop affects a run.
+Scheduling itself remains disabled here.
 
 ## What it is responsible for
 
@@ -24,9 +32,20 @@ It does not confirm that the Computer has stopped or the budget has closed.
 
 ## How it connects
 
+Server offers the read requests to callers, while Ops owns the background checks for
+scheduled work.
+
 [Server](../server.ts) registers the read routes. The commands verify permissions
 against saved events. [Ops](../../../ops/src/routines/README.md) owns the background
 checks for scheduled work. Registering these routes leaves scheduling disabled.
+
+### Business logic
+
+- Signed-in members can read the routine details they may see, while commands that pause,
+  stop, transfer or retire routines are internal.
+- A saved stop records the intent to stop, so the Computer may still be running and the
+  budget may still be open.
+- Lost permissions and expired approvals can restrict a routine.
 
 ## How to run or test it
 

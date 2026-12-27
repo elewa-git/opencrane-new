@@ -1,7 +1,15 @@
 # Recovering a Computer connection
 
-Check what Server sends when a Computer reconnects. The assistant should see
-each pending message once and keep the model selected for the original turn.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Conversation tests](../../README.md) › [Computer bridge lifetime](../README.md) › Recovering a Computer connection
+
+**Recovering an interrupted turn**
+
+Reconnect the Computer → **Send each pending message** → Save reports in order
+
+When a Computer reconnects, the assistant should see each waiting message once and keep the
+model chosen for the original turn. These tests lose replies, close conversations and delay
+approvals to check that recovery holds. A failure could repeat a message, save reports out
+of order, hold up unrelated chats or leave private work behind after shutdown.
 
 ## What it is responsible for
 
@@ -23,6 +31,9 @@ waiting for permission. Check that shutdown clears private work.
   and private context if reading saved events takes a long time.
 
 ## How it connects
+
+A recovery fixture links Server to a test Computer that records what arrived, so maintainers
+can compare it with the saved events.
 
 The [recovery fixture](../../../support/bridge/recovery/README.md) links
 [Server](../../../../src/chat/bridge.ts) to a local WebSocket. The

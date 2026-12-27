@@ -1,7 +1,15 @@
 # Tool servers on Kubernetes
 
-Check which hosted tool servers Kubernetes accepts, which services they can reach
-and when a personal tool server can stop.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Background workers](../../../README.md) › [Background worker tests](../../README.md) › [Tool worker checks](../README.md) › Tool servers on Kubernetes
+
+**Running tool servers safely**
+
+Submit altered copies of a template → **Try allowed and refused connections** → Send an outdated stop request
+
+A hosted tool should reach only the services it is allowed to use. These checks try altered
+tool templates, permitted connections and refused connections. They also send an old stop
+request after a personal tool has been replaced. A failure could mean that an unsafe tool
+was accepted or the replacement was removed.
 
 ## What it is responsible for
 
@@ -16,6 +24,9 @@ Use a claimed secondary development slot so the checks stay clear of the owner s
   tool before stopping it. An old request must leave a replacement Pod alone.
 
 ## How it connects
+
+Developers run the live checks in a claimed secondary development slot, while the cleanup
+checks replay Kubernetes replies without a cluster.
 
 The [development stack fixture](../../../../../infra/dev-stack/test/mcp-hosted-fixture.ts)
 replays Kubernetes replies locally. It checks that cleanup leaves a replacement

@@ -1,6 +1,15 @@
 # Account details
 
-Check what a member can see about their own sign-in, groups and personal assistant.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Sign-in and session checks](../README.md) › Account details
+
+**Signing in to an organisation**
+
+Sign in as a member → **Request account details** → See welcome progress
+
+After signing in, a member can see their identity, groups, personal assistant and progress
+through the welcome questions. These tests check that progress appears even while the
+Computer is being set up, and that missing details are never guessed from an invitation. A
+failure could mean wrong information or details shown after access is lost.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ guess missing identity details from the original invitation.
   of the route.
 
 ## How it connects
+
+The tests send signed requests to Server and compare each reply with the member contract and
+separately written examples.
 
 The tests send signed requests to Server and check the replies against the
 [member contract](../../../../../libs/protocol/people/members/README.md).

@@ -1,7 +1,16 @@
 # Side conversation activation
 
-Check that Server uses the reviewed message, assistant and spending limit
-when it prepares a new conversation.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Conversation tests](../../README.md) › [Side conversation tests](../README.md) › Side conversation activation
+
+**Starting a side conversation**
+
+Review the request → **Prepare message and limit** → Authorise the first turn
+
+Before an assistant starts work in a side conversation, Server must use the message,
+assistant and spending limit that were reviewed. These tests compare the prepared
+conversation with the saved request and try changed or forged versions. A failure could
+authorise work nobody reviewed or give a turn the wrong allowance. Setting aside an
+allowance does not spend the money.
 
 ## What it is responsible for
 
@@ -22,6 +31,9 @@ does not spend the money.
   a forged activation.
 
 ## How it connects
+
+The side conversation rules pass the saved request to the budget checks, and the tests read
+the allowance again after a retry.
 
 The [side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md)
 connect the saved request in NATS to the [budget checks](../../../../../../libs/budgets/README.md).

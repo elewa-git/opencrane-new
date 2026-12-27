@@ -1,7 +1,14 @@
 # Worker commands
 
-The operator chooses a single job when starting the Ops worker. Both the local
-and packaged worker accept the same command-line arguments.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Workers and operator commands](../README.md) › Worker commands
+
+**Starting a background worker**
+
+Operator names a job → **The choice is checked** → The chosen worker starts
+
+Each background worker does one job, so an operator has to say which one to start. This step
+checks that choice before any connection opens. If the name is missing or wrong, the
+operator sees the full list of choices.
 
 ## What it is responsible for
 
@@ -19,11 +26,22 @@ operator the complete list of choices when the argument is missing or invalid.
 
 ## How it connects
 
+The launcher passes in the operator's choice, and the projector uses it to decide which
+related tables to keep up to date.
+
 The [launcher](../worker.ts) supplies the argument. The [projector](../projector/README.md)
 uses the selected mode to keep related tables up to date.
 The [dispatcher](../dispatcher/README.md) handles events separately.
 [Isolation](../../../../libs/isolation/workloads/kubernetes/README.md)
 checks computer ownership and the personal tool workload before requesting a change.
+
+### Business logic
+
+- Local and packaged workers accept the same arguments.
+- When maintaining the private connection store, only the scheduled scan can list stored
+  copies.
+- Both connection cleanup jobs can check and remove old copies.
+- Private errors from tool commands stay inside the worker.
 
 ## How to run or test it
 

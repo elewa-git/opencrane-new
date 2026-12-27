@@ -1,6 +1,14 @@
 # Local tool image checks
 
-Run the checks that need programs installed alongside the Ops dispatcher.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Background workers](../../../README.md) › [Workers and operator commands](../../README.md) › [Dispatcher setup](../README.md) › Local tool image checks
+
+**Checking a tool image**
+
+A tool image is registered → **Local programs inspect its files** → The checked result is saved
+
+A tool image could contain malware or an unsafe archive. Before its result is saved,
+programs installed beside the dispatcher check the image, its licences and every file inside
+it. The worker then has evidence for the exact image it was asked to check.
 
 ## What it is responsible for
 
@@ -17,6 +25,9 @@ save the result only when this worker holds the original proof.
 
 ## How it connects
 
+The private worker asks Hosted admission to claim the attempt and check the saved
+registration, then uses the receipts from these checks to record the result.
+
 The [dispatcher](../hosted-image-inputs.ts) selects a registered image. The
 [input checks](../../../../../libs/tools/images/inputs/src/checks.ts) ask
 the tools to verify that image and return receipts to the worker.
@@ -25,6 +36,13 @@ The [private worker](../../../../../infra/clamav/image-worker.mjs) asks
 to claim this attempt and check the saved registration. Only the
 [malware client](../../../../../libs/tools/images/malware/README.md)
 sends individual files to the scanner.
+
+### Business logic
+
+- Unsafe archives are rejected while their files are being read.
+- Every file is checked for malware, and only the malware client sends individual files to
+  the scanner.
+- A result is saved only when this worker holds the original proof.
 
 ## How to run or test it
 

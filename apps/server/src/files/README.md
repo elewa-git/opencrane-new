@@ -1,7 +1,14 @@
 # Files
 
-This folder handles files people attach to conversations. The server checks access
-and uses [Files](../../../../libs/files/README.md) to inspect, scan and store uploads.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Files
+
+**Sharing files in a conversation**
+
+Attach a file → **Check and scan it** → Open it in chat
+
+People attach documents and images so others in the chat, including an assistant, can use
+them. This part checks each file's contents, scans it for viruses and stores it before
+sharing it with people who have access.
 
 ## What it is responsible for
 
@@ -73,6 +80,9 @@ to register the routes. Submission receives only the operations it needs to save
 
 ## How it connects
 
+Chat uses the saved files for messages and sends clean ones to the assistant's computer
+before its next turn.
+
 The [server](../../README.md) registers file requests. [Members](../members/README.md) and [chat](../chat/README.md) check access. Chat manages computer delivery; [computers](../computers/README.md) sends screenshots through these same upload checks. The [scanner service](../../../../infra/clamav/README.md) runs separately.
 
 ```mermaid
@@ -87,6 +97,27 @@ flowchart LR
 ```
 
 Browse [all server entry points and request handlers](../README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the file pass every check?"} -->|Yes| yesPath["Save and share it"]
+  decision -->|No| noPath["Refuse with a reason"]
+```
+
+- Malware, failed scans, macros and links that load outside content stop an upload.
+- An overdue virus list adds a warning to a clean member attachment. Screenshots and
+  assistant files need a current list.
+- Later joiners cannot open older attachments.
+
+<details>
+<summary>Technical details</summary>
+
+This folder handles files people attach to conversations. The server checks access
+and uses [Files](../../../../libs/files/README.md) to inspect, scan and store uploads.
+
+</details>
 
 ## How to run or test it
 

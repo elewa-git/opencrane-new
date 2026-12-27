@@ -1,8 +1,15 @@
 # Private profile receipts
 
-Give each test a signed-in member, a saved account and the event history needed to
-recover a lost reply. Keep the credential and its private reference out of every reply
-and captured log.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Server test fixtures](../../README.md) › [Connection fixtures](../README.md) › Private profile receipts
+
+**Connecting a private account**
+
+Save a private profile → **Lose the reply** → Recover the original receipt
+
+A member may save a private account and lose the connection before seeing confirmation.
+These helpers recreate that situation, and can delay history or remove the person's
+membership during the request. A failure could mean that the wrong change was reported, a
+former member saw a receipt or a credential appeared in a reply or log.
 
 ## What it is responsible for
 
@@ -18,6 +25,9 @@ is in progress. The test chooses the operation and checks its exact result.
   time limits shared by the two suites.
 
 ## How it connects
+
+Profile tests call the real Server routes, compare each receipt with its original event and
+reject extra details in any refusal.
 
 The [profile tests](../../../connections/profiles/README.md) call the real routes
 against temporary NATS, OpenFGA and PostgreSQL services. They use the

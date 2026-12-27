@@ -1,10 +1,21 @@
 # Audit
 
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Audit
+
+**Reviewing past decisions and charges**
+
+Open change history → **Load records and check access** → Open one entry
+
 ## What this is
 
-This folder lets people see why OpenCrane allowed, refused or charged for work. It serves organisation change history to owners and admins, and a smaller history for someone reading a conversation.
+When a tool call is refused or a charge looks surprising, people need to find out why. This
+part shows owners and admins the organisation's saved history. Someone reading a
+conversation gets a smaller history of their own requests.
 
 ## Where it fits
+
+The server calls these read-only handlers when someone opens history, then returns only the
+fields that person may see.
 
 The server reads saved history from PostgreSQL and checks current membership
 before sending it. Chat and routine details have their own access checks.
@@ -19,6 +30,25 @@ flowchart LR
   Server -->|serves messages| Chat["Chat<br/>conversation work"]
   Server -->|serves details| Routines["Routines<br/>owner reads"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the reader still have access?"} -->|Yes| yesPath["Show the safe history"]
+  decision -->|No| noPath["Withhold the records"]
+```
+
+- Access is checked after the records load, so someone removed during a slow read receives
+  nothing private. Failed loads get the same check.
+- Parent and child chats have separate access checks, and a link to the parent gives no
+  access to the child or its files.
+- Only the owner of a personal memory receives its link, and the history never includes the
+  fact itself.
+- Spending stays unavailable when no saved record connects it to a task. A routine result is
+  clear only once its saved finish proves settlement.
+- Invitation progress is left out, and removal receipts cannot show whether departure
+  cleanup has finished.
 
 ## What it is responsible for
 

@@ -1,7 +1,15 @@
 # Side conversation requests
 
-Check that the person asking an assistant for help wrote the message and
-may share it with the chosen participants.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Server](../../../../README.md) › [Server request and recovery tests](../../../README.md) › [Conversation tests](../../README.md) › [Side conversation tests](../README.md) › Side conversation requests
+
+**Getting help in a side conversation**
+
+Choose a message to share → **Check author and audience** → Open the side conversation
+
+Asking an assistant about a chat message also shares that message with the people invited to
+the side conversation. These tests check that the person asking wrote the message and may
+share it with everyone chosen. A failure could mean someone shares another person's words, a
+retry changes who pays, or a reader sees a link to a chat they cannot open.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ source link against the conversations each reader can still see.
 - [Source links](child-origin.test.ts) check access to both conversations.
 
 ## How it connects
+
+The tests compare each reply from Server with the original saved request and the
+conversation list.
 
 [Server chat handlers](../../../../src/chat/README.md) use the
 [side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md).

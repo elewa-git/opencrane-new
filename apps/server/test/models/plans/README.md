@@ -1,6 +1,15 @@
 # Personal model plans
 
-Follow plan settings through to a private assistant turn.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Model configuration](../README.md) › Personal model plans
+
+**Using a personal model plan**
+
+Member sets up a plan → **Check plan and limits** → Assistant starts a private turn
+
+A member can use a personal model plan for private turns with their assistant. These tests
+follow the plan settings through to a private turn, checking status, trial limits and how
+spending is authorised. A failure could mean that a paid turn uses the wrong approval route,
+or that one setup problem blocks other chats.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ Check personal plan status, trial limits and the route used when authorising a p
 - [personal-plan-memory-gateway.test.ts](personal-plan-memory-gateway.test.ts)
 
 ## How it connects
+
+Signed-in members see their plan settings and status through the model routes, which rely on
+the behaviour checked here.
 
 [Model routes](../../../src/models/README.md) expose the settings and status to a signed-in
 member.

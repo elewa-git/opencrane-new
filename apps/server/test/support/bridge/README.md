@@ -1,7 +1,15 @@
 # Computer bridge replay
 
-Check what reaches a Computer when Server reconnects. A lost socket must
-not make the assistant read a message twice.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Computer bridge replay
+
+**Chatting with an assistant**
+
+Send a message → **Reconnect to the Computer** → Receive one reply
+
+The connection between Server and an assistant's Computer can drop while a message is
+waiting. These helpers recreate that interruption and record what arrives after
+reconnecting. A failure could mean that the assistant read a message twice, missed it or
+received the wrong text or model.
 
 ## What it is responsible for
 
@@ -22,6 +30,9 @@ closes. The [delivery checks](credential-checks.ts) require the replacement
 connection to deliver that message exactly once.
 
 ## How it connects
+
+Bridge tests use these records to check replies and saved reports, while the real Server
+bridge still decides which work is due.
 
 [Bridge replay tests](../../conversations/bridge/replay/README.md) use these helpers to
 check the assistant replies and the saved conversation reports. The

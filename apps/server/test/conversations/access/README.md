@@ -1,7 +1,15 @@
 # Conversation access tests
 
-Check which conversations, messages and personal assistant details a
-signed-in person may read.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Conversation tests](../README.md) › Conversation access tests
+
+**Reading a conversation**
+
+Open a chat → **Check membership and access** → Read messages and updates
+
+Being a member of an organisation does not open every chat within it. These tests check both
+membership and access to the particular conversation, including chats with long histories or
+many unrelated messages. A failure could expose private messages and assistant details, or
+keep an authorised person out of their own conversation.
 
 ## What it is responsible for
 
@@ -27,6 +35,9 @@ reading a conversation.
   concurrent messages and records written by earlier workers.
 
 ## How it connects
+
+Server's chat handlers combine membership, history and permissions, and these tests follow
+the replies and live updates a reader receives.
 
 [Server chat handlers](../../../src/chat/README.md) combine membership
 and conversation history with permissions in OpenFGA. These tests follow

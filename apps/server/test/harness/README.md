@@ -1,6 +1,15 @@
 # Server test environment
 
-Check that tests can share a machine and use helpers without depending on another app’s code.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Server test environment
+
+**Checking Server changes**
+
+Prepare the test machine → **Check ports and imports** → Run the Server tests
+
+Server tests often share a machine, so two processes may ask for the same port. These tests
+check that the second process receives its own port and that Server cannot use another app's
+private code. A failure could mean tests interfere with each other or an unwanted dependency
+goes unnoticed.
 
 ## What it is responsible for
 
@@ -15,6 +24,9 @@ the dependency rules accept and which ones they refuse.
   then check that each attempt to import another app’s source fails.
 
 ## How it connects
+
+Server tests rely on the port helper in child processes, while the dependency rules are
+tried against a throwaway workspace.
 
 The [port helper](../support/ephemeral-ports.ts) runs only inside the child process.
 The [dependency rules](../../../../.dependency-cruiser-tests.mjs) run against the temporary

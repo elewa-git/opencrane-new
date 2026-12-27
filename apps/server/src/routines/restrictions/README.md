@@ -1,6 +1,14 @@
 # Lost access and expired approvals
 
-Check why a routine may no longer continue.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Routines in Server](../README.md) › Lost access and expired approvals
+
+**Keeping routines within their permissions**
+
+Access or approval ends → **Check the saved cause** → Pause or stop the routine
+
+A routine can outlive the access it depends on, for example when its owner leaves or an
+approval expires. This step confirms the saved cause before pausing the routine or
+requesting a stop. Interrupting the Computer and closing the budget may still follow.
 
 ## What it is responsible for
 
@@ -21,10 +29,26 @@ retry must still refer to the same occurrence.
 
 ## How it connects
 
+Tools owns the approval status, and the event store keeps the link between each decision and
+its cause.
+
 [Tools](../../../../../libs/tools/README.md) owns approval status.
 The [event store](../../../../../libs/event-store/README.md) preserves the
 link between a decision and the request that caused it. A run may still
 need its Computer interrupted and its budget closed after a stop.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Saved cause confirmed?"} -->|Yes| yesPath["Record the pause or stop"]
+  decision -->|No| noPath["Leave the routine unchanged"]
+```
+
+- Company tool access is checked after a Computer wakes, and the credential is checked again
+  before use.
+- Owner removal or assistant deactivation can pause a routine once the affected run is
+  identified.
 
 ## How to run or test it
 

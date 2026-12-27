@@ -1,6 +1,15 @@
 # Tool catalogue
 
-Exercise the checks between a discovery response and a published tool.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Tool requests](../README.md) › Tool catalogue
+
+**Adding a tool to the catalogue**
+
+Discover the tool → **Review and publish it** → Offer it to members
+
+Finding a tool is only the start of making it available. These tests check the provider's
+description, the review and the publication before members can use it. A failure could mean
+that a tool enters the catalogue with the wrong price or permissions, or that an error
+reveals unsafe detail.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ Check discovery replies, publication and safe errors before members can use a to
 - [integration-refusals.test.ts](integration-refusals.test.ts)
 
 ## How it connects
+
+The tests send requests to the integration routes with prepared sessions, grants and local
+tool replies, then inspect what is published or refused.
 
 [Integration routes](../../../src/integrations/README.md) handle the requests. The tests
 supply sessions, grants and local tool responses.

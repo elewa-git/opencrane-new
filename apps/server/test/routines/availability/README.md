@@ -1,6 +1,15 @@
 # Routine visibility and status
 
-Follow the list and status a routine owner sees.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Routine requests](../README.md) › Routine visibility and status
+
+**Managing scheduled work**
+
+Open the Routine list → **Check status and pause or retire** → Check a retry after retirement
+
+Routine owners need a reliable list of their scheduled work, and administrators need to be
+able to pause it. These tests check who sees each Routine and what a retry returns after one
+is retired. A failure could show someone the wrong work, or mix old and new results when
+membership or ownership changes while the list is being read.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ retirement.
 - [routine-retire.test.ts](routine-retire.test.ts)
 
 ## How it connects
+
+Developers use the results to confirm that a reader must start the list again if it changes
+between pages, even when their earlier place was valid.
 
 [Routine fixtures](../../support/routines/README.md) provide a recorded run and the Computer
 that can receive it.

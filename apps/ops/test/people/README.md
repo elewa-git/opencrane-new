@@ -1,7 +1,15 @@
 # Member departure tests
 
-Check which access rights and personal resources change when a member
-leaves. Verify that other members and their shared assistants keep working.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Member departure tests
+
+**Checking a member's departure**
+
+A member is removed → **Tests interrupt the cleanup** → Remaining access is checked
+
+When someone leaves, their access should end without disrupting colleagues or shared
+assistants. These tests repeat the removal after a lost reply or a timeout. A failure could
+mean a former member keeps access, cleanup finishes too early or a returning member loses
+their new grants.
 
 ## What it is responsible for
 
@@ -16,6 +24,9 @@ personal assistants and computer suspension. It also previews the worker
 upgrade without changing the event log.
 
 ## How it connects
+
+The tests check the member list, access permissions and the personal computer, including any
+turn still open on it. They also preview the worker upgrade without changing the event log.
 
 The [Ops handler](../../src/departure-cleanup.ts) calls
 [People](../../../../libs/people/main/src/membership/departure/README.md)

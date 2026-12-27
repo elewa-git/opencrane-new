@@ -1,8 +1,14 @@
 # Company accounts
 
-An administrator chooses whether an organisation allows a company account
-for a registered tool. The choice belongs to that registration. Replacing
-the server invalidates a choice saved against an older registration.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Integrations](../README.md) › Company accounts
+
+**Setting up a tool for an organisation**
+
+Admin registers a tool → **Allow a company account** → Grant access separately
+
+Some organisations want to allow a shared company account for a tool. An administrator
+records that choice here for one registered tool. Allowing the account gives nobody access
+to the tool.
 
 ## What it is responsible for
 
@@ -19,10 +25,18 @@ changing the choice. Enabling a company account grants no access to a tool.
 
 ## How it connects
 
+The integration routes identify the administrator and organisation, then Tools checks the
+registration and saves the choice for later reads.
+
 The [integration routes](../routes.ts) provide the member and silo.
 [Tools](../../../../../libs/tools/accounts/src/company/README.md) checks the
 registration and saves an event. Server uses the same history on the next
 read. These routes never send a credential to a tool.
+
+### Business logic
+
+- Replacing the tool server invalidates a choice made for its older registration.
+- Current membership is checked even when loading the saved history fails.
 
 ## How to run or test it
 

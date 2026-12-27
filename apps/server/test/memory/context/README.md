@@ -1,7 +1,15 @@
 # Memory during a turn
 
-Check which facts an assistant may use during one turn and what happens to private
-output if the worker loses its connection or the requester withdraws a fact.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Memory request fixtures](../README.md) › Memory during a turn
+
+**Answering with saved facts**
+
+Load facts into a turn → **Track which facts were used** → Stop the turn if a fact is withdrawn
+
+An assistant may be halfway through an answer when the requester withdraws a fact it has
+used. Server therefore needs a reliable record of the facts that reached each turn, even
+after a lost connection. Should these tests fail, private text could remain available after
+withdrawal, or an unrelated conversation could be stopped by mistake.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ neighbour or revealing private text.
   expected bridge replies.
 
 ## How it connects
+
+Server’s turn handlers use the saved record to send a stop to the right Computer, and the
+tests check this with a private event store and a local connection.
 
 The [turn handlers](../../../src/memory/turns/README.md) read conversation events and
 send a stop to the matching Computer. The tests use a private event store and a

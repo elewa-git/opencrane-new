@@ -1,6 +1,15 @@
 # Connection tests
 
-Follow a private account through setup and later use.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Connection tests
+
+**Connecting a personal account**
+
+Set up an account → **Check owner and consent** → Use it in a call
+
+A member may connect a private account so that an assistant can use a tool with it. These
+tests follow that account from setup to later use, checking ownership and consent separately
+from the credentials used for a call. A failure could mean that an account is used without
+the right consent, or that a call carries the wrong credentials.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ external replies within the test providers.
 - [Test login provider](provider/README.md)
 
 ## How it connects
+
+A local sign-in provider and credential store supply the replies, so the checks stay within
+the test environment.
 
 [Account fixtures](../support/connections/README.md) provide the local OAuth provider and
 credential store.

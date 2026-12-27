@@ -1,7 +1,15 @@
 # Dispatcher registration checks
 
-Check which jobs a private installation can run when the dispatcher starts
-with a new or an existing list of handlers.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Background workers](../../../README.md) › [Background worker tests](../../README.md) › [Worker startup and recovery fixtures](../README.md) › Dispatcher registration checks
+
+**Setting up a private installation**
+
+Start a private installation → **Compare the saved job list** → Upgrade the list when needed
+
+A private installation keeps a saved list of the jobs its dispatcher may run. These tests
+check that the list stays unchanged until an operator upgrades it. They also check that
+connection cleanup is offered only when the service has been told where to find its private
+credentials.
 
 ## What it is responsible for
 
@@ -17,6 +25,9 @@ knows where to find its private credentials.
   blank or configured custody file setting.
 
 ## How it connects
+
+When the private dispatcher starts, it registers the jobs it can run. The installation test
+then reads the saved list back from a disposable database.
 
 The [private dispatcher](../../../../../infra/dev-stack/private-dispatcher.ts)
 uses [Handlers](../../../../../libs/handlers/main/README.md) to register jobs.

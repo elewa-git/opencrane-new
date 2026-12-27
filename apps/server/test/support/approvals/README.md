@@ -1,7 +1,15 @@
 # Tool approval fixtures
 
-Check what a member can review, which requests need another sign-in and
-how many times an agent can use an approved call.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Tool approval fixtures
+
+**Approving an assistant's tool use**
+
+An assistant requests a tool → **Review the saved request** → Use the approved call once
+
+Some tools need a person's approval before an assistant can use them. These helpers set up
+such a tool, send a request and let a test choose when the member decides. A failure in the
+checks could mean that a forged request was accepted, a lost reply hid the decision or one
+approval allowed a second call.
 
 ## What it is responsible for
 
@@ -21,6 +29,9 @@ let the test decide when to submit a decision.
   and a desktop, interrupt a reply and verify that a second call is refused.
 
 ## How it connects
+
+The approval tests use these helpers with the built Web app on phone and desktop screens,
+then compare requests with the earlier conversation history.
 
 The [approval suite](../../tools/approvals/decisions/approvals.test.ts) runs the built Web app against
 the live Server routes. The [history checks](../../tools/approvals/approval-history.test.ts)

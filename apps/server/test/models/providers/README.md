@@ -1,7 +1,15 @@
 # Provider settings
 
-Check what happens when an administrator changes the models that assistants
-can use or pauses new calls before changing how the service pays for them.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Model configuration](../README.md) › Provider settings
+
+**Managing model providers**
+
+Administrator reviews settings → **Save a change or pause** → Assistants use the new settings
+
+Administrators choose which models assistants can use, and they can pause new calls before
+changing how the service pays for them. These tests check that the administrator still has
+permission and that the settings still match what they reviewed. A failure could let an
+outdated request overwrite a newer choice, or let someone act after losing their role.
 
 ## What it is responsible for
 
@@ -20,6 +28,9 @@ lost replies and the period before a permission change reaches the reader.
 - [Access checks](provider-binding-guards.test.ts) exercise competing changes and replay.
 
 ## How it connects
+
+The tests send signed requests to Server, then check the saved change, the rebuilt settings
+and the administrator's current access.
 
 The tests call [Server](../../../src/models/README.md) with signed sessions.
 NATS records the change, PostgreSQL rebuilds the settings and OpenFGA checks

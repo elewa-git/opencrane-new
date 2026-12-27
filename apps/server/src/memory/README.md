@@ -1,6 +1,15 @@
 # Memory
 
-This folder lets people review, save, correct and forget information the assistant may remember. It also supplies approved memories during a chat, while keeping each person's information separate from group information and assistant notes.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Memory
+
+**Helping an assistant remember**
+
+Person saves a fact → **Check and recall it** → Correct or forget it
+
+A person may want an assistant to remember a preference, then correct it later or have it
+forgotten. People manage those facts here, and a configured personal assistant can use
+permitted ones in a chat with Memory enabled. Personal information stays separate from group
+facts and assistant notes.
 
 ## What it is responsible for
 
@@ -111,6 +120,9 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 
 ## How it connects
 
+People manage facts through the website, and assistants request them through signed calls
+that are checked each time.
+
 ```mermaid
 flowchart LR
   server["Server"] -->|handles checked memory and maintenance requests| memory["Memory"]
@@ -128,6 +140,24 @@ flowchart LR
   history -->|reads saved facts| database["PostgreSQL"]
   memory -->|supplies initial input once| computer["Computer input renderer"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is access still current?"} -->|Yes| yesPath["Return the permitted fact"]
+  decision -->|No| noPath["Withhold its text"]
+```
+
+- Current access is checked before private text is shown or a change is saved.
+- Forgetting a fact hides it but does not erase the chat history, and clean-up status is
+  reported separately.
+- An assistant cannot save a personal fact after loading group facts or assistant notes.
+- Nightly choices can be recorded and reviewed, but they start no computer.
+- Private turns on shared computers keep memory off until disk isolation is proven live.
+
+<details>
+<summary>Technical details</summary>
 
 The [server](../../README.md) registers requests for the [website](../../../web/README.md) and the memory [tool server](../../../../GLOSSARY.md#mcp-server-tool-server). [Members](../members/README.md) and [chat](../chat/README.md) supply current access and turn facts. [Integrations](../integrations/README.md) and the [models library](../../../../libs/models/README.md) apply the same final tool-call checks as other tools. [Background workers](../../../ops/README.md) maintain the encrypted memory read tables and keys.
 
@@ -168,6 +198,8 @@ cleanup result confirms completion. Checking the original receipt creates no key
 never decrypts the forgotten value.
 
 Browse [all server entry points and request handlers](../README.md).
+
+</details>
 
 ## How to run or test it
 

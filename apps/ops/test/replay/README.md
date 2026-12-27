@@ -1,7 +1,15 @@
 # Rebuilding projections
 
-Ops reads saved events to rebuild the tables that Server uses for queries.
-These tests check whether rebuilding or resuming a worker changes what people see.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Rebuilding projections
+
+**Checking rebuilt tables**
+
+Saved events are read again → **Tests compare rebuilt tables** → Differences show a fault
+
+Operators can rebuild the tables behind people's screens from saved events. These tests
+check that a rebuilt table matches the live one and that an interrupted reader misses
+nothing. A failure could mean people see different totals, permissions or conversations
+after a rebuild.
 
 ## What it is responsible for
 
@@ -17,6 +25,10 @@ reader can resume without skipping an event or writing a new one.
 - [Interrupted worker](projection-worker-interruption.test.ts) checks the last saved position.
 
 ## How it connects
+
+The tests also check the confirmation needed before rebuilding chat and the locks and
+options needed for Memory. Rebuilt permissions are checked as well as the tables that Server
+reads.
 
 The [Ops replay command](../../src/replay.ts) reads NATS JetStream.
 [Projections](../../../../libs/projections/main/README.md) updates PostgreSQL.

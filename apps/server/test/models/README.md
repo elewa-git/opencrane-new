@@ -1,6 +1,15 @@
 # Model configuration
 
-Follow the model settings behind a member’s chat.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server request and recovery tests](../README.md) › Model configuration
+
+**Setting up models for chat**
+
+Administrator sets up a provider → **Check settings behind chat** → Member starts a turn
+
+Before a member can chat, an organisation needs a working model provider, and the member may
+also choose a personal plan. These tests check the two separately, along with service
+restarts and the database connections that chat depends on. A failure could mean that a turn
+starts when it should wait, or that saved settings are lost after a restart.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ limits.
 - [Personal model plans](plans/README.md)
 
 ## How it connects
+
+Signed-in members see these settings and their status through the model routes, so the tests
+protect the information those routes return.
 
 [Model routes](../../src/models/README.md) expose the settings and status to a signed-in
 member.

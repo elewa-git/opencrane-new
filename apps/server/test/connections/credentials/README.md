@@ -1,6 +1,15 @@
 # Personal credentials
 
-Follow a key from a member’s connection page to a tool call.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Connection tests](../README.md) › Personal credentials
+
+**Connecting a personal account**
+
+Submit a personal key → **Check consent and settings** → Use it on a turn
+
+Some tools need a key that belongs to the member. These tests follow the key from the
+connection page to a tool call, including the notice for a missing key and the refusal of a
+malformed request. A failure could mean that an assistant uses a key without the member's
+current consent, or that someone reading settings can retrieve it.
 
 ## What it is responsible for
 
@@ -21,6 +30,9 @@ credential on a turn.
 - [personal-key-turn.test.ts](personal-key-turn.test.ts)
 
 ## How it connects
+
+Integration routes handle each request, while the tests supply sessions, grants and local
+tool responses.
 
 [Integration routes](../../../src/integrations/README.md) handle the requests. The tests
 supply sessions, grants and local tool responses.

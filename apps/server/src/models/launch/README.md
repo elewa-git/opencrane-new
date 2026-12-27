@@ -1,6 +1,14 @@
 # Private model service settings
 
-Read the routes the private service launcher will use for model and Memory requests.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Models](../README.md) › Private model service settings
+
+**Starting the private AI service**
+
+Operator supplies settings → **Check service routes** → Launcher starts services
+
+Before assistants can use models or memory, the private service needs to know where to send
+each request. This step reads those settings and catches an incomplete setup before anything
+starts. The checks send no model or tool requests.
 
 ## What it is responsible for
 
@@ -22,6 +30,9 @@ Memory destination before starting the services.
 
 ## How it connects
 
+The private launcher uses the checked settings to start the Gateway, Budget and Approver
+services.
+
 The [private launcher](../../models-main.ts) uses these settings to start the
 services provided by the [development stack](../../../../../infra/dev-stack/private-services.ts).
 For [personal dispatch](../../../../agent-gateway/src/credentials/personal-dispatch.ts),
@@ -32,6 +43,11 @@ reader and renewal callback for permitted tool calls. Server receives a function
 to start the listeners on this lease. The credential reader stays in Gateway.
 The [Server reference](../../../README.robot.md) lists the settings and limits.
 The route checks do not send model or tool requests.
+
+### Business logic
+
+- A partial memory destination is rejected before the services start.
+- Personal ChatGPT sign-in stays separate from organisation billing.
 
 ## How to run or test it
 

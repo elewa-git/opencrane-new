@@ -1,12 +1,14 @@
 # Providers
 
-This folder lets owners and admins connect OpenCrane to AI model providers. It handles provider settings, safely saving a key, checking the connection and choosing which provider an assistant uses.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Providers
 
-Members can also link their own ChatGPT subscription on installations approved
-for hosted access. The models process stores the grant separately from shared keys.
-A member can see their own plan limits when available. Linking leaves the chat
-provider, permissions and payer unchanged. In offline tests the server uses Models
-to sign each private message's plan choice separately. The member can check why a later reply failed.
+**Connecting an AI model provider**
+
+Add a provider key → **Check and choose a provider** → Use it for new replies
+
+An assistant needs a working model account before it can answer anyone. Owners and admins
+use this part of the server to add a provider, save its key safely and choose the default
+for chat. Members can link their own ChatGPT subscription where hosted access is approved.
 
 ## What it is responsible for
 
@@ -56,6 +58,10 @@ take a new key, model selection or check. Confirming retirement is still unavail
 
 ## How it connects
 
+The website sends these requests, and once an admin picks a provider and priced model and
+accepts the charge, a dedicated agent sends only a fixed test through Agent Gateway. The
+separate reachability check lists available models and cannot prove paid requests work.
+
 The [server](../../README.md) registers these requests for the [website](../../../web/README.md). [Models](../models/README.md) controls who may use each model. The [models library](../../../../libs/models/README.md) owns provider rules and saved changes; [chat](../chat/README.md) uses the saved choice when starting work. Verification goes through the models process and AI gateway rather than calling a provider directly from these routes.
 
 ```mermaid
@@ -67,6 +73,29 @@ flowchart LR
 ```
 
 Browse [all server entry points and request handlers](../README.md).
+
+### Business logic
+
+- The chat default needs a reachable connection and a passing model test, and a paid test
+  needs consent first.
+- Moving the default also needs permission to manage the old connection.
+- Running turns keep their original model and provider during a pause or a later change.
+- Linking a personal plan leaves the chat provider, permissions and payer unchanged.
+- Before a provider can retire, the affected assistants and unresolved routines are shown,
+  and a proposed choice changes nothing.
+
+<details>
+<summary>Technical details</summary>
+
+This folder lets owners and admins connect OpenCrane to AI model providers. It handles provider settings, safely saving a key, checking the connection and choosing which provider an assistant uses.
+
+Members can also link their own ChatGPT subscription on installations approved
+for hosted access. The models process stores the grant separately from shared keys.
+A member can see their own plan limits when available. Linking leaves the chat
+provider, permissions and payer unchanged. In offline tests the server uses Models
+to sign each private message's plan choice separately. The member can check why a later reply failed.
+
+</details>
 
 ## How to run or test it
 

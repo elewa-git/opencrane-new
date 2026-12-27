@@ -1,7 +1,15 @@
 # Private Memory tool requests
 
-Check what an assistant can read or change through the Model Context Protocol
-(MCP) during one live turn.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Memory request fixtures](../README.md) › Private Memory tool requests
+
+**Using Memory through an assistant**
+
+Ask the assistant about a fact → **Check the live turn and permissions** → Return or change the fact
+
+Where Memory is set up and enabled, a member can ask their personal assistant to recall,
+remember, correct or forget a fact. These tests send such requests through a local gateway
+and challenge the caller's identity and permissions. A failure could mean that forged
+credentials are accepted, or that a refused request still changes a fact.
 
 ## What it is responsible for
 
@@ -22,6 +30,9 @@ tool policy and scope separately. A refused write must leave the fact unchanged.
   independently of the production parser.
 
 ## How it connects
+
+The Computer proxy replaces the caller’s credentials before a request reaches Agent Gateway,
+then Memory checks the active turn and permissions.
 
 The [shared fixture](../../support/memory/mcp/README.md) starts real local
 services. The [Computer proxy](../../../../computer/test/support/bridge/README.md)

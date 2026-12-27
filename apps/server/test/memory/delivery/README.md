@@ -1,7 +1,15 @@
 # Changes made through Memory tools
 
-Follow a personal assistant from reading a fact to saving, correcting or forgetting
-it. A saved change and permission to show the answer are separate checks.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Memory request fixtures](../README.md) › Changes made through Memory tools
+
+**Changing a saved fact through an assistant**
+
+Read the current fact → **Save, correct or forget it** → Check access before showing the reply
+
+A member might ask their assistant to correct a fact just as their access changes or the
+connection drops. Saving the change and showing the answer need separate checks, because
+permission can end between them. A failure here could mean that a change is written twice,
+an outdated fact is overwritten or a private reply appears after access has gone.
 
 ## What it is responsible for
 
@@ -27,6 +35,9 @@ saved result without writing twice. Stop a reply if the turn or access has ended
   a command.
 
 ## How it connects
+
+The tests run private turns through a local Computer proxy and compare what the caller sees
+with the saved events and the rebuilt Memory view.
 
 The [delivery fixtures](../../support/memory/delivery/README.md) run private turns with
 a local Computer proxy. The tests compare what the caller sees with the event stream

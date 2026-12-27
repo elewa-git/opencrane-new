@@ -1,6 +1,14 @@
 # Effects
 
-This folder lets owners and admins inspect AI and tool calls whose cost or delivery needs checking. It provides the requests used to review a reported charge and record a supported resolution when the outcome is uncertain.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Effects
+
+**Resolving uncertain charges**
+
+Find an uncertain call → **Review the evidence** → Record the outcome
+
+Sometimes it is unclear whether an AI or tool call was sent, or what it cost. Owners and
+admins can inspect the saved record here and record an outcome when the evidence supports
+it.
 
 ## What it is responsible for
 
@@ -33,9 +41,24 @@ Receipt reads check access after loading, including failed loads, and start no w
 
 ## How it connects
 
+The website requests these records for owners and admins, and the settled result is checked
+before a provider's operation is switched.
+
 The [server](../../README.md) registers these requests. [Integrations](../integrations/README.md) supplies shared organisation request settings. [The models library](../../../../libs/models/README.md) reads and resolves saved calls. The [provider routes](../providers/README.md) use their settled state before switching provider operation.
 
 Browse [all server entry points and request handlers](../README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was the call proven unsent?"} -->|Yes| yesPath["Zero cost may be recorded"]
+  decision -->|No| noPath["Keep reviewing the evidence"]
+```
+
+- Zero cost can be recorded only when evidence shows the call was never sent.
+- A receipt records who resolved the call, when and for how much. It cannot prove that
+  settlement finished or an outside action succeeded.
 
 ## How to run or test it
 

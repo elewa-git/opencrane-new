@@ -1,6 +1,14 @@
 # Computer connections
 
-Connect Server to the Computer that runs the assistant and recover after a restart.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server entry points and requests](../../README.md) › [Chat](../README.md) › Computer connections
+
+**Keeping an assistant connected**
+
+Find the assistant's computer → **Reconnect and catch up** → Continue receiving reports
+
+A restart or dropped connection can interrupt an assistant halfway through its work. This
+part reconnects the server to the same computer and picks up progress reports from the last
+saved position.
 
 ## What it is responsible for
 
@@ -19,11 +27,21 @@ until the Computer confirms which turns stopped and which tools are quiet.
 
 ## How it connects
 
+Chat uses the restored connection to exchange work and reports with the computer.
+
 The [chat bridge](../bridge.ts) owns each live connection. The
 [viewing package](../../../../../libs/computers/viewing/README.md) records
 whether a person may take control.
 [Pausing](../../../../../libs/computers/control/pausing/README.md) checks the
 supervisor's reply before recording that work stopped. A lost socket alone grants no permission.
+
+### Business logic
+
+- The assistant must still have the same computer before a connection opens.
+- Temporary desktop control is switched off in ordinary use. Its checks wait until the
+  computer confirms which turns stopped and which tools are quiet.
+- A transfer that waits too long is stopped, and a lost connection alone grants no
+  permission.
 
 ## How to run or test it
 
