@@ -9,6 +9,7 @@ Preserve older queue names and reject malformed data before any replay starts.
 ## Main files
 
 - [changes.test.ts](changes.test.ts) checks ordering, additions, removals and invalid lists.
+- [registration.test.ts](registration.test.ts) checks each worker against the event catalogue.
 
 ## How it connects
 
