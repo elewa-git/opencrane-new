@@ -1,0 +1,33 @@
+{
+  "name": "@opencrane/tools-gateway-delivery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Render and install reviewed routes and confirm what the running Gateway loaded.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/gateway-delivery.ts",
+    "./types": "./src/gateway-delivery.types.ts",
+    "./renderer": "./src/gateway-renderer.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-gateway": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/tools-gateway-publication": "0.1.0",
+    "@opencrane/tools-review": "0.1.0"
+  },
+  "devDependencies": {
+    "zod": "4.6.6"
+  }
+}

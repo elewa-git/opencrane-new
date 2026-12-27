@@ -19,7 +19,7 @@ the catalogue uses the same check to explain the outcome to an administrator.
 
 The [installation worker](../../../../apps/agent-gateway/src/discovery/install-worker.ts)
 in Agent Gateway supplies the original registration. The
-[Catalogue reader](../../catalogue/src/registration.ts) uses the same check
+[Catalogue reader](../../catalogue/main/src/registration.ts) uses the same check
 to explain the result to an administrator.
 
 ```mermaid

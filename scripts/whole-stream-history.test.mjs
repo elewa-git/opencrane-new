@@ -1,6 +1,6 @@
 /** @file Exercise read transfers across separate commits in temporary Git repositories. */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -667,6 +667,24 @@ test('rejects changing the hosted image platform during a move', refusesPlatform
 test('rejects extra hosted image validation changes before a move', refusesOtherPreparation);
 test('rejects a later hosted image read deadline change', refusesLaterDeadlineChange);
 
+
+/** Keep the first approved image transfer visible after the handler moves to Hosted. */
+function relocateImageCheck()
+{
+  imageMove();
+  commitBase(repository);
+  const next = 'libs/tools/hosted/registration/src/hosted-image-check.ts';
+  const previous = join(repository, hostedImageCheck);
+  const source = readFileSync(previous, 'utf8');
+  rmSync(previous);
+  write(next, source);
+  record(next);
+  commitBase(repository);
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('follows the original Catalogue image check into Hosted registration', relocateImageCheck);
 
 function moveScannerContractLater()
 {

@@ -11,7 +11,7 @@ and the `PersonalToolChoice` and `PersonalToolPermission` types from
 [shared choice fields](../../../events/tools/permissions/src/tool-permissions.ts).
 A command contains only `toolName`, `mode`, `expectedSequence` and
 `commandId`. [Server](../../../../apps/server/src/integrations/access/tool-permissions.ts)
-and [Tools](../../../tools/catalogue/src/policy/tool-permissions.ts) use that same
+and [Tools](../../../tools/catalogue/access/src/tool-permissions.ts) use that same
 schema. The caller must supply a non-negative integer sequence and a UUID.
 
 Tool permission rows accept Allow, Ask, Block or no saved choice. The saved-choice

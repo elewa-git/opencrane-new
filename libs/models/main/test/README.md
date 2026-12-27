@@ -82,7 +82,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
   readiness reply to claim a listener it failed to open.
 - [Gateway delivery](gateway-delivery.test.ts) uses the local child process to
   check replacement, observation and replay across Tools and Models.
-- [The Tools renderer](../../../tools/catalogue/test/gateway-renderer.test.ts) checks the personal route, headers
+- [The Tools renderer](../../../tools/gateway/delivery/test/gateway-renderer.test.ts) checks the personal route, headers
   and usage reporting at startup and after a catalogue change.
 - [Failed decisions](decision-error.test.ts) check private reasons against safe gateway replies.
 - [Tool permission routes](tool-permission-route.test.ts) check that the selected server

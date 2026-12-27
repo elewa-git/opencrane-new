@@ -31,7 +31,7 @@ a [Syft](../../licences/README.md) version and process limits here.
 The catalogue handler gives the worker an event store, and the local readers use the same
 limits and refusal reasons.
 
-The [Catalogue handler](../../../catalogue/src/hosted/hosted-image-check.ts)
+The [Catalogue handler](../../../hosted/registration/src/hosted-image-check.ts)
 passes an [event store](../../../../event-store/main/src/jetstream.ts) to
 the [worker](../../../../../infra/clamav/image-worker.d.mts). The settings
 validator accepts only the [platforms](../../../../events/tools/registration/src/platform.ts)

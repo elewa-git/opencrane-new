@@ -26,8 +26,8 @@ must be resolved before starting the workers. The job has no retry loop.
 ## Hosted image check jobs
 
 The [dispatcher](src/worker.ts) uses the
-[Tools handler](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
-from `@opencrane/tools-catalogue/hosted-image-check`.
+[Tools handler](../../libs/tools/hosted/registration/src/hosted-image-check.ts)
+from `@opencrane/tools-hosted-registration/image-check`.
 It subscribes `check-hosted-image` to saved hosted registrations and
 `mcp.image_check_requested`. It reads the exact saved event and current attempt
 before using private inputs. Check its platform against the [supported Linux images](../../libs/events/tools/registration/src/platform.ts).
@@ -995,7 +995,7 @@ uses a throwaway namespace and an on-node image with imagePullPolicy Never.
 ## Gateway publication preparation
 
 The dispatcher registers `prepareGatewayConfigurationHandler` from
-`@opencrane/tools-catalogue/gateway/prepare`. It loads account cleanup
+`@opencrane/tools-gateway-configuration/prepare`. It loads account cleanup
 from `@opencrane/tools-accounts-maintenance/cleanup` and starts the scheduled scan
 from `@opencrane/tools-accounts-maintenance/scan`.
 Its `prepare-gateway-configuration` job handles `mcp.server_published`, verifies the saved

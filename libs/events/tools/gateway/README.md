@@ -16,8 +16,8 @@ and exactly what the running gateway confirmed.
 
 This [tool event package](../README.md) supplies the
 [registry](../../main/src/registry.ts) with three records.
-[Tools](../../../tools/catalogue/src/gateway-configuration.ts) turns reviewed
-entries into a request and [delivery](../../../tools/catalogue/src/gateway/gateway-delivery.ts)
+[Tools](../../../tools/gateway/configuration/src/gateway-configuration.ts) turns reviewed
+entries into a request and [delivery](../../../tools/gateway/delivery/src/gateway-delivery.ts)
 checks the response of the running process. [Models](../../../tools/gateway/publication/src/gateway-admission.ts)
 checks the active generation before a call. The validators run in memory.
 They start no service and grant no permission.

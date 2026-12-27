@@ -596,7 +596,7 @@ history once before the two-second membership check. It conditionally appends on
 
 ## Catalogue watch and dispatch holds (#48 PR 3b, first split)
 
-[The Tools catalogue watch](../../tools/catalogue/src/mcp-catalogue-watch.ts) runs beside the active models dispatcher. Startup holds every
+[The Tools catalogue watch](../../tools/catalogue/main/src/mcp-catalogue-watch.ts) runs beside the active models dispatcher. Startup holds every
 configured server until the first real capture succeeds. Startup alone does not record
 a failed check or invalidate approvals. One check per server runs at a time, for at most
 32 distinct servers.
@@ -663,8 +663,8 @@ Only the server being prepared needs its latest intent. This lets two replacemen
 intents prepare in order even when both were saved before either preparation.
 
 [Tools](../../tools/catalogue/README.robot.md#gateway-preparation) owns the
-[renderer](../../tools/catalogue/src/gateway/gateway-renderer.ts) and the
-[delivery worker](../../tools/catalogue/src/gateway/configuration-worker.ts).
+[renderer](../../tools/gateway/delivery/src/gateway-renderer.ts) and the
+[delivery worker](../../tools/gateway/configuration/src/configuration-worker.ts).
 Tools imports the route builders from `@opencrane/models/gateway` and checks
 the [generation and its members](../../tools/gateway/publication/src/gateway-generation.ts) through
 `@opencrane/tools-gateway-publication/generation`. The [publication digest](../../tools/review/src/publication.ts)

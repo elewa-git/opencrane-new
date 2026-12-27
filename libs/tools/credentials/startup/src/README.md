@@ -26,7 +26,7 @@ status reader runs the same check without writing anything.
 
 The [installer](../../../../../apps/agent-gateway/src/discovery/install-worker.ts)
 supplies an event from [NATS JetStream](../../../../event-store/main/README.md).
-The [status reader](../../../catalogue/src/registration.ts) uses the same
+The [status reader](../../../catalogue/main/src/registration.ts) uses the same
 declaration check without asking the installer to write anything.
 
 ### Business logic

@@ -5,7 +5,7 @@ export const oldDelivery = 'libs/models/src/gateway-delivery.ts';
 /** Cover the first workspace move before Tools took over delivery. */
 export const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
 /** Require a single copy of the checks in the current tool catalogue. */
-export const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
+export const toolsDelivery = 'libs/tools/gateway/delivery/src/gateway-delivery.ts';
 /** Locate the declaration compared with the original gateway reader. */
 export const configurationTypes = 'libs/events/tools/gateway/src/gateway-configuration.types.ts';
 /** Pin the schema supplying the saved member list to the acknowledgement type. */

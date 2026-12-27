@@ -8,7 +8,7 @@ import { publicationEntry } from '@opencrane/tools-review/publication';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue/gateway/prepare';
+import { prepareGatewayConfigurationHandler } from '@opencrane/tools-gateway-configuration/prepare';
 
 async function preparationFixture() {
   const nats = await natsFixture();

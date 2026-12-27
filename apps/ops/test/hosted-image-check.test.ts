@@ -20,7 +20,7 @@ import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers-dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
-  from '@opencrane/tools-catalogue/hosted-image-check';
+  from '@opencrane/tools-hosted-registration/image-check';
 import type { Inputs, Scan, ScanResult } from '@opencrane/tools-images-contracts/scan';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';

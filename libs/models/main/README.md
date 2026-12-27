@@ -137,7 +137,7 @@ It waits for HTTPS to verify the site while the permission is still valid.
 - Check permitted web destinations and record the outcome of each connection.
 - Check personal plan admission steps, select personal plan routes and supply the
   simulated provider used in development.
-- Check the saved tool list before [Tools](../../tools/catalogue/src/gateway/README.md)
+- Check the saved tool list before [Tools](../../tools/gateway/README.md)
   delivers it. Check the running gateway’s confirmation again before a call.
 
 ## Processes it handles

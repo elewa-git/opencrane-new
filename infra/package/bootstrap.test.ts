@@ -24,7 +24,7 @@ import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/even
 import { parseEventByType } from '@opencrane/events/parse';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people-ownership/state';
-import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue-memory';
 import { packageDatabaseRoles, grantPackageReads } from './package-database.ts';
 
 /** Restrict each setup program to the dependencies supplied for that test. */
@@ -177,7 +177,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
     'node:https': { request },
     'node:util': { promisify },
     '@nats-io/jetstream': { JetStreamApiError },
-    '@opencrane/tools-catalogue/memory-policy': { installMemoryPolicy },
+    '@opencrane/tools-catalogue-memory': { installMemoryPolicy },
     'node:fs/promises': { mkdir: mkdirFixture, writeFile: writeFixture },
     'node:child_process': { execFile: executeFixture },
     '@opencrane/event-store-nats-connection': { connectNats: connection, isEventStoreUnavailable },

@@ -15,7 +15,7 @@ import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSc
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people-groups/options';
 import { TargetConflict } from '@opencrane/models-access/errors';
 import { checkOriginal, appendGrant, prepareTargets }
-  from '@opencrane/tools-catalogue/access-changes';
+  from '@opencrane/tools-catalogue-access/access-changes';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });

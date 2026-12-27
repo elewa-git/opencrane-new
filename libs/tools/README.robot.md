@@ -70,7 +70,7 @@ own subpath. The Tools account package no longer loads the catalogue.
 `remoteReference`, `registerRemote` and `discoveryStatus`.
 For a startup contract, import `startupContractRejection` directly from
 [`@opencrane/tools-credentials-startup/registration`](credentials/startup/src/startup-credentials.ts).
-Use `prepareGatewayConfigurationHandler` from `@opencrane/tools-catalogue/gateway/prepare`. For
+Use `prepareGatewayConfigurationHandler` from `@opencrane/tools-gateway-configuration/prepare`. For
 [discovery](catalogue/README.robot.md#remote-catalogue), import `remoteRequest`
 from `@opencrane/tools-discovery/remote` and `RemoteNetwork` from
 `@opencrane/isolation-network-https/types`.
@@ -81,10 +81,10 @@ Only the capture tests supply a trusted `HostedCaptureTransport`. Ops supplies t
 workload client to `stopMcpInstanceHandler`.
 
 Agent Gateway supplies the monitor to the private launcher.
-Use the [worker](catalogue/src/gateway/configuration-worker.ts),
-[delivery](catalogue/src/gateway/gateway-delivery.ts) and
-[renderer](catalogue/src/gateway/gateway-renderer.ts) directly from
-`@opencrane/tools-catalogue/gateway/worker`, `/delivery` and `/renderer`.
+Use the [worker](gateway/configuration/src/configuration-worker.ts),
+[delivery](gateway/delivery/src/gateway-delivery.ts) and
+[renderer](gateway/delivery/src/gateway-renderer.ts) directly from
+`@opencrane/tools-gateway-configuration/worker`, `/delivery` and `/renderer`.
 The [catalogue guide](catalogue/README.robot.md) also covers `mcpCatalogueWatch`,
 `gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
 `GatewayRenderSettings`

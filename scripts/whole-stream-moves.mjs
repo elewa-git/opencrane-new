@@ -27,7 +27,8 @@ export function budgetMigrationFile() {
 
 const firstDelivery = 'libs/models/src/gateway-delivery.ts';
 const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
-const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
+const originalToolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
+const toolsDelivery = 'libs/tools/gateway/delivery/src/gateway-delivery.ts';
 const configurationTypes = 'libs/events/tools/gateway/src/gateway-configuration.types.ts';
 const gatewayManifest = 'libs/events/tools/gateway/package.json';
 
@@ -47,27 +48,28 @@ const acknowledgementImport =
   "import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';";
 
 /** Require delivery to read the acknowledgement from the package that checks saved routes. */
-function importsGatewayAcknowledgement(file)
+function importsGatewayAcknowledgement(file, revision)
 {
-  if (!existsSync(gatewayManifest))
+  const owner = contentAtMove(gatewayManifest, revision);
+  if (!owner)
     return false;
-  const manifest = JSON.parse(readFileSync(gatewayManifest, 'utf8'));
+  const manifest = JSON.parse(owner);
   if (manifest.name !== '@opencrane/events-tools-gateway' ||
       manifest.exports?.['.'] !== './src/gateway-configuration.ts' ||
       manifest.exports?.['./types'] !== './src/gateway-configuration.types.ts')
     return false;
-  return hasStatement(file, acknowledgementImport);
+  return hasStatement(file, acknowledgementImport, revision);
 }
 
 /** Follow the separately reviewed type extraction from the original delivery module. */
-function sameGatewayDelivery(before, file, after)
+function sameGatewayDelivery(before, file, after, revision)
 {
-  if (!importsGatewayAcknowledgement(file))
+  if (!importsGatewayAcknowledgement(file, revision))
     return false;
-  if (!existsSync(configurationTypes))
+  const contents = contentAtMove(configurationTypes, revision);
+  if (!contents)
     return false;
   const source = ts.createSourceFile(firstDelivery, before, ts.ScriptTarget.Latest);
-  const contents = readFileSync(configurationTypes, 'utf8');
   const target = ts.createSourceFile(configurationTypes, contents, ts.ScriptTarget.Latest);
   const schemaImport =
     "import type { gatewayConfigurationSchema } from './gateway-configuration.ts';";
@@ -90,9 +92,10 @@ export function sameMovedModule(previous, before, file, after, revision)
       return false;
     return sameImplementation(before, after) || sameMemoryAccess(before, after, revision);
   }
+  const target = revision ? originalToolsDelivery : toolsDelivery;
   if ((previous === firstDelivery || previous === modelsDelivery) &&
-      (file === modelsDelivery || file === toolsDelivery)) {
-    return sameImplementation(before, after) || sameGatewayDelivery(before, file, after);
+      (file === modelsDelivery || file === target)) {
+    return sameImplementation(before, after) || sameGatewayDelivery(before, file, after, revision);
   }
   if (previous !== 'libs/models/main/src/actor.ts' ||
       file !== 'libs/models/main/src/budgets/actor.ts') {
@@ -310,13 +313,13 @@ export function movedCompanyChoice(previous, old, file, content)
 }
 
 // These two HTTP handlers still exist. Pin each reader and its single caller in Server.
-const catalogueManifest = 'libs/tools/catalogue/package.json';
-const accessReader = 'libs/tools/catalogue/src/policy/access-reads.ts';
-const factsReader = 'libs/tools/catalogue/src/facts.ts';
+const catalogueManifest = 'libs/tools/catalogue/access/package.json';
+const accessReader = 'libs/tools/catalogue/access/src/access-reads.ts';
+const factsReader = 'libs/tools/catalogue/access/src/facts.ts';
 const accessSplit = {
   route: 'apps/server/src/integrations/access-reads.ts',
   entry: './access-reads',
-  target: './src/policy/access-reads.ts',
+  target: './src/access-reads.ts',
   routeNames: new Set(['emptyQuery', 'readToolCandidates', 'readToolAccess']),
   readerNames: new Set([
     'id', 'parameters', 'registration', 'sources', 'toolGrantSchema', 'membershipStatus',
@@ -330,7 +333,7 @@ import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people-groups/options';`,
   link: `import { parameters, registered, progress, loadToolAccess }
-  from '@opencrane/tools-catalogue/access-reads';`,
+  from '@opencrane/tools-catalogue-access/access-reads';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
@@ -355,7 +358,7 @@ const factsSplit = {
 import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import type { GroupOptions } from '@opencrane/people-groups/options';`,
-  link: "import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';",
+  link: "import { parameters, loadFacts } from '@opencrane/tools-catalogue-access/integration-facts';",
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
@@ -364,7 +367,7 @@ import { readPublication } from '@opencrane/projections-tools-register/publicati
 import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { GroupOptions } from '@opencrane/people-groups/options';
-import { loadToolAccess } from './policy/access-reads.ts';`,
+import { loadToolAccess } from './access-reads.ts';`,
   publish: 'export { parameters, loadFacts };',
 };
 const catalogueSplits = new Map([[accessReader, accessSplit], [factsReader, factsSplit]]);
@@ -434,7 +437,8 @@ function sameCatalogueSplit(file, original, handler)
   return sameDeclarations(expected, [route, reader]);
 }
 
-const imageHandler = 'libs/tools/catalogue/src/hosted/hosted-image-check.ts';
+const originalImageHandler = 'libs/tools/catalogue/src/hosted/hosted-image-check.ts';
+const imageHandler = 'libs/tools/hosted/registration/src/hosted-image-check.ts';
 const handlerTypes = 'libs/handlers/main/src/dispatcher/scan.ts';
 const handlerIndex = 'libs/handlers/main/src/index.ts';
 const scannerExport = "export type { Scan } from './dispatcher/scan.ts';";
@@ -468,7 +472,8 @@ const firstImageImports = imageImports.replace(imageEventImports, firstImageEven
 /** Check the earlier Scan type move before transferring the single hosted image read. */
 export function movedImageCheck(previous, old, file, content, revision)
 {
-  if (file !== imageHandler || old.count !== 1 || previous !== 'apps/ops/src/hosted-image-check.ts')
+  const target = revision ? originalImageHandler : imageHandler;
+  if (file !== target || old.count !== 1 || previous !== 'apps/ops/src/hosted-image-check.ts')
     return false;
   if (readAtBase(handlerTypes) !== undefined)
     return false;

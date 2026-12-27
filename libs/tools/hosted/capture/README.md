@@ -85,4 +85,4 @@ const result = await captureHostedStart(store, silo, serverId, run, transport);
 ## Where to read more
 
 Read the [source guide](src/README.md), the [capture contract](README.robot.md)
-and the [hosted image checks](../../catalogue/src/hosted/README.md).
+and the [hosted image checks](../registration/README.md).

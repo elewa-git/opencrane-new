@@ -9,7 +9,7 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { readApproval, decideApproval } from '../../src/approvals.ts';
 import { reviewToolPolicy, publishToolPolicy } from '@opencrane/tools-review/policy';
 import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
-import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
+import { gatewayDelivery } from '@opencrane/tools-gateway-delivery';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '../fixture.ts';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 import capture from '../fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };

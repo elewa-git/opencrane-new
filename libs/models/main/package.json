@@ -201,8 +201,12 @@
     "@opencrane/tools-accounts-oauth-start": "0.1.0",
     "@opencrane/tools-accounts-profiles-personal": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
+    "@opencrane/tools-catalogue-access": "0.1.0",
+    "@opencrane/tools-catalogue-memory": "0.1.0",
     "@opencrane/tools-credentials-bearer": "0.1.0",
     "@opencrane/tools-credentials-oauth": "0.1.0",
+    "@opencrane/tools-gateway-configuration": "0.1.0",
+    "@opencrane/tools-gateway-delivery": "0.1.0",
     "@openfga/sdk": "0.9.8"
   }
 }

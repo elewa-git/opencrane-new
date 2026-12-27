@@ -67,7 +67,7 @@ const moves = [
     server: 'apps/server/src/integrations/access-changes.ts',
     admin: 'libs/admin/permissions/src/integrations/access-changes.ts',
     writer: 'writeToolAccess',
-    catalogue: 'libs/tools/catalogue/src/policy/access-changes.ts',
+    catalogue: 'libs/tools/catalogue/access/src/access-changes.ts',
     adminReads: 2,
     catalogueReads: 2,
     check: sameToolChanges,
@@ -75,7 +75,7 @@ const moves = [
   {
     server: 'apps/server/src/integrations/access-reads.ts',
     admin: 'libs/admin/permissions/src/integrations/access-reads.ts',
-    catalogue: 'libs/tools/catalogue/src/policy/access-reads.ts',
+    catalogue: 'libs/tools/catalogue/access/src/access-reads.ts',
     adminReads: 0,
     catalogueReads: 1,
     check: sameToolReads,
@@ -89,11 +89,11 @@ function sameHandler(move, original)
     return false;
   if (move.catalogue)
   {
-    const file = 'libs/tools/catalogue/package.json';
+    const file = 'libs/tools/catalogue/access/package.json';
     if (!existsSync(file))
       return false;
     const manifest = JSON.parse(readFileSync(file, 'utf8'));
-    if (manifest.name !== '@opencrane/tools-catalogue')
+    if (manifest.name !== '@opencrane/tools-catalogue-access')
       return false;
   }
   return move.check(original, readFileSync(move.admin, 'utf8'));

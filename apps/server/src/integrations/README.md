@@ -82,7 +82,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | --- | --- |
 | [Company accounts](company/README.md) | Check or save the organisation’s choice for the current registration. |
 | [Add-on requests](requests/README.md) | Check membership, list requests and send checked changes to Tools. |
-| [routes.ts](routes.ts), [facts.ts](facts.ts), [Saved facts](../../../../libs/tools/catalogue/src/facts.ts), [Registration](../../../../libs/tools/catalogue/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
+| [routes.ts](routes.ts), [facts.ts](facts.ts), [Saved facts](../../../../libs/tools/catalogue/access/src/facts.ts), [Registration](../../../../libs/tools/catalogue/main/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
 | [Hosted registration review](../../../../libs/tools/credentials/startup/src/hosted-registration-review.ts) | Record a refusal when a hosted tool needs a lasting secret at startup. |
 | [Remote discovery](../../../../libs/tools/discovery/src/remote.ts), [catalogue agent](../../../../libs/agents/catalogue/src/discover.ts), [Gateway installer](../../../agent-gateway/src/discovery/install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [Registry search](registry-search.ts) | Check one [search term](../../../../libs/protocol/tools/installation/src/registry-query.ts), ask the public registry for listings and let [Tools](../../../../libs/tools/registry/src/registry-search.ts) check its reply. |
@@ -93,7 +93,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Personal key route](personal/personal-key-routes.ts) | Ask [Tools](../../../../libs/tools/credentials/personal/README.md) to verify and save a member’s key. |
 | [Profile list route](profiles/profile-list-route.ts), [account checks](../../../../libs/tools/accounts/README.md) | List the member’s own accounts and offer a supported sign-in method. |
 | [Member tool settings](access/README.md) | Show which accounts an assistant still needs and let the member choose a profile and set permissions. |
-| [Access checks](../../../../libs/tools/catalogue/src/policy/README.md), [Explanations](access/explanation-routes.ts) | Check the session and request before [Tools](../../../../libs/tools/catalogue/src/policy/tool-explanation.ts) checks the viewer and explains saved rights. No tool runs. |
+| [Access checks](../../../../libs/tools/catalogue/access/README.md), [Explanations](access/explanation-routes.ts) | Check the session and request before [Tools](../../../../libs/tools/catalogue/explanation/src/tool-explanation.ts) checks the viewer and explains saved rights. No tool runs. |
 | [profile-request.ts](profiles/profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [Connection profiles](profiles/README.md) | Ask [Tools](../../../../libs/tools/accounts/README.md) for profile status or a saved change. Owners can disconnect a profile and administrators can block access. |
 | [Failure checks](integration-failure.ts) and [reply states](integration-status.ts) | Reject invalid bodies and map errors to public outcomes without revealing private details. |

@@ -37,7 +37,7 @@ Ops starts the dispatcher that manages these jobs. The queue handler confirms ea
 in the event log before handing it to the image worker.
 
 [Ops](../../../apps/ops/README.md) starts the dispatcher. The
-[handler](../catalogue/src/hosted/hosted-image-check.ts) confirms the request
+[handler](../hosted/registration/src/hosted-image-check.ts) confirms the request
 in the event log before handing the job to the
 [image worker](../../../infra/clamav/image-worker.mjs).
 

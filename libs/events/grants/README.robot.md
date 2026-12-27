@@ -56,5 +56,5 @@ used when replaying grants.
 
 Validate the record against the expected silo, resource and recipient
 before using it to check access. The schemas check field shapes only.
-See the [access reader](../../tools/catalogue/src/policy/access-reads.ts)
+See the [access reader](../../tools/catalogue/access/src/access-reads.ts)
 for the checks on a saved integration grant.

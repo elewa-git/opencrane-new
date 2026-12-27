@@ -18,7 +18,7 @@ The queue handler and image worker both follow this contract, while the contract
 opens no connections.
 
 The [Ops dispatcher](../../../../apps/ops/src/worker.ts) gives the
-[Catalogue handler](../../catalogue/src/hosted/hosted-image-check.ts) a
+[Catalogue handler](../../hosted/registration/src/hosted-image-check.ts) a
 function to check an image. That handler and the
 [image worker](../../../../infra/clamav/image-worker.d.mts) use the same
 [contract](src/scan.types.ts). The worker reads the current attempt from

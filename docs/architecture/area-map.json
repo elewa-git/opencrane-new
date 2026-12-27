@@ -235,7 +235,13 @@
         {
           "name": "Tool catalogue",
           "paths": [
-            "libs/tools/catalogue/src/",
+            "libs/tools/catalogue/access/src/",
+            "libs/tools/catalogue/explanation/src/",
+            "libs/tools/catalogue/main/src/",
+            "libs/tools/catalogue/memory/src/",
+            "libs/tools/gateway/configuration/src/",
+            "libs/tools/gateway/delivery/src/",
+            "libs/tools/hosted/registration/src/",
             "libs/tools/catalogue-authority/src/",
             "libs/tools/gateway/publication/src/",
             "libs/tools/mcp/policy/src/",

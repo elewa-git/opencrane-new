@@ -214,7 +214,7 @@ function toolPackages()
   library('tools/discovery', '@opencrane/tools-discovery', discovery);
   write('libs/tools/discovery/src/inventory.ts', 'export const validateTool = 1;');
   write('libs/tools/discovery/src/remote.ts', 'export const remoteRequest = 1;');
-  library('tools/catalogue', '@opencrane/tools-catalogue');
+  library('tools/catalogue/main', '@opencrane/tools-catalogue');
   library('tools/approvals', '@opencrane/tools-approvals');
   library('models/main', '@opencrane/models');
 }
@@ -250,12 +250,12 @@ function allowsToolChecks()
   write('libs/models/main/src/credentials.ts', checkRelease);
   write('libs/tools/accounts/main/src/server.ts', profileServer);
   write('libs/models/main/src/policy.ts', "import '@opencrane/tools-review';");
-  write('libs/tools/catalogue/src/review.ts', "import '@opencrane/tools-review';");
+  write('libs/tools/catalogue/main/src/review.ts', "import '@opencrane/tools-review';");
   write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");
   write('libs/tools/local/src/forward.ts', "import '@opencrane/tools-dispatch';");
   write('libs/models/main/src/local.ts', "import '@opencrane/tools-local';");
   write('libs/models/main/src/reply.ts', "import '@opencrane/tools-remote';");
-  write('libs/tools/catalogue/src/load.ts', "import '@opencrane/models';");
+  write('libs/tools/catalogue/main/src/load.ts', "import '@opencrane/models';");
   expect(ruleNames(['libs'])).toEqual([]);
 }
 test('allows Models to use the tool contracts before the catalogue reads Models', allowsToolChecks);
@@ -669,7 +669,7 @@ function hostedAdmissionPackage()
 /** Model the image scanner without starting a service or issuing a pass. */
 function malwareEntries()
 {
-  library('tools/catalogue', '@opencrane/tools-catalogue');
+  library('tools/catalogue/main', '@opencrane/tools-catalogue');
   library('tools/images/malware', '@opencrane/tools-images-malware', {
     './client': './src/image-client.ts',
   });
@@ -722,7 +722,7 @@ test('refuses direct malware scans from a route or a neighbouring module', refus
 /** Keep these published paths narrower than ordinary public library exports. */
 function _hostedEntries()
 {
-  library('tools/catalogue', '@opencrane/tools-catalogue');
+  library('tools/hosted/registration', '@opencrane/tools-hosted-registration');
   library('tools/review', '@opencrane/tools-review', {
     './hosted-tool-command': './src/hosted-tool-command.ts',
   });
@@ -740,7 +740,7 @@ function _acceptsHostedWriters()
     write(caller, [imageImport(caller, imageWriter), imageScanImport].join('\n'));
   write(proofTest, imageImport(proofTest, imageWriter));
   write('libs/tools/review/src/tool-policy.ts', "import './hosted-tool-command.ts';");
-  write('libs/tools/catalogue/src/hosted/hosted-registration.ts', hostedCommandImport);
+  write('libs/tools/hosted/registration/src/hosted-registration.ts', hostedCommandImport);
   write(hostedFolder + 'hosted-admission.ts', 'export const rowsFor = 1;');
   write(hostedFolder + 'hosted-request.ts',
     [hostedCommandImport, "import './hosted-admission.ts';"].join('\n'));
@@ -816,19 +816,19 @@ function protectsImageWorkerInAppTests()
 }
 test('protects scanner checks and evidence in separate app tests', protectsImageWorkerInAppTests);
 
-const savedAccess = "import '@opencrane/tools-catalogue/access-reads';";
-const savedFacts = "import '@opencrane/tools-catalogue/integration-facts';";
+const savedAccess = "import '@opencrane/tools-catalogue-access/access-reads';";
+const savedFacts = "import '@opencrane/tools-catalogue-access/integration-facts';";
 
 /** Keep membership and time limits in the checked routes for both catalogue reads. */
 function _catalogueReaders()
 {
-  library('tools/catalogue', '@opencrane/tools-catalogue', {
-    './access-reads': './src/policy/access-reads.ts',
+  library('tools/catalogue/access', '@opencrane/tools-catalogue-access', {
+    './access-reads': './src/access-reads.ts',
     './integration-facts': './src/facts.ts',
   });
   library('admin/permissions', '@opencrane/admin-permissions');
-  write('libs/tools/catalogue/src/policy/access-reads.ts', 'export const access = 1;');
-  write('libs/tools/catalogue/src/facts.ts', "import './policy/access-reads.ts';");
+  write('libs/tools/catalogue/access/src/access-reads.ts', 'export const access = 1;');
+  write('libs/tools/catalogue/access/src/facts.ts', "import './access-reads.ts';");
   write('libs/admin/permissions/src/integrations/access-reads.ts', savedAccess);
   write('apps/server/src/integrations/facts.ts', savedFacts);
 }
@@ -846,7 +846,7 @@ function _refusesCatalogueReaders()
 {
   _catalogueReaders();
   write('apps/server/src/integrations/other.ts', savedAccess + '\n' + savedFacts);
-  write('libs/tools/catalogue/src/copy.ts', "import './facts.ts';\nimport './policy/access-reads.ts';");
+  write('libs/tools/catalogue/access/src/copy.ts', "import './facts.ts';\nimport './access-reads.ts';");
   const problems = ruleNames(['libs', 'apps/server/src']);
   problems.sort();
   expect(problems).toEqual([
@@ -902,7 +902,7 @@ function allowsCatalogueWorkers()
   toolPackages();
   const definitions = "import '@opencrane/tools-discovery/definitions';";
   write('libs/agents/src/discover.ts', definitions);
-  write('libs/tools/catalogue/src/hosted.ts', "import '@opencrane/agents';");
+  write('libs/tools/catalogue/main/src/hosted.ts', "import '@opencrane/agents';");
   write('apps/agent-gateway/src/discovery/install-worker.ts', catalogueTransport);
   write('apps/agent-gateway/src/discovery/remote-catalogue-watch.ts', catalogueTransport);
   write('libs/tools/discovery/test/remote.test.ts', "import '../src/remote.ts';");
@@ -1000,7 +1000,7 @@ function refusesCataloguePage()
 }
 test('refuses a catalogue page check through any other entry', refusesCataloguePage);
 
-const policySource = 'libs/tools/catalogue/src/policy/';
+const policySource = 'libs/tools/catalogue/explanation/src/';
 const instanceSource = 'libs/tools/instances/main/src/';
 const directPolicy = "import './access-explanation.ts';";
 const directInstance = "import './mcp-instance.ts';";
@@ -1009,7 +1009,7 @@ const directInstance = "import './mcp-instance.ts';";
 function catalogueChecks()
 {
   library('tools/instances/main', '@opencrane/tools-instances');
-  library('tools/catalogue', '@opencrane/tools-catalogue');
+  library('tools/catalogue/explanation', '@opencrane/tools-catalogue-explanation');
   write(policySource + 'access-explanation.ts', 'export const policy = 1;');
   write(instanceSource + 'mcp-instance.ts', 'export const instance = 1;');
   write(policySource + 'member-availability.ts', directPolicy);
@@ -1034,9 +1034,9 @@ function refusesUncheckedCatalogueReads()
   catalogueChecks();
   write(policySource + 'member-availability-copy.ts', directPolicy);
   write(instanceSource + 'commands-copy.ts', directInstance);
-  const policy = "export * from './policy/access-explanation.ts';";
+  const policy = "export * from './access-explanation.ts';";
   const instance = "export * from './mcp-instance.ts';";
-  write('libs/tools/catalogue/src/index.ts', policy);
+  write('libs/tools/catalogue/explanation/src/index.ts', policy);
   write(instanceSource + 'index.ts', instance);
   const privateInstance = 'instance-history-only-in-checked-operations';
   const privatePolicy = 'tool-history-only-in-checked-explanations';
@@ -1047,16 +1047,16 @@ function refusesUncheckedCatalogueReads()
 }
 test('refuses private catalogue reads in lookalikes and re-exports', refusesUncheckedCatalogueReads);
 
-const changeImport = "import '@opencrane/tools-catalogue/access-changes';";
+const changeImport = "import '@opencrane/tools-catalogue-access/access-changes';";
 
 /** The route checks membership and access both before and after the target checks. */
 function _grantRoute()
 {
-  library('tools/catalogue', '@opencrane/tools-catalogue', {
-    './access-changes': './src/policy/access-changes.ts',
+  library('tools/catalogue/access', '@opencrane/tools-catalogue-access', {
+    './access-changes': './src/access-changes.ts',
   });
   library('admin/permissions', '@opencrane/admin-permissions');
-  write('libs/tools/catalogue/src/policy/access-changes.ts', 'export const command = 1;');
+  write('libs/tools/catalogue/access/src/access-changes.ts', 'export const command = 1;');
   write('libs/admin/permissions/src/integrations/access-changes.ts', changeImport);
   write('apps/server/src/server.ts', 'export const server = true;');
 }
@@ -1074,8 +1074,8 @@ function _refusesOtherGrantRoutes()
 {
   _grantRoute();
   write('libs/admin/permissions/src/integrations/access-reads.ts', changeImport);
-  write('libs/tools/catalogue/src/policy/other.ts', "import './access-changes.ts';");
-  write('libs/tools/catalogue/src/index.ts', "export * from './policy/access-changes.ts';");
+  write('libs/tools/catalogue/access/src/other.ts', "import './access-changes.ts';");
+  write('libs/tools/catalogue/access/src/index.ts', "export * from './access-changes.ts';");
   const rule = 'catalogue-grant-changes-only-in-route';
   expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
 }
@@ -1303,15 +1303,15 @@ function _refusesDestinationTestCopy()
 test('refuses destination settings in copied app tests', _refusesDestinationTestCopy);
 
 const personalToolChoice =
-  "import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';";
+  "import { setPersonalToolChoice } from '@opencrane/tools-catalogue-access/tool-permissions';";
 
 /** Use the personal tool route and the tests that submit a command directly. */
 function _personalToolPermissions()
 {
-  library('tools/catalogue', '@opencrane/tools-catalogue', {
-    './tool-permissions': './src/policy/tool-permissions.ts',
+  library('tools/catalogue/access', '@opencrane/tools-catalogue-access', {
+    './tool-permissions': './src/tool-permissions.ts',
   });
-  write('libs/tools/catalogue/src/policy/tool-permissions.ts', 'export const setPersonalToolChoice = 1;');
+  write('libs/tools/catalogue/access/src/tool-permissions.ts', 'export const setPersonalToolChoice = 1;');
   write('apps/server/src/integrations/access/tool-permissions.ts', personalToolChoice);
   write('apps/server/test/tools/approvals/approval-tool-choices.test.ts', personalToolChoice);
   write('libs/models/main/test/personal-tool-execution.test.ts', personalToolChoice);
@@ -1332,8 +1332,8 @@ function _refusesPersonalToolChoice()
   _personalToolPermissions();
   write('apps/server/src/integrations/tool-permissions.ts', personalToolChoice);
   write('libs/models/main/test/personal-tool-execution-copy.test.ts', personalToolChoice);
-  write('libs/tools/catalogue/src/policy/other.ts', "import './tool-permissions.ts';");
-  write('libs/tools/catalogue/src/index.ts', "export * from './policy/tool-permissions.ts';");
+  write('libs/tools/catalogue/access/src/other.ts', "import './tool-permissions.ts';");
+  write('libs/tools/catalogue/access/src/index.ts', "export * from './tool-permissions.ts';");
   const rule = 'personal-tool-choices-only-in-route-and-tests';
   expect(ruleNames(['libs', 'apps'])).toEqual([rule, rule, rule, rule]);
 }
@@ -1358,11 +1358,11 @@ test('refuses personal tool choices and approval requests in copied app tests',
 /** Build the one HTTP caller that checks the viewer before asking for an explanation. */
 function _toolExplanation()
 {
-  const entries = { './explanation': './src/policy/tool-explanation.ts' };
-  library('tools/catalogue', '@opencrane/tools-catalogue', entries);
+  const entries = { './explanation': './src/tool-explanation.ts' };
+  library('tools/catalogue/explanation', '@opencrane/tools-catalogue-explanation', entries);
   const declaration = 'export const loadExplanation = 1;';
-  write('libs/tools/catalogue/src/policy/tool-explanation.ts', declaration);
-  const statement = "import { loadExplanation } from '@opencrane/tools-catalogue/explanation';";
+  write('libs/tools/catalogue/explanation/src/tool-explanation.ts', declaration);
+  const statement = "import { loadExplanation } from '@opencrane/tools-catalogue-explanation/explanation';";
   write('apps/server/src/integrations/access/explanation-routes.ts', statement);
   return statement;
 }
@@ -1381,8 +1381,8 @@ function _rejectsExplanationCopies()
 {
   const statement = _toolExplanation();
   write('apps/server/src/integrations/explanation-routes.ts', statement);
-  write('libs/tools/catalogue/src/index.ts', "export * from './policy/tool-explanation.ts';");
-  write('libs/tools/catalogue/src/policy/other.ts', "import './tool-explanation.ts';");
+  write('libs/tools/catalogue/explanation/src/index.ts', "export * from './tool-explanation.ts';");
+  write('libs/tools/catalogue/explanation/src/other.ts', "import './tool-explanation.ts';");
   const rule = 'tool-explanation-only-in-checked-route';
   expect(ruleNames(['libs', 'apps'])).toEqual([rule, rule, rule]);
 }
@@ -1392,7 +1392,7 @@ test('refuses tool explanation imports from other callers', _rejectsExplanationC
 function _rejectsExplanationTests()
 {
   _toolExplanation();
-  const statement = "void import('@opencrane/tools-catalogue/explanation');";
+  const statement = "void import('@opencrane/tools-catalogue-explanation/explanation');";
   write('apps/server/test/explanation.test.ts', statement);
   expect(ruleNames(['apps'], testConfig)).toEqual(['tool-explanation-only-in-checked-route']);
 }

@@ -2,22 +2,22 @@
 
 ## Direct imports
 
-Import the operations from their own modules. Each row is a subpath of
-`@opencrane/tools-catalogue`.
+This directory groups the catalogue packages and holds their shared technical guides.
+Import each operation from the package that owns it.
 
-| Subpath | What the caller does |
+| Import | What the caller does |
 | --- | --- |
-| `/registration` | Register a remote service or check the status of a saved registration. |
-| `/hosted-registration` | Request a hosted installation and check the saved change. |
-| `/gateway/prepare` | Prepare gateway settings for a saved publication. |
-| `/memory-policy` | Install the initial Memory tool policy in a silo. |
-| `/member-availability` | Explain saved tool choices for the checked member inventory. |
-| `/monitor` | Check whether a published catalogue is still current. |
+| `@opencrane/tools-catalogue/registration` | Register a remote service or check the status of a saved registration. |
+| `@opencrane/tools-hosted-registration/registration` | Request a hosted installation and check the saved change. |
+| `@opencrane/tools-gateway-configuration/prepare` | Prepare gateway settings for a saved publication. |
+| `@opencrane/tools-catalogue-memory` | Install the initial Memory tool policy in a silo. |
+| `@opencrane/tools-catalogue-explanation/member-availability` | Explain saved tool choices for the checked member inventory. |
+| `@opencrane/tools-catalogue/monitor` | Check whether a published catalogue is still current. |
 
 [Hosted instance commands](../instances/main/README.robot.md) own the status,
 stop and worker operations for a running tool.
 
-[Integration facts](src/facts.ts) and saved tool receipts use the same
+[Integration facts](access/src/facts.ts) and saved tool receipts use the same
 [availability fields](../../protocol/tools/register/README.robot.md).
 The facts include the publication acknowledgement when checking the review.
 
@@ -27,7 +27,7 @@ The [public registry reader](../registry/README.robot.md) checks proposed addres
 before the administrator submits a registration.
 
 [Server](../../../apps/server/src/integrations/routes.ts) checks the administrator
-before calling [registerRemote](src/registration.ts). `remoteReference` uses the
+before calling [registerRemote](main/src/registration.ts). `remoteReference` uses the
 silo and the HTTPS address checked by Isolation. `registerRemote` reads the
 server history and appends `mcp.server_registered` only to an empty stream.
 Concurrent requests use the same change reference and separate event ids.
@@ -66,13 +66,13 @@ and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).
 
 The [route](../../../apps/server/src/integrations/access/tool-permissions.ts) supplies
 the signed-in member and the server id. Only this route and the two direct
-tests import `@opencrane/tools-catalogue/tool-permissions`. Server checks the
+tests import `@opencrane/tools-catalogue-access/tool-permissions`. Server checks the
 body after checking membership, the path and the query. The command uses
 the same [Protocol check](../../protocol/tools/personal/README.robot.md)
 for direct callers before reading the policy. An invalid sequence leaves the
 member’s saved choice unchanged.
 
-[setPersonalToolChoice](src/policy/tool-permissions.ts) reads the policy with a
+[setPersonalToolChoice](access/src/tool-permissions.ts) reads the policy with a
 ten-second deadline before starting the shorter access check. Require a
 published tool. For Allow, [Models](../mcp/policy/src/mcp.ts) must also
 allow this tool under the current admin rule. Refuse any change to that
@@ -91,10 +91,11 @@ checks that a saved Block prevents dispatch and Ask requires approval.
 
 ## Gateway preparation
 
+[Gateway configuration](../gateway/configuration/README.md) owns the preparation code.
 The [gateway event checks](../../events/tools/gateway/README.robot.md) validate the
 complete configuration and the separate acknowledgement for each published tool server.
 
-[prepareGatewayConfigurationHandler](src/gateway-configuration.ts)
+[prepareGatewayConfigurationHandler](../gateway/configuration/src/gateway-configuration.ts)
 registers `prepare-gateway-configuration` for the dispatcher. It checks the event
 type, publication data, silo, subject and complete saved event. One existing
 whole-stream read checks the publication. Preparation shares the
@@ -108,6 +109,7 @@ a disposable NATS server and a PostgreSQL admin URL in `PG_TEST_URL`.
 
 ## Saved gateway configuration renderer
 
+[Gateway delivery](../gateway/delivery/README.md) owns the renderer.
 `renderGatewayConfiguration(record, settings)` returns `configBytes` (a UTF-8 Buffer)
 and `configDigest` (the SHA-256 of those exact bytes). It checks the saved record with
 `gatewayConfigurationSchema`, its record digest and every member's fragment digest.
@@ -134,7 +136,7 @@ use the existing fixed list; saved entries cannot provide header names or expres
 Changing one entry changes the complete record digest in every MCP route. Other routes
 remain byte-identical apart from the required global generation and record digest.
 
-`test/gateway-renderer.test.ts` checks deterministic replay, fixed routes, generated rules,
+`../gateway/delivery/test/gateway-renderer.test.ts` checks deterministic replay, fixed routes, generated rules,
 digest and input refusals, and private-data canaries. Pinned-gateway file loading, zero
 dispatch counts for refused names/methods, duplicate-header handling and spoof replacement
 are NOT RUN here; they remain PR 2c to keep this change near 600 lines. Runtime rule
@@ -144,7 +146,8 @@ qualification is NOT RUN.
 
 ## Gateway file delivery
 
-`gatewayDelivery` is created once with the child captured by `startGateway.onChildSpawn`.
+[Gateway delivery](../gateway/delivery/README.md) supplies `gatewayDelivery`.
+It is created once with the child captured by `startGateway.onChildSpawn`.
 Its `deliver` operation writes a new 0600 sibling file and renames it over the configuration.
 Delivery uses the validated routes directly and serialises the complete file once
 after adding the control listener. The renderer's digest excludes a control route containing generation, recordDigest,
@@ -210,11 +213,11 @@ rebuilt policy with the live projection; it writes no events or gateway configur
 Preparation drops carried members whose source policy or publication is no longer
 current. Delivery refuses any record except the latest saved current one before
 replacing the file. Import the worker, delivery and renderer from
-`@opencrane/tools-catalogue/gateway/worker`, `@opencrane/tools-catalogue/gateway/delivery`
-and `@opencrane/tools-catalogue/gateway/renderer` respectively.
+`@opencrane/tools-gateway-configuration/worker`, `@opencrane/tools-gateway-delivery`
+and `@opencrane/tools-gateway-delivery/renderer` respectively.
 The renderer and delivery options are declared in
-`@opencrane/tools-catalogue/gateway/types`.
-The [Tools worker](src/gateway/configuration-worker.ts) keeps one delivery object and allows no overlapping
+`@opencrane/tools-gateway-delivery/types`.
+The [Tools worker](../gateway/configuration/src/configuration-worker.ts) keeps one delivery object and allows no overlapping
 ticks. Lost observation or receipt replies recover fixed ids on a later probe.
 Leadership is checked before file replacement, probes and receipt appends.
 Delivery requires the root PostgreSQL `Db`, not the connection already holding the
@@ -278,17 +281,17 @@ grant rows and commands. A tool command still names the tool server it affects.
 
 The [access route](../../admin/permissions/src/integrations/access-reads.ts) checks
 the current administrator before looking up the registration or grant list.
-Only this route imports `@opencrane/tools-catalogue/access-reads`.
-The [reader](src/policy/access-reads.ts) checks the first event for this silo
+Only this route imports `@opencrane/tools-catalogue-access/access-reads`.
+The [reader](access/src/access-reads.ts) checks the first event for this silo
 and server. It reads the member, group and access projection positions.
 It checks each grant reference against the saved event before reporting
 the separate permission receipt. More than 100 references or a projection
 still catching up leaves the list incomplete, with no total.
 
 The [facts route](../../../apps/server/src/integrations/facts.ts) alone imports
-`@opencrane/tools-catalogue/integration-facts`. It sets a ten-second deadline
+`@opencrane/tools-catalogue-access/integration-facts`. It sets a ten-second deadline
 and checks current administrator access after loading evidence, including
-when a registration is absent. The [reader](src/facts.ts) checks the first
+when a registration is absent. The [reader](access/src/facts.ts) checks the first
 registration, policy, saved grants and publication in that order.
 It returns grant references without names. The latest publication needs
 a matching command, generation, record digest and observation time.
@@ -305,13 +308,13 @@ requester and assistant checks. A recorded grant still needs a current
 permission check before the server can show private policy details.
 
 Only the [Server route](../../../apps/server/src/integrations/access/explanation-routes.ts)
-can import `@opencrane/tools-catalogue/explanation`. It checks the session,
-origin and query first. [Catalogue](src/policy/tool-explanation.ts) checks
+can import `@opencrane/tools-catalogue-explanation/explanation`. It checks the session,
+origin and query first. [Catalogue](explanation/src/tool-explanation.ts) checks
 the viewer and requires an active admin to read another member’s permissions.
 It uses the [member inventory](../../people/main/README.md) to confirm the
 requester and assistant. A member must have a checked grant on the server
 before Catalogue loads private rules. A failed check gives no policy details.
-[explanationPolicy](src/policy/access-explanation.ts) reads at most 10,000 events
+[explanationPolicy](explanation/src/access-explanation.ts) reads at most 10,000 events
 from the selected server within the supplied deadline.
 `checkedToolGrants` checks the requester, the assistant and permission to act
 for the assistant. Incomplete information cannot prove a grant is absent.
@@ -330,7 +333,7 @@ The [remote monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-
 for this silo, sharing a one-second deadline with the leadership check. A failed read
 removes all servers from the current list. Only the exact Memory installation
 uses local definitions. Other supported installations use remote discovery.
-The [watch](src/mcp-catalogue-watch.ts) checks each current server.
+The [watch](main/src/mcp-catalogue-watch.ts) checks each current server.
 It compares the [declared revision](../../events/tools/revisions/src/mcp-catalogue.ts) without rounding numbers.
 It keeps a new server unavailable until its first successful check.
 For the same catalogue, save
@@ -340,24 +343,24 @@ with the reason `catalogue_watch_unavailable`. Leave network details out of the 
 The worker reports every failed scheduled check as an `Error`. If a dependency
 rejects with a different value, the original rejection is available as the cause.
 Do not log its contents. Manual checks still reject directly. `GatewayDeliveryMode`
-in the [delivery options](src/gateway/gateway-delivery.types.ts) distinguishes live
+in the [delivery options](../gateway/delivery/src/gateway-delivery.types.ts) distinguishes live
 delivery from replay.
 
-The [gateway worker](src/gateway/configuration-worker.ts) checks leadership and
-the latest saved request before [delivering the file](src/gateway/gateway-delivery.ts). See the [catalogue timing rules](../../models/main/README.robot.md#catalogue-watch-and-dispatch-holds-48-pr-3b-first-split).
+The [gateway worker](../gateway/configuration/src/configuration-worker.ts) checks leadership and
+the latest saved request before [delivering the file](../gateway/delivery/src/gateway-delivery.ts). See the [catalogue timing rules](../../models/main/README.robot.md#catalogue-watch-and-dispatch-holds-48-pr-3b-first-split).
 
 ## Requesting a tool
 
 [Add-on requests](../addons/README.robot.md) check that the selected tool has a
 current review before saving the administrator's decision.
-The [Memory installer](src/memory-policy.ts) resumes an interrupted setup and
+The [Memory installer](memory/src/memory-policy.ts) resumes an interrupted setup and
 leaves later administrator decisions in place.
 
 ## Grant changes
 
 Only the [Admin route](../../admin/permissions/src/integrations/access-changes.ts)
-uses `@opencrane/tools-catalogue/access-changes`. It checks the administrator
-and reads the recorded grants before asking [Tools](src/policy/access-changes.ts)
+uses `@opencrane/tools-catalogue-access/access-changes`. It checks the administrator
+and reads the recorded grants before asking [Access](access/src/access-changes.ts)
 to check the server and recipient. Grant and target histories share the original
 ten-second deadline. A team needs only its creation event. A grant to a member
 or assistant requires an active recipient. Revocation can remove a grant after
@@ -376,8 +379,8 @@ recipient, loss of admin access, competing changes and a lost reply.
 ## Hosted image checks
 
 [Ops](../../../apps/ops/src/worker.ts) runs the
-[handler](src/hosted/hosted-image-check.ts) from
-`@opencrane/tools-catalogue/hosted-image-check`. For a human registration or
+[handler](../hosted/registration/src/hosted-image-check.ts) from
+`@opencrane/tools-hosted-registration/image-check`. For a human registration or
 new attempt it checks the exact saved event, with a ten-second limit on that
 read. It checks the current attempt before asking Ops for trusted inputs.
 The [scanner](../../../infra/clamav/image-worker.mjs) still owns the claim
@@ -398,7 +401,7 @@ for the local tools and fixture.
 ## Hosted image admission receipts
 
 The [Server routes](../../../apps/server/src/integrations/routes.ts) supply the authenticated
-member for [registration](src/hosted/hosted-registration.ts) and requests for a new check.
+member for [registration](../hosted/registration/src/hosted-registration.ts) and requests for a new check.
 Registration receipts, the scan worker, admission replay and hosted capture share the
 [installation reader](../../events/tools/registration/README.robot.md#first-installation).
 Capture uses the saved admission. It must match the observed image digest and
@@ -419,7 +422,7 @@ Only the private worker, its Ops writer and their tests import
 `@opencrane/tools-hosted-admission/scan`. The policy prepares the event with
 the expected stream sequence. The Ops writer owns the conditional append. The image reader exposes
 only the saved decisions and scan attempts. The
-[boundary tests](test/hosted-admission-boundary.test.ts) check the application imports.
+[boundary tests](../hosted/registration/test/hosted-admission-boundary.test.ts) check the application imports.
 The [dependency rules](../../../.dependency-cruiser.cjs) restrict the writer,
 its implementation and the shared command entry point.
 
@@ -464,7 +467,7 @@ lists the private settings and local checking tools.
 
 [Ops](../../../apps/ops/README.robot.md#hosted-image-check-jobs) reads the
 operator’s `HOSTED_IMAGE_CUSTODY_FILE` before the checks.
-The [local tests](test/README.md) use real binaries with sample inputs.
+The [local tests](../gateway/delivery/test/README.md) use real binaries with sample inputs.
 The [packaged runtime](../../../infra/package/Dockerfile) omits the shared
 Python checker and the scanner binaries. It cannot complete these checks alone.
 
@@ -479,8 +482,9 @@ that output.
 ## Hosted image licence checks
 
 The [licence checker](../images/licences/README.robot.md) verifies the same
-image again before it compares the package inventory and notices. Catalogue
-receives its result through the image worker.
+image again before it compares the package inventory and notices.
+[Hosted registration](../hosted/registration/README.md) receives its result through
+the image worker.
 
 ## Hosted image vulnerability checks
 

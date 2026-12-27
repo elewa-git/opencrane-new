@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/tools-gateway-configuration",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare Gateway configuration from saved events and check it while the worker holds leadership.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./prepare": "./src/gateway-configuration.ts",
+    "./worker": "./src/configuration-worker.ts",
+    "./report-check": "./src/report-check.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-gateway": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/tools-gateway-delivery": "0.1.0",
+    "@opencrane/tools-gateway-publication": "0.1.0"
+  }
+}

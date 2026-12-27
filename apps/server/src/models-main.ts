@@ -28,8 +28,8 @@ import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { profileLock, renewalStore } from '@opencrane/tools-accounts-personal/setup';
-import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
-import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
+import { GatewayDeliveryMode } from '@opencrane/tools-gateway-delivery/types';
+import { gatewayConfigurationWorker } from '@opencrane/tools-gateway-configuration/worker';
 
 import type {
   ApproverServices, BudgetLease, GatewayServices, PrepareListeners, PrivateListeners, RunBudget,

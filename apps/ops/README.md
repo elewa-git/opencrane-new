@@ -66,7 +66,7 @@ and removes private fields before the worker writes a log line.
 - Start and pause computers while keeping their files.
 - Record confirmed model costs and stop affected work at a spending limit.
 - Use [Tools](../../libs/tools/README.md) to prepare reviewed gateway settings in saved order.
-- Run [image checks](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
+- Run [image checks](../../libs/tools/hosted/registration/src/hosted-image-check.ts)
   for [supported platforms](../../libs/events/tools/registration/src/platform.ts)
   using [local files](../../libs/tools/images/inputs/README.md) and restore missing jobs after a restart.
   [Save a decision](src/dispatcher/images/image-admission-writer.ts) only with the original scan proof.

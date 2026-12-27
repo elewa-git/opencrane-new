@@ -273,7 +273,7 @@ The inventory puts gateway preparation and call checks in Tools.
 which checks the [saved routes](../../libs/tools/gateway/publication/src/gateway-generation.ts).
 The [dispatcher](../../libs/models/main/src/mcp-dispatch.ts) also checks the
 acknowledgement before sending. Keep both checks in Models so
-[Tools](../../libs/tools/catalogue/src/gateway/README.md) can use the same
+[Tools](../../libs/tools/gateway/README.md) can use the same
 saved routes for delivery without a reverse import.
 
 ### Starting a side conversation
@@ -515,14 +515,14 @@ covers read-only access.
 
 The [source inventory](backend-moves.csv) marks `integrations/startup-credentials.ts`
 as **Keep** in Server. That file only checks the declared credential contract
-and the image digest. Both [registration](../../libs/tools/catalogue/src/registration.ts)
+and the image digest. Both [registration](../../libs/tools/catalogue/main/src/registration.ts)
 and the [startup review](../../libs/tools/credentials/startup/src/hosted-registration-review.ts)
 need the same answer. The [check](../../libs/tools/credentials/startup/src/startup-credentials.ts)
 therefore lives in Tools with the startup review. Server keeps the HTTP routes.
 Agent Gateway runs the [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts).
 The worker reads the original registration. Tools records any refusal against it.
 
-The [hosted image handler](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
+The [hosted image handler](../../libs/tools/hosted/registration/src/hosted-image-check.ts)
 checks the saved attempt and restores jobs in Catalogue. Its recovery query
 still names the image queue and matches its payload to the saved event.
 The inventory proposes moving shared recovery into Handlers. Keep these checks
@@ -531,7 +531,7 @@ together until a shared operation can preserve both the job and receipt checks.
 
 The inventory keeps the [tool explanation route](../../apps/server/src/integrations/access/explanation-routes.ts)
 in Server. Server checks the session, origin and query and limits the wait.
-[Catalogue](../../libs/tools/catalogue/src/policy/tool-explanation.ts) checks
+[Catalogue](../../libs/tools/catalogue/explanation/src/tool-explanation.ts) checks
 the viewer and the requester’s grants before loading private tool rules.
 Only the route can call these operations. The four helpers for reading
 grants, policy and revision details stay inside Catalogue.

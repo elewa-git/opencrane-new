@@ -511,6 +511,39 @@ test.each([modelsDelivery, toolsDelivery])(
   'keeps both delivery reads when only the acknowledgement type moves to Events at %s',
   acceptsMovedDelivery);
 
+const formerDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
+
+/** Verify the original type split before following the two reads to their new owner. */
+function recordedDeliveryMove()
+{
+  const base = moveDelivery(oldDelivery);
+  commitBase(repository);
+  const current = join(repository, oldDelivery);
+  const source = readFileSync(current, 'utf8');
+  rmSync(current);
+  writeFile(formerDelivery, source);
+  writeBaseline({ [formerDelivery]: 2 });
+  commitBase(repository);
+  rmSync(join(repository, formerDelivery));
+  writeFile(toolsDelivery, source);
+  writeBaseline({ [toolsDelivery]: 2 });
+  commitBase(repository);
+  const result = runCheck(base);
+  expect(result.status, result.stderr).toBe(0);
+}
+
+/** A new transfer must go to the current delivery package. */
+function retiredDeliveryTarget()
+{
+  const base = moveDelivery(formerDelivery);
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(formerDelivery + ': new baseline entry');
+}
+
+test('follows the two saved Catalogue delivery reads into Gateway', recordedDeliveryMove);
+test('rejects a fresh delivery transfer into the retired Catalogue path', retiredDeliveryTarget);
+
 function rejectsEditedDelivery(file, previous, next) {
   const base = moveDelivery(toolsDelivery);
   const source = readFileSync(join(repository, file), 'utf8');
@@ -1010,7 +1043,7 @@ function _rejectsOptInDrift(_reason, options)
 test.each(optInErrors)('refuses company choice drift in %s', _rejectsOptInDrift);
 
 const previousImageCheck = 'apps/ops/src/hosted-image-check.ts';
-const imageCheck = 'libs/tools/catalogue/src/hosted/hosted-image-check.ts';
+const imageCheck = 'libs/tools/hosted/registration/src/hosted-image-check.ts';
 const scanType = 'libs/handlers/main/src/dispatcher/scan.ts';
 const scanIndex = 'libs/handlers/main/src/index.ts';
 const scanExport = "export type { Scan } from './dispatcher/scan.ts';";
@@ -1095,6 +1128,7 @@ const changedImageChecks = [
   ['a retained source', { retain: true }],
   ['an existing target', { existing: true }],
   ['another destination', { destination: imageCheck.replace('check.ts', 'copy.ts') }],
+  ['former Catalogue path', { destination: 'libs/tools/catalogue/src/hosted/hosted-image-check.ts' }],
   ['a second read', { original: imageOperations + '\n' + imageHistory, count: 2 }],
   ['a changed scanner type', { scan: scanDeclaration.replace('number', 'string') }],
   ['a shadow scanner type', { body: scanDeclaration + '\n' + imageOperations }],
@@ -1139,9 +1173,9 @@ function _splitGrant(change)
     writeFile(grantReader, 'export {};');
   writeBaseline({ [grantRoute]: change.before ?? 4 });
   const base = commitBase(repository);
-  const entry = change.entry ?? './src/policy/access-changes.ts';
+  const entry = change.entry ?? './src/access-changes.ts';
   const manifest = { exports: { './access-changes': entry } };
-  writeFile('libs/tools/catalogue/package.json', JSON.stringify(manifest));
+  writeFile('libs/tools/catalogue/access/package.json', JSON.stringify(manifest));
   const handler = [change.link ?? grantHandlerImports, change.handlers ?? grantHandlers];
   const operations = [change.imports ?? grantOperationImports,
     change.body ?? grantOperations, change.publish ?? grantExport];
@@ -1327,7 +1361,7 @@ const grantChanges = [
   ['redirected permission command', {
     imports: grantOperationImports.replace('protocol-models-access', 'protocol-other'),
   }],
-  ['wrong importer', { link: grantHandlerImports.replace('tools-catalogue', 'other') }],
+  ['wrong importer', { link: grantHandlerImports.replace('tools-catalogue-access', 'other') }],
   ['different error', { imports: grantOperationImports.replace('TargetConflict', 'alias') }],
   ['renamed alias', { imports: grantOperationImports.replace('ModelAccessOptions', 'Other') }],
   ['changed order', { body: grantWithoutType + '\n' + grantType }],

@@ -2,7 +2,7 @@
 /** Retain the admin check in the route and move one registration read to Catalogue. */
 export const accessExample = {
   route: 'apps/server/src/integrations/access-reads.ts',
-  reader: 'libs/tools/catalogue/src/policy/access-reads.ts',
+  reader: 'libs/tools/catalogue/access/src/access-reads.ts',
   entry: './access-reads',
   previous: `import { recordIdSchema } from '@opencrane/events';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -24,7 +24,7 @@ import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 import { parameters, registered, progress, loadToolAccess }
-  from '@opencrane/tools-catalogue/access-reads';`,
+  from '@opencrane/tools-catalogue-access/access-reads';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
@@ -51,7 +51,7 @@ export function readToolAccess() { readActiveMember(); return loadToolAccess(); 
 };
 
 const grantRoute = 'apps/server/src/integrations/access-changes.ts';
-const grantReader = 'libs/tools/catalogue/src/policy/access-changes.ts';
+const grantReader = 'libs/tools/catalogue/access/src/access-changes.ts';
 const originalGrantImports = `import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -80,7 +80,7 @@ import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSc
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people-groups/options';
 import { TargetConflict } from '@opencrane/models-access/errors';
 import { checkOriginal, appendGrant, prepareTargets }
-  from '@opencrane/tools-catalogue/access-changes';`;
+  from '@opencrane/tools-catalogue-access/access-changes';`;
 const grantOperationImports = `import { z } from 'zod';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

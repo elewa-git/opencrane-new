@@ -8,7 +8,7 @@ import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 import { parameters, registered, progress, loadToolAccess }
-  from '@opencrane/tools-catalogue/access-reads';
+  from '@opencrane/tools-catalogue-access/access-reads';
 
 const emptyQuery = z.strictObject({});
 

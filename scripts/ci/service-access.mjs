@@ -305,6 +305,7 @@ function catalogueClient(binding, path)
   {
     const client = join(dirname(path), binding.path);
     return client === 'libs/tools/catalogue/src/remote.ts' ||
+      client === 'libs/tools/catalogue/main/src/remote.ts' ||
       client === 'libs/tools/discovery/src/remote.ts';
   }
   if (binding.path === '@opencrane/tools-discovery/remote')

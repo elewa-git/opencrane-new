@@ -61,7 +61,7 @@ Dates use `z.iso.datetime({ offset: true })`, so UTC and explicit offsets are ac
 
 ## Callers
 
-- `libs/tools/catalogue/src/facts.ts` parses its response, derives the publication type and reuses the publication fields through `strip()`.
+- `libs/tools/catalogue/access/src/facts.ts` parses its response, derives the publication type and reuses the publication fields through `strip()`.
 - `apps/server/test/tools/integrations/integration-facts.test.ts` checks server responses.
 
 ## Limitations

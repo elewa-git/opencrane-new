@@ -13,7 +13,7 @@ import { personalToolChoiceSchema, personalToolPermissionsSchema }
   from '@opencrane/protocol-tools-permissions';
 import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
+import { setPersonalToolChoice } from '@opencrane/tools-catalogue-access/tool-permissions';
 
 import { requireMember } from '../../members/guard.ts';
 import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';

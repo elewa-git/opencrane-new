@@ -286,7 +286,7 @@ const imageScan = _restrictedEntry('hosted-image-scan-only-in-worker-and-writer'
 const hostedCommand = _restrictedEntry('hosted-command-only-in-registration-and-admission',
   'libs/tools/review/src/hosted-tool-command.ts', [
     'libs/tools/review/src/tool-policy.ts',
-    'libs/tools/catalogue/src/hosted/hosted-registration.ts',
+    'libs/tools/hosted/registration/src/hosted-registration.ts',
     'libs/tools/hosted/admission/src/hosted-request.ts',
   ]);
 
@@ -428,7 +428,7 @@ const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
 
 // Only the authenticated route and two direct tests submit a personal tool choice.
 const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route-and-tests',
-  'libs/tools/catalogue/src/policy/tool-permissions.ts', [
+  'libs/tools/catalogue/access/src/tool-permissions.ts', [
     'apps/server/src/integrations/access/tool-permissions.ts',
     'apps/server/test/tools/approvals/approval-tool-choices.test.ts',
     'libs/models/main/test/personal-tool-execution.test.ts',
@@ -436,7 +436,7 @@ const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route
 
 // Only the authenticated route may pass a checked viewer's role to the explanation reader.
 const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route',
-  'libs/tools/catalogue/src/policy/tool-explanation.ts', [
+  'libs/tools/catalogue/explanation/src/tool-explanation.ts', [
     'apps/server/src/integrations/access/explanation-routes.ts',
   ]);
 
@@ -449,9 +449,9 @@ const instanceHistory = _restrictedEntry('instance-history-only-in-checked-opera
 
 // Only the checked member inventory and the single-tool viewer can read grants and policy.
 const explanationHistory = _restrictedEntry('tool-history-only-in-checked-explanations',
-  'libs/tools/catalogue/src/policy/access-explanation.ts', [
-    'libs/tools/catalogue/src/policy/member-availability.ts',
-    'libs/tools/catalogue/src/policy/tool-explanation.ts',
+  'libs/tools/catalogue/explanation/src/access-explanation.ts', [
+    'libs/tools/catalogue/explanation/src/member-availability.ts',
+    'libs/tools/catalogue/explanation/src/tool-explanation.ts',
   ]);
 
 // Limit registration to the Admin listener, the current Server host and its route test.
@@ -485,16 +485,16 @@ const toolGrantHandler = _restrictedEntry('tool-grant-handler-only-in-settings-a
 
 // Keep target checks and the conditional append behind the original grant route.
 const catalogueChanges = _restrictedEntry('catalogue-grant-changes-only-in-route',
-  'libs/tools/catalogue/src/policy/access-changes.ts', [toolChanges]);
+  'libs/tools/catalogue/access/src/access-changes.ts', [toolChanges]);
 
 const catalogueAccess = _restrictedEntry('catalogue-access-only-in-routes-and-facts',
-  'libs/tools/catalogue/src/policy/access-reads.ts', [
+  'libs/tools/catalogue/access/src/access-reads.ts', [
     toolReads,
-    'libs/tools/catalogue/src/facts.ts',
+    'libs/tools/catalogue/access/src/facts.ts',
   ]);
 
 const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
-  'libs/tools/catalogue/src/facts.ts', [
+  'libs/tools/catalogue/access/src/facts.ts', [
     'apps/server/src/integrations/facts.ts',
   ]);
 

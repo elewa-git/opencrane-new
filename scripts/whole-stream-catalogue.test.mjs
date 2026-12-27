@@ -12,7 +12,7 @@ afterEach(removeRepository);
 
 const factsExample = {
   route: 'apps/server/src/integrations/facts.ts',
-  reader: 'libs/tools/catalogue/src/facts.ts',
+  reader: 'libs/tools/catalogue/access/src/facts.ts',
   entry: './integration-facts',
   previous: `import { recordIdSchema } from '@opencrane/events';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -26,7 +26,7 @@ import { loadToolAccess } from './access-reads.ts';`,
 import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import type { GroupOptions } from '@opencrane/people-groups/options';
-import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
+import { parameters, loadFacts } from '@opencrane/tools-catalogue-access/integration-facts';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
@@ -35,7 +35,7 @@ import { readPublication } from '@opencrane/projections-tools-register/publicati
 import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { GroupOptions } from '@opencrane/people-groups/options';
-import { loadToolAccess } from './policy/access-reads.ts';`,
+import { loadToolAccess } from './access-reads.ts';`,
   readerExport: 'export { parameters, loadFacts };',
   operations: `const parameters = z.strictObject({ serverId: recordIdSchema });
 const registrationFields = parameters.strip();
@@ -60,9 +60,9 @@ function _checkCatalogueSplit(example, change)
     writeFile(reader, 'export {};');
   writeBaseline({ [route]: change.originalCount ?? 1 });
   const base = commitBase(repository);
-  const entry = reader.replace('libs/tools/catalogue/', './');
+  const entry = reader.replace('libs/tools/catalogue/access/', './');
   const manifest = { exports: { [example.entry]: change.entry ?? entry } };
-  writeFile('libs/tools/catalogue/package.json', JSON.stringify(manifest));
+  writeFile('libs/tools/catalogue/access/package.json', JSON.stringify(manifest));
   const server = [change.routeImports ?? example.routeImports, change.handlers ?? handlers];
   const content = [change.readerImports ?? example.readerImports, change.operations ?? operations,
     change.readerExport ?? example.readerExport];

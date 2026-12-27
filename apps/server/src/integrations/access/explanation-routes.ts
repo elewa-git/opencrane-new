@@ -9,7 +9,7 @@ import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { toolAccessExplanationSchema } from '@opencrane/protocol-people-inventory';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { explanationViewerIsAdmin, loadExplanation } from '@opencrane/tools-catalogue/explanation';
+import { explanationViewerIsAdmin, loadExplanation } from '@opencrane/tools-catalogue-explanation/explanation';
 
 import { requireMember, sameOrigin } from '../../members/guard.ts';
 import { integrationFailureSchema } from '../integration-failure.ts';

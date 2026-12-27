@@ -268,7 +268,7 @@
       "count": 1
     }
   },
-  "libs/tools/catalogue/src/gateway/gateway-delivery.ts": {
+  "libs/tools/gateway/delivery/src/gateway-delivery.ts": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -278,7 +278,7 @@
       "count": 1
     }
   },
-  "libs/tools/catalogue/src/mcp-catalogue-watch.ts": {
+  "libs/tools/catalogue/main/src/mcp-catalogue-watch.ts": {
     "max-lines-per-function": {
       "count": 1
     }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it } from 'vitest';
 
 import { gatewayConfig } from '@opencrane/models/gateway';
-import { renderGatewayConfiguration } from '@opencrane/tools-catalogue/gateway/renderer';
+import { renderGatewayConfiguration } from '@opencrane/tools-gateway-delivery/renderer';
 import { publicationDigest } from '@opencrane/tools-review/publication';
 
 import { memoryModelRoute } from '../../src/models/launch/models-memory.ts';

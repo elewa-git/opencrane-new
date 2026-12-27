@@ -8,11 +8,11 @@ import { assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
-import type { GatewayRenderSettings } from '../src/gateway/gateway-delivery.types.ts';
+import type { GatewayRenderSettings } from '../src/gateway-delivery.types.ts';
 import {
   prepareGatewayRoutes,
   renderGatewayConfiguration,
-} from '../src/gateway/gateway-renderer.ts';
+} from '../src/gateway-renderer.ts';
 import { publicationDigest } from '@opencrane/tools-review/publication';
 import { gatewayConfig, gatewayUsage } from '@opencrane/models/gateway';
 

@@ -38,12 +38,12 @@ import {
   recoverWelcomeCompletion,
 } from '@opencrane/agents-personal-onboarding-completion/welcome-recovery';
 import { McpKubernetes } from '@opencrane/isolation-workloads-kubernetes/mcp';
-import { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue/gateway/prepare';
+import { prepareGatewayConfigurationHandler } from '@opencrane/tools-gateway-configuration/prepare';
 import { stopMcpInstanceHandler } from '@opencrane/tools-instances/stop';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { connectDispatcherDb } from './dispatcher/dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
-  from '@opencrane/tools-catalogue/hosted-image-check';
+  from '@opencrane/tools-hosted-registration/image-check';
 import { trustedHostedImageInputs } from './dispatcher/hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routines/dispatch/routine-production.ts';

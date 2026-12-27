@@ -27,8 +27,8 @@ import { members } from '@opencrane/projections-people-members';
 import { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { toolPublicationStatusSchema } from '@opencrane/protocol-tools-publication';
-import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
-import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
+import { gatewayDelivery } from '@opencrane/tools-gateway-delivery';
+import { GatewayDeliveryMode } from '@opencrane/tools-gateway-delivery/types';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 
 import { connectBridge } from '../../../src/chat/bridge.ts';

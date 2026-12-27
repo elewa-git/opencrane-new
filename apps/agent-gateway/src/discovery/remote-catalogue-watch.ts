@@ -14,7 +14,7 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { CatalogueOperation } from '@opencrane/tools-catalogue-approval/reference';
 import { readCatalogueState } from '@opencrane/tools-catalogue-authority';
 import type { Query } from '@opencrane/projections/db';
-import { checkAndReport } from '@opencrane/tools-catalogue/gateway/report-check';
+import { checkAndReport } from '@opencrane/tools-gateway-configuration/report-check';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';

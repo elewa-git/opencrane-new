@@ -12,7 +12,7 @@ These facts come from several saved records. A person deciding who may use an in
 
 ## Where it fits
 
-The tool catalogue in `libs/tools/catalogue/src/facts.ts` builds the response and passes it to this schema. It gets back a checked, typed set of facts, or an error if the response does not match.
+The tool catalogue in `libs/tools/catalogue/access/src/facts.ts` builds the response and passes it to this schema. It gets back a checked, typed set of facts, or an error if the response does not match.
 
 ```mermaid
 flowchart LR

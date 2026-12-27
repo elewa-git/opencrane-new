@@ -28,8 +28,8 @@ import { publicationDigest } from '@opencrane/tools-review/publication';
 import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
   from '@opencrane/tools-gateway-publication/generation';
 import { startTestGateway } from './support/test-gateway.ts';
-import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
-import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
+import { gatewayConfigurationWorker } from '@opencrane/tools-gateway-configuration/worker';
+import { gatewayDelivery } from '@opencrane/tools-gateway-delivery';
 import { acquireGatewayTestLock, gatewayFixture } from './gateway-delivery-fixture.ts';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 

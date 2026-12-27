@@ -12,7 +12,7 @@ import {
   memoryPolicyLocator, memoryRecallCatalogue, personalMemoryCatalogue,
 } from '@opencrane/events-memory-catalogue';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue-memory';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';

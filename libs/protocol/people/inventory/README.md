@@ -22,7 +22,7 @@ This [People](../README.md) package describes replies used by the
 [member routes](../../../../apps/server/src/members/directory/inventory-routes.ts)
 and the [member page](../../../../apps/web/state/people/members/README.md).
 [People](../../../people/inventory/README.md) prepares
-the access review. [Tools](../../../tools/catalogue/src/policy/tool-explanation.ts)
+the access review. [Tools](../../../tools/catalogue/explanation/src/tool-explanation.ts)
 explains a particular tool. [Grants](../../../events/grants/README.md) names
 the ways a person can receive access. These checks run in memory on either side of HTTP.
 

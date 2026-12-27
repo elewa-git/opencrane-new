@@ -15,7 +15,7 @@ function keepsCommandPrivate()
 }
 it('keeps the raw tool writer out of the policy reader', keepsCommandPrivate);
 
-const serverRequire = createRequire(new URL('../../../../apps/server/package.json', import.meta.url));
+const serverRequire = createRequire(new URL('../../../../../apps/server/package.json', import.meta.url));
 
 /** Require the caller to choose a public operation before loading a tool package. */
 function rejectsAggregate(specifier: string)

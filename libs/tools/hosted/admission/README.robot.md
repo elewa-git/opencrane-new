@@ -32,5 +32,5 @@ of a scan even if the receipt has a later expiry.
 Run `nice -n 10 npm run lint:deps` for the actual imports.
 [Dependency examples](../../../../scripts/dependency-graph.test.mjs) check
 both allowed and forbidden readers. The
-[boundary tests](../../catalogue/test/hosted-admission-boundary.test.ts)
+[boundary tests](../registration/test/hosted-admission-boundary.test.ts)
 also check package resolution from Server.

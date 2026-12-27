@@ -6,7 +6,7 @@ import { databases } from '@opencrane/authz-fixture';
 import { countReads, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue-memory';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';

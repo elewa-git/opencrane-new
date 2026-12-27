@@ -7,7 +7,7 @@ import { it, onTestFinished } from 'vitest';
 
 import { databases } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
-import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue-memory';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { history } from '@opencrane/event-store/event-history';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';

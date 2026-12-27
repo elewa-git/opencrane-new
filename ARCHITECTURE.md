@@ -104,7 +104,7 @@ lease and starts one writer. The process keeps the same locked connection
 through shutdown. [Agent Gateway](apps/agent-gateway/src/main.ts) starts the reviewed
 binary after the writer and private HTTP listeners are ready.
 For tool calls, [startup](libs/models/main/src/admission/gateway.ts) and
-[catalogue updates](libs/tools/catalogue/src/gateway/gateway-renderer.ts)
+[catalogue updates](libs/tools/gateway/delivery/src/gateway-renderer.ts)
 keep the permission and delivery addresses separate. Approver can issue
 a permit. Only the [gateway receiver](apps/agent-gateway/src/tool-listener.ts)
 can consume it. The receiver removes it on the first attempt, even if the body

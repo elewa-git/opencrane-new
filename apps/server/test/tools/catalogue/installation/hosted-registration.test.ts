@@ -14,7 +14,7 @@ import { databases, openfga } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
 import { parseEventByType } from '@opencrane/events/parse';
-import { hostedRegistrationChange } from '@opencrane/tools-catalogue/hosted-registration';
+import { hostedRegistrationChange } from '@opencrane/tools-hosted-registration/registration';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';

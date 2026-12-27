@@ -18,3 +18,5 @@ current.
 ## Packages
 
 - [Prepare and confirm gateway tool settings](publication/README.md)
+- [Gateway tool settings](configuration/README.md)
+- [Gateway route delivery](delivery/README.md)

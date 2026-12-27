@@ -78,7 +78,7 @@ An agent still needs permission for each call through Agent Gateway.
 ## Processes it handles
 
 **Publish reviewed tools.** Load the server history, check the review revision
-and save the administrator's request. The [delivery worker](../catalogue/src/gateway/README.md)
+and save the administrator's request. The [delivery worker](../gateway/README.md)
 checks the result of installing the settings before the tools become ready.
 
 **Repeat a request.** If the browser lost the reply, confirm the saved command
@@ -104,7 +104,7 @@ From the repository root, run the review and publication tests.
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/review
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations/administration
-nice -n 10 npx vitest run --maxWorkers=1 libs/tools/catalogue/test/hosted-admission-boundary.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/hosted/registration/test/hosted-admission-boundary.test.ts
 ```
 
 ## Where to read more

@@ -235,7 +235,7 @@ const toolReads = {
   admin: 'libs/admin/permissions/src/integrations/access-reads.ts',
   catalogue: accessExample.reader,
   entry: './access-reads',
-  target: './src/policy/access-reads.ts',
+  target: './src/access-reads.ts',
   before: 1,
   after: { [accessExample.reader]: 1 },
   imports: accessExample.previous,
@@ -251,7 +251,7 @@ const toolChanges = {
   admin: toolAdmin,
   catalogue: grantExample.grantReader,
   entry: './access-changes',
-  target: './src/policy/access-changes.ts',
+  target: './src/access-changes.ts',
   before: 4,
   after: { [grantExample.grantReader]: 2, [toolAdmin]: 2 },
   imports: grantExample.originalGrantImports,
@@ -272,8 +272,8 @@ function moveTools(example)
   rmSync(join(repository, example.server));
   write(example.admin, [example.handlerImports, example.handlers].join('\n'));
   write(example.catalogue, [example.operationImports, example.operations, example.publish].join('\n'));
-  const catalogue = { name: '@opencrane/tools-catalogue', exports: { [example.entry]: example.target } };
-  write('libs/tools/catalogue/package.json', JSON.stringify(catalogue));
+  const catalogue = { name: '@opencrane/tools-catalogue-access', exports: { [example.entry]: example.target } };
+  write('libs/tools/catalogue/access/package.json', JSON.stringify(catalogue));
   write(readCounts, JSON.stringify({ known: example.after, rebuild }));
   return base;
 }
@@ -302,7 +302,7 @@ const toolEdits = [
   [toolChanges, 'another event source', 'catalogue', 'events-envelope/types', 'events/other'],
   [toolChanges, 'a changed permission check', 'admin', "'admin'", "'member'"],
   [toolChanges, 'a different target stream', 'catalogue', 'targetSubject', 'otherSubject'],
-  [toolChanges, 'a redirected dependency', 'admin', 'tools-catalogue', 'other'],
+  [toolChanges, 'a redirected dependency', 'admin', 'tools-catalogue-access', 'other'],
   [toolReads, 'a missing permission check', 'admin', 'readActiveMember();', ''],
   [toolReads, 'a changed reader deadline', 'catalogue', '1, deadline', '1, later'],
   [toolReads, 'a changed helper binding', 'admin', 'registered,', 'other as registered,'],
@@ -367,7 +367,7 @@ function rejectRedirectedPackage()
 {
   const base = moveTools(toolReads);
   const redirected = { name: '@opencrane/other', exports: { './access-reads': toolReads.target } };
-  write('libs/tools/catalogue/package.json', JSON.stringify(redirected));
+  write('libs/tools/catalogue/access/package.json', JSON.stringify(redirected));
   const result = run(reads, base);
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(toolReads.admin);

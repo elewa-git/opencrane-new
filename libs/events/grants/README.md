@@ -16,7 +16,7 @@ give or withdraw access to a shared resource.
 
 Within [Events](../README.md), this package checks a saved grant in memory.
 The [event registry](../tools/records/src/mcp-events.ts) uses the same checks as
-[Tools](../../tools/catalogue/src/policy/access-reads.ts) when it reads
+[Tools](../../tools/catalogue/access/src/access-reads.ts) when it reads
 who can use an integration. [People](../../people/inventory/src/inventory.ts)
 and [Ops](../../../apps/ops/src/departure-cleanup.ts) use them when someone leaves.
 

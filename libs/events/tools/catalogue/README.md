@@ -65,7 +65,7 @@ A retry cannot make those dates valid. Older records without either date
 remain readable.
 
 An administrator reviews a tool list. When the catalogue is published, the
-[gateway configuration](../../../tools/catalogue/src/gateway-configuration.ts)
+[gateway configuration](../../../tools/gateway/configuration/src/gateway-configuration.ts)
 checks the request against the reviewed revision. Publication alone gives
 no member permission to run a tool.
 

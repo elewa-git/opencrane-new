@@ -4,8 +4,8 @@ import { readAtBase } from './ci/baseline.mjs';
 import { hasExactImports, sameDeclarations } from './whole-stream-moves.mjs';
 
 const route = 'apps/server/src/integrations/access-changes.ts';
-const operations = 'libs/tools/catalogue/src/policy/access-changes.ts';
-const catalogue = 'libs/tools/catalogue/package.json';
+const operations = 'libs/tools/catalogue/access/src/access-changes.ts';
+const catalogue = 'libs/tools/catalogue/access/package.json';
 const handlerNames = new Set([
   'id', 'parameters', 'changeParameters', 'modelIdField', 'serverIdField',
   'receiptWithoutModel', 'receiptSchema', 'changeWithoutModel', 'changeSchema',
@@ -41,7 +41,7 @@ import { modelAccessCommandSchema }
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people-groups/options';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models-access/errors';`;
 const link = `import { checkOriginal, appendGrant, prepareTargets }
-  from '@opencrane/tools-catalogue/access-changes';`;
+  from '@opencrane/tools-catalogue-access/access-changes';`;
 const publish = 'export { checkOriginal, appendGrant, prepareTargets };';
 const reviewImport = "import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';";
 const originalAvailability =
@@ -143,7 +143,7 @@ export function sameToolChanges(original, handler)
   if (!existsSync(operations) || !existsSync(catalogue) || readAtBase(operations) !== undefined)
     return false;
   const manifest = JSON.parse(readFileSync(catalogue, 'utf8'));
-  if (manifest.exports?.['./access-changes'] !== './src/policy/access-changes.ts')
+  if (manifest.exports?.['./access-changes'] !== './src/access-changes.ts')
     return false;
 
   const tools = originalGrantOperations(readFileSync(operations, 'utf8'));

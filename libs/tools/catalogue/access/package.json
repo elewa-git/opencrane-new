@@ -1,0 +1,47 @@
+{
+  "name": "@opencrane/tools-catalogue-access",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read tool access and grant records, check changes and save a member’s tool choices.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./integration-facts": "./src/facts.ts",
+    "./access-reads": "./src/access-reads.ts",
+    "./access-changes": "./src/access-changes.ts",
+    "./tool-permissions": "./src/tool-permissions.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-permissions": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/models-access": "0.1.0",
+    "@opencrane/models-providers-registry": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/projections-models-access": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0",
+    "@opencrane/projections-tools-policy": "0.1.0",
+    "@opencrane/projections-tools-register": "0.1.0",
+    "@opencrane/protocol-models-access": "0.1.0",
+    "@opencrane/protocol-tools-facts": "0.1.0",
+    "@opencrane/protocol-tools-permissions": "0.1.0",
+    "@opencrane/protocol-tools-policy": "0.1.0",
+    "@opencrane/protocol-tools-register": "0.1.0",
+    "@opencrane/tools-credentials-choice": "0.1.0",
+    "@opencrane/tools-mcp-policy": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

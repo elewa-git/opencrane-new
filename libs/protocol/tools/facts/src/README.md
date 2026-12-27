@@ -14,7 +14,7 @@ The code checks data supplied by a caller. Loading records, granting access and 
 
 ## Who uses it
 
-The tool catalogue in `libs/tools/catalogue/src/facts.ts` checks its finished response here. It also reuses the publication fields when preparing that response.
+The tool catalogue in `libs/tools/catalogue/access/src/facts.ts` checks its finished response here. It also reuses the publication fields when preparing that response.
 
 ## Check a change
 

@@ -26,7 +26,7 @@ import { verifyHostedImage } from '@opencrane/tools-images-verification';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
-  from '@opencrane/tools-catalogue/hosted-image-check';
+  from '@opencrane/tools-hosted-registration/image-check';
 import type { Scan, ScanResult } from '@opencrane/tools-images-contracts/scan';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 

@@ -315,7 +315,7 @@ const packages = new Map([
       },
     }, async close() {} };
   }`],
-  ['@opencrane/tools-catalogue/memory-policy', `export async function installMemoryPolicy(_store, silo) {
+  ['@opencrane/tools-catalogue-memory', `export async function installMemoryPolicy(_store, silo) {
       globalThis.startFixture.failureAt('memory-policy-installation');
       globalThis.startFixture.record('memory-policy-installed ' + silo);
     }`],

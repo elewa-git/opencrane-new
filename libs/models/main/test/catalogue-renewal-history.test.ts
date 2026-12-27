@@ -3,7 +3,7 @@ import { countReads, natsFixture } from '@opencrane/nats-broker-fixture';
 import { personalMemoryCatalogue } from '@opencrane/events-memory-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue-memory';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { preparePersonalCall } from '../src/personal-tool-context.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';

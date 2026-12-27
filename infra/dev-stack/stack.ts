@@ -23,7 +23,7 @@ import { checkPorts } from './ports.ts';
 import { modelFirewall } from './model-network.ts';
 import { createStore } from '@opencrane/authz/client';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
-import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue-memory';
 import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { envelope } from '@opencrane/event-store/model-event';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';

@@ -12,7 +12,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { Query } from '@opencrane/projections/db';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue-memory';
 
 import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';
 import { personalMemoryKeysFixture } from '../delivery/personal-memory-keys.ts';

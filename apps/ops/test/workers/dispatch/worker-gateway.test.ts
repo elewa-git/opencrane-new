@@ -20,8 +20,8 @@ import { publicationEntry } from '@opencrane/tools-review/publication';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';
-import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
-import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
+import { gatewayDelivery } from '@opencrane/tools-gateway-delivery';
+import { GatewayDeliveryMode } from '@opencrane/tools-gateway-delivery/types';
 
 import { WorkerFault, WorkerSignal } from '../worker-controls.ts';
 import { dispatcherExit, missingReadinessFile, workerSigningKey } from './process.ts';

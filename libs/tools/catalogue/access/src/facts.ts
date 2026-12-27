@@ -7,7 +7,7 @@ import { settingsAvailability } from '@opencrane/protocol-tools-register/availab
 import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { GroupOptions } from '@opencrane/people-groups/options';
-import { loadToolAccess } from './policy/access-reads.ts';
+import { loadToolAccess } from './access-reads.ts';
 
 const parameters = z.strictObject({ serverId: recordIdSchema });
 const registrationFields = parameters.strip();

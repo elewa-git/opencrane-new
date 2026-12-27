@@ -32,7 +32,7 @@ checks current permission before reading the catalogue.
 
 Import `settingsAvailability` and `settingsAvailabilitySchema` from
 `@opencrane/protocol-tools-register/availability`.
-[Catalogue facts](../../../tools/catalogue/src/facts.ts) and
+[Catalogue facts](../../../tools/catalogue/access/src/facts.ts) and
 [review receipts](../../../tools/review/src/tool-policy.ts) use the same reply.
 The caller supplies the current review check and the saved sequence.
 A valid review sets `policy` to `current`. Otherwise it is `unavailable`.

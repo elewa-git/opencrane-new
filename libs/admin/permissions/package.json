@@ -35,7 +35,7 @@
     "@opencrane/projections-models-access": "0.1.0",
     "@opencrane/protocol-computers-destinations": "0.1.0",
     "@opencrane/protocol-models-access": "0.1.0",
-    "@opencrane/tools-catalogue": "0.1.0",
+    "@opencrane/tools-catalogue-access": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

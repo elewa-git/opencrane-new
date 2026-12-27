@@ -14,6 +14,7 @@
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
     "@opencrane/projections-tools-register": "0.1.0",
+    "@opencrane/tools-catalogue-memory": "0.1.0",
     "@opencrane/tools-review": "0.1.0"
   },
   "dependencies": {
@@ -61,6 +62,7 @@
     "@opencrane/tools-credentials-verification": "0.1.0",
     "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-dispatch": "0.1.0",
+    "@opencrane/tools-gateway-configuration": "0.1.0",
     "fastify": "5.12.6",
     "zod": "4.6.6"
   }

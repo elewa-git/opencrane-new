@@ -24,7 +24,7 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { pgDb } from '@opencrane/projections-database/postgres';
-import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
+import { gatewayDelivery } from '@opencrane/tools-gateway-delivery';
 import { registerRemote } from '@opencrane/tools-catalogue/registration';
 
 import { installWorker } from '../../../../../infra/dev-stack/test/installation.ts';

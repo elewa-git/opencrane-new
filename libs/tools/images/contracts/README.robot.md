@@ -70,7 +70,7 @@ gives `licence_refused`, even when the vulnerability checker repeats the check.
 
 ## Callers
 
-The [handler](../../catalogue/src/hosted/hosted-image-check.ts) requires
+The [handler](../../hosted/registration/src/hosted-image-check.ts) requires
 `status` to be `appended` before it can complete a job. The
 [worker](../../../../infra/clamav/image-worker.mjs) handles the claim and
 the result. Its [declaration](../../../../infra/clamav/image-worker.d.mts)

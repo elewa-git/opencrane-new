@@ -2886,7 +2886,7 @@ and both limits.
 ## Integration access reads (Part of #45)
 
 [The access route](../../libs/admin/permissions/src/integrations/access-reads.ts) checks Owner/Admin membership
-once for `GET /api/org/integrations/:serverId/access`. [Catalogue](../../libs/tools/catalogue/src/policy/access-reads.ts)
+once for `GET /api/org/integrations/:serverId/access`. [Catalogue](../../libs/tools/catalogue/access/src/access-reads.ts)
 then reads at most 100 latest grant facts from the shared member inventory.
 Each row includes its name, direct/group/assistant source, saved event id, date,
 sequence, saved grant/revoke state and IAM receipt progress. `expectedSequence`
@@ -3083,8 +3083,8 @@ Current Owner/Admin events and applied IAM receipts are required. It saves one t
 No new event, IAM writer or projection worker is added.
 
 Only [the route](../../libs/admin/permissions/src/integrations/access-changes.ts) imports
-`@opencrane/tools-catalogue/access-changes`. It checks the administrator
-before reading grant history. [Tools](../../libs/tools/catalogue/src/policy/access-changes.ts)
+`@opencrane/tools-catalogue-access/access-changes`. It checks the administrator
+before reading grant history. [Tools](../../libs/tools/catalogue/access/src/access-changes.ts)
 checks the tool and recipient first, then the route starts the short permission
 check. Tools uses the same deadline for the append and the saved receipt.
 
@@ -4087,9 +4087,9 @@ outage when the recorded server grant row is available.
 
 [Server](src/integrations/access/explanation-routes.ts) checks the signed-in member,
 origin, server id and query. It stops waiting after ten seconds. Only this
-route can call `@opencrane/tools-catalogue/explanation` to check the viewer
-and [load the explanation](../../libs/tools/catalogue/src/policy/tool-explanation.ts).
-The [checked request](../../libs/tools/catalogue/src/policy/tool-explanation.types.ts)
+route can call `@opencrane/tools-catalogue-explanation/explanation` to check the viewer
+and [load the explanation](../../libs/tools/catalogue/explanation/src/tool-explanation.ts).
+The [checked request](../../libs/tools/catalogue/explanation/src/tool-explanation.types.ts)
 keeps the requester, assistant and tool together. The [failure tests](test/tools/catalogue/integration-refusals.test.ts)
 keep an error about the wrong silo distinct from an ordinary rejected object
 with the same message.
@@ -4711,7 +4711,7 @@ refused reviews, private status, replay and the delivery/admission hold. Live qu
 
 GET `/api/org/integrations/:serverId/facts` returns the strict `integrationFactsSchema`.
 [The facts route](src/integrations/facts.ts) checks the organisation session,
-asks [Catalogue](../../libs/tools/catalogue/src/facts.ts) for saved evidence
+asks [Catalogue](../../libs/tools/catalogue/access/src/facts.ts) for saved evidence
 within ten seconds, then checks current Owner/Admin membership once. Missing and foreign registrations return
 the same fixed 404. Access loss during a held read returns 403 without facts. All replies
 use `no-store`. Failed reads log a fixed message without the underlying error.

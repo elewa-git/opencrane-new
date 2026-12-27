@@ -14,7 +14,7 @@ import { scanImagePart } from '@opencrane/tools-images-malware/client';
 import { runHostedImageScan, runAndWriteHostedImageCheck, savedResultMatches }
   from '../infra/clamav/image-worker.mjs';
 import { envelope } from '@opencrane/event-store/model-event';
-import { hostedImageCheckHandler } from '@opencrane/tools-catalogue/hosted-image-check';
+import { hostedImageCheckHandler } from '@opencrane/tools-hosted-registration/image-check';
 
 async function filesystem(importOriginal) {
   const original = await importOriginal();

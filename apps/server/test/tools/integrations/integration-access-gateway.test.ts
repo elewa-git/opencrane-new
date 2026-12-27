@@ -11,7 +11,7 @@ import { grantStream } from '@opencrane/authz/members';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
+import { gatewayConfigurationWorker } from '@opencrane/tools-gateway-configuration/worker';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
 import { readToolPolicy } from '@opencrane/tools-review/choices';

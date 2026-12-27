@@ -25,6 +25,7 @@ function violations(source, path = 'apps/server/src/routes.ts')
     ['libs/memory/preparation/package.json', '{}'],
     ['libs/models/main/package.json', JSON.stringify(permissions)],
     ['libs/tools/catalogue/package.json', '{}'],
+    ['libs/tools/catalogue/main/package.json', '{}'],
     ['libs/tools/discovery/package.json', '{}'],
     ['libs/tools/dispatch/package.json', '{}'],
     ['libs/tools/remote/package.json', '{}'],
@@ -172,6 +173,7 @@ function catalogueClients()
     'remoteRequest(host, method);',
   ].join('\n');
   assert.deepEqual(violations(local, 'libs/tools/catalogue/src/watch.ts'), [route]);
+  assert.deepEqual(violations(local, 'libs/tools/catalogue/main/src/watch.ts'), [route]);
   assert.deepEqual(violations(local), []);
 }
 
