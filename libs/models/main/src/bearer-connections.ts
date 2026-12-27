@@ -5,7 +5,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
   requireConnectionEnabled } from '@opencrane/tools-credentials-profiles/append';
 import type { ConnectionAccessCheck } from '@opencrane/tools-credentials-profiles/types';
-import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
+import { stageMaterial } from '@opencrane/secrets-connections-staging/material';
 import {
   reviewedIdentity, type identityEvidence,
 } from '@opencrane/tools-credentials-registration/identity';
@@ -14,7 +14,7 @@ import { foldConnection, sameBindings } from '@opencrane/tools-credentials-histo
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { z } from 'zod';
 import type { Db } from '@opencrane/projections/db';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';

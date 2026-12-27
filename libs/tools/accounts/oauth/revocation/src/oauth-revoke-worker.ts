@@ -4,7 +4,7 @@ import type { Db } from '@opencrane/projections/db';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthProviderTransport } from '@opencrane/tools-accounts-oauth-provider/exchange';
 import { refreshInput } from '@opencrane/tools-accounts-oauth-renewal';

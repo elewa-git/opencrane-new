@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { Credential } from '@opencrane/secrets/chatgpt-schema';
+import type { Credential } from '@opencrane/secrets-chatgpt/schema';
 
 import type { client } from './registration.ts';
 

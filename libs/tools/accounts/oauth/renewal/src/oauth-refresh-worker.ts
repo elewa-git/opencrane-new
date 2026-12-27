@@ -9,7 +9,7 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import type { PersonalOAuthRefreshOptions, RenewalEvents } from '@opencrane/tools-accounts/options';
 import type { RenewalSession } from '@opencrane/tools-accounts-oauth-context/types';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthProviderTransport } from '@opencrane/tools-accounts-oauth-provider/exchange';
 import { verifyOAuthIdentity } from '@opencrane/tools-accounts-oauth-identity';

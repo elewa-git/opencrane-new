@@ -214,7 +214,7 @@ unavailable; a fresh connect needs a new id.
 
 The [saved profile tests](../test/connection-custody.test.ts) exercise
 [scheduled scans](../../../tools/accounts/README.robot.md#scheduled-connection-scans)
-and the cleanup handler. See the [profile lock](../../../secrets/main/src/custody/connection-stage-lock.ts)
+and the cleanup handler. See the [profile lock](../../../secrets/connections/staging/src/connection-stage-lock.ts)
 for the current lock deadline. The earlier timings below describe the original tests.
 
 The exhausted-retry test waits for the real PostgreSQL lock without an acquisition

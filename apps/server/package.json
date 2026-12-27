@@ -283,6 +283,8 @@
     "@opencrane/protocol-tools-access": "0.1.0",
     "@opencrane/protocol-tools-facts": "0.1.0",
     "@opencrane/protocol-tools-publication": "0.1.0",
+    "@opencrane/secrets-connections-staging": "0.1.0",
+    "@opencrane/secrets-redaction": "0.1.0",
     "@opencrane/secrets-onboarding": "0.1.0",
     "@opencrane/tools-credentials-startup": "0.1.0",
     "@opencrane/tools-hosted-capture": "0.1.0",

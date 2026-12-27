@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { it } from 'vitest';
 import { z } from 'zod';
 
-import { readResponse } from '../src/custody/connection-custody-response.ts';
+import { readResponse } from '../src/connection-custody-response.ts';
 
 const account = z.object({ subject: z.string() });
 const checkAccount = account.parse.bind(account);

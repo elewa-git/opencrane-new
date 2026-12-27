@@ -13,7 +13,7 @@ simulated, while live chats still use the organisation's provider.
 ## What it is responsible for
 
 This folder handles signed requests and sends simulated replies.
-[Secrets](../../../../secrets/main/src/custody/chatgpt/README.md) keeps the encrypted grant. [Personal plan checks](../admission/chatgpt/README.md) decide which account
+[Secrets](../../../../secrets/chatgpt/README.md) keeps the encrypted grant. [Personal plan checks](../admission/chatgpt/README.md) decide which account
 and offer apply.
 
 ## Main files
@@ -23,7 +23,7 @@ and offer apply.
 | [route.ts](route.ts) | A signed account command or private plan confirmation fails the access check. |
 | [route.types.ts](route.types.ts) | Check whether a connection can also confirm a personal plan. |
 | [stand-in.ts](stand-in.ts) | Check which text, tool requests and payer reach the computer. |
-| [Grant storage](../../../../secrets/main/src/custody/chatgpt/credentials.ts) | A stored grant cannot be read, replaced or removed. |
+| [Grant storage](../../../../secrets/chatgpt/src/credentials.ts) | A stored grant cannot be read, replaced or removed. |
 
 ## How it connects
 

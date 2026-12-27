@@ -20,7 +20,7 @@ import { foldCompanyOptIn } from './company-opt-in-fold.ts';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { CompanyConnectionStage } from '@opencrane/secrets-stages/types';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { activeMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { currentMembership } from '@opencrane/people-ownership/state';
 

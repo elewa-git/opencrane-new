@@ -20,7 +20,7 @@ import {
 } from '@opencrane/secrets-stages/values';
 
 import type { ConnectionIdentity, Keyring, Result } from './connection-custody.types.ts';
-import { readResponse, decodeToken, matchesMetadata } from './connection-custody-response.ts';
+import { readResponse, decodeToken, matchesMetadata } from '@opencrane/secrets-replies';
 import { connectionStageJournal } from './connection-stage-journal.ts';
 
 type MaterialPurpose = typeof ReadPurpose[keyof typeof ReadPurpose];

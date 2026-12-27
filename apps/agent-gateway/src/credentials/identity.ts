@@ -12,7 +12,7 @@ import { exchangeRemote, prepareRemote } from '@opencrane/isolation-network-http
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
-import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
+import { credentialPatterns, containsCredentialText } from '@opencrane/secrets-redaction';
 import { confirmationWindowMs } from '@opencrane/tools-credentials-approval/channel';
 import { unavailableIdentity } from '@opencrane/tools-credentials-registration/refusal';
 import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';

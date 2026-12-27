@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/secrets": "0.1.0",
+    "@opencrane/secrets-redaction": "0.1.0",
     "@opencrane/tools-credentials-oauth": "0.1.0",
     "jose": "6.2.12",
     "zod": "4.6.6"

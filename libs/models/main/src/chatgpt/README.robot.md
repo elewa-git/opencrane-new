@@ -27,9 +27,9 @@ the selected offer, conversation, turn and chat model.
 The [message route](../../../../../apps/server/src/chat/routes.ts) uses the
 original refusal type to distinguish lost permission from an unavailable plan.
 
-`@opencrane/secrets/chatgpt-schema` supplies the required permissions for
-sign-in and renewal and the schema for a saved grant. The [grant store](../../../../secrets/main/src/custody/chatgpt/credentials.ts)
-is exported by `@opencrane/secrets/chatgpt`. Models checks the
+`@opencrane/secrets-chatgpt/schema` supplies the required permissions for
+sign-in and renewal and the schema for a saved grant. The [grant store](../../../../secrets/chatgpt/src/credentials.ts)
+is exported by `@opencrane/secrets-chatgpt`. Models checks the
 registered client, provider replies and the member’s authority.
 
 Leave `CHATGPT_LINK_CONFIG_FILE` unset to disable linking. For hosted use,
@@ -57,7 +57,7 @@ Allow HTTPS to `auth.openai.com`. The process checks the discovery endpoints,
 ID token signature, issuer, audience, nonce, state and PKCE. The requested resource
 is `https://api.openai.com/v1`. A grant must include `openid`, `offline_access`,
 `resource.invoke` and `chatgpt.tokens.use.direct`. Email and profile are requested.
-The [reply reader](../../../../secrets/main/src/custody/connection-custody-response.ts)
+The [reply reader](../../../../secrets/replies/src/connection-custody-response.ts)
 limits discovery, identity keys and token replies to 65,536 bytes each.
 Require a string `kty` on each key and pass the remaining JSON fields through
 to signature verification. At sign-in, check scopes first. Missing permission means the member declined

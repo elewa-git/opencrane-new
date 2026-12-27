@@ -5,7 +5,7 @@ import { TLSSocket } from 'node:tls';
 
 import { readBody, requireConnectedClient } from '@opencrane/models-decision-request';
 import { createLogger } from '@opencrane/observability';
-import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
+import { containsCredentialText, credentialPatterns } from '@opencrane/secrets-redaction';
 import { connectionFailureCauses } from '@opencrane/tools-credentials-personal/diagnostic';
 import {
   checkReply,

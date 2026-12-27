@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import type { PersonalOAuthDependencies } from '@opencrane/tools-accounts/options';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConsentUrl } from '@opencrane/tools-accounts-oauth-start/attempt';
 import { takePersonalOAuthClaim } from '@opencrane/tools-accounts-oauth-start/callback';
 import { oauthProviderTransport } from '@opencrane/tools-accounts-oauth-provider/exchange';

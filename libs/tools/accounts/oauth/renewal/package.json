@@ -26,6 +26,7 @@
     "@opencrane/people-ownership": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/secrets": "0.1.0",
+    "@opencrane/secrets-connections-staging": "0.1.0",
     "@opencrane/secrets-stages": "0.1.0",
     "@opencrane/tools-accounts": "0.1.0",
     "@opencrane/tools-accounts-oauth-context": "0.1.0",

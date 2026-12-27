@@ -315,7 +315,7 @@ async function heldRead(kind: string) {
     'connection.disabled', { userId: test.userId, serverId: test.release.serverId,
       profile: 'oauth', disabledBy: 'admin', expectedSequence: 0, reason: 'admin_disabled' });
   await nats.seed([blocked]);
-  const { withConnectionStage } = await import('@opencrane/secrets/connection-stage-lock');
+  const { withConnectionStage } = await import('@opencrane/secrets-connections-staging/lock');
   let retiring = false;
   async function retire() {
     retiring = true;

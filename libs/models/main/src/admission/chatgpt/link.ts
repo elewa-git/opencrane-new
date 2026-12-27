@@ -5,8 +5,8 @@ import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import {
   chatGptCommandSchema, type ChatGptCommand, type ChatGptResult,
 } from '@opencrane/protocol-models-chatgpt';
-import { credentialStore } from '@opencrane/secrets/chatgpt';
-import type { Credential } from '@opencrane/secrets/chatgpt-schema';
+import { credentialStore } from '@opencrane/secrets-chatgpt';
+import type { Credential } from '@opencrane/secrets-chatgpt/schema';
 
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import type { ChatGptLink, ChatGptGrants } from './link.types.ts';

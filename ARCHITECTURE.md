@@ -507,7 +507,7 @@ use the unsaved key once, for that check. Authenticate both services and encrypt
 every hop carrying the key. Keep the key out of signed plain HTTP commands.
 Before saving a key, reject an invalid identity or an account name that echoes
 the key or at least eight consecutive characters from it. The
-[credential check](libs/secrets/main/src/custody/credential-patterns.ts) also
+[credential check](libs/secrets/redaction/src/credential-patterns.ts) also
 checks common encodings. A refusal, stale revision or failed verification must
 leave the previous connection active.
 

@@ -6,10 +6,10 @@ import { z } from 'zod';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { modelForTask } from '@opencrane/models-routing';
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
-import type { credentialStore } from '@opencrane/secrets/chatgpt';
+import type { credentialStore } from '@opencrane/secrets-chatgpt';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { accountUsage, type UsageAccount, type UsageReader } from './usage.ts';
-import type { Credential } from '@opencrane/secrets/chatgpt-schema';
+import type { Credential } from '@opencrane/secrets-chatgpt/schema';
 
 // The signed command supplies the message details. Its pass identifies the member and silo.
 const confirm = z.strictObject({

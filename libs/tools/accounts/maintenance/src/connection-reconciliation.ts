@@ -12,7 +12,7 @@ import { ProfileEventType, ProfileReason } from '@opencrane/events-connections/p
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { Db } from '@opencrane/projections/db';
 import { personalProfileMetadataSchema } from '@opencrane/protocol-tools-personal';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import type { ConnectionStage, CustodyStage } from '@opencrane/secrets-stages/types';
 import {
   companyStage, CustodyStatus, listedCandidates, personalStage,

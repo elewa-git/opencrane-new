@@ -17,7 +17,7 @@ import { activeMember, MemberAccessRefused } from '@opencrane/people-access/memb
 import { currentMembership } from '@opencrane/people-ownership/state';
 import type { Db } from '@opencrane/projections/db';
 import { personalRevokeReceiptSchema } from '@opencrane/protocol-tools-personal';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 
 import { refreshInput } from '@opencrane/tools-accounts-oauth-renewal';
 import { prepareRevoke } from './oauth-revoke.ts';

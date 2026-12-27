@@ -13,7 +13,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConsentUrl } from './oauth-attempt.ts';
 import { checkPersonalOAuthStart, inputSchema, sessionSchema } from './oauth-start.ts';
 

@@ -34,7 +34,7 @@ import { pgDb } from '@opencrane/projections-database/postgres';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { saveBearerConnection } from '../src/bearer-connections.ts';
 import { reconcileConnectionPage, reconcileConnectionStage } from '@opencrane/tools-accounts-maintenance/testing/reconciliation';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { z } from 'zod';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { prepareOAuthAttempt } from '@opencrane/tools-accounts-oauth-start/attempt';

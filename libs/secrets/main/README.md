@@ -22,10 +22,10 @@ flowchart LR
   setup["Server<br/>Account setup"] -->|open the store| secrets["libs/secrets/main<br/>credential storage"]
   gateway["Agent Gateway<br/>approved tool calls"] -.-> secrets
   ops["apps/ops<br/>connection cleanup"] -.-> secrets
-  secrets -.->|grants and journal| disk["libs/secrets/files<br/>private storage"]
+  secrets -.->|journal| disk["libs/secrets/files<br/>private storage"]
   secrets -->|identify a copy| stages["Connection stages"]
   secrets -->|manages connection credentials| cluster["Kubernetes<br/>versioned Secrets"]
-  secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
+  staging["Connection staging"] -->|locks one profile| db["PostgreSQL<br/>shared database"]
 ```
 
 ### Business logic
@@ -40,8 +40,8 @@ flowchart TD
   which version is active.
 - Server can save a key, finish a sign-in or request renewal, but cannot read an active
   credential through these operations.
-- A late ChatGPT renewal cannot undo a disconnect, because the saved grant is checked before
-  replacement.
+- [ChatGPT account storage](../chatgpt/README.md) checks the saved grant before replacing it,
+  so a late renewal cannot undo a disconnect.
 - Removal stays unconfirmed while Kubernetes still returns the old copy.
 
 <details>
@@ -56,23 +56,24 @@ uses a credential for an authorised tool call. [Ops](../../../apps/ops/src/worke
 jobs after a connection changes. The [onboarding key worker](../onboarding/README.md)
 handles membership changes separately.
 
-Encrypted personal ChatGPT grants live in [private files](../files/README.md).
+[ChatGPT account storage](../chatgpt/README.md) keeps encrypted personal grants in
+[private files](../files/README.md).
 [Stage checks](../stages/README.md) name and verify each copy.
 Connection credentials live in Kubernetes
 Secrets, one object for each version. A local journal records which object a
-request created. PostgreSQL supplies a lock so two workers cannot change the same
-profile at once. The caller records business changes in NATS JetStream.
+request created. [Connection staging](../connections/staging/README.md) uses a PostgreSQL
+lock so two workers cannot change the same profile at once. [Private text checks](../redaction/README.md)
+help callers spot private values copied into responses. The caller records business changes
+in NATS JetStream.
 
 </details>
 
 ## What it is responsible for
 
-- Keep each personal ChatGPT grant with its registered client and member.
-- Check a saved grant before replacing it so a late renewal cannot undo a disconnect.
+- Check the private settings before opening the credential store.
 - Match a connection credential to the operation that created it.
 - Keep recovery records free of credentials.
 - Confirm that the intended copy has disappeared before reporting removal.
-- Help callers spot private values copied into responses.
 
 ## Processes it handles
 

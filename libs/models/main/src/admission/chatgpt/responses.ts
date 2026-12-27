@@ -8,10 +8,10 @@ import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 import type { ChatGptPlanRefusal } from '@opencrane/protocol-models-chatgpt/plan/types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import type { credentialStore } from '@opencrane/secrets/chatgpt';
-import type { Credential } from '@opencrane/secrets/chatgpt-schema';
-import { readResponse, readResponseText } from '@opencrane/secrets/connection-custody-response';
-import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
+import type { credentialStore } from '@opencrane/secrets-chatgpt';
+import type { Credential } from '@opencrane/secrets-chatgpt/schema';
+import { readResponse, readResponseText } from '@opencrane/secrets-replies';
+import { containsCredentialText, credentialPatterns } from '@opencrane/secrets-redaction';
 
 import { chatGptRequestBody, localCall, requestSchema, ToolKind } from '@opencrane/models-requests';
 import type { LocalCall, ModelRequest } from '@opencrane/models-requests/types';

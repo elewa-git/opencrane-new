@@ -32,7 +32,7 @@ The dispatcher supplies the saved tool details, checked destination and approved
 then records the outcome before the agent receives the reply.
 
 [The dispatcher](../../../models/main/src/mcp-dispatch.ts) passes in the saved
-discovery data, checked destination and approved request. The [credential checks](../../../secrets/main/src/custody/credential-patterns.ts)
+discovery data, checked destination and approved request. The [credential checks](../../../secrets/redaction/src/credential-patterns.ts)
 keep copied tokens private. The caller records the outcome before the reply reaches the agent.
 
 ### Business logic

@@ -4,7 +4,7 @@ import type { IncomingMessage } from 'node:http';
 import { request } from 'node:https';
 
 import { readBody } from '@opencrane/models-decision-request';
-import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
+import { containsCredentialText, credentialPatterns } from '@opencrane/secrets-redaction';
 
 import { checkReply, checkRequest, checkTimeoutMs, keyCheckPath } from './check.ts';
 import type { CheckPersonalKey, KeyCheck, KeyCheckTls } from './check.types.ts';

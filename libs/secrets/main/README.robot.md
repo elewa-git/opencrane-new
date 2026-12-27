@@ -13,17 +13,18 @@ Import the types for pending changes from `@opencrane/secrets-stages/types`.
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access when
 a member saves a key. Models checks access and chooses a credential for a call.
 The storage library neither
-authorises the caller nor writes business events. The database dependency
-supplies the lock type used by `withConnectionStage` in
-`@opencrane/secrets/connection-stage-lock`.
+authorises the caller nor writes business events.
+[Connection staging](../connections/staging/README.md) owns `withConnectionStage` in
+`@opencrane/secrets-connections-staging/lock`. The database dependency supplies its lock type.
 
-Import [credential checks](src/custody/credential-patterns.ts) directly from
-`@opencrane/secrets/credential-patterns`. These helpers check whether text contains
+Import [credential checks](../redaction/src/credential-patterns.ts) directly from
+`@opencrane/secrets-redaction`. These helpers check whether text contains
 a credential or a fragment of one. They can run without loading a key store.
 
 ## Reading a private reply
 
-Pass a validator to [readResponse](src/custody/connection-custody-response.ts).
+Pass a validator to [readResponse](../replies/src/connection-custody-response.ts) from
+[Private replies](../replies/README.md).
 The reader counts bytes before decoding JSON. A missing body, invalid JSON or
 a reply over the limit fails before the validator runs. The caller chooses
 whether an unexpected shape raises an error or returns an unsuccessful check.
@@ -32,17 +33,17 @@ A single Kubernetes Secret and a ChatGPT usage error have a limit of 32,768 byte
 The Secret list allows 1,048,576 bytes for up to 25 entries. A malformed entry
 does not prevent recovery of other entries on the same page. Sign-in and token
 renewal allow 65,536 bytes per reply. The
-[reader tests](test/connection-custody-response.test.ts) check the exact byte
+[reader tests](../replies/test/connection-custody-response.test.ts) check the exact byte
 limit with multibyte text and confirm that callers see only validated fields.
 
 ## Personal ChatGPT grants
 
-`@opencrane/secrets/chatgpt-schema` exports `CredentialClient`, `Credential`, `credential` and
+`@opencrane/secrets-chatgpt/schema` exports `CredentialClient`, `Credential`, `credential` and
 `required`. The strict credential schema requires a consent ID. The stored form
 accepts older grants without one. Models uses the same scopes at sign-in and
-renewal. Read the [schema](src/custody/chatgpt/schema.ts) for the exact fields.
-Import `credentialStore` from `@opencrane/secrets/chatgpt`. The
-[store](src/custody/chatgpt/credentials.ts) uses only the directory and client ID. Models validates the complete registration
+renewal. Read the [schema](../chatgpt/src/schema.ts) for the exact fields.
+Import `credentialStore` from `@opencrane/secrets-chatgpt`. The
+[store](../chatgpt/src/credentials.ts) uses only the directory and client ID. Models validates the complete registration
 and passes the encryption key separately.
 
 Only a missing file means the member is unlinked. The store checks issuer,
@@ -96,7 +97,7 @@ The caller must separately rule out late activation before cleaning up a stage.
 
 ## Checks
 
-Run `nice -n 10 npx vitest run libs/secrets/main/test` for local file publication.
+Run `nice -n 10 npx vitest run libs/secrets/main/test` for the private settings checks.
 The [connection tests](../../models/main/test/connection-custody.test.ts) and
 [lock tests](../../models/main/test/connection-stage-lock.test.ts) also exercise Models
 and use disposable services. See the [Models guide](../../models/main/README.robot.md)

@@ -3,7 +3,7 @@
 import { CustodyStatus } from '@opencrane/secrets-stages/values';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 
-import type { connectionCustody } from './connection-custody.ts';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'stage'>;
 

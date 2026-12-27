@@ -51,7 +51,7 @@ the original identifier and one object named `result` or `error`. The
 [JSON reader](../../events/json/src/lossless-json.ts) preserves number text and
 rejects duplicate keys. Reject malformed replies before the computer can see them.
 
-The [credential checks](../../secrets/main/src/custody/credential-patterns.ts)
+The [credential checks](../../secrets/redaction/src/credential-patterns.ts)
 cover individual and joined fields, object keys, text blocks, the encoded
 reply and content type. For an echoed credential or a valid remote error,
 return code `-32603` and message `Remote tool error`. Replace an unsafe ID with

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { losslessJson } from '@opencrane/events-json';
 import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
-import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
+import { credentialPatterns, containsCredentialText } from '@opencrane/secrets-redaction';
 import { jsonRpcVersion, requestIdSchema } from '@opencrane/protocol-tools-requests/request';
 
 const errorData = z.json();

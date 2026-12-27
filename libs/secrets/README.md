@@ -29,7 +29,8 @@ flowchart LR
   onboarding -->|check current membership| people["People"]
   onboarding -->|prepare an onboarding key| files
   callers -.->|provider keys| storage["libs/secrets/files"]
-  secrets -.->|grants and journal| storage
+  secrets -.->|journal| storage
+  chatgpt["ChatGPT accounts"] -.->|encrypted grants| storage
   storage -->|publish once| files["Private files<br/>local storage"]
   secrets -->|verify the stored copy| stages["Connection stages"]
   secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]
@@ -54,8 +55,11 @@ the processes that handle connections. The [provider routes](../../apps/server/s
 accept a key. [Models](../models/README.md) checks whether a request may
 use it. [Private files](files/README.md) publishes each provider key once.
 The [stage checks](stages/README.md) identify one pending change and its private copy.
-The [main package](main/README.md) stores connection credentials and
-helps callers detect copies in responses. The optional
+The [main package](main/README.md) stores connection credentials.
+[Connection staging](connections/staging/README.md) holds the materials for preparing a saved
+connection and locks the profile being changed. [Private text checks](redaction/README.md)
+help callers detect copies in responses. [Private replies](replies/README.md) limit the size
+of a reply and the fields returned. The optional
 [onboarding key worker](onboarding/README.md) checks current
 membership before preparing an onboarding key.
 The [certificate issuer](certificates/README.md) signs private service identities
@@ -70,7 +74,7 @@ The business history in NATS JetStream identifies which version is active.
 ## What it is responsible for
 
 - Prepare an onboarding key for each current member when the operator enables the worker.
-- Store a member’s [ChatGPT grant](main/src/custody/chatgpt/README.md) and check it before use.
+- Store a member’s [ChatGPT grant](chatgpt/README.md) with its registered client and check it before use.
 - Keep a saved provider key safe from accidental replacement on retry.
 - Record which operation created each private copy of a tool credential.
 - Help callers spot private text before returning a result.
@@ -102,7 +106,7 @@ Check a reply for an accidental copy using harmless sample text. The result
 is `true`, so the caller should withhold the reply.
 
 ```ts
-import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
+import { containsCredentialText, credentialPatterns } from '@opencrane/secrets-redaction';
 
 const patterns = credentialPatterns('example only');
 const copied = containsCredentialText('Account: example only', patterns);

@@ -82,11 +82,11 @@ operation. A bad usage reading is discarded without hiding an otherwise valid of
 The [models process](../../../../../../apps/server/src/models-main.ts) loads the private
 [plan settings](../../../../../../apps/server/src/models/launch/models-route.ts).
 The [account route](../../chatgpt/route.ts) verifies signed commands.
-[Secrets](../../../../../secrets/main/src/custody/chatgpt/README.md) defines the
+[Secrets](../../../../../secrets/chatgpt/README.md) defines the
 permissions that a grant must cover at sign-in and renewal.
-The [reply reader](../../../../../secrets/main/src/custody/connection-custody-response.ts)
+The [reply reader](../../../../../secrets/replies/src/connection-custody-response.ts)
 limits the response size before the sign-in or renewal check reads its fields.
-The [grant store](../../../../../secrets/main/src/custody/chatgpt/credentials.ts) keeps tokens in encrypted files.
+The [grant store](../../../../../secrets/chatgpt/src/credentials.ts) keeps tokens in encrypted files.
 The [decision service](../../decision-context.ts) checks permission and spending.
 It copies the checked model request for the selected plan. The reply reader
 checks that request again before reading or renewing a grant. Only a matching

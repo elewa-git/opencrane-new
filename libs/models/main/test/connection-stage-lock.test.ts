@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { databases } from '@opencrane/authz-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 
 const profile = { siloId: 'test', userId: 'person', serverId: 'server', profileId: 'personal' };

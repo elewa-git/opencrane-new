@@ -11,7 +11,7 @@ import { sha256Hex } from '@opencrane/events-digest';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { currentMembership } from '@opencrane/people-ownership/state';
 import type { Db } from '@opencrane/projections/db';
-import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import {
   foldConnection,
   profileSubject as personalProfileSubject,

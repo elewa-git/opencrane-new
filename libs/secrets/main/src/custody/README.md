@@ -11,24 +11,17 @@ copy belongs to the request before acting on it, so recovery continues with the 
 
 ## What it is responsible for
 
-Store an encrypted grant or one version of a connection credential.
+Store one version of a connection credential.
 After a lost reply, check the identity of the saved copy before acting on it.
 Two copies with the same contents can belong to different requests.
 
 ## Main files
 
-- [Personal ChatGPT grants](chatgpt/README.md) stores each member’s encrypted grant.
-- [Private files](../../../files/README.md) publishes grants and journal entries once.
 - [connection-custody-file.ts](connection-custody-file.ts) checks the private settings
   before opening the store. Only an absent mount leaves the store disabled.
-- [Private replies](connection-custody-response.ts) check the byte limit before the caller
-  validates the fields it needs.
 - [connection-custody.ts](connection-custody.ts) creates and checks Kubernetes Secrets.
 - [Storage contracts](connection-custody.types.ts) describe a verified object and its keyring.
-- [Object identity](../../../stages/src/connection-custody-identity.ts) gives retries the same storage name.
 - [connection-stage-journal.ts](connection-stage-journal.ts) records the object identity for recovery.
-- [connection-stage-lock.ts](connection-stage-lock.ts) coordinates work on a profile through PostgreSQL.
-- [credential-patterns.ts](credential-patterns.ts) checks replies for copied private text.
 
 ## How it connects
 
@@ -40,6 +33,14 @@ The [provider route](../../../../../apps/server/src/providers/routes.ts) writes 
 [Cleanup](../../../../tools/accounts/maintenance/src/connection-cleanup.ts) requests removal only for the
 expected version. A second read through the Kubernetes proxy confirms absence.
 The [licence notice](connection-custody.NOTICE) covers the Kubernetes checks.
+
+[Object identity](../../../stages/src/connection-custody-identity.ts) gives retries the same storage name.
+[Private files](../../../files/README.md) publishes grants and journal entries once.
+[ChatGPT account storage](../../../chatgpt/README.md) keeps each member’s encrypted grant.
+[Connection staging](../../../connections/staging/README.md) holds the preparation materials and
+profile lock for saved connections. [Private replies](../../../replies/README.md) check the byte limit
+before the caller validates the fields it needs. [Private text checks](../../../redaction/README.md)
+look for credentials copied into replies.
 
 ### Business logic
 

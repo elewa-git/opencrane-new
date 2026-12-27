@@ -8,7 +8,7 @@ import { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import type { Db } from '@opencrane/projections/db';
 import { myToolsSchema } from '@opencrane/protocol-tools-personal';
-import * as stages from '@opencrane/secrets/connection-stage-lock';
+import * as stages from '@opencrane/secrets-connections-staging/lock';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts-profiles-personal/profile';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts-personal/refresh';
 import { renewalStore } from '@opencrane/tools-accounts-personal/setup';
