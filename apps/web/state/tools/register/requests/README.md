@@ -17,7 +17,8 @@ The [decision choices](addon-decision.types.ts) come from the checked request co
 ## How it connects
 
 The [request panel](../../../../src/app/features/tools/elements/requests/README.md) passes
-form values and focus controls. Protocol checks the decision and the selected app reference.
+form values and focus controls. [Protocol](../../../../../../libs/protocol/tools/addons/README.md)
+checks the decision and the selected app reference.
 
 ## How to run or test it
 

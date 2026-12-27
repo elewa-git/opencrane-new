@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { addonRequestsSchema } from '@opencrane/protocol/addon-requests';
+import type { addonRequestsSchema } from '@opencrane/protocol-tools-addons';
 import type { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import type { IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
 import type { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';

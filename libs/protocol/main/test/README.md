@@ -13,7 +13,7 @@ optional fields appear.
   [Connection checks](../../connection/checks/test/README.md) cover individual greetings and event checks.
 - [Message fields](message-fields.test.ts) check extra JSON fields from newer servers.
   The socket must keep every event key for the registry to check.
-- [Add-on requests](addon-requests.test.ts) check trimmed text and reject
+- [Add-on requests](../../tools/addons/test/addon-requests.test.ts) check trimmed text and reject
   internal details in a reply.
 - [File receipts](../../record/receipts/test/file-upload-receipt.test.ts) check the saved position and
   file id before the browser can confirm a save.

@@ -35,7 +35,7 @@ reader may do now.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
 - [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.
 - [Profile types](personal-connections.types.ts) distinguish a list row from the details shown before revocation.
-- [Add-on requests](addon-requests.ts) share [checked types](addon-requests.types.ts)
+- [Add-on requests](../../tools/addons/README.md) share [checked types](../../tools/addons/src/addon-requests.types.ts)
   for the member's request, the admin's decision and the public reply.
 - [Personal tool choices](../../tools/permissions/README.md) use the same check in Server and Tools.
 - [Tool access](../../tools/access/src/README.md) checks tool audiences, changes and explanation links.

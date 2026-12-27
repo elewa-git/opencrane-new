@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { addonSubmission } from '@opencrane/protocol/addon-requests';
+import { addonSubmission } from '@opencrane/protocol-tools-addons';
 import {
   connectionSelectionBodySchema,
   personalKeyCommandSchema,

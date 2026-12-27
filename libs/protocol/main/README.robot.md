@@ -173,8 +173,6 @@ Choose a path under `@opencrane/protocol` from the message being checked.
 - [`/integrations`](src/integrations.ts) checks the tool policy and facts about a server.
   [`/tool-publication`](src/tool-publication.ts) checks which tools are ready to publish.
 - [`/child-requests`](src/child-requests.ts) checks requests to start or review work.
-  [`/addon-requests`](src/addon-requests.ts) checks add-on requests and their decisions.
-  Import row and result types from [`/addon-requests/types`](src/addon-requests.types.ts).
 - [`/personal-connections`](src/personal-connections.ts) checks account settings and consent.
   Import profile and connection types from
   [`/personal-connections/types`](src/personal-connections.types.ts).
@@ -704,19 +702,8 @@ a position but must include the turn id.
 
 ## Add-on requests
 
-Web and Server use `addonSubmission.path` for the signed-in member’s own requests.
-Administrators list requests at `addonReview.queue`. Server registers `addonReview.route`
-and Web calls `addonReview.path(requestId)` to encode one request ID.
-`addonSubmission.input` and `addonReview.input` use the same validators as
-[the saved events](../../events/tools/requests/src/addon-requests.ts). `addonRequestsSchema` returns rows with the requester name and time,
-a nullable added or declined decision, and the admin's reviewed tool choices.
-The member list has no tool choices. Neither input accepts a caller-supplied
-member id. The server binds the actor to the signed-in session.
-The [request and decision types](src/addon-requests.types.ts) use the checked
-output, including trimmed names, purposes and decline reasons.
-[Command results](src/addon-requests.ts) contain only a status. A refusal
-also requires a recognised reason. The [tests](test/addon-requests.test.ts)
-reject extra fields such as the internal failure cause.
+[Add-on messages](../tools/addons/README.robot.md) describe the member and
+administrator paths, request inputs, checked rows and public save results.
 
 ## Memory commands
 

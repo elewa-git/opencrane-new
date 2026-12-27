@@ -1,6 +1,6 @@
 import { addonRequestedDataSchema, addonDecidedDataSchema } from '@opencrane/events-tools-requests';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { addonRequestsSchema } from '@opencrane/protocol/addon-requests';
+import { addonRequestsSchema } from '@opencrane/protocol-tools-addons';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 

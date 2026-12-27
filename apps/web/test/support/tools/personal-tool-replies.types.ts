@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { addonRequestsSchema } from '@opencrane/protocol/addon-requests';
+import type { addonRequestsSchema } from '@opencrane/protocol-tools-addons';
 import type {
   keyAssistantListSchema,
   keyAssistantReceiptSchema,

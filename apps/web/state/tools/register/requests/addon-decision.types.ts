@@ -1,6 +1,6 @@
 /** @file Describe the outcomes Server accepts when an administrator reviews a request. */
 
-import { addonReview } from '@opencrane/protocol/addon-requests';
+import { addonReview } from '@opencrane/protocol-tools-addons';
 
 const [added, declined] = addonReview.input.options;
 

@@ -8,7 +8,7 @@ added or explains why the request was declined.
 
 ## Where it fits
 
-This part of [Tool events](../README.md) runs in memory. The [web contract](../../../protocol/main/src/addon-requests.ts)
+This part of [Tool events](../README.md) runs in memory. The [web contract](../../../protocol/tools/addons/src/addon-requests.ts)
 checks incoming text. [Tools](../../../tools/addons/README.md) checks the member's access
 and records the result. The [event parser](../../main/src/parse.ts) and
 [request list](../../../projections/main/src/addon-requests.ts) use the same record checks.
@@ -42,7 +42,7 @@ Run these checks from the repository root.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-requests
 nice -n 10 npx vitest run --maxWorkers=1 tests/events/tools/test/addon-requests.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/main/test/addon-requests.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/tools/addons/test/addon-requests.test.ts
 ```
 
 Check an answer before attaching the administrator's ID.

@@ -10,6 +10,7 @@ the decision to publish a tool or allow a call.
 
 ## Main files
 
+[Add-ons](addons/README.md) checks a member’s request and the administrator’s decision.
 [Access](access/README.md) checks who may use a server and whether the
 list is current enough to confirm its first publication.
 [Approval cards](approvals/README.md) show the review and the choices a member can make.

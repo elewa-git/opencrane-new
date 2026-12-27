@@ -75,10 +75,10 @@ publication and when an admin edits permissions later.
 and the decision that returns to Server.
 [Tool permissions](tools/permissions/README.md) check the personal choice and saved settings.
 [Tool requests](tools/requests/README.md) tie a tool call to the signed turn.
+[Add-ons](tools/addons/README.md) checks requests for new tools and admin decisions.
 [Tools](tools/README.md) covers [installation](tools/installation/README.md)
-and the [saved definitions](tools/definitions/README.md) an admin reviews
-before approving a tool. [Call status](tools/call-status/README.md)
-checks what a participant can see after a call was approved.
+and the [definitions](tools/definitions/README.md) an admin reviews.
+[Call status](tools/call-status/README.md) checks what a participant can see after approval.
 
 The applications handle HTTP and live connections. The server checks access
 before sharing private information. [Events](../events/README.md) defines the

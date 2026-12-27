@@ -18,6 +18,7 @@ decision records an answer. Granting permission is a separate action.
 
 ## How it connects
 
+[Protocol](../../../../../libs/protocol/tools/addons/README.md) checks the submitted fields.
 [Server](../../../README.md) reads the list from the
 [projection](../../../../../libs/projections/main/src/addon-requests.ts).
 [Tools](../../../../../libs/tools/addons/README.md) checks the current

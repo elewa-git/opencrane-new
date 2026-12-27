@@ -8156,5 +8156,5 @@ also check direct calls. GET checks membership after loading. The
 `test/support/tools/addon-requests.ts` shares the route fixture, session headers and
 projection setup. The route tests cover a tool change after review is accepted
 and before the conditional append, and require the request to stay undecided.
-The [reply checks](../../libs/protocol/main/src/addon-requests.ts) reject private
+The [reply checks](../../libs/protocol/tools/addons/src/addon-requests.ts) reject private
 failure details. Only the structured logger receives the cause of a failed save.

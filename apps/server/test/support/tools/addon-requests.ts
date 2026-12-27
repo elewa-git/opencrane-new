@@ -4,7 +4,7 @@ import { addonRequests } from '@opencrane/projections/addon-requests';
 import { members } from '@opencrane/projections/members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import type { AddonDecisionInput, AddonRequestRow } from '@opencrane/protocol/addon-requests/types';
+import type { AddonDecisionInput, AddonRequestRow } from '@opencrane/protocol-tools-addons/types';
 import { onTestFinished } from 'vitest';
 import { buildServer } from '../../../src/server.ts';
 import { personalKeyFixture } from '../connections/personal-key.ts';

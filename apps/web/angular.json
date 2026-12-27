@@ -265,6 +265,7 @@
                 "@opencrane/protocol-record-receipts",
                 "@opencrane/protocol-status",
                 "@opencrane/protocol-tools-access",
+                "@opencrane/protocol-tools-addons",
                 "@opencrane/protocol-tools-approvals",
                 "@opencrane/protocol-tools-call-status",
                 "@opencrane/protocol-tools-definitions",

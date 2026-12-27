@@ -18,12 +18,12 @@ import {
   addonReview,
   addonSubmission,
   addonRequestsSchema,
-} from '@opencrane/protocol/addon-requests';
+} from '@opencrane/protocol-tools-addons';
 import type {
   AddonRefusalReason,
   AddonRequestResult,
   AddonRequests,
-} from '@opencrane/protocol/addon-requests/types';
+} from '@opencrane/protocol-tools-addons/types';
 
 import type { AddonSubmission, Catalogue } from './addon-requests.types.ts';
 

@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
-import { addonRequestsSchema } from '@opencrane/protocol/addon-requests';
+import { addonRequestsSchema } from '@opencrane/protocol-tools-addons';
 import { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';

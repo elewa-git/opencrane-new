@@ -13,8 +13,6 @@
     "./personal-connections": "./src/personal-connections.ts",
     "./personal-connections/types": "./src/personal-connections.types.ts",
     "./chat-context": "./src/chat-context.ts",
-    "./addon-requests": "./src/addon-requests.ts",
-    "./addon-requests/types": "./src/addon-requests.types.ts",
     "./chatgpt": "./src/chatgpt.ts"
   },
   "scripts": {
@@ -36,7 +34,6 @@
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-gateway": "0.1.0",
     "@opencrane/events-tools-images": "0.1.0",
-    "@opencrane/events-tools-requests": "0.1.0",
     "@opencrane/protocol-agents-welcome": "0.1.0",
     "@opencrane/protocol-connection-checks": "0.1.0",
     "@opencrane/protocol-conversations": "0.1.0",

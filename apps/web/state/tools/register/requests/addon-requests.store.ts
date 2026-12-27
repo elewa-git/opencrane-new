@@ -5,13 +5,13 @@ import {
   addonSubmission,
   addonReview,
   addonRequestsSchema,
-} from '@opencrane/protocol/addon-requests';
+} from '@opencrane/protocol-tools-addons';
 import type {
   AddonDecisionInput,
   AddonRequestInput,
   AddonRequestRow,
   AddonRequests,
-} from '@opencrane/protocol/addon-requests/types';
+} from '@opencrane/protocol-tools-addons/types';
 import { AddonOutcome } from './addon-decision.types';
 
 const adminRefusal = 'Access refused. An owner or admin must decide add-on requests.';

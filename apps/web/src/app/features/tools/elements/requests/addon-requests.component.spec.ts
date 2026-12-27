@@ -7,8 +7,8 @@ import {
   addonSubmission,
   addonReview,
   addonRequestsSchema,
-} from '@opencrane/protocol/addon-requests';
-import type { AddonRequestRow } from '@opencrane/protocol/addon-requests/types';
+} from '@opencrane/protocol-tools-addons';
+import type { AddonRequestRow } from '@opencrane/protocol-tools-addons/types';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { AddonRequestsComponent } from './addon-requests.component';
