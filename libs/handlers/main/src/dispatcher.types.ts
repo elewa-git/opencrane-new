@@ -52,3 +52,9 @@ export interface UpgradeScan
   /** Resume committed batches only when applying the upgrade. */
   progress: UpgradeProgress | undefined;
 }
+
+/** Check which PostgreSQL processes are connected before upgrading the handler database. */
+export type UpgradeSession = {
+  /** Treat an unidentified process as a possible writer. */
+  backend_type: string | null;
+};

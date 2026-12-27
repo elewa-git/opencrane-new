@@ -3,7 +3,7 @@ import { EventReadTimeoutError, readEvents, type EventSource } from '@opencrane/
 import type { Query } from '@opencrane/projections/db';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';
-import type { UpgradeScan } from './dispatcher.types.ts';
+import type { UpgradeScan, UpgradeSession } from './dispatcher.types.ts';
 import type { HandlerRuntime } from './queue.ts';
 const safeMaintenanceBackends = new Set([
   // Start vacuum workers without applying application changes.
@@ -23,11 +23,11 @@ const safeMaintenanceBackends = new Set([
 ]);
 
 export async function requireOnlySession(db: Query): Promise<void> {
-  const sessions = await db.query<{ backend_type: string | null }>(
+  const sessions = await db.query<UpgradeSession>(
     'SELECT backend_type FROM pg_stat_activity WHERE datname = current_database() ' +
     'AND pid <> pg_backend_pid()',
   );
-  function isBlockingSession(session: { backend_type: string | null }) {
+  function isBlockingSession(session: UpgradeSession) {
     return session.backend_type === null || !safeMaintenanceBackends.has(session.backend_type);
   }
   if (sessions.rows.some(isBlockingSession)) {
