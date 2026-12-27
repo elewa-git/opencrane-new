@@ -4,8 +4,9 @@
 
 Issue service certificates in the private directory chosen by the installer. The
 certificate lets two services check who is at the other end of a connection.
-[Budget](../../budgets/commands/README.md) also uses these checks to confirm
-the caller's role and the validity of each certificate.
+[Budget](../../budgets/commands/README.md) and
+[website permissions](../../computers/website-permissions/README.md) use these
+checks to confirm the caller's role and the validity of each certificate.
 
 ## Where it fits
 
@@ -23,7 +24,7 @@ flowchart LR
   gateway["Gateway setup"] -->|service identity| issue
   approval["Private approval"] -->|service and namespace| name["Service certificate checks"]
   gateway -->|service and namespace| name
-  budget["Budget"] -->|required role and purpose| name
+  budget["Budget and website permissions"] -->|required role and purpose| name
   issue -->|request and file paths| ops["Ops launcher"]
   ops -->|sign with the selected authority| files["Private setup directory"]
 ```

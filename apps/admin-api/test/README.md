@@ -17,6 +17,8 @@ on website changes, including replay, demotion, reinstatement and timeout.
 let these tests disconnect either peer and check that expiry stops both requests.
 [Transport tests](website-transport.test.ts) reject a foreign installation, an
 unexpected role, another request's answer and requests to check personal keys.
+They check the role before connecting and also send requests with untrusted
+certificates to confirm the listener checks its callers independently.
 [process.ts](process.ts) starts a separate Node process and checks its exit status.
 [settings.test.ts](settings.test.ts) rejects incomplete settings before startup.
 

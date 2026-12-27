@@ -2,6 +2,13 @@
 import { onTestFinished } from 'vitest';
 
 import type { Binding } from '@opencrane/authz/client';
+import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
+import {
+  websiteClient, websiteHandler,
+} from '@opencrane/computers-website-permissions/transport';
+import type {
+  WebsiteEndpoint, WebsiteIdentity,
+} from '@opencrane/computers-website-permissions/transport.types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type {
   CheckWebsitePermission,
@@ -10,12 +17,6 @@ import type {
 import { websitePermission } from '../../../apps/agent-gateway/src/permissions/websites.ts';
 import { startPrivateHttps } from '../../../apps/agent-gateway/src/private-http.ts';
 import { websiteApproval } from '../../../apps/approver/src/permissions/websites.ts';
-import {
-  websiteClient, websiteHandler, websiteTlsVersion,
-} from '@opencrane/computers-website-permissions/transport';
-import type {
-  WebsiteIdentity,
-} from '@opencrane/computers-website-permissions/transport.types';
 import { temporaryWebsiteCredentials } from '../key-check-certificates.ts';
 
 /** Give each test listener its own Gateway and Approver with access to the shared policy history. */
@@ -26,11 +27,12 @@ export function testWebsitePermission(store: EventStore, binding: Binding)
 }
 
 /** Use the private HTTPS listener with one disposable identity and exactly one operation. */
-export async function websiteEndpoint(identity: WebsiteIdentity, check: CheckWebsitePermission)
+export async function websiteEndpoint(
+  identity: WebsiteIdentity, check: CheckWebsitePermission, target: WebsiteEndpoint,
+)
 {
-  const tls = { ...identity.local, minVersion: websiteTlsVersion } as const;
-  const handler = websiteHandler(identity.peer, check);
-  const listener = await startPrivateHttps(0, handler, tls);
+  const { handle, tls } = websiteHandler(identity, check, target);
+  const listener = await startPrivateHttps(0, handle, tls);
   onTestFinished(listener.close);
   return listener;
 }
@@ -51,10 +53,12 @@ export async function websiteChannels(silo: string, approve: CheckWebsitePermiss
   const refer = { local: approval.client, peer: approval.listener.cert };
   const review = { local: approval.listener, peer: approval.client.cert };
 
-  const approver = await websiteEndpoint(review, approve);
-  const forward = websiteClient(approver.url, refer);
+  const destination = { service: WebsiteService.Approver };
+  const entry = { service: WebsiteService.Gateway };
+  const approver = await websiteEndpoint(review, approve, destination);
+  const forward = websiteClient(approver.url, refer, destination);
   const operation = websitePermission(silo, forward);
-  const gateway = await websiteEndpoint(receive, operation);
-  const check = websiteClient(gateway.url, admin);
+  const gateway = await websiteEndpoint(receive, operation, entry);
+  const check = websiteClient(gateway.url, admin, entry);
   return { check, gateway, approver };
 }

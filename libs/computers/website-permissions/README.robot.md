@@ -22,6 +22,16 @@ Approver. The fixture deliberately uses issuers named `opencrane-test-website-re
 and `opencrane-test-website-approval`. The service names are public.
 No production installation trusts either test authority.
 
+## Before opening a socket
+
+Pass the target service to `websiteClient` and `websiteHandler`. The
+[identity checks](src/settings.ts) require two distinct leaf keys and current
+certificates, each with the expected subject and exactly one TLS purpose.
+Check both signatures against the local authority and match the private key
+to the local role. Reject additional certificates and do not open a listener
+when a check fails. The application supplies the socket and uses the returned
+`handle` and `tls` options together.
+
 ## Requests
 
 Accept only a JSON POST to `/permissions/websites`. Check each side of the

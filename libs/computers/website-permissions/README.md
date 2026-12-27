@@ -21,6 +21,7 @@ flowchart LR
   gateway -.->|check both connections| transport
   approver -.->|check replies| transport
   transport -.->|validate fields| contract["Website permission contract"]
+  transport -.->|check certificate and role| peers["Service certificate checks"]
 ```
 
 ## What it is responsible for
@@ -45,11 +46,15 @@ nice -n 10 npx vitest run --maxWorkers=1 apps/admin-api/test
 ```
 
 Use the private listener address and the client identity for this connection.
+The [certificate checks](../../secrets/certificates/README.md) run before opening
+a connection.
 
 ```ts
+import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
 import { websiteClient } from '@opencrane/computers-website-permissions/transport';
 
-const check = websiteClient(listener.url, identity);
+const target = { service: WebsiteService.Gateway };
+const check = websiteClient(listener.url, identity, target);
 const answer = await check(change, signal);
 ```
 

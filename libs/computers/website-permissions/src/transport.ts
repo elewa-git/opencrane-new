@@ -1,5 +1,5 @@
 /** @file Send one bounded website permission request between two mutually authenticated peers. */
-import { X509Certificate } from 'node:crypto';
+import type { X509Certificate } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { request } from 'node:https';
 import { checkServerIdentity, type PeerCertificate, TLSSocket } from 'node:tls';
@@ -12,7 +12,8 @@ import type {
   CheckWebsitePermission, WebsitePermissionRequest,
 } from '@opencrane/protocol-computers-destinations/approval.types';
 
-import type { WebsiteIdentity } from './transport.types.ts';
+import { websiteCaller, websiteReceiver } from './settings.ts';
+import type { WebsiteEndpoint, WebsiteIdentity } from './transport.types.ts';
 
 const path = '/permissions/websites';
 const json = 'application/json';
@@ -21,7 +22,7 @@ const loopback = '127.0.0.1';
 const https = 'https:';
 
 /** Require a fresh TLS session on every hop and limit each peer to its own issuer. */
-export const websiteTlsVersion = 'TLSv1.3';
+const websiteTlsVersion = 'TLSv1.3';
 
 /** Prevent a permission reference from going to a different service or URL. */
 function endpoint(origin: string)
@@ -34,10 +35,8 @@ function endpoint(origin: string)
 }
 
 /** Reject a valid certificate for a different role before any body bytes are sent. */
-function verifyListener(certificate: Buffer)
+function verifyListener(expected: X509Certificate)
 {
-  const expected = new X509Certificate(certificate);
-
   /** Preserve standard host validation as well as checking the exact public leaf. */
   function verify(hostname: string, peer: PeerCertificate)
   {
@@ -53,10 +52,13 @@ function verifyListener(certificate: Buffer)
 }
 
 /** Send the validated reference once. Abort the socket when the original caller stops waiting. */
-export function websiteClient(origin: string, identity: WebsiteIdentity): CheckWebsitePermission
+export function websiteClient(
+  origin: string, identity: WebsiteIdentity, target: WebsiteEndpoint,
+): CheckWebsitePermission
 {
   const url = endpoint(origin);
-  const verify = verifyListener(identity.peer);
+  const caller = websiteCaller(target, identity);
+  const verify = verifyListener(caller.peer);
 
   /** Bind this answer to the supplied operation, administrator, change, installation and attempt. */
   async function check(input: WebsitePermissionRequest, signal: AbortSignal)
@@ -66,7 +68,7 @@ export function websiteClient(origin: string, identity: WebsiteIdentity): CheckW
     const body = JSON.stringify(reference);
     const headers = { 'content-type': json, 'content-length': Buffer.byteLength(body) };
     const options = {
-      ...identity.local, minVersion: websiteTlsVersion, rejectUnauthorized: true,
+      ...caller.local, minVersion: websiteTlsVersion, rejectUnauthorized: true,
       checkServerIdentity: verify, agent: false, method: 'POST', signal, headers,
     } as const;
     const reply = Promise.withResolvers<IncomingMessage>();
@@ -104,15 +106,18 @@ function authorised(request: IncomingMessage, expected: X509Certificate)
 }
 
 /** Refuse unrelated operations before parsing input or consulting membership. */
-export function websiteHandler(peer: Buffer, check: CheckWebsitePermission)
+export function websiteHandler(
+  identity: WebsiteIdentity, check: CheckWebsitePermission, target: WebsiteEndpoint,
+)
 {
-  const expected = new X509Certificate(peer);
+  const receiver = websiteReceiver(target, identity);
+  const tls = { ...receiver.local, minVersion: websiteTlsVersion } as const;
 
   /** Cancel the next permission check when its caller disconnects or the upstream deadline passes. */
   async function handle(request: IncomingMessage, response: ServerResponse)
   {
     response.setHeader('cache-control', 'no-store');
-    if (!authorised(request, expected) || request.url !== path || request.method !== 'POST')
+    if (!authorised(request, receiver.peer) || request.url !== path || request.method !== 'POST')
     {
       response.writeHead(404);
       response.end();
@@ -144,5 +149,5 @@ export function websiteHandler(peer: Buffer, check: CheckWebsitePermission)
     response.end(JSON.stringify(result));
   }
 
-  return handle;
+  return { handle, tls };
 }

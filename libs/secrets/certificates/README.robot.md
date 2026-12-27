@@ -23,7 +23,9 @@ Import [certificate and correctPeer](src/peers.ts) from
 `@opencrane/secrets-certificates/peers`. Require a single PEM certificate
 with the expected subject and current validity dates. Check the leaf for
 one permitted purpose, either client or listener authentication.
-Each service must still choose its allowed roles, check its issuing authority,
+[Budget](../../budgets/commands/README.robot.md) and
+[website permissions](../../computers/website-permissions/README.robot.md)
+use these checks with their own roles. Each service must check its issuing authority,
 match its private key and verify the listener's address.
 
 ## Files and failures

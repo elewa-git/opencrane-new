@@ -6,6 +6,11 @@ import { request } from 'node:https';
 
 import { assert, it } from 'vitest';
 
+import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
+import { websiteClient } from '@opencrane/computers-website-permissions/transport';
+import type {
+  WebsiteCredentials,
+} from '@opencrane/computers-website-permissions/transport.types';
 import type {
   WebsitePermissionRequest,
 } from '@opencrane/protocol-computers-destinations/approval.types';
@@ -14,10 +19,6 @@ import { temporaryWebsiteCredentials } from '../../../infra/dev-stack/key-check-
 import {
   websiteChannels, websiteEndpoint,
 } from '../../../infra/dev-stack/test/website-permission.ts';
-import { websiteClient } from '@opencrane/computers-website-permissions/transport';
-import type {
-  WebsiteCredentials,
-} from '@opencrane/computers-website-permissions/transport.types';
 
 const operationName = 'egress.domains_set';
 const installation = 'example';
@@ -57,28 +58,29 @@ async function requireBothRoles()
   const signal = new AbortController().signal;
 
   const server = { local: submission.listener, peer: submission.client.cert };
-  const gateway = await websiteEndpoint(server, observe);
+  const target = { service: WebsiteService.Gateway };
+  const gateway = await websiteEndpoint(server, observe, target);
   const admin = { local: submission.client, peer: submission.listener.cert };
   const wrongRole = { ...approval.client, ca: submission.client.ca };
   const foreign = { ...other.submission.client, ca: submission.client.ca };
   for (const local of [wrongRole, foreign])
   {
     const wrongCaller = { ...admin, local };
-    const send = websiteClient(gateway.url, wrongCaller);
-    await rejects(send(change, signal));
+    const send = websiteClient.bind(null, gateway.url, wrongCaller, target);
+    assert.throws(send);
+    const reference = JSON.stringify(change);
+    await rejects(post(gateway.url, local, websitePath, reference));
   }
 
   const wrongPin = { ...admin, peer: approval.listener.cert };
-  const wrongListener = websiteClient(gateway.url, wrongPin);
-  await rejects(wrongListener(change, signal));
+  const wrongListener = websiteClient.bind(null, gateway.url, wrongPin, target);
+  assert.throws(wrongListener);
 
   const wrongClient = { ...server, peer: approval.client.cert };
-  const pinned = await websiteEndpoint(wrongClient, observe);
-  const unrecognised = websiteClient(pinned.url, admin);
-  await rejects(unrecognised(change, signal));
+  await rejects(websiteEndpoint(wrongClient, observe, target));
   assert.isEmpty(received);
 
-  const check = websiteClient(gateway.url, admin);
+  const check = websiteClient(gateway.url, admin, target);
   const denied = await check(change, signal);
   assert.isFalse(denied.allowed);
   assert.deepEqual(received, [change]);
@@ -116,10 +118,13 @@ async function rejectKeyChecks()
   const otherBody = JSON.stringify(otherOperation);
   const unexpected = { ...change, connectionId: 'test' };
   const unexpectedBody = JSON.stringify(unexpected);
-  for (const { client, listener } of [submission, approval])
+  const gateway = { ...submission, service: WebsiteService.Gateway };
+  const approver = { ...approval, service: WebsiteService.Approver };
+  for (const { client, listener, service } of [gateway, approver])
   {
     const identity = { local: listener, peer: client.cert };
-    const server = await websiteEndpoint(identity, observe);
+    const target = { service };
+    const server = await websiteEndpoint(identity, observe, target);
     assert.equal(await post(server.url, client, keyPath, reference), 404);
     assert.equal(await post(server.url, client, websitePath, otherBody), 503);
     assert.equal(await post(server.url, client, websitePath, unexpectedBody), 503);
@@ -180,3 +185,34 @@ async function distinctRoles()
 }
 
 it('issues four separate website roles under two test authorities', distinctRoles, fixtureDeadlineMs);
+
+/** Refuse an identity for the wrong service or a mixed key set before opening a connection. */
+async function localIdentityChecks()
+{
+  const { submission, approval } = await temporaryWebsiteCredentials();
+  const other = await temporaryWebsiteCredentials();
+  const gateway = { service: WebsiteService.Gateway };
+  const approver = { service: WebsiteService.Approver };
+  const address = 'https://127.0.0.1:44301';
+  const admin = { local: submission.client, peer: submission.listener.cert };
+  const wrongService = websiteClient.bind(null, address, admin, approver);
+  assert.throws(wrongService);
+
+  const reversed = { local: submission.listener, peer: submission.client.cert };
+  const keyMismatch = { ...submission.client, key: approval.client.key };
+  const wrongIssuer = { ...submission.client, ca: other.submission.client.ca };
+  const bundle = [submission.client.ca, other.submission.client.ca];
+  const mixedIssuers = { ...submission.client, ca: Buffer.concat(bundle) };
+  const invalid = [
+    reversed, { ...admin, local: keyMismatch }, { ...admin, local: wrongIssuer },
+    { ...admin, local: mixedIssuers }, { ...admin, peer: other.submission.listener.cert },
+  ];
+  for (const identity of invalid)
+  {
+    const start = websiteClient.bind(null, address, identity, gateway);
+    assert.throws(start);
+  }
+}
+
+it('rejects credentials for a different service or authority before opening a socket',
+  localIdentityChecks, fixtureDeadlineMs);
