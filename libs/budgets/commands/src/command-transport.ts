@@ -81,21 +81,21 @@ function writerIdentity(leaf: X509Certificate, address: string)
 }
 
 /** Refuse expired credentials and additional trust roots or leaves in either PEM file. */
-function certificate(bytes: Buffer, subject: string)
+function certificate(bytes: Buffer, subject: string, refusal: string)
 {
   const result = new X509Certificate(bytes);
   const now = Date.now();
   if (result.subject !== subject || result.toString() !== bytes.toString() ||
       now < result.validFromDate.getTime() || now >= result.validToDate.getTime())
-    throw new Error(invalidIdentity);
+    throw new Error(refusal);
   return result;
 }
 
 /** Require a non-issuer certificate restricted to exactly the intended TLS use. */
-function correctPeer(leaf: X509Certificate, role: Peer)
+function correctPeer(leaf: X509Certificate, role: string, expectedUsage: string)
 {
   return !leaf.ca && leaf.subject === role &&
-    leaf.keyUsage?.length === 1 && leaf.keyUsage[0] === purpose[role];
+    leaf.keyUsage?.length === 1 && leaf.keyUsage[0] === expectedUsage;
 }
 
 /** Require both the correct private key and an independently issued role before any I/O. */
@@ -104,10 +104,10 @@ function peerTls(
 )
 {
   const { ca, cert, key } = credentials;
-  const authority = certificate(ca, issuer);
-  const leaf = certificate(cert, role);
+  const authority = certificate(ca, issuer, invalidIdentity);
+  const leaf = certificate(cert, role, invalidIdentity);
   if (!authority.ca || !authority.verify(authority.publicKey) ||
-      !correctPeer(leaf, role) || !leaf.checkIssued(authority) ||
+      !correctPeer(leaf, role, purpose[role]) || !leaf.checkIssued(authority) ||
       !leaf.verify(authority.publicKey) || !leaf.checkPrivateKey(createPrivateKey(key)))
     throw new Error(invalidIdentity);
   const address = namespace === undefined ? budgetCommandHost : budgetServiceName(namespace);
@@ -153,7 +153,7 @@ function checkWriter(hostname: string, peer: PeerCertificate, role: Peer)
   if (failure)
     return failure;
   const leaf = new X509Certificate(peer.raw);
-  if (!correctPeer(leaf, role) || !writerIdentity(leaf, hostname))
+  if (!correctPeer(leaf, role, purpose[role]) || !writerIdentity(leaf, hostname))
     return new Error(invalidIdentity);
   return undefined;
 }
@@ -182,7 +182,7 @@ function authenticated(socket: TLSSocket, role: Peer)
   if (!socket.authorized || socket.isSessionReused())
     return false;
   const peer = socket.getPeerX509Certificate();
-  return peer !== undefined && correctPeer(peer, role);
+  return peer !== undefined && correctPeer(peer, role, purpose[role]);
 }
 
 /** Check the Gateway role before accepting a signed spending change. */
