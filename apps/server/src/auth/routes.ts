@@ -17,12 +17,13 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
   buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError,
 } from '@opencrane/auth-oidc';
+import type { LoginRedirect } from '@opencrane/auth-oidc/types';
 import {
   clearCookie, cookieValues, serializeCookie,
 } from '@opencrane/auth-cookies';
 import type { CookieAttributes } from '@opencrane/auth-cookies/types';
 import {
-  decodeFlow, encodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS,
+  decodeFlow, encodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS, type FlowData,
 } from '@opencrane/auth/flow';
 import { encodeSession, readSessionCookie, type SessionData } from '@opencrane/auth/session';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
@@ -106,7 +107,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
       return reply.send(refusal);
     }
     const { approval, fresh } = login.data;
-    let stepUp;
+    let stepUp: FlowData['stepUp'];
     if (approval) {
       const selected = readSessionCookie(config, request.headers.cookie);
       if (!selected) {
@@ -118,7 +119,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
       stepUp = { approvalId: approval, sub: session.sub, sessionDigest: sha256Hex(cookie) };
     }
     const requireFreshAuthentication = stepUp !== undefined || fresh === '1';
-    let redirect;
+    let redirect: LoginRedirect;
     try {
       redirect = await buildLoginRedirect(config, requireFreshAuthentication);
     } catch {
@@ -149,7 +150,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
       return rejectLogin(request, reply, config, 'no login is in progress');
     }
 
-    let flow;
+    let flow: FlowData;
     try {
       flow = decodeFlow(config, flowCookie);
     } catch (err) {
@@ -162,7 +163,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
     // a request URL with a mismatched state fails there, not here.
     const currentUrl = new URL(request.url, config.redirectUri);
 
-    let result;
+    let result: Awaited<ReturnType<typeof completeLogin>>;
     try {
       result = await completeLogin(config, currentUrl, flow);
     } catch (err) {
