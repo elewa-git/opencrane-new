@@ -1,3 +1,4 @@
+/** @file Keep archive choices and read receipts tied to the member’s current join. */
 import { conversationPreferenceStream } from '@opencrane/events-conversations/identity';
 import {
   conversationArchiveSetDataSchema,
@@ -11,19 +12,25 @@ import type { Query } from './db.ts';
 
 const preferenceSchema = conversationArchiveSetDataSchema.or(conversationReadAdvancedDataSchema);
 
-export async function createConversationListState(db: Query) {
+/** Keep earlier choices separate if someone leaves the chat and then joins it again. */
+export async function createConversationListState(db: Query)
+{
   await db.query(`CREATE TABLE IF NOT EXISTS conversation_list_state (
     silo TEXT NOT NULL, member_id TEXT NOT NULL, conversation_id TEXT NOT NULL,
     join_event_id TEXT NOT NULL, state JSONB NOT NULL,
     PRIMARY KEY (silo, member_id, conversation_id, join_event_id))`);
 }
 
-export async function applyConversationPreference(db: Query, event: EventEnvelope,
-  position: number): Promise<boolean> {
+/** Check ownership and history before recording a choice. Ignore events from other streams. */
+export async function applyConversationPreference(
+  db: Query, event: EventEnvelope, position: number,
+): Promise<boolean>
+{
   if (getEventDefinition(event.type)?.stream !== conversationPreferenceStream)
     return false;
   const commandId = event.commandId;
-  if (!parseEventByType(event).success || !commandId) {
+  if (!parseEventByType(event).success || !commandId)
+  {
     throw new Error('Invalid conversation preference');
   }
   const data = preferenceSchema.parse(event.data);
@@ -33,7 +40,8 @@ export async function applyConversationPreference(db: Query, event: EventEnvelop
       WHERE silo = $1 AND participant_id = $2 AND conversation_id = $3 AND join_event_id = $4`,
     identity);
   const join = joins.rows[0];
-  if (!join) throw new Error('Invalid preference join');
+  if (!join)
+    throw new Error('Invalid preference join');
   const saved = await db.query<{ state: ListState }>(
     `SELECT state FROM conversation_list_state
       WHERE silo = $1 AND member_id = $2 AND conversation_id = $3 AND join_event_id = $4`,
@@ -41,23 +49,28 @@ export async function applyConversationPreference(db: Query, event: EventEnvelop
   const state = saved.rows[0]?.state ?? {
     archived: false, archivePosition: 0, readPosition: 0, throughPosition: 0,
   };
-  if ('archived' in data) {
+  if ('archived' in data)
+  {
     state.archived = data.archived;
     state.archivePosition = position;
     state.archiveEventId = event.id;
     state.archiveCommandId = commandId;
-  } else {
+  }
+  else
+  {
     const target = await db.query<{ event_id: string }>(
       `SELECT event_id FROM conversation_feed
         WHERE silo = $1 AND conversation_id = $2 AND position = $3`,
       [event.silo, data.conversationId, data.throughPosition]);
     if (target.rows[0]?.event_id !== data.throughEventId ||
         data.throughPosition < Number(join.join_position) ||
-        (join.end_position !== null && data.throughPosition >= Number(join.end_position))) {
+        (join.end_position !== null && data.throughPosition >= Number(join.end_position)))
+    {
       throw new Error('Invalid read reference');
     }
     // Keep the furthest checked row when another device reports an older read position.
-    if (data.throughPosition > state.throughPosition) {
+    if (data.throughPosition > state.throughPosition)
+    {
       state.throughPosition = data.throughPosition;
       state.throughEventId = data.throughEventId;
       state.readPosition = position;
