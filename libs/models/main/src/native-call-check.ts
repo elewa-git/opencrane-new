@@ -8,14 +8,12 @@ import { admissions, descendantAccess, readDescendantAgreement, requireParent, r
   requireRootActivity, requireSavedAdmission } from './admission/descendant-admission.ts';
 import { decisionActivity } from './decision-activity.ts';
 import { requireCurrentComputer, requireTurnDelegation } from '@opencrane/authz/checks/turn-binding-check';
-import type { parseTurnToken } from './admission/decision-turn-token.ts';
+import type { Computer, SignedTurn } from './native-call.types.ts';
 import type { BudgetActor } from './budgets/actor.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { requestSchema } from './admission/model-request.ts';
 import { grantModelCall } from './call-retry.ts';
 
-type Computer = { assistant: string; computer: string; generation: number };
-type SignedTurn = ReturnType<typeof parseTurnToken>;
 type Start = ReturnType<typeof computerTurnStartedDataSchema.parse>;
 type Descendant = Extract<Start, { task: 'native_descendant' }>;
 

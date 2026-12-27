@@ -27,8 +27,15 @@ import { requireDescendantAllowance } from '@opencrane/budgets-stops/turn';
 
 type Start = z.infer<typeof computerTurnStartedDataSchema>;
 type Descendant = Extract<Start, { task: 'native_descendant' }>;
-type AdmissionSummary = { computer: ComputerSummary;
-  descendants: Map<string, { start: StoredEvent; binding: Descendant; closed: boolean }> };
+type SavedDescendant = {
+  start: StoredEvent;
+  binding: Descendant;
+  closed: boolean;
+};
+type AdmissionSummary = {
+  computer: ComputerSummary;
+  descendants: Map<string, SavedDescendant>;
+};
 const decisionSchema = z.object({ typ: z.literal('descendant-admission'), silo: z.string(),
   binding: computerTurnStartedDataSchema });
 
@@ -41,7 +48,7 @@ export function descendantId(silo: string, binding: Pick<Descendant,
 }
 /** Start each computer’s admission history with no delegated turns. */
 function emptyAdmissions(): AdmissionSummary {
-  return { computer: computerSummary.empty(), descendants: new Map() };
+  return { computer: computerSummary.empty(), descendants: new Map<string, SavedDescendant>() };
 }
 /** Keep each delegated start and accept a close only for the same saved details. */
 function addAdmission(summary: AdmissionSummary, row: StoredEvent) {
