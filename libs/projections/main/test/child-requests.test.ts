@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -114,3 +116,64 @@ async function refusesWrongActivationWriter() {
   expect(await savedFailure()).toHaveLength(1);
 }
 it('refuses activation on the wrong child stream', refusesWrongActivationWriter);
+
+type SavedRequest = {
+  silo: string;
+  parent_id: string;
+  intent_id: string;
+  intent_position: string;
+  child_id: string;
+  first_input_id: string;
+  failed_attempt: number | null;
+  request_id: string;
+  failure_id: string | null;
+};
+
+const queued: SavedRequest = {
+  silo: 'test',
+  parent_id: 'parent',
+  intent_id: 'intent',
+  intent_position: '3',
+  child_id: 'child',
+  first_input_id: 'input',
+  failed_attempt: null,
+  request_id: 'request',
+  failure_id: null,
+};
+
+async function candidates()
+{
+  const result = await storage.db.query<SavedRequest>('SELECT * FROM child_requests_v4');
+  return result.rows;
+}
+
+async function restartsBeforeRetry()
+{
+  await childRequests.drop(storage.db);
+  await childRequests.create(storage.db);
+  await seedFailure();
+  await storage.reopen();
+  const stopped = { ...queued, failed_attempt: 1, failure_id: 'failure' };
+  assert.deepEqual(await candidates(), [stopped]);
+
+  const matchingRetry = retry();
+  await childRequests.apply(storage.db, matchingRetry, 5);
+  await childRequests.apply(storage.db, intent, 6);
+  assert.deepEqual(await candidates(), [queued]);
+}
+
+async function refusesUnorderedActivation()
+{
+  await childRequests.drop(storage.db);
+  await childRequests.create(storage.db);
+  await childRequests.apply(storage.db, intent, 3);
+  const saved = childActivatedDataSchema.parse(activation.data);
+  const data = { ...saved, firstInputPosition: saved.creationPosition };
+  const outOfOrder = { ...activation, data };
+  const result = childRequests.apply(storage.db, outOfOrder, 6);
+  await assert.rejects(result);
+  assert.deepEqual(await candidates(), [queued]);
+}
+
+it('keeps the first position on retry after reopening the database', restartsBeforeRetry);
+it('retains a request when creation and first input share a position', refusesUnorderedActivation);
