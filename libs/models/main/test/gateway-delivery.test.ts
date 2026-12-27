@@ -313,24 +313,28 @@ async function enforcesRenderedRules() {
   const identity = { 'x-opencrane-gateway-generation': '1',
     'x-opencrane-record-digest': setup.record.recordDigest, 'x-opencrane-server-id': 'alpha',
     'x-opencrane-connection-id': 'installed', 'x-opencrane-review-revision': String(setup.record.members[0]!.entry.reviewRevision) };
+  const permitHeader = 'x-opencrane-mcp-permit';
+  const clientCanary = 'CLIENT-HEADER-CANARY';
   for (const copies of [1, 2]) {
-    const spoofed = [...allowed, 'x-private-canary', 'CLIENT-HEADER-CANARY'];
+    const spoofed = [...allowed, 'x-private-canary', clientCanary, permitHeader, clientCanary];
     for (const name of Object.keys(identity)) {
       for (let index = 0; index < copies; index++) {
-        spoofed.push(name, 'CLIENT-HEADER-CANARY');
+        spoofed.push(name, clientCanary);
       }
     }
     expect(await sends(setup, 'POST', spoofed)).toBe(200);
     expect(setup.traffic.at(-2)!.headers).toMatchObject(identity);
   }
   const outbound = setup.traffic.filter(dispatched);
+  const issuedPermit = 'fixture-permit';
   for (const item of outbound) {
+    assert.equal(item.headers[permitHeader], issuedPermit);
     expect(Object.keys(item.headers).sort()).toEqual(['accept', 'content-length', 'content-type',
-      'host', 'mcp-method', 'mcp-name', 'mcp-protocol-version', 'x-opencrane-mcp-permit', 'x-request-id']);
+      'host', 'mcp-method', 'mcp-name', 'mcp-protocol-version', permitHeader, 'x-request-id']);
   }
   const evidence = JSON.stringify([await readFile(setup.options.configFile, 'utf8'),
     setup.traffic, setup.logs]);
-  for (const canary of ['KEY-FILE-CANARY', 'CLIENT-HEADER-CANARY', 'CATALOGUE-CANARY']) {
+  for (const canary of ['KEY-FILE-CANARY', clientCanary, 'CATALOGUE-CANARY']) {
     expect(evidence).not.toContain(canary);
   }
 }
