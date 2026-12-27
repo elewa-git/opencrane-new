@@ -1,7 +1,16 @@
 /** @file Keep scanner file formats independent from the worker that reads the files. */
 import { assert, it } from 'vitest';
 
-import { attemptSchema, configurationSchema, manifestSchema } from '../src/settings.ts';
+import {
+  attemptSchema, configurationSchema, databaseLifetimeMs, manifestSchema,
+} from '../src/settings.ts';
+
+function checksScannerDatabaseAge()
+{
+  const dayMs = 86_400_000;
+  assert.equal(databaseLifetimeMs, dayMs);
+}
+it('limits scanner database evidence to one day', checksScannerDatabaseAge);
 
 const digest = 'a'.repeat(64);
 const blob = `sha256:${digest}`;

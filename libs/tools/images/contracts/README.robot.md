@@ -37,6 +37,11 @@ and the licence receipt use `syftVersion` to identify Syft 1.54.0.
 
 ## Image layers
 
+Both vulnerability and malware checks use `databaseLifetimeMs` from
+[`settings`](src/settings.ts). Count one day from the database update.
+Scanning the same image again does not restart that clock. During admission
+and catalogue capture, an earlier receipt expiry still takes precedence.
+
 The publisher verifier recognises the three `LayerFormat` media types.
 The malware walk reads only tar and gzip and refuses Zstandard. Both
 checks require version 2 of the image manifest. The walk and HTTPS

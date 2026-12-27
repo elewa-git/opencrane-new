@@ -14,10 +14,12 @@ import {
   HostedImageVerdict,
   hostedImageScanClaimedSchema,
 } from '@opencrane/events-tools-images';
-import { ImageClaimStatus, MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
+import {
+  databaseLifetimeMs, ImageClaimStatus, MalwareVerdict,
+} from '@opencrane/tools-images-contracts/settings';
 
 import {
-  day, imageScanClaimInput, matches, modelsResult, rowsFor, same, validDates,
+  imageScanClaimInput, matches, modelsResult, rowsFor, same, validDates,
 } from './hosted-admission.ts';
 import type {
   HostedImageProof, Result, SubmittedImage, ValidatedMalwareEvidence,
@@ -130,7 +132,7 @@ async function currentMalwareEvidence(result: Result, silo: string, scanEvidence
   if (!validDates(result, now.getTime()) || malware.verdict !== HostedImageVerdict.Pass)
     return;
   if (now.getTime() >= Date.parse(malware.expiresAt) ||
-      now.getTime() >= Date.parse(malware.databaseUpdatedAt) + day)
+      now.getTime() >= Date.parse(malware.databaseUpdatedAt) + databaseLifetimeMs)
     return;
   return now;
 }

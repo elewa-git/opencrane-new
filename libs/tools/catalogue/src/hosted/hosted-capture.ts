@@ -15,6 +15,7 @@ import {
 } from '@opencrane/events-tools-catalogue';
 import { foldHostedAdmission } from './hosted-image-reader.ts';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
+import { databaseLifetimeMs } from '@opencrane/tools-images-contracts/settings';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
@@ -110,7 +111,8 @@ function earliestAdmissionExpiry(checks: ImageChecks) {
     }
     expiresAt = Math.min(expiresAt, Date.parse(check.expiresAt));
     if ('databaseUpdatedAt' in check) {
-      expiresAt = Math.min(expiresAt, Date.parse(check.databaseUpdatedAt) + 86_400_000);
+      const databaseExpiry = Date.parse(check.databaseUpdatedAt) + databaseLifetimeMs;
+      expiresAt = Math.min(expiresAt, databaseExpiry);
     }
   }
   return new Date(expiresAt).toISOString();

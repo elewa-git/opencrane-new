@@ -15,13 +15,13 @@ import type {
   PublisherRequest, PublisherTrust, RegistryRead,
 } from '@opencrane/tools-images-verification/types';
 import {
-  blobPrefix, digest, maximumLayers, maximumScannerOutputBytes, scannerTimeoutMs, syftVersion,
+  blobPrefix, databaseLifetimeMs, digest, maximumLayers, maximumScannerOutputBytes,
+  scannerTimeoutMs, syftVersion,
 } from '@opencrane/tools-images-contracts/settings';
 import type { RunImageTool } from '@opencrane/tools-images-contracts/scan';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 
 const pinnedBinaryDigest = 'bd511334178bc3002eb9eb58880f89e01e35f7fed7cfbe671171127a8afa3596';
-const databaseLifetimeMs = 86_400_000;
 const scanDeadlineMs = 180_000;
 const maximumArchiveBytes = 512 * 1024 * 1024;
 const maximumPackages = 50_000;

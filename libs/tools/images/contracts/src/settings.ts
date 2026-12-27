@@ -58,6 +58,9 @@ export const maximumScannerOutputBytes = 16 * 1024 * 1024;
 /** Limit each file request or scanner process to one minute. */
 export const scannerTimeoutMs = 60_000;
 
+/** Stop trusting scanner data one day after its database was updated, even on a fresh scan. */
+export const databaseLifetimeMs = 86_400_000;
+
 /** Identify the Syft release whose inventory the licence receipt and Grype share. */
 export const syftVersion = '1.54.0';
 

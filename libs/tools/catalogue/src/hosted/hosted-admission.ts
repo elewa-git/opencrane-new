@@ -13,14 +13,15 @@ import {
   hostedImageScanClaimedSchema,
 } from '@opencrane/events-tools-images';
 import { losslessJson } from '@opencrane/events-json';
+import { databaseLifetimeMs } from '@opencrane/tools-images-contracts/settings';
 
 import type { Admission, Result } from './hosted-admission.types.ts';
 
 /** Check the requested image and attempt before the scanner adds its own claim ID. */
 const imageScanClaimInput = hostedImageScanClaimedSchema.omit({ claimantId: true });
 type ImageScanClaimInput = z.infer<typeof imageScanClaimInput>;
-/** Limit trust in scanner databases and completed checks to one day in milliseconds. */
-const day = 86_400_000;
+/** A completed check can cover at most one day, even for checks without a database. */
+const maximumCheckLifetimeMs = 86_400_000;
 
 /** Reject future checks and results based on an outdated scanner database. */
 function validDates(result: Result, at: number) {
@@ -29,10 +30,12 @@ function validDates(result: Result, at: number) {
       continue;
     const checked = Date.parse(check.checkedAt);
     const expiry = Date.parse(check.expiresAt);
-    if (checked > at || expiry <= checked || expiry - checked > day) return false;
+    if (checked > at || expiry <= checked || expiry - checked > maximumCheckLifetimeMs)
+      return false;
     if ('databaseUpdatedAt' in check) {
       const updated = Date.parse(check.databaseUpdatedAt);
-      if (updated > checked || at - updated > day) return false;
+      if (updated > checked || at - updated > databaseLifetimeMs)
+        return false;
     }
   }
   return true;
@@ -51,7 +54,8 @@ function resultStatus(result: Result, now: number): Admission['status'] {
     if (check.verdict === HostedImageVerdict.Unavailable)
       unavailable = true;
     if (now >= Date.parse(check.expiresAt)) expired = true;
-    if ('databaseUpdatedAt' in check && now >= Date.parse(check.databaseUpdatedAt) + day) {
+    if ('databaseUpdatedAt' in check &&
+        now >= Date.parse(check.databaseUpdatedAt) + databaseLifetimeMs) {
       expired = true;
     }
   }
@@ -101,6 +105,6 @@ async function rowsFor(store: EventStore, serverId: string) {
 }
 
 export {
-  day, imageScanClaimInput, validDates, resultStatus, eligibleRequest, modelsResult,
+  imageScanClaimInput, validDates, resultStatus, eligibleRequest, modelsResult,
   matches, same, rowsFor,
 };
