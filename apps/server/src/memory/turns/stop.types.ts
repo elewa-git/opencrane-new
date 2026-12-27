@@ -3,7 +3,14 @@ import type { WebSocket } from 'ws';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Binding } from '@opencrane/memory-turn-privacy/stop';
+import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
+
+/** Match all eight fields of the active reply before sending Stop to the Computer. */
+export const identityFields = ['conversationId', 'turnId', 'requesterId', 'assistantId',
+  'computerId', 'generation', 'threadId', 'inputGeneration'] as const;
+
+/** Compare only the saved fields that identify a live connection and its input. */
+export type Binding = Pick<MemoryContextRecord, typeof identityFields[number]>;
 
 /** Tell the bridge whether this withdrawal reached the original connection. */
 export const StopDelivery = {

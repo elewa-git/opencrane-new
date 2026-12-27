@@ -17,8 +17,8 @@ Stop. Never start a computer or reuse an old connection to interrupt a newer tur
   connection together while access is checked.
 - [Stop delivery](stop.ts) checks the recorded withdrawal against the live
   computer generation before using the socket.
-- [Turn and socket types](stop.types.ts) describe the history and connection
-  needed for the last check.
+- [Turn and socket types](stop.types.ts) list the eight identity fields and the
+  live socket details needed for the last check.
 
 ## How it connects
 

@@ -5,10 +5,11 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import {
   memoryContextRecordedDataSchema, memoryContextRecordedEventSchema,
 } from '@opencrane/events-memory-context';
-import { confirmedBinding, identityFields, type Binding } from '@opencrane/memory-turn-privacy/stop';
+import { confirmedBinding } from '@opencrane/memory-turn-privacy/stop';
 
 import {
-  StopDelivery, type ActiveTurn, type Options, type StopCandidate, type StopResult,
+  identityFields, StopDelivery, type ActiveTurn, type Binding, type Options,
+  type StopCandidate, type StopResult,
 } from './stop.types.ts';
 
 const memoryAction = memoryContextRecordedDataSchema.shape.action.enum;
