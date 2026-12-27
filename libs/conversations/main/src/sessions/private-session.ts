@@ -1,6 +1,11 @@
+/** @file Check who may read, write or pay for a private session with an assistant. */
+
+import { z } from 'zod';
+
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { unavailableMemberCheck } from '@opencrane/people/member-permissions';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import { z } from 'zod';
 import {
   AuthorityApplying, groupMembership,
 } from '@opencrane/people/paying-group';
@@ -20,7 +25,8 @@ const sessionSchema = z.object(sessionFields);
 // Read only the creation event. Later messages cannot change the session's owner or payer.
 /** Use the caller’s deadline when checking a saved creation record. */
 export async function creationEvent(store: Pick<EventStore, 'readStream'>, silo: string,
-  subject: string, type: string, deadline = performance.now() + 10_000) {
+  subject: string, type: string, deadline = performance.now() + 10_000)
+{
   const request = { silo, subject, type, deadline };
   const row = await readFirstEvent(store, request);
   return row.event;
@@ -30,18 +36,21 @@ export async function creationEvent(store: Pick<EventStore, 'readStream'>, silo:
 /** Reuse the conversation event that the participation check already verified. */
 export async function readPrivateSession(options: SessionAuthorityOptions,
   memberId: string, conversationId: string, creation: Awaited<ReturnType<typeof creationEvent>>,
-  deadline: number) {
+  deadline: number)
+{
   const session = await privateSessionCreation(options, conversationId, creation, deadline);
   await requirePrivateReader(options, memberId, session, deadline);
 }
 
 /** Share assistant checks only within one member’s list request. */
-export function privateSessionReader(options: SessionAuthorityOptions, memberId: string) {
+export function privateSessionReader(options: SessionAuthorityOptions, memberId: string)
+{
   const assistants = new Map<string, ReturnType<typeof creationEvent>>();
   const permissions = new Map<string, Promise<void>>();
   /** Check the requester for each chat even when the assistant is the same. */
   async function read(conversationId: string,
-    creation?: Awaited<ReturnType<typeof creationEvent>>) {
+    creation?: Awaited<ReturnType<typeof creationEvent>>)
+  {
     const event = creation ?? await creationEvent(options.store, options.silo,
       `conversation-${conversationId}`, 'conversation.created');
     const created = sessionSchema.parse(event.data);
@@ -53,7 +62,7 @@ export function privateSessionReader(options: SessionAuthorityOptions, memberId:
     }
     const assistantEvent = await assistantRead;
     const assistant = sessionAssistantSchema.parse(assistantEvent.data);
-    if (assistant.kind !== 'team') {
+    if (assistant.kind !== AssistantKind.Team) {
       return;
     }
     requirePrivateRequester(memberId, created.createdBy);
@@ -69,7 +78,8 @@ export function privateSessionReader(options: SessionAuthorityOptions, memberId:
 
 /** Find the original requester and assistant before deciding which checks apply. */
 export async function privateSessionCreation(options: SessionAuthorityOptions,
-  conversationId: string, creation?: Awaited<ReturnType<typeof creationEvent>>, deadline?: number) {
+  conversationId: string, creation?: Awaited<ReturnType<typeof creationEvent>>, deadline?: number)
+{
   const event = creation ?? await creationEvent(options.store, options.silo,
     `conversation-${conversationId}`, 'conversation.created', deadline);
   const created = sessionSchema.parse(event.data);
@@ -82,7 +92,8 @@ export async function privateSessionCreation(options: SessionAuthorityOptions,
 type PrivateSession = Awaited<ReturnType<typeof privateSessionCreation>>;
 
 /** Keep a colleague’s private chat separate even when both use the same assistant. */
-function requirePrivateRequester(memberId: string, requesterId: string) {
+function requirePrivateRequester(memberId: string, requesterId: string)
+{
   if (requesterId !== memberId) {
     throw new GroupRefused('Private session belongs to another requester');
   }
@@ -90,8 +101,9 @@ function requirePrivateRequester(memberId: string, requesterId: string) {
 
 /** Require the original requester and current access to the group assistant. */
 export async function requirePrivateReader(options: SessionAuthorityOptions,
-  memberId: string, session: PrivateSession, deadline?: number) {
-  if (session.assistant.kind !== 'team') {
+  memberId: string, session: PrivateSession, deadline?: number)
+{
+  if (session.assistant.kind !== AssistantKind.Team) {
     return;
   }
   requirePrivateRequester(memberId, session.created.createdBy);
@@ -102,9 +114,10 @@ export async function requirePrivateReader(options: SessionAuthorityOptions,
 // Recheck only team access before writing. Stopping a turn does not spend money.
 /** Return a check the caller can repeat just before saving the command. */
 export async function writePrivateSession(options: SessionAuthorityOptions,
-  memberId: string, conversationId: string, stopping: boolean) {
+  memberId: string, conversationId: string, stopping: boolean)
+{
   const session = await privateSessionCreation(options, conversationId);
-  if (session.assistant.kind !== 'team') {
+  if (session.assistant.kind !== AssistantKind.Team) {
     return;
   }
   if (session.created.createdBy !== memberId) {
@@ -133,7 +146,8 @@ export async function writePrivateSession(options: SessionAuthorityOptions,
 
 /** Catch a group removal that arrives while the permission service replies. */
 export async function sharedAssistantRead(options: SessionAuthorityOptions, memberId: string,
-  assistantId: string, event?: Awaited<ReturnType<typeof creationEvent>>, deadline?: number) {
+  assistantId: string, event?: Awaited<ReturnType<typeof creationEvent>>, deadline?: number)
+{
   const { store, silo, binding } = options;
   const created = event ?? await creationEvent(store, silo,
     `assistant-${assistantId}`, 'assistant.created', deadline);
@@ -146,10 +160,10 @@ export async function sharedAssistantRead(options: SessionAuthorityOptions, memb
   const permissionCheck = auth.actsFor(memberId, assistantId);
   const checks = [membership, receiptCheck, permissionCheck] as const;
   const [, receipt, permission] = await Promise.all(checks);
-  if (receipt.status === 'unavailable') {
+  if (receipt.status === unavailableMemberCheck) {
     throw receipt.error;
   }
-  if (permission.status === 'unavailable') {
+  if (permission.status === unavailableMemberCheck) {
     throw permission.error;
   }
   if (!receipt.allowed) {
@@ -167,7 +181,8 @@ export async function sharedAssistantRead(options: SessionAuthorityOptions, memb
 /** Check both groups within the existing time limit before allowing spending. */
 export async function sharedAssistantAuthority(options: SessionAuthorityOptions, memberId: string,
   assistantId: string, payingGroupId: string,
-  fresh: Awaited<ReturnType<typeof authorityFence>>) {
+  fresh: Awaited<ReturnType<typeof authorityFence>>)
+{
   fresh.include(`member-${memberId}`, `assistant-${assistantId}`);
   const event = await creationEvent(options.store, options.silo,
     `assistant-${assistantId}`, 'assistant.created', fresh.deadline);
@@ -183,7 +198,7 @@ export async function sharedAssistantAuthority(options: SessionAuthorityOptions,
     throw new AuthorityApplying('Assistant is still being applied');
   }
   const permission = await auth.actsFor(memberId, assistantId);
-  if (permission.status === 'unavailable') {
+  if (permission.status === unavailableMemberCheck) {
     throw permission.error;
   }
   if (!permission.allowed) {
