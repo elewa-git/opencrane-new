@@ -1,8 +1,17 @@
 /** @file Check the diagnostics that survive redaction of a rejected value. */
-import { assert, expect, it } from 'vitest';
+import { assert, it } from 'vitest';
+
 import { logCauseSchema, serviceLogCause } from '@opencrane/observability-sanitisation';
 import { REDACTED_VALUE } from '@opencrane/observability-redaction';
+
 import { recordingLogger } from './recording-logger.ts';
+
+/** Check wire values separately from the cause validators and the logger. */
+const logExample = {
+  typeError: 'TypeError',
+  failedSave: 'save',
+  hidden: '[Redacted]',
+} as const;
 
 /** Keep error details available to the serialiser and hide private fields attached to the error. */
 function preservesErrorDetails()
@@ -11,20 +20,21 @@ function preservesErrorDetails()
   const details = { statusCode: 502, headers: { authorization: 'PRIVATE_HEADER' } };
   const failure = Object.assign(new TypeError('Unable to save request'), details);
   const cause = logCauseSchema.parse(failure);
-  expect(cause).toBe(failure);
+  assert.strictEqual(cause, failure);
   const fields = { err: cause };
   logger.error(fields, 'Save failed');
 
-  const headers = { authorization: REDACTED_VALUE };
+  const headers = { authorization: logExample.hidden };
   const err = {
-    type: 'TypeError',
+    type: logExample.typeError,
     message: failure.message,
     stack: failure.stack,
     statusCode: 502,
     headers,
   };
-  expect(lines()[0]).toMatchObject({ err });
-  expect(text()).not.toContain('PRIVATE_');
+  const [record] = lines();
+  assert.deepEqual(record?.['err'], err);
+  assert.notInclude(text(), 'PRIVATE_');
 }
 
 it('preserves the original error and removes credentials from its properties', preservesErrorDetails);
@@ -34,16 +44,25 @@ function redactsNestedDetails()
 {
   const { logger, lines, text } = recordingLogger();
   const details = { url: '/operation?token=PRIVATE_QUERY', headers: { cookie: 'PRIVATE_COOKIE' } };
-  const failure = { operation: 'save', attempts: [details], config: { apiKey: 'PRIVATE_KEY' } };
+  const failure = {
+    operation: logExample.failedSave,
+    attempts: [details],
+    config: { apiKey: 'PRIVATE_KEY' },
+  };
   const cause = logCauseSchema.parse(failure);
-  expect(cause).toBe(failure);
+  assert.strictEqual(cause, failure);
   const fields = { err: cause };
   logger.error(fields, 'Save failed');
 
-  const attempt = { url: '/operation', headers: { cookie: REDACTED_VALUE } };
-  const err = { operation: 'save', attempts: [attempt], config: { apiKey: REDACTED_VALUE } };
-  expect(lines()[0]).toMatchObject({ err });
-  expect(text()).not.toContain('PRIVATE_');
+  const attempt = { url: '/operation', headers: { cookie: logExample.hidden } };
+  const err = {
+    operation: logExample.failedSave,
+    attempts: [attempt],
+    config: { apiKey: logExample.hidden },
+  };
+  const [record] = lines();
+  assert.deepEqual(record?.['err'], err);
+  assert.notInclude(text(), 'PRIVATE_');
 }
 
 it('redacts nested non-error fields and keeps useful diagnostics', redactsNestedDetails);
@@ -52,7 +71,8 @@ it('redacts nested non-error fields and keeps useful diagnostics', redactsNested
 function masksUnsupportedCauses()
 {
   const failure = Symbol('PRIVATE_DESCRIPTION');
-  expect(logCauseSchema.parse(failure)).toBe(REDACTED_VALUE);
+  assert.strictEqual(logCauseSchema.parse(failure), REDACTED_VALUE);
+  assert.strictEqual(REDACTED_VALUE, logExample.hidden);
 }
 
 it('uses the shared redaction marker for unsupported causes', masksUnsupportedCauses);
