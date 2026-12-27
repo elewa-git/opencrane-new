@@ -24,9 +24,11 @@ import {
   credentialReleaseEvidence, monitorCredentialAccess, ReleaseAction,
 } from '@opencrane/tools-credentials-release';
 import type {
-  CredentialAccess, CredentialBrokerServices, CredentialDelivery,
-  CredentialSendRequest, PrepareCredentialAccess, PreparedCredentialRelease,
+  CredentialAccess, PrepareCredentialAccess, PreparedCredentialRelease,
 } from '@opencrane/tools-credentials-release/types';
+import type {
+  CredentialBrokerServices, CredentialDelivery, CredentialSendRequest,
+} from './credential-broker.types.ts';
 
 /** Remove the saved reference prefix before matching the account to its custody record. */
 const referencePrefix = 'secret:';

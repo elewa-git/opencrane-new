@@ -9,7 +9,7 @@ import { credentialBroker, credentialBrokerContext } from './credential-broker.t
 import { credentialAccessMs } from '@opencrane/tools-credentials-release';
 import type { PersonalCredentialDispatch }
   from '@opencrane/tools-credentials-personal-preparation/types';
-import type { PersonalCredentialRequest } from '@opencrane/tools-credentials-release/types';
+import type { PersonalCredentialRequest } from './credential-broker.types.ts';
 import type { PersonalDispatchRequest, ToolEventLog } from '@opencrane/tools-mcp-dispatch/types';
 
 /** Prepare this request's saved evidence before the shared budget queue. */

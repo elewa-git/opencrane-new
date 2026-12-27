@@ -21,8 +21,7 @@ import {
 import { memoryContextEvent } from '@opencrane/events-memory-context';
 import { privateReportEvents } from '@opencrane/events-conversations-activity/private';
 import { surveyEvents } from '@opencrane/events-agents-onboarding';
-import { routineEvents, modernRoutineExamples } from '@opencrane/events-routines-records/definitions';
-import * as routines from '@opencrane/events-routines-records';
+import { routineEvents } from '@opencrane/events-routines-records/definitions';
 import { egressEvents } from '@opencrane/events-egress';
 
 import { takeoverEvents } from '@opencrane/events-computers-control/control';
@@ -452,48 +451,6 @@ export const eventRegistry: readonly EventDefinition[] = [
   ),
 
   // Routines and delegation
-  event(
-    'routine.created',
-    'routine',
-    'A person created a scheduled routine.',
-    routines.routineCreatedSchema,
-    modernRoutineExamples.saved,
-  ),
-  event(
-    'routine.updated',
-    'routine',
-    'A person changed a scheduled routine.',
-    routines.routineUpdatedSchema,
-    modernRoutineExamples.saved,
-  ),
-  event(
-    'routine.paused',
-    'routine',
-    'A person paused a scheduled routine.',
-    routines.routinePausedSchema,
-    modernRoutineExamples.control,
-  ),
-  event(
-    'routine.resumed',
-    'routine',
-    'A person resumed a paused routine.',
-    routines.routineResumedSchema,
-    modernRoutineExamples.control,
-  ),
-  event(
-    'routine.retired',
-    'routine',
-    'A person retired a scheduled routine.',
-    routines.routineRetiredSchema,
-    modernRoutineExamples.control,
-  ),
-  event(
-    'routine.due',
-    'routine',
-    'The server recorded a frozen occurrence; no work is started.',
-    routines.routineDueDataSchema,
-    modernRoutineExamples.due,
-  ),
   ...routineEvents,
   ...addonRequestEvents,
   event(

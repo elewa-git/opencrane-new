@@ -1,3 +1,4 @@
+/** @file Define every routine event the registry collects, with a valid example of each. */
 import { event } from '@opencrane/events-definitions';
 import * as schemas from './routines.ts';
 
@@ -34,9 +35,50 @@ const stop = { ...control, ...run };
 const finished = { ...identity, ...run, outcome: 'cancelled' as const,
   reason: 'root_stopped', terminalEvidence: { eventId: 'closed', position: 4 } };
 
-export const modernRoutineExamples = { saved, control, due };
-
+/** Give the registry each routine event in catalogue order, with its check and a valid example. */
 export const routineEvents = [
+  event(
+    'routine.created',
+    'routine',
+    'A person created a scheduled routine.',
+    schemas.routineCreatedSchema,
+    saved,
+  ),
+  event(
+    'routine.updated',
+    'routine',
+    'A person changed a scheduled routine.',
+    schemas.routineUpdatedSchema,
+    saved,
+  ),
+  event(
+    'routine.paused',
+    'routine',
+    'A person paused a scheduled routine.',
+    schemas.routinePausedSchema,
+    control,
+  ),
+  event(
+    'routine.resumed',
+    'routine',
+    'A person resumed a paused routine.',
+    schemas.routineResumedSchema,
+    control,
+  ),
+  event(
+    'routine.retired',
+    'routine',
+    'A person retired a scheduled routine.',
+    schemas.routineRetiredSchema,
+    control,
+  ),
+  event(
+    'routine.due',
+    'routine',
+    'The server recorded a frozen occurrence; no work is started.',
+    schemas.routineDueDataSchema,
+    due,
+  ),
   event('routine.reassigned', 'routine', 'An admin changed the owner; the routine stays paused.',
     schemas.routineReassignedSchema, reassigned),
   event('routine.occurrence_skipped', 'routine', 'A local slot was skipped.',
