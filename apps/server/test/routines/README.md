@@ -10,7 +10,8 @@ installation. Leave automatic scheduling disabled.
 ## Main files
 
 - [Examples](examples.ts) keep expected records independent of production constants and
-  read the initial fields from the saved event catalogue.
+  read the initial fields from the saved event catalogue. They also check that
+  an invalid token gets only a restart reply for both lists and run history.
 - [Routine visibility and status](availability/README.md)
 - [Company access before a run](company/README.md)
 - [Private sessions and spending limits](session/README.md)

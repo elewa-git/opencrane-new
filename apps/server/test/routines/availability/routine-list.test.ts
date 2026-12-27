@@ -1,3 +1,4 @@
+/** @file Exercise personal and organisation routine lists across access changes and replay. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
@@ -17,6 +18,7 @@ import { conversationListCursor } from '@opencrane/conversations/list-cursor';
 import { routineMetadataSchema } from '../../../src/routines/reads/routine-read.ts';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { restartReply } from '../examples.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('routine-list-test', { level: 'silent' });
@@ -230,6 +232,7 @@ async function continuations(view: string, actor: string) {
   for (const continuation of ['changed', `${first.next}x`, foreign.next([0, 1])]) {
     const changed = await request(`limit=1&continuation=${continuation}`, actor, 'org-test', view);
     expect(changed.statusCode).toBe(409);
+    restartReply.parse(changed.json());
   }
   const query = `limit=1&continuation=${first.next}`;
   const otherMember = await request(query, 'other-admin', 'org-test', view);
@@ -534,7 +537,7 @@ async function allReassignment(stage: string) {
   querySpy.mockImplementation(reassign);
   const response = await request('', 'admin', 'org-test', 'all');
   expect(response.statusCode).toBe(409);
-  expect(response.json()).toEqual({ status: 'restart' });
+  restartReply.parse(response.json());
   expect(response.body + logs.join('')).not.toContain('Daily orders');
 }
 it.each(['candidates', 'final'])('suppresses stale admin rows after reassignment at %s',

@@ -1,5 +1,7 @@
 /** @file Keep routine management examples separate from production decisions. */
 
+import { z } from 'zod';
+
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 
@@ -43,6 +45,8 @@ export const RoutineExample = {
   OwnerRemoved: 'owner_removed',
   /** Acknowledge that the intended change was saved. */
   Confirmed: 'confirmed',
+  /** Ask for the first page again after the supplied token no longer matches the view. */
+  Restart: 'restart',
   /** Identify the occupied slot in the original claim. */
   Occurrence: 'occurrence',
   /** Supply an identity that differs from the saved record. */
@@ -135,3 +139,6 @@ export function routineFields(type: string)
     throw new Error('Missing Routine event example');
   return savedEventFields.parse(definition.example);
 }
+
+/** Permit only the restart status in a rejected page, with no rows or saved positions. */
+export const restartReply = z.strictObject({ status: z.literal(RoutineExample.Restart) });

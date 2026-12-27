@@ -24,7 +24,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../../../libs/projections/main/test/database.ts';
-import { RoutineRecord, RoutineExample, RefusalCase } from '../examples.ts';
+import { RoutineRecord, RoutineExample, RefusalCase, restartReply } from '../examples.ts';
 import { ActorId, AccessRole } from '../../conversations/examples.ts';
 import { buildServer } from '../../../src/server.ts';
 
@@ -334,7 +334,9 @@ async function continuations()
   const first = await page('limit=1');
   const foreign = conversationListCursor(config.cookieSecret, ['routine-runs', 'foreign', ordersRoutine]);
   for (const continuation of ['changed', `${first.next}x`, foreign.next([0, 1])]) {
-    assert.equal((await request(`continuation=${continuation}`)).statusCode, 409);
+    const changed = await request(`continuation=${continuation}`);
+    assert.equal(changed.statusCode, 409);
+    restartReply.parse(changed.json());
   }
   const created = routine(RoutineRecord.Created);
   const other = { ...created, id: RoutineExample.Other, commandId: RoutineExample.Other, subject: 'routine-other',

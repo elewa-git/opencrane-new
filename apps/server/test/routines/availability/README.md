@@ -11,7 +11,7 @@ retirement.
 
 - [routine-admin-pause.test.ts](routine-admin-pause.test.ts)
 - [routine-pause.test.ts](routine-pause.test.ts)
-- [routine-list.test.ts](routine-list.test.ts)
+- [List checks](routine-list.test.ts) require a restart reply when the saved page changes.
 - [routine-reads.test.ts](routine-reads.test.ts)
 - [routine-retire.test.ts](routine-retire.test.ts)
 

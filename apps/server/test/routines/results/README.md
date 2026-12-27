@@ -16,7 +16,7 @@ membership or ownership take effect before the service returns a page of results
 - [Interrupted runs](routine-finish.test.ts) check the Computer and budget records
   needed to close a run exactly once.
 - [Run history](routine-runs.test.ts) checks access and page order after the service
-  rebuilds the list in PostgreSQL.
+  rebuilds the list in PostgreSQL. An invalid page token must reveal no results.
 
 ## How it connects
 
