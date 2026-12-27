@@ -8,8 +8,6 @@ import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as mountedStore from '@opencrane/secrets/connection-custody-file';
 
 import { personalDispatchOptions } from '../../../src/models/launch/personal-dispatch.ts';
-import { AccountCommand, AccountReview, stagedKey } from '../../connections/account-examples.ts';
-import { ActorId } from '../../conversations/examples.ts';
 
 /** Keep the full credential store, database and budget writer out of the dispatch contract. */
 function personalDispatchContract()
@@ -31,6 +29,12 @@ it('limits the personal dispatch contract to one credential reader and a lock',
 
 const custodySetting = 'CONNECTION_CUSTODY_FILE';
 const serverId = 'orders';
+const account = {
+  userId: 'alice',
+  profileId: 'personal',
+  purpose: 'personal',
+  identity: { reference: 'fixture', uid: 'fixture', resourceVersion: '1' },
+} as const;
 const isolatedTimeoutMs = 120_000;
 type Settings = Awaited<ReturnType<typeof personalDispatchOptions>>;
 type DispatchSettings = NonNullable<Settings['credentialDispatch']>;
@@ -79,18 +83,18 @@ async function personalDispatchServices()
     const dispatch = options.credentialDispatch;
     assert.ok(dispatch?.preparePersonalOAuth && dispatch.db.lock);
     checkDispatch(dispatch);
-    await dispatch.preparePersonalOAuth(ActorId.Alice, serverId);
+    await dispatch.preparePersonalOAuth(account.userId, serverId);
     checkDispatch(dispatch);
     assert.equal(read.mock.calls.length, 0);
     await dispatch.db.lock('dispatch-test', held);
     assert.ok(lock.mock.contexts[0] === db);
     const generation = {
-      siloId: binding.silo, userId: ActorId.Alice, serverId, connectionId: 'installed',
-      profileId: AccountCommand.Profile, purpose: AccountReview.Personal, generation: 1,
+      siloId: binding.silo, userId: account.userId, serverId, connectionId: 'installed',
+      profileId: account.profileId, purpose: account.purpose, generation: 1,
       endpointDigest: 'a'.repeat(64), operationId: 'operation', expectedSequence: 0,
       appendUntil: Date.now(),
     };
-    await dispatch.custody.readAccessMaterial(generation, stagedKey.identity);
+    await dispatch.custody.readAccessMaterial(generation, account.identity);
     assert.equal(read.mock.calls.length, 1);
     assert.ok(read.mock.contexts[0] === store);
   }
