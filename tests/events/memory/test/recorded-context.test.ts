@@ -1,4 +1,4 @@
-import { getEventDefinition } from '../src/event-lookup.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memoryContextRecordedDataSchema } from '@opencrane/events-memory-context';
 import { expect, it } from 'vitest';
 import { z } from 'zod';

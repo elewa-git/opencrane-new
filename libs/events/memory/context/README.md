@@ -43,7 +43,7 @@ in-memory examples and need no service connection.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-memory-context
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/recorded-context.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/events/memory/test/recorded-context.test.ts
 nice -n 10 npm run check:events
 ```
 

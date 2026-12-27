@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseEventByType } from '../src/parse.ts';
+import { parseEventByType } from '@opencrane/events/parse';
 
 const scopeId = 'a'.repeat(64);
 const completion = {

@@ -36,7 +36,7 @@ the sequence and cumulative limits when reading the saved events.
 
 ## Tests
 
-Run `nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/recorded-context.test.ts`
+Run `nice -n 10 npx vitest run --maxWorkers=1 tests/events/memory/test/recorded-context.test.ts`
 for the registered example and envelope defaults, wrong sender, wrong
 conversation and malformed input. Also run `nice -n 10 npm run check:events`
 to compare the registry with the documented catalogue.

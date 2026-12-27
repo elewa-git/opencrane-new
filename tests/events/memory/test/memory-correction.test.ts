@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { parseEventByType } from '../src/parse.ts';
-import { memoryWrittenExample } from '../src/memory.ts';
+import { parseEventByType } from '@opencrane/events/parse';
+import { memoryWrittenExample } from '@opencrane/events/memory';
 
 const correction = { id: 'correction', commandId: 'correction', type: 'memory.corrected',
   source: 'opencrane-server', subject: `scope-${memoryWrittenExample.scopeId}`, silo: 'test',

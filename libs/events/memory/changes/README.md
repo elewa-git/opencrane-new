@@ -42,7 +42,7 @@ Run the checks from the repository root.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-memory-changes
 nice -n 10 npm run check:events
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/memory-cleanup.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/events/memory/test/memory-cleanup.test.ts
 ```
 
 Compare the saved name after reading an event.

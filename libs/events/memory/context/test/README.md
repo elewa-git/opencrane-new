@@ -12,7 +12,7 @@ Use independent wire values so that changing or adding a name requires a review.
 
 ## How it connects
 
-The checks use the local data validator. The [registry tests](../../../main/test/recorded-context.test.ts)
+The checks use the local data validator. The [registry tests](../../../../../tests/events/memory/test/recorded-context.test.ts)
 also verify the writer and conversation.
 
 ## How to run or test it

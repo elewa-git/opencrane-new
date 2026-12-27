@@ -21,8 +21,9 @@ that saved conversation data keeps private text out of records that must omit it
 
 - [MCP revisions](../../tools/revisions/test/mcp-revision.test.ts) check the recorded revision without rounding it.
 
-- [recorded-context.test.ts](recorded-context.test.ts) checks the saved writer,
-  conversation and turn identity before a reader can use a record.
+- [Memory registry tests](../../../../tests/events/memory/README.md) check corrections,
+  forgotten facts, cleanup, saved context and the review cap. The
+  [maintenance checks](memory-maintenance.test.ts) test the allowance validator directly.
 
 - [`event-data.test.ts`](event-data.test.ts) checks the record keys and nested values during replay.
 - [Envelope tests](../../envelope/test/README.md) check the common fields separately.

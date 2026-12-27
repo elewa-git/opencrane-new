@@ -136,7 +136,7 @@ A stored upload can be read before the Computer acknowledges delivery.
 
 Use `MemoryChangeEventType` from `@opencrane/events-memory-changes` in the
 registry, parser, event checks and cleanup subscription. Keep the
-[wire examples](test/memory-cleanup.test.ts) independent.
+[wire examples](../../../tests/events/memory/test/memory-cleanup.test.ts) independent.
 
 ## Nightly Memory review
 

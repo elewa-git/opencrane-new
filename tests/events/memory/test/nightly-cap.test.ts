@@ -1,8 +1,8 @@
 /** @file Check the unit and the fixed nightly allowance recorded by Memory maintenance. */
 import { assert, it } from 'vitest';
 import { z } from 'zod';
-import { getEventDefinition } from '../src/event-lookup.ts';
-import { memoryMaintenanceRecordedDataSchema } from '../src/memory.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 
 function integerCap()
 {
