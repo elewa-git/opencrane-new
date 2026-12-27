@@ -1,5 +1,8 @@
 /** @file Check upload permissions and match repeated submissions to their saved files. */
 import { isDeepStrictEqual } from 'node:util';
+import { z } from 'zod';
+
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -9,7 +12,6 @@ import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/even
 import { FileEventType } from '@opencrane/events-files/names';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import { z } from 'zod';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import {
   participation,
@@ -25,7 +27,7 @@ const fileAssistantSchema = assistantFields.extend({ kind: z.string() });
 const memberDetails = z.object({ memberId: z.string() });
 const fileContext = z.object({
   conversationId: z.string(),
-  screenshot: z.unknown().optional(),
+  screenshot: fileUploadedDataSchema.shape.screenshot,
 });
 
 /** Check the saved session and current membership before allowing file access. */
@@ -120,7 +122,8 @@ export async function fileCommand(
 ) {
   const { silo, memberId, eventId, type, value, checkAccess } = command;
   const definition = getEventDefinition(type)!;
-  const data = parseFileInput(definition.dataSchema, value);
+  const checked = definition.dataSchema.safeParse(value);
+  const data = parseFileInput(checked);
   const context = fileContext.parse(data);
   const { conversationId, screenshot } = context;
   if (screenshot !== undefined && !checkAccess) {
@@ -196,7 +199,8 @@ export function verifySavedUpload(previous: StoredEvent, expected: UploadSource)
 }
 
 /** Return the saved warning even if a concurrent scan used a different list. */
-function savedReceipt(previous: StoredEvent, command: FileCommand, data: unknown) {
+function savedReceipt(previous: StoredEvent, command: FileCommand, data: EventPayload)
+{
   const { event, sequence } = previous;
   if (event.type !== command.type || event.principal?.id !== command.memberId) {
     throw new FileRefusal(FileRefusalKind.ReusedId);
@@ -216,7 +220,8 @@ function savedReceipt(previous: StoredEvent, command: FileCommand, data: unknown
 }
 
 /** Bind delivery to the exact bytes and member recorded by the upload. */
-function verifyDelivery(rows: StoredEvent[], data: unknown, memberId: string) {
+function verifyDelivery(rows: StoredEvent[], data: EventPayload, memberId: string)
+{
   const delivery = fileDeliveredDataSchema.parse(data);
   let upload: z.infer<typeof fileUploadedDataSchema> | undefined;
   for (const row of rows) {

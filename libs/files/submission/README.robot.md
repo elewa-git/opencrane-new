@@ -34,7 +34,10 @@ access, a request is invalid or an upload dependency is unavailable.
 
 Import `UploadInput` and `FileCommand` from `@opencrane/files-submission/options`.
 Upload input carries the original bytes. A command carries only the fields for
-a file event. Check them against the selected schema before reading the chat.
+a file event. Use the registered event schema before reading the chat.
+Only checked [event fields](../../events/definitions/src/definition.types.ts)
+reach the receipt comparison. A delivery must match the member and exact
+bytes of the saved upload.
 
 `FileOptions` from `@opencrane/files-submission/options` supplies the
 silo, event store, scan function and a

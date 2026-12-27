@@ -1,5 +1,5 @@
 /** @file Give file operations one set of safe refusals and dependency errors. */
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import type { InspectionRefusal } from '@opencrane/files-inspection/refusal';
 
@@ -99,38 +99,31 @@ export class FileUnavailable extends Error
   }
 }
 
+const outageCodes = new Set([
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+  'ServiceUnavailable',
+  'SlowDown',
+  'RequestTimeout',
+]);
+
 /** Recognise transport errors that should report an unavailable dependency. */
-export function isDependencyOutage(error: unknown)
+export function isDependencyOutage(error: Error)
 {
-  if (!(error instanceof Error)) {
-    return false;
-  }
-  if ('code' in error) {
-    switch (error.code) {
-      case 'ECONNREFUSED':
-      case 'ETIMEDOUT':
-      case 'ServiceUnavailable':
-      case 'SlowDown':
-      case 'RequestTimeout':
-        return true;
-    }
+  if ('code' in error && typeof error.code === 'string' && outageCodes.has(error.code)) {
+    return true;
   }
   return 'statusCode' in error && error.statusCode === 503;
 }
 
-/** Turn invalid file input into a consistent refusal and keep unexpected errors intact. */
-export function parseFileInput<Schema extends z.ZodType>(
-  schema: Schema,
-  value: unknown,
-): z.infer<Schema>
+/** Return the checked file fields or refuse the request with its validation error as the cause. */
+export function parseFileInput<Value extends string | object>(
+  checked: z.ZodSafeParseResult<Value>,
+): Value
 {
-  try {
-    return schema.parse(value);
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      const cause = { cause: error };
-      throw new FileRefusal(FileRefusalKind.InvalidRequest, cause);
-    }
-    throw error;
+  if (checked.success) {
+    return checked.data;
   }
+  const options = { cause: checked.error };
+  throw new FileRefusal(FileRefusalKind.InvalidRequest, options);
 }

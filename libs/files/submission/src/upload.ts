@@ -136,7 +136,7 @@ async function storeScannedFile(options: FileOptions,
   try {
     await options.objects.putObject('files', objectKey, bytes, bytes.length, metadata);
   } catch (error) {
-    if (isDependencyOutage(error)) {
+    if (error instanceof Error && isDependencyOutage(error)) {
       const cause = { cause: error };
       throw new FileUnavailable(FileDependency.ObjectStore, cause);
     }
@@ -149,8 +149,10 @@ async function storeScannedFile(options: FileOptions,
 /** Report a warning only after the file event was saved. */
 function uploadedResult(result: Awaited<ReturnType<typeof fileCommand>>, fileId: string, verdict: ScanVerdict) {
   if (result.status === 'unavailable') {
-    if (result.cause instanceof FileRefusal) throw result.cause;
-    throw new FileUnavailable(FileDependency.EventStore, { cause: result.cause });
+    if (result.cause instanceof FileRefusal) {
+      throw result.cause;
+    }
+    throw new FileUnavailable(FileDependency.EventStore, result);
   }
   if (result.status === 'rejected') {
     throw new Error('File event rejected');

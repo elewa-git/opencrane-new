@@ -114,7 +114,8 @@ async function handleFileView(
   try {
     const context = await authorise(options, config, request, reply);
     const { memberId, conversationId, joinPosition, createdBy } = context;
-    const { path, preview } = parseFileInput(viewQuery, request.query);
+    const query = viewQuery.safeParse(request.query);
+    const { path, preview } = parseFileInput(query);
     const file = await findFileAtPath(options, conversationId, path, joinPosition);
     if (!file) {
       if (createdBy !== memberId) throw new FileRefusal(FileRefusalKind.Conversation);
@@ -129,7 +130,7 @@ async function handleFileView(
     try {
       stream = await options.objects.getObject('files', file.objectKey);
     } catch (error) {
-      if (isDependencyOutage(error)) {
+      if (error instanceof Error && isDependencyOutage(error)) {
         const cause = { cause: error };
         throw new FileUnavailable(FileDependency.ObjectStore, cause);
       }
@@ -176,7 +177,8 @@ async function handleFileRequest(
       return reply.send(response);
     }
     const name = parseUploadName(request.headers['x-file-name']);
-    const key = parseFileInput(id, request.headers['idempotency-key']);
+    const header = id.safeParse(request.headers['idempotency-key']);
+    const key = parseFileInput(header);
     if (!Buffer.isBuffer(request.body)) {
       throw new FileRefusal(FileRefusalKind.InvalidRequest);
     }
@@ -192,7 +194,8 @@ async function handleFileRequest(
 
 async function authorise(options: FileOptions, config: AuthConfig,
   request: FastifyRequest, reply: FastifyReply) {
-  const { conversationId } = parseFileInput(conversationParams, request.params);
+  const parameters = conversationParams.safeParse(request.params);
+  const { conversationId } = parseFileInput(parameters);
   const checks = { write: request.method === 'POST', conversationId };
   const context = await requireMember(request, reply, config, options, checks);
   const { memberId, access } = context;
