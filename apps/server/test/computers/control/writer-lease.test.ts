@@ -672,3 +672,109 @@ async function recordsRevocationAfterAccessIsLost() {
 }
 it('records a proved revocation without the former requester access',
   recordsRevocationAfterAccessIsLost);
+
+
+/** Pin the writer identities and command hashes independently of the event definitions. */
+function expectWriterRecord(event: StoredEvent['event'], type: string, commandId: string,
+  id: string, system = false)
+{
+  const principal = system
+    ? { kind: 'system', id: 'writer-closure' }
+    : { kind: 'human', id: 'alice' };
+  expect(event.silo).toBe('test');
+  expect(event.subject).toBe('computer-assistant');
+  expect(event.source).toBe('opencrane-server');
+  expect(event.principal).toEqual(principal);
+  expect(event.type).toBe(type);
+  expect(event.commandId).toBe(commandId);
+  expect(event.id).toBe(id);
+}
+
+/** Read the events added by one writer command sequence. */
+async function writerEvents(store: Awaited<ReturnType<typeof setup>>['store'], position: number)
+{
+  const records = store.readStream('computer-assistant', position + 1);
+  const saved: StoredEvent['event'][] = [];
+  for await (const record of records)
+    saved.push(record.event);
+  return saved;
+}
+
+/** Compare saved data through renewal and return without reading an unchecked append argument. */
+async function recordsWriterLifecycle()
+{
+  const { store, input } = await setup();
+  const position = await store.head('computer-assistant');
+  await grantWriter(store, 'test', input, accessAllowed);
+  const slot = new WriterSlot(store, 'test', input, accessAllowed);
+  expect(await slot.claim()).toBe(true);
+  const expiry = new Date(Date.parse(input.expiresAt) + 1000);
+  const renewal = { ...input, commandId: 'renew-command', expiresAt: expiry.toISOString() };
+  await renewWriter(store, 'test', renewal, accessAllowed);
+  const returning = returnInput(input);
+  await returnWriter(store, 'test', returning, accessAllowed);
+  function drain()
+  {
+    return Promise.resolve('pod-drain');
+  }
+  const ending = { ...returning, commandId: 'end-command', reason: 'returned' } as const;
+  await endWriter(store, 'test', ending, drain, accessAllowed);
+
+  const saved = await writerEvents(store, position);
+  expect(saved).toHaveLength(4);
+  const [start, renewed, returned, ended] = saved;
+  if (!start || !renewed || !returned || !ended)
+    throw new Error('Missing a saved writer event');
+  expectWriterRecord(start, 'takeover.started', 'start-command',
+    '3d94031653ccda5eab3ac19df26b652bb6d57a39521ebc0fb79a96caa0e661d9');
+  expectWriterRecord(renewed, 'takeover.renewed', 'renew-command',
+    '9239dffb28f308d8149c17f75b2d23c18cfd0299e9a168af0d9e0bd181f3485b');
+  expectWriterRecord(returned, 'takeover.return_requested', 'return-command',
+    '365e73474a46de31390501fe4da0535db6590d4dc4cfdb94bde77240829336b7');
+  expectWriterRecord(ended, 'takeover.ended', 'end-command',
+    '21d650466c648c6b50cd2c83429af2dfad2798cb08669747216881792ca890c7');
+  const { commandId: _returnId, ...common } = returning;
+  const lease = { ...common, proxyInstanceId: writerProxyInstanceId,
+    originalExpiresAt: input.originalExpiresAt };
+  const first = { ...lease, expiresAt: input.expiresAt, affectedTurnIds: [], quietReceiptId: 'paused' };
+  const next = { ...lease, expiresAt: renewal.expiresAt };
+  expect(start.data).toEqual(first);
+  expect(renewed.data).toEqual(next);
+  expect(returned.data).toEqual(common);
+  const endedAt = ended.data['endedAt'];
+  if (typeof endedAt !== 'string')
+    throw new Error('Missing end time');
+  const endTime = new Date(endedAt);
+  expect(endTime.toISOString()).toBe(endedAt);
+  const endingFields = { ...common, reason: 'returned', closureReceiptId: 'pod-drain',
+    startedAt: start.time, endedAt, canStartNewWork: true };
+  expect(ended.data).toEqual(endingFields);
+}
+
+/** A system closure without proof must never be saved in the name of the member. */
+async function recordsUnconfirmedClosure()
+{
+  const { store, input } = await setup();
+  await grantWriter(store, 'test', input, accessAllowed);
+  const position = await store.head('computer-assistant');
+  const closing = returnInput(input);
+  const command = { ...closing, commandId: 'unknown-command', reason: 'disconnect' } as const;
+  function unavailable()
+  {
+    return Promise.resolve(undefined);
+  }
+  await endWriter(store, 'test', command, unavailable, accessAllowed);
+  const saved = await writerEvents(store, position);
+  expect(saved).toHaveLength(1);
+  const [row] = saved;
+  if (!row)
+    throw new Error('Missing the saved closure');
+  expectWriterRecord(row, 'takeover.closure_unknown', 'unknown-command',
+    'a893e527844c56257c328ff29a77df24943f4954a10711c8ff468eca23fe3ce5', true);
+  const { commandId: _returnId, ...common } = closing;
+  const expected = { ...common, requestedEndReason: 'disconnect' };
+  expect(row.data).toEqual(expected);
+}
+
+it('saves the member, command IDs and exact records through a writer return', recordsWriterLifecycle);
+it('saves an unconfirmed disconnect as a system action', recordsUnconfirmedClosure);
