@@ -25,6 +25,9 @@ const secretSchema = z.object({
   data: z.object({ token: z.string().max(11000) }),
 });
 type Secret = z.infer<typeof secretSchema>;
+const trySecret = secretSchema.safeParse.bind(secretSchema);
+/** Bound the private Kubernetes list reply before checking each candidate. */
+const maximumPageBytes = 1_048_576;
 const pageSchema = z.object({
   metadata: z.object({ continue: z.string().max(4096).optional() }),
   items: z.array(z.unknown()).max(25),
@@ -135,7 +138,7 @@ class ConnectionCustody
       if (!response.ok) {
         return { status: 'unknown' };
       }
-      const secret = secretSchema.safeParse(await readResponse(response));
+      const secret = await readResponse(response, trySecret);
       if (!secret.success) {
         return { status: 'conflict' };
       }
@@ -193,7 +196,7 @@ class ConnectionCustody
       }
       const response = await this.request('POST', undefined, body);
       if (response.ok) {
-        const secret = secretSchema.safeParse(await readResponse(response));
+        const secret = await readResponse(response, trySecret);
         if (!secret.success) {
           return { status: 'conflict' };
         }
@@ -343,7 +346,8 @@ class ConnectionCustody
         await response.body?.cancel();
         return undefined;
       }
-      const secret = secretSchema.parse(await readResponse(response));
+      const checkSecret = secretSchema.parse.bind(secretSchema);
+      const secret = await readResponse(response, checkSecret);
       if (!this.verify(secret, stage, expected)) {
         return undefined;
       }
@@ -374,8 +378,8 @@ class ConnectionCustody
         await response.body?.cancel();
         return { status: 'unknown' as const };
       }
-      const body = await readResponse(response, 1_048_576);
-      const page = pageSchema.parse(body);
+      const checkPage = pageSchema.parse.bind(pageSchema);
+      const page = await readResponse(response, checkPage, maximumPageBytes);
       const stages: CustodyStage[] = [];
       for (const item of page.items) {
         const stage = this.candidate(item);

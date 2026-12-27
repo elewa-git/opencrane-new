@@ -54,6 +54,11 @@ Allow HTTPS to `auth.openai.com`. The process checks the discovery endpoints,
 ID token signature, issuer, audience, nonce, state and PKCE. The requested resource
 is `https://api.openai.com/v1`. A grant must include `openid`, `offline_access`,
 `resource.invoke` and `chatgpt.tokens.use.direct`. Email and profile are requested.
+The [reply reader](../../../../secrets/main/src/custody/connection-custody-response.ts)
+limits discovery, identity keys and token replies to 65,536 bytes each.
+At sign-in, check scopes first. Missing permission means the member declined
+access even if the reply omits the tokens. On renewal, keep the existing grant
+when the provider sends an unreadable refusal.
 Only verified email is displayed. No OAuth token reaches the browser.
 
 Each member has one pending attempt for ten minutes in the active models process.

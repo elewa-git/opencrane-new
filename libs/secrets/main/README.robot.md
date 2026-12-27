@@ -17,6 +17,20 @@ Import [credential checks](src/custody/credential-patterns.ts) directly from
 `@opencrane/secrets/credential-patterns`. These helpers check whether text contains
 a credential or a fragment of one. They can run without loading a key store.
 
+## Reading a private reply
+
+Pass a validator to [readResponse](src/custody/connection-custody-response.ts).
+The reader counts bytes before decoding JSON. A missing body, invalid JSON or
+a reply over the limit fails before the validator runs. The caller chooses
+whether an unexpected shape raises an error or returns an unsuccessful check.
+
+A single Kubernetes Secret and a ChatGPT usage error have a limit of 32,768 bytes.
+The Secret list allows 1,048,576 bytes for up to 25 entries. A malformed entry
+does not prevent recovery of other entries on the same page. Sign-in and token
+renewal allow 65,536 bytes per reply. The
+[reader tests](test/connection-custody-response.test.ts) check the exact byte
+limit with multibyte text and confirm that callers see only validated fields.
+
 ## Personal ChatGPT grants
 
 `@opencrane/secrets/chatgpt-schema` exports `CredentialClient`, `Credential`, `credential` and

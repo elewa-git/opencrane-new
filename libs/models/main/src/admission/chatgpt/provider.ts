@@ -1,3 +1,5 @@
+/** @file Check provider sign-in and renew an existing personal ChatGPT grant. */
+
 import { sha256Hex } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -8,11 +10,15 @@ import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 import { decodeToken, readResponse } from '@opencrane/secrets/connection-custody-response';
 import { required, type Credential } from '@opencrane/secrets/chatgpt-schema';
 
+/** Limit discovery documents, identity keys and OAuth token replies before validation. */
+const maximumProviderReplyBytes = 65_536;
+
 const issuer = 'https://auth.openai.com';
 const authorization = issuer + '/api/accounts/authorize';
 const tokenEndpoint = issuer + '/api/accounts/oauth/token';
 const jwksUri = issuer + '/.well-known/jwks.json';
 const resource = 'https://api.openai.com/v1';
+/** Send requests for a linked account to the approved Responses endpoint. */
 export const responsesEndpoint = resource + '/responses';
 const metadata = z.object({ issuer: z.literal(issuer), authorization_endpoint: z.literal(authorization),
   token_endpoint: z.literal(tokenEndpoint), jwks_uri: z.literal(jwksUri) });
@@ -46,13 +52,18 @@ export async function loadClient(filename: string) {
 }
 
 /** Limit response size and time. Refuse redirects to keep requests on trusted endpoints. */
-async function request(url: string, options: RequestInit = {}) {
+async function request<Reply>(
+  url: string,
+  validate: (document: z.core.util.JSONType) => Reply,
+  options: RequestInit = {},
+): Promise<Reply>
+{
   const response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(5000) });
   if (!response.ok) {
     await response.body?.cancel();
     throw new Error('ChatGPT sign-in unavailable');
   }
-  return readResponse(response, 65536);
+  return readResponse(response, validate, maximumProviderReplyBytes);
 }
 
 /** Generate independent URL-safe secrets for state, the ID token nonce and PKCE. */
@@ -62,7 +73,8 @@ function randomValue() {
 
 /** Stop sign-in if OpenAI advertises endpoints that differ from the ones we trust. */
 export async function verifyDiscovery() {
-  metadata.parse(await request(issuer + '/.well-known/openid-configuration'));
+  const checkDiscovery = metadata.parse.bind(metadata);
+  await request(issuer + '/.well-known/openid-configuration', checkDiscovery);
 }
 
 /** Send the PKCE challenge to the browser and keep the verifier for code exchange. */
@@ -80,9 +92,12 @@ export function authorize(config: Client) {
 }
 
 const jwks = z.object({ keys: z.array(z.object({ kty: z.string() }).passthrough()) });
+const checkKeySet = jwks.parse.bind(jwks);
+
 /** Bind the signed ID token to this client and attempt, exposing only verified email. */
 async function identify(idToken: string, audience: string, nonce: string) {
-  const keys = createLocalJWKSet(jwks.parse(await request(jwksUri)));
+  const keySet = await request(jwksUri, checkKeySet);
+  const keys = createLocalJWKSet(keySet);
   const { payload, protectedHeader } = await jwtVerify(idToken, keys, {
     algorithms: ['RS256'], issuer, audience, maxTokenAge: '10 minutes',
     requiredClaims: ['sub', 'nonce', 'exp', 'iat'],
@@ -116,6 +131,26 @@ function tokenHeaders(config: Client) {
   return headers;
 }
 
+/** Check consent before requiring tokens so a missing scope still means refusal. */
+function consentedGrant(document: z.core.util.JSONType)
+{
+  const scope = z.string();
+  const consent = z.object({ scope: scope.optional() });
+  const reply = consent.parse(document);
+  const scopes = new Set(reply.scope?.split(' '));
+
+  /** Require every permission needed for personal plan requests. */
+  function isGranted(name: string)
+  {
+    return scopes.has(name);
+  }
+
+  if (!required.every(isGranted))
+    return undefined;
+  const tokens = grant.parse(document);
+  return { scopes, tokens };
+}
+
 /**
  * Return undefined for missing consent. Give each verified consent a private id even
  * when the issuer reuses both tokens.
@@ -127,10 +162,11 @@ export async function exchange(config: Client, code: string, attempt: { nonce: s
     code, code_verifier: attempt.verifier, resource,
   });
   const now = Date.now();
-  const response = await request(tokenEndpoint, { method: 'POST', headers, body });
-  const scopes = new Set(z.object({ scope: z.string().optional() }).parse(response).scope?.split(' '));
-  if (!required.every(scope => scopes.has(scope))) return undefined;
-  const tokens = grant.parse(response);
+  const options = { method: 'POST', headers, body };
+  const response = await request(tokenEndpoint, consentedGrant, options);
+  if (!response)
+    return undefined;
+  const { scopes, tokens } = response;
   const identity = await identify(tokens.id_token, config.clientId, attempt.nonce);
   const consentId = randomBytes(32).toString('hex');
   return { ...identity, consentId, scopes: [...scopes], accessToken: tokens.access_token,
@@ -157,8 +193,10 @@ async function refusedOutcome(response: Response): Promise<Renewal> {
     return { outcome: 'unavailable' };
   }
   try {
-    const body = await readResponse(response, 65536);
-    if (revokedReply.safeParse(body).success) return { outcome: 'revoked' };
+    const checkRevocation = revokedReply.safeParse.bind(revokedReply);
+    const parsed = await readResponse(response, checkRevocation, maximumProviderReplyBytes);
+    if (parsed.success)
+      return { outcome: 'revoked' };
   } catch {
     // An unreadable refusal is treated as temporary, so the grant is kept for a retry.
   }
@@ -181,7 +219,8 @@ async function requestRenewal(config: Client, refreshToken: string) {
 
 /** Check that a renewed ID token, when sent, still names the account that was linked. */
 async function sameAccount(idToken: string, audience: string, subject: string) {
-  const keys = createLocalJWKSet(jwks.parse(await request(jwksUri)));
+  const keySet = await request(jwksUri, checkKeySet);
+  const keys = createLocalJWKSet(keySet);
   const verifyOptions = { algorithms: ['RS256'], issuer, audience, maxTokenAge: '10 minutes',
     requiredClaims: ['sub', 'exp', 'iat'] };
   const { payload } = await jwtVerify(idToken, keys, verifyOptions);
@@ -203,7 +242,8 @@ function renewedScopes(current: Credential, scope: string | undefined) {
 /** Turn a successful token reply into the next stored grant, or explain why it cannot be one. */
 async function renewedCredential(config: Client, current: Credential, response: Response,
   requestedAt: number): Promise<Renewal> {
-  const parsed = renewalReply.safeParse(await readResponse(response, 65536));
+  const checkRenewal = renewalReply.safeParse.bind(renewalReply);
+  const parsed = await readResponse(response, checkRenewal, maximumProviderReplyBytes);
   if (!parsed.success) return { outcome: 'unavailable' };
   const tokens = parsed.data;
   const scopes = renewedScopes(current, tokens.scope);

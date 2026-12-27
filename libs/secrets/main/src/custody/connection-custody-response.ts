@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 Jente Rosseel
+/** @file Limit private reply bodies and return only the data each caller has checked. */
+
+import type { z } from 'zod';
+
+import { messageJsonSchema } from '@opencrane/protocol-json';
+
+/** Bound a single credential or provider error reply unless its protocol sets a different limit. */
+const defaultReplyBytes = 32_768;
+
 /** Apply the same byte limit to a provider reply before decoding JSON or reading events. */
 export async function readResponseText(response: Response, maximumBytes: number) {
   if (!response.body) {
@@ -26,10 +35,16 @@ export async function readResponseText(response: Response, maximumBytes: number)
   }
 }
 
-/** Reject oversized replies before parsing any provider data. */
-export async function readResponse(response: Response, maximumBytes = 32768): Promise<unknown> {
+/** Check the byte limit before decoding JSON and let the caller validate the entire document. */
+export async function readResponse<Reply>(
+  response: Response,
+  validate: (document: z.core.util.JSONType) => Reply,
+  maximumBytes = defaultReplyBytes,
+): Promise<Reply>
+{
   const text = await readResponseText(response, maximumBytes);
-  return JSON.parse(text) as unknown;
+  const document = messageJsonSchema.parse(JSON.parse(text));
+  return validate(document);
 }
 
 /** Accept only complete, non-empty base64 tokens within the byte limit. */

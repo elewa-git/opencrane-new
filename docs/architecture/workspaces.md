@@ -232,7 +232,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/tools/requests`](../../libs/protocol/tools/requests/README.md) | `protocol-tools-requests` | `events-json`, `events-tools-calls` |
 | [`libs/secrets/certificates`](../../libs/secrets/certificates/README.md) | `secrets-certificates` | None |
 | [`libs/secrets/files`](../../libs/secrets/files/README.md) | `secrets-files` | None |
-| [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `events-digest`, `projections`, `protocol`, `secrets-files` |
+| [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `events-digest`, `projections`, `protocol`, `protocol-json`, `secrets-files` |
 | [`libs/secrets/onboarding`](../../libs/secrets/onboarding/README.md) | `secrets-onboarding` | `event-store`, `events`, `events-envelope`, `events-people-membership`, `handlers`, `people`, `projections` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `event-store`, `event-store-receipts`, `events-connections`, `events-digest`, `events-envelope`, `events-fields`, `events-people-membership`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `projections-connections-profiles`, `projections-pagination`, `protocol`, `secrets`, `tools-credentials-history`, `tools-credentials-oauth`, `tools-credentials-personal`, `tools-credentials-profiles`, `tools-credentials-registration`, `tools-credentials-selection`, `tools-offers`, `tools-review` |
 | [`libs/tools/addons`](../../libs/tools/addons/README.md) | `tools-addons` | `authz`, `event-store`, `events-envelope`, `events-people-membership`, `events-tools-requests`, `people`, `projections`, `protocol-tools-addons`, `tools-review` |

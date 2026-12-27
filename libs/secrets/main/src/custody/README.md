@@ -14,6 +14,8 @@ Two copies with the same contents can belong to different requests.
 - [Private files](../../../files/README.md) publishes grants and journal entries once.
 - [connection-custody-file.ts](connection-custody-file.ts) checks the private settings
   before opening the store. Only an absent mount leaves the store disabled.
+- [Private replies](connection-custody-response.ts) check the byte limit before the caller
+  validates the fields it needs.
 - [connection-custody.ts](connection-custody.ts) creates and checks Kubernetes Secrets.
 - [Object identity](connection-custody-identity.ts) gives retries the same storage name.
 - [connection-stage-journal.ts](connection-stage-journal.ts) records the object identity for recovery.

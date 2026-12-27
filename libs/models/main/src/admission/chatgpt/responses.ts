@@ -1,3 +1,5 @@
+/** @file Read a personal plan reply and release only completed text and checked tool calls. */
+
 import { sha256Hex } from '@opencrane/events-digest';
 import type { ChatGptPlanRefusal } from '@opencrane/protocol/chat';
 import { z } from 'zod';
@@ -54,8 +56,8 @@ const event = z.discriminatedUnion('type', [
 async function usageErrorCode(response: Response) {
   if (!response.body) return undefined;
   try {
-    const body = await readResponse(response);
-    const parsed = usageError.safeParse(body);
+    const checkLimit = usageError.safeParse.bind(usageError);
+    const parsed = await readResponse(response, checkLimit);
     return parsed.data?.error.code;
   } catch (error) {
     reportFailure('reply', error);
