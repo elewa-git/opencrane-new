@@ -55,7 +55,7 @@ headers or credentials. Requests have a 1 MiB limit. Replies have a 4 MiB limit.
 The reply must decode as UTF-8 and pass the strict JSON checks, including the
 request id. The caller receives `resultJson`.
 
-[Isolation](../../isolation/main/README.robot.md#remote-https-requests) provides
+[Isolation](../../isolation/README.robot.md#remote-https-requests) provides
 `prepareRemote` and `exchangeRemote`. Tools validates the inventory.
 The [monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) runs on the current budget leader.
 Agent Gateway supplies the monitor to the private launcher.

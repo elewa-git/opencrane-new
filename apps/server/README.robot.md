@@ -187,7 +187,7 @@ credential release share the models consent decision.
 
 `src/main.ts` starts [Server protection](src/service-protection.ts) before opening
 connections or delivery buffers. It takes the `serverDelivery` role from
-`@opencrane/isolation/protection/roles`. After `@opencrane/isolation/protection` verifies
+`@opencrane/isolation-protection/roles`. After `@opencrane/isolation-protection/service` verifies
 the process, Server opens its own abstract socket. The local socket returns only a fresh challenge
 and the helper's current fixed result. The qualification runner checks Linux peer
 credentials and process identity around the reply. Development runs without the
@@ -2272,7 +2272,7 @@ registrations and records the result. Server has no route for the installation i
 If the gateway is offline, registration stays pending until the worker resumes.
 
 Registry search, registration and personal connection setup import `remoteEndpoint`
-from [Isolation](../../libs/isolation/main/README.robot.md#address-checks). Remote discovery
+from [Isolation](../../libs/isolation/README.robot.md#address-checks). Remote discovery
 uses the same library to check each DNS answer before connecting.
 
 The OC1 guarded transport source is commit `10abd0ef6182f36bec13d8f1358e43b15ead7cd5`.
@@ -5042,7 +5042,7 @@ the container and command. Never pass either from an assistant request.
 Pass the container ID, command arguments, input text and a response schema to
 `runInContainer`. A successful exit still requires valid JSON and a matching
 reply. The function returns the schema's output or rejects the request.
-See [the process limits](../../libs/isolation/main/README.robot.md#container-checks)
+See [the process limits](../../libs/isolation/README.robot.md#container-checks)
 and [the collector](../../scripts/private-memory-qualification/README.robot.md).
 
 ## Models relay startup (Part of #61)

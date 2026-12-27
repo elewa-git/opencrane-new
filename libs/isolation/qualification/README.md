@@ -74,4 +74,4 @@ nice -n 10 npx vitest run --config scripts/private-memory-qualification/vitest.c
 
 - [Source guide](src/README.md) introduces the main files and what callers supply.
 - [Contracts and limits](README.robot.md) describes the entry points, commands and deadlines.
-- [Process protection](../main/src/protection/README.md) explains the local process checks.
+- [Process protection](../protection/src/README.md) explains the local process checks.

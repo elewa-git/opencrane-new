@@ -3,8 +3,8 @@ import { once } from 'node:events';
 import { connect, createServer, type Server } from 'node:net';
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 
-import { prepareServiceProtection } from '@opencrane/isolation/protection';
-import { runnerProtected } from '@opencrane/isolation/protection/runner';
+import { prepareServiceProtection } from '@opencrane/isolation-protection/service';
+import { runnerProtected } from '@opencrane/isolation-protection/runner';
 import {
   startBridgeProtection,
   startProxyProtection,
@@ -13,7 +13,7 @@ import {
 import { startServerProtection } from '../../apps/server/src/service-protection.ts';
 
 vi.mock('node:net', { spy: true });
-vi.mock('@opencrane/isolation/protection/runner', { spy: true });
+vi.mock('@opencrane/isolation-protection/runner', { spy: true });
 
 const challenge = '11111111-1111-4111-8111-111111111111\n';
 const reply = '11111111-1111-4111-8111-111111111111|true\n';

@@ -15,7 +15,7 @@ RUN sed -i 's|http://deb.debian.org/debian-security|http://snapshot.debian.org/a
 COPY tool-user.c /tmp/tool-user.c
 RUN gcc -O2 -Wall -Wextra -Werror -o /tool-user /tmp/tool-user.c
 FROM launcher-build AS process-protection-build
-COPY --from=project libs/isolation/main/src/protection/runner-protection.c /tmp/runner-protection.c
+COPY --from=project libs/isolation/protection/src/runner-protection.c /tmp/runner-protection.c
 RUN gcc -shared -fPIC -Wall -Wextra -Werror -I/usr/local/include/node \
     -o /runner-protection.node /tmp/runner-protection.c
 # The pinned base image supplies Codex and the native launcher that applies seccomp.
@@ -44,12 +44,12 @@ FROM ${COMPUTER_APT_BASE} AS runtime
 ARG SOURCE_REVISION
 LABEL org.opencontainers.image.revision="$SOURCE_REVISION"
 # Share only process protection with the server. The probes use the same native module.
-COPY --from=project libs/isolation/main/package.json /app/libs/isolation/package.json
+COPY --from=project libs/isolation/protection/package.json /app/libs/isolation/package.json
 COPY --from=project LICENSE /app/libs/isolation/LICENSE
-COPY --from=project libs/isolation/main/src/protection/service-protection.ts \
-    libs/isolation/main/src/protection/service-protection.types.ts \
-    libs/isolation/main/src/protection/runner-protection.ts \
-    libs/isolation/main/src/protection/protection-failure.ts /app/libs/isolation/src/protection/
+COPY --from=project libs/isolation/protection/src/service-protection.ts \
+    libs/isolation/protection/src/service-protection.types.ts \
+    libs/isolation/protection/src/runner-protection.ts \
+    libs/isolation/protection/src/protection-failure.ts /app/libs/isolation/src/
 COPY --from=project scripts/private-memory-qualification/private-processes.ts \
   /scripts/private-memory-qualification/private-processes.ts
 COPY --from=project scripts/private-memory-qualification/container-probe.ts \
@@ -75,8 +75,8 @@ COPY --from=project scripts/private-memory-qualification/native-persistence.ts \
 COPY --from=project apps/computer/src/codex/private-codex.ts \
   /apps/computer/src/codex/private-codex.ts
 COPY --from=process-protection-build /runner-protection.node \
-  /app/libs/isolation/src/protection/runner-protection.node
-RUN ln -s /app/libs/isolation/src/protection/runner-protection.node \
+  /app/libs/isolation/src/runner-protection.node
+RUN ln -s /app/libs/isolation/src/runner-protection.node \
     /scripts/private-memory-qualification/runner-protection.node
 COPY requirements.lock /tmp/requirements.lock
 RUN python3 -m venv /opt/python && /opt/python/bin/pip install --no-compile --no-cache-dir --require-hashes -r /tmp/requirements.lock && \
@@ -97,7 +97,7 @@ RUN --mount=from=npm-tools,source=/usr/local/lib/node_modules/npm,target=/tmp/np
     node /tmp/npm/bin/npm-cli.js ci --omit=dev --ignore-scripts && rm -rf /root/.npm
 # Resolve the native runner's import from /scripts using the checked runtime package.
 RUN mkdir -p /scripts/node_modules/@opencrane && \
-    ln -s /app/libs/isolation /scripts/node_modules/@opencrane/isolation && \
+    ln -s /app/libs/isolation /scripts/node_modules/@opencrane/isolation-protection && \
     ln -s /app/node_modules/zod /scripts/node_modules/zod
 COPY --from=project LICENSE /app/LICENSE
 # Copy shared routing and caller checks without adding server dependencies to the image.
@@ -159,7 +159,7 @@ COPY --from=project libs/events/main/src/memory-server-id.ts /app/libs/events/sr
 COPY --from=project libs/events/main/src/session-configuration.types.ts /app/libs/events/src/session-configuration.types.ts
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
-    ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation && \
+    ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation-protection && \
     ln -s ../../libs/events-agents /app/node_modules/@opencrane/events-agents && \
     ln -s ../../libs/events-computers-control /app/node_modules/@opencrane/events-computers-control && \
     ln -s ../../libs/events-conversations-turns /app/node_modules/@opencrane/events-conversations-turns && \

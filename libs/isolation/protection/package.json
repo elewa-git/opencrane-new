@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/isolation-protection",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Protect Server and Computer processes and check the native helper before use.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./failure": "./src/protection-failure.ts",
+    "./roles": "./src/service-protection.types.ts",
+    "./runner": "./src/runner-protection.ts",
+    "./service": "./src/service-protection.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

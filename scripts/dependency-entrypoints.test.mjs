@@ -5,6 +5,27 @@ import applicationTests from '../.dependency-cruiser-tests.mjs';
 
 const require = createRequire(import.meta.url);
 const configuration = require('../.dependency-cruiser.cjs');
+
+function isNativeRule(rule)
+{
+  return rule.name === 'runner-protection-imports-resolve';
+}
+
+function checksNativeHelper()
+{
+  const rule = configuration.forbidden.find(isNativeRule);
+  const loader = new RegExp(rule.from.path);
+  const compiledFile = new RegExp(rule.to.pathNot);
+  const source = 'libs/isolation/protection/src/';
+  expect(loader.test(source + 'runner-protection.ts')).toBe(true);
+  expect(loader.test(source + 'service-protection.ts')).toBe(false);
+  expect(loader.test('libs/isolation/main/src/protection/runner-protection.ts')).toBe(false);
+  expect(compiledFile.test('./runner-protection.node')).toBe(true);
+  expect(compiledFile.test('./missing.node')).toBe(false);
+}
+
+it('allows only the built native helper in the process protection loader', checksNativeHelper);
+
 const eventsSource = existsSync('libs/events/main/src') ? 'libs/events/main/src/' : 'libs/events/src/';
 
 function checksEventEntrypoints(rule) {

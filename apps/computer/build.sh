@@ -75,7 +75,7 @@ run docker run --rm --network none \
   --experimental-strip-types /app/test/qualification/codex/codex-mcp-wire.mjs > .state/codex-mcp-wire.json
 run docker run --rm -i \
   -v "$PWD/src:/expected/src:ro" \
-  -v "$PWD/../../libs/isolation/main/src/protection:/expected/protection:ro" \
+  -v "$PWD/../../libs/isolation/protection/src:/expected/protection:ro" \
   -v "$PWD/../../libs/models/main/src/selection/routing.ts:/expected/routing.ts:ro" \
   -v "$PWD/../../libs/events/agents/main/src/kinds.ts:/expected/events-agents/kinds.ts:ro" \
   -v "$PWD/../../libs/events/computers/control/src/stop-proof.ts:/expected/events-computers-control/stop-proof.ts:ro" \

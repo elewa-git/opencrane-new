@@ -24,7 +24,7 @@ a fact. Check again before returning the preview.
 [Server](../../../../apps/server/src/memory/README.md) supplies the turn.
 [People](../../../people/main/README.md) checks saved membership.
 [Permission](../../../authz/main/README.md) checks current rights.
-[Isolation](../../../isolation/main/README.md) checks the private keys.
+[Isolation](../../../isolation/README.md) checks the private keys.
 [Models](../../../models/main/src/memory-context.ts) checks the turn and
 the saved Recall policy for each scope. Preview and delivery make these checks
 locally. They do not start a computer or call a tool.

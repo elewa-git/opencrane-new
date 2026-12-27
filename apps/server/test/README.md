@@ -75,7 +75,7 @@ requests, dispatch attempts and how uncertain costs were settled.
 
 The [server implementation](../src/README.md) owns the request and its
 access checks. The bridge tests use [Computers](../../../libs/computers/lifecycle/README.md)
-to pause and resume a computer. They use [Isolation](../../../libs/isolation/main/README.md)
+to pause and resume a computer. They use [Isolation](../../../libs/isolation/README.md)
 for the same Kubernetes client as the running bridge.
 [Website tests](../../web/test/README.md) check how a person
 sees the result. See the [server guide](../README.md) for the test services.

@@ -133,11 +133,11 @@ process refuses. The packaged-image test uses the production entrypoint.
 `test/supervision/supervisor-restart.test.ts` restarts a real container with its runtime files
 kept, checks readiness and the new identity, and checks a concurrent launch refusal.
 
-The supervisor, bridge and proxy prepare protection with `@opencrane/isolation/protection`.
-They read process names from `@opencrane/isolation/protection/roles`. The image
-copies the four [protection modules](../../libs/isolation/main/src/protection/README.md)
+The supervisor, bridge and proxy prepare protection with `@opencrane/isolation-protection/service`.
+They read process names from `@opencrane/isolation-protection/roles`. The image
+copies the four [protection modules](../../libs/isolation/protection/src/README.md)
 and the repository licence. The application and collector probes load the
-same native file at `/app/libs/isolation/src/protection/runner-protection.node`.
+same native file at `/app/libs/isolation/src/runner-protection.node`.
 The image omits the rest of Isolation, including Kubernetes and network checks.
 
 The image builds the existing native runner protection helper from source. The

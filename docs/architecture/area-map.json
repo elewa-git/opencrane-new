@@ -539,7 +539,7 @@
           "paths": [
             "libs/isolation/workloads/kubernetes/src/",
             "libs/isolation/workloads/readiness/src/",
-            "libs/isolation/main/src/protection/",
+            "libs/isolation/protection/src/",
             "libs/isolation/qualification/src/"
           ]
         },

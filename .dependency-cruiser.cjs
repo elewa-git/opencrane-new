@@ -122,7 +122,7 @@ const librarySource = `^(${libraryPackages.join('|')})/src$`;
 const productRoot = `^(apps/[^/]+|${libraryPackages.join('|')})`;
 const adapterSource = '/src/|^apps/web/state/';
 const productSource = productRoot + '/src/|^apps/web/state/';
-const runner = '^libs/isolation/(main/)?src/protection/runner-protection\\.ts$';
+const runner = '^libs/isolation/protection/src/runner-protection\\.ts$';
 
 /** Restrict a published path even when another module in the same package tries to import it. */
 function _restrictedEntry(name, target, importers)

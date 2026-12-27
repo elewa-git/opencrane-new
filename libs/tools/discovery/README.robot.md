@@ -17,7 +17,7 @@ Check the internal request with `discoveryRequestSchema` from
 of one to 4,096 characters. A request for server details cannot supply one.
 Use the [request versions](../../protocol/tools/requests/src/request.ts)
 for the metadata, headers and reply.
-[Isolation](../../isolation/main/README.robot.md#remote-https-requests)
+[Isolation](../../isolation/README.robot.md#remote-https-requests)
 checks the destination and the reply. Gateway also uses `maximumRequestBytes`
 from `@opencrane/tools-discovery/remote` on the internal route. Requests are
 at most 1 MiB and replies at most 4 MiB. Require UTF-8, the JSON-RPC version, the original string

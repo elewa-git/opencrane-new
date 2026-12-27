@@ -11,7 +11,7 @@ Either could reach the member's chat if the gateway passed the reply on unchecke
 Within [Tools](../README.md), [Agent Gateway](../../../apps/agent-gateway/README.md) accepts a permitted
 tool call from the agent's computer. Its [dispatcher](../../models/main/src/mcp-dispatch.ts)
 uses this library to check the saved tool description, send the allowed request and check the reply.
-[Isolation](../../isolation/main/README.md) handles the network exchange.
+[Isolation](../../isolation/README.md) handles the network exchange.
 The [personal dispatcher](../../models/main/src/personal-mcp-dispatch.ts) keeps the
 permit and asks the broker for a key once. The adapter receives the key only
 at the final send. It never reads the secret store.

@@ -2,8 +2,8 @@
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 
-import { prepareServiceProtection } from '@opencrane/isolation/protection';
-import { ProtectionRole } from '@opencrane/isolation/protection/roles';
+import { prepareServiceProtection } from '@opencrane/isolation-protection/service';
+import { ProtectionRole } from '@opencrane/isolation-protection/roles';
 
 /** Start before delivery opens. A bind failure must stop startup. */
 export async function startServerProtection(): Promise<void>

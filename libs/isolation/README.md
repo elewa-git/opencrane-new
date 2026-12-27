@@ -24,6 +24,7 @@ flowchart LR
   server["apps/server<br/>tools and personal Memory"] -.-> isolation
   computer["apps/computer<br/>assistant computer"] -.-> isolation
   scripts["scripts<br/>private Memory checks"] -.-> isolation
+  isolation -->|turns off process dumps| linux["Linux"]
   isolation -->|checks directory identity and permissions| files["Private key files"]
   isolation -->|reads the saved privacy result| result["Protected result file"]
   isolation -->|checks the running computer| cluster["Kubernetes<br/>computers and tools"]
@@ -37,7 +38,7 @@ The code is split into four groups.
 
 | Group | What it does | Example |
 | --- | --- | --- |
-| [main](main/README.md) | Protects processes that handle private text | A service turns off crash dumps before it handles private text |
+| [protection](protection/README.md) | Protects processes that handle private text | A service turns off crash dumps before it handles private text |
 | [qualification](qualification/README.md) | Matches saved privacy results to the running installation | Server confirms a saved result before private Memory work starts |
 | [workloads](workloads/README.md) | Checks computers, tool servers and Memory keys | A worker stops the tool server from one saved run |
 | [network](network/README.md) | Checks addresses, sends remote HTTPS requests and handles outbound connections | An assistant opens an approved website |
@@ -74,11 +75,19 @@ flowchart TD
 
 [Isolation](../../docs/architecture/areas.md#isolation) supplies shared code to the processes that carry out an approved action. [Models](../models/README.md) decides whether a request may proceed. [Computers](../computers/README.md) decides when an assistant's computer should run.
 
-The [Ops worker](../../apps/ops/src/worker.ts) compares saved requests with what is running in Kubernetes, using clients from the [kubernetes package](workloads/kubernetes/README.md). The [readiness package](workloads/readiness/README.md) rechecks Memory key ownership for Server.
+Each package has its own name and import paths.
 
-The [qualification package](qualification/README.md) is `@opencrane/isolation-qualification`. It matches service evidence and the deployment. The main package is `@opencrane/isolation`, which holds process protection.
+| Folder | Import path | Purpose |
+| --- | --- | --- |
+| [protection](protection/README.md) | `@opencrane/isolation-protection/service`, `/roles`, `/failure` and `/runner` | Process dumps and local challenges |
+| [qualification](qualification/README.md) | `@opencrane/isolation-qualification/checks` and `/deployment` | Required checks and the match with the running installation |
+| [workloads/kubernetes](workloads/kubernetes/README.md) | `@opencrane/isolation-workloads-kubernetes` and `/mcp` | Clients for computers and personal tool servers |
+| [workloads/readiness](workloads/readiness/README.md) | `@opencrane/isolation-workloads-readiness` and `/refusal` | Memory key ownership and the shared refusal |
+| `network/addresses` | `@opencrane/isolation-network-addresses` | Address checks |
+| `network/egress` | `@opencrane/isolation-network-egress/domains` and `/guard` | Saved web domains and checked outbound connections |
+| `network/https` | `@opencrane/isolation-network-https` and `/types` | Remote HTTPS requests |
 
-The network libraries are `network/addresses`, `network/https` and `network/egress`. They use DNS, the service that looks up a website's addresses.
+The [Ops worker](../../apps/ops/src/worker.ts) compares saved requests with what is running in Kubernetes, using clients from the Kubernetes package. The readiness package rechecks Memory key ownership for Server. The network libraries use DNS, the service that looks up a website's addresses.
 
 </details>
 
@@ -104,7 +113,7 @@ The network libraries are `network/addresses`, `network/https` and `network/egre
 Run from the repository root. The [computer tests](../../apps/ops/test/computers/kubernetes/kubernetes.test.ts) use a stand-in for the Kubernetes command, so no live cluster is needed.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/isolation
+nice -n 10 npm run typecheck -w libs/isolation/protection
 nice -n 10 npm run typecheck -w @opencrane/isolation-workloads-kubernetes
 nice -n 10 npm run typecheck -w @opencrane/isolation-workloads-readiness
 nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/computers/kubernetes/kubernetes.test.ts
@@ -120,10 +129,10 @@ const allowed = isPublicAddress({ address: '127.0.0.1', family: 4 });
 
 ## Where to read more
 
-- [Process protection](main/README.md) explains how services keep private data out of crash files.
+- [Isolation contracts](README.robot.md) give the technical detail for network, workload and qualification checks.
+- [Process protection](protection/README.md) explains how services keep private data out of crash files.
 - [Installation checks](qualification/README.md) explain when a saved privacy result still counts.
 - [Computer and tool workloads](workloads/README.md) helps you choose between the two workload packages.
 - [Computer and tool clients](workloads/kubernetes/README.md) explain how workers manage running services.
 - [Memory readiness](workloads/readiness/README.md) covers the key check and the shared refusal.
 - [Network checks](network/README.md) describe when a connection is refused.
-- [Isolation contracts](main/README.robot.md) give the technical detail for the main package.

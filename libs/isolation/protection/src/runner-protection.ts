@@ -1,3 +1,4 @@
+/** @file Load the process protection helper and check its result before each private operation. */
 import { createRequire } from 'node:module';
 import { isProtectionFailure, type ProtectionFailure } from './protection-failure.ts';
 

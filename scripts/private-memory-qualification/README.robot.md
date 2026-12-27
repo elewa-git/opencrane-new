@@ -83,8 +83,8 @@ are recorded but cannot qualify. Every process has a two-minute timeout and a co
 limit of 64 KiB.
 
 [The service check](bridge-proof.ts) selects a fixed inspector using
-[Isolation's role names](../../libs/isolation/main/src/protection/service-protection.types.ts).
-Import both `ProtectionRole` and `ServiceRole` from `@opencrane/isolation/protection/roles`.
+[Isolation's role names](../../libs/isolation/protection/src/service-protection.types.ts).
+Import both `ProtectionRole` and `ServiceRole` from `@opencrane/isolation-protection/roles`.
 It reads the running container before and after each challenge. A proxy check
 also requires the expected image digest. The [shared proof check](process-reply.ts) compares each of the four request fields
 before accepting a process ID and start time or a fixed refusal. The supervisor
@@ -114,8 +114,8 @@ Only validated metadata is hashed into `receiptDigests`; no memory text is hashe
 All child output and errors stay in process memory. A strict runner response containing
 `result: FAIL`, `reason: host_refused` and an optional `protectionFailure` stops
 collection. The collector returns and saves that category and its fixed message.
-[Isolation](../../libs/isolation/main/README.robot.md#process-protection) owns
-the failure codes and messages in `@opencrane/isolation/protection/failure`. Container failures distinguish
+[Isolation](../../libs/isolation/README.robot.md#process-protection) owns
+the failure codes and messages in `@opencrane/isolation-protection/failure`. Container failures distinguish
 unreadable swap controls, non-zero swap, unproved memory limits or crash kernel settings,
 failed core-limit measurement, non-zero core limits, failed dumpability measurement,
 failed dump protection, a dumpable process, changed identity and an unavailable helper.

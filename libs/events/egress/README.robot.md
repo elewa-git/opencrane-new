@@ -12,7 +12,7 @@ must identify the grant. A human principal must match `changedBy`.
 ## Remote HTTPS failures
 
 Import `RemoteRefusal` from `@opencrane/events-egress` for runtime values and
-`@opencrane/events-egress/types` for the corresponding type. [Isolation](../../isolation/main/README.md)
+`@opencrane/events-egress/types` for the corresponding type. [Isolation](../../isolation/README.md)
 distinguishes discovery challenges from denied access. Older catalogues can
 record `connection_required` for either outcome. The refusal contains no
 URL, account information or content returned by the site.

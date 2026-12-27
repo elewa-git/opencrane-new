@@ -1,4 +1,6 @@
+/** @file Classify process and host protection failures without exposing private measurements. */
 // Return fixed messages so failed measurements cannot expose paths or observed values.
+/** Look up the explanation callers may show when a protection check fails. */
 export const protectionMessages = {
   swap_measurement_failed: 'Container swap protection could not be measured.',
   swap_not_disabled: 'Container swap allowance and current use must both be zero.',
@@ -19,6 +21,7 @@ export const protectionMessages = {
   private_process_unreadable: 'A private-text process identity could not be read.',
   private_process_identity_changed: 'A private-text process identity changed during measurement.',
 };
+/** Identify a failed check that has an approved explanation. */
 export type ProtectionFailure = keyof typeof protectionMessages;
 /** Only accept failure codes with a fixed, safe message. */
 export function isProtectionFailure(value: unknown): value is ProtectionFailure {

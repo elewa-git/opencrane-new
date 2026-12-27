@@ -19,7 +19,7 @@ After Gateway has consumed a matching permit and checked access, use the
   and the recorded outcome.
 
 Apply the earliest permit, access and transport limits.
-[Isolation](../../isolation/main/README.robot.md)
+[Isolation](../../isolation/README.robot.md)
 withholds the headers and body until TLS verifies the peer in time. A credential
 requires finite limits in `RemoteNetwork.sendDeadline`. Cancel a pending send
 on client disconnect or earlier cancellation. Once sent, keep waiting for the

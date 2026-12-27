@@ -1,7 +1,7 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { posix } from 'node:path';
-import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
-import { runnerProtected } from '@opencrane/isolation/protection/runner';
+import type { ProtectionFailure } from '@opencrane/isolation-protection/failure';
+import { runnerProtected } from '@opencrane/isolation-protection/runner';
 
 function read(path: string): string {
   return readFileSync(path, 'utf8');

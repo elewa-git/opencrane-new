@@ -671,7 +671,7 @@ an exact HTTPS endpoint and client id. A token request also needs the redirect U
 The worker supplies the private code and verifier, refresh token or revocation token
 and hint, plus a cancellation signal. On consent and renewal it rechecks access
 after DNS resolution. Request input cannot choose an endpoint or add form fields.
-[Isolation](../../isolation/main/README.robot.md#remote-https-requests) checks every resolved address
+[Isolation](../../isolation/README.robot.md#remote-https-requests) checks every resolved address
 and pins one to the socket. TLS verifies the configured hostname. Redirects, URL credentials,
 query strings, fragments, IP literals and non-exact URL spellings are refused.
 The optional network port follows the existing transport test contract; it is trusted code,

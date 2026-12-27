@@ -12,7 +12,7 @@ the latest active listings.
 The [Server route](../../../apps/server/src/integrations/registry-search.ts)
 checks the caller and the search term before contacting the public Model
 Context Protocol (MCP) Registry. This package runs inside Server. It reads
-that reply and checks addresses with [Isolation](../../isolation/main/README.md).
+that reply and checks addresses with [Isolation](../../isolation/README.md).
 It never connects to a listed service.
 
 ```mermaid

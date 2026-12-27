@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 import { isProtectionFailure, type ProtectionFailure }
-  from '@opencrane/isolation/protection/failure';
+  from '@opencrane/isolation-protection/failure';
 
 /** Identify the installation that received this single challenge. */
 type ProcessChallenge = {

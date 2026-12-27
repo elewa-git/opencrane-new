@@ -110,7 +110,7 @@ assert result(report_package, report_evidence) == 'PASS', 'the report module use
 report_evidence['notices'][report_notice] = 'changed licence'
 assert result(report_package, report_evidence) == 'FAIL', 'a changed report module licence requires review'
 
-isolation_package = {'name': '@opencrane/isolation', 'version': '0.1.0', 'type': 'npm',
+isolation_package = {'name': '@opencrane/isolation-protection', 'version': '0.1.0', 'type': 'npm',
                      'licenses': [{'value': 'AGPL-3.0-or-later'}]}
 isolation_evidence = {'notices': {'/app/libs/isolation/LICENSE': (root.parent.parent / 'LICENSE').read_text()}}
 assert result(isolation_package, isolation_evidence) == 'PASS', 'process protection uses the repository licence'

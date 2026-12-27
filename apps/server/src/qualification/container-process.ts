@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 import type { z } from 'zod';
 
-import { protectionMessages } from '@opencrane/isolation/protection/failure';
+import { protectionMessages } from '@opencrane/isolation-protection/failure';
 
 /** Count both output streams, including any diagnostics that are discarded. */
 const maximumOutputBytes = 65_536;

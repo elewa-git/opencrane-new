@@ -4,8 +4,8 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
-import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
-import { ProtectionRole } from '@opencrane/isolation/protection/roles';
+import type { ProtectionFailure } from '@opencrane/isolation-protection/failure';
+import { ProtectionRole } from '@opencrane/isolation-protection/roles';
 
 import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
 import { ProcessRefusal, processReply, servicePid, supervisorPid } from './process-reply.ts';

@@ -1,6 +1,6 @@
 /** @file Verify the proxy in the computer selected by the deployment owner. */
-import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
-import { ProtectionRole } from '@opencrane/isolation/protection/roles';
+import type { ProtectionFailure } from '@opencrane/isolation-protection/failure';
+import { ProtectionRole } from '@opencrane/isolation-protection/roles';
 
 import { proveComputerService } from './bridge-proof.ts';
 

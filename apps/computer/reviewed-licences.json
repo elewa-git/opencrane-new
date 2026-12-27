@@ -2733,7 +2733,7 @@
       },
       "bundled": []
     },
-    "npm:@opencrane/isolation@0.1.0": {
+    "npm:@opencrane/isolation-protection@0.1.0": {
       "detected": [
         "AGPL-3.0-or-later"
       ],

@@ -21,7 +21,7 @@ after the last asynchronous access check.
 
 Call `prepareInitialMemory` from `@opencrane/memory-initial-delivery/delivery`
 with the Memory options and the turn identity. Reject any caller-supplied
-evidence of readiness. [Isolation](../../isolation/main/README.md) checks
+evidence of readiness. [Isolation](../../isolation/README.md) checks
 the private key directory and files. Keep the same directory identity
 through preparation, loading and release.
 

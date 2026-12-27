@@ -162,7 +162,7 @@ function measuresActualProcess(): void {
   const source = `import assert from 'node:assert/strict';
     import { createRequire } from 'node:module';
     import { spawnSync } from 'node:child_process';
-    import { runnerProtected } from '@opencrane/isolation/protection/runner';
+    import { runnerProtected } from '@opencrane/isolation-protection/runner';
     const require = createRequire(import.meta.url);
     const helper = require('${directory}/runner-protection.node');
     assert.equal(helper.check(), 'process_dumpable');
@@ -181,7 +181,7 @@ it('measures this process and refuses the unprotected process after exec', measu
 function refusesIdentityChange(): void {
   const source = `import assert from 'node:assert/strict';
     import { readFileSync } from 'node:fs';
-    import { runnerProtected } from '@opencrane/isolation/protection/runner';
+    import { runnerProtected } from '@opencrane/isolation-protection/runner';
     assert.equal(runnerProtected(), true);
     const privileged = readFileSync('/proc/sys/fs/suid_dumpable', 'utf8');
     let expected = 'process_dumpable';

@@ -1,7 +1,7 @@
 /** @file Keep a private turn open while the driver checks for writes and requests cleanup. */
 import { createInterface } from 'node:readline';
 
-import { runnerProtected } from '@opencrane/isolation/protection/runner';
+import { runnerProtected } from '@opencrane/isolation-protection/runner';
 import { startPersistenceNative } from './native-checks.ts';
 import { persistenceRequest } from './native-persistence-request.ts';
 

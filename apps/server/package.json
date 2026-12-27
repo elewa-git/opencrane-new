@@ -89,7 +89,7 @@
     "@opencrane/files": "0.1.0",
     "@opencrane/files-scanning": "0.1.0",
     "@opencrane/files-submission": "0.1.0",
-    "@opencrane/isolation": "0.1.0",
+    "@opencrane/isolation-protection": "0.1.0",
     "@opencrane/isolation-qualification": "0.1.0",
     "@opencrane/isolation-workloads-kubernetes": "0.1.0",
     "@opencrane/isolation-workloads-readiness": "0.1.0",

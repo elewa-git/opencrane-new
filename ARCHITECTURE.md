@@ -786,7 +786,7 @@ The original seven imports and the old path from turn starts to upload routes
 appear in the [backend dependency graphs](docs/architecture/dependencies.md#backend-imports).
 
 [Server tests](apps/server/test/README.md) use [Computers](libs/computers/lifecycle/README.md)
-for lifecycle operations and [Isolation](libs/isolation/main/README.md) for the
+for lifecycle operations and [Isolation](libs/isolation/workloads/kubernetes/README.md) for the
 Kubernetes client. Some tests still use the [Ops routine helpers](apps/ops/test/support/README.md)
 to hold the clock, claim due work and exercise scheduler handover.
 
