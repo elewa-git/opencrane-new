@@ -16,6 +16,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import type { SharedStateKind } from '@opencrane/protocol-status/types';
+import type { Query } from './db.ts';
 import type { McpCatalogueRow } from './mcp-catalogue.types.ts';
 import type { Projection } from './runner.ts';
 
@@ -87,6 +88,23 @@ function catalogueDetails(type: string, policy: ToolPolicy)
   };
 }
 
+/** Keep the publication records, catalogue and mode choices together when preparing a rebuild. */
+async function createCatalogueTables(db: Query, tables: McpCatalogueTables)
+{
+  await createPublicationRecords(db, tables.publications);
+  await db.query(`CREATE TABLE IF NOT EXISTS ${tables.catalogue} (
+      silo TEXT NOT NULL, server_id TEXT NOT NULL, source_kind TEXT NOT NULL,
+      locator TEXT NOT NULL, catalogue_ref TEXT, server_name TEXT, server_version TEXT,
+      tool_count INTEGER, lifecycle TEXT NOT NULL,
+      changed_at TEXT NOT NULL, position BIGINT NOT NULL,
+      PRIMARY KEY (silo, server_id))`);
+  await db.query(`ALTER TABLE ${tables.catalogue} ADD COLUMN IF NOT EXISTS policy JSONB`);
+  await db.query(`ALTER TABLE ${tables.catalogue} ADD COLUMN IF NOT EXISTS rejection_reason TEXT`);
+  await db.query(`CREATE TABLE IF NOT EXISTS ${tables.toolModes} (
+      silo TEXT NOT NULL, server_id TEXT NOT NULL, tool_name TEXT NOT NULL, mode TEXT NOT NULL,
+      PRIMARY KEY (silo, server_id, tool_name))`);
+}
+
 /** Record event facts for the live register or for a separate replay. */
 function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Projection
 {
@@ -95,18 +113,7 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
     /** Prepare tables for both older registrations and newer policies. */
     async create(db)
     {
-      await createPublicationRecords(db, tables.publications);
-      await db.query(`CREATE TABLE IF NOT EXISTS ${tables.catalogue} (
-      silo TEXT NOT NULL, server_id TEXT NOT NULL, source_kind TEXT NOT NULL,
-      locator TEXT NOT NULL, catalogue_ref TEXT, server_name TEXT, server_version TEXT,
-      tool_count INTEGER, lifecycle TEXT NOT NULL,
-      changed_at TEXT NOT NULL, position BIGINT NOT NULL,
-      PRIMARY KEY (silo, server_id))`);
-      await db.query(`ALTER TABLE ${tables.catalogue} ADD COLUMN IF NOT EXISTS policy JSONB`);
-      await db.query(`ALTER TABLE ${tables.catalogue} ADD COLUMN IF NOT EXISTS rejection_reason TEXT`);
-      await db.query(`CREATE TABLE IF NOT EXISTS ${tables.toolModes} (
-      silo TEXT NOT NULL, server_id TEXT NOT NULL, tool_name TEXT NOT NULL, mode TEXT NOT NULL,
-      PRIMARY KEY (silo, server_id, tool_name))`);
+      await createCatalogueTables(db, tables);
     },
     /** Remove only the projection tables selected for this rebuild. */
     async drop(db)
