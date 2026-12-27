@@ -57,26 +57,56 @@ type ChatMember = Awaited<ReturnType<typeof requireMember<ChatOptions>>>;
 type ChatParameters = z.infer<typeof parameters>;
 type ReviewedGroup = Awaited<ReturnType<typeof reviewedGroup>>;
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
-const id = idSchema;
 const unrecognisedFailure = 'Unknown chat error';
+const historyUnavailable = 'Conversation history unavailable';
+const creationLimitBytes = 32 * 1024;
+const changeLimitBytes = 4096;
+
+/** Keep each registered chat path together with its request checks. */
+const ChatRoute = {
+  /** Show personal chat readiness. */
+  Home: '/api/chat',
+  /** Find the parent of a conversation the member may read. */
+  Origin: '/api/conversations/:conversationId/origin',
+  /** Choose a colleague for a direct conversation. */
+  Colleagues: '/api/chat/colleagues',
+  /** Find a group the member can invite. */
+  Groups: '/api/chat/groups',
+  /** Review a group’s current participants before creating a chat. */
+  Group: '/api/chat/groups/:groupId',
+  /** Look up the result of a command after a lost reply. */
+  Change: '/api/conversations/:conversationId/changes/:commandId',
+  /** List available chats or start a new one. */
+  Conversations: '/api/conversations',
+  /** Read visible history or post to a chat. */
+  Messages: '/api/conversations/:conversationId/messages',
+  /** List, add or remove participants. */
+  Participants: '/api/conversations/:conversationId/participants',
+  /** Update the member’s archive or read position. */
+  Preferences: '/api/conversations/:conversationId/state',
+  /** Close a conversation for all participants. */
+  Close: '/api/conversations/:conversationId/close',
+} as const;
 
 /** Apply the same session and conversation checks to reads, ordinary sends and plan choices. */
-export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, chat?: ChatOptions) {
-  app.get('/api/chat', handler);
-  app.get('/api/conversations/:conversationId/origin', handler);
-  app.get('/api/chat/colleagues', handler);
-  app.get('/api/chat/groups', handler);
-  app.get('/api/chat/groups/:groupId', handler);
-  app.get('/api/conversations/:conversationId/changes/:commandId', handler);
+export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, chat?: ChatOptions)
+{
+  const handler = chatRequestHandler(config, chat);
+  app.get(ChatRoute.Home, handler);
+  app.get(ChatRoute.Origin, handler);
+  app.get(ChatRoute.Colleagues, handler);
+  app.get(ChatRoute.Groups, handler);
+  app.get(ChatRoute.Group, handler);
+  app.get(ChatRoute.Change, handler);
   const conversationsRoute: RouteOptions = {
     method: ['GET', 'POST'],
-    url: '/api/conversations',
-    bodyLimit: 32 * 1024,
+    url: ChatRoute.Conversations,
+    bodyLimit: creationLimitBytes,
     handler,
   };
-  const messagesRoute = {
-    method: 'POST' as const,
-    url: '/api/conversations/:conversationId/messages',
+  const messagesRoute: RouteOptions = {
+    method: 'POST',
+    url: ChatRoute.Messages,
     handler,
   };
   app.route(conversationsRoute);
@@ -84,56 +114,76 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
   app.get(messagesRoute.url, historyHandler);
   const participantsRoute: RouteOptions = {
     method: ['GET', 'POST'],
-    url: '/api/conversations/:conversationId/participants',
-    bodyLimit: 4096,
+    url: ChatRoute.Participants,
+    bodyLimit: changeLimitBytes,
     handler,
   };
   app.route(participantsRoute);
-  const stateRoute = { method: 'POST' as const, url: '/api/conversations/:conversationId/state',
-    bodyLimit: 4096, handler };
+  const stateRoute: RouteOptions = {
+    method: 'POST',
+    url: ChatRoute.Preferences,
+    bodyLimit: changeLimitBytes,
+    handler,
+  };
   app.route(stateRoute);
-  const closeRoute = { method: 'POST' as const,
-    url: '/api/conversations/:conversationId/close', bodyLimit: 4096, handler };
+  const closeRoute: RouteOptions = {
+    method: 'POST',
+    url: ChatRoute.Close,
+    bodyLimit: changeLimitBytes,
+    handler,
+  };
   app.route(closeRoute);
   /** Keep private history out of caches and handle permission changes during a read. */
-  async function historyHandler(request: FastifyRequest, reply: FastifyReply) {
+  async function historyHandler(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     try {
       const { conversationId } = parameters.parse(request.params);
-      return await chatHistoryReply(request, reply, config, chat, id.parse(conversationId));
+      return await chatHistoryReply(request, reply, config, chat, idSchema.parse(conversationId));
     } catch (error) {
       if (error instanceof MemberRefusal || error instanceof z.ZodError || isChatRefused(error)) {
         return chatRefusal(request, reply, error);
       }
-      const unavailable = new Error('Conversation history unavailable', { cause: error });
+      const unavailable = new Error(historyUnavailable, { cause: error });
       return chatRefusal(request, reply, unavailable);
     }
   }
+}
+
+/** Bind the configured session and chat services to each non-history request. */
+function chatRequestHandler(config: AuthConfig, chat?: ChatOptions)
+{
   /** Check the member and origin before reading a chat or interpreting a command. */
-  async function handler(request: FastifyRequest, reply: FastifyReply) {
+  async function handler(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     try {
-      const { conversationId, commandId }: ChatParameters = parameters.parse(request.params);
-      const participants = request.routeOptions.url === participantsRoute.url;
-      const origin = request.routeOptions.url === '/api/conversations/:conversationId/origin';
+      const identifiers = parameters.parse(request.params);
+      const { conversationId, commandId } = identifiers;
+      const participants = request.routeOptions.url === ChatRoute.Participants;
+      const origin = request.routeOptions.url === ChatRoute.Origin;
       if (origin) {
         const checks = { write: false };
-        const context: ChatMember = await requireMember(request, reply, config, chat, checks);
+        const context = await requireMember(request, reply, config, chat, checks);
         const result = await childOrigin(context.options, context.memberId,
           idSchema.parse(conversationId));
         return reply.send(result);
       }
-      const preferences = request.routeOptions.url === stateRoute.url;
-      const closing = request.routeOptions.url === closeRoute.url;
+      const preferences = request.routeOptions.url === ChatRoute.Preferences;
+      const closing = request.routeOptions.url === ChatRoute.Close;
       let accessConversationId = conversationId;
       // Keep participant access in its existing read and command functions.
-      if (participants || preferences || closing) accessConversationId = undefined;
-      const checks = { write: request.method === 'POST', conversationId: accessConversationId,
-        allowApplying: commandId !== undefined };
-      const context: ChatMember = await requireMember(request, reply, config, chat, checks);
+      if (participants || preferences || closing)
+        accessConversationId = undefined;
+      const checks = {
+        write: request.method === 'POST',
+        conversationId: accessConversationId,
+        allowApplying: commandId !== undefined,
+      };
+      const context = await requireMember(request, reply, config, chat, checks);
       // Preserve organisation and session refusals before validating command input.
       validatePublicCommandIds(request);
-      const { memberId, access } = context;
+      const { memberId } = context;
       const configured = context.options;
       if (participants) {
         const participantConversationId = idSchema.parse(conversationId);
@@ -151,8 +201,7 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
         return sendChatReceipt(reply, result);
       }
       if (request.method === 'GET') {
-        return await readChatRoute(request, reply, configured, memberId, config.cookieSecret,
-          conversationId, commandId, access);
+        return await readChatRoute(request, reply, context, config.cookieSecret, identifiers);
       }
       const result = await write(request, configured, memberId, conversationId);
       return sendChatReceipt(reply, result);
@@ -163,34 +212,42 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
       return chatRefusal(request, reply, unavailable);
     }
   }
+
+  return handler;
 }
 
 /**
  * Return a chat view or check progress on one command.
  * Check the member's choices for the current join before looking for a visible chat change.
  */
-async function readChatRoute(request: FastifyRequest, reply: FastifyReply,
-  options: ChatOptions, memberId: string, secret: string,
-  conversationId: string | undefined, commandId: string | undefined,
-  access: { historyPosition: number; joinEventId: string | undefined }) {
+async function readChatRoute(
+  request: FastifyRequest, reply: FastifyReply, context: ChatMember,
+  secret: string, identifiers: ChatParameters,
+)
+{
+  const { options, memberId, access } = context;
+  const { conversationId, commandId } = identifiers;
   if (!conversationId || !commandId) {
     const result = await read(request, options, memberId, secret);
     return reply.send(result);
   }
   const preference = await stateChange(options, memberId, conversationId,
     commandId, idSchema.parse(access.joinEventId));
-  if (preference) return reply.send(preference);
+  if (preference)
+    return reply.send(preference);
   const change = await chatChange(options, memberId, conversationId,
     commandId, access.historyPosition);
   if (change.status === AppendStatus.Appended) {
     return reply.send(change);
   }
-  return reply.code(404).send(change);
+  reply.code(404);
+  return reply.send(change);
 }
 
 /** Return the current participants on a read or send the receipt for a membership change. */
 async function participantReply(request: FastifyRequest, reply: FastifyReply,
-  options: ChatOptions, memberId: string, conversationId: string) {
+  options: ChatOptions, memberId: string, conversationId: string)
+{
   if (request.method === 'GET') {
     const result = await participantList(options, memberId, conversationId);
     return reply.send(result);
@@ -203,18 +260,20 @@ async function participantReply(request: FastifyRequest, reply: FastifyReply,
 async function read(
   request: FastifyRequest, options: ChatOptions, memberId: string,
   secret: string,
-) {
-  if (request.routeOptions.url === '/api/chat/colleagues') {
+)
+{
+  if (request.routeOptions.url === ChatRoute.Colleagues) {
     return colleagues(options, memberId, request.query);
   }
-  if (request.routeOptions.url === '/api/chat/groups') {
+  if (request.routeOptions.url === ChatRoute.Groups) {
     return chatGroups(options, memberId, request.query);
   }
-  if (request.routeOptions.url === '/api/chat/groups/:groupId') {
-    const { groupId } = z.object({ groupId: id }).parse(request.params);
+  if (request.routeOptions.url === ChatRoute.Group) {
+    const groupParameters = z.object({ groupId: idSchema });
+    const { groupId } = groupParameters.parse(request.params);
     return chatGroupSnapshot(options, memberId, groupId);
   }
-  if (request.routeOptions.url === '/api/chat') {
+  if (request.routeOptions.url === ChatRoute.Home) {
     const context = await personalContext(options, memberId);
     const checked = await withPersonalSetup(options, context, request.log);
     await activeChatMember(options, memberId);

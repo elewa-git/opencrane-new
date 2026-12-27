@@ -72,14 +72,6 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/routes.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/conversations/main/src/turns/history/state.ts": {
     "max-params": {
       "count": 2
