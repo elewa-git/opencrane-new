@@ -28,12 +28,14 @@ and personal key service have no route for this check.
 
 ## Startup and ownership
 
-The [launcher](../../infra/dev-stack/private-services.ts) passes
-`createRelayListener` as the `createListener` field of the
-[relay host](../../libs/models/main/src/admission/egress-relay.types.ts).
-The [models process](../server/src/models-main.ts) passes this host to
-`startEgress` once [Budget](../budget/src/main.ts) holds the silo lease. There is no public route or
-separate Kubernetes Service for these sockets.
+The [launcher](../../infra/dev-stack/private-gateway.ts) supplies
+[startRelays](src/relay-listener.ts) to the [models process](../server/src/models-main.ts).
+Call it once while [Budget](../budget/src/main.ts) holds the silo lease.
+Gateway pairs `createRelayListener` with [receipt recovery](../../libs/models/main/src/admission/egress-startup.ts)
+and gives the private listeners the same registry for the life of that lease.
+Cancellation closes the ports immediately. At shutdown detach the cancellation
+listener, then wait for the final receipts and access checks before releasing the lease.
+There is no public route or separate Kubernetes Service for these sockets.
 
 ## Personal key verification
 
@@ -285,6 +287,8 @@ configuration is written. [Process tests](test/gateway-start.test.ts) check
 readiness, usage and which startup failures an operator can see.
 The [local test](test/relay-listener.test.ts) connects to the returned port,
 checks the local address and requires a new connection to fail after shutdown.
+It uses a private NATS stream to check the final receipt on cancellation or a
+failed bind. It also checks refusal of an unsafe directory and listener removal.
 [Relay tests](../../libs/models/main/test/egress-relay.test.ts) exercise
 expiry, revocation and repeated use. The [packaging check](../../infra/package/runtime-context.test.mjs)
 removes the listener from a copy of the runtime and expects the launcher import

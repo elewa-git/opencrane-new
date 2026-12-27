@@ -14,7 +14,6 @@ import { gatewayIdentity } from '../../apps/agent-gateway/src/credentials/identi
 import { startKeyChecks } from '../../apps/agent-gateway/src/credentials/listener.ts';
 import { startCommands } from '../../apps/agent-gateway/src/commands/listener.ts';
 import { startMaintenance } from '../../apps/agent-gateway/src/maintenance-listener.ts';
-import { createRelayListener } from '../../apps/agent-gateway/src/relay-listener.ts';
 import { startDecision } from '../../apps/approver/src/main.ts';
 import { runBudget } from '../../apps/budget/src/main.ts';
 import { startSettlement } from '../../apps/budget/src/settlement.ts';
@@ -130,5 +129,4 @@ async function startListeners(services: ApproverServices, locked: Db): Promise<P
   }
 }
 
-const relayHost = { createListener: createRelayListener };
-await runPrivateServices(startListeners, relayHost, gatewayServices, runBudget);
+await runPrivateServices(startListeners, gatewayServices, runBudget);

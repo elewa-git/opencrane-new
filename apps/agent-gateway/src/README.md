@@ -28,8 +28,10 @@ The listener keeps the operation that reads the credential for delivery.
 in-memory route that no browser or Computer can reach.
 The [page check](discovery/approval.ts) waits for a matching decision from
 Approver before DNS. This route cannot issue a permission or serve signing keys.
-[The listener](relay-listener.ts) asks the operating system for a free port.
-It returns the address only after the port opens. On shutdown it releases the port.
+[Relay startup](relay-listener.ts) recovers saved receipts once under the
+budget lease and watches for cancellation. Each listener asks the operating
+system for a free local port and returns its address only after it opens.
+Shutdown releases the ports and waits briefly for the last receipts.
 
 [Catalogue refresh](discovery/remote-catalogue-watch.ts) checks the approved tool lists
 under the same lease as the gateway process.

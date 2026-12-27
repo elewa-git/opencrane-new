@@ -10,7 +10,9 @@ checks the permit and connects to the site.
 ## Where it fits
 
 The [private launcher](../../infra/dev-stack/private-services.ts) supplies the
-gateway, catalogue monitor and relay listener to the [models process](../server/src/models-main.ts).
+gateway, catalogue monitor and [relay startup](src/relay-listener.ts) to the
+[models process](../server/src/models-main.ts). This app recovers saved
+connection receipts before it can accept permits for new relay ports.
 After [Budget](../budget/README.md) starts the writer and the process starts
 Approver, [this app](src/main.ts) starts the reviewed gateway program as a child
 process. The process stops both before Budget releases its lease.
@@ -27,7 +29,7 @@ flowchart LR
   gateway -.->|Check website changes in tests| approver
   approver -->|Check personal sign-in| gateway
   events["Silo event log"] -->|Registration| gateway
-  gateway -->|Startup refusal, discovery or catalogue change| events
+  gateway -->|Relay receipt, startup refusal or catalogue update| events
   gateway -->|Signed preparation| memory["Silo Memory"]
   gateway -->|Check the relay destination| isolation["Isolation"]
 ```
@@ -97,14 +99,16 @@ policy revision. Server reads the result from the log. Discovery cannot run a to
 
 ## Processes it handles
 
-1. Start the gateway and check both the readiness port and the port that accepts requests.
+1. Recover saved relay receipts. Start the gateway and check both the readiness port
+   and the port that accepts requests.
 2. Give the relay a private address for a permitted connection. Reserve the port until expiry.
-3. Stop the process and finish saving usage reports before releasing the budget lease.
+3. Close relays and finish saving receipts and usage reports before releasing the budget lease.
    Report a failed shutdown if the last usage report could not be saved.
 
 ## How to run or test it
 
-The socket test uses temporary local ports. The startup tests need the
+The socket tests use temporary local ports and a local NATS fixture.
+The startup tests need the
 [reviewed gateway binary](../../spikes/s0-2-gateway/scripts/fetch-tools.sh).
 Run the commands from the root. No provider credentials are needed.
 

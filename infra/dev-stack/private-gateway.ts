@@ -10,6 +10,7 @@ import type { Db, Query } from '@opencrane/projections/db';
 import { startDiscovery as startInstaller } from '../../apps/agent-gateway/src/discovery/main.ts';
 import { remoteCatalogueWatch as watchRemote } from '../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts';
 import { startGateway } from '../../apps/agent-gateway/src/main.ts';
+import { startRelays } from '../../apps/agent-gateway/src/relay-listener.ts';
 import { startToolListener as startTools } from '../../apps/agent-gateway/src/tool-listener.ts';
 import { catalogueApproval } from '../../apps/approver/src/permissions/catalogue.ts';
 import { spendingCommand } from '../../apps/budget/src/commands.ts';
@@ -49,9 +50,10 @@ export function startToolListener(
   return startTools(actor, port, approve, options);
 }
 
-/** Keep the running process and the check on its remote tool descriptions under one lease. */
+/** Keep the gateway process, private relay ports and catalogue checks under one lease. */
 export const gatewayServices = {
   startGateway,
+  startRelays,
   remoteCatalogueWatch,
 } satisfies GatewayServices;
 

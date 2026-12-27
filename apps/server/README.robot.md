@@ -5038,8 +5038,9 @@ and [the collector](../../scripts/private-memory-qualification/README.robot.md).
 
 ## Models relay startup (Part of #61)
 
-Inside the budget leader lock, `models-main.ts` calls `startEgress` once and passes its
-registry to `startDecision`. The [gateway listener](../agent-gateway/src/relay-listener.ts)
+Inside the budget leader lock, `models-main.ts` asks Agent Gateway to start relays
+once and passes the returned registry to the private listeners.
+The [gateway listener](../agent-gateway/src/relay-listener.ts)
 binds an ephemeral port on `127.0.0.1` only after final confirmation. The registry
 keeps the port reserved until expiry even when a connection closes early.
 A bind failure records one failure and prevents a second use of the permit.
@@ -7829,7 +7830,7 @@ reconnects cannot skip unfinished publication. The binding event has no reaction
 
 [The current launcher](../../infra/dev-stack/private-services.ts) supplies
 [Budget](../budget/src/main.ts), [Approver](../approver/src/main.ts), the
-[relay host](../agent-gateway/README.robot.md) and the
+[relay startup](../agent-gateway/README.robot.md#startup-and-ownership) and the
 [gateway launcher](../agent-gateway/src/main.ts) to [runPrivateServices](src/models-main.ts).
 Start the launcher once with `npm run models -w apps/server`. Budget holds
 the existing silo lease and supplies the locked connection and started writer.

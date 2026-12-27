@@ -21,8 +21,6 @@ import { gatewayUsageWriter, ingestUsage } from '@opencrane/models/gateway';
 import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
 import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
-import { startEgress } from '@opencrane/models/egress';
-import type { RelayHost } from '@opencrane/models/egress-types';
 import type { RunningGateway } from '@opencrane/models/gateway-types';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { createLogger } from '@opencrane/observability';
@@ -144,7 +142,7 @@ async function waitForNextPoll(signal: AbortSignal): Promise<void>
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
 async function runAsLeader(
   lease: BudgetLease, resources: Awaited<ReturnType<typeof openServices>>, startListeners: StartListeners,
-  relayHost: RelayHost, gatewayServices: GatewayServices,
+  gatewayServices: GatewayServices,
 )
 {
   const { db, personalDb, events, silo, directory, jwks, memoryRoute, mcpRoutes } = resources;
@@ -256,13 +254,9 @@ async function runAsLeader(
   {
     logger.error('egress_receipt_refused');
   }
-  const egress = await startEgress(events.store, silo, directory, egressReceiptRefused, relayHost);
-  /** Interrupt outstanding network relays when the process stops. */
-  function closeRelays()
-  {
-    egress.registry.closeAll('unavailable');
-  }
-  stop.signal.addEventListener('abort', closeRelays, { once: true });
+  const egress = await gatewayServices.startRelays(
+    events.store, silo, directory, egressReceiptRefused, stop.signal,
+  );
   let decision: PrivateListeners | undefined;
   let gateway: RunningGateway | undefined;
   const usageFile = `${directory}/usage.jsonl`;
@@ -281,7 +275,7 @@ async function runAsLeader(
   function stopWatch()
   {
     watch.close();
-    stop.signal.removeEventListener('abort', closeRelays);
+    egress.stopWatching();
   }
 
   /** Release the relay even if another part of startup failed. */
@@ -393,7 +387,7 @@ async function runAsLeader(
 
 /** Release the shared resources after the current leader and all its services have stopped. */
 export async function runPrivateServices(
-  startListeners: StartListeners, relayHost: RelayHost, gateway: GatewayServices,
+  startListeners: StartListeners, gateway: GatewayServices,
   runBudget: RunBudget,
 ): Promise<void>
 {
@@ -404,7 +398,7 @@ export async function runPrivateServices(
   async function serve(locked: Db, actor: BudgetActor, poll: BudgetLease['poll'])
   {
     const lease = { locked, actor, poll };
-    await runAsLeader(lease, resources, startListeners, relayHost, gateway);
+    await runAsLeader(lease, resources, startListeners, gateway);
   }
 
   try

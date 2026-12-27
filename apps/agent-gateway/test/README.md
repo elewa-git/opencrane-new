@@ -4,7 +4,7 @@ A computer with a permit must reach the relay only while the port is open.
 
 ## What it is responsible for
 
-Check the actual socket the private launcher gives to Models. The
+Check the ports Agent Gateway opens under the budget lease. The
 [Models tests](../../../libs/models/main/test/egress-relay.test.ts) check
 single use, loss of access, expiry and failed startup.
 
@@ -29,6 +29,8 @@ a configuration file. [Startup checks](gateway-start.test.ts) exercise both
 ports, keep provider details out of errors and simulate a failed final usage write.
 [The listener test](relay-listener.test.ts) opens a local connection,
 checks where the listener accepted it and tries again after shutdown.
+It also checks recovery failures and saves one receipt for a cancelled relay
+or a port that failed to open.
 [The tool test](tool-listener.test.ts) checks that the gateway refuses a call
 without a permit and keeps the signing keys and approval routes off this port.
 It also checks which settings reach Approver when sign-in renewal is available,
@@ -39,7 +41,8 @@ a second listener cannot use the port until the first one closes.
 ## How it connects
 
 The [listener](../src/relay-listener.ts) uses a temporary TCP
-port on the local machine. This test needs no external provider or credentials.
+port on the local machine. The startup cases use a temporary directory and
+a local NATS fixture. They need no external provider or credentials.
 
 ## How to run or test it
 

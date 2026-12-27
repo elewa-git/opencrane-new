@@ -1,12 +1,15 @@
-/** @file Bind each permitted computer connection to a private port on this process. */
+/** @file Manage private relay ports and recover their receipts under the budget lease. */
 
 import { once } from 'node:events';
 import { createServer, type Socket } from 'node:net';
 
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { startEgress } from '@opencrane/models/egress';
 import type { RelayListener } from '@opencrane/models/egress-types';
 
 const loopback = '127.0.0.1';
 const chooseFreePort = 0;
+const cancellation = 'abort';
 
 /** Let the registry keep the port reserved until the permit expires, even after a disconnect. */
 export function createRelayListener(accept: (socket: Socket) => void): RelayListener
@@ -33,4 +36,21 @@ export function createRelayListener(accept: (socket: Socket) => void): RelayList
   }
 
   return { open, close };
+}
+
+/** Recover saved receipts before serving permits and close the relay ports on cancellation. */
+export async function startRelays(store: EventStore, silo: string, directory: string,
+  refused: () => void, signal: AbortSignal)
+{
+  const host = { createListener: createRelayListener };
+  const runtime = await startEgress(store, silo, directory, refused, host);
+  signal.addEventListener(cancellation, runtime.interrupt, { once: true });
+
+  /** Detach from cancellation before the lease owner waits for the final receipts. */
+  function stopWatching()
+  {
+    signal.removeEventListener(cancellation, runtime.interrupt);
+  }
+
+  return { registry: runtime.registry, stopWatching, close: runtime.close };
 }

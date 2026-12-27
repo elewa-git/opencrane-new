@@ -1527,8 +1527,9 @@ nice -n 10 node --experimental-strip-types --test infra/dev-stack/stack-start.te
 ## Phase 2 model gateway
 
 [Private services](private-services.ts) supplies the [gateway operations](private-gateway.ts)
-to the process holding the budget lease. It starts the gateway and checks remote
-catalogues on the same lease. Gateway calls [Approver](../../apps/approver/src/permissions/catalogue.ts)
+to the process holding the budget lease. Gateway starts the private relays,
+recovers their receipts and checks remote catalogues on that same lease.
+Gateway calls [Approver](../../apps/approver/src/permissions/catalogue.ts)
 in that process before each remote catalogue request. `catalogueAccess` pairs
 the private network with the installed silo's read-only decision. The
 [page contract](../../libs/tools/catalogue-approval/README.robot.md) carries no

@@ -18,7 +18,8 @@ Memory destination before starting the services.
   and a profile lock from the separate database pool. The provider settings and
   renewal callback do not expose the store to the broker.
 - [Service types](models-main.types.ts) describe the Gateway, Budget and Approver
-  services that the launcher supplies. The launcher binds spending commands
+  services that the launcher supplies. Gateway starts the private relays
+  under the current budget lease. The launcher binds spending commands
   to the locked session separately from Approver. Budget checks that session
   between reading local usage, changing month and expiring reservations.
 

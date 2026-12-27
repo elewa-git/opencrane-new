@@ -25,11 +25,30 @@ interface CatalogueMonitor
   close: () => void;
 }
 
-/** Supply the two operations that Agent Gateway owns while the silo has a leader. */
+/** Keep one relay registry for the lifetime of the current budget lease. */
+interface GatewayRelays
+{
+  /** Confirm and register each permitted connection with the private listener. */
+  registry: EgressRelayRegistry;
+  /** Stop tracking process cancellation before the shutdown sequence drains receipts. */
+  stopWatching: () => void;
+  /** Stop accepting connections and wait briefly for outstanding access checks and receipts. */
+  close: () => Promise<void>;
+}
+
+/** Supply the operations that Agent Gateway owns while the silo has a leader. */
 export interface GatewayServices
 {
   /** Start the gateway with this installation's private listeners. */
   startGateway: StartGateway;
+  /** Recover the current installation's receipts before accepting permits on private ports. */
+  startRelays: (
+    store: EventStore,
+    silo: string,
+    directory: string,
+    refused: () => void,
+    signal: AbortSignal,
+  ) => Promise<GatewayRelays>;
   /** Keep tool approvals tied to the remote descriptions reviewed in this silo. */
   remoteCatalogueWatch: (
     database: Query,
