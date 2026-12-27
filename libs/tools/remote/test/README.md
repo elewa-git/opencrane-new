@@ -1,6 +1,6 @@
 # Remote tool examples
 
-Exercise the checks used before a remote reply reaches a computer.
+Exercise the checks before a credential leaves Gateway and before a reply reaches a computer.
 
 ## What it is responsible for
 
@@ -9,7 +9,8 @@ original request and that error details stay private.
 
 ## Main files
 
-[Reply tests](reply.test.ts) cover both the response and the revision capability.
+[Exchange tests](reply.test.ts) cover response checks and the revision capability.
+They also refuse to open a connection for credentials without finite send limits.
 
 ## How it connects
 

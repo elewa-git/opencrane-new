@@ -1,6 +1,13 @@
-/** @file Verify the bytes that a remote tool can return to a computer. */
+/** @file Verify which request and response bytes may cross the remote tool boundary. */
+import { rejects } from 'node:assert/strict';
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
+
 import { assert, it } from 'vitest';
 
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+
+import { forwardRemote, remoteExchange } from '../src/exchange.ts';
 import { requireRemoteReply } from '../src/reply.ts';
 import { requireRemoteRevision } from '../src/revision.ts';
 
@@ -85,3 +92,46 @@ function refusesInvalidError()
 
 it('applies the same revision check at dispatch as during catalogue refresh', refusesDuplicateCapabilities);
 it('rejects an error with a non-numeric code', refusesInvalidError);
+
+/** Refuse a credential before a network request when either limit is missing or unbounded. */
+async function missingSendLimit(settings: RemoteNetwork)
+{
+  let attempted = false;
+  function refuseConnection(): never
+  {
+    attempted = true;
+    throw new Error('A credential reached the network without permission limits');
+  }
+
+  const network = { ...settings, request: refuseConnection };
+  const address = { address: '203.0.113.1', family: 4 };
+  const target = { endpoint: new URL('https://mcp.example.test'), address };
+  const approval = { toolName: 'test', schemaDigest: 'fixture' };
+  const call = remoteExchange(target, approval, raw, network);
+  const socket = new Socket();
+  const request = new IncomingMessage(socket);
+  const response = new ServerResponse(request);
+  function observe(): never
+  {
+    throw new Error('No call was permitted');
+  }
+
+  try
+  {
+    const result = forwardRemote(call, response, observe, 'fixture-value');
+    await rejects(result, /MCP credential refused/);
+    assert.isFalse(attempted);
+  }
+  finally
+  {
+    socket.destroy();
+  }
+}
+
+const invalidLimits: RemoteNetwork[] = [
+  {},
+  { sendDeadline: { deadline: Infinity, expiresAt: Number.MAX_SAFE_INTEGER } },
+  { sendDeadline: { deadline: Number.MAX_SAFE_INTEGER, expiresAt: Infinity } },
+];
+const checkLimits = it.each(invalidLimits);
+checkLimits('refuses to send a credential without both finite limits (%#)', missingSendLimit);

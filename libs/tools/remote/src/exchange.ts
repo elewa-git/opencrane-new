@@ -36,6 +36,9 @@ function toolHeaders(call: RemoteExchange, material?: string): OutgoingHttpHeade
   };
   if (material === undefined)
     return headers;
+  const limit = call.network.sendDeadline;
+  if (!limit || !Number.isFinite(limit.deadline) || !Number.isFinite(limit.expiresAt))
+    throw new Error(refusedCredential);
   if (!printableCredential.test(material))
     throw new Error(refusedCredential);
   headers.authorization = `Bearer ${material}`;

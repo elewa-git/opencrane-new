@@ -10,7 +10,10 @@ schema digest. This step neither releases a key nor opens a connection.
 Call `forwardRemote` from `@opencrane/tools-remote/exchange` only after the
 Gateway has consumed a matching permit and checked access. Supply the address
 checked by Isolation and the original approved request bytes. The adapter builds
-new headers and sends any released key only to that destination. It waits for
+new headers and sends any released key only to that destination. A credential
+requires finite limits in `RemoteNetwork.sendDeadline` so [Isolation](../../isolation/main/README.robot.md)
+can withhold both headers and body until TLS verifies the peer in time. Calls
+without a credential do not need this extra limit. The adapter waits for
 the observation to be saved before returning a response. An uncertain exchange
 must not trigger a second call.
 

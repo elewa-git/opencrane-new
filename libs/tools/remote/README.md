@@ -26,6 +26,7 @@ flowchart LR
 ## What it is responsible for
 
 - Send the approved bytes with the reviewed revision and any released account key.
+  Refuse a key if the dispatcher omitted the deadline for starting the request.
 - Wait for the caller to record the outcome before replying to the agent.
 - Check the server declared support for the reviewed revision before a send.
 - Match the reply to the same request, including the type of its identifier.
