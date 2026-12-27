@@ -6,6 +6,7 @@ import {
   ToolDispatchOutcome,
   mcpDispatchAdmittedDataSchema,
   toolDispatchRecordedDataSchema,
+  toolDispatchStartId,
   toolDispatchStartedDataSchema,
 } from '@opencrane/events-tools-calls/dispatch';
 
@@ -30,6 +31,16 @@ const example = toolDispatchRecordedDataSchema.parse(definition.example);
 const adapter = { decisionId: '00000000-0000-4000-8000-000000000001',
   startId: '00000000-0000-4000-8000-000000000001:tool-dispatch-started',
   connectionId: 'installed', generation: 1, recordDigest: 'a'.repeat(64), reviewRevision: 1 };
+
+/** Keep the dispatch start tied to the request even when a different decision approved it. */
+function checksStartId()
+{
+  const requestId = '00000000-0000-4000-8000-000000000002';
+  const expected = '00000000-0000-4000-8000-000000000002:tool-dispatch-started';
+  assert.strictEqual(toolDispatchStartId(requestId), expected);
+}
+
+it('uses the recorded request ID for the dispatch start', checksStartId);
 
 function checksAdmission()
 {

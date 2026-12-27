@@ -24,7 +24,9 @@ A start binds a request UUID to a server, connection, generation, record digest
 and review revision. The optional adapter is `remote_https`. Older starts have none.
 
 A remote observation requires the decision ID and the same connection details.
-Its start ID must equal the request ID followed by `:tool-dispatch-started`.
+Use `toolDispatchStartId(requestId)` from `@opencrane/events-tools-calls/dispatch`
+when recording a start, releasing a credential and checking a result. Its value
+must equal the request ID followed by `:tool-dispatch-started`.
 The event envelope identifies the silo.
 
 | Remote evidence | Required outcome |

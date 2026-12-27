@@ -83,6 +83,13 @@ export const toolCallFields = {
 };
 
 const startFields = toolDispatchStartedDataSchema.shape;
+
+/** Bind every dispatch receipt and credential check to the start of the same request. */
+export function toolDispatchStartId(requestId: string)
+{
+  return `${requestId}:tool-dispatch-started`;
+}
+
 const adapterBinding = z.strictObject({
   decisionId: z.uuid(),
   startId: text.regex(/^[a-f0-9-]{36}:tool-dispatch-started$/u),
@@ -107,7 +114,7 @@ const recordedDispatch = z.strictObject({
 /** Require an adapter's evidence to name this request and agree with the reported outcome. */
 function validAdapterEvidence(data: z.infer<typeof recordedDispatch>): boolean
 {
-  if (data.adapter && data.adapter.startId !== `${data.requestId}:tool-dispatch-started`) {
+  if (data.adapter && data.adapter.startId !== toolDispatchStartId(data.requestId)) {
     return false;
   }
   if (data.evidence === ToolDispatchEvidence.AdapterDispatchRefused) {

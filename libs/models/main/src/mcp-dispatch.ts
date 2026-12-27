@@ -5,6 +5,7 @@ import {
   remoteDispatchAdapter,
   ToolDispatchEvidence,
   ToolDispatchOutcome,
+  toolDispatchStartId,
 } from '@opencrane/events-tools-calls/dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
@@ -388,7 +389,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       connectionId: permit.route.connectionId, generation: binding.generation,
       recordDigest: binding.recordDigest, reviewRevision: permit.reviewRevision,
       ...(permit.route.locator ? { adapter: remoteDispatchAdapter } : {}) };
-    const eventId = `${permit.requestId}:tool-dispatch-started`;
+    const eventId = toolDispatchStartId(permit.requestId);
     const event = envelope(silo, subject, DecisionEventType.ToolDispatchStarted, payload, eventId);
     // Consume once in this process. Never recover a failed save reply by sending later.
     const command = { event, expectedSequence, deadline, historyChecked: true as const };

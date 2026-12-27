@@ -4,8 +4,9 @@
 
 Import `requireLifetime` and `requireDecision` from
 `@opencrane/tools-credentials-release/decision`. Supply the original event
-at position one and at most one matching start of dispatch. The release must
-match the saved MCP decision, including the request, permit, assistant, member,
+at position one and at most one matching start of dispatch. The
+[start ID](../../../events/tools/calls/README.robot.md) belongs to the request.
+The release must match the saved MCP decision, including the request, permit, assistant, member,
 conversation, turn, server and tool. A company release must use the approval
 recorded on that decision. Check the lifetime again before sending.
 

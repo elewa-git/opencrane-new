@@ -13,6 +13,8 @@ An agent on a [Computer](../../../../apps/computer/src/reports/item-reports.ts)
 sends a request through the [Agent Gateway](../../../../apps/agent-gateway/README.md).
 The Computer uses only the text check. [Models](../../../models/main/src/tool-dispatch.ts)
 checks the decision and the matching start before recording the result.
+[Credential release](../../../tools/credentials/release/README.md) uses the same
+request ID to check the start before Gateway can use the member’s key.
 The [approval reader](../../../tools/approvals/src/original-call-status.ts)
 checks who may see it.
 
@@ -21,10 +23,10 @@ flowchart LR
   computer["Computer"] -.-> text["Call IDs and tool names"]
   protocol["Request validation"] -.-> text
   models["Models"] -.-> dispatch["Dispatch checks"]
+  release["Credential release"] -.-> dispatch
   registry["Event registry"] -.-> dispatch
   approvals["Approval reader"] -.-> dispatch
   dispatch -.-> text
-  dispatch -.-> fields["Common event fields"]
 ```
 
 ## What it is responsible for

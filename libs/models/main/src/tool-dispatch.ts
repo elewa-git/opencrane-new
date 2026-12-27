@@ -14,6 +14,7 @@ import {
   remoteDispatchAdapter,
   ToolDispatchEvidence,
   toolDispatchRecordedDataSchema,
+  toolDispatchStartId,
   toolDispatchStartedDataSchema,
 } from '@opencrane/events-tools-calls/dispatch';
 import { toolObservationSchema } from '@opencrane/tools-dispatch/observation';
@@ -127,7 +128,7 @@ async function recordObservation(
   }
 
   const last = rows.at(-1)!;
-  const startId = `${observation.id}:tool-dispatch-started`;
+  const startId = toolDispatchStartId(observation.id);
   // Close only this saved start, including when its append reply was lost.
   if (refusedBeforeSend(observation.evidence) && (!isStart(last) || last.event.id !== startId))
   {

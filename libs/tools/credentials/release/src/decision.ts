@@ -8,6 +8,7 @@ import {
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { toolDispatchStartId } from '@opencrane/events-tools-calls/dispatch';
 import type { CompanyCredentialRelease, CredentialRelease as Release }
   from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner, maximumReleaseLifetimeMs }
@@ -61,7 +62,7 @@ function validDecisionEvent(rows: StoredEvent[], decisionId: string, release: Re
   const event = rows[0]?.event;
   const started = rows[1]?.event;
   const validStart = rows.length === 2 && started?.type === DecisionEventType.ToolDispatchStarted &&
-    started.id === `${release.requestId}:tool-dispatch-started`;
+    started.id === toolDispatchStartId(release.requestId);
   return (rows.length === 1 || validStart) && event?.id === decisionId &&
     event.type === DecisionEventType.Recorded && event.source === EventSource.Models &&
     event.principal?.kind === PrincipalKind.System && event.principal.id === EventSource.Models;

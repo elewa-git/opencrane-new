@@ -13,11 +13,14 @@ These [tool credential checks](../README.md) run in the caller's process.
 selection and profile in the silo. These checks use the records the caller supplies.
 They have no access to the key. [Agent Gateway](../../../../apps/agent-gateway/README.md)
 owns delivery and [Secrets](../../../secrets/README.md) owns storage.
+The [tool call contract](../../../events/tools/calls/README.md) tells this check
+which start belongs to the approved request.
 
 ```mermaid
 flowchart LR
   request["Tool dispatch"] -->|approved call| reader["Release evidence"]
   reader -->|decision and expiry| decision["Decision check"]
+  decision -.-> calls["Tool call identifiers"]
   reader -->|choice and profile| account["Account check"]
   reader -->|after live permission checks| audit["Release receipt"]
 ```
