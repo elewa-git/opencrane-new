@@ -1,3 +1,4 @@
+/** @file Run saved handler jobs in order and keep receipts with their database changes. */
 import { handlerJobKey } from './job-key.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { isDeepStrictEqual } from 'node:util';
@@ -11,18 +12,21 @@ import type { QueueRow, QueueValue, RuntimeOptions } from './queue.types.ts';
 import { withinAttempt } from "./attempt.ts";
 import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
 
-// Leave room for the server and other workers in the shared 100-connection database.
+/** Reserve one slot per handler to leave database connections for Server and other workers. */
 export const handlerWorkerConcurrency = 1;
 
+/** Run pg-boss statements on the same connection as the saved event. */
 function transactionAdapter(tx: Query) {
   return {
+    /** Send the statement and its values through the existing transaction. */
     executeSql: (sql: string, values?: QueueValue[]) => tx.query<QueueRow>(sql, values),
   };
 }
 
-// Set queued events to infinity before commit because pg-boss has no such setting.
-// Keep failed stream heads too, so later events cannot pass them.
-// Use the insertion time so backfill jobs in one transaction keep their event order.
+/**
+ * Retain jobs until they succeed so later events cannot pass a failure.
+ * Use the insertion time to keep events ordered within one transaction.
+ */
 async function retainJob(
   tx: Query,
   name: string,
@@ -40,8 +44,11 @@ export class HandlerRuntime {
   private scheduler: PgBoss | undefined;
   private startupErrors: unknown[] | undefined;
   private readonly enqueueDatabase = new AsyncLocalStorage<Query>();
+  /** Use this queue for the registered reactions and their recovery jobs. */
   readonly boss: PgBoss;
+  /** Read the configured handlers, installation and retry limits for this runtime. */
   readonly options: RuntimeOptions;
+  /** Reject conflicting registrations before creating the queue client. */
   constructor(options: RuntimeOptions) {
     checkHandlers(options.handlers);
     this.options = options;
@@ -49,6 +56,7 @@ export class HandlerRuntime {
     const database = { executeSql };
     const bossOptions = { db: database, schedule: false };
     this.boss = new PgBoss(bossOptions);
+    /** Report a queue failure to the worker logger. */
     function queueFailed(err: Error) {
       const fields = { err };
       options.logger.error(fields, "handler.queue_failed");
@@ -111,6 +119,7 @@ export class HandlerRuntime {
     }
   }
 
+  /** Refuse to run when an existing queue has different ordering or retry settings. */
   private async ensureQueue(
     name: string,
     options: Omit<Queue, "name">,
@@ -124,9 +133,11 @@ export class HandlerRuntime {
     }
   }
 
+  /** Queue a live event inside the transaction that advances its dispatcher. */
   async enqueue(handler: Handler, event: EventEnvelope, tx: Query): Promise<void> {
     const singletonKey = handlerJobKey(handler.name, event);
     const boss = this.boss;
+    /** Send through the active transaction with the ordering key for this event. */
     function send() {
       const sendOptions = { singletonKey, db: transactionAdapter(tx) };
       return boss.send(handler.name, event, sendOptions);
@@ -144,6 +155,7 @@ export class HandlerRuntime {
     if (!events.length) {
       return 0;
     }
+    /** Keep the same ordering key for historical and live deliveries. */
     function job(event: EventEnvelope) {
       const singletonKey = handlerJobKey(handler.name, event);
       return { data: event, singletonKey };
@@ -151,6 +163,7 @@ export class HandlerRuntime {
     const jobs = events.map(job);
     const options = { db: transactionAdapter(tx), returnId: true };
     const boss = this.boss;
+    /** Request the saved job IDs so the batch can be held until the upgrade completes. */
     function insert() {
       return boss.insert(handler.name, jobs, options);
     }
@@ -171,6 +184,7 @@ export class HandlerRuntime {
     return ids.length;
   }
 
+  /** Start a poller for each registered reaction and its optional failure handler. */
   async work(concurrency = handlerWorkerConcurrency): Promise<void> {
     for (const handler of this.options.handlers) {
       const workOptions = {
@@ -179,10 +193,12 @@ export class HandlerRuntime {
         localConcurrency: concurrency,
         pollingIntervalSeconds: 0.5,
       } as const;
+      /** Run the claimed job in the transaction that records its receipt. */
       const processJobs = async (jobs: JobWithMetadata<EventEnvelope>[]) => {
         const job = jobs[0];
         if (job) await this.apply(handler, job);
       };
+      /** Check the original job before recording that retries have run out. */
       const processDeadJobs = async (jobs: JobWithMetadata<EventEnvelope>[]) => {
         const job = jobs[0];
         if (job) await this.recordExhaustion(handler, job);
@@ -198,6 +214,7 @@ export class HandlerRuntime {
     }
   }
 
+  /** Reject a failed delivery from another installation, handler or event stream. */
   private async recordExhaustion(handler: Handler, job: JobWithMetadata<EventEnvelope>): Promise<void> {
     const parsed = parseEventByType(job.data);
     const originalId = job.sourceId;
@@ -255,6 +272,7 @@ export class HandlerRuntime {
     }
     const event = parsed.event;
     const database = this.options.db;
+    /** Hold the claim until the receipt and its effects commit together. */
     async function attempt(tx: Query, context: HandlerAttempt) {
       // Hold this attempt until commit, so expiry or replay cannot start
       // another SQL writer while the transaction is running.
@@ -274,9 +292,11 @@ export class HandlerRuntime {
       }
       job.signal.throwIfAborted();
     }
+    /** Limit the work to the remaining claim time and stop if the job is cancelled. */
     async function transactionWork(transaction: Query) {
       await withinAttempt(transaction, job.signal, job.expireInSeconds, attempt);
     }
+    /** Commit the receipt only if the handler completes. */
     async function perform() {
       await database.transaction(transactionWork);
     }
@@ -317,6 +337,7 @@ export class HandlerRuntime {
   async replay(name: Handler["name"], id: string, options = { resetRetries: false }): Promise<void> {
     const boss = this.boss;
     const retryLimit = this.options.retryLimit ?? 5;
+    /** Lock the retained job before resetting its retry allowance. */
     async function retryOriginal(tx: Query) {
       const result = await tx.query<{ state: string }>(
         "SELECT state FROM pgboss.job WHERE name = $1 AND id = $2 FOR UPDATE",
@@ -339,6 +360,7 @@ export class HandlerRuntime {
     await this.options.db.transaction(retryOriginal);
   }
 
+  /** Register the nightly Memory worker before starting its clock and catch-up scan. */
   async startNightly(scan: (occurrence: Date) => Promise<void>): Promise<void> {
     await scheduleNightly(this.boss, this.options.silo, scan);
     const database = transactionAdapter(this.options.db);
@@ -346,6 +368,7 @@ export class HandlerRuntime {
     const scheduler = new PgBoss(schedulerOptions);
     this.scheduler = scheduler;
     const logger = this.options.logger;
+    /** Report scheduler errors to the same logger as the worker. */
     function failed(err: Error) {
       const fields = { err };
       logger.error(fields, 'Nightly scheduler failed');
@@ -357,12 +380,14 @@ export class HandlerRuntime {
     await this.boss.send('dream-nightly', payload);
   }
 
+  /** Stop the nightly clock before waiting for active jobs to finish. */
   async stop(): Promise<void> {
     await this.scheduler?.stop();
     await this.boss.stop({ graceful: true, timeout: 10_000 });
   }
 }
 
+/** Remove failed triggers only after each original night has been scanned. */
 async function recoverNightly(boss: PgBoss, silo: string,
   scan: (occurrence: Date) => Promise<void>) {
   const payload = { silo };
@@ -378,12 +403,14 @@ async function recoverNightly(boss: PgBoss, silo: string,
   }
 }
 
+/** Schedule a single nightly Memory scan in UTC and retain missed work for recovery. */
 export async function scheduleNightly(boss: PgBoss, silo: string,
   scan: (occurrence: Date) => Promise<void>) {
   // Retain exhausted triggers so startup or a later night can recover them.
   const queue = { retryLimit: 5, retryDelay: 1, retryBackoff: true, deleteAfterSeconds: 0 };
   await boss.createQueue('dream-nightly', queue);
   await boss.updateQueue('dream-nightly', queue);
+  /** Complete earlier scans for this installation before scanning the current night. */
   async function deliver(jobs: JobWithMetadata<{ silo: string }>[]) {
     for (const job of jobs) {
       if (job.data.silo !== silo) {

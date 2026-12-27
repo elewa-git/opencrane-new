@@ -105,7 +105,9 @@ function health()
   return { status: healthy };
 }
 
-export function buildServer(authConfig: AuthConfig, options: BuildServerOptions = {}): FastifyInstance {
+/** Register the public routes and shutdown hooks before the caller opens an HTTP listener. */
+export function buildServer(authConfig: AuthConfig, options: BuildServerOptions = {}): FastifyInstance
+{
   // Structured logging via @opencrane/observability: one JSON line per event
   // to stdout, secrets redacted and whole URL queries removed. LOG_LEVEL sets the level
   // (vitest.config.ts sets "silent"). Typed as FastifyBaseLogger so Fastify
