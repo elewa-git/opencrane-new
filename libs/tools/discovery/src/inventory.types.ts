@@ -1,8 +1,8 @@
 /** @file Describe discovery requests, rejected tools and the evidence accepted for review. */
 import type { z } from 'zod';
 
+import { RemoteRefusal } from '@opencrane/events-egress';
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { RemoteRefusal } from '@opencrane/isolation/network/remote-https.types';
 import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 
 /** Return one discovery result or page as JSON with its original numbers. */

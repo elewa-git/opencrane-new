@@ -19,7 +19,7 @@ by DNS, the service that looks up a site by name. It connects to a checked
 address and verifies the site name. When checking or using a personal key,
 it waits for TLS to verify the site before sending the key. If the caller
 cancels or the permission expires while it connects, the site receives no
-HTTP request.
+HTTP request. [Egress](../../events/egress/README.md) names the possible refusal reasons.
 
 [Ops](../../../apps/ops/src/worker.ts) uses the [Kubernetes clients](src/workloads/kubernetes/README.md)
 to manage assistant computers and stop personal tool servers.

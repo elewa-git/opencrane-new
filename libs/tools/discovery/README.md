@@ -13,7 +13,8 @@ Within [Tools](../README.md), this package checks replies in memory.
 The [installation worker](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 and the [catalogue monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) supply
 a registered address. [Isolation](../../isolation/README.md) checks the address
-and opens the HTTPS connection. A [hosted run](../hosted/capture/src/hosted-capture.ts)
+and opens the HTTPS connection. [Egress](../../events/egress/README.md)
+names the failures that can stop discovery. A [hosted run](../hosted/capture/src/hosted-capture.ts)
 supplies its own transport. The [catalogue agent](../../agents/catalogue/README.md)
 decides when to request each page. Only the caller can save the resulting list.
 
@@ -25,7 +26,7 @@ flowchart LR
   gateway -.-> agent["Catalogue agent"]
   refresh -.-> agent
   agent -.-> checks["Discovery<br/>reply and tool checks"]
-  checks -.-> events["Events<br/>catalogue rules"]
+  checks -.-> events["Events<br/>catalogue rules and HTTPS refusals"]
   checks -.-> ajv["Ajv<br/>JSON Schema checks"]
 ```
 

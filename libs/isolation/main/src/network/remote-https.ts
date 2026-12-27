@@ -8,11 +8,13 @@ import { request, type RequestOptions } from 'node:https';
 import type { Socket } from 'node:net';
 import { TLSSocket } from 'node:tls';
 
+import { RemoteRefusal } from '@opencrane/events-egress';
+import type { RemoteRefusal as RemoteRefusalCode } from '@opencrane/events-egress/types';
+
 import { isPublicAddress, remoteEndpoint } from './address-policy.ts';
 import {
-  RemoteRefusal, RemoteReply,
-  type RemoteNetwork, type RemotePost, type RemoteRefusal as RemoteRefusalCode,
-  type RemoteResponseChecks, type RemoteSendDeadline,
+  RemoteReply,
+  type RemoteNetwork, type RemotePost, type RemoteResponseChecks, type RemoteSendDeadline,
 } from './remote-https.types.ts';
 
 const absentMime = '';

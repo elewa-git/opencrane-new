@@ -10,7 +10,8 @@ and `tools/list`. Pass an undefined cursor for the first page.
 Use `InventoryMethod` from `@opencrane/protocol-tools-requests/inventory`.
 Check the reply against `completeReply` and `CacheScope` from the same module.
 `InventoryFailure` from `@opencrane/tools-discovery/types` lists the failures
-the reader can return.
+the reader can return. Its protocol refusal uses `RemoteRefusal.Protocol`
+from `@opencrane/events-egress`.
 Check the internal request with `discoveryRequestSchema` from
 `@opencrane/tools-discovery/validation`. A list can continue with a cursor
 of one to 4,096 characters. A request for server details cannot supply one.

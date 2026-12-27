@@ -11,7 +11,7 @@ name one HTTPS host and port for a person, assistant or the organisation.
 This [Events](../README.md) package checks data in memory.
 [Computers](../../computers/destinations/README.md) saves an administrator's
 website choices through Event Store. [Isolation](../../isolation/main/README.md)
-reads the list. [Models](../../models/main/src/admission/egress-admission.ts)
+reads the list and uses these refusal codes when an HTTPS call fails. [Models](../../models/main/src/admission/egress-admission.ts)
 checks a proposed connection before the relay opens it. The
 [audit filters](../../projections/main/src/audit-filters.ts) distinguish an
 administrator’s changes from an observed connection. Parsing a saved record
@@ -22,7 +22,7 @@ flowchart LR
   admin["Admin API<br/>website settings"] -->|checks the list| commands["Computers<br/>save the list"]
   commands -->|appends a change| store["Event Store<br/>append one change"]
   commands -.-> host["Egress<br/>website lists and rules"]
-  isolation["Isolation<br/>read the list"] -.-> host
+  isolation["Isolation<br/>check HTTPS"] -.->|rules and refusal codes| host
   history["Projections<br/>audit history"] -.-> host
   relay["Models<br/>relay a connection"] -.-> result["Egress<br/>connection result"]
   result -.-> host
@@ -30,6 +30,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Name the reasons a remote service or the network refused a request.
 - Check hostnames and ports and reject internal names.
 - Validate a saved rule and the person who issued it.
 - Check the organisation's list of websites and identify its event stream.

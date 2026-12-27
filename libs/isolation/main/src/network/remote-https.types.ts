@@ -48,31 +48,6 @@ export const RemoteReply = {
 /** Select one supported response check for the current request. */
 export type RemoteReply = typeof RemoteReply[keyof typeof RemoteReply];
 
-/** Explain a transport failure without exposing the request, credentials or reply. */
-export const RemoteRefusal = {
-  /** The approved site had no addresses or a mix that included a private address. */
-  UnsafeAddress: 'unsafe_address',
-  /** The connection failed before the response could be verified. */
-  Network: 'network_refused',
-  /** The tool requires sign-in before publishing its catalogue. */
-  DiscoverySignIn: 'discovery_sign_in',
-  /** The caller cannot inspect this tool's catalogue. */
-  DiscoveryDenied: 'discovery_denied',
-  /** The current account cannot perform the requested operation. */
-  Connection: 'connection_required',
-  /** Following a redirect could send private data to a different destination. */
-  Redirect: 'redirect_refused',
-  /** The response did not meet the caller's protocol. */
-  Protocol: 'protocol_refused',
-  /** The response exceeded this operation's byte limit. */
-  ResponseLimit: 'response_limit',
-  /** The caller stopped waiting for an address. */
-  DiscoveryTimeout: 'discovery_timeout',
-} as const;
-
-/** Restrict refused replies to recognised transport failures. */
-export type RemoteRefusal = typeof RemoteRefusal[keyof typeof RemoteRefusal];
-
 /** Send the caller's encoded body with the HTTP headers prepared for exactly those bytes. */
 export interface RemotePost
 {
