@@ -496,9 +496,11 @@ rotation and conditional append. The verification agent can request only the
 reviewed, read-only identity tool, which costs nothing to run. The adapter can
 use the unsaved key once, for that check. Authenticate both services and encrypt
 every hop carrying the key. Keep the key out of signed plain HTTP commands.
-Reject an invalid identity or a reply that echoes even part of the key before
-writing to the secret store. A refusal, stale revision or failed verification
-must leave the previous connection active.
+Before saving a key, reject an invalid identity or an account name that echoes
+the key or at least eight consecutive characters from it. The
+[credential check](libs/secrets/main/src/custody/credential-patterns.ts) also
+checks common encodings. A refusal, stale revision or failed verification must
+leave the previous connection active.
 
 When a member chooses an account and again before use,
 [Account selection](libs/tools/credentials/selection/README.md) checks that
@@ -536,9 +538,13 @@ The [exchange tests](apps/approver/test/approval-exchange.test.ts) and
 dispatch permits still share a process with the budget writer. The separate
 Pods need live qualification.
 
-For ordinary agent requests the
-[credential broker](libs/models/main/src/credential-broker.ts) already checks
-release and the [MCP adapter](libs/tools/remote/src/exchange.ts) sends the request.
+For ordinary agent requests the [credential broker](libs/models/main/src/credential-broker.ts)
+checks release and passes the remaining access time to the
+[MCP adapter](libs/tools/remote/src/exchange.ts). For both bearer keys and OAuth
+tokens, the [HTTPS sender](libs/isolation/main/src/network/remote-https.ts) waits
+for the peer certificate check before sending any HTTP headers or body. If the
+access window or an earlier expiry has passed, it closes the connection. The
+agent cannot reuse the permit, even when no request reached the MCP.
 
 ### How an administrator tests a provider
 
