@@ -3,12 +3,12 @@
 import { sha256Hex } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { isAbsolute } from 'node:path';
 import { createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 import { decodeToken, readResponse } from '@opencrane/secrets/connection-custody-response';
 import { required, type Credential } from '@opencrane/secrets/chatgpt-schema';
+import { client } from './registration.ts';
 
 /** Limit discovery documents, identity keys and OAuth token replies before validation. */
 const maximumProviderReplyBytes = 65_536;
@@ -20,20 +20,11 @@ const jwksUri = issuer + '/.well-known/jwks.json';
 const resource = 'https://api.openai.com/v1';
 /** Send requests for a linked account to the approved Responses endpoint. */
 export const responsesEndpoint = resource + '/responses';
+/** Direct a member with a confirmed plan limit to the provider's own usage page. */
+const manageUsageUrl = 'https://chatgpt.com/settings/usage';
+export { manageUsageUrl };
 const metadata = z.object({ issuer: z.literal(issuer), authorization_endpoint: z.literal(authorization),
   token_endpoint: z.literal(tokenEndpoint), jwks_uri: z.literal(jwksUri) });
-const registration = {
-  approvedForHostedPlan: z.literal(true),
-  clientId: z.string().regex(/^[\w.-]{1,256}$/u).refine(id => id !== 'dynamic_agent_client'),
-  redirectUri: z.string().max(512),
-  directory: z.string().refine(isAbsolute),
-  encryptionKey: z.string().length(44),
-};
-const client = z.discriminatedUnion('tokenEndpointAuthMethod', [
-  z.strictObject({ ...registration, tokenEndpointAuthMethod: z.literal('none') }),
-  z.strictObject({ ...registration, tokenEndpointAuthMethod: z.literal('client_secret_basic'),
-    clientSecret: z.string().min(1).max(4096) }),
-]);
 export type Client = z.infer<typeof client>;
 
 /** Require a hosted registration, the exact callback and a 256-bit key before sign-in. */

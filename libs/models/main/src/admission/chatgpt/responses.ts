@@ -11,12 +11,11 @@ import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type Mode
   from '../model-request.ts';
 import type { credentialStore } from '@opencrane/secrets/chatgpt';
 import { reportFailure, requireFresh } from './diagnostics.ts';
-import { responsesEndpoint } from './provider.ts';
+import { manageUsageUrl, responsesEndpoint } from './provider.ts';
 import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 import { createPlanOffers, planReference } from './plan.ts';
 import type { ChatGptRenewal, createRenewal } from './renewal.ts';
 
-const manageUsageUrl = 'https://chatgpt.com/settings/usage';
 const usageError = z.object({ error: z.object({ code: z.string() }) });
 
 /** Only the trusted provider inside models receives the authenticated request. */

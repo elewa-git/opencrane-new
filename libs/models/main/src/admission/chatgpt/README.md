@@ -25,6 +25,7 @@ the models process.
 
 | File | Start here when |
 | --- | --- |
+| [registration.ts](registration.ts) | Check the hosted registration and whether the client requires a secret. |
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
 | [plan-client.ts](plan-client.ts) | Follow a request from Server for account details, a plan offer or confirmation for one message. |
 | [personal-plan-path.ts](personal-plan-path.ts) | Find the private route shared by the client and Agent Gateway. |
