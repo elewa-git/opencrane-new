@@ -1,0 +1,26 @@
+# Send a website permission reference
+
+The Admin API tests use this transport for the two private website connections.
+
+## What it is responsible for
+
+Require mutual TLS and the chosen peer's certificate. Accept only one website
+operation and an answer tied to the same caller and command. Cancel a pending
+check when the caller leaves.
+
+## Main files
+
+[transport.ts](transport.ts) offers a client and a request handler.
+[transport.types.ts](transport.types.ts) describes each service's own key
+and certificate and the public certificate of its peer.
+
+## How it connects
+
+The [test setup](../../../../infra/dev-stack/test/website-permission.ts)
+runs these checks with the Gateway and Approver operations. The
+[website contract](../../../../libs/protocol/computers/destinations/README.md)
+defines what each peer may send.
+
+## How to run or test it
+
+Follow the [fixture checks](../README.md#how-to-run-or-test-it).

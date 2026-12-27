@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { constants } from 'node:fs';
 import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
@@ -64,8 +65,29 @@ const usage = {
   host: 'budget',
   local: true,
 };
+const adminWebsiteTest = {
+  issuer: 'CN=opencrane-test-website-request',
+  directory: 'website-request',
+  client: 'CN=opencrane-test-admin-api',
+  clientName: 'admin',
+  listener: 'CN=opencrane-test-website-gateway',
+  listenerName: 'gateway',
+  host: 'agent-gateway',
+  local: true,
+} as const;
+const approvalWebsiteTest = {
+  issuer: 'CN=opencrane-test-website-approval',
+  directory: 'website-approval',
+  client: 'CN=opencrane-test-website-reviewer',
+  clientName: 'gateway',
+  listener: 'CN=opencrane-test-website-approver',
+  listenerName: 'approver',
+  host: 'approver',
+  local: true,
+} as const;
 type BudgetRoles = typeof budgetCommand | typeof settlement | typeof usage;
-type Roles = typeof submission | typeof approval | BudgetRoles;
+type WebsiteTestRoles = typeof adminWebsiteTest | typeof approvalWebsiteTest;
+type Roles = typeof submission | typeof approval | BudgetRoles | WebsiteTestRoles;
 
 const clientAuth = '1.3.6.1.5.5.7.3.2';
 const serverAuth = '1.3.6.1.5.5.7.3.1';
@@ -326,4 +348,22 @@ export async function ensureUsageCredentials(directory: string, namespace?: stri
 {
   const pair = await budgetPair(directory, usage, namespace);
   return { gateway: pair.client, writer: pair.listener };
+}
+
+/** Issue two separate test authorities. Delete all files before handing any roles to a test. */
+export async function temporaryWebsiteCredentials()
+{
+  const prefix = join(tmpdir(), 'website-permissions-');
+  const directory = await mkdtemp(prefix);
+  try
+  {
+    const submission = await provision(directory, adminWebsiteTest);
+    const approval = await provision(directory, approvalWebsiteTest);
+    return { submission, approval };
+  }
+  finally
+  {
+    const options = { recursive: true, force: true };
+    await rm(directory, options);
+  }
 }

@@ -1,0 +1,159 @@
+/** @file Refuse foreign roles and unrelated operations before checking an administrator's rights. */
+import { rejects } from 'node:assert/strict';
+import type { IncomingMessage } from 'node:http';
+import { request } from 'node:https';
+
+import { assert, it } from 'vitest';
+
+import type {
+  WebsitePermissionRequest,
+} from '@opencrane/protocol-computers-destinations/approval.types';
+
+import { temporaryWebsiteCredentials } from '../../../infra/dev-stack/key-check-certificates.ts';
+import {
+  websiteChannels, websiteEndpoint,
+} from '../../../infra/dev-stack/test/website-permission.ts';
+import { websiteClient } from '../../../tests/fixtures/website-permissions/src/transport.ts';
+import type {
+  WebsiteCredentials,
+} from '../../../tests/fixtures/website-permissions/src/transport.types.ts';
+
+const operationName = 'egress.domains_set';
+const installation = 'example';
+const change = {
+  silo: installation,
+  memberId: 'alice',
+  nonce: '42b59aba-23ad-487b-93fc-ddf7b54e7fb7',
+  changeDigest: '3'.repeat(64),
+  operation: operationName,
+};
+const websitePath = '/permissions/websites';
+const keyPath = '/personal-keys/verify';
+const secureVersion = 'TLSv1.3';
+const fixtureDeadlineMs = 30_000;
+
+/** A refused request proves the callback ran. A connection failure must never reach it. */
+function observedRefusal()
+{
+  const received: WebsitePermissionRequest[] = [];
+
+  function observe(input: WebsitePermissionRequest)
+  {
+    received.push(input);
+    const answer = { request: input, allowed: false } as const;
+    return Promise.resolve(answer);
+  }
+
+  return { received, observe };
+}
+
+/** Even when the client trusts the listener, the listener must verify its client independently. */
+async function requireBothRoles()
+{
+  const { submission, approval } = await temporaryWebsiteCredentials();
+  const other = await temporaryWebsiteCredentials();
+  const { received, observe } = observedRefusal();
+  const signal = new AbortController().signal;
+
+  const server = { local: submission.listener, peer: submission.client.cert };
+  const gateway = await websiteEndpoint(server, observe);
+  const admin = { local: submission.client, peer: submission.listener.cert };
+  const wrongRole = { ...approval.client, ca: submission.client.ca };
+  const foreign = { ...other.submission.client, ca: submission.client.ca };
+  for (const local of [wrongRole, foreign])
+  {
+    const wrongCaller = { ...admin, local };
+    const send = websiteClient(gateway.url, wrongCaller);
+    await rejects(send(change, signal));
+  }
+
+  const wrongPin = { ...admin, peer: approval.listener.cert };
+  const wrongListener = websiteClient(gateway.url, wrongPin);
+  await rejects(wrongListener(change, signal));
+
+  const wrongClient = { ...server, peer: approval.client.cert };
+  const pinned = await websiteEndpoint(wrongClient, observe);
+  const unrecognised = websiteClient(pinned.url, admin);
+  await rejects(unrecognised(change, signal));
+  assert.isEmpty(received);
+
+  const check = websiteClient(gateway.url, admin);
+  const denied = await check(change, signal);
+  assert.isFalse(denied.allowed);
+  assert.deepEqual(received, [change]);
+}
+
+it('rejects other roles, installations and peer certificates before checking membership',
+  requireBothRoles, fixtureDeadlineMs);
+
+/** Exercise the receiver even when a sender ignores the website client contract. */
+async function post(origin: string, identity: WebsiteCredentials, path: string, body: string)
+{
+  const url = new URL(path, origin);
+  const headers = { 'content-length': Buffer.byteLength(body), 'content-type': 'application/json' };
+  const options = {
+    ...identity, minVersion: secureVersion, rejectUnauthorized: true,
+    method: 'POST', agent: false, headers,
+  } as const;
+  const reply = Promise.withResolvers<IncomingMessage>();
+  const outgoing = request(url, options, reply.resolve);
+  outgoing.once('error', reply.reject);
+  outgoing.end(body);
+  const response = await reply.promise;
+  response.destroy();
+  return response.statusCode;
+}
+
+/** Neither website port offers a personal key operation, even to its own authenticated caller. */
+async function rejectKeyChecks()
+{
+  const { submission, approval } = await temporaryWebsiteCredentials();
+  const { received, observe } = observedRefusal();
+
+  const reference = JSON.stringify(change);
+  const otherOperation = { ...change, operation: keyPath };
+  const otherBody = JSON.stringify(otherOperation);
+  const unexpected = { ...change, connectionId: 'test' };
+  const unexpectedBody = JSON.stringify(unexpected);
+  for (const { client, listener } of [submission, approval])
+  {
+    const identity = { local: listener, peer: client.cert };
+    const server = await websiteEndpoint(identity, observe);
+    assert.equal(await post(server.url, client, keyPath, reference), 404);
+    assert.equal(await post(server.url, client, websitePath, otherBody), 503);
+    assert.equal(await post(server.url, client, websitePath, unexpectedBody), 503);
+  }
+  assert.isEmpty(received);
+}
+
+it('serves no personal key checks on either authenticated website port',
+  rejectKeyChecks, fixtureDeadlineMs);
+
+/** Use the right credentials but send a foreign silo or return another attempt's answer. */
+async function enforceBinding()
+{
+  const received: WebsitePermissionRequest[] = [];
+  const otherNonce = 'a6f2d800-efde-4506-85a2-7cfad55d02ab';
+  const member: [string, number] = ['member-alice', 1];
+  const owner: [string, number] = ['ownership-example', 1];
+
+  function swap(input: WebsitePermissionRequest)
+  {
+    received.push(input);
+    const another = { ...input, nonce: otherNonce };
+    const positions = [member, owner];
+    const answer = { request: another, allowed: true as const, positions };
+    return Promise.resolve(answer);
+  }
+
+  const services = await websiteChannels(installation, swap);
+  const signal = new AbortController().signal;
+  const otherSilo = { ...change, silo: 'other' };
+  await rejects(services.check(otherSilo, signal));
+  assert.isEmpty(received);
+  await rejects(services.check(change, signal));
+  assert.deepEqual(received, [change]);
+}
+
+it('rejects a foreign silo and a substituted reply over the two authenticated connections',
+  enforceBinding, fixtureDeadlineMs);

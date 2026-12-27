@@ -22,7 +22,9 @@ import type {
   CheckWebsitePermission, WebsitePermissionReply, WebsitePermissionRequest,
 } from '@opencrane/protocol-computers-destinations/approval.types';
 
-import { testWebsitePermission } from '../../../infra/dev-stack/test/website-permission.ts';
+import {
+  testWebsitePermission, testWebsiteServices, websiteChannels,
+} from '../../../infra/dev-stack/test/website-permission.ts';
 import { startAdminApi, startCheckedAdminApi } from '../src/permission-setter/listener.ts';
 import { launchAdmin } from './process.ts';
 
@@ -427,3 +429,59 @@ async function staleWebsiteAnswer()
 
 it('checks both authority positions and cancels an unanswered website request at the deadline',
   staleWebsiteAnswer, fixtureDeadlineMs);
+
+/** Both private peers must still be reachable when a caller confirms a previous change. */
+async function authenticatedWebsiteChange()
+{
+  const { permissions } = await services();
+  const { store, binding } = permissions;
+  const peers = await testWebsiteServices(store, binding);
+  const first = await checkedListener(permissions, peers.check);
+  const second = await checkedListener(permissions, peers.check);
+  const saved = await savedDomains(await write(first));
+  assert.deepEqual(saved.domains, ['example.com']);
+  const replay = await savedDomains(await write(second));
+  assert.deepEqual(replay, saved);
+
+  await peers.approver.close();
+  await expectRefusal(await write(second), 503);
+  await peers.gateway.close();
+  await expectRefusal(await write(first), 503);
+  assert.equal(await store.head(savedDomainStream), saved.sequence);
+}
+
+it('saves through two authenticated website connections and refuses replay if either closes',
+  authenticatedWebsiteChange, fixtureDeadlineMs);
+
+/** A stalled approval must stop at the original write deadline and release both HTTPS sockets. */
+async function cancelledWebsiteRequest()
+{
+  const { permissions } = await services();
+  const disconnected = Promise.withResolvers<void>();
+  let requests = 0;
+
+  function stall(_input: WebsitePermissionRequest, signal: AbortSignal)
+  {
+    requests++;
+    const waiting = Promise.withResolvers<WebsitePermissionReply>();
+
+    function cancel()
+    {
+      disconnected.resolve();
+      waiting.reject(new Error('Lost the Gateway connection'));
+    }
+
+    signal.addEventListener('abort', cancel, { once: true });
+    return waiting.promise;
+  }
+
+  const peers = await websiteChannels(siloId, stall);
+  const listener = await checkedListener(permissions, peers.check);
+  await expectRefusal(await write(listener), 503);
+  await disconnected.promise;
+  assert.equal(requests, 1);
+  assert.equal(await permissions.store.head(savedDomainStream), 0);
+}
+
+it('aborts both website HTTPS connections when the original write check expires',
+  cancelledWebsiteRequest, fixtureDeadlineMs);

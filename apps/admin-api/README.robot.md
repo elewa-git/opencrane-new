@@ -50,6 +50,13 @@ returns 403. An invalid reply, outage or expiry returns 503. None can trigger a
 local retry. The executable continues to call `startAdminApi`. No other setting
 changes its behaviour.
 
+The [HTTPS fixture](../../tests/fixtures/website-permissions/README.md) uses
+one authority for Admin API and Gateway, and another for Gateway and Approver.
+Each connection must present the pinned role certificate. The original write
+deadline includes both requests. Disconnecting Admin API stops Gateway's
+outstanding request. The fixture generates the four identities locally and
+removes their files before opening either port.
+
 ## Deployment
 
 The [chart](../../infra/package/chart/templates/admin-api.yaml) runs the listener

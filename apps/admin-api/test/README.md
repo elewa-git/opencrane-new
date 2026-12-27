@@ -13,6 +13,10 @@ a saved demotion blocks both an old command and a fresh read.
 listeners and one read-only listener for the same installation.
 It also checks the matching [Gateway and Approver operations](../../../infra/dev-stack/test/website-permission.ts)
 on website changes, including replay, demotion, reinstatement and timeout.
+[Two private HTTPS connections](../../../tests/fixtures/website-permissions/README.md)
+let these tests disconnect either peer and check that expiry stops both requests.
+[Transport tests](website-transport.test.ts) reject a foreign installation, an
+unexpected role, another request's answer and requests to check personal keys.
 [process.ts](process.ts) starts a separate Node process and checks its exit status.
 [settings.test.ts](settings.test.ts) rejects incomplete settings before startup.
 

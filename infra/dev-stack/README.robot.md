@@ -80,6 +80,7 @@ The installer keeps submission and approval credentials in separate immutable Se
 Each pair has its own fingerprint. Renew only the expiring pairs and leave
 both previous versions available. In the packaged models container, mount only
 Gateway's approval client identity. Keep the listener key with Approver.
+
 A failed update returns automatically to the recorded images while their scanner
 approval is valid. Before publishing images, writing host preflight results or creating
 scanner Secrets, the update checks that the saved release's approval remains valid for
@@ -110,6 +111,13 @@ directory does not enter child command arguments. The installer reads its own fl
 marker, including an empty marker, before Helm. A marked installer refuses ordinary
 provider mode and passes the marker directly to the models container. An unmarked
 installer refuses a runtime Secret prepared by a fleet task.
+
+## Website permission tests
+
+The [website tests](test/website-permission.ts) use the same issuance and role
+checks on two pairs of disposable certificates. `temporaryWebsiteCredentials`
+accepts no installation directory and deletes both pairs from disk before the
+test opens its loopback ports. Neither issuer belongs to a packaged service.
 
 ## Personal Memory tool stand-in
 

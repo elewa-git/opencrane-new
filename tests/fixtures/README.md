@@ -36,6 +36,9 @@ requests from the real OpenID Connect client.
 [NATS history checks](nats/README.md) compare receipts and saved events after
 a cluster loses its leader or temporarily stops accepting writes.
 
+[Website permission checks](website-permissions/README.md) bind each request
+to one change and one caller over a separate private connection for each service.
+
 The [file examples](files/README.md) build the same PDF for uploads and
 download comparisons.
 
