@@ -2,8 +2,14 @@
 
 ## Destination
 
-Import `mcpDispatchRouteSchema`, `toolRevisionHeader` and `toolGenerationHeader`
-from `@opencrane/tools-dispatch/route`. The receiving service checks the reviewed
+Import `mcpDispatchRouteSchema`, `toolPermitHeader`, `toolRevisionHeader` and
+`toolGenerationHeader` from `@opencrane/tools-dispatch/route`.
+The approval response supplies `x-opencrane-mcp-permit` to the private
+[Gateway receiver](../../models/main/src/mcp-dispatch-request.ts) for one attempt.
+The receiver consumes the permit before validating the supplied bytes. It never
+forwards that header to the tool.
+
+The receiving service checks the reviewed
 definition in `x-opencrane-mcp-revision` and the installed instance in
 `x-opencrane-mcp-generation` before executing a local call.
 Require `serverId` and `connectionId` to satisfy the

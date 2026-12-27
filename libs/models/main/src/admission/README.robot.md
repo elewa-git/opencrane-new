@@ -49,6 +49,12 @@ It does not schedule work. `prepareCall` reads the body and any private context
 before starting the final access check. A failed reply uses the same
 [decision audit](../../../decision-audit/README.md) as the original request.
 
+After checking access, Approver passes [the issuer](../mcp-dispatch.ts) one
+[`McpPermitRequest`](../mcp-dispatch.types.ts) with the original request body,
+policy, deadline and spending checks. A Memory call includes the prepared signer.
+A personal call can carry a release reference. Only an allowed decision can set
+the [private permit header](../../../../tools/dispatch/src/route.ts).
+
 The [gateway receiver](../../../../../apps/agent-gateway/src/tool-listener.ts)
 alone sends `/dispatch/mcp/` requests to the [tool dispatcher](../mcp-dispatch-request.ts).
 Startup and catalogue updates both require a plain loopback `dispatchUrl`

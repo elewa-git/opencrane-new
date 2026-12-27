@@ -32,6 +32,7 @@ flowchart LR
 - Distinguish a response from a refusal or an uncertain result. Only the
   remote adapter can supply evidence that it sent a request.
 - Check that a destination names one service, one connection and one host with a port.
+- Name the private header that carries one permit to the gateway receiver.
 - Recognise the optional generation and header used to check which version will receive the call.
 
 ## Processes it handles

@@ -1,6 +1,6 @@
 /** @file Use one permitted tool call and record whether it reached its destination. */
 
-import { DecisionEventType } from '@opencrane/events-decisions';
+import { DecisionEventType, DecisionOutcome } from '@opencrane/events-decisions';
 import {
   remoteDispatchAdapter,
   ToolAdmissionEventType,
@@ -17,7 +17,9 @@ import type {
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
   requireFreshDispatch, toolDispatchPrefix, toolReceiver }
   from './mcp-dispatch-request.ts';
-import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispatch/route';
+import {
+  toolGenerationHeader, toolPermitHeader, toolRevisionHeader,
+} from '@opencrane/tools-dispatch/route';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
 import { forwardRemote } from '@opencrane/tools-remote/exchange';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
@@ -208,11 +210,11 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   /** Attach a single-use permit only when the tool call was authorised. */
   function setPermit(res: ServerResponse, outcome: Policy['outcome'], approved: McpPermitRequest)
   {
-    if (outcome !== 'allow') {
+    if (outcome !== DecisionOutcome.Allow) {
       return;
     }
     const permit = issue(approved);
-    res.setHeader('x-opencrane-mcp-permit', permit);
+    res.setHeader(toolPermitHeader, permit);
   }
 
   /** Send only the approved body to the route that still matches the permit. */

@@ -3,6 +3,9 @@ import { z } from 'zod';
 
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 
+/** Carry one permission from the approval response to the private Gateway receiver. */
+export const toolPermitHeader = 'x-opencrane-mcp-permit';
+
 /** Tell the receiver which reviewed tool definition must still be installed. */
 export const toolRevisionHeader = 'x-opencrane-mcp-revision';
 

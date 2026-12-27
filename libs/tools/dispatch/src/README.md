@@ -9,7 +9,9 @@ decision to send to the [dispatcher](../../../models/main/src/mcp-dispatch.ts).
 
 ## Main files
 
-[Route](route.ts) describes the fields the gateway can use for a local tool.
+[Route](route.ts) names the private permit header and the fields used to
+check a local destination. The local tool receives the revision and generation.
+The gateway consumes the permit before contacting that tool.
 
 [Memory](memory.ts) sends a signed preparation to the bound local address.
 It rejects redirects and checks the returned preparation before the access check.

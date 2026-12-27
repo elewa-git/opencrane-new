@@ -4,6 +4,7 @@ import { sha256Hex } from '@opencrane/events-digest';
 import { deliverGatewayUsage, GatewayUsage } from '@opencrane/events-effects/gateway-usage';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
+import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
 import { recordToolObservation } from '../tool-dispatch.ts';
 import { providerGatewayRoutes } from './providers/provider-gateway.ts';
 import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
@@ -120,8 +121,8 @@ export function mcpRoute(route: McpRoute, settings: GatewayEndpoints)
   }
   const responseHeaders = ['x-request-id'];
   const upstreamHeaders = [...MCP_UPSTREAM_HEADERS];
-  responseHeaders.push('x-opencrane-mcp-permit');
-  upstreamHeaders.push('"x-opencrane-mcp-permit":request.headers["x-opencrane-mcp-permit"]');
+  responseHeaders.push(toolPermitHeader);
+  upstreamHeaders.push(`"${toolPermitHeader}":request.headers["${toolPermitHeader}"]`);
   return { name: `mcp-${route.serverId}-${route.connectionId}`, gateways: 'default', matches: [{ path: { exact: path }, method: 'POST' }],
     policies: {
       jwtAuth: computerAuth(decisionUrl, issuer),

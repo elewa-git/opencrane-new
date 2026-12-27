@@ -6,6 +6,7 @@ import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused'
 import { prepareRemote } from '@opencrane/isolation/network/remote-https';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { readBody } from '@opencrane/models-decision-request';
+import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
 
 import type { Permit, PermitConsumer, Route } from './mcp-dispatch.types.ts';
 
@@ -74,7 +75,7 @@ export function dispatchDigest(body: string)
 export function consumePermit(req: IncomingMessage, body: string, state: PermitConsumer)
 {
   const { pending, silo } = state;
-  const token = req.headers['x-opencrane-mcp-permit'];
+  const token = req.headers[toolPermitHeader];
   const permit = typeof token === 'string' ? pending.get(token) : undefined;
   if (typeof token === 'string')
     pending.delete(token);
