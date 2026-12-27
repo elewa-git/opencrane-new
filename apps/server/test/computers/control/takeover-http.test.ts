@@ -10,7 +10,7 @@ import * as access from '@opencrane/conversations/access';
 import { encodeSession } from '@opencrane/auth/session';
 import { computerSummary } from '@opencrane/auth/computer-summary';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { auditTrail, readAudit } from '@opencrane/projections/audit';
 import { viewAccess } from '@opencrane/computers-viewing/access';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -70,7 +70,11 @@ function headers(member = 'alice', conversation = 'chat', orgId = 'org-test') {
   hmac.update(JSON.stringify(['takeover', cookie, conversation]));
   return { cookie, origin: new URL(config.redirectUri).origin, 'x-csrf-token': hmac.digest('hex') };
 }
-function post(payload: unknown = body, member = 'alice', conversation = 'chat') {
+
+/** Permit the extra field used to check strict request validation. */
+type SubmittedRequest = typeof body & { extra?: boolean };
+
+function post(payload: SubmittedRequest = body, member = 'alice', conversation = 'chat') {
   const request = { method: 'POST' as const, url: `/api/conversations/${conversation}/takeover`,
     headers: headers(member, conversation), payload: JSON.stringify(payload) };
   return app.inject({ ...request, headers: { ...request.headers, 'content-type': 'application/json' } });
@@ -474,7 +478,7 @@ async function productionDisabled() {
 it('keeps requests disabled in the production route set', productionDisabled);
 
 async function refusalRows() {
-  const rows = [];
+  const rows: StoredEvent[] = [];
   for await (const row of fixture.nats.store.readStream(`view-${body.commandId}`)) {
     rows.push(row);
   }
