@@ -10,6 +10,10 @@ import { FileUnavailable } from '@opencrane/files/refusals';
 
 type ResponseCallback = (response: IncomingMessage) => void;
 
+/** Read Node's byte or text chunks and keep the original response metadata for MinIO. */
+type StorageResponse = NodeJS.ReadableStream & Pick<IncomingMessage,
+  'statusCode' | 'headers' | 'rawHeaders' | 'socket' | 'destroy'>;
+
 interface RequestBounds {
   signal: AbortSignal;
   timeoutMs: number;
@@ -95,7 +99,7 @@ function isObjectResponse(options: RequestOptions, status: number | undefined) {
 }
 
 /** Limit the response size before allowing the client to collect the body. */
-async function boundedResponse(response: IncomingMessage, callback?: ResponseCallback) {
+async function boundedResponse(response: StorageResponse, callback?: ResponseCallback) {
   const chunks: Buffer[] = [];
   let count = 0;
   try {
