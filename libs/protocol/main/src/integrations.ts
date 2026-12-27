@@ -2,7 +2,6 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { grantStateSchema } from '@opencrane/events-grants/changes';
 import { granteeKindSchema } from '@opencrane/events-grants/recipients';
-import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import {
   ToolMode,
@@ -75,13 +74,6 @@ export function readSavedToolPolicy(rawReply: z.input<typeof toolPolicyReplySche
     throw new Error('The save reply did not include a policy');
   return toolPolicySchema.parse(rawReply.policy);
 }
-
-export const hostedAdmissionSchema = z.strictObject({
-  ...hostedImageCheckedSchema.shape,
-  queuedAt: z.iso.datetime(),
-  status: z.enum(['checking', 'rejected', 'unavailable', 'admitted', 'expired']),
-  checks: hostedImageCheckedSchema.shape.checks.optional(),
-});
 
 const factId = recordIdSchema;
 const factDate = z.iso.datetime({ offset: true });

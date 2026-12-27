@@ -13,7 +13,7 @@ import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
   hostedCheckCommandSchema, missingHostedImage, requestHostedCheck,
 } from '@opencrane/tools-hosted-admission/request';
-import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
+import { hostedAdmissionSchema } from '@opencrane/protocol-tools-hosted';
 import { registerHosted, hostedRegistrationChange }
   from '@opencrane/tools-catalogue/hosted-registration';
 import { AuthorityApplying } from '@opencrane/people/paying-group';

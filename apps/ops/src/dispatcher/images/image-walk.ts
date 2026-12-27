@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { sha256Hex as hash } from '@opencrane/events-digest';
 import { HostedImageVerdict } from '@opencrane/events-tools-images';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
-import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
+import { hostedAdmissionSchema } from '@opencrane/protocol-tools-hosted';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   attemptSchema,

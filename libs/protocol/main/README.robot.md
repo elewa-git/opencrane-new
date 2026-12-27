@@ -420,6 +420,8 @@ groups. Remove and leave shapes are unchanged. See the
 
 ## Hosted image admission receipts
 
+See the [hosted tool image contract](../tools/hosted/README.robot.md).
+
 `hostedAdmissionSchema` carries serverId, attemptId, imageDigest, platform,
 queuedAt, status and optional checks. Status is checking, rejected, unavailable,
 admitted or expired. Each check reuses the strict event receipt shape.

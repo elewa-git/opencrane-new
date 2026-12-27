@@ -299,6 +299,7 @@
                 "@opencrane/protocol-tools-approvals",
                 "@opencrane/protocol-tools-call-status",
                 "@opencrane/protocol-tools-definitions",
+                "@opencrane/protocol-tools-hosted",
                 "@opencrane/protocol-tools-installation",
                 "@opencrane/protocol-tools-permissions",
                 "@opencrane/protocol-tools-personal",

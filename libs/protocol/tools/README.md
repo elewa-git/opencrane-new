@@ -20,6 +20,7 @@ list is current enough to confirm its first publication.
 
 [Publication](publication/README.md) checks the gateway’s receipt against the review.
 [Register](register/README.md) checks the servers returned to an administrator.
+[Hosted images](hosted/README.md) checks the admission status of a hosted tool image.
 [Installation](installation/README.md) checks registry searches, results,
 registration receipts and the first list of tools.
 [Definitions](definitions/README.md) checks the saved name, input fields

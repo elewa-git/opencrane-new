@@ -2,7 +2,7 @@
 import type { z } from 'zod';
 
 import type { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
-import type { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
+import type { hostedAdmissionSchema } from '@opencrane/protocol-tools-hosted';
 import type { AuthenticatedImageEvidence } from '@opencrane/tools-images-contracts/scan';
 import type { MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
 

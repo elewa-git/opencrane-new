@@ -13,7 +13,7 @@ import {
   hostedImageScanClaimedSchema,
 } from '@opencrane/events-tools-images';
 import { losslessJson } from '@opencrane/events-json';
-import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
+import { hostedAdmissionSchema } from '@opencrane/protocol-tools-hosted';
 import { databaseLifetimeMs } from '@opencrane/tools-images-contracts/settings';
 
 import type { Admission, Result } from './hosted-admission.types.ts';

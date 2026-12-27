@@ -12,7 +12,7 @@ import {
   hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema,
 } from '@opencrane/events-tools-images';
-import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
+import { hostedAdmissionSchema } from '@opencrane/protocol-tools-hosted';
 
 import {
   eligibleRequest, matches, modelsResult, resultStatus, rowsFor, validDates,
