@@ -5,6 +5,8 @@ import { readFile, writeFile, open } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
+import type { DemoCredentials } from '../../tests/fixtures/demo-mcp/src/demo.types.ts';
+
 import { requireStageBStack } from './stage-b-guard.ts';
 import { readStageBLaunch, stageBComposeOverride } from './stage-b-launch.ts';
 import { recordDemoCalls } from './record-demo-calls.ts';
@@ -20,7 +22,7 @@ assert.notEqual(settings['DEV_REAL_PROVIDER'], '1', 'Only the free model may run
 const { createDemoServer } = await import('../../tests/fixtures/demo-mcp/src/server.ts');
 const accountsFile = process.env['DEMO_ACCOUNTS_FILE'];
 const oauthRedirect = process.env['LOCAL_OAUTH_REDIRECT_URI'];
-let credentials;
+let credentials: DemoCredentials | undefined;
 if (accountsFile) {
   const { demoAccountsSchema } = await import('../../tests/fixtures/demo-mcp/src/credential-tools.ts');
   const raw: unknown = JSON.parse(await readFile(accountsFile, 'utf8'));

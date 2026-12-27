@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, type ExecFileException } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
@@ -17,8 +17,8 @@ const root = new URL('../../', import.meta.url);
 async function refuseWrongSlot() {
   const options = { cwd: root, env: { PATH: process.env['PATH'],
     HOME: '/missing-stage-b-home', DEV_STACK_ID: 'owner', STAGE_B_CLAIMED_ID: 'owner' } };
-  function refused(error: unknown) {
-    const failure = error as { stderr: string };
+  function refused(error: ExecFileException & { stderr: string }) {
+    const failure = error;
     assert.match(failure.stderr, /Secondary slot mismatch/u);
     assert.doesNotMatch(failure.stderr, /OIDC|DATABASE_URL|NATS_URL/u);
     return true;
@@ -118,7 +118,7 @@ async function mountsOnlyRehearsalFiles() {
   const home = await mkdtemp(`${tmpdir()}/stage-b-mounts-`);
   const directory = `${home}/.config/opencrane/dev-stack-1`;
   const worktree = root.pathname.slice(0, -1);
-  function respond(_request: unknown, response: import('node:http').ServerResponse) {
+  function respond(_request: IncomingMessage, response: ServerResponse) {
     response.end('local demo reached');
   }
   const server = createServer(respond);
