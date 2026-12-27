@@ -135,6 +135,15 @@ carry strictly checked tool declarations (including namespaces and Lark custom
 tools), top-level local custom tools and namespaces, `all_turns` reasoning context and text verbosity. These fields do not relax
 the output limit or admit media, hosted tools or stored-history references.
 
+## Native turn access
+
+Pass [NativeTurn](src/native-call.types.ts) to [checkNativeCall](src/native-call-check.ts)
+with the authenticated Computer, verified sequence, signed turn and original access
+times. The [descendant check](src/admission/descendant-admission.ts) takes the
+deadline and reuses the start time if present. A valid delegated turn still cannot
+use the public route. An internal reservation also needs the submitted bytes,
+call identifier and callback that records the permit.
+
 ## Personal tool choices
 
 The [Tools command](../../tools/catalogue/README.robot.md#personal-tool-choices)

@@ -28,7 +28,8 @@ Check permission again before making the connection and while it stays open.
 - [Child starts](decision-child-start.ts) take the computer identity from a signed pass.
   [The request and reply](decision-operations.types.ts) share the fields of a recorded chat turn.
 - [Delegated work](descendant-admission.ts) checks the original turn, access and
-  spending allowance. A saved start alone cannot authorise a call.
+  spending allowance. Pass the [caller’s deadline](../native-call.types.ts)
+  and the original start time if the access check has begun. A saved start alone cannot authorise a call.
 - [Turn allocations](turn-allocation.ts) match the saved admission to the payer,
   turn and recorded budget allowance. Authz checks the origin and any later changes.
 - [Gateway commands](gateway-commands.ts) check signed service requests on the private command port.

@@ -18,6 +18,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { decisionActivity } from '../decision-activity.ts';
+import type { DescendantTiming } from '../native-call.types.ts';
 import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
 import { groupMembership } from '@opencrane/people/paying-group';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
@@ -140,7 +141,8 @@ export async function admitDescendant(store: EventStore, access: Binding,
     const activity = await decisionActivity(store, access.silo, binding.assistantId,
       binding.conversationId, binding.rootTurnId, deadline);
     requireRootActivity(activity, binding, facts.summary.computer.lifecycle);
-    const fresh = await descendantAccess(store, access, binding, activity, deadline);
+    const timing = { deadline };
+    const fresh = await descendantAccess(store, access, binding, activity, timing);
     if (existing) {
       return saveDelegationStart(store, existing.start, start, fresh.deadline);
     }
@@ -168,7 +170,8 @@ export async function admitDescendant(store: EventStore, access: Binding,
 
 /** Recheck access to the saved model and payer before admission or a native call. */
 export async function descendantAccess(store: EventStore, access: Binding, binding: Descendant,
-  activity: Awaited<ReturnType<typeof decisionActivity>>, deadline: number, started?: number) {
+  activity: Awaited<ReturnType<typeof decisionActivity>>, timing: DescendantTiming) {
+  const { deadline, started } = timing;
   // Load spending history before the short access check, then read only later events.
   await requireDescendantAllowance(store, access.silo, binding, deadline);
   let confirmSharedAccess: Awaited<ReturnType<typeof sharedAdmissionAccess>> | undefined;

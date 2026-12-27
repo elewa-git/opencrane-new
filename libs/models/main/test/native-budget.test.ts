@@ -91,8 +91,11 @@ async function nativeGrant(context: Context, binding: ReturnType<typeof child>,
   const turn = parseTurnToken(claims(context, binding));
   const computer = { assistant: 'assistant', computer: 'computer', generation: 1 };
   const started = performance.now();
-  return reserveNativeCall(actor, store, context.binding, computer, turn,
-    checked.sequence, started, started + 10_000, raw, callId, allow);
+  const nativeTurn = {
+    computer, turn, computerSequence: checked.sequence, started, deadline: started + 10_000,
+  };
+  const reservation = { raw, callId, allow };
+  return reserveNativeCall(actor, store, context.binding, nativeTurn, reservation);
 }
 async function refusedRoute(context: Context, binding: ReturnType<typeof child>, url: string,
   expected: string) {

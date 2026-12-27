@@ -32,6 +32,9 @@ Choose a model, check access before sending and account for usage afterwards.
   to the [broker](credential-broker.ts), which can release a credential once.
   The [remote adapter](../../../tools/remote/src/exchange.ts) receives that credential
   only when the request has an outcome recorder and is ready to send.
+- [Native call checks](native-call-check.ts) match the authenticated Computer and
+  signed turn to the original delegation. The [turn and reservation inputs](native-call.types.ts)
+  keep the original deadline separate from the request bytes and permit.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
 - [Key verification](../../../tools/credentials/registration/src/identity.ts) and [sign-in settings](../../../tools/credentials/oauth/src/oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).

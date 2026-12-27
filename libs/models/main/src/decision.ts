@@ -174,8 +174,10 @@ const verifyTurn = async (pending: PendingRequest, destination: Destination) =>
   const callIdentity = decisionIdentity(checked);
   const { computer, turnToken } = callIdentity;
   progress.stage = Stage.Claims;
-  await checkNativeCall(actor.store, binding, computer, turnToken,
-    checked.sequence, started, decisionDeadline);
+  const nativeTurn = {
+    computer, turn: turnToken, computerSequence: checked.sequence, started, deadline: decisionDeadline,
+  };
+  await checkNativeCall(actor.store, binding, nativeTurn);
   const managedTurn = requireManagedTurnClaims(checked.turn, managedRoute);
   // Read managed history before starting the short access check.
   const scheduled = isScheduledTurn(turnToken.conversation);

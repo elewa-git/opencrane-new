@@ -255,11 +255,6 @@
       "count": 1
     }
   },
-  "libs/models/main/src/admission/descendant-admission.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/models/main/src/admission/egress-admission.ts": {
     "max-lines-per-function": {
       "count": 1
@@ -311,11 +306,6 @@
   "libs/models/main/src/memory-preparation.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "libs/models/main/src/native-call-check.ts": {
-    "max-params": {
-      "count": 3
     }
   },
   "libs/tools/accounts/src/oauth/oauth-callback.ts": {

@@ -117,8 +117,10 @@ async function directCheck(context: Context, fields: NativeClaims)
   const computer = { assistant: 'assistant', computer: 'computer', generation: 1 };
   const checked = await context.credentials.check(context.headers);
   const started = performance.now();
-  return checkNativeCall(context.nats.store, context.binding, computer, turn, checked.sequence,
-    started, started + 2000);
+  const nativeTurn = {
+    computer, turn, computerSequence: checked.sequence, started, deadline: started + 2000,
+  };
+  return checkNativeCall(context.nats.store, context.binding, nativeTurn);
 }
 async function checkRoutes(context: Context, fields: NativeClaims, expected: string)
 {

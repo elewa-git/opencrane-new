@@ -8,7 +8,7 @@ import { admissions, descendantAccess, readDescendantAgreement, requireParent, r
   requireRootActivity, requireSavedAdmission } from './admission/descendant-admission.ts';
 import { decisionActivity } from './decision-activity.ts';
 import { requireCurrentComputer, requireTurnDelegation } from '@opencrane/authz/checks/turn-binding-check';
-import type { Computer, SignedTurn } from './native-call.types.ts';
+import type { Computer, NativeReservation, NativeTurn, SignedTurn } from './native-call.types.ts';
 import type { BudgetActor } from './budgets/actor.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { requestSchema } from './admission/model-request.ts';
@@ -46,16 +46,16 @@ function requireClaims(computer: Computer, turn: SignedTurn, binding: Descendant
 }
 
 /** Check saved identity, root activity and current access before refusing native calls. */
-export async function checkNativeCall(store: EventStore, access: Binding, computer: Computer,
-  turn: SignedTurn, computerSequence: number, started: number, deadline: number): Promise<void> {
+export async function checkNativeCall(store: EventStore, access: Binding, checked: NativeTurn): Promise<void> {
+  const { turn } = checked;
   requireTurnDelegation(turn);
   if (turn.task !== 'native_descendant') return;
-  await prepareNativeCall(store, access, computer, turn, computerSequence, started, deadline);
+  await prepareNativeCall(store, access, checked);
   throw new NativeDelegationDisabled();
 }
 
-async function prepareNativeCall(store: EventStore, access: Binding, computer: Computer,
-  turn: SignedTurn, computerSequence: number, started: number, deadline: number) {
+async function prepareNativeCall(store: EventStore, access: Binding, checked: NativeTurn) {
+  const { computer, turn, computerSequence, started, deadline } = checked;
   requireTurnDelegation(turn);
   if (turn.task !== 'native_descendant') {
     throw new Error('Descendant claim refused');
@@ -94,15 +94,16 @@ async function prepareNativeCall(store: EventStore, access: Binding, computer: C
     binding.conversationId, binding.rootTurnId, deadline);
   requireCurrentComputer(activity.computer.lifecycle, computerSequence);
   requireRootActivity(activity, binding, summary.computer.lifecycle);
-  const fresh = await descendantAccess(store, access, binding, activity, deadline, started);
+  const timing = { deadline, started };
+  const fresh = await descendantAccess(store, access, binding, activity, timing);
   return { binding, fresh };
 }
 
 /** Recover one internal call's permit and decision, then admit its send once. */
 export async function reserveNativeCall(actor: BudgetActor, store: EventStore, access: Binding,
-  computer: Computer, turn: SignedTurn, computerSequence: number, started: number,
-  deadline: number, raw: string, callId: string,
-  allow: (reservationId: string, requestId: string) => Promise<string>) {
+  checked: NativeTurn, reservation: NativeReservation) {
+  const { turn } = checked;
+  const { raw, callId, allow } = reservation;
   if (actor.silo !== access.silo) {
     throw new Error('Descendant claim refused');
   }
@@ -110,8 +111,7 @@ export async function reserveNativeCall(actor: BudgetActor, store: EventStore, a
   if (body.model !== turn.model) {
     throw new Error('Descendant request refused');
   }
-  const { binding, fresh } = await prepareNativeCall(store, access, computer, turn,
-    computerSequence, started, deadline);
+  const { binding, fresh } = await prepareNativeCall(store, access, checked);
   const call = { model: binding.model!, priceTableId, providerId: binding.providerId,
     bindingSequence: binding.bindingSequence, computerId: binding.computerId,
     generation: binding.generation, assistantId: binding.assistantId,
