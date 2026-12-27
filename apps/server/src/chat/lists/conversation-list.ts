@@ -29,13 +29,17 @@ import {
 import { conversationListQuery, matchesSection } from '@opencrane/protocol-conversations-list/query';
 import type { ChatOptions } from '../options.ts';
 
+type ListStatus = Awaited<ReturnType<typeof summary>>['status'];
+type WelcomeChoice = NonNullable<Awaited<ReturnType<typeof welcomeListChoice>>>;
+type ConversationMatch = Awaited<ReturnType<typeof visibleListMatches>>['matches'][number];
+type ListMatch = ConversationMatch | Pick<WelcomeChoice, 'row' | 'position'>;
 type ListQuery = z.infer<typeof conversationListQuery>;
 type ListCandidate = Awaited<ReturnType<typeof conversationListCandidates>>[number];
 type ListAccess = Awaited<ReturnType<ReturnType<typeof conversationParticipationReader>>>;
 
 /** Decide whether the member can see the close action for this conversation. */
 async function listCanClose(options: ChatOptions, memberId: string,
-  candidate: ListCandidate, access: ListAccess, status: string): Promise<boolean> {
+  candidate: ListCandidate, access: ListAccess, status: ListStatus): Promise<boolean> {
   const row = candidate.conversation;
   if (status === 'closed') return false;
   if (row.mode === 'direct') return access.participantIds.includes(memberId);
@@ -56,11 +60,11 @@ async function listCanClose(options: ChatOptions, memberId: string,
 /** Check access in batches and keep the original activity order for the list revision. */
 async function visibleListMatches(options: ChatOptions, memberId: string,
   query: ListQuery, candidates: ListCandidate[]) {
-  const visibleCandidates: typeof candidates = [];
+  const visibleCandidates: ListCandidate[] = [];
   const readPrivate = privateSessionReader(options, memberId);
   const readParticipation = conversationParticipationReader(options, memberId);
   /** Skip inaccessible chats and limit each summary to the history the member may read. */
-  async function authorisedSummary(candidate: (typeof candidates)[number]) {
+  async function authorisedSummary(candidate: ListCandidate) {
     const row = candidate.conversation;
     try {
       const access = await readParticipation(row.conversationId);
@@ -106,7 +110,9 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
       throw error;
     }
   }
-  const matches = [];
+  type VisibleRow = NonNullable<Awaited<ReturnType<typeof authorisedSummary>>>;
+  type VisibleMatch = { row: VisibleRow; position: ListCandidate['scanPosition'] };
+  const matches: VisibleMatch[] = [];
   for (let offset = 0; offset < candidates.length; offset += 8) {
     const batch = candidates.slice(offset, offset + 8);
     const checks = batch.map(authorisedSummary);
@@ -121,7 +127,7 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
   const visibleIds = new Set<string>();
   for (const candidate of visibleCandidates) visibleIds.add(candidate.conversation.conversationId);
   /** Keep only chats that passed the access checks when comparing list revisions. */
-  function isVisible(candidate: (typeof candidates)[number]) {
+  function isVisible(candidate: ListCandidate) {
     return visibleIds.has(candidate.conversation.conversationId);
   }
   const authorised = candidates.filter(isVisible);
@@ -153,7 +159,7 @@ export async function conversationList(options: ChatOptions, memberId: string,
     throw new ConversationListChanged();
   }
   await chatAccess(options, { memberId });
-  const allMatches: { row: unknown; position: [number, number] }[] = [...matches];
+  const allMatches: ListMatch[] = [...matches];
   if (welcome && matchesSection(query.section, welcome.archived)) {
     const title = welcome.row.title.toLowerCase();
     const search = query.q.normalize('NFC').toLowerCase();
@@ -162,7 +168,7 @@ export async function conversationList(options: ChatOptions, memberId: string,
   }
   allMatches.sort(newestListMatch);
   /** Continue after the last displayed chat, using join order to break activity ties. */
-  function beforeCursor(match: (typeof allMatches)[number]) {
+  function beforeCursor(match: ListMatch) {
     const [activity, joined] = match.position;
     const [beforeActivity, beforeJoined] = cursor.before;
     return activity < beforeActivity || (activity === beforeActivity && joined < beforeJoined);
@@ -170,7 +176,7 @@ export async function conversationList(options: ChatOptions, memberId: string,
   const remaining = allMatches.filter(beforeCursor);
   const page = remaining.slice(0, query.limit);
   /** Return the chat summary without exposing the positions used for pagination. */
-  function summaryRow(match: (typeof allMatches)[number]) {
+  function summaryRow(match: ListMatch) {
     return match.row;
   }
   const rows = page.map(summaryRow);

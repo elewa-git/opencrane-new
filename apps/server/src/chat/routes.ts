@@ -52,6 +52,7 @@ import { withPersonalSetup } from './commands/personal-chat-setup.ts';
 import { stateCommand, stateChange } from '@opencrane/conversations/state';
 import { closeCommand } from '@opencrane/conversations/close';
 
+type ReviewedGroup = Awaited<ReturnType<typeof reviewedGroup>>;
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
 const id = idSchema;
 
@@ -242,7 +243,7 @@ async function write(
   /** Check current access only after the writer has finished reading history. */
   async function checkFresh(operation: ChatWriteOperation)
   {
-    let snapshot;
+    let snapshot: ReviewedGroup;
     if (operation === ChatWriteAction.Append && 'participantIds' in input) {
       snapshot = await reviewedGroup(options, memberId, input);
     }
@@ -284,7 +285,7 @@ async function write(
  */
 async function groupCreationAuthority(options: ChatOptions,
   input: ChatCommand, operation: ChatWriteOperation, fresh: Fresh,
-  snapshot: Awaited<ReturnType<typeof reviewedGroup>>) {
+  snapshot: ReviewedGroup) {
   if (operation === ChatWriteAction.Retry || !('participantIds' in input))
     return;
   /** Check each proposed member under the same deadline as the group write. */
