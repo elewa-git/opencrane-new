@@ -14,7 +14,8 @@ the assistant received without putting the text in the proof.
   It drops them after use or when the request expires.
 - [recall-references.ts](recall-references.ts) loads the supporting records
   and checks the page position again after the last query.
-- [recall-references.types.ts](recall-references.types.ts) lists the fields read from each table.
+- [recall-references.types.ts](recall-references.types.ts) lists the fields read from
+  each table and the page and access checks Server must supply for delivery.
 - [recall-delivery.ts](recall-delivery.ts) checks the conversation and records the returned revisions.
 - [recall-proof.ts](recall-proof.ts) signs and verifies revisions for one turn.
 

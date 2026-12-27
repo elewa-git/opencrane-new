@@ -39,6 +39,10 @@ the short access check. In isolated mode a later read cannot restart from
 the first event. Refuse a closed conversation, an ended turn or a competing
 Memory load.
 
+Use `RecallDelivery` from `@opencrane/memory-recall/types` for one page and
+its matching rights, snapshot, reply size, conversation and revision checks.
+Keep the page text in memory. The receipt needs revision ids only.
+
 Before each append, check the page position and generation, the conversation,
 the original rights, the deadline and all returned revisions. A new input first
 records preparation. The loaded record carries revision ids, the scope position,
