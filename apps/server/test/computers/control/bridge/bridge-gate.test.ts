@@ -281,8 +281,7 @@ async function realReceipt()
   }
   await until(received, deliveryLimitMs);
   assert.ok(performance.now() - start < deliveryLimitMs);
-  const receiptCheck = expect(link.control.receipt);
-  receiptCheck.toMatchObject({ type: BridgeReply.Quiet,
+  expect(link.control.receipt).toMatchObject({ type: BridgeReply.Quiet,
     affectedTurnIds: ['first', 'second'], executorProof: QuietProof.Unavailable,
       browserProof: QuietProof.Unavailable });
   assert.equal(link.rejection, undefined);
@@ -764,8 +763,7 @@ async function gateSigningDuringReplay()
     replayRelease.resolve();
     // Let replay and another timer check finish while signing is still held.
     await delay(350);
-    const frames = expect(test.frames);
-    frames.toEqual([]);
+    expect(test.frames).toEqual([]);
     assert.equal(signer.mock.calls.length, 1);
   } finally {
     replayRelease.resolve();
@@ -871,8 +869,7 @@ async function refusesStop(changes: ProofChanges)
   await completed.promise;
   await link.control.settled();
   assert.equal(await test.store.head(computerSubject), before);
-  const readComputerControlCheck = expect(await readComputerControl(test.store, test.silo, 'assistant'));
-  readComputerControlCheck
+  expect(await readComputerControl(test.store, test.silo, 'assistant'))
     .toMatchObject({ phase: ControlPhase.Requested });
 }
 
@@ -1042,10 +1039,8 @@ async function stopsBeforeResume()
     await until(stopping, deliveryLimitMs);
     assert.ok(performance.now() - start < deliveryLimitMs);
     await replayEntered.promise;
-    const callsCheck = expect(test.computer.calls);
-    callsCheck.toContain('turn/interrupt:thread-1');
-    const readComputerControlCheck = expect(await readComputerControl(test.store, test.silo, 'assistant'));
-    readComputerControlCheck
+    expect(test.computer.calls).toContain('turn/interrupt:thread-1');
+    expect(await readComputerControl(test.store, test.silo, 'assistant'))
       .toMatchObject({ phase: ControlPhase.Requested });
     // Force timer retries while the root stop is pending to check that they share one call.
     await vi.advanceTimersByTimeAsync(750);
@@ -1088,8 +1083,7 @@ async function stopsBeforeResume()
     }
     await until(stoppedAgain, deliveryLimitMs);
     assert.ok(stops.length > 1);
-    const readComputerControlCheck = expect(await readComputerControl(test.store, test.silo, 'assistant'));
-    readComputerControlCheck
+    expect(await readComputerControl(test.store, test.silo, 'assistant'))
       .toMatchObject({ phase: ControlPhase.Pausing });
   } finally {
     replayRelease.resolve();
@@ -1257,8 +1251,7 @@ async function heldProofDeadline(phase: ActivePhase, elapsed: number,
   assert.equal(rebuilt.control?.phase, expected);
   assert.deepEqual(outcomes, [`takeover.${expected}`]);
   await refusesLateWork(test.computer, link.socket);
-  const renewal = expect(test.computer.channel.renew('thread-1'));
-  await renewal.rejects.toThrow('Turn ended');
+  await expect(test.computer.channel.renew('thread-1')).rejects.toThrow('Turn ended');
   assert.equal(test.computer.grants.size, 0);
 }
 
@@ -1449,8 +1442,7 @@ async function outageKeepsActiveWorkDenied()
     await attempted.promise;
     assert.equal((await readComputerControl(test.store, test.silo, 'assistant'))?.phase,
       ControlPhase.Requested);
-    const renewal = expect(test.computer.channel.renew('thread-1'));
-    await renewal.rejects.toThrow('Turn ended');
+    await expect(test.computer.channel.renew('thread-1')).rejects.toThrow('Turn ended');
     assert.equal(test.computer.grants.size, 0);
     unavailable = false;
     await waitForControl(test.store, WorkStatus.Failed);

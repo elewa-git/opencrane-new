@@ -130,8 +130,7 @@ function approvalReader(
   {
     const request = { url, headers: session };
     const response = await app.inject(request);
-    const status = expect(response.statusCode);
-    status.toBe(200);
+    expect(response.statusCode).toBe(200);
     return approvalPageSchema.parse(response.json());
   }
 

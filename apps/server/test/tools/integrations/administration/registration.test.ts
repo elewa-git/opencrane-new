@@ -44,8 +44,7 @@ async function recoversRegistration()
   const change = registrationReply.parse(first.json());
   assert.match(change.changeRef, /^chg_/u);
   const repeated = await send('oidc-alice');
-  const responseCheck = expect(registrationReply.parse(repeated.json()));
-  responseCheck.toEqual(change);
+  expect(registrationReply.parse(repeated.json())).toEqual(change);
 
   /** Request the latest discovery outcome for this registration. */
   function status()
@@ -64,8 +63,7 @@ async function recoversRegistration()
   }
   assert.equal(before.filter(sameServer).length, 1);
   await runner.rebuild(mcpCatalogue);
-  const rowsCheck = expect(await catalogue.rows(AdministrationExample.Silo));
-  rowsCheck.toEqual(before);
+  expect(await catalogue.rows(AdministrationExample.Silo)).toEqual(before);
   const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream(`mcp-${change.serverId}`)) rows.push(row);
   assert.equal(rows.length, 1);
@@ -112,8 +110,7 @@ async function refusesUnsafeSources()
   {
     return reply.statusCode;
   }
-  const mapCheck = expect(results.map(statusCode));
-  mapCheck.toEqual([202, 202, 202, 202]);
+  expect(results.map(statusCode)).toEqual([202, 202, 202, 202]);
   const jsonCheck = expect(registrationReply.parse(results[0]!.json()));
   jsonCheck.toEqual(registrationReply.parse(results[1]!.json()));
   const stored = await nats.store.head();
@@ -155,13 +152,11 @@ async function replaysProtectedDiscovery()
       findCheck.toMatchObject({ status: { kind: AdministrationExample.NeedsInput }, toolsAllowed: 0 });
       const count = remote.calls.length;
       await runner.rebuild(mcpCatalogue);
-      const rowsCheck = expect(await catalogue.rows(AdministrationExample.Silo));
-      rowsCheck.toEqual(rows);
+      expect(await catalogue.rows(AdministrationExample.Silo)).toEqual(rows);
       assert.equal(remote.calls.length, count);
       if (path === AdministrationExample.Public) {
         const policy = await catalogue.tools(AdministrationExample.Silo, serverId);
-        const policyCheck = expect(policy);
-        policyCheck.toMatchObject({ published: false,
+        expect(policy).toMatchObject({ published: false,
           connectionId: `installed-${serverId}`, accountMode: IntegrationExample.NoAccount,
           tools: [{ mode: IntegrationExample.Block, reviewed: false },
             { mode: IntegrationExample.Block, reviewed: false }] });
@@ -215,8 +210,7 @@ async function reviewsRemoteDeclarationsThroughProduct()
     const response = await app.inject({ url: `${url}/tools`, headers: admin });
     assert.equal(response.statusCode, 200);
     const state = toolPolicySchema.parse(response.json());
-    const stateCheck = expect(state);
-    stateCheck.toMatchObject({ connectionId: `installed-${serverId}`,
+    expect(state).toMatchObject({ connectionId: `installed-${serverId}`,
       accountMode: IntegrationExample.NoAccount,
       published: false, tools: [{ reviewed: false, mode: IntegrationExample.Block },
         { reviewed: false, mode: IntegrationExample.Block }] });
@@ -224,8 +218,7 @@ async function reviewsRemoteDeclarationsThroughProduct()
     /** Keep the decision and digest together for the tool under review. */
     function choice(tool: NonNullable<NonNullable<typeof state.catalogue>['tools']>[number])
     {
-      const toolCheck = expect(tool);
-      toolCheck.toMatchObject({ costCents: 0, review });
+      expect(tool).toMatchObject({ costCents: 0, review });
       const mode = tool.name === AdministrationExample.Read ? IntegrationExample.Allow : IntegrationExample.Ask;
       return { name: tool.name, revision: tool.revision, reviewDigest: toolReviewDigest(tool), mode };
     }
@@ -239,15 +232,13 @@ async function reviewsRemoteDeclarationsThroughProduct()
     await worker.discover(serverId);
     await runner.run(mcpCatalogue);
     const saved = await app.inject({ url: `${url}/tools`, headers: admin });
-    const jsonCheck = expect(messageObjectSchema.parse(saved.json()));
-    jsonCheck.toMatchObject({ published: false,
+    expect(messageObjectSchema.parse(saved.json())).toMatchObject({ published: false,
       tools: [{ reviewed: true, mode: IntegrationExample.Allow }, { reviewed: true,
         mode: IntegrationExample.Ask }] });
     const count = remote.calls.length;
     await runner.rebuild(mcpCatalogue);
     const replayed = await app.inject({ url: `${url}/tools`, headers: admin });
-    const replayedReview = expect(messageObjectSchema.parse(replayed.json()));
-    replayedReview.toEqual(messageObjectSchema.parse(saved.json()));
+    expect(messageObjectSchema.parse(replayed.json())).toEqual(messageObjectSchema.parse(saved.json()));
     assert.equal(remote.calls.length, count);
   } finally {
     await remote.close();

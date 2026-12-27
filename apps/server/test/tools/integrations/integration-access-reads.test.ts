@@ -190,8 +190,7 @@ async function readsSourcesAndCandidates()
     const nextPageReply = expect(readCandidates(nextPage));
     nextPageReply.toMatchObject({ rows: [{ id: ActorId.Bob }, { id: ActorId.Owner }], next: null });
     const teams = await get(`${path}/candidates?kind=team`);
-    const teamsReply = expect(readCandidates(teams));
-    teamsReply.toMatchObject({ rows: [{ id: 'sales', memberCount: 1 }], next: null });
+    expect(readCandidates(teams)).toMatchObject({ rows: [{ id: 'sales', memberCount: 1 }], next: null });
     const assistants = await get(`${path}/candidates?kind=assistant`);
     const assistantsReply = expect(readCandidates(assistants));
     assistantsReply.toMatchObject({ rows: [{ id: 'helper', displayName: 'bob personal assistant' }] });
@@ -248,14 +247,12 @@ async function labelsDepartedGrantHolderAfterReplay()
           eventId: grant.id },
       { granteeKind: AssistantKind.Team, granteeId: 'sales' },
     ] };
-    const jsonCheck = expect(readAudience(before));
-    jsonCheck.toMatchObject(expected);
+    expect(readAudience(before)).toMatchObject(expected);
     const choices = await get(`${path}/candidates?kind=member`);
     const jsonCheckAgain = expect(readCandidates(choices));
     jsonCheckAgain.toMatchObject({ rows: [{ id: AccessRole.Admin }, { id: ActorId.Owner }] });
     const teams = await get(`${path}/candidates?kind=team`);
-    const teamsReply = expect(readCandidates(teams));
-    teamsReply.toMatchObject({ rows: [{ id: 'sales', memberCount: 0 }] });
+    expect(readCandidates(teams)).toMatchObject({ rows: [{ id: 'sales', memberCount: 0 }] });
     assert.equal((await auth.check(ActorId.Bob, AccessRole.Member)).allowed, false);
     await assert.rejects(readActiveMember(nats.store, auth.binding, ActorId.Bob), MemberAccessRefused);
     const position = await nats.store.head();
@@ -263,13 +260,11 @@ async function labelsDepartedGrantHolderAfterReplay()
     await rebuildMemberProjection(database, nats.reader, logger, { verify: true });
     const after = await get();
     assert.equal(after.statusCode, 200, after.body);
-    const afterReply = expect(readAudience(after));
-    afterReply.toMatchObject(expected);
+    expect(readAudience(after)).toMatchObject(expected);
     const original = readAudience(before);
     const replayed = readAudience(after);
     const replayComparison = { ...replayed, loadedAt: original.loadedAt };
-    const replayComparisonCheck = expect(replayComparison);
-    replayComparisonCheck.toEqual(original);
+    expect(replayComparison).toEqual(original);
     assert.equal((await auth.check(ActorId.Bob, AccessRole.Member)).allowed, false);
     await assert.rejects(readActiveMember(nats.store, auth.binding, ActorId.Bob), MemberAccessRefused);
     assert.equal(await nats.store.head(), position);
@@ -296,8 +291,7 @@ async function reportsLagAndReplays()
     silo: IntegrationExample.Silo, apply: false,
   });
   const lagging = await get();
-  const jsonCheck = expect(readAudience(lagging));
-  jsonCheck.toMatchObject({ complete: false, grantTotal: null,
+  expect(readAudience(lagging)).toMatchObject({ complete: false, grantTotal: null,
     projection: { content: IntegrationExample.Applying, iam: IntegrationExample.Applying } });
   await project();
   const pending = await get();
@@ -305,8 +299,7 @@ async function reportsLagAndReplays()
   jsonCheckAgain.toMatchObject({ projection: { content: 'current', iam: IntegrationExample.Applying },
   });
   const pendingGrants = readAudience(pending).grants;
-  const responseCheck = expect(pendingGrants[1]);
-  responseCheck.toMatchObject({ state: IntegrationExample.Revoked, eventId: revoke.id });
+  expect(pendingGrants[1]).toMatchObject({ state: IntegrationExample.Revoked, eventId: revoke.id });
   await auth.handler.handle(revoke, database);
   await appendAndAuthorise({
     stream: IntegrationExample.MemberStream, type: IntegrationExample.MemberRemoved,
@@ -323,8 +316,7 @@ async function reportsLagAndReplays()
   const after = await get();
   const original = readAudience(before);
   const replayed = readAudience(after);
-  const responseCheckAgain = expect({ ...replayed, loadedAt: original.loadedAt });
-  responseCheckAgain.toEqual(original);
+  expect({ ...replayed, loadedAt: original.loadedAt }).toEqual(original);
   assert.equal(await nats.store.head(), position);
 }
 it('keeps pending revokes visible, omits departed choices and restores equal reads by replay',
@@ -375,8 +367,7 @@ async function refusesMismatchedGrantEvent(change: (record: EventEnvelope) => Ev
     const response = await get();
     assert.equal(replacements, 1);
     assert.equal(response.statusCode, 503, response.body);
-    const jsonCheck = expect(readFailure(response));
-    jsonCheck.toEqual({ status: IntegrationExample.Unavailable });
+    expect(readFailure(response)).toEqual({ status: IntegrationExample.Unavailable });
     assert.equal(response.headers['cache-control'], 'no-store');
   } finally {
     nats.store.readStream = read;
@@ -440,11 +431,9 @@ async function unavailableReadIsSanitised()
     for (const url of [path, `${path}/candidates?kind=member`]) {
       const response = await get(url);
       assert.equal(response.statusCode, 503);
-      const jsonCheck = expect(readFailure(response));
-      jsonCheck.toEqual({ status: IntegrationExample.Unavailable });
+      expect(readFailure(response)).toEqual({ status: IntegrationExample.Unavailable });
       assert.equal(response.headers['cache-control'], 'no-store');
-      const bodyCheck = expect(response.body);
-      bodyCheck.not.toContain('private-error-canary');
+      expect(response.body).not.toContain('private-error-canary');
     }
   } finally {
     database.query = query;
@@ -465,8 +454,7 @@ async function overflowIsIncomplete()
   }
   await project();
   const response = await get();
-  const jsonCheck = expect(readAudience(response));
-  jsonCheck.toMatchObject({ complete: false, grantTotal: null });
+  expect(readAudience(response)).toMatchObject({ complete: false, grantTotal: null });
   const received = readAudience(response);
   assert.equal(received.grants.length, 100);
 }

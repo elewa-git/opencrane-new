@@ -87,8 +87,7 @@ export function personalMemoryClient(native: Native, runtime: Runtime)
     function started()
     {
       const starts = received.filter(isTurnStart);
-      const observedStarts = expect(starts);
-      observedStarts.toHaveLength(expected);
+      expect(starts).toHaveLength(expected);
     }
     await vi.waitFor(started);
   }

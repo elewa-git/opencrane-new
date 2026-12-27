@@ -36,8 +36,7 @@ async function savesConnectionPolicy()
   const read = await app.inject({ url, headers: headers('oidc-alice') });
   assert.equal(read.statusCode, 200);
   const state = toolPolicySchema.parse(read.json());
-  const toolsCheck = expect(state.tools);
-  toolsCheck.toMatchObject([{ name: AdministrationExample.Read, mode: IntegrationExample.Block,
+  expect(state.tools).toMatchObject([{ name: AdministrationExample.Read, mode: IntegrationExample.Block,
     suggestion: IntegrationExample.Allow }, { name: 'write', mode: IntegrationExample.Block,
     suggestion: IntegrationExample.Ask }]);
   const payload = { commandId: AdministrationExample.PolicyEdit, expectedSequence: state.sequence,
@@ -59,8 +58,7 @@ async function savesConnectionPolicy()
   const before = await catalogue.tools(AdministrationExample.Silo, 'odoo');
   assert.equal(before.tools[1]?.mode, IntegrationExample.Allow);
   await runner.rebuild(mcpCatalogue);
-  const projectedTools = expect(await catalogue.tools(AdministrationExample.Silo, 'odoo'));
-  projectedTools.toEqual(before);
+  expect(await catalogue.tools(AdministrationExample.Silo, 'odoo')).toEqual(before);
   const events: StoredEvent[] = [];
   for await (const row of nats.store.readStream('mcp-odoo')) {
     if (row.event.commandId === AdministrationExample.PolicyEdit)
@@ -85,8 +83,7 @@ async function savesConnectionPolicy()
   }
   const statuses = race.map(statusCode);
   statuses.sort();
-  const raceCheck = expect(statuses);
-  raceCheck.toEqual([200, 409]);
+  expect(statuses).toEqual([200, 409]);
 
   /** Select the reply containing the saved revision. */
   function savedPolicy(reply: LightMyRequestResponse)
@@ -129,13 +126,11 @@ async function savesExactReview()
   assert.equal((await app.inject(request)).statusCode, 200);
   await runner.run(mcpCatalogue);
   const saved = await catalogue.tools(AdministrationExample.Silo, 'odoo');
-  const toolsCheck = expect(saved.tools);
-  toolsCheck.toMatchObject([{ reviewed: true, mode: IntegrationExample.Allow },
+  expect(saved.tools).toMatchObject([{ reviewed: true, mode: IntegrationExample.Allow },
     { reviewed: true, mode: IntegrationExample.Allow }]);
   assert.equal(saved.published, false);
   await runner.rebuild(mcpCatalogue);
-  const projectedTools = expect(await catalogue.tools(AdministrationExample.Silo, 'odoo'));
-  projectedTools.toEqual(saved);
+  expect(await catalogue.tools(AdministrationExample.Silo, 'odoo')).toEqual(saved);
   const rows = await history(nats.store, 'mcp-odoo', AdministrationExample.Silo);
 
   /** Find the administrator’s saved catalogue review. */
@@ -144,8 +139,7 @@ async function savesExactReview()
     return row.event.type === AdministrationExample.ReviewedServer;
   }
   assert.equal(rows.filter(isReview).length, 1);
-  const atCheck = expect(rows.at(-1)?.event);
-  atCheck.toMatchObject({ principal: { kind: MessageField.Human, id: 'amina' },
+  expect(rows.at(-1)?.event).toMatchObject({ principal: { kind: MessageField.Human, id: 'amina' },
     data: { reviewedBy: 'amina' } });
   const restriction = { commandId: 'review-block', expectedSequence: saved.sequence,
     connectionId: 'installed-odoo', toolName: AdministrationExample.Read,
@@ -158,8 +152,7 @@ async function savesExactReview()
   const blocked = await catalogue.tools(AdministrationExample.Silo, 'odoo');
   assert.equal(blocked.tools[0]?.mode, IntegrationExample.Block);
   await runner.rebuild(mcpCatalogue);
-  const unchanged = expect(await catalogue.tools(AdministrationExample.Silo, 'odoo'));
-  unchanged.toEqual(blocked);
+  expect(await catalogue.tools(AdministrationExample.Silo, 'odoo')).toEqual(blocked);
 }
 it('discovery cannot review tools; an exact admin review saves once and replays', savesExactReview);
 
@@ -326,8 +319,7 @@ async function refusesAllowAfterIncompleteBlockReview()
   await runner.run(mcpCatalogue);
   const reviewed = await catalogue.tools(AdministrationExample.Silo, 'odoo');
   // Reach the command's declaration check with a valid review that replay preserves.
-  const toolsCheck = expect(reviewed.tools);
-  toolsCheck.toMatchObject([
+  expect(reviewed.tools).toMatchObject([
     { reviewed: true, mode: IntegrationExample.Block, costCents: 0 },
     { reviewed: true, mode: IntegrationExample.Block, costCents: 0 },
   ]);
@@ -342,8 +334,7 @@ async function refusesAllowAfterIncompleteBlockReview()
   assert.equal((await app.inject(modeRequest)).statusCode, 409);
   assert.equal(await nats.store.head('mcp-odoo'), before);
   await runner.run(mcpCatalogue);
-  const projectedTools = expect(await catalogue.tools(AdministrationExample.Silo, 'odoo'));
-  projectedTools.toEqual(reviewed);
+  expect(await catalogue.tools(AdministrationExample.Silo, 'odoo')).toEqual(reviewed);
 }
 it('refuses an Allow command after a valid Block review without approval details',
   refusesAllowAfterIncompleteBlockReview);

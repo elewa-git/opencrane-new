@@ -224,8 +224,7 @@ async function dispatchWork(options: Options = { enabled: true }, continuation =
   dispatchObservation.phase = acquisitionStageName;
   await withRoutineLeadership(leadership, work);
   if (continuation) {
-    const progressCheck = expect(progress);
-    progressCheck.toMatchObject({ examined: 1, continuation: { afterRoutineId: ordersRoutine } });
+    expect(progress).toMatchObject({ examined: 1, continuation: { afterRoutineId: ordersRoutine } });
   }
   return progress;
 }
@@ -292,10 +291,8 @@ async function assertSingleRun()
     'budget.root_allowance_set', 'routine.run_activation_admitted']) {
     assert.equal(counts.get(type), 1);
   }
-  const responseCheck = expect(actor.state.roots[0]);
-  responseCheck.toMatchObject({ payingGroupId: salesTeam, allowanceCents: 1000 });
-  const rootTotalsCheck = expect(rootTotals(actor.state, actor.state.roots[0]!.rootId));
-  rootTotalsCheck.toEqual({
+  expect(actor.state.roots[0]).toMatchObject({ payingGroupId: salesTeam, allowanceCents: 1000 });
+  expect(rootTotals(actor.state, actor.state.roots[0]!.rootId)).toEqual({
     settledCents: 0, heldCents: 0, availableCents: 1000 });
   return run;
 }
@@ -304,8 +301,7 @@ async function assertSingleRun()
 async function reachesNativeThread()
 {
   holdFixtureClock();
-  const dispatchCheck = expect(await dispatch());
-  dispatchCheck.toMatchObject({ examined: 1 });
+  expect(await dispatch()).toMatchObject({ examined: 1 });
   await until(preparedComputer.executed);
   const original = await assertSingleRun();
   await waitForDuplicateWindow(nats);
@@ -314,10 +310,8 @@ async function reachesNativeThread()
   // Wait for the separate projection connection before reading through it again.
   await until(projectionReaderReady);
   await assert.rejects(dispatch(), leadershipRefused);
-  const assertSingleRunCheck = expect(await assertSingleRun());
-  assertSingleRunCheck.toEqual(original);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([firstThread]);
+  expect(await assertSingleRun()).toEqual(original);
+  expect(preparedComputer.executedThreads).toEqual([firstThread]);
 }
 it('hands a checked due to its prepared thread once across duplicate delivery and restart',
   reachesNativeThread);
@@ -331,33 +325,26 @@ async function resumesOneSavedDueAfterDeliveryWasDisabled()
   useWake(disabledWake);
   await assert.rejects(dispatch({}, false, observed), leadershipRefused);
   assert.equal(observed.mock.calls.length, 1);
-  const disabledWakeCheck = expect(disabledWake);
-  disabledWakeCheck.not.toHaveBeenCalled();
+  expect(disabledWake).not.toHaveBeenCalled();
   const saved = (await runState()).activeRun!;
   assert.match(saved.occurrenceId, /^[0-9a-f]{64}$/u);
   assert.equal(saved.startBy, '2026-10-11T07:01:00.000Z');
-  const framesCheck = expect(preparedComputer.frames);
-  framesCheck.toEqual([]);
+  expect(preparedComputer.frames).toEqual([]);
 
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
   await until(projectionReaderReady);
   useWake(preparedComputer.wake);
-  const dispatchCheck = expect(await dispatch({ enabled: true }, false, observed));
-  dispatchCheck.toMatchObject({ examined: 1 });
+  expect(await dispatch({ enabled: true }, false, observed)).toMatchObject({ examined: 1 });
   await until(preparedComputer.executed);
-  const assertSingleRunCheck = expect(await assertSingleRun());
-  assertSingleRunCheck.toEqual(saved);
+  expect(await assertSingleRun()).toEqual(saved);
   assert.equal(observed.mock.calls.length, 2);
   assert.equal(preparedComputer.nativeStarts, 1);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([firstThread]);
+  expect(preparedComputer.executedThreads).toEqual([firstThread]);
   await assert.rejects(dispatch({ enabled: true }, false, observed), leadershipRefused);
-  const assertSingleRunCheckAgain = expect(await assertSingleRun());
-  assertSingleRunCheckAgain.toEqual(saved);
-  const executedThreadsCheckAgain = expect(preparedComputer.executedThreads);
-  executedThreadsCheckAgain.toEqual([firstThread]);
+  expect(await assertSingleRun()).toEqual(saved);
+  expect(preparedComputer.executedThreads).toEqual([firstThread]);
 }
 it('resumes the saved checked due once after disabled delivery and a broker restart',
   resumesOneSavedDueAfterDeliveryWasDisabled);
@@ -383,18 +370,14 @@ async function heldLeadershipRefusesBeforeRelease(freezeClock: boolean)
     assert.equal(dispatchObservation.phase, acquisitionStageName);
     assert.equal(handedOff, false, 'Lock acquisition must refuse before handing off a due');
     const logged = leadershipLogs.lines()[0];
-    const loggedCheck = expect(logged);
-    loggedCheck.toMatchObject({ phase: acquisitionStageName,
+    expect(logged).toMatchObject({ phase: acquisitionStageName,
       err: { message: 'Database lock acquisition cancelled or expired' } });
     const rows = await history(nats.store, RoutineExample.RoutineStream, installation);
     const eventTypes: string[] = [];
     for (const row of rows) eventTypes.push(row.event.type);
-    const eventTypesCheck = expect(eventTypes);
-    eventTypesCheck.not.toContain(RoutineRecord.Due);
-    const eventTypesCheckAgain = expect(eventTypes);
-    eventTypesCheckAgain.not.toContain(releaseAuthorised);
-    const framesCheck = expect(preparedComputer.frames);
-    framesCheck.toEqual([]);
+    expect(eventTypes).not.toContain(RoutineRecord.Due);
+    expect(eventTypes).not.toContain(releaseAuthorised);
+    expect(preparedComputer.frames).toEqual([]);
   }
   // Keep a real competing session locked until dispatch has exceeded its one-second limit.
   await storage.db.lock!('routine-leader:test', holdLock);
@@ -595,8 +578,7 @@ async function reachesReleaseAfterSlowMonitor(freezeClock: boolean)
   assert.equal(preparationFailed, false);
   const diagnostic = JSON.stringify({ attemptedTypes, logs: leadershipLogs.lines() });
   assert.equal(changed, true, diagnostic);
-  const releaseResultCheck = expect(releaseResult);
-  releaseResultCheck.toMatchObject({ status: unavailableWrite });
+  expect(releaseResult).toMatchObject({ status: unavailableWrite });
   function isProbe(record: z.infer<typeof savedEventFields>)
   {
     return record['phase'] === monitorQuery;
@@ -604,8 +586,7 @@ async function reachesReleaseAfterSlowMonitor(freezeClock: boolean)
   const logRows = z.array(savedEventFields);
   const records = logRows.parse(leadershipLogs.lines());
   const probe = records.find(isProbe);
-  const probeCheck = expect(probe);
-  probeCheck.toMatchObject({ phase: monitorQuery, err: { message: 'Query read timeout' } });
+  expect(probe).toMatchObject({ phase: monitorQuery, err: { message: 'Query read timeout' } });
   await assertReleaseEffects(changedLimit, true);
 }
 it.each([false, true])(
@@ -633,8 +614,7 @@ async function unrelatedCeilingDoesNotStopRelease()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(changeOtherGroup);
-  const dispatchCheck = expect(await dispatch());
-  dispatchCheck.toMatchObject({ examined: 1 });
+  expect(await dispatch()).toMatchObject({ examined: 1 });
   assert.equal(changed, true);
   await until(preparedComputer.executed);
   await assertSingleRun();
@@ -663,8 +643,7 @@ async function unrelatedAssistantCeilingDoesNotStopRelease()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(changeOtherAssistant);
-  const dispatchCheck = expect(await dispatch());
-  dispatchCheck.toMatchObject({ examined: 1 });
+  expect(await dispatch()).toMatchObject({ examined: 1 });
   assert.equal(changed, true);
   await until(preparedComputer.executed);
   await assertSingleRun();
@@ -707,8 +686,7 @@ async function reservationAfterReleaseCheckConflicts()
   assert.equal(releaseStatus, 'conflict');
   const rows = await history(nats.store, RoutineExample.RoutineStream, installation);
   assert.equal(rows.some(isRelease), false);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
 }
 it('conflicts on a concurrent write after the release check',
   reservationAfterReleaseCheckConflicts);
@@ -765,10 +743,8 @@ async function refusesSeparateBudgetActor()
     return bindRoutineBudgetOwner(separate, nats.store, installation, stop.signal, requireLeader);
   }
   assert.throws(bindSeparate, /Routine budget owner unavailable/u);
-  const rootsCheck = expect(separate.state.roots);
-  rootsCheck.toEqual([]);
-  const rootsCheckAgain = expect(actor.state.roots);
-  rootsCheckAgain.toEqual([]);
+  expect(separate.state.roots).toEqual([]);
+  expect(actor.state.roots).toEqual([]);
 }
 it('keeps one routine root on the actor that also admits ordinary calls',
   refusesSeparateBudgetActor);
@@ -780,10 +756,8 @@ async function refusesLostBudgetLeader()
   const forbiddenWake = vi.fn(forbidden);
   useWake(forbiddenWake);
   await assert.rejects(dispatch(), leadershipRefused);
-  const forbiddenWakeCheck = expect(forbiddenWake);
-  forbiddenWakeCheck.not.toHaveBeenCalled();
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
+  expect(forbiddenWake).not.toHaveBeenCalled();
+  expect(actor.state.roots).toEqual([]);
 }
 it('refuses delivery before wake when the budget leader is lost',
   refusesLostBudgetLeader);
@@ -798,10 +772,8 @@ async function refusesBudgetLeaderLostDuringWake()
   }
   useWake(losingWake);
   await assert.rejects(dispatch(), leadershipRefused);
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(actor.state.roots).toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
 }
 it('refuses root allocation when the budget leader is lost during wake',
   refusesBudgetLeaderLostDuringWake);
@@ -827,10 +799,8 @@ async function refusesChangedCompanyAfterWake()
   const companyPreflight = vi.fn(unavailable);
   await assert.rejects(dispatch({ enabled: true, companyPreflight }), leadershipRefused);
   assert.equal(companyPreflight.mock.calls.length, 1);
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(actor.state.roots).toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
 }
 it('checks the company after wake and refuses changed binding before allocation',
   refusesChangedCompanyAfterWake);
@@ -841,12 +811,9 @@ async function disabledWorkHasNoCompanyRead(replay: boolean)
   const companyPreflight = vi.fn(syntheticCompanyPreflight);
   useWake(vi.fn(forbidden));
   await assert.rejects(dispatch({ enabled: false, replay, companyPreflight }), leadershipRefused);
-  const companyPreflightCheck = expect(companyPreflight);
-  companyPreflightCheck.not.toHaveBeenCalled();
-  const wakeCheck = expect(wake);
-  wakeCheck.not.toHaveBeenCalled();
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
+  expect(companyPreflight).not.toHaveBeenCalled();
+  expect(wake).not.toHaveBeenCalled();
+  expect(actor.state.roots).toEqual([]);
 }
 it.each([false, true])('does not inspect company binding during disabled/replayed work, replay=%s',
   disabledWorkHasNoCompanyRead);
@@ -870,11 +837,9 @@ async function recoversLostReply()
   await nats.restart();
   // Wait for the separate projection connection before reading through it again.
   await until(projectionReaderReady);
-  const dispatchCheck = expect(await dispatch());
-  dispatchCheck.toMatchObject({ examined: 1 });
+  expect(await dispatch()).toMatchObject({ examined: 1 });
   await until(preparedComputer.executed);
-  const assertSingleRunCheck = expect(await assertSingleRun());
-  assertSingleRunCheck.toEqual(original);
+  expect(await assertSingleRun()).toEqual(original);
   assert.equal(original.startBy, '2026-10-11T07:01:00.000Z');
 }
 it('recovers a lost due reply with its original identities and start deadline', recoversLostReply);
@@ -885,12 +850,9 @@ async function disabled(options: Options)
   const forbiddenWake = vi.fn(forbidden);
   useWake(forbiddenWake);
   await assert.rejects(dispatch(options), leadershipRefused);
-  const forbiddenWakeCheck = expect(forbiddenWake);
-  forbiddenWakeCheck.not.toHaveBeenCalled();
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
-  const framesCheck = expect(preparedComputer.frames);
-  framesCheck.toEqual([]);
+  expect(forbiddenWake).not.toHaveBeenCalled();
+  expect(actor.state.roots).toEqual([]);
+  expect(preparedComputer.frames).toEqual([]);
 }
 const disabledOptions = [{}, { enabled: true, replay: true }];
 it.each(disabledOptions)('keeps execution disabled: %j', disabled);
@@ -964,8 +926,7 @@ async function cancelsWake(shutdown: boolean)
   }
   await rejected;
   assert.equal(preparedComputer.nativeStarts, 0);
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
+  expect(actor.state.roots).toEqual([]);
 }
 it.each([false, true])('drains cancelled wake before releasing leadership, shutdown=%s',
   cancelsWake);
@@ -996,8 +957,7 @@ async function losesLeadership(stage: string)
   fault.mockImplementation(interrupt);
   await assert.rejects(dispatch(), leadershipRefused);
   assert.equal(reached, true);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   assert.equal((await runState()).activation, null);
 }
 it.each([SharedEvent.ConversationCreated, 'routine.run_activation_admitted'])(
@@ -1021,10 +981,8 @@ async function refusesAfterWake(kind: string)
   }
   useWake(changed);
   await assert.rejects(dispatch(), leadershipRefused);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
+  expect(actor.state.roots).toEqual([]);
 }
 it.each([expiredWork, removedMember, RoutineExample.Paused, RoutineExample.Retired])(
   'refuses %s work after wake without claiming completed progress', refusesAfterWake);
@@ -1041,12 +999,9 @@ async function ignoresNonDue(kind: string)
   }
   useWake(vi.fn(forbidden));
   const onHandoff = vi.fn<() => void>();
-  const dispatchCheck = expect(await dispatch({ enabled: true }, false, onHandoff));
-  dispatchCheck.toMatchObject({ examined: 1 });
-  const onHandoffCheck = expect(onHandoff);
-  onHandoffCheck.not.toHaveBeenCalled();
-  const wakeCheck = expect(wake);
-  wakeCheck.not.toHaveBeenCalled();
+  expect(await dispatch({ enabled: true }, false, onHandoff)).toMatchObject({ examined: 1 });
+  expect(onHandoff).not.toHaveBeenCalled();
+  expect(wake).not.toHaveBeenCalled();
   assert.equal((await runState()).activeRun, null);
 }
 it.each([futureRun, missedRun, 'inactive'])('does not hand off a %s candidate', ignoresNonDue);
@@ -1103,18 +1058,15 @@ async function waitsForStart(stage: string)
       'durable start handler');
     await delay(50);
     assert.equal(completed, false);
-    const executedThreadsCheck = expect(preparedComputer.executedThreads);
-    executedThreadsCheck.toEqual([]);
+    expect(preparedComputer.executedThreads).toEqual([]);
   } finally {
     release.resolve();
     await pending;
   }
-  const pendingCheck = expect(await pending);
-  pendingCheck.toMatchObject({ examined: 1 });
+  expect(await pending).toMatchObject({ examined: 1 });
   await assertSingleRun();
   await until(preparedComputer.executed);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([firstThread]);
+  expect(preparedComputer.executedThreads).toEqual([firstThread]);
 }
 it.each([startReport, saveReport, 'acknowledgement'])(
   'awaits durable start and its %s handler before completing dispatch', waitsForStart);
@@ -1148,8 +1100,7 @@ async function interruptsPendingStart(kind: string)
     }
     // Leave the real ten-second timer running while the start handler is held.
     await refused;
-    const executedThreadsCheck = expect(preparedComputer.executedThreads);
-    executedThreadsCheck.toEqual([]);
+    expect(preparedComputer.executedThreads).toEqual([]);
   } finally {
     release.resolve();
     await preparedComputer.link.settled();
@@ -1158,11 +1109,9 @@ async function interruptsPendingStart(kind: string)
   const original = await assertSingleRun();
   if (kind !== shutdownCase) {
     await assert.rejects(dispatch(), leadershipRefused);
-    const assertSingleRunCheck = expect(await assertSingleRun());
-    assertSingleRunCheck.toEqual(original);
+    expect(await assertSingleRun()).toEqual(original);
   }
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   assert.equal(preparedComputer.nativeStarts, 1);
 }
 it.each([shutdownCase, lostLease, lostSocket, 'timeout'])(
@@ -1189,10 +1138,8 @@ async function refusesStart(kind: string)
   await assert.rejects(dispatch(), leadershipRefused);
   const original = await assertSingleRun();
   await assert.rejects(dispatch(), leadershipRefused);
-  const assertSingleRunCheck = expect(await assertSingleRun());
-  assertSingleRunCheck.toEqual(original);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(await assertSingleRun()).toEqual(original);
+  expect(preparedComputer.executedThreads).toEqual([]);
   assert.equal(preparedComputer.nativeStarts, 1);
 }
 it.each(['messageId', 'rootId', 'senderAttemptId', 'threadId', replacementComputer])(
@@ -1213,8 +1160,7 @@ async function refusesAcknowledgement()
   handler.mockImplementationOnce(removedBeforeAcknowledgement);
   await assert.rejects(dispatch(), leadershipRefused);
   await assertSingleRun();
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   assert.equal(preparedComputer.frames.some(credentialFrame), false);
 }
 it('a saved start with refused credentials cannot complete dispatch', refusesAcknowledgement);
@@ -1241,8 +1187,7 @@ async function uncertainDelivery(kind: string)
   await preparedComputer.link.settled();
   const original = await assertSingleRun();
   await assert.rejects(dispatch(), leadershipRefused);
-  const assertSingleRunCheck = expect(await assertSingleRun());
-  assertSingleRunCheck.toEqual(original);
+  expect(await assertSingleRun()).toEqual(original);
   function isTurn(frame: z.infer<typeof savedEventFields>)
   {
     return frame['type'] === SessionFrame.Turn;
@@ -1267,8 +1212,7 @@ async function repeatedReport()
     }
   }
   preparedComputer.link.socket.on('message', received);
-  const dispatchCheck = expect(await dispatch());
-  dispatchCheck.toMatchObject({ examined: 1 });
+  expect(await dispatch()).toMatchObject({ examined: 1 });
   await until(preparedComputer.executed);
   const original = await assertSingleRun();
   const bytes = await report.promise;
@@ -1276,10 +1220,8 @@ async function repeatedReport()
   preparedComputer.link.socket.emit('message', bytes);
   await preparedComputer.link.settled();
   await assert.rejects(dispatch(), leadershipRefused);
-  const assertSingleRunCheck = expect(await assertSingleRun());
-  assertSingleRunCheck.toEqual(original);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([firstThread]);
+  expect(await assertSingleRun()).toEqual(original);
+  expect(preparedComputer.executedThreads).toEqual([firstThread]);
   const acknowledgements = preparedComputer.frames.filter(credentialFrame);
   assert.equal(acknowledgements.length, 1);
 }
@@ -1304,18 +1246,13 @@ async function skipsMissingTime()
   setTime(Date.parse('2027-03-28T01:00:00Z'));
   useWake(vi.fn(forbidden));
   const onHandoff = vi.fn<() => void>();
-  const dispatchCheck = expect(await dispatch({ enabled: true }, false, onHandoff));
-  dispatchCheck.toMatchObject({ examined: 2 });
+  expect(await dispatch({ enabled: true }, false, onHandoff)).toMatchObject({ examined: 2 });
   const rows = await history(nats.store, 'routine-gap', installation);
   assert.equal(rows.at(-1)!.event.type, 'routine.occurrence_skipped');
-  const onHandoffCheck = expect(onHandoff);
-  onHandoffCheck.not.toHaveBeenCalled();
-  const wakeCheck = expect(wake);
-  wakeCheck.not.toHaveBeenCalled();
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
-  const framesCheck = expect(preparedComputer.frames);
-  framesCheck.toEqual([]);
+  expect(onHandoff).not.toHaveBeenCalled();
+  expect(wake).not.toHaveBeenCalled();
+  expect(actor.state.roots).toEqual([]);
+  expect(preparedComputer.frames).toEqual([]);
 }
 it('a checked missing-time skip invokes no execution', skipsMissingTime);
 
@@ -1350,8 +1287,7 @@ async function cancelsAcknowledgement(kind: string)
     }
     // Keep the real timer running for the timeout case.
     await refused;
-    const executedThreadsCheck = expect(preparedComputer.executedThreads);
-    executedThreadsCheck.toEqual([]);
+    expect(preparedComputer.executedThreads).toEqual([]);
   } finally {
     release.resolve();
     await preparedComputer.link.settled();
@@ -1360,8 +1296,7 @@ async function cancelsAcknowledgement(kind: string)
   await assertSingleRun();
   assert.equal(preparedComputer.frames.some(credentialFrame), false);
   await delay(50);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   assert.equal(preparedComputer.nativeStarts, 1);
   const state = await runState();
   assert.equal(state.stopRequested, true);
@@ -1375,8 +1310,7 @@ async function cancelsAcknowledgement(kind: string)
   const stops = rows.filter(isStop);
   assert.equal(stops.length, 1);
   const saved = stops[0]!;
-  const dataCheck = expect(saved.event.data);
-  dataCheck.toMatchObject({ source: 'delivery', reason: unconfirmedStart,
+  expect(saved.event.data).toMatchObject({ source: 'delivery', reason: unconfirmedStart,
     occurrenceId: state.activeRun!.occurrenceId });
   const evidence = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, saved.sequence);
   assert.equal(evidence.routine?.stopRequested, true);
@@ -1423,8 +1357,7 @@ async function refusesForgedDeliveryEvidence()
     const position = await nats.store.head(RoutineExample.RoutineStream);
     await assert.rejects(readRootStopEvidence(nats.store, RoutineExample.RoutineStream, position), stopEvidenceRefused);
   }
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   assert.equal(actor.state.roots.length, 1);
 }
 it('refuses delivery Stop evidence with a changed or non-admission cause',
@@ -1463,8 +1396,7 @@ async function cancelsDuringOwnershipCheck()
     await refused;
   }
   assert.equal(preparedComputer.frames.some(credentialFrame), false);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   assert.equal((await runState()).stopRequested, true);
 }
 it('cancellation wins while the final ownership check holds a previously valid answer',

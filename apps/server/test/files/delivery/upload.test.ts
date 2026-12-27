@@ -32,8 +32,7 @@ async function checkDisguisedFiles()
   assert.strictEqual(accepted, 'text/plain');
   const executable = expect(inspectFile(notesName, Buffer.from('MZ\u0000\u0000binary')));
   await executable.rejects.toThrow('Unsupported file type');
-  const archive = expect(inspectFile(notesName, Buffer.from('PK\u0003\u0004archive')));
-  await archive.rejects.toThrow();
+  await expect(inspectFile(notesName, Buffer.from('PK\u0003\u0004archive'))).rejects.toThrow();
 }
 
 it('accepts document content and refuses a disguised executable or archive',
@@ -303,8 +302,7 @@ async function rebuildScannedUploads()
     assert.strictEqual((await app.inject({ url: `${url}/view?path=../../private`, headers })).statusCode, 404);
     assert.strictEqual((await app.inject({ url: `/api/conversations/other/files/view?path=${encodeURIComponent(path)}`, headers })).statusCode, 403);
     await runner.rebuild(files);
-    const replayedFilesCheck = expect(await listedFiles());
-    replayedFilesCheck.toEqual(list.json());
+    expect(await listedFiles()).toEqual(list.json());
     assert.strictEqual(await storedObjectCount('quarantine'), 0);
     const eicar = Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*');
     const infected = await app.inject({ method: 'POST', url, headers: { ...headers, 'idempotency-key': 'infected' }, payload: eicar });
@@ -313,8 +311,7 @@ async function rebuildScannedUploads()
     const afterInfection = await history(nats.store, conversationStream, 'test');
     check.lengthOf(afterInfection.filter(isRefusal), 1);
     await runner.run(files);
-    const afterRefusalCheck = expect(await listedFiles());
-    afterRefusalCheck.toEqual(list.json());
+    expect(await listedFiles()).toEqual(list.json());
     assert.strictEqual(await storedObjectCount('quarantine'), 0);
     assert.strictEqual(await storedObjectCount('files'), 1);
     assert.strictEqual((await app.inject({ method: 'POST', url, headers, payload: Buffer.from('Meeting at ten.') })).statusCode, 201);
@@ -345,8 +342,7 @@ async function rebuildScannedUploads()
       options, 'alice', 'conversation',
       { key: 'oversized-helper', name: 'notes.txt', bytes: oversizedBytes },
     );
-    const oversizedFileCheck = expect(oversizedUpload);
-    await oversizedFileCheck.rejects.toMatchObject(expectedSizeRefusal);
+    await expect(oversizedUpload).rejects.toMatchObject(expectedSizeRefusal);
     const gate = Promise.withResolvers<void>();
     let scanning = false;
     async function heldScan(bytes: Buffer)
@@ -367,8 +363,7 @@ async function rebuildScannedUploads()
       assert.strictEqual(await storedObjectCount('quarantine'), 0);
       assert.strictEqual(await storedObjectCount('files'), 1);
       // Keep the scan blocked until the list proves that unscanned bytes are absent.
-      const afterInvalidFilesCheck = expect(await listedFiles());
-      afterInvalidFilesCheck.toEqual(list.json());
+      expect(await listedFiles()).toEqual(list.json());
     } finally {
       gate.resolve();
     }
@@ -411,8 +406,7 @@ async function rebuildScannedUploads()
     }
     const replies = concurrent.map(statusCode);
     replies.sort();
-    const concurrentRepliesCheck = expect(replies);
-    concurrentRepliesCheck.toEqual([201, 409]);
+    expect(replies).toEqual([201, 409]);
     const afterRace = await history(nats.store, conversationStream, 'test');
     const racedUploads = afterRace.filter(isUpload);
     check.lengthOf(racedUploads, 3);
@@ -606,8 +600,7 @@ async function rebuildScannedUploads()
         { status: delivered, name: 'project.pdf', deliveryOutcome: saved },
       ] };
       const deliveredFiles = await readFiles();
-      const deliveredListCheck = expect(deliveredFiles.json());
-      deliveredListCheck.toMatchObject(expectedFiles);
+      expect(deliveredFiles.json()).toMatchObject(expectedFiles);
     } finally { link.socket.terminate(); await link.settled(); await computer.close(); await rm(directory, { recursive: true, force: true }); }
   } finally { await app.close(); await feed.close(); await fga.close(); await nats.close(); await dbs.close(); await services.close(); }
 }
@@ -775,8 +768,7 @@ const workbookBytes = z.instanceof(Buffer);
 
 async function expectUnsafeOfficeFile(name: string, bytes: Buffer)
 {
-  const inspection = expect(inspectFile(name, bytes));
-  await inspection.rejects.toThrow('Unsafe Office document');
+  await expect(inspectFile(name, bytes)).rejects.toThrow('Unsafe Office document');
 }
 
 async function checkMacroSheet()

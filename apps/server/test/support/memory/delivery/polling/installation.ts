@@ -170,8 +170,7 @@ export async function append(subject: string, type: string, data: EventPayload, 
   const expectedSequence = await nats.store.head(subject);
   // Use each fixture id once, without rereading growing streams while seeding history.
   const command = { event, expectedSequence, historyChecked: true as const };
-  const appendCheck = expect(await nats.store.append(command));
-  appendCheck.toMatchObject({ status: WorkStatus.Appended });
+  expect(await nats.store.append(command)).toMatchObject({ status: WorkStatus.Appended });
   return event;
 }
 
@@ -190,8 +189,7 @@ export async function startTurn(id: string = ContextExample.TurnId,
   /** Verify the start reached the intended thread. */
   function running()
   {
-    const callsCheck = expect(computer.calls);
-    callsCheck.toContain(`turn/start:${threadId}`);
+    expect(computer.calls).toContain(`turn/start:${threadId}`);
   }
   await vi.waitFor(running, { timeout: PollTiming.ReplyTimeoutMs });
   await flush();

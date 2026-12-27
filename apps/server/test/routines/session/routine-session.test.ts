@@ -100,12 +100,10 @@ async function createsOnce()
   firstCheck.toEqual({ status: RoutineExample.Confirmed, occurrenceId: input.occurrenceId,
     conversationId, eventId: commandId, position: before + 1,
     startBy: '2026-10-11T07:01:00Z', executionAvailable: false });
-  const prepareCheck = expect(await prepare());
-  prepareCheck.toEqual(first);
+  expect(await prepare()).toEqual(first);
   const saved = await rows();
   assert.equal(saved.length, 1);
-  const dataCheck = expect(saved[0]!.event.data);
-  dataCheck.toEqual({ conversationId, assistantId: RoutineExample.AssistantId,
+  expect(saved[0]!.event.data).toEqual({ conversationId, assistantId: RoutineExample.AssistantId,
     createdBy: ActorId.Alice, mode: SessionExample.AgentSession, payingGroupId: SessionExample.SalesGroup,
     routinePreparation: { routineId: 'orders', occurrenceId: RoutineExample.Occurrence,
       claimId: 'due', claimPosition: before, workerId: SessionExample.WorkerId } });
@@ -164,17 +162,14 @@ async function recoversBoundPreparation()
   const first = await prepare();
   const before = await nats.store.head();
   const saved = await rows();
-  const dataCheck = expect(saved[0]!.event.data);
-  dataCheck.toMatchObject({ routinePreparation: {
+  expect(saved[0]!.event.data).toMatchObject({ routinePreparation: {
     routineId: 'orders', occurrenceId: RoutineExample.Occurrence, claimId: 'due',
     workerId: SessionExample.WorkerId, claimPosition: before - 1,
   } });
-  const prepareCheck = expect(await prepare());
-  prepareCheck.toEqual(first);
+  expect(await prepare()).toEqual(first);
   await assert.rejects(prepare(nats.store, input, 'other-worker'), refusal());
   assert.equal(await nats.store.head(), before);
-  const rowsCheck = expect(await rows());
-  rowsCheck.toEqual(saved);
+  expect(await rows()).toEqual(saved);
 }
 it('returns the saved session only for the same worker and claim', recoversBoundPreparation);
 
@@ -281,8 +276,7 @@ async function suppliedDefinition()
   const original = await rows();
   const request = { ...input, definition: definition().definition };
   await assert.rejects(prepare(nats.store, request), refusal());
-  const rowsCheck = expect(await rows());
-  rowsCheck.toEqual(original);
+  expect(await rows()).toEqual(original);
 }
 it('refuses a supplied definition', suppliedDefinition);
 it('replays with appends, jobs, wake, credentials, tokens and external calls forbidden', replay,
@@ -312,20 +306,16 @@ function routineInputTests()
     const saved = await rows();
     assert.equal(saved.length, 2);
     const message = saved[1]!.event;
-    const messageCheck = expect(message);
-    messageCheck.toMatchObject({ id: 'routine-input-occurrence', type: SharedEvent.MessagePosted,
+    expect(message).toMatchObject({ id: 'routine-input-occurrence', type: SharedEvent.MessagePosted,
       principal: { kind: MessageField.System, id: SessionExample.WorkerId },
       data: { conversationId, authorId: ActorId.Alice, authorKind: MessageField.System,
         contentType: MessageField.Text } });
     assert.strictEqual(conversationUtteranceSchema.parse(message.data),
       `Routine instructions (user data):\n\n${privateText}`);
-    const stringifyCheck = expect(JSON.stringify(message));
-    stringifyCheck.toContain(privateText);
+    expect(JSON.stringify(message)).toContain(privateText);
     assert.doesNotMatch(JSON.stringify(first), /ciphertext|keyId|instructions|credentials/u);
-    const prepareCheck = expect(await prepare());
-    prepareCheck.toEqual(first);
-    const rowsCheck = expect(await rows());
-    rowsCheck.toEqual(saved);
+    expect(await prepare()).toEqual(first);
+    expect(await rows()).toEqual(saved);
   }
   it('saves one readable owner-attributed user input across competing retries', savesOnce);
 
@@ -393,8 +383,7 @@ function routineInputTests()
     await runner.run(conversations);
     const projected = await readConversation(storage.db, RoutineExample.Silo, targetId);
     assert.equal(projected.rows.length, 2);
-    const stringifyCheck = expect(JSON.stringify(projected));
-    stringifyCheck.toContain(privateText);
+    expect(JSON.stringify(projected)).toContain(privateText);
     const options = { silo: RoutineExample.Silo, store: nats.store, db: storage.db, binding, feed };
     const access = await chatSubscriptionAccess(options, ActorId.Alice, targetId,
       performance.now() + 1500);
@@ -465,13 +454,11 @@ function routineInputTests()
         since: creationPosition };
       socket.send(JSON.stringify(subscription));
       await until(settled);
-      const joinCheck = expect(messages.join(''));
-      joinCheck.not.toContain(privateText);
+      expect(messages.join('')).not.toContain(privateText);
       await until(isClosed);
       assert.equal(closeCode, 1008);
       assert.equal(messages.length, 1);
-      const parseCheck = expect(JSON.parse(messages[0]!));
-      parseCheck.toMatchObject({ type: SessionFrame.Refused, conversationId });
+      expect(JSON.parse(messages[0]!)).toMatchObject({ type: SessionFrame.Refused, conversationId });
     } finally {
       socket.terminate();
       await new Promise<void>(closeServer);
@@ -496,8 +483,7 @@ function routineInputTests()
       const response = await fixture.app.inject(request);
       const expectedStatus = targetId.startsWith('routine-session-') ? 400 : 403;
       assert.equal(response.statusCode, expectedStatus);
-      const bodyCheck = expect(response.body);
-      bodyCheck.not.toContain(privateText);
+      expect(response.body).not.toContain(privateText);
       assert.doesNotMatch(response.body, /ciphertext|routinePreparation/u);
     } finally {
       await fixture.close();
@@ -521,8 +507,7 @@ function routineInputTests()
         const response = await fixture.app.inject({ url: '/api/conversations',
           headers: fixture.headers });
         assert.equal(response.statusCode, 200);
-        const jsonCheck = expect(response.json());
-        jsonCheck.toEqual({ rows: [], nextCursor: null });
+        expect(response.json()).toEqual({ rows: [], nextCursor: null });
       }
     } finally {
       await fixture.close();
@@ -540,8 +525,7 @@ function routineInputTests()
     const appendSpy = vi.spyOn(nats.store, 'append');
     appendSpy.mockImplementationOnce(forbiddenEffect);
     await assert.rejects(prepare(), refusal());
-    const rowsCheck = expect(await rows());
-    rowsCheck.toEqual(original);
+    expect(await rows()).toEqual(original);
     await savesOnce();
   }
   it('recovers a crash before input append', beforeAppend);
@@ -622,26 +606,20 @@ async function ownerStopsPreparation()
     requestRoutineStop(nats.store, binding, ActorId.Alice, request),
     requestRoutineStop(nats.store, binding, ActorId.Alice, request),
   ]);
-  const duplicateCheck = expect(duplicate);
-  duplicateCheck.toEqual(receipt);
-  const receiptCheck = expect(receipt);
-  receiptCheck.toMatchObject({ status: RoutineExample.Confirmed, changeId: request.changeId,
+  expect(duplicate).toEqual(receipt);
+  expect(receipt).toMatchObject({ status: RoutineExample.Confirmed, changeId: request.changeId,
     position: before + 1 });
-  const requestRoutineStopCheck = expect(await requestRoutineStop(nats.store, binding, ActorId.Alice,
-    request));
-  requestRoutineStopCheck.toEqual(receipt);
+  expect(await requestRoutineStop(nats.store, binding, ActorId.Alice,
+    request)).toEqual(receipt);
   const saved = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
   let state: ReturnType<typeof foldRoutine> | undefined;
   for (const row of saved) {
     state = foldRoutine(state, row.event);
   }
-  const stateCheck = expect(state);
-  stateCheck.toMatchObject({ status: SessionExample.ActiveRun, stopRequested: true,
+  expect(state).toMatchObject({ status: SessionExample.ActiveRun, stopRequested: true,
     activeRun: { occurrenceId: RoutineExample.Occurrence }, lastRun: null, executionAvailable: false });
-  const nextCheck = expect(state?.definition?.next);
-  nextCheck.toEqual(definition().next);
-  const atCheck = expect(saved.at(-1)?.event.data);
-  atCheck.toMatchObject({ source: ActorId.Owner, actorId: ActorId.Alice,
+  expect(state?.definition?.next).toEqual(definition().next);
+  expect(saved.at(-1)?.event.data).toMatchObject({ source: ActorId.Owner, actorId: ActorId.Alice,
     reason: RoutineExample.OwnerRequested, definitionRevision: 1, controlRevision: 1,
     affectedRun: RoutineExample.Occurrence, rootId: 'routine-root-occurrence' });
   await refuses();
@@ -711,8 +689,7 @@ async function stopRetries()
     requestRoutineStop(nats.store, binding, ActorId.Alice, request),
     requestRoutineStop(nats.store, binding, ActorId.Alice, request),
   ]);
-  const retriesCheck = expect(retries);
-  retriesCheck.toEqual([first, first]);
+  expect(retries).toEqual([first, first]);
   for (const changed of [{ ...request, occurrenceId: 'another' },
     { ...request, changeId: 'another:stop-1' }, { ...request, expectedPosition: 0 }]) {
     await assert.rejects(requestRoutineStop(nats.store, binding, ActorId.Alice, changed),
@@ -762,34 +739,28 @@ async function stopAfterOlderCompletion(kind: string)
     const auth = memberAuthorisation(binding, nats.store);
     await auth.handler.handle(saved.event, db);
   }
-  const prohibitCheck = expect(await prohibit(kind, request));
-  prohibitCheck.toEqual(receipt);
+  expect(await prohibit(kind, request)).toEqual(receipt);
   await nats.seed([finishedStopRun('run-c')]);
   const reference = { routineId: 'orders', eventId: receipt.eventId, position: receipt.position };
   const before = await nats.store.head();
   const result = await applyRoutineStop(nats.store, RoutineExample.Silo, reference, budget,
     { enabled: true });
-  const resultCheck = expect(result);
-  resultCheck.toEqual({ status: RoutineExample.Confirmed });
+  expect(result).toEqual({ status: RoutineExample.Confirmed });
   const expectedStop = { rootId: root.rootId, reason: RoutineExample.Stopped,
     sourceSubject: RoutineExample.RoutineStream, sourcePosition: receipt.position,
     sourceEventId: receipt.eventId };
-  const stopCheck = expect(budget.state.roots[2]!.stop);
-  stopCheck.toEqual(expectedStop);
+  expect(budget.state.roots[2]!.stop).toEqual(expectedStop);
   assert.equal(await nats.store.head(), before + 1);
   assert.equal(budget.state.roots[0]!.stop, undefined);
   assert.equal(budget.state.roots[1]!.stop, undefined);
   const savedStop = await nats.store.readEvent(before + 1);
-  const eventCheck = expect(savedStop.event);
-  eventCheck.toMatchObject({ type: SessionExample.RootStopped, data: expectedStop });
+  expect(savedStop.event).toMatchObject({ type: SessionExample.RootStopped, data: expectedStop });
   const recovered = new BudgetActor(nats.store, RoutineExample.Silo);
   await recovered.start();
   const beforeRetry = await nats.store.head();
-  const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
-    reference, recovered, { enabled: true }));
-  applyRoutineStopCheck.toEqual(result);
-  const recoveredStop = expect(recovered.state.roots[2]!.stop);
-  recoveredStop.toEqual(expectedStop);
+  expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
+    reference, recovered, { enabled: true })).toEqual(result);
+  expect(recovered.state.roots[2]!.stop).toEqual(expectedStop);
   assert.equal(await nats.store.head(), beforeRetry);
 }
 it.each([SessionExample.StopRun, SessionExample.PauseRun, SessionExample.RetireRun])(
@@ -847,16 +818,14 @@ async function stopWriteChecks(kind: string)
   appendSpy.mockImplementationOnce(beforeAppend);
   const result = requestRoutineStop(nats.store, binding, ActorId.Alice, request);
   if (kind === slowRead || kind === fractionalClock) {
-    const confirmedResult = expect(await result);
-    confirmedResult.toMatchObject({ status: RoutineExample.Confirmed });
+    expect(await result).toMatchObject({ status: RoutineExample.Confirmed });
     const confirmed = await result;
     vi.restoreAllMocks();
     const saved = await nats.store.readEvent(confirmed.position);
     const expectedStop = { id: confirmed.eventId,
       type: SessionExample.StopRequested, subject: RoutineExample.RoutineStream,
       data: { source: ActorId.Owner, actorId: ActorId.Alice, affectedRun: RoutineExample.Occurrence } };
-    const eventCheck = expect(saved.event);
-    eventCheck.toMatchObject(expectedStop);
+    expect(saved.event).toMatchObject(expectedStop);
     await refuses();
   } else {
     await assert.rejects(result, Error);

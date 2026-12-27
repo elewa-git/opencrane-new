@@ -175,21 +175,16 @@ function routineRootTests()
     const responseCheck = expect(results[0]);
     responseCheck.toEqual(results[1]);
     responseCheck.toMatchObject({ executionAvailable: false, allowanceCents: 1000 });
-    const prepareCheck = expect(await prepare());
-    prepareCheck.toEqual(results[0]);
+    expect(await prepare()).toEqual(results[0]);
     assert.equal(await nats.store.head(), before + 1);
     const root = actor.state.roots[0]!;
-    const rootCheck = expect(root);
-    rootCheck.toMatchObject({ requesterId: ActorId.Alice, conversationId,
+    expect(root).toMatchObject({ requesterId: ActorId.Alice, conversationId,
       turnId: 'routine-turn-occurrence', assistantId: RoutineExample.AssistantId,
       payingGroupId: SessionExample.SalesGroup, ...selection });
-    const rootTotalsCheck = expect(rootTotals(actor.state, root.rootId));
-    rootTotalsCheck.toEqual({
+    expect(rootTotals(actor.state, root.rootId)).toEqual({
       settledCents: 0, heldCents: 0, availableCents: 1000 });
-    const reservationsCheck = expect(actor.state.reservations);
-    reservationsCheck.toEqual([]);
-    const dispatchesCheck = expect(actor.state.dispatches);
-    dispatchesCheck.toEqual([]);
+    expect(actor.state.reservations).toEqual([]);
+    expect(actor.state.dispatches).toEqual([]);
   }
   it('duplicate due processing and concurrent allocation save one immutable allowance', once);
 
@@ -210,32 +205,26 @@ function routineRootTests()
     const added = kind === SessionExample.LostAuthority || kind === SessionExample.AdminChange ? 2 : 1;
     assert.equal(await nats.store.head(), beforeControl + added);
     const saved = await nats.store.readEvent(receipt.position);
-    const dataCheck = expect(saved.event.data);
-    dataCheck.toMatchObject({ affectedRun: RoutineExample.Occurrence });
+    expect(saved.event.data).toMatchObject({ affectedRun: RoutineExample.Occurrence });
     const reference = { routineId: 'orders', eventId: receipt.eventId, position: receipt.position };
     const before = await nats.store.head();
-    const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
+    expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
       reference, actor,
-      { enabled: true, replay: true }));
-    applyRoutineStopCheck.toEqual({ status: RoutineExample.Disabled });
+      { enabled: true, replay: true })).toEqual({ status: RoutineExample.Disabled });
     assert.equal(await nats.store.head(), before);
     const result = await applyRoutineStop(nats.store, RoutineExample.Silo, reference, actor,
       { enabled: true });
     if (stage === preparedRun) {
-      const resultCheck = expect(result);
-      resultCheck.toEqual({ status: pendingRun });
-      const rootsCheck = expect(actor.state.roots);
-      rootsCheck.toEqual([]);
+      expect(result).toEqual({ status: pendingRun });
+      expect(actor.state.roots).toEqual([]);
     } else {
       const root = actor.state.roots[0]!;
       assert.notEqual(root.rootId, 'routine-root-occurrence');
       const stopCheck = expect(root.stop);
       stopCheck.toMatchObject({ reason: RoutineExample.Stopped, sourceEventId: receipt.eventId });
-      const resultCheck = expect(result);
-      resultCheck.toEqual({ status: RoutineExample.Confirmed });
-      const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
-        reference, actor, { enabled: true }));
-      applyRoutineStopCheck.toEqual(result);
+      expect(result).toEqual({ status: RoutineExample.Confirmed });
+      expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
+        reference, actor, { enabled: true })).toEqual(result);
     }
     if (stage === allocatedRun) {
       prepareActivation();
@@ -309,8 +298,7 @@ function routineRootTests()
     const resultsCheck = expect(results);
     resultsCheck.toEqual([{ status: RoutineExample.Confirmed }, { status: RoutineExample.Confirmed }]);
     assert.equal(await nats.store.head(), before);
-    const responseCheck = expect(actor.state.roots[0]);
-    responseCheck.toMatchObject({ requesterId: ActorId.Alice, stop: {
+    expect(actor.state.roots[0]).toMatchObject({ requesterId: ActorId.Alice, stop: {
       reason: RoutineExample.Stopped, sourceEventId: saved.eventId } });
     await assert.rejects(actor.beginCall(call, undefined, undefined, root.rootId),
       { reason: RoutineExample.Stopped });
@@ -328,17 +316,15 @@ function routineRootTests()
         digest: '0'.repeat(64), amountCents: 1234 }] });
     resolution.principal = { kind: MessageField.Human, id: ActorId.Alice };
     await actor.settle(resolution);
-    const rootTotalsCheck = expect(rootTotals(actor.state, root.rootId));
-    rootTotalsCheck.toEqual({
+    expect(rootTotals(actor.state, root.rootId)).toEqual({
       settledCents: 1234, heldCents: 0, availableCents: 0 });
     const other = await actor.setRootAllowance({ requesterId: ActorId.Alice, conversationId,
       turnId: RoutineExample.Other, assistantId: RoutineExample.AssistantId,
         payingGroupId: SessionExample.SalesGroup,
       ...selection, allowanceCents: 1000 });
     await actor.beginCall({ ...call, turnId: RoutineExample.Other }, undefined, undefined, other.rootId);
-    const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
-      reference, actor, { enabled: true }));
-    applyRoutineStopCheck.toEqual({ status: RoutineExample.Confirmed });
+    expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
+      reference, actor, { enabled: true })).toEqual({ status: RoutineExample.Confirmed });
     assert.equal(actor.state.roots[0]!.stop?.reason, RoutineExample.Stopped);
   }
   it.each([SessionExample.StopRun, SessionExample.PauseRun, SessionExample.RetireRun,
@@ -364,9 +350,8 @@ function routineRootTests()
       }
       saved = await prohibit(kind, request);
       const reference = { routineId: 'orders', eventId: saved.eventId, position: saved.position };
-      const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
-        reference, actor, { enabled: true }));
-      applyRoutineStopCheck.toEqual({ status: pendingRun });
+      expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
+        reference, actor, { enabled: true })).toEqual({ status: pendingRun });
       if (result) {
         return result;
       }
@@ -386,8 +371,7 @@ function routineRootTests()
       assert.equal(await nats.store.head(), before);
       assert.equal(actor.state.roots[0]!.stop?.reason, RoutineExample.Stopped);
     } else {
-      const rootsCheck = expect(actor.state.roots);
-      rootsCheck.toEqual([]);
+      expect(actor.state.roots).toEqual([]);
     }
     await refuses();
   }
@@ -404,12 +388,10 @@ function routineRootTests()
     const saved = await requestRoutineStop(nats.store, binding, ActorId.Alice, await stopRequest());
     const reference = { routineId: 'orders', eventId: saved.eventId, position: saved.position };
     const before = await nats.store.head();
-    const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
-      reference, actor));
-    applyRoutineStopCheck.toEqual({ status: RoutineExample.Disabled });
-    const recoveredStop = expect(await applyRoutineStop(nats.store, RoutineExample.Silo, reference, actor,
-      { enabled: true, replay: true }));
-    recoveredStop.toEqual({ status: RoutineExample.Disabled });
+    expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
+      reference, actor)).toEqual({ status: RoutineExample.Disabled });
+    expect(await applyRoutineStop(nats.store, RoutineExample.Silo, reference, actor,
+      { enabled: true, replay: true })).toEqual({ status: RoutineExample.Disabled });
     for (const changed of [{ ...reference, eventId: RoutineExample.Other },
       { ...reference, routineId: RoutineExample.Other }, { ...reference, position: saved.position - 1 }]) {
       await assert.rejects(applyRoutineStop(nats.store, RoutineExample.Silo, changed, actor,
@@ -451,8 +433,7 @@ function routineRootTests()
     useBudget(store);
     await actor.start();
     const before = await store.head();
-    const prepareCheck = expect(await prepare(store));
-    prepareCheck.toMatchObject({ rootId: actor.state.roots[0]!.rootId });
+    expect(await prepare(store)).toMatchObject({ rootId: actor.state.roots[0]!.rootId });
     assert.equal(actor.state.roots.length, 1);
     assert.equal(await store.head(), before);
     const storage = await database('pg');
@@ -461,8 +442,7 @@ function routineRootTests()
       const runner = new ProjectionRunner(storage.db, store, logger);
       await runner.initialise(budgets);
       await runner.rebuild(budgets);
-      const readBudgetCheck = expect(await readBudget(storage.db, RoutineExample.Silo));
-      readBudgetCheck.toEqual(actor.state);
+      expect(await readBudget(storage.db, RoutineExample.Silo)).toEqual(actor.state);
       assert.equal(await store.head(), before);
     } finally {
       await storage.close();
@@ -479,12 +459,10 @@ function routineRootTests()
       await refuses();
       return;
     }
-    const prepareCheck = expect(await prepare());
-    prepareCheck.toMatchObject({ allowanceCents: 1000 });
+    expect(await prepare()).toMatchObject({ allowanceCents: 1000 });
     await actor.configure({ scope: globalLimit, ceilingCents: 2000, dailyCeilingCents: 2000,
       setBy: ActorId.Alice });
-    const repeatedAllowance = expect(await prepare());
-    repeatedAllowance.toMatchObject({ allowanceCents: 1000 });
+    expect(await prepare()).toMatchObject({ allowanceCents: 1000 });
   }
   it.each([0, 1, 700])('checks a %s cent ceiling without resizing the allowance', budget);
 
@@ -493,8 +471,7 @@ function routineRootTests()
   {
     const request = { ...input, [field]: 'caller-choice' };
     await assert.rejects(prepare(nats.store, request), /Routine root refused/u);
-    const rootsCheck = expect(actor.state.roots);
-    rootsCheck.toEqual([]);
+    expect(actor.state.roots).toEqual([]);
   }
   it.each(['payingGroupId', 'threadId', 'allowanceCents', GrantResource.Model])(
     'refuses caller-selected %s', supplied);
@@ -607,8 +584,7 @@ function routineRootTests()
     const setRootAllowanceSpy = vi.spyOn(writer, 'setRootAllowance');
     setRootAllowanceSpy.mockImplementationOnce(change);
     await assert.rejects(prepare(), /Routine root refused/u);
-    const rootsCheck = expect(actor.state.roots);
-    rootsCheck.toEqual([]);
+    expect(actor.state.roots).toEqual([]);
   }
   it.each([providerCase, generationField, retryCase])(
     'refuses changed preparation during allocation or retry: %s', changedPreparation);
@@ -630,11 +606,9 @@ function routineRootTests()
     onAccessCheck(activity);
     if (sameThread) {
       await assert.rejects(prepare(), /Routine root refused/u);
-      const rootsCheck = expect(actor.state.roots);
-      rootsCheck.toEqual([]);
+      expect(actor.state.roots).toEqual([]);
     } else {
-      const prepareCheck = expect(await prepare());
-      prepareCheck.toMatchObject({ executionAvailable: false });
+      expect(await prepare()).toMatchObject({ executionAvailable: false });
     }
   }
   it.each([false, true])('checks computer activity for the selected thread only: %s', computerActivity);
@@ -771,18 +745,15 @@ function routineRootTests()
     }
     if (revocation === SessionExample.NoChanges) {
       const receipt = await prepare();
-      const receiptCheck = expect(receipt);
-      receiptCheck.toMatchObject({ status: RoutineExample.Confirmed, executionAvailable: false });
+      expect(receipt).toMatchObject({ status: RoutineExample.Confirmed, executionAvailable: false });
     } else {
       await assert.rejects(prepare(), refusal());
     }
     assert.ok(appended >= 2);
     assert.equal(actor.state.roots.length, 1);
     assert.equal(actor.state.roots[0]!.allowanceCents, 1000);
-    const reservationsCheck = expect(actor.state.reservations);
-    reservationsCheck.toEqual([]);
-    const dispatchesCheck = expect(actor.state.dispatches);
-    dispatchesCheck.toEqual([]);
+    expect(actor.state.reservations).toEqual([]);
+    expect(actor.state.dispatches).toEqual([]);
   }
 
   /** Check that unrelated traffic cannot conceal a revoked permission. */
@@ -930,8 +901,7 @@ function routineRootTests()
           stopRoutineAfterApproval(nats.store, RoutineExample.Silo, first),
           stopRoutineAfterApproval(nats.store, RoutineExample.Silo, second),
         ]);
-        const responseCheck = expect(race[0]);
-        responseCheck.toEqual(race[1]);
+        expect(race[0]).toEqual(race[1]);
       }
       const original = await nats.store.readEvent(await nats.store.head(RoutineExample.RoutineStream));
       vi.restoreAllMocks();
@@ -943,24 +913,20 @@ function routineRootTests()
         stopRoutineAfterApproval(nats.store, RoutineExample.Silo, second),
         stopRoutineAfterApproval(nats.store, RoutineExample.Silo, first),
       ]);
-      const responseCheck = expect(results[0]);
-      responseCheck.toEqual(results[1]);
+      expect(results[0]).toEqual(results[1]);
       const source = await nats.store.readEvent(results[0].position);
-      const sourceCheck = expect(source);
-      sourceCheck.toEqual(original);
+      expect(source).toEqual(original);
       assert.equal(await nats.store.head(), before);
       const reference = { routineId: 'orders', ...results[0] };
       const { status: _status, ...stop } = reference;
-      const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
-        stop, actor, { replay: true, enabled: true }));
-      applyRoutineStopCheck.toEqual({ status: RoutineExample.Disabled });
+      expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
+        stop, actor, { replay: true, enabled: true })).toEqual({ status: RoutineExample.Disabled });
       const rows = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
       let state: ReturnType<typeof foldRoutine> | undefined;
       for (const row of rows) {
         state = foldRoutine(state, row.event);
       }
-      const stateCheck = expect(state);
-      stateCheck.toMatchObject({ status: SessionExample.ActiveRun, stopRequested: true,
+      expect(state).toMatchObject({ status: SessionExample.ActiveRun, stopRequested: true,
         activeRun: { occurrenceId: RoutineExample.Occurrence }, lastRun: null, executionAvailable: false });
       assert.equal(await nats.store.head(), before);
       const finished = finishedStopRun(RoutineExample.Occurrence);
@@ -971,16 +937,13 @@ function routineRootTests()
       const late = { ...finished, id: 'late-finish', commandId: 'late-finish' };
       await nats.seed([finished, next, late]);
       const afterCompletion = await nats.store.head();
-      const stopRoutineAfterApprovalCheck = expect(await stopRoutineAfterApproval(nats.store,
-        RoutineExample.Silo, first));
-      stopRoutineAfterApprovalCheck.toEqual(results[0]);
+      expect(await stopRoutineAfterApproval(nats.store,
+        RoutineExample.Silo, first)).toEqual(results[0]);
       assert.equal(await nats.store.head(), afterCompletion);
-      const recoveredStop = expect(await applyRoutineStop(nats.store, RoutineExample.Silo, stop, actor,
-        { enabled: true }));
-      recoveredStop
+      expect(await applyRoutineStop(nats.store, RoutineExample.Silo, stop, actor,
+        { enabled: true }))
         .toEqual({ status: RoutineExample.Confirmed });
-      const stopCheck = expect(actor.state.roots[0]!.stop);
-      stopCheck.toMatchObject({ sourceEventId: original.event.id });
+      expect(actor.state.roots[0]!.stop).toMatchObject({ sourceEventId: original.event.id });
       const budgetPosition = await nats.store.head(SessionExample.BudgetStream);
       expectedStop = (await nats.store.readEvent(budgetPosition)).event;
     }
@@ -1002,30 +965,25 @@ function routineRootTests()
       assert.equal(stopped.status, RoutineExample.Confirmed);
       assert.equal(await nats.store.head(), before + 1);
       const saved = await nats.store.readEvent(stopped.position);
-      const dataCheck = expect(saved.event.data);
-      dataCheck.toMatchObject({ source: 'approval', reason: approvalTimeout,
+      expect(saved.event.data).toMatchObject({ source: 'approval', reason: approvalTimeout,
         cause, occurrenceId: RoutineExample.Occurrence, conversationId, turnId: 'routine-turn-occurrence' });
       const reference = { routineId: 'orders', eventId: stopped.eventId, position: stopped.position };
-      const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
+      expect(await applyRoutineStop(nats.store, RoutineExample.Silo,
         reference, actor,
-        { enabled: true, replay: true }));
-      applyRoutineStopCheck.toEqual({ status: RoutineExample.Disabled });
+        { enabled: true, replay: true })).toEqual({ status: RoutineExample.Disabled });
       await nats.stop();
       await nats.restart();
-      const stopRoutineAfterApprovalCheck = expect(await stopRoutineAfterApproval(nats.store,
-        RoutineExample.Silo, request));
-      stopRoutineAfterApprovalCheck.toEqual(stopped);
+      expect(await stopRoutineAfterApproval(nats.store,
+        RoutineExample.Silo, request)).toEqual(stopped);
       const savedRows = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
       let state: ReturnType<typeof foldRoutine> | undefined;
       for (const row of savedRows) {
         state = foldRoutine(state, row.event);
       }
-      const stateCheck = expect(state);
-      stateCheck.toMatchObject({ stopRequested: true, executionAvailable: false,
+      expect(state).toMatchObject({ stopRequested: true, executionAvailable: false,
         activeRun: { occurrenceId: RoutineExample.Occurrence } });
       assert.equal(await nats.store.head(), before + 1);
-      const dispatchesCheck = expect(actor.state.dispatches);
-      dispatchesCheck.toEqual([]);
+      expect(actor.state.dispatches).toEqual([]);
     }
     it.each([['expired', false], ['expired', true], [retryCase, true], ['retry used', true]] as const)(
       'stops after proved-unsent use and saved expiry: %s, cold replay %s', usedApprovalExpiry);
@@ -1059,12 +1017,10 @@ function routineRootTests()
       const responseCheck = expect(results[0]);
       responseCheck.toEqual(results[1]);
       responseCheck.toMatchObject({ status: RoutineExample.Confirmed, executionAvailable: false });
-      const prepareCheck = expect(await prepare());
-      prepareCheck.toEqual(results[0]);
+      expect(await prepare()).toEqual(results[0]);
       assert.equal(await nats.store.head(), before + 1);
       const saved = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
-      const atCheck = expect(saved.at(-1)!.event);
-      atCheck.toMatchObject({ type: SessionExample.ActivationAdmitted,
+      expect(saved.at(-1)!.event).toMatchObject({ type: SessionExample.ActivationAdmitted,
         data: { senderAttemptId: 'sender-attempt', occurrenceId: RoutineExample.Occurrence } });
       assert.equal(actor.state.roots.length, 1);
       const worker = { silo: RoutineExample.Silo, binding, workerId: SessionExample.WorkerId,
@@ -1187,8 +1143,7 @@ function routineRootTests()
         await assert.rejects(prepare(), refusal());
         assert.equal(await nats.store.head(RoutineExample.RoutineStream), before);
       } else {
-        const prepareCheck = expect(await prepare());
-        prepareCheck.toMatchObject({ executionAvailable: false });
+        expect(await prepare()).toMatchObject({ executionAvailable: false });
       }
     }
     it.each([false, true])('waits 14 seconds outside access, then revoked: %s', delayedPreparation);
@@ -1204,8 +1159,7 @@ function routineRootTests()
       const hold = await actor.beginCall(call, undefined, undefined, root.rootId);
       await actor.uncertain(hold, 'settle_timeout');
       expectedHolds = structuredClone(actor.state.reservations);
-      const prepareCheck = expect(await prepare());
-      prepareCheck.toEqual(receipt);
+      expect(await prepare()).toEqual(receipt);
       assert.equal(rootTotals(actor.state, root.rootId).heldCents, 0);
       await control(SessionExample.StopRequested);
       await refuses();
@@ -1308,14 +1262,12 @@ function routineRootTests()
       const outcomes = await Promise.allSettled([prepare()]);
       assert.equal(stopped, true);
       const budget = await history(nats.store, SessionExample.BudgetStream, RoutineExample.Silo);
-      const atCheck = expect(budget.at(-1)!.event);
-      atCheck.toEqual(expectedStop);
+      expect(budget.at(-1)!.event).toEqual(expectedStop);
       if (ownRoot) {
         const responseCheck = expect(outcomes[0]);
         responseCheck.toMatchObject({ status: rejectedResult, reason: new Error(refusal().source) });
       } else {
-        const responseCheck = expect(outcomes[0]);
-        responseCheck.toMatchObject({ status: fulfilledResult,
+        expect(outcomes[0]).toMatchObject({ status: fulfilledResult,
           value: { status: RoutineExample.Confirmed, executionAvailable: false } });
       }
       const expectedPosition = timing === beforePublicationCase ? before : beforePublication + 1;
@@ -1335,23 +1287,19 @@ function routineRootTests()
   {
     if (dispatchMode)
       return;
-    const dispatchesCheck = expect(actor.state.dispatches);
-    dispatchesCheck.toEqual([]);
+    expect(actor.state.dispatches).toEqual([]);
     if (stopping)
       return;
     const saved = await history(nats.store, SessionExample.BudgetStream, RoutineExample.Silo);
     for (const row of saved) {
       if (row.event.type === SessionExample.RootStopped) {
-        const eventCheck = expect(row.event);
-        eventCheck.toEqual(expectedStop);
+        expect(row.event).toEqual(expectedStop);
         continue;
       }
       assert.match(row.event.type, /^(budget\.(ceiling_set|period_started|root_allowance_set|reserved)|provider\.managed_calls_enabled)$/u);
     }
-    const reservationsCheck = expect(actor.state.reservations);
-    reservationsCheck.toEqual(expectedHolds);
-    const finalDispatches = expect(actor.state.dispatches);
-    finalDispatches.toEqual([]);
+    expect(actor.state.reservations).toEqual(expectedHolds);
+    expect(actor.state.dispatches).toEqual([]);
   }
   afterEach(noEffects);
 }

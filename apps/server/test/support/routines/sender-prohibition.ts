@@ -67,8 +67,7 @@ export async function saveProhibition(
     const receipt = await pauseRoutineAsAdmin(nats.store, binding, 'admin', request);
     const auth = memberAuthorisation(binding, nats.store);
     const access = await auth.conversation('admin', conversationId, 'read');
-    const mayRead = expect(access.allowed);
-    mayRead.toBe(false);
+    expect(access.allowed).toBe(false);
     return receipt;
   }
   if (kind === Prohibition.Stop) {
@@ -102,8 +101,7 @@ export async function pollRoutine()
 
 export function interruptedOnce()
 {
-  const interruptions = expect(preparedComputer.interruptedThreads);
-  interruptions.toEqual([selection.threadId]);
+  expect(preparedComputer.interruptedThreads).toEqual([selection.threadId]);
 }
 
 export async function runningNeighbour(link: Awaited<ReturnType<typeof preparedComputer.wake>>)
@@ -129,8 +127,7 @@ export async function runningNeighbour(link: Awaited<ReturnType<typeof preparedC
   link.socket.send(JSON.stringify(frame));
   function running()
   {
-    const starts = expect(preparedComputer.starts);
-    starts.toBe(2);
+    expect(preparedComputer.starts).toBe(2);
   }
   await vi.waitFor(running, { timeout: 5000 });
 }
@@ -146,12 +143,8 @@ export async function expectInterruptedRoutine()
       finishes++;
     }
   }
-  const finishCount = expect(finishes);
-  finishCount.toBe(1);
-  const activeRun = expect(state?.activeRun);
-  activeRun.toBeNull();
-  const lastRun = expect(state?.lastRun);
-  lastRun.toMatchObject({ occurrenceId: 'occurrence', outcome: interrupted });
-  const mayExecute = expect(state?.executionAvailable);
-  mayExecute.toBe(false);
+  expect(finishes).toBe(1);
+  expect(state?.activeRun).toBeNull();
+  expect(state?.lastRun).toMatchObject({ occurrenceId: 'occurrence', outcome: interrupted });
+  expect(state?.executionAvailable).toBe(false);
 }

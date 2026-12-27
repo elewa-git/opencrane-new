@@ -92,16 +92,14 @@ async function savesAdminPause()
   assert.deepEqual(await pause(), first);
   assert.equal(await nats.store.head(), before + 1);
   const saved = await rows();
-  const recordCheck = expect(saved.at(-1)?.event);
-  recordCheck.toMatchObject({ type: RoutineRecord.Paused,
+  expect(saved.at(-1)?.event).toMatchObject({ type: RoutineRecord.Paused,
     principal: { kind: RoutineExample.Human, id: AccessRole.Admin }, data: { actorId: AccessRole.Admin, source: AccessRole.Admin,
       reason: RoutineExample.AdminRequested, affectedRun: RoutineExample.Occurrence, controlRevision: 2 } });
   let state: RoutineState | undefined;
   for (const row of saved) {
     state = foldRoutine(state, row.event);
   }
-  const recordCheck2 = expect(state);
-  recordCheck2.toMatchObject({ status: RoutineExample.Paused, executionAvailable: false });
+  expect(state).toMatchObject({ status: RoutineExample.Paused, executionAvailable: false });
   assert.deepEqual(state?.activeRun, occupied.data);
   assert.deepEqual(state?.definition?.definition, state?.activeRun?.definition);
   const auth = memberAuthorisation(binding, nats.store);
@@ -146,8 +144,7 @@ async function privateRefusal(kind: string)
   const before = await nats.store.head();
   for (const change of [{}, { expectedPosition: 0 }, { expectedDefinitionRevision: 99 },
     { changeId: 'orders:unknown' }, { changeId: 'other:pause' }]) {
-    const refusal = expect(pause(memberId, { ...input, ...change }));
-    await refusal
+    await expect(pause(memberId, { ...input, ...change }))
       .rejects.toThrow(/^Routine admin pause refused$/u);
   }
   assert.equal(await nats.store.head(), before);
@@ -162,8 +159,7 @@ async function removedBeforeOwnershipFailure()
   await roleChange(AccessRole.Admin, MemberRecord.Removed);
   const before = await nats.store.head();
   const healthyRequest = pause();
-  const refusal = expect(healthyRequest);
-  await refusal.rejects.toThrow(/^Routine admin pause refused$/u);
+  await expect(healthyRequest).rejects.toThrow(/^Routine admin pause refused$/u);
   const healthyRefusal = await healthyRequest.catch(captureError);
   assert.equal(await nats.store.head(), before);
 
@@ -178,8 +174,7 @@ async function removedBeforeOwnershipFailure()
   const readStreamSpy = vi.spyOn(nats.store, 'readStream');
   readStreamSpy.mockImplementation(failedOwnership);
   const failedRequest = pause();
-  const refusal2 = expect(failedRequest);
-  await refusal2.rejects.toThrow(/^Routine admin pause refused$/u);
+  await expect(failedRequest).rejects.toThrow(/^Routine admin pause refused$/u);
   assert.deepEqual(await failedRequest.catch(captureError), healthyRefusal);
   assert.equal(await nats.store.head(), before);
 }
@@ -201,8 +196,7 @@ async function losesReply()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(lost);
-  const refusal = expect(pause());
-  await refusal.rejects.toThrow(/^Routine admin pause unavailable$/u);
+  await expect(pause()).rejects.toThrow(/^Routine admin pause unavailable$/u);
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
@@ -214,8 +208,7 @@ async function losesReply()
   for (const change of [{ expectedPosition: 0 }, { expectedDefinitionRevision: 2 },
     { expectedScheduleRevision: 2 }, { expectedControlRevision: 2 },
     { changeId: 'orders:another' }, { changeId: 'another:pause' }]) {
-    const refusal = expect(pause(AccessRole.Admin, { ...input, ...change }));
-    await refusal
+    await expect(pause(AccessRole.Admin, { ...input, ...change }))
       .rejects.toThrow(/^Routine admin pause conflict$/u);
   }
   assert.equal(await nats.store.head(), before);
@@ -259,11 +252,9 @@ async function writeWindow(kind: string)
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(publish);
   if (kind === RefusalCase.SlowHistory) {
-    const confirmation = expect(pause());
-    await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
+    await expect(pause()).resolves.toMatchObject({ status: RoutineExample.Confirmed });
   } else {
-    const refusal = expect(pause());
-    await refusal.rejects.toThrow();
+    await expect(pause()).rejects.toThrow();
     vi.restoreAllMocks();
     assert.equal((await rows()).length, 2);
   }
@@ -277,8 +268,7 @@ async function savedAuthority(kind: string)
   const saved = await pause();
   await roleChange(AccessRole.Admin, kind);
   const proof = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, saved.position);
-  const recordCheck = expect(proof.routine);
-  recordCheck.toMatchObject({ status: RoutineExample.Paused, executionAvailable: false,
+  expect(proof.routine).toMatchObject({ status: RoutineExample.Paused, executionAvailable: false,
     activeRun: { occurrenceId: RoutineExample.Occurrence } });
 }
 it.each([MemberRecord.Removed, MemberRecord.RoleChanged])(
@@ -298,10 +288,8 @@ async function siloOwnerPause()
   await auth.handler.handle(seeded, db);
   const saved = await pause('owner');
   const proof = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, saved.position);
-  const recordCheck = expect(proof.event);
-  recordCheck.toMatchObject({ principal: { kind: RoutineExample.Human, id: 'owner' },
+  expect(proof.event).toMatchObject({ principal: { kind: RoutineExample.Human, id: 'owner' },
     data: { actorId: 'owner', source: AccessRole.Admin } });
-  const refusal = expect(pause(AccessRole.Admin));
-  await refusal.rejects.toThrow(/^Routine admin pause conflict$/u);
+  await expect(pause(AccessRole.Admin)).rejects.toThrow(/^Routine admin pause conflict$/u);
 }
 it('permits a current silo owner and binds retries to the actual actor', siloOwnerPause);

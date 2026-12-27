@@ -249,8 +249,7 @@ async function recordsAndRecovers()
   const path = `changes/${command.commandId}`;
   const status = await request(HttpMethod.Read, ProviderExample.Primary, undefined, {}, path);
   assert.equal(status.statusCode, 200);
-  const recovered = expect(receipt(status));
-  recovered.toMatchObject(savedReceipt);
+  expect(receipt(status)).toMatchObject(savedReceipt);
   assert.equal(await nats.store.head(), position);
   const changed = { ...command, action: cancelDrain };
   assert.equal((await request(HttpMethod.Write, ProviderExample.Primary, changed)).statusCode, 409);

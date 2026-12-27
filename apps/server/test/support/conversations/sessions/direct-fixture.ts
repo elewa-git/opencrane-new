@@ -105,8 +105,7 @@ export async function directFixture()
     const response = await app.inject({
       method: 'POST', url: '/api/conversations', headers: headers(), payload: input,
     });
-    const status = expect(response.statusCode);
-    status.toBe(200);
+    expect(response.statusCode).toBe(200);
     const rows = await history(nats.store, 'conversation-direct', 'test');
     await auth.handler.handle(rows[0]!.event, db);
     await runner.run(conversations);

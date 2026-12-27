@@ -80,8 +80,7 @@ async function publishesAcrossUnrelatedEvents()
   await runner.run(mcpCatalogue);
   const saved = await catalogue.tools(AdministrationExample.Silo, 'odoo');
   assert.equal(saved.sequence, publicationReceipt.sequence);
-  const publicationCheck = expect(saved.publication);
-  publicationCheck.toMatchObject(publicationRequest.payload);
+  expect(saved.publication).toMatchObject(publicationRequest.payload);
 }
 it('returns global review and publication positions across unrelated events',
   publishesAcrossUnrelatedEvents);
@@ -119,12 +118,10 @@ async function savesPublicationIntent()
   const before = await nats.store.head();
   const first = await app.inject(request);
   assert.equal(first.statusCode, 200, first.body);
-  const responseCheck = expect((await app.inject(request)).body);
-  responseCheck.toEqual(first.body);
+  expect((await app.inject(request)).body).toEqual(first.body);
   assert.equal(await nats.store.head(), before + 1);
   const rows = await history(nats.store, 'mcp-odoo', AdministrationExample.Silo);
-  const atCheck = expect(rows.at(-1)?.event);
-  atCheck.toMatchObject({ type: IntegrationExample.Published,
+  expect(rows.at(-1)?.event).toMatchObject({ type: IntegrationExample.Published,
     data: { ...request.payload, serverId: 'odoo', publishedBy: 'amina' } });
   const intent = mcpPublicationIntentDataSchema.parse(rows.at(-1)!.event.data);
   assert.match(intent.fragmentDigest, /^[a-f0-9]{64}$/u);
@@ -136,8 +133,7 @@ async function savesPublicationIntent()
   const entry = publicationEntry(saved);
   assert.equal(intent.fragmentDigest, losslessJson(JSON.stringify(entry)).digest);
   await runner.rebuild(mcpCatalogue);
-  const toolsCheck = expect(await catalogue.tools(AdministrationExample.Silo, 'odoo'));
-  toolsCheck.toEqual(saved);
+  expect(await catalogue.tools(AdministrationExample.Silo, 'odoo')).toEqual(saved);
   assert.equal(await nats.store.head(), before + 1);
   const payload = { ...request.payload, reviewRevision: 1 };
   assert.equal((await app.inject({ ...request, payload })).statusCode, 409);
@@ -185,8 +181,7 @@ async function refusesPublication(kind: string)
   const before = await nats.store.head();
   const response = await app.inject(request);
   assert.equal(response.statusCode, expected, response.body);
-  const bodyCheck = expect(response.body);
-  bodyCheck.not.toContain('publication-secret-canary');
+  expect(response.body).not.toContain('publication-secret-canary');
   assert.equal(await nats.store.head(), before);
 }
 it.each([AccessRole.Member, AdministrationExample.Origin, AdministrationExample.Position,
@@ -220,11 +215,9 @@ async function rejectionSurvivesReview()
   reply.toBe(409);
   const unchanged = expect.soft(await nats.store.head());
   unchanged.toBe(before);
-  const unavailable = expect(prepareGatewayConfiguration(nats.store, AdministrationExample.Silo,
-    'odoo', 'publish-rejected'));
-  await unavailable.rejects.toThrow('Publication is unavailable');
-  const historyCheck = expect(await history(nats.store, 'gateway-config-test', AdministrationExample.Silo));
-  historyCheck.toEqual([]);
+  await expect(prepareGatewayConfiguration(nats.store, AdministrationExample.Silo,
+    'odoo', 'publish-rejected')).rejects.toThrow('Publication is unavailable');
+  expect(await history(nats.store, 'gateway-config-test', AdministrationExample.Silo)).toEqual([]);
 
   const rediscovery = envelope(AdministrationExample.Silo, 'mcp-odoo',
     AdministrationExample.Discovered, snapshot);
@@ -303,13 +296,11 @@ async function preparesSerialGenerations()
     return left.generation - right.generation;
   }
   records.sort(byGeneration);
-  const attempts = expect(appends);
-  attempts.toHaveBeenCalledTimes(3);
+  expect(appends).toHaveBeenCalledTimes(3);
   assert.equal(records[0].generation, 1);
   assert.equal(records[1].generation, 2);
   assert.equal(records[1].members.length, 2);
-  const stringifyCheck = expect(JSON.stringify(records));
-  stringifyCheck.not.toContain('canary');
+  expect(JSON.stringify(records)).not.toContain('canary');
   const { recordDigest, ...saved } = records[1];
   assert.equal(recordDigest, losslessJson(JSON.stringify(saved)).digest);
   assert.equal(await gatewayConfigurationCurrent(nats.store, AdministrationExample.Silo, records[0]), false);
@@ -318,8 +309,7 @@ async function preparesSerialGenerations()
   }
   const repeated = await prepareGatewayConfiguration(nats.store, AdministrationExample.Silo, 'odoo',
     'publish-odoo');
-  const published = expect(records);
-  published.toContainEqual(repeated);
+  expect(records).toContainEqual(repeated);
   assert.equal(await gatewayConfigurationCurrent(nats.store, AdministrationExample.Silo, records[1]), true);
   await nats.seed([fixture(IntegrationExample.Unpublished, 'mcp-odoo', { serverId: 'odoo' })]);
   assert.equal(await gatewayConfigurationCurrent(nats.store, AdministrationExample.Silo, records[1]), false);
@@ -358,8 +348,7 @@ async function allowsReviewedPersonalEntry()
   await runner.run(mcpCatalogue);
   const state = await catalogue.tools(AdministrationExample.Silo, 'odoo');
   state.accountMode = AssistantKind.Personal;
-  const publicationEntryCheck = expect(publicationEntry(state));
-  publicationEntryCheck.toMatchObject({ accountMode: AssistantKind.Personal });
+  expect(publicationEntry(state)).toMatchObject({ accountMode: AssistantKind.Personal });
 }
 it('publication entry includes a reviewed personal server', allowsReviewedPersonalEntry);
 
@@ -372,8 +361,7 @@ async function preparesHeldEntry()
   const reviewed = publicationEntry(state);
   assert.notEqual(reviewed, null);
   state.driftHeld = true;
-  const publicationEntryCheck = expect(publicationEntry(state));
-  publicationEntryCheck.toEqual(reviewed);
+  expect(publicationEntry(state)).toEqual(reviewed);
   assert.equal(state.driftHeld, true);
   const published = { ...state, published: true };
   assert.equal(isToolPolicyAvailable(published), false);
@@ -396,17 +384,13 @@ async function refusesLegacyGeneration()
     return row.event.type === IntegrationExample.Published;
   }
   const legacy = rows.findLast(isLegacy)!;
-  const unavailable = expect(prepareGatewayConfiguration(nats.store, AdministrationExample.Silo,
-    'odoo', legacy.event.commandId!));
-  await unavailable.rejects.toThrow();
-  const historyCheck = expect(await history(nats.store, 'gateway-config-test', AdministrationExample.Silo));
-  historyCheck.toEqual([]);
+  await expect(prepareGatewayConfiguration(nats.store, AdministrationExample.Silo,
+    'odoo', legacy.event.commandId!)).rejects.toThrow();
+  expect(await history(nats.store, 'gateway-config-test', AdministrationExample.Silo)).toEqual([]);
   const reads = vi.spyOn(nats.store, 'readStream');
-  const invalid = expect(prepareGatewayConfiguration(nats.store, AdministrationExample.Silo, '*',
-    'invalid'));
-  await invalid.rejects.toThrow('Invalid entity subject');
-  const readsCheck = expect(reads);
-  readsCheck.not.toHaveBeenCalled();
+  await expect(prepareGatewayConfiguration(nats.store, AdministrationExample.Silo, '*',
+    'invalid')).rejects.toThrow('Invalid entity subject');
+  expect(reads).not.toHaveBeenCalled();
 }
 it('publication preparation excludes legacy publication', refusesLegacyGeneration);
 
@@ -429,17 +413,13 @@ async function hidesPublicationSecrets()
   try {
     const refused = await logged.inject({ ...request, payload });
     assert.equal(refused.statusCode, 400);
-    const bodyCheck = expect(refused.body);
-    bodyCheck.not.toContain('canary');
+    expect(refused.body).not.toContain('canary');
     const accepted = await logged.inject(request);
     assert.equal(accepted.statusCode, 200);
-    const publicationReply = expect(accepted.body);
-    publicationReply.not.toContain('canary');
+    expect(accepted.body).not.toContain('canary');
     const rows = await history(nats.store, 'mcp-odoo', AdministrationExample.Silo);
-    const stringifyCheck = expect(JSON.stringify(rows.at(-1)));
-    stringifyCheck.not.toContain('canary');
-    const logsCheck = expect(logs);
-    logsCheck.not.toContain('canary');
+    expect(JSON.stringify(rows.at(-1))).not.toContain('canary');
+    expect(logs).not.toContain('canary');
   } finally {
     await logged.close();
     vi.unstubAllEnvs();
@@ -491,16 +471,12 @@ async function readsPublicationStatus()
       for (const sub of ['oidc-bob', 'outsider']) {
         const refused = await app.inject({ url, headers: headers(sub) });
         assert.equal(refused.statusCode, 403);
-        const bodyCheck = expect(refused.body);
-        bodyCheck.not.toContain('publish-odoo');
+        expect(refused.body).not.toContain('publish-odoo');
       }
     }
-    const appendCheck = expect(append);
-    appendCheck.not.toHaveBeenCalled();
-    const probeCheck = expect(probe);
-    probeCheck.not.toHaveBeenCalled();
-    const headsCheck = expect(heads);
-    headsCheck.not.toHaveBeenCalled();
+    expect(append).not.toHaveBeenCalled();
+    expect(probe).not.toHaveBeenCalled();
+    expect(heads).not.toHaveBeenCalled();
     assert.equal(await nats.store.head(), position);
   } finally {
     vi.restoreAllMocks();
@@ -530,8 +506,7 @@ async function keepsHostedChangeSeparate()
   const jsonCheck = expect(messageObjectSchema.parse(response.json()));
   jsonCheck.toMatchObject({ status: AdministrationExample.Applied,
     operation: AdministrationExample.Register, serverId });
-  const bodyCheck = expect(response.body);
-  bodyCheck.not.toContain('generation');
+  expect(response.body).not.toContain('generation');
 }
 it('resolves a hosted original id as registration rather than publication', keepsHostedChangeSeparate);
 
@@ -597,8 +572,7 @@ async function returnsFixedUnknownWhenBothStatusReadsFail()
   const jsonCheck = expect(messageObjectSchema.parse(response.json()));
   jsonCheck.toEqual({ status: IntegrationExample.Unconfirmed, stage: AdministrationExample.Read,
     reason: IntegrationExample.Unavailable });
-  const bodyCheck = expect(response.body);
-  bodyCheck.not.toContain(AdministrationExample.Secret);
+  expect(response.body).not.toContain(AdministrationExample.Secret);
 }
 it('returns a fixed Unknown result when hosted and publication reads fail',
   returnsFixedUnknownWhenBothStatusReadsFail);

@@ -43,15 +43,13 @@ async function readsAndReplaysMetadata()
   await runner.run(providers);
   const response = await request(HttpMethod.Read, '/api/org/providers/primary');
   assert.equal(response.statusCode, 200);
-  const jsonCheck = expect(received(response));
-  jsonCheck.toMatchObject({ rows: [{ providerId: ProviderExample.Primary, revision: 2,
+  expect(received(response)).toMatchObject({ rows: [{ providerId: ProviderExample.Primary, revision: 2,
     saved: { revision: 2, outcome: VerificationExample.Recorded }, enabledModels: [],
     status: VerificationExample.SavedWithoutCheck }] });
   await runner.run(providers);
   const before = await readProviders(pgDb(dbs.queue), 'acme', ProviderExample.Primary);
   await runner.rebuild(providers);
-  const readProvidersCheck = expect(await readProviders(pgDb(dbs.queue), 'acme', ProviderExample.Primary));
-  readProvidersCheck.toEqual(before);
+  expect(await readProviders(pgDb(dbs.queue), 'acme', ProviderExample.Primary)).toEqual(before);
 }
 it('reads separate safe facts and replays metadata without reading secrets',
   readsAndReplaysMetadata);
@@ -65,8 +63,7 @@ async function skipsWithoutClaimingReady()
   assert.equal(skipped.statusCode, 200);
   await runner.run(providers);
   const detail = await request(HttpMethod.Read, '/api/org/providers/primary');
-  const jsonCheck = expect(received(detail));
-  jsonCheck.toMatchObject({ rows: [{ status: VerificationExample.SavedWithoutCheck,
+  expect(received(detail)).toMatchObject({ rows: [{ status: VerificationExample.SavedWithoutCheck,
     modelAnswer: { revision: 2, outcome: VerificationExample.Skipped } }] });
 }
 it('records an explicit skipped test separately without ready or model-answer PASS',
@@ -91,8 +88,7 @@ async function readsDuringVerification()
         action: VerificationExample.Skip };
       const saved = await request(HttpMethod.Write, '/api/org/providers/primary/verify', verification);
       assert.equal(saved.statusCode, 200);
-      const jsonCheck = expect(received(saved));
-      jsonCheck.toMatchObject({ status: WorkStatus.Appended });
+      expect(received(saved)).toMatchObject({ status: WorkStatus.Appended });
     }
     return rows;
   }
@@ -148,8 +144,7 @@ async function refusesMemberProviderReads()
   for (const url of ['/api/org/providers', '/api/org/providers/primary']) {
     const response = await request(HttpMethod.Read, url, undefined, { sub: 'idp-bob' });
     assert.equal(response.statusCode, 403);
-    const jsonCheck = expect(received(response));
-    jsonCheck.toEqual({ status: ProviderExample.Refused });
+    expect(received(response)).toEqual({ status: ProviderExample.Refused });
   }
 }
 it('refuses provider lists and details to a non-admin member', refusesMemberProviderReads);
@@ -164,8 +159,7 @@ async function checksThroughRealGateway()
   await runner.run(providers);
   const detail = await request(HttpMethod.Read, '/api/org/providers/primary');
   assert.equal(upstreamReplies.authorizationHash, keyHash('fixture-provider-key-never-in-events'));
-  const jsonCheck = expect(received(detail));
-  jsonCheck.toMatchObject({ rows: [{ status: VerificationExample.Connected,
+  expect(received(detail)).toMatchObject({ rows: [{ status: VerificationExample.Connected,
     reachable: { revision: 2, outcome: ProviderExample.Pass },
       modelAnswer: { outcome: VerificationExample.Skipped } }] });
 }

@@ -144,8 +144,7 @@ async function switchesAfterRealVerification(kind: typeof ProviderExample.Reacha
   const before = upstreamReplies.calls;
   const repeated = await request(HttpMethod.Write, '/api/org/providers/primary/switch-on', command);
   assert.equal(repeated.statusCode, 200);
-  const jsonCheck = expect(received(repeated));
-  jsonCheck.toEqual(received(response));
+  expect(received(repeated)).toEqual(received(response));
   assert.equal(upstreamReplies.calls, before);
   let markers = 0;
   let reachabilityDispatches = 0;

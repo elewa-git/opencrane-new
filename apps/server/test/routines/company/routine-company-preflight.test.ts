@@ -292,8 +292,7 @@ async function valid()
   assert.equal(result.rootId, dueExample.rootId);
   assert.equal(result.computerGeneration, 1);
   assert.equal(result.configurationDigest, oauthConfigurationDigest(current.configuration));
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
   append.mockRestore();
 }
 it('checks one current company binding for the saved occurrence without sending', valid);
@@ -308,10 +307,8 @@ async function savedVerifiedProfile()
   const company = await preflight({ ...dueExample,
     definition: current.definition }, 1);
   assert.equal(company.configurationDigest, oauthConfigurationDigest(current.configuration));
-  const recoverCheck = expect(current.recover);
-  recoverCheck.toHaveBeenCalled();
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
+  expect(current.recover).toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
   current.recover.mockResolvedValue({ status: missingCredential });
   await assert.rejects(company.confirmCurrent(), companyRefusal);
   append.mockRestore();
@@ -476,8 +473,7 @@ async function changedSavedTool(field: string)
   Object.assign(current.definition, { tool: changed });
   const append = vi.spyOn(nats.store, 'append');
   await assert.rejects(current.preflight(), companyRefusal);
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
   append.mockRestore();
 }
 it.each([nameField, revisionField, schemaField, destinationField,
@@ -890,8 +886,7 @@ async function oauthChangedAfterLastRead(kind: typeof scopesField | typeof clien
   assert.equal(lastConfiguration.type, savedConfiguration);
   const expectedConfiguration = { status: readyConfiguration,
     configurationDigest: oauthConfigurationDigest(current.configuration) };
-  const dataCheck = expect(lastConfiguration.data);
-  dataCheck.toMatchObject(expectedConfiguration);
+  expect(lastConfiguration.data).toMatchObject(expectedConfiguration);
 }
 it.each([scopesField, clientField] as const)(
   'refuses an OAuth %s change after the final read and before publication',
@@ -1104,8 +1099,7 @@ async function changed(kind: string)
   const reader = kind === caseCustody ? unavailable : undefined;
   const append = vi.spyOn(nats.store, 'append');
   await assert.rejects(current.preflight(reader), companyRefusal);
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
   append.mockRestore();
 }
 it.each([accountField, scopesField, caseCustody, revisionField, generationField, caseMissingServer,

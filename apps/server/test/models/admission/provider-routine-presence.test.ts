@@ -186,10 +186,8 @@ async function recorded(kind: string)
   const append = vi.spyOn(nats.store, 'append');
   const initial = await result(unsupportedRoutines, position);
   await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
-  const resultCheck = expect(await result(unsupportedRoutines, position));
-  resultCheck.toEqual(initial);
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
+  expect(await result(unsupportedRoutines, position)).toEqual(initial);
+  expect(append).not.toHaveBeenCalled();
   assert.equal(await nats.store.head(), before);
 }
 it.each([currentRoutine, legacyRoutine, activeRoutine, retiredRoutine])(
@@ -255,11 +253,9 @@ async function volume()
       lookups++;
       assert.match(sql, /SELECT position\s+FROM routines/iu);
       assert.match(sql, /WHERE silo = \$1\s+ORDER BY position DESC LIMIT 1/iu);
-      const valuesCheck = expect(values);
-      valuesCheck.toEqual([installation]);
+      expect(values).toEqual([installation]);
       assert.equal(read.rows.length, 1);
-      const keysCheck = expect(Object.keys(read.rows[0]!));
-      keysCheck.toEqual(['position']);
+      expect(Object.keys(read.rows[0]!)).toEqual(['position']);
       assert.ok(options);
       assert.ok(options.deadline > performance.now());
     }
@@ -317,8 +313,7 @@ async function unavailable(kind: string)
   }
   const response = await request();
   assert.equal(response.statusCode, 503);
-  const jsonCheck = expect(response.json());
-  jsonCheck.toEqual({ status: readUnavailable });
+  expect(response.json()).toEqual({ status: readUnavailable });
   assert.doesNotMatch(response.body + logs.join(''), privateFields);
 }
 it.each([missingRecord, failedRead])('refuses %s projection knowledge without private details', unavailable);
@@ -335,8 +330,7 @@ async function refusal(actor: string, fail: boolean)
     failLookup();
   const response = await request(actor);
   assert.equal(response.statusCode, 403);
-  const jsonCheck = expect(response.json());
-  jsonCheck.toEqual({ status: bindingRefused });
+  expect(response.json()).toEqual({ status: bindingRefused });
   assert.doesNotMatch(response.body + logs.join(''), privateFields);
 }
 it.each([[AccessRole.Admin, false], [AccessRole.Admin, true], [ActorId.Alice, false], [ActorId.Alice, true]] as const)(
@@ -356,8 +350,7 @@ async function providerRefusal()
   failLookup();
   const response = await request(AccessRole.Admin, missingRecord);
   assert.equal(response.statusCode, 403);
-  const jsonCheck = expect(response.json());
-  jsonCheck.toEqual({ status: bindingRefused });
+  expect(response.json()).toEqual({ status: bindingRefused });
 }
 it('checks provider permission before disclosing a failed lookup', providerRefusal);
 
@@ -417,16 +410,13 @@ async function inventoryAccess(fault: string, caller: string)
   const response = await request(actor, providerId);
   if (caller === permittedAdmin) {
     assert.equal(response.statusCode, 503);
-    const jsonCheck = expect(response.json());
-    jsonCheck.toEqual({ status: readUnavailable });
+    expect(response.json()).toEqual({ status: readUnavailable });
   } else {
     assert.equal(response.statusCode, 403);
-    const jsonCheck = expect(response.json());
-    jsonCheck.toEqual(healthy.json());
+    expect(response.json()).toEqual(healthy.json());
   }
   assert.doesNotMatch(response.body + logs.join(''), privateFields);
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
   assert.equal(await nats.store.head(), before);
 }
 it.each([
@@ -477,16 +467,13 @@ async function changed(kind: string)
   assert.equal(changed, true);
   if (kind === unrelatedChat) {
     assert.equal(response.statusCode, 200);
-    const jsonCheck = expect(response.json());
-    jsonCheck.toMatchObject({ routines: { status: noRoutines, position: 0 } });
+    expect(response.json()).toMatchObject({ routines: { status: noRoutines, position: 0 } });
   } else if (kind === removedCase) {
     assert.equal(response.statusCode, 403);
-    const jsonCheck = expect(response.json());
-    jsonCheck.toEqual({ status: bindingRefused });
+    expect(response.json()).toEqual({ status: bindingRefused });
   } else {
     assert.equal(response.statusCode, 503);
-    const jsonCheck = expect(response.json());
-    jsonCheck.toEqual({ status: readUnavailable });
+    expect(response.json()).toEqual({ status: readUnavailable });
   }
 }
 it.each([rebuildCase, pendingEvent, appliedEvent, unrelatedChat, removedCase])(

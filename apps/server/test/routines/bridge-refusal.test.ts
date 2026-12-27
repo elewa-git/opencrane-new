@@ -31,14 +31,12 @@ async function checkRefusals()
 
     const message = { ...start, report };
     const ordinary = admitBridgeTurn(options, computer, message, undefined, {});
-    const refusal = expect(ordinary);
-    await refusal.rejects.toBe(failure);
+    await expect(ordinary).rejects.toBe(failure);
 
     const completion = { ...attempt, type: SharedEvent.TurnCompleted };
     const finish = { ...start, report: completion, status: WorkStatus.Completed } as const;
     const closing = admitBridgeTurn(options, computer, finish, undefined, {});
-    const closureFailure = expect(closing);
-    await closureFailure.rejects.toBe(failure);
+    await expect(closing).rejects.toBe(failure);
   } finally {
     command.mockRestore();
     await fixture.close();

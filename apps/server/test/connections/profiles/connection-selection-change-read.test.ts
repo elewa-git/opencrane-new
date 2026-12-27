@@ -117,27 +117,22 @@ async function recoverOriginal(later: typeof laterChanges[number])
     const response = await getSelection(receiptUrl(fixture, 'lost'));
     assert.equal(response.statusCode, 200);
     const expected = expectedReceipt(original, AccountCommand.Select, fixture.revision, fixture.profileId);
-    const jsonCheck = expect(changeReply(response));
-    jsonCheck.toEqual(expected);
+    expect(changeReply(response)).toEqual(expected);
     const latest = await history(nats.store, subject, 'test');
     const last = latest.at(-1);
     assert.ok(last);
     const latestResponse = await getSelection(receiptUrl(fixture, 'later'));
     const expectedLatest = expectedReceipt(last, later, fixture.revision, fixture.profileId);
-    const jsonCheckAgain = expect(changeReply(latestResponse));
-    jsonCheckAgain.toEqual(expectedLatest);
+    expect(changeReply(latestResponse)).toEqual(expectedLatest);
     const current = await readConnectionSelection(nats.store, binding, ActorId.Alice, fixture.serverId);
     const expectedStatus = later === ConnectionExample.Clear
       ? ConnectionExample.Unavailable : ConnectionExample.Unverified;
     assert.equal(current.status, expectedStatus);
     assert.equal(current.sequence, last.sequence);
-    const noAppendCheck = expect(noAppend);
-    noAppendCheck.not.toHaveBeenCalled();
-    const noHeadCheck = expect(noHead);
-    noHeadCheck.not.toHaveBeenCalled();
+    expect(noAppend).not.toHaveBeenCalled();
+    expect(noHead).not.toHaveBeenCalled();
     const streams = reads.mock.calls.map(readSubject);
-    const mapCheck = expect(streams);
-    mapCheck.toEqual([
+    expect(streams).toEqual([
       subject, ConnectionExample.MemberStream, ConnectionExample.OwnershipStream, subject,
         ConnectionExample.MemberStream, ConnectionExample.OwnershipStream,
     ]);
@@ -199,10 +194,8 @@ async function laterProfileChange(action: typeof profileChanges[number])
   const response = await getSelection(receiptUrl(fixture));
   const expected = expectedReceipt(fixture.original, AccountCommand.Select, fixture.revision,
     fixture.profileId);
-  const jsonCheck = expect(changeReply(response));
-  jsonCheck.toEqual(expected);
-  const stageCheck = expect(custody.stage);
-  stageCheck.not.toHaveBeenCalled();
+  expect(changeReply(response)).toEqual(expected);
+  expect(custody.stage).not.toHaveBeenCalled();
   assert.equal(await nats.store.head(fixture.subject), before.sequence);
 }
 it.each(profileChanges)(
@@ -217,16 +210,14 @@ async function isolation()
   const fixture = await chosen();
   for (const member of [ActorId.Bob, administratorId]) {
     const result = await getSelection(receiptUrl(fixture), member);
-    const responseCheck = expect(refusalReply(result));
-    responseCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(result)).toEqual({ status: ConnectionExample.Unconfirmed });
   }
   const originalUrl = receiptUrl(fixture);
   for (const url of [receiptUrl(fixture, ConnectionExample.Missing),
     originalUrl.replace(fixture.serverId, 'different')]) {
     const response = await getSelection(url);
     assert.equal(response.statusCode, 404);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unconfirmed });
   }
   for (const key of ['ownerId', 'userId', extraQueryKey]) {
     assert.equal((await getSelection(`${receiptUrl(fixture)}?${key}=alice`, ActorId.Bob)).statusCode, 400);
@@ -360,8 +351,7 @@ async function invalidReaderInput(extra: typeof invalidInputs[number])
 {
   const input = { serverId: testServerId, changeRef: 'change', ...extra };
   const position = await nats.store.head();
-  const rejected = expect(readOwnSelectionChange(nats.store, binding, ActorId.Alice, input));
-  await rejected.rejects.toThrow();
+  await expect(readOwnSelectionChange(nats.store, binding, ActorId.Alice, input)).rejects.toThrow();
   assert.equal(await nats.store.head(), position);
 }
 it.each(invalidInputs)(

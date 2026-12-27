@@ -53,12 +53,10 @@ async function exactReviewFixture()
     const reviews = rows.filter(isExactReview);
     assert.equal(reviews.length, 1);
     const policy = await readToolPolicy(setup.nats.store, 'test', 'fixture');
-    const policyCheck = expect(policy);
-    policyCheck.toMatchObject({ published: true,
+    expect(policy).toMatchObject({ published: true,
       tools: [{ name: 'write', reviewed: true, mode: approvalRequired, costCents: 0 }] });
     const response = await setup.call();
-    const textCheck = expect(response.text);
-    textCheck.toContain('approvalId');
+    expect(response.text).toContain('approvalId');
     assert.equal((await setup.read()).cards.length, 1);
   } finally {
     await setup.close();
@@ -76,8 +74,7 @@ async function checksApprovalAfterRenewal(outcome: typeof checkOutcomes[number])
 {
   const setup = await approvalFixture();
   try {
-    const responseCheck = expect((await setup.call()).text);
-    responseCheck.toContain('approvalId');
+    expect((await setup.call()).text).toContain('approvalId');
     const session = setup.headers();
     const { cards, csrf } = await setup.read(session);
     const approvalId = cards[0]!.approvalId;
@@ -118,8 +115,7 @@ async function checksApprovalAfterRenewal(outcome: typeof checkOutcomes[number])
       const current = await readApproval(setup.nats.store, 'test', approvalId);
       assert.equal(current.state, ApprovalState.Cancelled);
       const cancelReason = outcome === ReviewCheck.Changed ? Cancellation.Schema : Cancellation.Policy;
-      const currentCheck = expect(current);
-      currentCheck.toHaveProperty('cancelReason', cancelReason);
+      expect(current).toHaveProperty('cancelReason', cancelReason);
       const rows = await history(setup.nats.store, `approval-${approvalId}`, 'test');
       assert.equal(rows.at(-1)?.event.type, ApprovalEvent.Cancelled);
       const headers = { 'x-opencrane-approval-id': approvalId };
@@ -152,8 +148,7 @@ async function checkSingleUseAudit(setup: ApprovalFixture, approvalId: string)
   const request = events.find(isRequest);
   const reviewText = z.object({ review: z.string() });
   const review = reviewText.parse(request?.data);
-  const reviewCheck = expect(review.review);
-  reviewCheck.toContain('hello');
+  expect(review.review).toContain('hello');
 
   /** Count every recorded use of the approved call. */
   function isUse(event: EventEnvelope)
@@ -165,28 +160,23 @@ async function checkSingleUseAudit(setup: ApprovalFixture, approvalId: string)
   const savedUse = z.object({ permitId: z.string() });
   const used = savedUse.parse(uses[0]?.data);
   const decision = (await history(setup.nats.store, `decision-${used.permitId}`, 'test'))[0]!;
-  const eventCheck = expect(decision.event);
-  eventCheck.toMatchObject({ correlation: { approval: approvalId },
+  expect(decision.event).toMatchObject({ correlation: { approval: approvalId },
     data: { requestId: used.permitId, permitId: used.permitId, callId: 'approval-call',
       outcome: allowCall, reason: approvalUsed } });
   await setup.runner.initialise(auditTrail);
   await setup.runner.run(auditTrail);
   const audit = await readAudit(setup.db, 'test', { requestId: used.permitId });
   assert.equal(audit.rows.length, 1);
-  const auditRow = expect(audit.rows[0]);
-  auditRow.toMatchObject({ decision: allowCall, outcome: ApprovalState.Unknown });
-  const recordsCheck = expect(audit.rows[0]!.records);
-  recordsCheck.toEqual(expect.arrayContaining([
+  expect(audit.rows[0]).toMatchObject({ decision: allowCall, outcome: ApprovalState.Unknown });
+  expect(audit.rows[0]!.records).toEqual(expect.arrayContaining([
     expect.objectContaining({ type: ApprovalEvent.Requested }),
       expect.objectContaining({ type: ApprovalEvent.Decided }),
     expect.objectContaining({ type: ApprovalEvent.Used }),
       expect.objectContaining({ type: ApprovalEvent.Recorded, reason: useDescription }),
   ]));
-  const stringifyCheck = expect(JSON.stringify(audit));
-  stringifyCheck.not.toContain('hello');
+  expect(JSON.stringify(audit)).not.toContain('hello');
   await setup.runner.rebuild(auditTrail);
-  const readAuditCheck = expect(await readAudit(setup.db, 'test', { requestId: used.permitId }));
-  readAuditCheck.toEqual(audit);
+  expect(await readAudit(setup.db, 'test', { requestId: used.permitId })).toEqual(audit);
   assert.equal(setup.received(), 1);
 }
 
@@ -195,14 +185,12 @@ async function oneUseAcrossTabs()
 {
   const setup = await approvalFixture();
   try {
-    const responseCheck = expect((await setup.call()).text);
-    responseCheck.toContain('approvalId');
+    expect((await setup.call()).text).toContain('approvalId');
     assert.equal((await setup.call()).status, 403);
     const { cards } = await setup.read();
     assert.equal(cards[0]?.turnId, turnId);
     assert.equal(cards.length, 1);
-    const responseCheckAgain = expect(cards[0]);
-    responseCheckAgain.toMatchObject({ state: ApprovalState.Requested, canDecide: true,
+    expect(cards[0]).toMatchObject({ state: ApprovalState.Requested, canDecide: true,
       review: { target: '9007199254740993',
       data: '{"amount":1.00e2,"note":"hello","order":9007199254740993}',
         destination: 'https://fixture.example.test' } });
@@ -229,8 +217,7 @@ async function oneUseAcrossTabs()
     statuses.sort();
     // The loser may fail closed on unavailable authority; single use is the invariant.
     assert.equal(statuses[0], 200);
-    const refusalCodes = expect([403, 503]);
-    refusalCodes.toContain(statuses[1]);
+    expect([403, 503]).toContain(statuses[1]);
     assert.equal(setup.received(), 1);
     assert.equal(setup.upstreamBody(), setup.body());
     await setup.restart();
@@ -317,12 +304,10 @@ async function closesOnlyBoundTurn(type: string, details: EventPayload)
     responseCheck.toMatchObject([{ approvalId, state: ApprovalState.Requested, canDecide: true }]);
     assert.equal((await setup.decide()).statusCode, 200);
     await closeTurn('old-turn');
-    const responseCheckAgain = expect((await setup.read()).cards);
-    responseCheckAgain.toMatchObject([{ approvalId, state: ApprovalState.Approved }]);
+    expect((await setup.read()).cards).toMatchObject([{ approvalId, state: ApprovalState.Approved }]);
     await closeTurn(turnId);
     const cause = type === stopRequested ? Cancellation.Turn : Cancellation.Ended;
-    const cancelled = expect((await setup.read()).cards[0]);
-    cancelled.toHaveProperty('cancelReason', cause);
+    expect((await setup.read()).cards[0]).toHaveProperty('cancelReason', cause);
     const cancelledCards = expect((await setup.read()).cards);
     cancelledCards.toMatchObject([{ approvalId, state: ApprovalState.Cancelled, canDecide: false }]);
     assert.equal((await setup.call()).status, 403);
@@ -417,10 +402,8 @@ async function refusesBeforeDispatch(reason: typeof refusalCases[number])
     };
     if (recordedReasons[reason]) {
       const card = (await setup.read()).cards[0];
-      const cardCheck = expect(card);
-      cardCheck.toHaveProperty('cancelReason', recordedReasons[reason]);
-      const cardCheckAgain = expect(card);
-      cardCheckAgain.toHaveProperty('endedAt');
+      expect(card).toHaveProperty('cancelReason', recordedReasons[reason]);
+      expect(card).toHaveProperty('endedAt');
     }
     if (reason === ApprovalState.Rejected)
       assert.equal(state, ApprovalState.Denied);
@@ -459,8 +442,7 @@ async function requiresRecentSession()
         url: '/api/conversations/conversation/approvals', headers, payload: { approvalId,
         decision: ApprovalState.Approved } })).statusCode, 403);
     }
-    const responseCheck = expect((await setup.read(session)).cards[0]);
-    responseCheck.toMatchObject({ state: ApprovalState.Requested });
+    expect((await setup.read(session)).cards[0]).toMatchObject({ state: ApprovalState.Requested });
     assert.equal((await setup.decide(ApprovalState.Approved, setup.headers(),
       { requesterId: 'bob' })).statusCode, 400);
     assert.equal((await setup.decide()).statusCode, 428);
@@ -476,8 +458,7 @@ async function requiresRecentSession()
       { conversationId: 'conversation', participantId: 'bob', addedBy: 'alice' });
     await setup.auth.handler.handle(added, setup.db);
     const bob = await setup.read(setup.headers('bob'));
-    const cardsCheck = expect(bob.cards);
-    cardsCheck.toEqual([]);
+    expect(bob.cards).toEqual([]);
     const refused = await setup.app.inject({ method: HttpMethod.Write,
       url: '/api/conversations/conversation/approvals',
       headers: { ...setup.headers('bob', now, approvalId), 'x-csrf-token': bob.csrf },
@@ -681,8 +662,7 @@ async function checksOnlyApprovalAuthority()
         if (subject !== undefined)
           assert.ok(relevant.has(subject), subject);
       }
-      const subscribeCheck = expect(subscribe);
-      subscribeCheck.not.toHaveBeenCalled();
+      expect(subscribe).not.toHaveBeenCalled();
     } finally {
       read.mockRestore();
       head.mockRestore();
@@ -800,10 +780,8 @@ async function refusesRemovalAfterPermission(kind: typeof AccessRole.Member | ty
         });
         assert.equal(removed, true);
         assert.ok(response.statusCode >= 400);
-        const bodyCheck = expect(response.body);
-        bodyCheck.not.toContain('9007199254740993');
-        const bodyCheckAgain = expect(response.body);
-        bodyCheckAgain.not.toContain('hello');
+        expect(response.body).not.toContain('9007199254740993');
+        expect(response.body).not.toContain('hello');
       } finally {
         await proxy.close();
       }
@@ -841,8 +819,7 @@ async function preservesApprovalDeadline()
         url: '/api/conversations/conversation/approvals', headers: setup.headers(),
       });
       assert.equal(response.statusCode, 503);
-      const bodyCheck = expect(response.body);
-      bodyCheck.not.toContain('hello');
+      expect(response.body).not.toContain('hello');
     } finally {
       clock.mockRestore();
       await proxy.close();
@@ -949,8 +926,7 @@ async function deniesIncompleteReview()
     assert.equal((await setup.call(argumentsText)).status, 403);
     const { cards } = await setup.read();
     assert.equal(cards.length, 1);
-    const responseCheck = expect(cards[0]);
-    responseCheck.toMatchObject({ state: ApprovalState.Requested, missingFields: ['order'],
+    expect(cards[0]).toMatchObject({ state: ApprovalState.Requested, missingFields: ['order'],
       canApprove: false, canDeny: true, canDecide: false });
     assert.equal((await setup.decide()).statusCode, 409);
     assert.equal((await setup.call(argumentsText)).status, 403);
@@ -997,8 +973,7 @@ async function refusesApprovedOldTokenDuringControl()
     assert.equal((await setup.decide()).statusCode, 200);
     assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Approved);
     const oldHeaders = await setup.issue();
-    const accepted = expect(await setup.credentials.check(oldHeaders));
-    accepted.toMatchObject({
+    expect(await setup.credentials.check(oldHeaders)).toMatchObject({
       turn: { turn: turnId, requester: 'alice' },
     });
     const control = {
@@ -1009,10 +984,8 @@ async function refusesApprovedOldTokenDuringControl()
     };
     await setup.append(computerSubject, TakeoverRecord.Requested, control);
 
-    const held = expect(setup.credentials.check(oldHeaders));
-    await held.rejects.toThrow('Computer control is pending');
-    const renewal = expect(setup.issue());
-    await renewal.rejects.toThrow('Computer control is pending');
+    await expect(setup.credentials.check(oldHeaders)).rejects.toThrow('Computer control is pending');
+    await expect(setup.issue()).rejects.toThrow('Computer control is pending');
     assert.equal((await setup.call(undefined, oldHeaders)).status, 403);
     assert.equal(setup.received(), 0);
     assert.equal((await setup.read()).cards[0]?.state, ApprovalState.Cancelled);
@@ -1180,15 +1153,13 @@ async function savesAuthorisedHttpCancellation()
     const rows = await history(setup.nats.store, subject, 'test');
     assert.equal(rows.length, 2);
     assert.equal(rows[1]!.event.type, ApprovalEvent.Cancelled);
-    const dataCheck = expect(rows[1]!.event.data);
-    dataCheck.toEqual({ approvalId, cancelReason: operatorControl });
+    expect(rows[1]!.event.data).toEqual({ approvalId, cancelReason: operatorControl });
     await setup.restartReader();
     const restored = await setup.read(session);
     const responseCheck = expect(restored.cards[0]);
     responseCheck.toMatchObject({ state: ApprovalState.Cancelled, cancelReason: operatorControl,
       endedAt: rows[1]!.event.time });
-    const historyCheck = expect(await history(setup.nats.store, subject, 'test'));
-    historyCheck.toEqual(rows);
+    expect(await history(setup.nats.store, subject, 'test')).toEqual(rows);
   } finally {
     await setup.close();
   }
@@ -1229,13 +1200,10 @@ async function refusesForeignTakeoverCancellation()
       url: '/api/conversations/conversation/approvals',
       headers: { ...session, 'x-csrf-token': csrf },
       payload: { approvalId, decision: ApprovalState.Rejected } });
-    const foreignConversationReadsCheck = expect(foreignConversationReads);
-    foreignConversationReadsCheck.toEqual([]);
+    expect(foreignConversationReads).toEqual([]);
     assert.equal(response.statusCode, 403, response.body);
-    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-    jsonCheck.toEqual({ status: ApprovalState.Refused });
-    const historyCheck = expect(await history(setup.nats.store, subject, 'test'));
-    historyCheck.toEqual(before);
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: ApprovalState.Refused });
+    expect(await history(setup.nats.store, subject, 'test')).toEqual(before);
   } finally {
     vi.restoreAllMocks();
     await setup.close();
@@ -1291,8 +1259,7 @@ async function refusesTakeoverCancellationAfterRemoval(removal: typeof AccessRol
     } finally {
       reader.mockRestore();
     }
-    const historyCheck = expect(await history(setup.nats.store, subject, 'test'));
-    historyCheck.toEqual(before);
+    expect(await history(setup.nats.store, subject, 'test')).toEqual(before);
   } finally {
     await setup.close();
   }

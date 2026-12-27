@@ -74,8 +74,7 @@ async function boundary(kind: string)
     await fixture.use(kind);
   fixture.advance(expiryMs - 1);
   const before = await fixture.nats.store.head();
-  const expireCheck = expect(await expire());
-  expireCheck.toEqual({ status: unchangedReceipt });
+  expect(await expire()).toEqual({ status: unchangedReceipt });
   assert.equal(await fixture.nats.store.head(), before);
   fixture.advance(expiryMs);
   const result = await expire();
@@ -84,16 +83,13 @@ async function boundary(kind: string)
   if (result.status !== RoutineExample.Confirmed)
     throw new Error('Missing expiry');
   const saved = await fixture.nats.store.readEvent(result.position);
-  const eventCheck = expect(saved.event);
-  eventCheck.toMatchObject({ type: expiredEvent, source: 'models',
+  expect(saved.event).toMatchObject({ type: expiredEvent, source: 'models',
     principal: { kind: MessageField.System, id: 'models' }, time: '2026-10-11T07:15:00.000Z',
     data: { approvalId: 'ask-Requested' } });
-  const subsequentExpiry = expect(await expire());
-  subsequentExpiry.toEqual(result);
+  expect(await expire()).toEqual(result);
   const current = await readApproval(fixture.nats.store, RoutineExample.Silo, 'ask-Requested',
     { deferInvalidation: true, now: fixture.now() });
-  const currentCheck = expect(current);
-  currentCheck.toMatchObject({ state: RefusalCase.Expired, canRetry: false });
+  expect(current).toMatchObject({ state: RefusalCase.Expired, canRetry: false });
   assert.equal(await fixture.nats.store.head(), before + 1);
 }
 it.each(['requested', approvedRequest, 'connection_refused', 'adapter_dispatch_refused'])(
@@ -118,8 +114,7 @@ async function recovery(kind: string)
     await assert.rejects(expire(), refusedExpiry);
   } else {
     const results = await Promise.all([expire(), expire()]);
-    const responseCheck = expect(results[0]);
-    responseCheck.toEqual(results[1]);
+    expect(results[0]).toEqual(results[1]);
   }
   vi.restoreAllMocks();
   const original = await expire();
@@ -127,8 +122,7 @@ async function recovery(kind: string)
   await fixture.nats.stop();
   await fixture.nats.restart();
   const before = await fixture.nats.store.head();
-  const expireCheck = expect(await expire());
-  expireCheck.toEqual(original);
+  expect(await expire()).toEqual(original);
   assert.equal(await fixture.nats.store.head(), before);
 }
 it.each([caseLostReply, 'workers'])('recovers one reference after %s, dedupe expiry and restart',
@@ -175,14 +169,11 @@ async function acknowledgedExpiry(readFailure: string)
   const appendSpy = vi.spyOn(store, 'append');
   appendSpy.mockImplementationOnce(acknowledgeThenFailReads);
   const result = await expire();
-  const resultCheck = expect(result);
-  resultCheck.toEqual(expected);
+  expect(result).toEqual(expected);
   vi.restoreAllMocks();
   const saved = await store.readEvent(expected.position);
-  const eventCheck = expect(saved.event);
-  eventCheck.toMatchObject({ id: expected.eventId, type: expiredEvent });
-  const expireCheck = expect(await expire());
-  expireCheck.toEqual(result);
+  expect(saved.event).toMatchObject({ id: expected.eventId, type: expiredEvent });
+  expect(await expire()).toEqual(result);
   assert.equal(await store.head(), before + 1);
 }
 it.each([caseHeadOutage, caseHistoryOutage, 'expired read deadline'])(
@@ -262,8 +253,7 @@ async function noRetry(evidence: string | undefined)
   await fixture.use(evidence);
   fixture.advance(expiryMs);
   const before = await fixture.nats.store.head();
-  const expireCheck = expect(await expire());
-  expireCheck.toEqual({ status: unchangedReceipt });
+  expect(await expire()).toEqual({ status: unchangedReceipt });
   const current = await readApproval(fixture.nats.store, RoutineExample.Silo, 'ask-Requested',
     { deferInvalidation: true });
   assert.equal(current.canRetry, false);
@@ -323,8 +313,7 @@ async function disabled()
   const before = await fixture.nats.store.head();
   const expireCheck = expect(await expire(undefined, RoutineExample.Silo, true));
   expireCheck.toEqual({ status: RoutineExample.Disabled });
-  const expireRoutineApprovalCheck = expect(await expireRoutineApproval(fixture.nats.store, RoutineExample.Silo, fixture.input));
-  expireRoutineApprovalCheck
+  expect(await expireRoutineApproval(fixture.nats.store, RoutineExample.Silo, fixture.input))
     .toEqual({ status: RoutineExample.Disabled });
   assert.equal(await fixture.nats.store.head(), before);
 }
@@ -342,8 +331,7 @@ async function terminalRead(kind: string)
   const before = await fixture.nats.store.head();
   const result = await expire();
   assert.equal(result.status, kind === denial ? RoutineExample.Confirmed : unchangedReceipt);
-  const expireCheck = expect(await expire());
-  expireCheck.toEqual(result);
+  expect(await expire()).toEqual(result);
   assert.equal(await fixture.nats.store.head(), before);
 }
 it.each([denial, 'cancelled'])('reads a saved %s terminal without appending', terminalRead);

@@ -16,8 +16,7 @@ export async function loginWithReturnPath(
   const loginQuery = new URLSearchParams({ returnTo });
   const request = { url: `/auth/login?${loginQuery}` };
   const login = await app.inject(request);
-  const loginStatus = expect(login.statusCode);
-  loginStatus.toBe(302);
+  expect(login.statusCode).toBe(302);
   type LoginCookie = typeof login.cookies[number];
 
   /** Pick the cookie that identifies the sign-in request for this callback. */
@@ -43,7 +42,6 @@ export async function loginWithReturnPath(
     cookies: { [auth.flowCookieName]: flow.value },
   };
   const response = await app.inject(callbackRequest);
-  const callbackStatus = expect(response.statusCode);
-  callbackStatus.toBe(302);
+  expect(response.statusCode).toBe(302);
   return response.headers.location;
 }

@@ -30,8 +30,7 @@ const stages = [NativeTool.Catalogue, NativeTool.Access] as const;
 async function expectNoOffer(offer: Offer, input: Parameters<Offer['build']>[0])
 {
   const result = await offer.build(input);
-  const tools = expect(result);
-  tools.toEqual([]);
+  expect(result).toEqual([]);
 }
 
 /** Remove the registered caller or replace it without reauthorising the original turn. */
@@ -133,10 +132,8 @@ export function checkTurnBindings(offer: Offer)
     changeTurn(sample, change);
     const { input } = sample;
     await expectNoOffer(offer, input);
-    const serverCheck = expect(input.readServer);
-    serverCheck.not.toHaveBeenCalled();
-    const accessCheck = expect(input.canUse);
-    accessCheck.not.toHaveBeenCalled();
+    expect(input.readServer).not.toHaveBeenCalled();
+    expect(input.canUse).not.toHaveBeenCalled();
   }
 
   /** Close the caller while the selected lookup is pending. */
@@ -273,10 +270,8 @@ export function checkPrivateScope(offer: Offer)
     const { input } = offer.fixture();
     input.scopeId = memoryScopeId('test', kind, owner);
     await expectNoOffer(offer, input);
-    const serverCheck = expect(input.readServer);
-    serverCheck.not.toHaveBeenCalled();
-    const accessCheck = expect(input.canUse);
-    accessCheck.not.toHaveBeenCalled();
+    expect(input.readServer).not.toHaveBeenCalled();
+    expect(input.canUse).not.toHaveBeenCalled();
   }
 
   /** Reject a member identifier used in a different silo. */
@@ -285,8 +280,7 @@ export function checkPrivateScope(offer: Offer)
     const { input } = offer.fixture();
     input.silo = 'elsewhere';
     await expectNoOffer(offer, input);
-    const serverCheck = expect(input.readServer);
-    serverCheck.not.toHaveBeenCalled();
+    expect(input.readServer).not.toHaveBeenCalled();
   }
 
   /** Deny the selected grant and leave the other subject authorised. */

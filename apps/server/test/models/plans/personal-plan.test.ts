@@ -144,17 +144,13 @@ async function signsMemberCommands()
     assert.equal(response.headers['cache-control'], noCache);
     assert.equal(response.headers['referrer-policy'], noReferrer);
     const raw = { ...context, ...action };
-    const memberIdCheck = expect(memberId);
-    memberIdCheck.toHaveBeenLastCalledWith(silo, config.issuerUrl, session.sub);
-    const readActiveMemberCheck = expect(readActiveMember);
-    readActiveMemberCheck.toHaveBeenLastCalledWith(providers.store, providers.binding, ActorId.Alice);
-    const chatGptLinkCheck = expect(chatGptLink);
-    chatGptLinkCheck.toHaveBeenLastCalledWith({ silo, memberId: ActorId.Alice,
+    expect(memberId).toHaveBeenLastCalledWith(silo, config.issuerUrl, session.sub);
+    expect(readActiveMember).toHaveBeenLastCalledWith(providers.store, providers.binding, ActorId.Alice);
+    expect(chatGptLink).toHaveBeenLastCalledWith({ silo, memberId: ActorId.Alice,
       commandDigest: sha256HexOfJson(raw) });
     const signal = exchange.mock.lastCall?.[1]?.signal;
     assert.ok(signal instanceof AbortSignal);
-    const exchangeCheck = expect(exchange);
-    exchangeCheck.toHaveBeenLastCalledWith('https://models.invalid/personal-plan', {
+    expect(exchange).toHaveBeenLastCalledWith('https://models.invalid/personal-plan', {
       method: HttpMethod.Write, headers: { authorization: 'Bearer private-link-token',
         'content-type': 'application/json' }, body: JSON.stringify(raw),
       redirect: 'error', signal,
@@ -228,8 +224,7 @@ async function exchangesPrivateCallback()
   assert.equal(response.headers['cache-control'], noCache);
   assert.equal(response.headers['referrer-policy'], noReferrer);
   const raw = { ...context, action: actionName.Callback, state: privateCallbackNonce, code: 'private-code' };
-  const chatGptLinkCheck = expect(chatGptLink);
-  chatGptLinkCheck.toHaveBeenCalledWith({ silo, memberId: ActorId.Alice,
+  expect(chatGptLink).toHaveBeenCalledWith({ silo, memberId: ActorId.Alice,
     commandDigest: sha256HexOfJson(raw) });
   assert.equal(exchange.mock.calls[0]?.[1]?.body, JSON.stringify(raw));
   assert.doesNotMatch(response.body + logs.join(''), /private-|chatgpt\/callback/u);

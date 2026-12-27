@@ -44,8 +44,7 @@ async function admitReviewer(config: AuthConfig, options: GroupOptions)
     event.principal = { kind: PrincipalKind.Human, id: actor };
     const command = { event, expectedSequence: await options.store.head(subject) };
     const saved = await options.store.append(command);
-    const appendStatus = expect(saved.status);
-    appendStatus.toBe(MemberReply.Appended);
+    expect(saved.status).toBe(MemberReply.Appended);
     if (type === MemberRecord.Joined)
       await auth.handler.handle(event, options.db);
   }
@@ -85,11 +84,9 @@ export async function reviewedRemoval(
   const headers = reviewerHeaders(config);
   const reviewRequest = { url: `/api/members/${memberId}/departure`, headers };
   const review = await app.inject(reviewRequest);
-  const reviewStatus = expect(review.statusCode, review.body);
-  reviewStatus.toBe(200);
+  expect(review.statusCode, review.body).toBe(200);
   const departure = memberDepartureSchema.parse(review.json());
-  const complete = expect(departure.complete);
-  complete.toBe(true);
+  expect(departure.complete).toBe(true);
   const payload = {
     commandId: randomUUID(),
     expectedSequence: departure.memberSequence,
@@ -105,8 +102,7 @@ export async function reviewedRemoval(
     const request = { method: 'POST', headers, body: JSON.stringify(payload) };
     const url = `http://127.0.0.1:${address.port}/api/members/${memberId}/remove`;
     const response = await fetch(url, request);
-    const removeStatus = expect(response.status, await response.text());
-    removeStatus.toBe(200);
+    expect(response.status, await response.text()).toBe(200);
   }
 
   return remove;

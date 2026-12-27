@@ -80,8 +80,7 @@ async function withdrawDuringLookup(offer: Offer, stage: Stage, change: Change)
   changeInstallation(input, change);
   resume.resolve();
   const result = await assembling;
-  const offerCheck = expect(result);
-  offerCheck.toEqual([]);
+  expect(result).toEqual([]);
 }
 
 /** Reject stale evidence both before a write offer and during a pending lookup. */
@@ -99,12 +98,9 @@ export function checkWriteEvidence(offer: Offer)
     changeInstallation(input, change);
     const request = { ...input, qualification };
     const result = await offer.build(request);
-    const offerCheck = expect(result);
-    offerCheck.toEqual([]);
-    const serverCheck = expect(input.readServer);
-    serverCheck.not.toHaveBeenCalled();
-    const accessCheck = expect(input.canUse);
-    accessCheck.not.toHaveBeenCalled();
+    expect(result).toEqual([]);
+    expect(input.readServer).not.toHaveBeenCalled();
+    expect(input.canUse).not.toHaveBeenCalled();
   }
 
   /** Repeat the same late persistence failure for both pending reads. */
@@ -157,14 +153,10 @@ export async function verifyWriteOffer(offer: Offer)
   const append = vi.spyOn(EventStore.prototype, 'append');
   const dispatch = vi.spyOn(decisions, 'decisionHandler');
   const tools = await offer.build(input);
-  const factsCheck = expect(facts);
-  factsCheck.not.toHaveBeenCalled();
-  const contextCheck = expect(context);
-  contextCheck.not.toHaveBeenCalled();
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
-  const dispatchCheck = expect(dispatch);
-  dispatchCheck.not.toHaveBeenCalled();
+  expect(facts).not.toHaveBeenCalled();
+  expect(context).not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
+  expect(dispatch).not.toHaveBeenCalled();
   assert.equal(tools.length, 1);
 
   const expected = {
@@ -176,12 +168,9 @@ export async function verifyWriteOffer(offer: Offer)
     ['memory', NativeTool.Person, ActorId.Alice],
     ['memory', NativeTool.Assistant, NativeTool.Assistant],
   ];
-  const responseCheck = expect(tools[0]);
-  responseCheck.toMatchObject(expected);
-  const serverCheck = expect(input.readServer);
-  serverCheck.toHaveBeenCalledExactlyOnceWith('memory', ActorId.Alice);
-  const grantsCheck = expect(input.canUse.mock.calls);
-  grantsCheck.toEqual(grants);
+  expect(tools[0]).toMatchObject(expected);
+  expect(input.readServer).toHaveBeenCalledExactlyOnceWith('memory', ActorId.Alice);
+  expect(input.canUse.mock.calls).toEqual(grants);
   const encoded = JSON.stringify(tools);
   const encodedCheck = expect(encoded);
   encodedCheck.not.toContain(input.scopeId);
@@ -205,15 +194,12 @@ export function checkWriteIsolation(offer: Offer)
     state.policyTools.push(review);
     const recallInput = { ...input, ...qualificationFixture() };
     const qualifiedRecall = await buildPrivateTurnRecallTools(recallInput);
-    const definitionsCheck = expect(qualifiedRecall[0]?.definitions);
-    definitionsCheck.toEqual([definition]);
-    const modesCheck = expect(qualifiedRecall[0]?.modes);
-    modesCheck.toEqual({ recall: NativeTool.Allow });
+    expect(qualifiedRecall[0]?.definitions).toEqual([definition]);
+    expect(qualifiedRecall[0]?.modes).toEqual({ recall: NativeTool.Allow });
     const rows = [{ serverId: 'memory' }];
     const request = { ...input, rows };
     const tools = await buildTurnTools(request);
-    const toolsCheck = expect(tools);
-    toolsCheck.toEqual([]);
+    expect(tools).toEqual([]);
     assert.equal(mayOfferTurnTools(NativeTool.Personal, Execution.Restricted, true), true);
     assert.equal(memoryAdmission.state, 'disabled');
   }

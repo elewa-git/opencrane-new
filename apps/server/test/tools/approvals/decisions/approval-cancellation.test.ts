@@ -48,19 +48,15 @@ async function preservesApprovalDates(type: string, details: object, state: stri
       time: '2026-10-12T10:01:00.000Z', type, data: { approvalId, ...details } };
     await setup.nats.seed([saved]);
     const before = (await setup.read()).cards[0]!;
-    const beforeCheck = expect(before);
-    beforeCheck.toMatchObject({ state, requestedAt: rows[0]!.event.time, ...dates });
-    const beforeCheckAgain = expect(before);
-    beforeCheckAgain.not.toHaveProperty('cancelReason');
+    expect(before).toMatchObject({ state, requestedAt: rows[0]!.event.time, ...dates });
+    expect(before).not.toHaveProperty('cancelReason');
     await setup.restart();
     await setup.runner.rebuild(auditTrail);
     await setup.restartReader();
-    const responseCheck = expect((await setup.read()).cards[0]);
-    responseCheck.toEqual(before);
+    expect((await setup.read()).cards[0]).toEqual(before);
     const later = new Date(Date.now() + 60_000);
     const delayed = await readApproval(setup.nats.store, 'test', approvalId, { now: later });
-    const delayedCheck = expect(delayed);
-    delayedCheck.toMatchObject({ state, requestedAt: rows[0]!.event.time, ...dates });
+    expect(delayed).toMatchObject({ state, requestedAt: rows[0]!.event.time, ...dates });
   } finally {
     await setup.close();
   }
@@ -93,8 +89,7 @@ async function replaysOffsetApprovalDates(type: string, details: object, state: 
     await setup.restartReader();
     const replayed = await readApproval(setup.nats.store, 'test', approvalId);
     const expected = { state, requestedAt: '2026-10-12T10:00:00.000Z', ...dates };
-    const replayedCheck = expect(replayed);
-    replayedCheck.toMatchObject(expected);
+    expect(replayed).toMatchObject(expected);
     const response = await setup.read();
 
     /** Identify an approval whose saved timestamp has an offset. */
@@ -102,8 +97,7 @@ async function replaysOffsetApprovalDates(type: string, details: object, state: 
     {
       return card.approvalId === approvalId;
     }
-    const findCheck = expect(response.cards.find(isOffsetApproval));
-    findCheck.toMatchObject(expected);
+    expect(response.cards.find(isOffsetApproval)).toMatchObject(expected);
   } finally {
     await setup.close();
   }
@@ -145,8 +139,7 @@ async function keepsMicrosecondsInOffsetApprovalDates()
     {
       return card.approvalId === approvalId;
     }
-    const findCheck = expect(response.cards.find(isOffsetApproval));
-    findCheck.toMatchObject({
+    expect(response.cards.find(isOffsetApproval)).toMatchObject({
       requestedAt: '2026-10-12T10:00:00.123456Z',
       decidedAt: '2026-10-12T10:01:00.123456Z',
       usedAt: '2026-10-12T10:02:00.123456Z',
@@ -186,18 +179,14 @@ async function recordsCancellationCause(type: string, data: EventPayload, subjec
     }
     await setup.append(subject, type, payload);
     const current = await readApproval(setup.nats.store, 'test', approvalId);
-    const currentCheck = expect(current);
-    currentCheck.toMatchObject({ state: ApprovalState.Cancelled, cancelReason });
+    expect(current).toMatchObject({ state: ApprovalState.Cancelled, cancelReason });
     const rows = await history(setup.nats.store, `approval-${approvalId}`, 'test');
     const end = rows.at(-1)!.event;
-    const dataCheck = expect(end.data);
-    dataCheck.toEqual({ approvalId, cancelReason });
-    const currentCheckAgain = expect(current);
-    currentCheckAgain.toHaveProperty('endedAt', end.time);
+    expect(end.data).toEqual({ approvalId, cancelReason });
+    expect(current).toHaveProperty('endedAt', end.time);
     await setup.restart();
     await setup.runner.rebuild(auditTrail);
-    const readApprovalCheck = expect(await readApproval(setup.nats.store, 'test', approvalId));
-    readApprovalCheck.toEqual(current);
+    expect(await readApproval(setup.nats.store, 'test', approvalId)).toEqual(current);
     for (const raw of ['secret-token', 'hello', 'order=42', '{"result":"done"}']) {
       const unsafe = { ...end, data: { approvalId, cancelReason: raw } };
       assert.equal(parseEventByType(unsafe).success, false);
@@ -223,8 +212,7 @@ async function changedConnection()
     const cardCheck = expect(card);
     cardCheck.toMatchObject({ state: ApprovalState.Cancelled, cancelReason: Cancellation.Connection });
     const rows = await history(setup.nats.store, `approval-${card.approvalId}`, 'test');
-    const atCheck = expect(rows.at(-1)!.event.data);
-    atCheck.toEqual({ approvalId: card.approvalId,
+    expect(rows.at(-1)!.event.data).toEqual({ approvalId: card.approvalId,
       cancelReason: Cancellation.Connection });
   } finally {
     await setup.close();
@@ -246,11 +234,9 @@ async function omitsUnprovedCause()
     await setup.append(`approval-${approvalId}`, ApprovalEvent.Requested, request);
     const cancelled = await readApproval(setup.nats.store, 'test', approvalId);
     assert.equal(cancelled.state, ApprovalState.Cancelled);
-    const cancelledCheck = expect(cancelled);
-    cancelledCheck.not.toHaveProperty('cancelReason');
+    expect(cancelled).not.toHaveProperty('cancelReason');
     const rows = await history(setup.nats.store, `approval-${approvalId}`, 'test');
-    const atCheck = expect(rows.at(-1)!.event.data);
-    atCheck.toEqual({ approvalId });
+    expect(rows.at(-1)!.event.data).toEqual({ approvalId });
   } finally {
     await setup.close();
   }

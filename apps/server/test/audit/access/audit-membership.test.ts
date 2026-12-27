@@ -153,8 +153,7 @@ async function detail(id: string)
   const response = await app.inject({ url: `/api/org/history/${id}`, headers: headers() });
   assert.equal(response.statusCode, 200);
   assert.equal(response.headers['cache-control'], 'no-store');
-  const bodyCheck = expect(response.body);
-  bodyCheck.not.toContain(canary);
+  expect(response.body).not.toContain(canary);
   const result = auditDetailSchema.parse(response.json());
   assert.equal(result.records.length, 1);
   const record = result.records[0];
@@ -207,8 +206,7 @@ async function safeMetadata()
     const expectedRecord = expected[index];
     assert.ok(expectedRecord);
     const record = await detail(event.id);
-    const recordCheck = expect(record);
-    recordCheck.toMatchObject(expectedRecord);
+    expect(record).toMatchObject(expectedRecord);
     assert.equal(record.recordedAt, event.time);
     assert.ok(event.principal);
     const kind = event === confirmation ? Principal.System : person;
@@ -221,14 +219,11 @@ async function safeMetadata()
   }
   assert.equal((await detail('intent')).newRole, undefined);
   const before = await readAudit(pgDb(dbs.queue), 'test');
-  const stringifyCheck = expect(JSON.stringify(before));
-  stringifyCheck.not.toContain('checkedAt');
-  const stringifyCheckAgain = expect(JSON.stringify(before));
-  stringifyCheckAgain.not.toContain(canary);
+  expect(JSON.stringify(before)).not.toContain('checkedAt');
+  expect(JSON.stringify(before)).not.toContain(canary);
   const appends = vi.spyOn(nats.store, 'append');
   await rebuildAuditProjection(pgDb(dbs.queue), nats.store, logger, { verify: true });
-  const readAuditCheck = expect(await readAudit(pgDb(dbs.queue), 'test'));
-  readAuditCheck.toEqual(before);
+  expect(await readAudit(pgDb(dbs.queue), 'test')).toEqual(before);
   assert.equal(appends.mock.calls.length, 0);
   const roleData = memberRoleChangedDataSchema.parse(role.data);
   const spoofed = { ...role, id: 'spoofed', data: { ...roleData, actor: 'mallory' },
@@ -236,10 +231,8 @@ async function safeMetadata()
   const agent = { ...role, id: Principal.Agent, principal: { kind: Principal.Agent, id: AccessRole.Owner } };
   await auditTrail.apply(pgDb(dbs.queue), spoofed, 100);
   await auditTrail.apply(pgDb(dbs.queue), agent, 101);
-  const responseCheck = expect((await detail('spoofed')).actor);
-  responseCheck.toEqual({ kind: unverified });
-  const responseCheckAgain = expect((await detail(Principal.Agent)).actor);
-  responseCheckAgain.toEqual({ kind: Principal.Agent, id: AccessRole.Owner });
+  expect((await detail('spoofed')).actor).toEqual({ kind: unverified });
+  expect((await detail(Principal.Agent)).actor).toEqual({ kind: Principal.Agent, id: AccessRole.Owner });
 }
 
 it('keeps distinct safe role and ownership facts and verified actors through replay', safeMetadata);
@@ -262,15 +255,12 @@ async function exactProgress(intentFirst: boolean)
   await runner.run(auditTrail);
   const appends = vi.spyOn(nats.store, 'append');
   const firstRead = await detail('role');
-  const firstReadCheck = expect(firstRead);
-  firstReadCheck.toMatchObject({ progress: { readModel: applying, iam: applying } });
+  expect(firstRead).toMatchObject({ progress: { readModel: applying, iam: applying } });
   await runner.run(members);
   if (intentFirst)
     await auth.handler.handle(intent, db);
-  const detailCheck = expect(await detail('intent'));
-  detailCheck.toMatchObject({ progress: { readModel: applying, iam: applying } });
-  const detailCheckAgain = expect(await detail('role'));
-  detailCheckAgain.toMatchObject({ progress: { readModel: current, iam: applying } });
+  expect(await detail('intent')).toMatchObject({ progress: { readModel: applying, iam: applying } });
+  expect(await detail('role')).toMatchObject({ progress: { readModel: current, iam: applying } });
   assert.equal(appends.mock.calls.length, 0);
   appends.mockRestore();
   const otherIntent = saved('ownership.transferred', 'other-intent', {
@@ -307,11 +297,9 @@ async function exactProgress(intentFirst: boolean)
   await rebuildAuditProjection(pgDb(dbs.queue), nats.store, logger, { verify: true });
   await auth.handler.handle(role, pgDb(dbs.queue));
   const lastRead = await detail('role');
-  const lastReadCheck = expect(lastRead);
-  lastReadCheck.toMatchObject({ progress: { readModel: current, iam: current } });
+  expect(lastRead).toMatchObject({ progress: { readModel: current, iam: current } });
   assert.notEqual(lastRead.progress?.checkedAt, firstRead.progress?.checkedAt);
-  const readAuditCheck = expect(await readAudit(pgDb(dbs.queue), 'test'));
-  readAuditCheck.toEqual(before);
+  expect(await readAudit(pgDb(dbs.queue), 'test')).toEqual(before);
   const missing = await app.inject({ url: `/api/org/history/${missingId}`, headers: headers() });
   assert.equal(missing.statusCode, 404);
 }
@@ -422,10 +410,8 @@ async function privateReads()
     }
   }
   const response = await app.inject({ url: '/api/org/history', headers: headers() });
-  const bodyCheck = expect(response.body);
-  bodyCheck.not.toContain(canary);
-  const bodyCheckAgain = expect(response.body);
-  bodyCheckAgain.not.toContain('foreign-role');
+  expect(response.body).not.toContain(canary);
+  expect(response.body).not.toContain('foreign-role');
   assert.ok(auditResponseSchema.parse(response.json()).rows.length > 0);
   const detailResponse = await app.inject({ url: '/api/org/history/foreign-role', headers: headers() });
   assert.equal(detailResponse.statusCode, 404);
@@ -633,10 +619,8 @@ async function authorisedLoadFailure(stage: typeof historyStage | typeof progres
     const readsForMember = expect.soft(subjects, url);
     readsForMember.toEqual(['member-admin', 'ownership-test']);
   }
-  const logsCheck = expect(logs);
-  logsCheck.toContain('Audit detail unavailable');
-  const logsCheckAgain = expect(logs);
-  logsCheckAgain.not.toContain(canary);
+  expect(logs).toContain('Audit detail unavailable');
+  expect(logs).not.toContain(canary);
 }
 
 it.each([historyStage, progressStage] as const)(
@@ -672,10 +656,8 @@ async function removalMetadata()
     actor: { kind: person, id: AccessRole.Owner }, recordedAt: untrusted.time,
     commandRef: hash.digest('hex'), source: 'authoritative', status: AuditOutcome.Recorded,
     progress: { readModel: applying, iam: applying, checkedAt: record.progress?.checkedAt } });
-  const responseCheck = expect((await detail(forged.id)).actor);
-  responseCheck.toEqual({ kind: unverified });
-  const responseCheckAgain = expect((await detail(otherPrincipal.id)).actor);
-  responseCheckAgain.toEqual({ kind: unverified });
+  expect((await detail(forged.id)).actor).toEqual({ kind: unverified });
+  expect((await detail(otherPrincipal.id)).actor).toEqual({ kind: unverified });
   assert.deepEqual((await detail(agent.id)).actor, { kind: Principal.Agent, id: AccessRole.Owner });
   assert.equal((await detail(forged.id)).reason, undefined);
 }
@@ -689,8 +671,7 @@ async function removalProgress(iamFirst: boolean)
   await append(removal);
   await runner.run(auditTrail);
   const first = await detail(removal.id);
-  const progressCheck = expect(first.progress);
-  progressCheck.toMatchObject({ readModel: applying, iam: applying });
+  expect(first.progress).toMatchObject({ readModel: applying, iam: applying });
   const rejoined = saved(AuditEvent.Joined, 'rejoined', {
     memberId: Reader.Member, role: Reader.Member, email: `${canary}@example.test`, displayName: canary,
   }, Reader.Member);
@@ -700,8 +681,7 @@ async function removalProgress(iamFirst: boolean)
   for (const event of [rejoined, role, removedAgain]) {
     await append(event);
     await auth.handler.handle(event, db);
-    const responseCheck = expect((await detail(removal.id)).progress);
-    responseCheck.toMatchObject({
+    expect((await detail(removal.id)).progress).toMatchObject({
       readModel: applying, iam: applying,
     });
   }
@@ -710,32 +690,26 @@ async function removalProgress(iamFirst: boolean)
   // Simulate the original receipt being absent while every later receipt exists.
   await db.query('DELETE FROM projection_events WHERE projection = $1 AND event_id = $2',
     ['members', removal.id]);
-  const responseCheck = expect((await detail(removal.id)).progress);
-  responseCheck.toMatchObject({
+  expect((await detail(removal.id)).progress).toMatchObject({
     readModel: applying, iam: applying,
   });
   if (iamFirst) {
     await auth.handler.handle(removal, db);
-    const responseCheck = expect((await detail(removal.id)).progress);
-    responseCheck.toMatchObject({
+    expect((await detail(removal.id)).progress).toMatchObject({
       readModel: applying, iam: current,
     });
   }
   await runner.rebuild(members);
   const expectedIam = iamFirst ? current : applying;
-  const responseCheckAgain = expect((await detail(removal.id)).progress);
-  responseCheckAgain.toMatchObject({
+  expect((await detail(removal.id)).progress).toMatchObject({
     readModel: current, iam: expectedIam,
   });
   const before = await readAudit(db, 'test');
-  const stringifyCheck = expect(JSON.stringify(before));
-  stringifyCheck.not.toContain('checkedAt');
-  const stringifyCheckAgain = expect(JSON.stringify(before));
-  stringifyCheckAgain.not.toContain(canary);
+  expect(JSON.stringify(before)).not.toContain('checkedAt');
+  expect(JSON.stringify(before)).not.toContain(canary);
   const appends = vi.spyOn(nats.store, 'append');
   await rebuildAuditProjection(db, nats.store, logger, { verify: true });
-  const readAuditCheck = expect(await readAudit(db, 'test'));
-  readAuditCheck.toEqual(before);
+  expect(await readAudit(db, 'test')).toEqual(before);
   await expectProgress(removal.id, current, expectedIam);
   await auth.handler.handle(removal, db);
   const last = await detail(removal.id);
@@ -743,10 +717,8 @@ async function removalProgress(iamFirst: boolean)
     readModel: current, iam: current, checkedAt: last.progress?.checkedAt,
   });
   assert.notEqual(last.progress?.checkedAt, first.progress?.checkedAt);
-  const readAuditCheckAgain = expect(await readAudit(db, 'test'));
-  readAuditCheckAgain.toEqual(before);
-  const lastCheck = expect(last);
-  lastCheck.not.toHaveProperty('cleanup');
+  expect(await readAudit(db, 'test')).toEqual(before);
+  expect(last).not.toHaveProperty('cleanup');
   assert.equal(appends.mock.calls.length, 0);
 }
 
@@ -784,8 +756,7 @@ async function membershipPaging(target: EventEnvelope, operation: typeof removeM
   for (const record of [...first.records, ...next.records]) {
     ids.add(record.eventId);
     assert.equal(record.operation, operation);
-    const progressCheck = expect(record.progress);
-    progressCheck.toMatchObject({ readModel: applying, iam: applying });
+    expect(record.progress).toMatchObject({ readModel: applying, iam: applying });
   }
   assert.equal(ids.size, 52);
   assert.equal(appends.mock.calls.length, 0);
@@ -818,8 +789,7 @@ async function joinMetadata()
     const hash = createHash('sha256');
     assert.ok(event.commandId);
     hash.update(event.commandId);
-    const recordCheck = expect(record);
-    recordCheck.toMatchObject({ eventId: event.id, type: AuditEvent.Joined,
+    expect(record).toMatchObject({ eventId: event.id, type: AuditEvent.Joined,
       operation: joinMember, memberId: Reader.Member, role, invitationId,
       recordedAt: event.time, commandRef: hash.digest('hex'),
       actor: { kind: unverified }, source: 'authoritative', status: AuditOutcome.Recorded });
@@ -827,8 +797,7 @@ async function joinMetadata()
   const before = await readAudit(db, 'test');
   const appends = vi.spyOn(nats.store, 'append');
   await rebuildAuditProjection(db, nats.store, logger, { verify: true });
-  const readAuditCheck = expect(await readAudit(db, 'test'));
-  readAuditCheck.toEqual(before);
+  expect(await readAudit(db, 'test')).toEqual(before);
   assert.equal(appends.mock.calls.length, 0);
 }
 
@@ -840,8 +809,7 @@ async function joinProgress(iamFirst: boolean)
   await append(joined);
   await runner.run(auditTrail);
   const first = await detail(joined.id);
-  const progressCheck = expect(first.progress);
-  progressCheck.toMatchObject({ readModel: applying, iam: applying });
+  expect(first.progress).toMatchObject({ readModel: applying, iam: applying });
   const fresh = { ...joined, id: 'fresh-join', commandId: 'fresh-command', data: {
     memberId: Reader.Member, role: Reader.Admin, invitationId: 'fresh-invitation',
     email: `${canary}@example.test`, displayName: canary,
@@ -855,18 +823,15 @@ async function joinProgress(iamFirst: boolean)
   // Remove just the original receipt to represent a missing acknowledgement.
   await db.query('DELETE FROM projection_events WHERE projection = $1 AND event_id = $2',
     ['members', joined.id]);
-  const responseCheck = expect((await detail(fresh.id)).progress);
-  responseCheck.toMatchObject({
+  expect((await detail(fresh.id)).progress).toMatchObject({
     readModel: current, iam: current,
   });
-  const responseCheckAgain = expect((await detail(joined.id)).progress);
-  responseCheckAgain.toMatchObject({
+  expect((await detail(joined.id)).progress).toMatchObject({
     readModel: applying, iam: applying,
   });
   if (iamFirst) {
     await auth.handler.handle(joined, db);
-    const responseCheck = expect((await detail(joined.id)).progress);
-    responseCheck.toMatchObject({
+    expect((await detail(joined.id)).progress).toMatchObject({
       readModel: applying, iam: current,
     });
   }
@@ -874,8 +839,7 @@ async function joinProgress(iamFirst: boolean)
   const expectedIam = iamFirst ? current : applying;
   await expectProgress(joined.id, current, expectedIam);
   const before = await readAudit(db, 'test');
-  const stringifyCheck = expect(JSON.stringify(before));
-  stringifyCheck.not.toContain('checkedAt');
+  expect(JSON.stringify(before)).not.toContain('checkedAt');
   const appends = vi.spyOn(nats.store, 'append');
   await rebuildAuditProjection(db, nats.store, logger, { verify: true });
   await expectProgress(joined.id, current, expectedIam);
@@ -885,8 +849,7 @@ async function joinProgress(iamFirst: boolean)
     readModel: current, iam: current, checkedAt: last.progress?.checkedAt,
   });
   assert.notEqual(last.progress?.checkedAt, first.progress?.checkedAt);
-  const readAuditCheck = expect(await readAudit(db, 'test'));
-  readAuditCheck.toEqual(before);
+  expect(await readAudit(db, 'test')).toEqual(before);
   assert.equal(appends.mock.calls.length, 0);
 }
 
@@ -916,8 +879,7 @@ async function joinAttribution()
   ] as const) {
     await auditTrail.apply(db, event, position++);
     const record = await detail(event.id);
-    const recordCheck = expect(record);
-    recordCheck.toMatchObject({ operation: joinMember, memberId: Reader.Member,
+    expect(record).toMatchObject({ operation: joinMember, memberId: Reader.Member,
       role: Reader.Member, actor });
     assert.equal(record.invitationId, undefined);
   }
@@ -955,8 +917,7 @@ async function joinPaging()
     }
     const response = await app.inject({ url, headers: headers() });
     assert.equal(response.statusCode, 200);
-    const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain(canary);
+    expect(response.body).not.toContain(canary);
     const page = auditResponseSchema.parse(response.json());
     assert.equal(page.rows.length, expectedCount);
     for (const row of page.rows) {

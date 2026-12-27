@@ -279,15 +279,13 @@ async function holdsChangedContract(changed: boolean, finalSend: boolean)
   if (changed) {
     expectedContract = { 'io.opencrane/expectedRevision': { version: unrecognisedRevision } };
   }
-  const experimentalCheck = expect(latest.capabilities.experimental);
-  experimentalCheck.toEqual(expectedContract);
+  expect(latest.capabilities.experimental).toEqual(expectedContract);
   assert.ok(after.policyRevision > before.policyRevision);
   assert.equal((await context.admission()).status, 403);
   assert.equal(remote.connections(), captures + 2);
   assert.equal(setup.received(), 0);
   for (const call of remote.calls) {
-    const responseCheck = expect([Discovery.Discover, Discovery.Tools]);
-    responseCheck.toContain(call.method);
+    expect([Discovery.Discover, Discovery.Tools]).toContain(call.method);
   }
 }
 it.each([[false, false], [true, false], [false, true], [true, true]])(
@@ -345,12 +343,10 @@ async function refreshesShortTtl()
     await checked.toBeUndefined();
     watch.requireCurrent(Discovery.Server);
     assert.equal((await readToolPolicy(setup.nats.store, installation, Discovery.Server)).policyRevision, before.policyRevision);
-    const readApprovalCheck = expect(await readApproval(setup.nats.store, installation, answer.approvalId));
-    readApprovalCheck.toEqual(approved);
+    expect(await readApproval(setup.nats.store, installation, answer.approvalId)).toEqual(approved);
     await pause(0);
   }
-  const errorsCheck = expect(errors);
-  errorsCheck.not.toHaveBeenCalled();
+  expect(errors).not.toHaveBeenCalled();
   assert.equal((await context.admission(answer.approvalId)).status, 200);
   assert.equal(setup.received(), 0);
 }

@@ -258,8 +258,7 @@ async function startComputer(setup: Setup, memory: MemoryOptions, remember: bool
   const grant = runtime.grant;
   computer.driver.grant = grant;
   const deployment = await initialQualificationFixture();
-  const qualified = expect(deployment.result.result);
-  qualified.toBe('PASS');
+  expect(deployment.result.result).toBe('PASS');
   const options = { ...memory, catalogue: { rows: memoryCatalogueRows } };
   const connection = { url: computer.socket.url, computerId,
     assistantId, bearer: computerPass };
@@ -367,8 +366,7 @@ async function prepareChat(setup: Setup, memory: MemoryOptions,
   function checkStarts(count: number)
   {
     const received = native.received.filter(isTurnStart);
-    const starts = expect(received);
-    starts.toHaveLength(count);
+    expect(received).toHaveLength(count);
   }
   async function start(missFirstDispatch = false)
   {
@@ -391,8 +389,7 @@ async function prepareChat(setup: Setup, memory: MemoryOptions,
       }
       const delivery = { refused, connection: connectedComputer };
       const progress = await processConversation(options, setup.tokens, conversation, assistant, delivery);
-      const rejection = expect(link.rejection);
-      rejection.toBeUndefined();
+      expect(link.rejection).toBeUndefined();
       return progress;
     }
     let firstProgress: Awaited<ReturnType<typeof processConversation>> | undefined;

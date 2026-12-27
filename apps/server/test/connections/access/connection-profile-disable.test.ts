@@ -140,18 +140,14 @@ async function recover(actor: string, lost: boolean)
   jsonCheck.toMatchObject({ eventId: rows[0]!.event.id,
     sequence: rows[0]!.sequence });
   assert.equal(await nats.store.head(), position);
-  const noAppendCheck = expect(noAppend);
-  noAppendCheck.not.toHaveBeenCalled();
+  expect(noAppend).not.toHaveBeenCalled();
   const retry = await post(fixture.url, command, headers(`session-${actor}`));
   assert.equal(retry.statusCode, 200);
-  const repeatedReceipt = expect(commandReply(retry));
-  repeatedReceipt.toEqual(receipt);
+  expect(commandReply(retry)).toEqual(receipt);
   if (!lost) {
-    const jsonCheck = expect(commandReply(response));
-    jsonCheck.toEqual(receipt);
+    expect(commandReply(response)).toEqual(receipt);
   }
-  const eventCheck = expect(rows[0]!.event);
-  eventCheck.toMatchObject({ type: ConnectionExample.BlockedAccount,
+  expect(rows[0]!.event).toMatchObject({ type: ConnectionExample.BlockedAccount,
     principal: { kind: MessageField.Human, id: actor }, data: { userId: ActorId.Alice,
       serverId: fixture.serverId, profile: fixture.profileId, expectedSequence: 0,
       disabledBy: actor, reason: ConnectionExample.BlockedByAdmin } });
@@ -159,27 +155,22 @@ async function recover(actor: string, lost: boolean)
     { ...command, changeRef: 'other' }]) {
     const refused = await post(fixture.url, changed, headers(actor));
     assert.equal(refused.statusCode, 503);
-    const jsonCheck = expect(refusalReply(refused));
-    jsonCheck.toEqual({ status: ConnectionExample.Unavailable });
+    expect(refusalReply(refused)).toEqual({ status: ConnectionExample.Unavailable });
   }
   const replacement = await saved(fixture.serverId);
   const changedTarget = await post(replacement.url, command, headers(actor));
   assert.equal(changedTarget.statusCode, 503);
   const read = await app.inject({ url: replacement.url, headers: headers() });
-  const readBack = expect(adminReply(read));
-  readBack.toMatchObject({ controlRevision: receipt.sequence,
+  expect(adminReply(read)).toMatchObject({ controlRevision: receipt.sequence,
     adminBlocked: true, status: ConnectionExample.Unverified, callsAvailable: false });
   const original = await app.inject({ url: `${fixture.url}/disable/changes/disable`,
     headers: headers(`session-${actor}`) });
   assert.equal(original.statusCode, 200);
-  const originalReply = expect(changeReply(original));
-  originalReply.toMatchObject({ eventId: rows[0]!.event.id,
+  expect(changeReply(original)).toMatchObject({ eventId: rows[0]!.event.id,
     sequence: receipt.sequence, adminBlocked: true });
   assert.equal(await nats.store.head(fixture.subject), fixture.revision);
-  const noAppendCheckAgain = expect(noAppend);
-  noAppendCheckAgain.not.toHaveBeenCalled();
-  const noCustodyCheck = expect(noCustody);
-  noCustodyCheck.not.toHaveBeenCalled();
+  expect(noAppend).not.toHaveBeenCalled();
+  expect(noCustody).not.toHaveBeenCalled();
   // Allow only the existing permission service to receive HTTP calls.
   for (const [url] of fetch.mock.calls) {
     const target = requestUrl(url);
@@ -203,8 +194,7 @@ async function statusRefusals()
     for (const changeRef of [ConnectionExample.Disable, ConnectionExample.Missing]) {
       const response = await app.inject({ url: `${base}${changeRef}`, headers: headers(actor) });
       assert.equal(response.statusCode, 403);
-      const jsonCheck = expect(refusalReply(response));
-      jsonCheck.toEqual({ status: ConnectionExample.Refused });
+      expect(refusalReply(response)).toEqual({ status: ConnectionExample.Refused });
       checkPrivacy(response, logs, privateCanary);
     }
   }
@@ -214,15 +204,12 @@ async function statusRefusals()
   for (const changeRef of [ConnectionExample.Missing, 'disable-other']) {
     const response = await app.inject({ url: `${base}${changeRef}`, headers: headers() });
     assert.equal(response.statusCode, 404);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unconfirmed });
   }
   const otherAdmin = await app.inject({ url: `${base}disable`, headers: headers(AccessRole.Owner) });
   assert.equal(otherAdmin.statusCode, 404);
-  const writesCheck = expect(writes);
-  writesCheck.not.toHaveBeenCalled();
-  const noCustodyCheck = expect(noCustody);
-  noCustodyCheck.not.toHaveBeenCalled();
+  expect(writes).not.toHaveBeenCalled();
+  expect(noCustody).not.toHaveBeenCalled();
 }
 it('keeps bindings private and confirms only the original actor and reference', statusRefusals);
 
@@ -256,8 +243,7 @@ async function rejectsChangedOriginal(field: string)
   const response = await app.inject({ url: `${fixture.url}/disable/changes/disable`,
     headers: headers() });
   assert.equal(response.statusCode, 404);
-  const jsonCheck = expect(refusalReply(response));
-  jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+  expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unconfirmed });
   checkPrivacy(response, logs, privateCanary);
 }
 it.each([actorField, payloadField])(
@@ -277,8 +263,7 @@ async function unrelatedProfileChange()
   const response = await app.inject({ url: `${fixture.url}/disable/changes/unrelated`,
     headers: headers() });
   assert.equal(response.statusCode, 404);
-  const jsonCheck = expect(refusalReply(response));
-  jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+  expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unconfirmed });
   checkPrivacy(response, logs, privateCanary);
   const original = await app.inject({ url: `${fixture.url}/disable/changes/disable`,
     headers: headers() });
@@ -414,10 +399,8 @@ async function refusedActor(actor: string, outcome: string)
   }
   const response = await post(fixture.url, input, requestHeaders);
   assert.equal(response.statusCode, 403);
-  const jsonCheck = expect(refusalReply(response));
-  jsonCheck.toEqual({ status: ConnectionExample.Refused });
-  const writesCheck = expect(writes);
-  writesCheck.not.toHaveBeenCalled();
+  expect(refusalReply(response)).toEqual({ status: ConnectionExample.Refused });
+  expect(writes).not.toHaveBeenCalled();
 }
 const refusals: [string, string][] = [];
 for (const actor of [ActorId.Alice, ActorId.Bob, ConnectionExample.Unmapped,
@@ -511,14 +494,12 @@ async function permissionOrdering(outcome: string, retry: boolean)
     if (expected !== 200) {
       const jsonCheck = expect(refusalReply(response));
       jsonCheck.toEqual({ status: expected === 403 ? ConnectionExample.Refused : ConnectionExample.Unavailable });
-      const writesCheck = expect(writes);
-      writesCheck.not.toHaveBeenCalled();
+      expect(writes).not.toHaveBeenCalled();
       assert.equal(await nats.store.head(), position + (changed ? 1 : 0));
     } else {
       assert.equal(writes.mock.calls.length, retry ? 0 : 1);
       if (!retry) {
-        const responseCheck = expect(writes.mock.calls[0]![0]);
-        responseCheck.toMatchObject({ expectedSequence: 0,
+        expect(writes.mock.calls[0]![0]).toMatchObject({ expectedSequence: 0,
           event: { subject: `connection-control-alice-${fixture.serverId}` } });
       }
     }
@@ -589,8 +570,7 @@ async function strictParameters(patch: object)
   const writes = vi.spyOn(nats.store, 'append');
   try {
     assert.equal((await post(fixture.url, input)).statusCode, 400);
-    const writesCheck = expect(writes);
-    writesCheck.not.toHaveBeenCalled();
+    expect(writes).not.toHaveBeenCalled();
   } finally {
     await app.close();
     app = startApp();
@@ -721,8 +701,7 @@ async function simultaneousDisables()
   const [first, second] = await Promise.all(requests);
   assert.equal(first!.statusCode, 200);
   assert.equal(second!.statusCode, 200);
-  const jsonCheck = expect(commandReply(second!));
-  jsonCheck.toEqual(commandReply(first!));
+  expect(commandReply(second!)).toEqual(commandReply(first!));
   const rows = await history(nats.store, `connection-control-alice-${fixture.serverId}`, installation);
   assert.equal(rows.length, 1);
 }

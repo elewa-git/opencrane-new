@@ -161,56 +161,40 @@ async function personalRecall()
     tools: memoryTools, input: [message] };
   const first = await post(turn.path, turn.headers, JSON.stringify(original));
   const firstReply = await first.text();
-  const firstStatus = expect(first.status, first.ok ? undefined : firstReply);
-  firstStatus.toBe(accepted);
-  const initialPayer = expect(first.headers.get(payerHeader));
-  initialPayer.toBe(personalPayer);
+  expect(first.status, first.ok ? undefined : firstReply).toBe(accepted);
+  expect(first.headers.get(payerHeader)).toBe(personalPayer);
   const call = readRecallCall(firstReply);
   const args = recallInput.parse(JSON.parse(call.arguments));
   const result = await recall(call.call_id, args);
-  const toolStatus = expect(result.status);
-  toolStatus.toBe(accepted);
+  expect(result.status).toBe(accepted);
   const content = { scopeId: memory.scopeId, returnedCount: 1, facts: [{ text: memory.factText }] };
   const output = await result.text();
   const payload = messageObjectSchema.parse(JSON.parse(output));
   const expected = { result: { structuredContent: content } };
-  const reply = expect(payload);
-  reply.toMatchObject(expected);
-  const requests = expect(calls);
-  requests.toEqual([memoryPath + '/prepare', memoryPath]);
-  const initialCalls = expect(fixture.responses);
-  initialCalls.toHaveBeenCalledOnce();
+  expect(payload).toMatchObject(expected);
+  expect(calls).toEqual([memoryPath + '/prepare', memoryPath]);
+  expect(fixture.responses).toHaveBeenCalledOnce();
 
   const returned = { type: functionOutput, call_id: call.call_id, output };
   const resumed = { ...original, input: [message, call, returned] };
   const response = await post(turn.path, turn.headers, JSON.stringify(resumed));
-  const resumedStatus = expect(response.status);
-  resumedStatus.toBe(accepted);
-  const resumedPayer = expect(response.headers.get(payerHeader));
-  resumedPayer.toBe(personalPayer);
-  const visible = expect(await response.text());
-  visible.toContain(memory.factText);
+  expect(response.status).toBe(accepted);
+  expect(response.headers.get(payerHeader)).toBe(personalPayer);
+  expect(await response.text()).toContain(memory.factText);
   await memory.revokeAssistantRead();
   const refused = await recall('after-revocation', args);
-  const refusal = expect(refused.status);
-  refusal.toBe(denied);
-  const hidden = expect(await refused.text());
-  hidden.not.toContain(memory.factText);
+  expect(refused.status).toBe(denied);
+  expect(await refused.text()).not.toContain(memory.factText);
   function executed(path: string)
   {
     return path === memoryPath;
   }
   const executions = calls.filter(executed);
-  const delivered = expect(executions);
-  delivered.toHaveLength(1);
-  const personalCalls = expect(fixture.responses);
-  personalCalls.toHaveBeenCalledTimes(2);
-  const company = expect(companyCall);
-  company.not.toHaveBeenCalled();
-  const reservations = expect(actor.state.reservations);
-  reservations.toEqual([]);
-  const charged = expect(totals(actor.state, actor.now()));
-  charged.toEqual(budget);
+  expect(executions).toHaveLength(1);
+  expect(fixture.responses).toHaveBeenCalledTimes(2);
+  expect(companyCall).not.toHaveBeenCalled();
+  expect(actor.state.reservations).toEqual([]);
+  expect(totals(actor.state, actor.now())).toEqual(budget);
 }
 
 it('runs Recall through the gateway for a private ChatGPT turn until its grant is revoked',

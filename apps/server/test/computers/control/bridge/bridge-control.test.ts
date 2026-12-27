@@ -564,8 +564,7 @@ async function rejectPrivateBytes()
     conversationId: chatId, turnId: test.message.id, assistantId: 'assistant',
     executionMode: Execution.Restricted, text: 'private reply' };
   const context = { ...test, silo: 'test', computerId: desktopId, assistantId: 'assistant' };
-  const refusal = expect(recordReport(test.store, context, report));
-  await refusal.rejects.toThrow(
+  await expect(recordReport(test.store, context, report)).rejects.toThrow(
     'Private exit report mismatch');
   const rows = await chatHistory(test.store, 'test', chatId);
 
@@ -601,8 +600,7 @@ async function repeatStop()
   await test.flushFrames();
 
   const stops = test.frames.filter(isStop);
-  const stopsCheck = expect(stops);
-  stopsCheck.toEqual([
+  expect(stops).toEqual([
     expect.objectContaining({ turnId: turn.turnId, reason: closedConversation }),
     expect.objectContaining({ turnId: turn.turnId, reason: closedConversation }),
   ]);
@@ -627,8 +625,7 @@ async function stopAfterLegacyClose()
 
   await test.process();
   await test.flushFrames();
-  const filterCheck = expect(test.frames.filter(isStop));
-  filterCheck.toEqual([
+  expect(test.frames.filter(isStop)).toEqual([
     expect.objectContaining({ turnId: turn.turnId, conversationId: chatId }),
   ]);
 }
@@ -758,8 +755,7 @@ async function retainOfflineTurn()
   test.setOnline(true);
   assert.equal(await test.process(), true);
   await test.flushFrames();
-  const filterCheckAgain = expect(test.frames.filter(isStop));
-  filterCheckAgain.toEqual([
+  expect(test.frames.filter(isStop)).toEqual([
     expect.objectContaining({ turnId: turn.turnId, conversationId: chatId }),
   ]);
   await test.append(computerSubject, SharedEvent.ComputerClaimed, {
@@ -775,8 +771,7 @@ async function retainOfflineTurn()
   const computerRows = await history(test.store, computerSubject, 'test');
   const endings = computerRows.filter(isComputerTurnClosed);
   assert.equal(endings.length, 1);
-  const dataCheck = expect(endings[0]?.event.data);
-  dataCheck.toMatchObject({
+  expect(endings[0]?.event.data).toMatchObject({
     turnId: turn.turnId, computerId: desktopId,
   });
   assert.equal(test.frames.filter(isStop).length, 1);
@@ -983,18 +978,15 @@ async function recheckLateStart()
   const appendSpy = vi.spyOn(test.store, 'append');
   appendSpy.mockImplementation(appendWithStart);
 
-  const refusal = expect(test.process());
-  await refusal.rejects.toThrow('Close cleanup changed; retrying');
+  await expect(test.process()).rejects.toThrow('Close cleanup changed; retrying');
   const rows = await chatHistory(test.store, 'test', chatId);
   const matched = rows.filter(isClosedFailure);
   const failedIds = matched.map(turnIdOf);
   assert.ok(!failedIds.includes(second.id));
-  const processCheck = expect(await test.process());
-  processCheck.toMatchObject({ pending: true });
+  expect(await test.process()).toMatchObject({ pending: true });
   await test.flushFrames();
   const stops = test.frames.filter(isStop);
-  const sent = expect(stops);
-  sent.toContainEqual(expect.objectContaining({ turnId: second.id }));
+  expect(stops).toContainEqual(expect.objectContaining({ turnId: second.id }));
 }
 
 it('rechecks a queued input when a computer start arrives during the cleanup pass',
@@ -1076,8 +1068,7 @@ async function deliversStopAfterIntent(cachedControl: boolean)
   await fixture.process();
   await fixture.flushFrames();
 
-  const expected = expect(fixture.frames);
-  expected.toContainEqual({
+  expect(fixture.frames).toContainEqual({
     type: stopRequest, turnId: fixture.message.id, conversationId: chatId,
   });
   assert.deepEqual(fixture.frames.filter(isTurnOrFile), []);
@@ -1230,8 +1221,7 @@ async function holdsRestOfUploadBatch(cachedControl: boolean)
   const rows = await chatHistory(test.store, 'test', chatId);
   const receipts = rows.filter(isDelivered);
   assert.equal(receipts.length, 1);
-  const dataCheck = expect(receipts[0]?.event.data);
-  dataCheck.toMatchObject({ fileId: 'first' });
+  expect(receipts[0]?.event.data).toMatchObject({ fileId: 'first' });
 }
 
 it.each([false, true])('holds the remaining upload batch with cached control: %s',
@@ -1307,8 +1297,7 @@ async function stopOutsideDelivery()
   });
   await test.pollStops();
   await test.flushFrames();
-  const filterCheck = expect(test.frames.filter(isStop));
-  filterCheck.toEqual([
+  expect(test.frames.filter(isStop)).toEqual([
     expect.objectContaining({ turnId: turn.turnId, conversationId: chatId }),
   ]);
 }
@@ -1430,8 +1419,7 @@ async function retriesOriginalFailure(lostReply: boolean)
   const context = { silo: 'test', assistantId: 'assistant', computerId: desktopId };
   const start = { conversationId: chatId, turnId: test.message.id,
     threadId: 'thread', status: WorkStatus.Started };
-  const refusal = expect(turnCommand(test.store, context, start));
-  await refusal.rejects.toThrow('Computer control');
+  await expect(turnCommand(test.store, context, start)).rejects.toThrow('Computer control');
   await stop();
   unavailable = false;
   await delay(150);

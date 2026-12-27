@@ -171,8 +171,7 @@ async function rejectSimilarOrigin(origin: string)
   const cookie = `${authConfig.cookieName}=${validSessionCookie()}`;
   const headers = { Origin: origin, Cookie: cookie };
   const status = await attemptUpgrade(started.url, headers);
-  const refusal = expect(status);
-  refusal.toBe(403);
+  expect(status).toBe(403);
 }
 
 const similarOrigins = [
@@ -198,11 +197,9 @@ function rejectHeartbeat(intervalMs: number)
     attachWebSocketServer(server.server, server.log, authConfig, undefined, timing);
   }
 
-  const startup = expect(install);
-  startup.toThrow('WebSocket heartbeat interval must be a positive timer-safe integer');
+  expect(install).toThrow('WebSocket heartbeat interval must be a positive timer-safe integer');
   const count = server.server.listenerCount('upgrade');
-  const remaining = expect(count);
-  remaining.toBe(before);
+  expect(count).toBe(before);
 }
 
 const rejectedTimers = [-1, 0, 0.5, 2_147_483_648, Number.NaN, Number.POSITIVE_INFINITY];
@@ -218,8 +215,7 @@ function allowHeartbeat(intervalMs: number)
   const sockets = attachWebSocketServer(server.server, server.log, authConfig, undefined, timing);
   try {
     const count = server.server.listenerCount('upgrade');
-    const registered = expect(count);
-    registered.toBe(before + 1);
+    expect(count).toBe(before + 1);
   } finally {
     sockets.close();
   }
@@ -265,16 +261,11 @@ async function closesExcessTrafficRetryably(): Promise<void>
       socket.send(JSON.stringify({ type: SocketExample.Greeting, text: `allowed-${index}` }));
     }
     socket.send(JSON.stringify({ type: SocketExample.Greeting, text: 'excess message' }));
-    const closedCheck = expect(await closed);
-    closedCheck.toEqual({ code: 1013, reason: SocketExample.RateLimited });
-    const countCheck = expect(replies);
-    countCheck.toHaveLength(20);
-    const firstCheck = expect(replies[0]);
-    firstCheck.toContain('"text":"allowed-1"');
-    const lastCheck = expect(replies[19]);
-    lastCheck.toContain('"text":"allowed-20"');
-    const excessCheck = expect(replies.join('\n'));
-    excessCheck.not.toContain('excess message');
+    expect(await closed).toEqual({ code: 1013, reason: SocketExample.RateLimited });
+    expect(replies).toHaveLength(20);
+    expect(replies[0]).toContain('"text":"allowed-1"');
+    expect(replies[19]).toContain('"text":"allowed-20"');
+    expect(replies.join('\n')).not.toContain('excess message');
   } finally {
     socket.terminate();
   }
@@ -301,8 +292,7 @@ async function acceptsFreshWindow(): Promise<void>
         socket.send(JSON.stringify({ type: SocketExample.Greeting, text: 'within limit' }));
         await received;
       }
-      const readyCheck = expect(socket.readyState);
-      readyCheck.toBe(WebSocket.OPEN);
+      expect(socket.readyState).toBe(WebSocket.OPEN);
     }
   } finally {
     socket.terminate();
@@ -315,8 +305,7 @@ async function missingCookie()
   const started = await startServer();
   app = started.app;
   const result = await attemptUpgrade(started.url, { Origin: ALLOWED_ORIGIN });
-  const unauthorised = expect(result);
-  unauthorised.toBe(401);
+  expect(result).toBe(401);
 }
 
 /** Refuses an upgrade with a tampered session cookie. */
@@ -326,8 +315,7 @@ async function tamperedCookie()
   app = started.app;
   const headers = requestHeaders(tamperCookie(validSessionCookie()));
   const result = await attemptUpgrade(started.url, headers);
-  const unauthorised = expect(result);
-  unauthorised.toBe(401);
+  expect(result).toBe(401);
 }
 
 /** Refuses an upgrade with a session cookie whose authentication tag has been cut down to 4 bytes. */
@@ -337,8 +325,7 @@ async function shortTag()
   app = started.app;
   const headers = requestHeaders(truncateAuthTag(validSessionCookie(), 4));
   const result = await attemptUpgrade(started.url, headers);
-  const unauthorised = expect(result);
-  unauthorised.toBe(401);
+  expect(result).toBe(401);
 }
 
 /** Refuses an upgrade with a session cookie forged to say org-2 (valid JSON, so only the tag can catch it). */
@@ -350,8 +337,7 @@ async function forgedOrganisation()
   const forged = replaceInCiphertext(validSessionCookie(), payload, '"org-1"', '"org-2"');
   const headers = requestHeaders(forged);
   const result = await attemptUpgrade(started.url, headers);
-  const unauthorised = expect(result);
-  unauthorised.toBe(401);
+  expect(result).toBe(401);
 }
 
 /** Refuses an upgrade with an expired session cookie. */
@@ -363,8 +349,7 @@ async function expiredSession()
   const expired = encodeSession(authConfig, session);
   const headers = requestHeaders(expired);
   const result = await attemptUpgrade(started.url, headers);
-  const unauthorised = expect(result);
-  unauthorised.toBe(401);
+  expect(result).toBe(401);
 }
 
 /** Accepts an upgrade with a valid session cookie and the expected Origin. */
@@ -374,8 +359,7 @@ async function validUpgrade()
   app = started.app;
   const headers = requestHeaders(validSessionCookie());
   const result = await attemptUpgrade(started.url, headers);
-  const resultCheck = expect(result);
-  resultCheck.toBe(SocketExample.Open);
+  expect(result).toBe(SocketExample.Open);
 }
 
 /** Reject an otherwise valid user when the installation has no organisation. */
@@ -389,8 +373,7 @@ async function refusesWithoutOrganisation(): Promise<void>
     Cookie: `${config.cookieName}=${encodeSession(config, validSession)}`,
   };
   const result = await attemptUpgrade(started.url, headers);
-  const refusal = expect(result);
-  refusal.toBe(403);
+  expect(result).toBe(403);
 }
 
 /** Keeps the organisation pin while accepting only an exact identity exception. */
@@ -406,10 +389,8 @@ async function extraIdentity()
     const token = encodeSession(config, session);
     return { Origin: ALLOWED_ORIGIN, Cookie: `${config.cookieName}=${token}` };
   }
-  const refusal = expect(await attemptUpgrade(started.url, outsideOrganisation('other')));
-  refusal.toBe(403);
-  const successCheck = expect(await attemptUpgrade(started.url, outsideOrganisation('owner')));
-  successCheck.toBe(SocketExample.Open);
+  expect(await attemptUpgrade(started.url, outsideOrganisation('other'))).toBe(403);
+  expect(await attemptUpgrade(started.url, outsideOrganisation('owner'))).toBe(SocketExample.Open);
 }
 
 /** Closes a session that expires between authentication and connection while the server stays healthy. */
@@ -437,16 +418,12 @@ async function expiresOnConnection()
   socket.on('error', ended.reject);
   const closed = await ended.promise;
 
-  const closeCheck = expect(closed);
-  closeCheck.toEqual({ code: 1008, reason: SocketExample.SessionLost });
-  const clockCheck = expect(times);
-  clockCheck.toEqual([]);
+  expect(closed).toEqual({ code: 1008, reason: SocketExample.SessionLost });
+  expect(times).toEqual([]);
   const health = await fetch(`http://127.0.0.1:${port}/healthz`);
-  const healthy = expect(health.status);
-  healthy.toBe(200);
+  expect(health.status).toBe(200);
   const body = healthSchema.parse(await health.json());
-  const bodyCheck = expect(body);
-  bodyCheck.toEqual({ status: SocketExample.Healthy });
+  expect(body).toEqual({ status: SocketExample.Healthy });
 }
 
 /** Return the raw HTTP reply for a path the standard WebSocket client would normalise. */
@@ -500,15 +477,12 @@ async function wrongTargets()
   const port = listeningPort(started.app);
   for (const target of ['//[', '/unknown']) {
     const response = await upgradeTarget(port, target);
-    const pathCheck = expect(response);
-    pathCheck.toContain('404');
+    expect(response).toContain('404');
   }
   const headers = requestHeaders(validSessionCookie());
-  const successCheck = expect(await attemptUpgrade(started.url, headers));
-  successCheck.toBe(SocketExample.Open);
+  expect(await attemptUpgrade(started.url, headers)).toBe(SocketExample.Open);
   const response = await fetch(`http://127.0.0.1:${port}/healthz`);
-  const healthy = expect(response.status);
-  healthy.toBe(200);
+  expect(response.status).toBe(200);
 }
 
 /** Contains an unmasked frame while rejecting a session that expired after authentication. */
@@ -527,11 +501,9 @@ async function expiredUnmaskedMessage()
 
   await sendUnmaskedFrame(port, encodeSession(authConfig, session));
 
-  const clockCheck = expect(times);
-  clockCheck.toEqual([]);
+  expect(times).toEqual([]);
   const response = await fetch(`http://127.0.0.1:${port}/healthz`);
-  const healthy = expect(response.status);
-  healthy.toBe(200);
+  expect(response.status).toBe(200);
 }
 
 /** Contains an unmasked frame on an active connection. */
@@ -544,8 +516,7 @@ async function unmaskedMessage()
   await sendUnmaskedFrame(port, validSessionCookie());
 
   const response = await fetch(`http://127.0.0.1:${port}/healthz`);
-  const healthy = expect(response.status);
-  healthy.toBe(200);
+  expect(response.status).toBe(200);
 }
 
 /** Refuses an upgrade with a valid session cookie but no Origin header. */
@@ -555,8 +526,7 @@ async function missingOrigin()
   app = started.app;
   const headers = { Cookie: `${authConfig.cookieName}=${validSessionCookie()}` };
   const result = await attemptUpgrade(started.url, headers);
-  const refusal = expect(result);
-  refusal.toBe(403);
+  expect(result).toBe(403);
 }
 
 /** Refuses an upgrade with a valid session cookie but a foreign Origin (cross-site WebSocket hijacking). */
@@ -566,8 +536,7 @@ async function foreignOrigin()
   app = started.app;
   const headers = { ...requestHeaders(validSessionCookie()), Origin: 'https://evil.example' };
   const result = await attemptUpgrade(started.url, headers);
-  const refusal = expect(result);
-  refusal.toBe(403);
+  expect(result).toBe(403);
 }
 
 /** Run the browser handshake checks against a fresh listener for each case. */

@@ -216,14 +216,11 @@ export async function assertRecallPreparationRefused(target: typeof setup, backe
       headers: requestHeaders, payload: call };
     const response = await backend.inject(request);
     assert.equal(response.statusCode, 403, response.body);
-    const responseCheck = expect(messageObjectSchema.parse(response.json()));
-    responseCheck.toEqual({ status: MemoryExample.Refused });
-    const databaseCheck = expect(database);
-    databaseCheck.not.toHaveBeenCalled();
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: MemoryExample.Refused });
+    expect(database).not.toHaveBeenCalled();
     const gateway = await target.call(headers, call, route);
     assert.equal(gateway.status, 403, gateway.text);
-    const gatewayDatabaseCheck = expect(database);
-    gatewayDatabaseCheck.not.toHaveBeenCalled();
+    expect(database).not.toHaveBeenCalled();
   } finally {
     database.mockRestore();
   }
@@ -238,14 +235,11 @@ export async function assertRecallFinalRefused(token: string)
       headers: { ...headers, 'x-memory-context': token } };
     const response = await app.inject(request);
     assert.equal(response.statusCode, 403, response.body);
-    const responseCheck = expect(messageObjectSchema.parse(response.json()));
-    responseCheck.toEqual({ status: MemoryExample.Refused });
-    const databaseCheck = expect(database);
-    databaseCheck.not.toHaveBeenCalled();
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: MemoryExample.Refused });
+    expect(database).not.toHaveBeenCalled();
     const gateway = await setup.call(headers, call, route);
     assert.equal(gateway.status, 403, gateway.text);
-    const gatewayDatabaseCheck = expect(database);
-    gatewayDatabaseCheck.not.toHaveBeenCalled();
+    expect(database).not.toHaveBeenCalled();
   } finally {
     database.mockRestore();
   }

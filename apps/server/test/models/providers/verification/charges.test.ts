@@ -61,11 +61,9 @@ async function rotatesAndInvalidatesEvidence()
   const rotated = await request(HttpMethod.Write, '/api/org/providers/primary/key',
     { commandId: 'rotate-primary', expectedRevision: 2, key });
   assert.equal(rotated.statusCode, 200);
-  const discarded = expect(secrets.read(oldReference));
-  await discarded.rejects.toMatchObject({ code: 'ENOENT' });
+  await expect(secrets.read(oldReference)).rejects.toMatchObject({ code: 'ENOENT' });
   await runner.run(providers);
-  const responseCheck = expect(await readProvider('/api/org/providers/primary'));
-  responseCheck.toMatchObject({
+  expect(await readProvider('/api/org/providers/primary')).toMatchObject({
     rows: [{ revision: 3, status: VerificationExample.SavedWithoutCheck, saved: { revision: 3 } }] });
   const state = await readProviders(pgDb(dbs.queue), 'acme', ProviderExample.Primary);
   assert.equal(state[0]?.reachable, undefined);
@@ -95,8 +93,7 @@ async function recordsUnknownCostWithoutRetry()
   assert.equal((await request(HttpMethod.Write, '/api/org/providers/primary/verify',
     input)).statusCode, 200);
   const original = await request(HttpMethod.Read, '/api/org/providers/primary/changes/unknown-test');
-  const jsonCheck = expect(received(original));
-  jsonCheck.toMatchObject({ outcome: VerificationExample.Unconfirmed, revision: 3 });
+  expect(received(original)).toMatchObject({ outcome: VerificationExample.Unconfirmed, revision: 3 });
   await request(HttpMethod.Write, '/api/org/providers/primary/verify', input);
   assert.equal(upstreamReplies.calls - before, 1);
   assert.equal(actor.state.reservations[1]?.settledCents, undefined);
@@ -125,20 +122,17 @@ async function refusesBudgetBeforeGateway()
     upstreamReplies.inputTokens = 10;
   }
   assert.equal(upstreamReplies.calls, initial + 1);
-  const atCheck = expect(actor.state.reservations.at(-1));
-  atCheck.toMatchObject({ amountCents: 0, settledCents: 2 });
+  expect(actor.state.reservations.at(-1)).toMatchObject({ amountCents: 0, settledCents: 2 });
   const before = upstreamReplies.calls;
   assert.equal((await request(HttpMethod.Write, '/api/org/providers/primary/verify',
     input)).statusCode, 200);
-  const responseCheck = expect(await readProvider('/api/org/providers/primary/changes/budget-test'));
-  responseCheck
+  expect(await readProvider('/api/org/providers/primary/changes/budget-test'))
     .toMatchObject({ outcome: VerificationExample.BudgetRefused });
   assert.equal(upstreamReplies.calls, before);
   assert.equal(actor.state.reservations.length, 3);
   await runner.run(providers);
   const detail = await request(HttpMethod.Read, '/api/org/providers/primary');
-  const jsonCheck = expect(received(detail));
-  jsonCheck.toMatchObject({ rows: [{ status: VerificationExample.TestOverBudget }] });
+  expect(received(detail)).toMatchObject({ rows: [{ status: VerificationExample.TestOverBudget }] });
 }
 it('settles the test that crosses the limit and blocks the next one without losing the key',
   refusesBudgetBeforeGateway);
@@ -153,8 +147,7 @@ async function reachesProviderAfterPaidRefusal()
   const response = await request(HttpMethod.Write, '/api/org/providers/primary/verify', input);
   assert.equal(response.statusCode, 200);
   const status = await request(HttpMethod.Read, '/api/org/providers/primary/changes/free-after-limit');
-  const jsonCheck = expect(received(status));
-  jsonCheck.toMatchObject({ outcome: ProviderExample.Pass });
+  expect(received(status)).toMatchObject({ outcome: ProviderExample.Pass });
   assert.equal(upstreamReplies.calls, before + 1);
   assert.equal(actor.state.reservations.length, checks);
 }
@@ -200,12 +193,10 @@ async function budgetRefusalDuringAdmission()
   }
   assert.equal(raced, true);
   assert.equal(actor.state.reservations.at(-1)?.settledCents, 2);
-  const atCheck = expect(actor.state.reservations.at(-2));
-  atCheck.toMatchObject({
+  expect(actor.state.reservations.at(-2)).toMatchObject({
     call: { turnId: 'last-check' }, outcome: VerificationExample.NotDispatched, settledCents: 0 });
   const status = await request(HttpMethod.Read, '/api/org/providers/primary/changes/last-check');
-  const jsonCheck = expect(received(status));
-  jsonCheck.toMatchObject({ outcome: VerificationExample.BudgetRefused });
+  expect(received(status)).toMatchObject({ outcome: VerificationExample.BudgetRefused });
   assert.equal((await request(HttpMethod.Write, path, input)).statusCode, 200);
   assert.equal(upstreamReplies.calls, before + 1);
 }

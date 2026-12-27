@@ -159,16 +159,14 @@ async function savesAndRecovers()
   assert.equal(receipt.changeRef, `chg_${command.commandId}`);
   const saved = await registrations();
   assert.equal(saved.length, 1);
-  const eventCheck = expect(saved[0]?.event);
-  eventCheck.toMatchObject({ type: registeredEvent,
+  expect(saved[0]?.event).toMatchObject({ type: registeredEvent,
     subject: `mcp-${receipt.serverId}`, silo: 'test', commandId: command.commandId,
     principal: { kind: humanActor, id: ActorId.Alice },
     data: { serverId: receipt.serverId, locator: command.locator, kind: hostedTool,
       installation: { attemptId: 1, platform: command.platform, upstream: command.upstream } } });
   const duplicate = await register();
   assert.equal(duplicate.statusCode, 202);
-  const jsonCheck = expect(duplicate.json());
-  jsonCheck.toEqual(receipt);
+  expect(duplicate.json()).toEqual(receipt);
   assert.equal((await registrations()).length, 1);
   const changed = await register({ ...command, platform: 'linux/arm64' });
   assert.equal(changed.statusCode, 409);
@@ -179,12 +177,10 @@ async function savesAndRecovers()
   assert.equal((await nats.store.append(append)).status, 'appended');
   const recovered = await status(command.commandId);
   assert.equal(recovered.statusCode, 200);
-  const recoveredReceipt = expect(recovered.json());
-  recoveredReceipt.toMatchObject({ ...receipt, status: appliedReceipt,
+  expect(recovered.json()).toMatchObject({ ...receipt, status: appliedReceipt,
     operation: registerTool, sequence: saved[0]?.sequence });
   const absent = await status('never-seen');
-  const responseCheck = expect(absent.json());
-  responseCheck.toMatchObject({ status: unseenReceipt });
+  expect(absent.json()).toMatchObject({ status: unseenReceipt });
   assert.equal((await registrations()).length, 2);
 }
 it('saves attempt one and recovers the original operation after a lost reply', savesAndRecovers);
@@ -207,8 +203,7 @@ async function recoversLostAppendReply()
   const recovered = receipt.json<{ serverId: string }>();
   const retried = await register();
   assert.equal(retried.statusCode, 202);
-  const jsonCheck = expect(retried.json());
-  jsonCheck.toMatchObject({ serverId: recovered.serverId });
+  expect(retried.json()).toMatchObject({ serverId: recovered.serverId });
   assert.equal((await registrations()).length, 1);
 }
 it('recovers a saved append when its acknowledgement is lost', recoversLostAppendReply);
@@ -228,11 +223,9 @@ async function readsAppliedReceiptAfterTwoSeconds()
   const receiptRead = vi.spyOn(auth, 'applied');
   receiptRead.mockImplementation(delayedApplied);
   const response = await status(command.commandId);
-  const receiptReadCheck = expect(receiptRead);
-  receiptReadCheck.toHaveBeenCalled();
+  expect(receiptRead).toHaveBeenCalled();
   assert.equal(response.statusCode, 200);
-  const jsonCheck = expect(response.json());
-  jsonCheck.toMatchObject({ status: appliedReceipt, operation: registerTool });
+  expect(response.json()).toMatchObject({ status: appliedReceipt, operation: registerTool });
 }
 it('reads an applied registration after a slow access receipt', readsAppliedReceiptAfterTwoSeconds);
 
@@ -307,8 +300,7 @@ function refusesOtherInstallationAttempts()
   const registration = { serverId: 'test-server', registeredBy: ActorId.Alice, kind: hostedTool,
     locator: command.locator, installation };
   const checked = mcpServerRegisteredDataSchema.safeParse(registration);
-  const valid = expect(checked.success);
-  valid.toBe(false);
+  expect(checked.success).toBe(false);
 }
 it('refuses a hosted installation attempt other than one', refusesOtherInstallationAttempts);
 
@@ -339,12 +331,10 @@ async function waitsWithoutDiscovery()
   try {
     await worker.discover(serverId);
     await worker.discover(serverId);
-    const discoveryStatusCheck = expect(await discoveryStatus(nats.store, 'test', serverId));
-    discoveryStatusCheck.toMatchObject({
+    expect(await discoveryStatus(nats.store, 'test', serverId)).toMatchObject({
       state: awaitingDiscovery, changeRef: `chg_${command.commandId}` });
     assert.equal((await history(nats.store, `mcp-${serverId}`, 'test')).length, 1);
-    const resolveCheck = expect(resolve);
-    resolveCheck.not.toHaveBeenCalled();
+    expect(resolve).not.toHaveBeenCalled();
     const saved = (await registrations())[0]!.event;
     assert.equal(parseEventByType({ ...saved, subject: 'mcp-other' }).success, false);
     const data = mcpServerRegisteredDataSchema.parse(saved.data);
@@ -353,8 +343,7 @@ async function waitsWithoutDiscovery()
       credentialContract: { credentialMode: lastingStartup },
     };
     const checked = mcpServerRegisteredDataSchema.safeParse(withCredentials);
-    const valid = expect(checked.success);
-    valid.toBe(false);
+    expect(checked.success).toBe(false);
   } finally {
     await workerApp.close();
   }
@@ -373,17 +362,14 @@ async function replaysRegistration()
   await runner.run(mcpCatalogue);
   const before = await db.query('SELECT * FROM mcp_catalogue');
   assert.equal(before.rows.length, 1);
-  const responseCheck = expect(before.rows[0]);
-  responseCheck.toMatchObject({ lifecycle: 'registered', source_kind: hostedTool });
+  expect(before.rows[0]).toMatchObject({ lifecycle: 'registered', source_kind: hostedTool });
   const position = await nats.store.head();
   const env = { ...process.env, ...nats.env('projection'),
     DATABASE_URL: String(dbs.queue.options.connectionString) };
   const exec = promisify(execFile);
   const result = await exec('npm', ['run', 'replay', '--', 'mcp-catalogue', '--verify'], { env });
-  const stdoutCheck = expect(result.stdout);
-  stdoutCheck.toContain('rebuilt state matched the live projection');
-  const responseCheckAgain = expect((await db.query('SELECT * FROM mcp_catalogue')).rows);
-  responseCheckAgain.toEqual(before.rows);
+  expect(result.stdout).toContain('rebuilt state matched the live projection');
+  expect((await db.query('SELECT * FROM mcp_catalogue')).rows).toEqual(before.rows);
   assert.equal(await nats.store.head(), position);
 }
 it('replays registration through the catalogue and ops without appending', replaysRegistration);

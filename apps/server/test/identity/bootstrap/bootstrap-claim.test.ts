@@ -255,8 +255,7 @@ async function waitsForClaim(dependency: ApplyingDependency)
     assert.equal(await pending, 200);
     const saved = await history(nats.store, `member-${invitation.memberId}`, 'test');
     assert.equal(saved.length, 1);
-    const eventCheck = expect(saved[0]?.event);
-    eventCheck.toMatchObject({
+    expect(saved[0]?.event).toMatchObject({
       type: MemberRecord.Invited, principal: { kind: humanPrincipal, id: 'bootstrap-owner' },
     });
   } finally {
@@ -723,8 +722,7 @@ async function replaysOwnerGrants()
       await grants.handle(event, db);
     }
     assert.equal(assistants.length, 1);
-    const assigned = expect(assistants[0]?.data);
-    assigned.toMatchObject({ kind: AssistantKind.Personal, ownerId: owner });
+    expect(assistants[0]?.data).toMatchObject({ kind: AssistantKind.Personal, ownerId: owner });
     for await (const { event } of nats.store.readStream('grant-*'))
       await auth.handler.handle(event, db);
     for (const model of models) {

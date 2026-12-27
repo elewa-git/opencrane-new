@@ -39,15 +39,13 @@ async function personalReviewSurvives()
   onTestFinished(restoreClock);
   await watch.check();
   const after = await readToolPolicy(setup.nats.store, 'test', setup.serverId);
-  const checked = expect(after);
-  checked.toMatchObject(expectedReview);
+  expect(after).toMatchObject(expectedReview);
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.now() + afterReviewMs);
   await watch.check();
   const replayedRows = await history(setup.nats.store, `mcp-${setup.serverId}`, 'test');
   const replayed = toolPolicyFromRows(replayedRows);
-  const restored = expect(replayed);
-  restored.toMatchObject(expectedReview);
+  expect(replayed).toMatchObject(expectedReview);
 }
 it('marks a server through product commands and keeps the choice through recheck and replay',
   personalReviewSurvives, 120_000);

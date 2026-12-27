@@ -219,13 +219,11 @@ async function successfulFinish()
   const lost = await lostReplyStore(nats.connection);
   lost.loseNextReply();
   const first = await finish(lost.store);
-  const finishCheck = expect(await finish());
-  finishCheck.toEqual(first);
+  expect(await finish()).toEqual(first);
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
-  const afterRestart = expect(await finish());
-  afterRestart.toEqual(first);
+  expect(await finish()).toEqual(first);
   const rows = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
 
   /** Count terminal events separately from changes to the active run. */
@@ -234,8 +232,7 @@ async function successfulFinish()
     return row.event.type === RoutineRecord.Finished;
   }
   assert.equal(rows.filter(isFinish).length, 1);
-  const responseCheck = expect((await folded()).lastRun);
-  responseCheck.toMatchObject({ outcome: successfulRun,
+  expect((await folded()).lastRun).toMatchObject({ outcome: successfulRun,
     resultReference, terminalEvidence, settledCents: 260, heldCents: 0 });
   assert.equal((await folded()).activeRun, null);
 }
@@ -265,8 +262,7 @@ async function lateSettlement()
   await assert.rejects(finish(), refusedFinish);
   await settle(900);
   await finish();
-  const responseCheck = expect((await folded()).lastRun);
-  responseCheck.toMatchObject({ outcome: successfulRun,
+  expect((await folded()).lastRun).toMatchObject({ outcome: successfulRun,
     heldCents: 0, settledCents: 900 });
 }
 it('waits for late settlement and records the full actual overrun', lateSettlement);
@@ -321,10 +317,8 @@ async function unrelatedSettlementDuringPublication()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(settleNeighbourAfterCheck);
-  const confirmation = expect(await finish());
-  confirmation.toMatchObject({ status: RoutineExample.Confirmed });
-  const responseCheck = expect((await folded()).lastRun);
-  responseCheck.toMatchObject({ outcome: successfulRun,
+  expect(await finish()).toMatchObject({ status: RoutineExample.Confirmed });
+  expect((await folded()).lastRun).toMatchObject({ outcome: successfulRun,
     heldCents: 0, settledCents: 260 });
 }
 it('ignores a different reservation settling during publication',

@@ -351,16 +351,14 @@ async function savesAndReconciles()
   const jsonCheck = expect(providerChangeReceiptSchema.parse(status.json()));
   jsonCheck.toMatchObject({ operation: ProviderEvent.BindingSet });
   const dependencies = await request(HttpMethod.Read);
-  const jsonCheckAgain = expect(readBindings(dependencies));
-  jsonCheckAgain.toMatchObject({ ordinaryCallsAvailable: false,
+  expect(readBindings(dependencies)).toMatchObject({ ordinaryCallsAvailable: false,
     rows: [{ kind: BindingExample.Default, assistantCount: 2 }],
       routines: { status: BindingExample.Absent } });
   await runner.run(providers);
   const before = await dbs.queue.query('SELECT * FROM model_bindings');
   await rebuildProviderProjection(pgDb(dbs.queue), nats.reader,
     createLogger('binding-replay', { level: 'silent' }), { verify: true });
-  const responseCheckAgain = expect((await dbs.queue.query('SELECT * FROM model_bindings')).rows);
-  responseCheckAgain.toEqual(before.rows);
+  expect((await dbs.queue.query('SELECT * FROM model_bindings')).rows).toEqual(before.rows);
 }
 
 it('records the first verified default, recovers its original id and replays without calls',
@@ -382,8 +380,7 @@ async function movesAndPauses()
   const pause = await input({ expectedBindingSequence: readProviderReceipt(moved).sequence,
     action: BindingExample.Pause, model: undefined });
   assert.equal((await request(HttpMethod.Write, ProviderExample.Secondary, pause)).statusCode, 200);
-  const responseCheck = expect(await choicesForPrimary());
-  responseCheck.toMatchObject({ rows: [{ assistantCount: 1 }] });
+  expect(await choicesForPrimary()).toMatchObject({ rows: [{ assistantCount: 1 }] });
 }
 
 it('checks both revisions on a move and keeps paused assistants out of default counts', movesAndPauses);
@@ -406,8 +403,7 @@ async function racesAndExpires()
   statuses.sort();
   assert.deepEqual(statuses, [200, 409]);
   const appended = appendSpy.mock.calls[0]?.[0];
-  const appendedCheck = expect(appended);
-  appendedCheck.toMatchObject({ expectedSubject: ProviderExample.All, historyChecked: true });
+  expect(appended).toMatchObject({ expectedSubject: ProviderExample.All, historyChecked: true });
   assert.equal(Number.isFinite(appended?.deadline), true);
   appendSpy.mockRestore();
   const expiredCommand = await input();
@@ -493,11 +489,9 @@ async function previewsRetirementWithoutChangingHistory()
   const response = await loadDependencies();
   assert.equal(response.statusCode, 200);
   const preview = retirement.parse(response.json());
-  const previewCheck = expect(preview);
-  previewCheck.toMatchObject({ canRetire: false,
+  expect(preview).toMatchObject({ canRetire: false,
     sources: { assistants: complete, routines: complete } });
-  const dependenciesCheck = expect(preview.dependencies);
-  dependenciesCheck.toEqual(expect.arrayContaining([
+  expect(preview.dependencies).toEqual(expect.arrayContaining([
     expect.objectContaining({ kind: BindingExample.Default, dependantId: IntegrationExample.Silo,
       task: BindingExample.Chat }),
     expect.objectContaining({ kind: BindingExample.Assistant, dependantId: previewAssistant,
@@ -509,8 +503,7 @@ async function previewsRetirementWithoutChangingHistory()
   const proposed = { expectedProviderSequence: position, choices };
   const valid = await checkProposal(proposed);
   assert.equal(valid.statusCode, 200);
-  const jsonCheck = expect(retirement.parse(valid.json()));
-  jsonCheck.toMatchObject({ choicesValid: true, canRetire: false });
+  expect(retirement.parse(valid.json())).toMatchObject({ choicesValid: true, canRetire: false });
   const incomplete = { ...proposed, choices: choices.slice(1) };
   assert.equal((await checkProposal(incomplete)).statusCode, 409);
   const firstChoice = choices[0];
@@ -570,8 +563,7 @@ async function checksLiveReplacementGrants()
   const missingPayer = retirement.parse(withoutPayer.json());
   const missingPayerRows = missingPayer.dependencies;
   const missingPayerChoice = missingPayerRows.find(isPreviewDependency);
-  const replacementsCheck = expect(missingPayerChoice?.replacements);
-  replacementsCheck.toEqual([]);
+  expect(missingPayerChoice?.replacements).toEqual([]);
   const missingPayerProposal = { expectedProviderSequence: missingPayer.expectedProviderSequence,
     choices: missingPayerRows.map(replacementChoice) };
   assert.equal((await checkProposal(missingPayerProposal)).statusCode, 409);
@@ -586,8 +578,7 @@ async function checksLiveReplacementGrants()
   const unbudgeted = retirement.parse(withoutBudget.json());
   const unbudgetedRows = unbudgeted.dependencies;
   const unbudgetedChoice = unbudgetedRows.find(isPreviewDependency);
-  const replacementsCheckAgain = expect(unbudgetedChoice?.replacements);
-  replacementsCheckAgain.toEqual([]);
+  expect(unbudgetedChoice?.replacements).toEqual([]);
   const unbudgetedProposal = { expectedProviderSequence: unbudgeted.expectedProviderSequence,
     choices: unbudgetedRows.map(replacementChoice) };
   assert.equal((await checkProposal(unbudgetedProposal)).statusCode, 409);
@@ -602,14 +593,12 @@ async function checksLiveReplacementGrants()
   assert.equal(response.statusCode, 200);
   const preview = retirement.parse(response.json());
   const own = preview.dependencies.find(isPreviewDependency);
-  const replacements = expect(own?.replacements);
-  replacements.toContainEqual({ providerId: ProviderExample.Secondary, revision: 3,
+  expect(own?.replacements).toContainEqual({ providerId: ProviderExample.Secondary, revision: 3,
     model: chatModel });
   const choices = preview.dependencies.map(replacementChoice);
   const proposed = { expectedProviderSequence: preview.expectedProviderSequence, choices };
   const submitted = await checkProposal(proposed);
-  const responseCheck = expect(retirement.parse(submitted.json()));
-  responseCheck.toMatchObject({ choicesValid: true, canRetire: false });
+  expect(retirement.parse(submitted.json())).toMatchObject({ choicesValid: true, canRetire: false });
   await appendAndAuthorise({
     subject, type: revoked,
     data: { resourceType: GrantResource.Model, resourceId: chatModel,
@@ -722,8 +711,7 @@ async function routineGaps()
   await dbs.queue.query("DELETE FROM projection_checkpoints WHERE name = 'routines'");
   assert.equal((await request(HttpMethod.Read)).statusCode, 503);
   const lag = await loadDependencies();
-  const jsonCheck = expect(retirement.parse(lag.json()));
-  jsonCheck.toMatchObject({ sources: { routines: BindingExample.Unavailable },
+  expect(retirement.parse(lag.json())).toMatchObject({ sources: { routines: BindingExample.Unavailable },
     canRetire: false });
   await runner.initialise(routines);
   await appendAndAuthorise({
@@ -732,11 +720,9 @@ async function routineGaps()
   });
   assert.equal((await request(HttpMethod.Read)).statusCode, 503);
   await runner.run(routines);
-  const responseCheck = expect(await choicesForPrimary());
-  responseCheck.toMatchObject({ routines: { status: unsupported } });
+  expect(await choicesForPrimary()).toMatchObject({ routines: { status: unsupported } });
   const old = await loadDependencies();
-  const jsonCheckAgain = expect(retirement.parse(old.json()));
-  jsonCheckAgain.toMatchObject({ sources: { routines: notAvailable },
+  expect(retirement.parse(old.json())).toMatchObject({ sources: { routines: notAvailable },
     unresolvedRoutines: [{ routineId: 'during-preview' }, { routineId: 'old' }],
     canRetire: false });
 }
@@ -761,15 +747,13 @@ async function replaysRecordedSwitchOn()
   });
   await runner.run(providers);
   const saved = await readProviders(db, IntegrationExample.Silo, ProviderExample.Primary);
-  const responseCheck = expect(saved[0]);
-  responseCheck.toMatchObject({
+  expect(saved[0]).toMatchObject({
     ...before, position: await nats.store.head('provider-primary'), managedCallsEnabled: true,
   });
   const logger = createLogger('switch-replay', { level: 'silent' });
   await rebuildProviderProjection(db, nats.reader, logger, { verify: true });
-  const readProvidersCheck = expect(await readProviders(db, IntegrationExample.Silo,
-    ProviderExample.Primary));
-  readProvidersCheck.toEqual(saved);
+  expect(await readProviders(db, IntegrationExample.Silo,
+    ProviderExample.Primary)).toEqual(saved);
 }
 
 it('rebuilds the recorded switch-on without changing keys, models or verification',
@@ -824,8 +808,7 @@ async function replaysRetiredBindings()
   const admission = await providerTurnAdmission(
     nats.store, IntegrationExample.Silo, BindingExample.First,
     performance.now() + admissionTimeoutMs);
-  const choiceCheck = expect(admission.choice);
-  choiceCheck.toMatchObject({ providerId: ProviderExample.Secondary,
+  expect(admission.choice).toMatchObject({ providerId: ProviderExample.Secondary,
     model: chatModel, state: BindingExample.Active });
   await appendAndAuthorise({
     subject: `provider-${source}`, type: ProviderEvent.Verified,
@@ -837,27 +820,23 @@ async function replaysRetiredBindings()
   await runner.run(providers);
   const before = await dbs.queue.query('SELECT * FROM model_bindings WHERE silo = $1 AND '
     + 'dependant_id = $2', [IntegrationExample.Silo, BindingExample.First]);
-  const responseCheck = expect(before.rows[0]);
-  responseCheck.toMatchObject({ state: { providerId: ProviderExample.Secondary,
+  expect(before.rows[0]).toMatchObject({ state: { providerId: ProviderExample.Secondary,
     state: BindingExample.Active, model: chatModel } });
-  const responseCheckAgain = expect((await readProviders(pgDb(dbs.queue), IntegrationExample.Silo,
-    source))[0]);
-  responseCheckAgain.toMatchObject({
+  expect((await readProviders(pgDb(dbs.queue), IntegrationExample.Silo,
+    source))[0]).toMatchObject({
     retired: { revision: 3, choices },
   });
   const logger = createLogger('retirement-replay', { level: 'silent' });
   const providerCall = vi.spyOn(globalThis, 'fetch');
   try {
     await rebuildProviderProjection(pgDb(dbs.queue), nats.reader, logger, { verify: true });
-    const providerCallCheck = expect(providerCall);
-    providerCallCheck.not.toHaveBeenCalled();
+    expect(providerCall).not.toHaveBeenCalled();
   } finally {
     providerCall.mockRestore();
   }
   const after = await dbs.queue.query('SELECT * FROM model_bindings WHERE silo = $1 AND '
     + 'dependant_id = $2', [IntegrationExample.Silo, BindingExample.First]);
-  const rowsCheck = expect(after.rows);
-  rowsCheck.toEqual(before.rows);
+  expect(after.rows).toEqual(before.rows);
   const session = {
     sub: AccessRole.Owner, orgId: IntegrationExample.Organisation, roles: [AccessRole.Owner],
     authTime: 1, exp: 2000000000 };
@@ -865,11 +844,9 @@ async function replaysRetiredBindings()
     headers: { cookie: `${config.cookieName}=${encodeSession(config, session)}` } });
   const details = messageObjectSchema.parse(detail.json());
   providerDetailsSchema.parse(details);
-  const jsonCheck = expect(details);
-  jsonCheck.toMatchObject({ rows: [{ name: 'Retirement source', status: retired,
+  expect(details).toMatchObject({ rows: [{ name: 'Retirement source', status: retired,
     retired: { choices } }] });
-  const bodyCheck = expect(detail.body);
-  bodyCheck.not.toContain('secret:provider-');
+  expect(detail.body).not.toContain('secret:provider-');
   assert.equal((await request(HttpMethod.Write, source, {}, {}, 'retire'))
     .statusCode, 404);
 }

@@ -266,11 +266,9 @@ export async function recovers()
   const connection = await nats.client('command');
   const restarted = await createEventStore(connection);
   const before = await restarted.head();
-  const prepareCheck = expect(await prepare(restarted));
-  prepareCheck.toEqual(first);
+  expect(await prepare(restarted)).toEqual(first);
   assert.equal(await restarted.head(), before);
-  const rowsCheck = expect(await rows());
-  rowsCheck.toEqual(original);
+  expect(await rows()).toEqual(original);
 }
 
 /** Remove the requester before the next access check. */
@@ -369,8 +367,7 @@ export async function changesAtAppend(kind: string)
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(changeBeforeAppend);
   await assert.rejects(prepare(), refusal());
-  const rowsCheck = expect(await rows());
-  rowsCheck.toEqual(original);
+  expect(await rows()).toEqual(original);
   if (rootMode)
     assert.equal(await nats.store.head(SessionExample.BudgetStream), budgetPosition);
   if (activationMode) {
@@ -419,8 +416,7 @@ export async function expires()
   const original = await rows();
   now = Date.parse(first.startBy);
   await refuses();
-  const rowsCheck = expect(await rows());
-  rowsCheck.toEqual(original);
+  expect(await rows()).toEqual(original);
 }
 
 /** Verify that history loads before the deadline for checking access starts. */
@@ -486,8 +482,7 @@ export async function expiredWrite()
   appendSpy.mockImplementationOnce(expire);
   await assert.rejects(prepare(), refusal());
   vi.restoreAllMocks();
-  const rowsCheck = expect(await rows());
-  rowsCheck.toEqual(original);
+  expect(await rows()).toEqual(original);
   if (rootMode)
     assert.equal(await nats.store.head(SessionExample.BudgetStream), budgetPosition);
 }
@@ -505,8 +500,7 @@ export async function unrelatedActivity()
     await nats.seed([activity]);
   }
   duringCheck = addActivity;
-  const prepareCheck = expect(await prepare());
-  prepareCheck.toEqual(original);
+  expect(await prepare()).toEqual(original);
 }
 
 /** Rebuild the session without sending a turn or changing the event store. */
@@ -525,13 +519,11 @@ export async function replay()
     const exec = promisify(execFile);
     const before = await nats.store.head();
     const result = await exec(process.execPath, args, { env });
-    const stdoutCheck = expect(result.stdout);
-    stdoutCheck.toContain('PASS: routines');
+    expect(result.stdout).toContain('PASS: routines');
     assert.doesNotMatch(result.stdout + result.stderr, /private-service|ciphertext|key:1|Forbidden/u);
     assert.equal(await nats.store.head(), before);
     const jobs = await storage.db.query("SELECT tablename FROM pg_tables WHERE schemaname='pgboss'");
-    const rowsCheck = expect(jobs.rows);
-    rowsCheck.toEqual([]);
+    expect(jobs.rows).toEqual([]);
   } finally {
     await storage.close();
   }
@@ -570,14 +562,10 @@ export async function noDelivery(state: string)
     providerVerification: forbiddenEffect };
   const delivery = { refused: new Set<string>(), connection };
   const result = await processConversation(options, tokens, conversation, assistant, delivery);
-  const resultCheck = expect(result);
-  resultCheck.toEqual({ pending: false, retry: false });
-  const connectionCheck = expect(connection);
-  connectionCheck.not.toHaveBeenCalled();
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
-  const rowsCheck = expect(await rows());
-  rowsCheck.toEqual(saved);
+  expect(result).toEqual({ pending: false, retry: false });
+  expect(connection).not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
+  expect(await rows()).toEqual(saved);
 }
 
 /** Address the current saved occurrence at the latest Routine position. */

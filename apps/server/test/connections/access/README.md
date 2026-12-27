@@ -27,13 +27,11 @@ the original receipt without repeating the change.
   disable calls, including during a credential change.
 - [Choosing a profile](connection-selection-http.test.ts) checks saved choices,
   clearance, retries and the list of allowed assistants.
-- [Response checks](profile-responses.ts) read replies against their contracts and
-  check that credentials stay out of responses and logs.
+- [Response checks](profile-responses.ts) start isolated Server, NATS, PostgreSQL and
+  OpenFGA for each profile read or disable suite. They read replies against their
+  contracts and check that credentials stay out of responses and logs.
 
 ## How it connects
-
-Maintainers use the results to check the integration routes, including that credentials stay
-out of replies and logs.
 
 The [integration routes](../../../src/integrations/README.md) read saved accounts
 and check the member's current grants. The tests use local account records,

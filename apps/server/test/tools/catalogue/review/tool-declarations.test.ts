@@ -70,8 +70,7 @@ async function savesExactDeclaration()
 {
   const saved = await capture([tool]);
   const original = losslessJson(JSON.stringify(tool));
-  const toolsCheck = expect(saved.tools);
-  toolsCheck.toEqual([{ name: ToolExample.Read, revision: original.digest,
+  expect(saved.tools).toEqual([{ name: ToolExample.Read, revision: original.digest,
     definition: original.canonical, reviewed: false, readOnly: true, destructive: false,
     costCents: 0, review }]);
   assert.equal(saved.schemaDigest, catalogueDigest(saved.tools!));
@@ -88,13 +87,10 @@ async function rejectsCost(cost: DeclaredCost)
   const saved = await capture([invalid, sibling]);
   assert.ok(saved.tools);
   assert.equal(saved.tools.length, 1);
-  const responseCheck = expect(saved.tools[0]);
-  responseCheck.toMatchObject({ name: unaffectedTool, costCents: 0, review });
-  const rejectedToolsCheck = expect(saved.rejectedTools);
-  rejectedToolsCheck.toEqual([{ name: ToolExample.Read,
+  expect(saved.tools[0]).toMatchObject({ name: unaffectedTool, costCents: 0, review });
+  expect(saved.rejectedTools).toEqual([{ name: ToolExample.Read,
     revision: losslessJson(JSON.stringify(invalid)).digest, reason: invalidCost }]);
-  const stringifyCheck = expect(JSON.stringify(saved));
-  stringifyCheck.not.toContain(privateCanary);
+  expect(JSON.stringify(saved)).not.toContain(privateCanary);
 }
 it.each([1, -1, 0.5, '0', null, privateCanary])(
   'excludes only the tool with malformed cost %j', rejectsCost);
@@ -107,11 +103,9 @@ async function rejectsReview(details: typeof invalidReviews[number])
   assert.ok(saved.tools);
   assert.equal(saved.tools.length, 1);
   assert.equal(saved.tools[0]?.name, unaffectedTool);
-  const rejectedToolsCheck = expect(saved.rejectedTools);
-  rejectedToolsCheck.toEqual([{ name: ToolExample.Read,
+  expect(saved.rejectedTools).toEqual([{ name: ToolExample.Read,
     revision: losslessJson(JSON.stringify(invalid)).digest, reason: invalidReviewDetails }]);
-  const stringifyCheck = expect(JSON.stringify(saved));
-  stringifyCheck.not.toContain(privateCanary);
+  expect(JSON.stringify(saved)).not.toContain(privateCanary);
 }
 const invalidReviews = [null, {}, { ...review, action: emptyDescription }, { ...review, action: 1 },
   { ...review, consequence: ' ' }, { ...review, consequence: null },
@@ -132,8 +126,7 @@ function event(type: string, data: EventPayload)
 function reviewPolicy(saved: Awaited<ReturnType<typeof capture>>, mode: typeof ToolExample.Allow | typeof ToolExample.Ask)
 {
   const discovered = applyToolPolicy(emptyToolPolicy(), event(Discovery.Discovered, saved), 1);
-  const responseCheck = expect(discovered.tools[0]);
-  responseCheck.toMatchObject({ reviewed: false, mode: ToolExample.Block });
+  expect(discovered.tools[0]).toMatchObject({ reviewed: false, mode: ToolExample.Block });
 
   /** Bind a mode to one saved tool definition and its review details. */
   function choice(declaration: NonNullable<typeof saved.tools>[number])
@@ -159,8 +152,7 @@ async function requiresDeclarations(missing: typeof costField | typeof reviewFie
   assert.ok(saved.tools);
   assert.equal(saved.tools.length, 1);
   if (missing === costField) {
-    const responseCheck = expect(saved.tools[0]);
-    responseCheck.not.toHaveProperty(costProperty);
+    expect(saved.tools[0]).not.toHaveProperty(costProperty);
   }
 
   /** Apply the selected mode to the incomplete catalogue. */
@@ -169,11 +161,9 @@ async function requiresDeclarations(missing: typeof costField | typeof reviewFie
     return reviewPolicy(saved, mode);
   }
   if (missing === reviewField && mode === ToolExample.Allow) {
-    const attemptReviewCheck = expect(attemptReview().tools[0]);
-    attemptReviewCheck.toMatchObject({ reviewed: false, mode: ToolExample.Block });
+    expect(attemptReview().tools[0]).toMatchObject({ reviewed: false, mode: ToolExample.Block });
   } else {
-    const invalidReview = expect(attemptReview);
-    invalidReview.toThrow('Tool review does not match the saved catalogue');
+    expect(attemptReview).toThrow('Tool review does not match the saved catalogue');
   }
 }
 it.each([[costField, ToolExample.Allow], [costField, ToolExample.Ask], [reviewField, ToolExample.Allow], [reviewField, ToolExample.Ask]] as const)(
@@ -183,8 +173,7 @@ it.each([[costField, ToolExample.Allow], [costField, ToolExample.Ask], [reviewFi
 async function enablesExactReview(mode: typeof ToolExample.Allow | typeof ToolExample.Ask)
 {
   const saved = await capture([tool]);
-  const reviewPolicyCheck = expect(reviewPolicy(saved, mode).tools[0]);
-  reviewPolicyCheck.toMatchObject({ reviewed: true, mode });
+  expect(reviewPolicy(saved, mode).tools[0]).toMatchObject({ reviewed: true, mode });
 }
 it.each([ToolExample.Allow, ToolExample.Ask] as const)('enables declared tools only after exact %s review',
   enablesExactReview);
@@ -217,8 +206,7 @@ async function rejectsOmittedStepUp()
   ]);
   const stored = expect.soft(saved.tools);
   stored.toHaveLength(1);
-  const rejectedToolsCheck = expect(saved.rejectedTools);
-  rejectedToolsCheck.toEqual([{ name: ToolExample.Read,
+  expect(saved.rejectedTools).toEqual([{ name: ToolExample.Read,
     revision: losslessJson(JSON.stringify(invalid)).digest, reason: invalidReviewDetails }]);
 }
 it('keeps an omitted stepUp blocked through discovery and exact Ask review with a valid sibling',
@@ -242,8 +230,7 @@ async function holdsMetadataChanges(field: typeof costField | typeof reviewField
     previousSchemaDigest: before.schemaDigest, newSchemaDigest: after.schemaDigest,
     catalogue: after });
   const state = applyToolPolicy({ ...reviewed, published: true }, changed, 3);
-  const stateCheck = expect(state);
-  stateCheck.toMatchObject({ driftHeld: true, published: false,
+  expect(state).toMatchObject({ driftHeld: true, published: false,
     tools: [{ reviewed: false, mode: ToolExample.Block }, { reviewed: true, mode: ToolExample.Allow }] });
   assert.equal(isToolPolicyAvailable(state), false);
 }
@@ -259,13 +246,11 @@ async function preservesUnchangedReview()
   const check = event(catalogueChecked, { serverId: Discovery.Server, outcome: matchingCatalogue,
     schemaDigest: after.schemaDigest, checkedAt: after.checkedAt, expiresAt: after.expiresAt });
   const checked = applyToolPolicy(state, check, 3);
-  const toolsCheck = expect(checked.tools);
-  toolsCheck.toEqual(state.tools);
+  expect(checked.tools).toEqual(state.tools);
   assert.equal(checked.policyRevision, state.policyRevision);
   const legacy = { ...before, checkedAt: undefined, expiresAt: undefined };
   const blocked = applyToolPolicy(emptyToolPolicy(), event(Discovery.Discovered, legacy), 1);
-  const responseCheck = expect(blocked.tools[0]);
-  responseCheck.toMatchObject({ reviewed: false, mode: ToolExample.Block });
+  expect(blocked.tools[0]).toMatchObject({ reviewed: false, mode: ToolExample.Block });
 }
 it('preserves review on an unchanged check and blocks incomplete legacy records',
   preservesUnchangedReview);
@@ -282,10 +267,8 @@ async function rejectsRoundedCost(lexeme: string)
     return Promise.resolve(method === Discovery.Discover ? JSON.stringify(discovery) : raw);
   }
   const saved = await discoverInventory(call);
-  const toolsCheck = expect(saved.tools);
-  toolsCheck.toEqual([]);
-  const rejectedToolsCheck = expect(saved.rejectedTools);
-  rejectedToolsCheck.toMatchObject([{ name: ToolExample.Read, reason: invalidCost }]);
+  expect(saved.tools).toEqual([]);
+  expect(saved.rejectedTools).toMatchObject([{ name: ToolExample.Read, reason: invalidCost }]);
 }
 it.each(['1e-400', '-1e-400'])(
   'does not turn the nonzero cost %s into zero through JSON number rounding', rejectsRoundedCost);
@@ -311,8 +294,7 @@ async function replaysIncompleteAllowReview()
   const declaration = { ...complete.tools![0]!, costCents: 0, review: undefined };
   const older = { ...complete, tools: [declaration] };
   const blocked = reviewPolicy(older, ToolExample.Allow);
-  const responseCheck = expect(blocked.tools[0]);
-  responseCheck.toMatchObject({ reviewed: false, mode: ToolExample.Block });
+  expect(blocked.tools[0]).toMatchObject({ reviewed: false, mode: ToolExample.Block });
   assert.equal(blocked.reviewRevision, undefined);
   assert.equal(blocked.published, false);
 }

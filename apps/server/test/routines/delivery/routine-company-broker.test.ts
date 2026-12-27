@@ -250,8 +250,7 @@ async function fixture(options: FixtureOptions = {})
 it('refuses a company release without a used owner Ask', async function missingAsk()
 {
   const test = await fixture({ missingApproval: true });
-  const confirmation = expect(test.confirm());
-  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
   assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
 });
 
@@ -259,8 +258,7 @@ it.each(Object.values(ApprovalField))(
   'refuses a changed %s in the saved owner Ask', async function changedAsk(field)
   {
     const test = await fixture({ changedApproval: field });
-    const confirmation = expect(test.confirm());
-    await confirmation.rejects.toThrow(BrokerResult.Refused);
+    await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
     assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
   });
 
@@ -276,10 +274,8 @@ it('lets the matching owner request reach a recording upstream once',
     }
     const outcomes = await Promise.allSettled([dispatch(), dispatch()]);
     const successful = outcomes.filter(succeeded);
-    const successfulCheck = expect(successful);
-    successfulCheck.toHaveLength(1);
-    const callsCheck = expect(calls);
-    callsCheck.toEqual([test.requestId]);
+    expect(successful).toHaveLength(1);
+    expect(calls).toEqual([test.requestId]);
   });
 
 it('audits one approved owner Ask for an Ask-mode tool', async function approvedAskTool()
@@ -293,10 +289,8 @@ it('audits one approved owner Ask for an Ask-mode tool', async function approved
   }
   const requestedTool = policy.tools.find(matchesRequestedTool);
   assert.equal(requestedTool?.mode, CompanyToolMode.Ask);
-  const confirmation = expect(test.confirm());
-  await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
-  const headCheck = expect(await nats.store.head(`credential-${test.requestId}`));
-  headCheck.toBeGreaterThan(0);
+  await expect(test.confirm()).resolves.toMatchObject({ status: RoutineExample.Confirmed });
+  expect(await nats.store.head(`credential-${test.requestId}`)).toBeGreaterThan(0);
 });
 
 it('accepts an owner Ask after an unchanged catalogue refresh',
@@ -311,44 +305,37 @@ it('accepts an owner Ask after an unchanged catalogue refresh',
     }
     const requestedTool = policy.tools.find(matchesRequestedTool);
     assert.equal(requestedTool?.mode, CompanyToolMode.Ask);
-    const sequenceCheck = expect(policy.sequence);
-    sequenceCheck.toBeGreaterThan(test.release.policyRevision);
+    expect(policy.sequence).toBeGreaterThan(test.release.policyRevision);
     assert.equal(policy.policyRevision, test.release.policyRevision);
-    const confirmation = expect(test.confirm());
-    await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
-    const headCheck = expect(await nats.store.head(`credential-${test.requestId}`));
-    headCheck.toBeGreaterThan(0);
+    await expect(test.confirm()).resolves.toMatchObject({ status: RoutineExample.Confirmed });
+    expect(await nats.store.head(`credential-${test.requestId}`)).toBeGreaterThan(0);
   });
 
 it.each(Object.values(ApprovalState))(
   'refuses a %s Ask without one valid use', async function unusableAsk(state)
   {
     const test = await fixture({ approvalState: state });
-    const confirmation = expect(test.confirm());
-    await confirmation.rejects.toThrow(BrokerResult.Refused);
+    await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
   });
 
 it('refuses approval when consequence fields are missing', async function incompleteAsk()
 {
   const test = await fixture({ missingFields: true });
-  const confirmation = expect(test.confirm());
-  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
 });
 
 it.each(Object.values(ApprovalActor))(
   'refuses a decision by %s in place of the original owner', async function foreignActor(actor)
   {
     const test = await fixture({ decisionActor: actor });
-    const confirmation = expect(test.confirm());
-    await confirmation.rejects.toThrow(BrokerResult.Refused);
+    await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
   });
 
 it('refuses an allowed decision that did not consume the saved Ask',
   async function unlinkedDecision()
   {
     const test = await fixture({ wrongDecision: true });
-    const confirmation = expect(test.confirm());
-    await confirmation.rejects.toThrow(BrokerResult.Refused);
+    await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
   });
 
 it('refuses a Block saved after the owner approved', async function blockedTool()
@@ -359,8 +346,7 @@ it('refuses a Block saved after the owner approved', async function blockedTool(
   const policy = toolPolicyFromRows(rows);
   assert.equal(policy.policyRevision, test.release.policyRevision);
   assert.equal(policy.tools[0]?.mode, CompanyToolMode.Block);
-  const confirmation = expect(test.confirm());
-  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
   assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
 });
 
@@ -378,10 +364,8 @@ it('refuses an expired owner Ask without calling the recorded upstream',
     const clock = vi.spyOn(Date, 'now');
     clock.mockReturnValue(test.release.issuedAt + BrokerTime.ApprovalMs + 1);
     try {
-      const confirmation = expect(dispatch());
-      await confirmation.rejects.toThrow(BrokerResult.Refused);
-      const callsCheck = expect(calls);
-      callsCheck.toHaveLength(0);
+      await expect(dispatch()).rejects.toThrow(BrokerResult.Refused);
+      expect(calls).toHaveLength(0);
     } finally {
       clock.mockRestore();
     }
@@ -392,9 +376,8 @@ it('reads a waiting Ask without saving a decision or calling upstream',
   {
     const test = await fixture({ approvalState: ApprovalState.Requested });
     const before = await nats.store.head(`approval-${test.approvalId}`);
-    const waiting = expect(routineCompanyAskFacts(nats.store, RoutineExample.Silo, test.release,
-      performance.now() + BrokerTime.HistoryMs));
-    await waiting.rejects.toThrow(BrokerResult.Refused);
+    await expect(routineCompanyAskFacts(nats.store, RoutineExample.Silo, test.release,
+      performance.now() + BrokerTime.HistoryMs)).rejects.toThrow(BrokerResult.Refused);
     assert.equal(await nats.store.head(`approval-${test.approvalId}`), before);
     assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
   });
@@ -405,17 +388,12 @@ it('audits one bound company request without releasing material', async function
   const validated = decisionRecordedDataSchema.shape.release?.safeParse(test.release);
   assert.equal(validated?.success, true);
   const first = await test.confirm();
-  const firstCheck = expect(first);
-  firstCheck.toMatchObject({ status: RoutineExample.Confirmed });
-  const confirmation = expect(test.confirm());
-  await confirmation.rejects.toThrow(BrokerResult.Refused);
-  const confirmCheck = expect(await test.confirm(BrokerExample.Recover));
-  confirmCheck.toEqual(first);
+  expect(first).toMatchObject({ status: RoutineExample.Confirmed });
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
+  expect(await test.confirm(BrokerExample.Recover)).toEqual(first);
   const rows = await history(nats.store, `credential-${test.requestId}`, RoutineExample.Silo);
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(1);
-  const dataCheck = expect(rows[0]!.event.data);
-  dataCheck.toMatchObject({ userId: test.userId,
+  expect(rows).toHaveLength(1);
+  expect(rows[0]!.event.data).toMatchObject({ userId: test.userId,
     companyAccountId: BrokerExample.Account, ownerKind: BrokerExample.Company });
 });
 
@@ -426,8 +404,7 @@ it('accepts a successful call after the existing company release audit',
     const test = await fixture({
       successRequestId: `00000000-0000-4000-8000-${nextSerial.padStart(12, '0')}`,
     });
-    const confirmation = expect(test.confirm());
-    await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
+    await expect(test.confirm()).resolves.toMatchObject({ status: RoutineExample.Confirmed });
     const release = test.release;
     const call = { conversationId: release.conversationId, turnId: release.turnId,
       callId: BrokerExample.Call, serverId: release.serverId, toolName: release.toolName };
@@ -480,8 +457,7 @@ it('accepts a successful call after the existing company release audit',
     };
     const deadline = performance.now() + BrokerTime.HistoryMs;
     const outcome = await proveRoutineSuccess(source, evidence, occurrence, budgetRows, deadline);
-    const outcomeCheck = expect(outcome);
-    outcomeCheck.toEqual({ resultReference, heldCents: 0, settledCents: 260 });
+    expect(outcome).toEqual({ resultReference, heldCents: 0, settledCents: 260 });
   });
 
 it('audits a requested tool covered by verified and frozen scopes',
@@ -489,18 +465,15 @@ it('audits a requested tool covered by verified and frozen scopes',
   {
     const test = await fixture({ toolName: CompanyTool.Write,
       accountScopes: [BrokerExample.Identity, CompanyTool.Read, CompanyTool.Write] });
-    const confirmation = expect(test.confirm());
-    await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
+    await expect(test.confirm()).resolves.toMatchObject({ status: RoutineExample.Confirmed });
     const rows = await history(nats.store, `credential-${test.requestId}`, RoutineExample.Silo);
-    const rowsCheck = expect(rows);
-    rowsCheck.toHaveLength(1);
+    expect(rows).toHaveLength(1);
   });
 
 it('refuses when no company profile was selected', async function absentProfile()
 {
   const test = await fixture({ ready: false });
-  const confirmation = expect(test.confirm());
-  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
   assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
 });
 
@@ -519,8 +492,7 @@ it('refuses a personal-only choice for the same owner', async function personalC
   selected.principal = { kind: RoutineExample.Human, id: test.userId };
   selected.commandId = commandId;
   await nats.seed([selected]);
-  const confirmation = expect(test.confirm());
-  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
 });
 
 it.each(['status', 'accountId', 'generation', 'profileRevision', 'expiresAt'] as const)(
@@ -531,8 +503,7 @@ it.each(['status', 'accountId', 'generation', 'profileRevision', 'expiresAt'] as
     const changes = { status: RoutineExample.Disabled, accountId: 'other-account',
       generation: 2, profileRevision: evidence.profileRevision + 1, expiresAt: 1 };
     Object.assign(evidence, { [field]: changes[field] });
-    const confirmation = expect(test.confirm());
-    await confirmation.rejects.toThrow(BrokerResult.Refused);
+    await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
   });
 
 it('refuses a changed published tool before audit', async function changedTool()
@@ -541,8 +512,7 @@ it('refuses a changed published tool before audit', async function changedTool()
   const changed = envelope(RoutineExample.Silo, `mcp-${test.serverId}`, 'mcp.server_unpublished', {
     serverId: test.serverId, unpublishedBy: ApprovalActor.Admin });
   await nats.seed([changed]);
-  const confirmation = expect(test.confirm());
-  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
 });
 
 it.each([
@@ -557,8 +527,7 @@ it.each([
   'refuses a requested tool with a $name', async function missingScope(testCase)
   {
     const test = await fixture(testCase.options);
-    const confirmation = expect(test.confirm());
-    await confirmation.rejects.toThrow(BrokerResult.Refused);
+    await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
     assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
   });
 
@@ -571,8 +540,7 @@ it('refuses when the owner loses their saved tool grant', async function lostGra
     granteeId: test.userId, revokedBy: ApprovalActor.Admin });
   await nats.seed([revoked]);
   await test.auth.handler.handle(revoked, pgDb(storage.queue));
-  const confirmation = expect(test.confirm());
-  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
 });
 
 const accessFields = [
@@ -587,8 +555,7 @@ it.each(accessFields)(
   {
     const test = await fixture();
     Object.assign(test.rights, { [field]: false });
-    const confirmation = expect(test.confirm());
-    await confirmation.rejects.toThrow(BrokerResult.Refused);
+    await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
   });
 
 it('does not claim one request twice during concurrent audits', async function concurrent()
@@ -596,11 +563,9 @@ it('does not claim one request twice during concurrent audits', async function c
   const test = await fixture();
   const outcomes = await Promise.allSettled([test.confirm(), test.confirm()]);
   const successful = outcomes.filter(succeeded);
-  const successfulCheck = expect(successful);
-  successfulCheck.toHaveLength(1);
-  const historyCheck = expect(await history(nats.store, `credential-${test.requestId}`,
-    RoutineExample.Silo));
-  historyCheck.toHaveLength(1);
+  expect(successful).toHaveLength(1);
+  expect(await history(nats.store, `credential-${test.requestId}`,
+    RoutineExample.Silo)).toHaveLength(1);
 });
 
 it('does not claim again after a lost audit reply', async function lostReply()
@@ -614,19 +579,15 @@ it('does not claim again after a lost audit reply', async function lostReply()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(uncertain);
-  const confirmation = expect(test.confirm());
-  await confirmation.rejects.toThrow(BrokerResult.Refused);
-  const secondAttempt = expect(test.confirm());
-  await secondAttempt.rejects.toThrow(BrokerResult.Refused);
-  const historyCheck = expect(await history(nats.store, `credential-${test.requestId}`,
-    RoutineExample.Silo));
-  historyCheck.toHaveLength(1);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
+  expect(await history(nats.store, `credential-${test.requestId}`,
+    RoutineExample.Silo)).toHaveLength(1);
 });
 
 it('allows unrelated chat activity before a company audit', async function chatActivity()
 {
   const test = await fixture();
   await nats.seed([event(`chat-${test.requestId}`, 'conversation-other', SharedEvent.MessagePosted)]);
-  const confirmation = expect(test.confirm());
-  await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
+  await expect(test.confirm()).resolves.toMatchObject({ status: RoutineExample.Confirmed });
 });

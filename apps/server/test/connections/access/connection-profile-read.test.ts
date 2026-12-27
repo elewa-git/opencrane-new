@@ -55,17 +55,13 @@ async function readsOwnSavedState()
     const response = await app.inject({ url: fixture.url, headers: headers() });
     assert.equal(response.statusCode, 200);
     assert.equal(response.headers['cache-control'], 'no-store');
-    const jsonCheck = expect(profileReply(response));
-    jsonCheck.toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
+    expect(profileReply(response)).toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
       profileRevision: fixture.revision, status: ConnectionExample.Unverified, generation: 1,
       adminBlocked: false, serverAvailable: true, callsAvailable: false });
-    const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain(privateCanary);
+    expect(response.body).not.toContain(privateCanary);
     assert.doesNotMatch(response.body, /secret|uid|endpoint|label|Connected|verifiedIdentity/u);
-    const appendCheck = expect(append);
-    appendCheck.not.toHaveBeenCalled();
-    const mapCheck = expect(read.mock.calls.map(readSubject));
-    mapCheck.toEqual([
+    expect(append).not.toHaveBeenCalled();
+    expect(read.mock.calls.map(readSubject)).toEqual([
       fixture.subject, `connection-control-alice-${fixture.serverId}`,
       `mcp-${fixture.serverId}`, ConnectionExample.MemberStream, ConnectionExample.OwnershipStream,
     ]);
@@ -102,13 +98,11 @@ async function refusesOtherPeople()
       for (const url of [fixture.url, `${fixture.url}-missing`]) {
         const response = await app.inject({ url, headers: headers(member) });
         assert.equal(response.statusCode, 404);
-        const jsonCheck = expect(refusalReply(response));
-        jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+        expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unconfirmed });
         assert.equal(response.headers['cache-control'], 'no-store');
       }
     }
-    const mapCheck = expect(read.mock.calls.map(readSubject));
-    mapCheck.not.toContain(fixture.subject);
+    expect(read.mock.calls.map(readSubject)).not.toContain(fixture.subject);
   } finally {
     vi.restoreAllMocks();
   }
@@ -131,8 +125,7 @@ async function refusesExtraInput()
   for (const request of cases) {
     const response = await app.inject(request);
     assert.equal(response.statusCode, request.code);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Refused });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Refused });
     assert.equal(response.headers['cache-control'], 'no-store');
   }
   const response = await app.inject({ method: HttpMethod.Read, url: fixture.url,
@@ -171,13 +164,11 @@ async function removalWins(failed: boolean)
   try {
     const response = await app.inject({ url: fixture.url, headers: headers() });
     assert.equal(response.statusCode, 403);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Refused });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Refused });
     assert.equal(response.headers['cache-control'], 'no-store');
     const missing = await app.inject({ url: `${fixture.url}-missing`, headers: headers() });
     assert.equal(missing.statusCode, 403);
-    const missingReceipt = expect(refusalReply(missing));
-    missingReceipt.toEqual({ status: ConnectionExample.Refused });
+    expect(refusalReply(missing)).toEqual({ status: ConnectionExample.Refused });
   } finally {
     vi.restoreAllMocks();
     if (removed) {
@@ -224,10 +215,8 @@ async function slowRead()
     const membershipIndex = subjects.indexOf(ConnectionExample.MemberStream);
     const serverIndex = subjects.indexOf(`mcp-${fixture.serverId}`);
     assert.ok(membershipIndex > serverIndex);
-    const subjectsCheck = expect(subjects);
-    subjectsCheck.not.toContain('conversation-busy');
-    const headCheck = expect(head);
-    headCheck.not.toHaveBeenCalled();
+    expect(subjects).not.toContain('conversation-busy');
+    expect(head).not.toHaveBeenCalled();
   } finally {
     vi.restoreAllMocks();
   }
@@ -279,15 +268,12 @@ async function lifecycle(action: string)
     for (let repeat = 0; repeat < 2; repeat += 1) {
       const response = await app.inject({ url: fixture.url, headers: headers() });
       assert.equal(response.statusCode, 200);
-      const jsonCheck = expect(profileReply(response));
-      jsonCheck.toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
+      expect(profileReply(response)).toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
         profileRevision: revision, status: expectedStatus, generation,
         adminBlocked: action === ConnectionExample.Disable, serverAvailable, callsAvailable: false });
-      const bodyCheck = expect(response.body);
-      bodyCheck.not.toContain(privateCanary);
+      expect(response.body).not.toContain(privateCanary);
     }
-    const appendCheck = expect(append);
-    appendCheck.not.toHaveBeenCalled();
+    expect(append).not.toHaveBeenCalled();
   } finally {
     vi.restoreAllMocks();
   }
@@ -325,12 +311,10 @@ async function legacyAndFailure(kind: string)
     const response = await app.inject({ url: fixture.url, headers: headers() });
     if (kind === ConnectionExample.OtherSilo) {
       assert.equal(response.statusCode, 404);
-      const jsonCheck = expect(refusalReply(response));
-      jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+      expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unconfirmed });
     } else {
       assert.equal(response.statusCode, 200);
-      const jsonCheck = expect(profileReply(response));
-      jsonCheck.toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
+      expect(profileReply(response)).toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
         profileRevision: fixture.revision, status: ConnectionExample.Unavailable, generation: null,
         adminBlocked: false, serverAvailable: false, callsAvailable: false });
     }
@@ -349,8 +333,7 @@ async function legacyAndFailure(kind: string)
       read.mockImplementation(failed);
       const unavailable = await app.inject({ url: fixture.url, headers: headers() });
       assert.equal(unavailable.statusCode, 503);
-      const jsonCheck = expect(refusalReply(unavailable));
-      jsonCheck.toEqual({ status: ConnectionExample.Unavailable });
+      expect(refusalReply(unavailable)).toEqual({ status: ConnectionExample.Unavailable });
       assert.equal(unavailable.headers['cache-control'], 'no-store');
     }
   } finally {

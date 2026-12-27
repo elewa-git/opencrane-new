@@ -115,8 +115,7 @@ async function recoversLostReply()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(loseReply);
-  const refusal = expect(pause());
-  await refusal.rejects.toThrow('Routine pause unavailable');
+  await expect(pause()).rejects.toThrow('Routine pause unavailable');
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
@@ -132,14 +131,12 @@ it('recovers a lost committed reply after deduplication expires and NATS restart
 async function conflicts()
 {
   await pause();
-  const refusal = expect(pause(ActorId.Bob));
-  await refusal.rejects.toThrow('Routine pause refused');
+  await expect(pause(ActorId.Bob)).rejects.toThrow('Routine pause refused');
   const changes = [ { routineId: RoutineExample.Other }, { expectedDefinitionRevision: 2 },
     { expectedScheduleRevision: 2 }, { expectedControlRevision: 2 },
     { expectedPosition: 0 }, { changeId: 'orders:another-change' } ];
   for (const change of changes) {
-    const refusal = expect(pause(ActorId.Alice, { ...input, ...change }));
-    await refusal
+    await expect(pause(ActorId.Alice, { ...input, ...change }))
       .rejects.toThrow('Routine pause conflict');
   }
   assert.equal((await rows()).length, 2);
@@ -149,12 +146,10 @@ it('binds the original id to actor, target, revisions and position', conflicts);
 async function rejectsReplacement()
 {
   for (const extra of [{ actorId: ActorId.Bob }, { definition: {} }, { reason: RoutineExample.Other }]) {
-    const refusal = expect(pause(ActorId.Alice, { ...input, ...extra }));
-    await refusal.rejects.toThrow();
+    await expect(pause(ActorId.Alice, { ...input, ...extra })).rejects.toThrow();
   }
   for (const member of [AccessRole.Admin, ActorId.Bob, 'outsider']) {
-    const refusal = expect(pause(member));
-    await refusal.rejects.toThrow('Routine pause refused');
+    await expect(pause(member)).rejects.toThrow('Routine pause refused');
   }
   assert.equal((await rows()).length, 1);
 }
@@ -172,8 +167,7 @@ async function refusesSavedChanges(type: string)
   input.expectedDefinitionRevision = type === RoutineRecord.Reassigned ? 2 : 1;
   input.expectedControlRevision = type === RoutineRecord.Reassigned ? 2 : 1;
   const before = await nats.store.head();
-  const refusal = expect(pause());
-  await refusal.rejects.toThrow('Routine pause refused');
+  await expect(pause()).rejects.toThrow('Routine pause refused');
   assert.equal(await nats.store.head(), before);
 }
 it.each([RoutineRecord.Reassigned, RoutineRecord.Retired, MemberRecord.Removed])(
@@ -188,8 +182,7 @@ async function refusesLegacy()
   await nats.seed([legacy]);
   const request = { ...input, routineId: 'old', changeId: 'old:pause',
     expectedPosition: await nats.store.head('routine-old') };
-  const refusal = expect(pause(ActorId.Alice, request));
-  await refusal.rejects.toThrow('Routine pause refused');
+  await expect(pause(ActorId.Alice, request)).rejects.toThrow('Routine pause refused');
 }
 it('refuses a legacy routine', refusesLegacy);
 
@@ -200,13 +193,11 @@ async function missingReceiptAndOutage()
   input.expectedPosition = await nats.store.head(RoutineExample.RoutineStream);
   input.expectedDefinitionRevision = 2;
   input.expectedControlRevision = 2;
-  const refusal = expect(pause());
-  await refusal.rejects.toThrow('Routine pause refused');
+  await expect(pause()).rejects.toThrow('Routine pause refused');
   const auth = memberAuthorisation(binding, nats.store);
   await auth.handler.handle(unprojected, db);
   await fga.pause();
-  const refusal2 = expect(pause());
-  await refusal2.rejects.toThrow('Routine pause refused');
+  await expect(pause()).rejects.toThrow('Routine pause refused');
   await fga.resume();
   assert.equal((await rows()).length, 2);
 }
@@ -226,8 +217,7 @@ async function queuedChange(type: string)
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(changeBeforeAppend);
-  const refusal = expect(pause());
-  await refusal.rejects.toThrow();
+  await expect(pause()).rejects.toThrow();
   const saved = await rows();
   function isPause(row: StoredEvent)
   {
@@ -255,8 +245,7 @@ async function keepsOriginalDeadline()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(expireBeforeAppend);
-  const refusal = expect(pause());
-  await refusal.rejects.toThrow('Routine pause unavailable');
+  await expect(pause()).rejects.toThrow('Routine pause unavailable');
   vi.restoreAllMocks();
   assert.equal((await rows()).length, 1);
 }
@@ -352,8 +341,7 @@ async function occupiedPause()
   assert.deepEqual(results[0], results[1]);
   assert.equal(await nats.store.head(), before + 1);
   const saved = await rows();
-  const recordCheck = expect(saved.at(-1)?.event);
-  recordCheck.toMatchObject({ type: RoutineRecord.Paused,
+  expect(saved.at(-1)?.event).toMatchObject({ type: RoutineRecord.Paused,
     data: { affectedRun: RoutineExample.Occurrence, controlRevision: 2 } });
   let state: RoutineState | undefined;
   for (const row of saved) {
@@ -365,14 +353,12 @@ async function occupiedPause()
     { expectedScheduleRevision: 2 }, { expectedControlRevision: 2 }];
   assert.deepEqual(await pause(), results[0]);
   for (const change of changedRequests) {
-    const refusal = expect(pause(ActorId.Alice, { ...input, ...change }));
-    await refusal
+    await expect(pause(ActorId.Alice, { ...input, ...change }))
       .rejects.toThrow('Routine pause conflict');
   }
   for (const member of [AccessRole.Admin, ActorId.Bob, 'outsider']) {
     for (const change of [{}, { expectedPosition: 0 }, { changeId: 'orders:unknown' }]) {
-      const refusal = expect(pause(member, { ...input, ...change }));
-      await refusal
+      await expect(pause(member, { ...input, ...change }))
         .rejects.toThrow('Routine pause refused');
     }
   }
@@ -407,14 +393,12 @@ async function savesRemovalPause(restored: boolean)
   assert.deepEqual(await accessPause(request), result);
   assert.equal(await nats.store.head(), before + 1);
   const saved = await nats.store.readEvent(result.position);
-  const recordCheck = expect(saved.event);
-  recordCheck.toMatchObject({ type: RoutineRecord.Paused,
+  expect(saved.event).toMatchObject({ type: RoutineRecord.Paused,
     principal: { kind: RoutineExample.System, id: 'opencrane-server' }, data: {
       actorId: 'opencrane-server', source: 'access', reason: RoutineExample.OwnerRemoved,
       affectedRun: RoutineExample.Occurrence, controlRevision: 2, cause: request.cause } });
   const proof = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, result.position);
-  const recordCheck2 = expect(proof.routine);
-  recordCheck2.toMatchObject({ status: RoutineExample.Paused, executionAvailable: false,
+  expect(proof.routine).toMatchObject({ status: RoutineExample.Paused, executionAvailable: false,
     activeRun: { occurrenceId: RoutineExample.Occurrence } });
 }
 it.each([false, true])(
@@ -432,8 +416,7 @@ async function recoversRemovalPause()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(loseReply);
-  const refusal = expect(accessPause(request));
-  await refusal.rejects.toThrow(/^Routine access pause refused$/u);
+  await expect(accessPause(request)).rejects.toThrow(/^Routine access pause refused$/u);
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
@@ -469,8 +452,7 @@ async function refusesRemovalCause(kind: string)
       expectedDefinitionRevision: 2, expectedControlRevision: 2 };
   }
   const before = await nats.store.head();
-  const refusal = expect(accessPause(request));
-  await refusal.rejects.toThrow(/^Routine access pause refused$/u);
+  await expect(accessPause(request)).rejects.toThrow(/^Routine access pause refused$/u);
   assert.equal(await nats.store.head(), before);
 }
 it.each([RefusalCase.ForeignMember, RefusalCase.ForeignSilo, RefusalCase.Position, RefusalCase.Id, RefusalCase.OlderAdmission,
@@ -483,8 +465,7 @@ async function refusesUnavailableWithoutLoss()
   const { changeId: _change, ...expected } = input;
   const cause = { eventId: 'joined-alice', position: 1 };
   const before = await nats.store.head();
-  const refusal = expect(accessPause({ ...expected, occurrenceId: RoutineExample.Occurrence, cause }));
-  await refusal
+  await expect(accessPause({ ...expected, occurrenceId: RoutineExample.Occurrence, cause }))
     .rejects.toThrow(/^Routine access pause refused$/u);
   assert.equal(await nats.store.head(), before);
 }
@@ -506,8 +487,7 @@ async function refusesForgedRemovalEvidence(kind: string)
       reason: RoutineExample.OwnerRemoved, affectedRun, next: null, cause: request.cause } };
   await nats.seed([saved]);
   const position = await nats.store.head(RoutineExample.RoutineStream);
-  const refusal = expect(readRootStopEvidence(nats.store, RoutineExample.RoutineStream, position));
-  await refusal
+  await expect(readRootStopEvidence(nats.store, RoutineExample.RoutineStream, position))
     .rejects.toThrow(/^Root stop evidence refused$/u);
 }
 it.each([RefusalCase.Member, RefusalCase.Position, RefusalCase.Id, RoutineExample.Occurrence])(
@@ -552,11 +532,9 @@ async function removalWriteWindow(expire: boolean)
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(publish);
   if (expire) {
-    const refusal = expect(accessPause(request));
-    await refusal.rejects.toThrow(/^Routine access pause refused$/u);
+    await expect(accessPause(request)).rejects.toThrow(/^Routine access pause refused$/u);
   } else {
-    const recordCheck = expect(await accessPause(request));
-    recordCheck.toMatchObject({ status: RoutineExample.Confirmed });
+    expect(await accessPause(request)).toMatchObject({ status: RoutineExample.Confirmed });
   }
 }
 it.each([false, true])('loads history before the removal write limit, expired: %s',

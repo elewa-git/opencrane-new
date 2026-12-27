@@ -11,8 +11,7 @@ function carriesNamedReason()
   receivedType.toEqualTypeOf<WelcomeRefusalReason>();
   const contractType = expectTypeOf<WelcomeRefusalReason>();
   contractType.toEqualTypeOf<'welcome_required'>();
-  const receivedReason = expect(refusal.reason);
-  receivedReason.toBe('welcome_required');
+  expect(refusal.reason).toBe('welcome_required');
 }
 
 it('carries the named welcome refusal reason', carriesNamedReason);

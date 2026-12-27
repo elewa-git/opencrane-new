@@ -211,8 +211,7 @@ export async function privatePlanMessages(options: PlanChatOptions = {})
   async function context(chat: PrivateChat)
   {
     const reply = await app.inject({ method: HttpMethod.Read, url: '/api/chat', headers: headers(chat) });
-    const status = expect(reply.statusCode);
-    status.toBe(200);
+    expect(reply.statusCode).toBe(200);
     return chatContextSchema.parse(reply.json());
   }
 
@@ -238,8 +237,7 @@ export async function privatePlanMessages(options: PlanChatOptions = {})
   async function send(chat: PrivateChat, id: string, fields?: PlanMessageFields)
   {
     const response = await post(chat, id, fields);
-    const status = expect(response.statusCode);
-    status.toBe(200);
+    expect(response.statusCode).toBe(200);
     const saved = receipt.parse(response.json());
     return fixture.admit(chat, id, saved.sequence);
   }
@@ -249,8 +247,7 @@ export async function privatePlanMessages(options: PlanChatOptions = {})
   {
     const trial = await send(bob, 'trial', await choosePlan(bob));
     const reply = await trial.viaGateway();
-    const status = expect(reply.status);
-    status.toBe(200);
+    expect(reply.status).toBe(200);
     await trial.complete(reply.body);
   }
 
@@ -259,8 +256,7 @@ export async function privatePlanMessages(options: PlanChatOptions = {})
   {
     const paid = await send(alice, 'first');
     const permit = await paid.viaGateway();
-    const status = expect(permit.status);
-    status.toBe(200);
+    expect(permit.status).toBe(200);
     const reservation = permit.headers['x-reservation-id'];
     if (typeof reservation !== 'string')
       throw new Error('Missing organisation reservation');

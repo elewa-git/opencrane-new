@@ -146,12 +146,9 @@ async function wrongCompanyPreflightIdentity(
     return company;
   }
   const composition = compose({ enabled: true, companyPreflight });
-  const sendCheck = expect(await composition.send(preparedComputer.wake));
-  sendCheck.toEqual({ status: unconfirmedSend });
-  const savedCheck = expect(await saved(allowanceSet, budgetStream));
-  savedCheck.toEqual([]);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(await composition.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
+  expect(await saved(allowanceSet, budgetStream)).toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
 }
 it.each([occurrenceField, rootField, computerGenerationField] as const)(
   'refuses a company preflight with another %s before reserving money',
@@ -167,16 +164,13 @@ async function assertCounts(threadId = firstThread)
   const sendAuthorisations = await saved(sendAuthorised, RoutineExample.RoutineStream);
   assert.equal(sendAuthorisations.length, 1);
   assert.equal((await saved(releaseAuthorised, RoutineExample.RoutineStream)).length, 1);
-  const dataCheck = expect(sendAuthorisations[0]!.event.data);
-  dataCheck.toMatchObject({
+  expect(sendAuthorisations[0]!.event.data).toMatchObject({
     configurationDigest: 'a'.repeat(64),
     custodyRecordVersion: '1',
   });
   const root = actor.state.roots[0]!;
-  const rootCheck = expect(root);
-  rootCheck.toMatchObject({ payingGroupId: salesTeam, allowanceCents: 1000, threadId });
-  const rootTotalsCheck = expect(rootTotals(actor.state, root.rootId));
-  rootTotalsCheck.toEqual({
+  expect(root).toMatchObject({ payingGroupId: salesTeam, allowanceCents: 1000, threadId });
+  expect(rootTotals(actor.state, root.rootId)).toEqual({
     settledCents: 0, heldCents: 0, availableCents: 1000 });
   const rows = await history(nats.store, `conversation-${conversationId}`, installation);
   expectRoutineInput(rows);
@@ -197,11 +191,9 @@ async function reachesPreparedThread()
   const results = await Promise.all([
     invocation.send(wake), invocation.send(wake),
   ]);
-  const deliveryResults = expect(results);
-  deliveryResults.toContainEqual({ status: sentTurn });
+  expect(results).toContainEqual({ status: sentTurn });
   await until(preparedComputer.executed);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([firstThread]);
+  expect(preparedComputer.executedThreads).toEqual([firstThread]);
   await assertCounts();
   const root = actor.state.roots[0]!;
   const call = { requesterId: ActorId.Alice, conversationId, turnId,
@@ -213,12 +205,10 @@ async function reachesPreparedThread()
   const before = await nats.store.head();
   await nats.stop();
   await nats.restart();
-  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
-  composeCheck.toEqual({ status: unconfirmedSend });
+  expect(await sendPrepared(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   assert.equal(await nats.store.head(), before);
   assert.equal(preparedComputer.nativeStarts, 1);
-  const rootTotalsCheck = expect(rootTotals(actor.state, root.rootId));
-  rootTotalsCheck.toEqual({
+  expect(rootTotals(actor.state, root.rootId)).toEqual({
     settledCents: 0, heldCents: 0, availableCents: 1000 });
 }
 it('sends one checked due to its native thread, despite duplicate invocation and restart',
@@ -243,16 +233,12 @@ async function productionCompanyDelivery()
   const budget = { actor, owner };
   const disabled = createRoutineCompanyDelivery(companyOptions, nats.store, identity,
     budget, preparedComputer.wake);
-  const disabledCheck = expect(await disabled(due, leadership));
-  disabledCheck.toEqual({ status: unconfirmedSend });
+  expect(await disabled(due, leadership)).toEqual({ status: unconfirmedSend });
   const replay = createRoutineCompanyDelivery({ ...companyOptions, enabled: true, replay: true },
     nats.store, identity, budget, preparedComputer.wake);
-  const replayCheck = expect(await replay(due, leadership));
-  replayCheck.toEqual({ status: unconfirmedSend });
-  const framesCheck = expect(preparedComputer.frames);
-  framesCheck.toEqual([]);
-  const recoverCheck = expect(company.recover);
-  recoverCheck.not.toHaveBeenCalled();
+  expect(await replay(due, leadership)).toEqual({ status: unconfirmedSend });
+  expect(preparedComputer.frames).toEqual([]);
+  expect(company.recover).not.toHaveBeenCalled();
   const prepared = await routineSession.loadRoutinePreparation(nats.store, worker(), input);
   const profileRows = await history(nats.store, 'connection-company:odoo:orders-bot', installation);
   assert.equal(foldCompanyConnection(profileRows).status, 'verified');
@@ -265,30 +251,23 @@ async function productionCompanyDelivery()
   assert.equal(selection.available, true);
   const preflight = routineCompanyPreflightFromCustody(nats.store, binding, installation,
     company.loadConfiguration, companyOptions.custody);
-  const preflightCheck = expect(await preflight(prepared.run, 1));
-  preflightCheck.toMatchObject({
+  expect(await preflight(prepared.run, 1)).toMatchObject({
     occurrenceId: routineOccurrence, rootId });
   const enabled = createRoutineCompanyDelivery({ ...companyOptions, enabled: true },
     nats.store, identity, budget, preparedComputer.wake);
-  const enabledCheck = expect(await enabled(due, leadership));
-  enabledCheck.toEqual({ status: sentTurn });
+  expect(await enabled(due, leadership)).toEqual({ status: sentTurn });
   await until(preparedComputer.executed);
-  const retryCheck = expect(await enabled(due, leadership));
-  retryCheck.toEqual({ status: unconfirmedSend });
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([firstThread]);
-  const recoveryAfterSend = expect(company.recover);
-  recoveryAfterSend.toHaveBeenCalled();
+  expect(await enabled(due, leadership)).toEqual({ status: unconfirmedSend });
+  expect(preparedComputer.executedThreads).toEqual([firstThread]);
+  expect(company.recover).toHaveBeenCalled();
   const turns = preparedComputer.frames.filter(isTurn);
   assert.equal(turns.length, 1);
-  const responseCheck = expect(turns[0]);
-  responseCheck.toMatchObject({ requesterId: ActorId.Alice, rootId,
+  expect(turns[0]).toMatchObject({ requesterId: ActorId.Alice, rootId,
     conversationId, messageId, id: turnId, assistantId: RoutineExample.AssistantId,
     executionMode: Execution.Restricted });
   const authorisations = await saved(sendAuthorised, RoutineExample.RoutineStream);
   assert.equal(authorisations.length, 1);
-  const dataCheck = expect(authorisations[0]!.event.data);
-  dataCheck.toMatchObject({ custodyRecordVersion: '1' });
+  expect(authorisations[0]!.event.data).toMatchObject({ custodyRecordVersion: '1' });
   signal.abort();
 }
 it('binds the saved company profile to one enabled automatic native delivery',
@@ -469,15 +448,12 @@ async function refusesCompanyChange(kind: LateCompanyChange, afterAuthorisation:
   const budget = { actor, owner };
   const deliver = createRoutineCompanyDelivery(options, nats.store, identity,
     budget, preparedComputer.wake);
-  const deliverCheck = expect(await deliver(due, leadership));
-  deliverCheck.toEqual({ status: unconfirmedSend });
+  expect(await deliver(due, leadership)).toEqual({ status: unconfirmedSend });
   assert.equal(changed, true);
   const authorisations = await saved(sendAuthorised, RoutineExample.RoutineStream);
   assert.equal(authorisations.length, afterAuthorisation ? 1 : 0);
-  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-  filterCheck.toEqual([]);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   signal.abort();
 }
 
@@ -537,18 +513,14 @@ async function refusesChangedCredentialBeforeUse()
   const budget = { actor, owner };
   const deliver = createRoutineCompanyDelivery(options, nats.store, identity,
     budget, preparedComputer.wake);
-  const deliverCheck = expect(await deliver(due, leadership));
-  deliverCheck.toEqual({ status: unconfirmedSend });
+  expect(await deliver(due, leadership)).toEqual({ status: unconfirmedSend });
   assert.equal(changed, true);
   assert.equal((await saved(sendAuthorised, RoutineExample.RoutineStream)).length, 1);
   const stops = await saved(stopRequested, RoutineExample.RoutineStream);
   assert.equal(stops.length, 1);
-  const dataCheck = expect(stops[0]!.event.data);
-  dataCheck.toMatchObject({ reason: credentialChanged });
-  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-  filterCheck.toEqual([]);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(stops[0]!.event.data).toMatchObject({ reason: credentialChanged });
+  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   signal.abort();
 }
 it('records changed custody after authorisation and before native release',
@@ -586,16 +558,12 @@ async function changedCompanyDuringPreparation(kind: typeof profileChange | type
     return Promise.resolve(company);
   }
   const composition = compose({ enabled: true, companyPreflight });
-  const sendCheck = expect(await composition.send(preparedComputer.wake));
-  sendCheck.toEqual({ status: unconfirmedSend });
+  expect(await composition.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   assert.equal(preparedComputer.nativeStarts, 1);
   assert.ok(confirmed > 0);
-  const savedCheck = expect(await saved(allowanceSet, budgetStream));
-  savedCheck.toEqual([]);
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(await saved(allowanceSet, budgetStream)).toEqual([]);
+  expect(actor.state.roots).toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
 }
 it.each([profileChange, optInChange] as const)(
   'refuses %s change during native preparation before allowance',
@@ -640,15 +608,13 @@ async function refusesCompanyChangeAfterAllowance(kind: typeof profileChange | t
     return Promise.resolve(company);
   }
   const composition = compose({ enabled: true, companyPreflight });
-  const sendCheck = expect(await composition.send(preparedComputer.wake));
-  sendCheck.toEqual({ status: unconfirmedSend });
+  expect(await composition.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   assert.equal((await saved(allowanceSet, budgetStream)).length, 1);
   assert.equal(changedAfterAllowance, true);
   assert.equal(current, false);
   assert.ok(confirmed > 0);
   assert.ok(rejectedCurrentChecks > 0);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
 }
 it.each([profileChange, optInChange] as const)(
   'refuses %s change after allowance and before sending',
@@ -699,13 +665,10 @@ async function refusesToolPolicyChangeDuringAdmission()
       confirmCurrent, confirmCredentialUse: syntheticConfirmCredentialUse });
   }
   const composition = compose({ enabled: true, companyPreflight });
-  const sendCheck = expect(await composition.send(preparedComputer.wake));
-  sendCheck.toEqual({ status: unconfirmedSend });
+  expect(await composition.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   assert.equal(changedDuringAdmission, true);
-  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-  filterCheck.toEqual([]);
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
 }
 it('refuses a tool policy blocked while activation admission is saved',
   refusesToolPolicyChangeDuringAdmission);
@@ -751,13 +714,10 @@ async function refusesCompanyChangeInsideSendAuthorisation()
   }
   try {
     const composition = compose({ enabled: true, companyPreflight });
-    const sendCheck = expect(await composition.send(preparedComputer.wake));
-    sendCheck.toEqual({ status: unconfirmedSend });
+    expect(await composition.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
     assert.equal(changed, true);
-    const savedCheck = expect(await saved(sendAuthorised, RoutineExample.RoutineStream));
-    savedCheck.toEqual([]);
-    const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-    filterCheck.toEqual([]);
+    expect(await saved(sendAuthorised, RoutineExample.RoutineStream)).toEqual([]);
+    expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
   } finally {
     spy.mockRestore();
   }
@@ -805,17 +765,13 @@ async function refusesUnfinishedOAuthEditInsideSendAuthorisation()
   }
   try {
     const composition = compose({ enabled: true, companyPreflight });
-    const sendCheck = expect(await composition.send(preparedComputer.wake));
-    sendCheck.toEqual({ status: unconfirmedSend });
+    expect(await composition.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
     assert.equal(editStarted, true);
-    const savedCheck = expect(await saved(sendAuthorised, RoutineExample.RoutineStream));
-    savedCheck.toEqual([]);
-    const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-    filterCheck.toEqual([]);
+    expect(await saved(sendAuthorised, RoutineExample.RoutineStream)).toEqual([]);
+    expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
     const changes = await saved(configurationRecorded, 'mcp-company-routine');
     assert.equal(changes.length, 1);
-    const dataCheck = expect(changes[0]!.event.data);
-    dataCheck.toMatchObject({ status: configurationChanging });
+    expect(changes[0]!.event.data).toMatchObject({ status: configurationChanging });
   } finally {
     spy.mockRestore();
   }
@@ -879,23 +835,19 @@ async function refusesCredentialChangeAfterFinalRead(
   spy.mockImplementation(changeBetweenReadAndPublication);
   try {
     const composition = compose({ enabled: true, companyPreflight });
-    const sendCheck = expect(await composition.send(preparedComputer.wake));
-    sendCheck.toEqual({ status: unconfirmedSend });
+    expect(await composition.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
     assert.equal(changedAfterRead, true);
     assert.equal((await saved(sendAuthorised, RoutineExample.RoutineStream)).length, 1);
     const stops = await saved(stopRequested, RoutineExample.RoutineStream);
     if (kind === accessRemoved) {
-      const stopsCheck = expect(stops);
-      stopsCheck.toEqual([]);
+      expect(stops).toEqual([]);
       assert.equal(toolCalls, 1);
     } else {
       assert.equal(stops.length, 1);
-      const dataCheck = expect(stops[0]!.event.data);
-      dataCheck.toMatchObject({ reason: credentialChanged });
+      expect(stops[0]!.event.data).toMatchObject({ reason: credentialChanged });
       assert.equal(toolCalls, 0);
     }
-    const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-    filterCheck.toEqual([]);
+    expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
   } finally {
     spy.mockRestore();
   }
@@ -958,13 +910,10 @@ async function refusesChangeDuringFinalCustodyRead(
   } finally {
     resume.resolve();
   }
-  const sendingCheck = expect(await sending);
-  sendingCheck.toEqual({ status: unconfirmedSend });
+  expect(await sending).toEqual({ status: unconfirmedSend });
   assert.equal((await saved(sendAuthorised, RoutineExample.RoutineStream)).length, 1);
-  const savedCheck = expect(await saved(releaseAuthorised, RoutineExample.RoutineStream));
-  savedCheck.toEqual([]);
-  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-  filterCheck.toEqual([]);
+  expect(await saved(releaseAuthorised, RoutineExample.RoutineStream)).toEqual([]);
+  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
 }
 it.each([stopRequest, grantChange, blockTool, askMember, deadlineExpired] as const)(
   'refuses %s during the final custody read',
@@ -1017,13 +966,10 @@ async function refusesChangeDuringCustodyRecovery(kind: typeof stopRequest | typ
   } finally {
     resume.resolve();
   }
-  const sendingCheck = expect(await sending);
-  sendingCheck.toEqual({ status: unconfirmedSend });
+  expect(await sending).toEqual({ status: unconfirmedSend });
   assert.equal((await saved(sendAuthorised, RoutineExample.RoutineStream)).length, 1);
-  const savedCheck = expect(await saved(releaseAuthorised, RoutineExample.RoutineStream));
-  savedCheck.toEqual([]);
-  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-  filterCheck.toEqual([]);
+  expect(await saved(releaseAuthorised, RoutineExample.RoutineStream)).toEqual([]);
+  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
 }
 it.each([stopRequest, grantChange, blockTool] as const)(
   'refuses saved %s while credential recovery is pending',
@@ -1056,14 +1002,11 @@ async function refusesChangeBeforeReleaseAppend(kind: typeof stopRequest | typeo
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(changeBeforeRelease);
-  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
-  composeCheck.toEqual({ status: unconfirmedSend });
+  expect(await sendPrepared(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   assert.equal(changed, true);
   assert.equal(releaseConflict, true);
-  const savedCheck = expect(await saved(releaseAuthorised, RoutineExample.RoutineStream));
-  savedCheck.toEqual([]);
-  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-  filterCheck.toEqual([]);
+  expect(await saved(releaseAuthorised, RoutineExample.RoutineStream)).toEqual([]);
+  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
 }
 it.each([stopRequest, grantChange, blockTool] as const)(
   'conflicts with saved %s before the release append and sends no turn',
@@ -1073,8 +1016,7 @@ it.each([stopRequest, grantChange, blockTool] as const)(
 async function stopsAfterReleaseAppend()
 {
   holdFixtureClock();
-  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
-  composeCheck.toEqual({ status: sentTurn });
+  expect(await sendPrepared(preparedComputer.wake)).toEqual({ status: sentTurn });
   await until(preparedComputer.executed);
   const release = await saved(releaseAuthorised, RoutineExample.RoutineStream);
   assert.equal(release.length, 1);
@@ -1094,8 +1036,7 @@ async function stopsAfterReleaseAppend()
   await vi.waitFor(hasStopFrame, { timeout: 2000 });
   function interruptedNativeTurn()
   {
-    const interruptedThreadsCheck = expect(preparedComputer.interruptedThreads);
-    interruptedThreadsCheck.toEqual([firstThread]);
+    expect(preparedComputer.interruptedThreads).toEqual([firstThread]);
   }
   await vi.waitFor(interruptedNativeTurn, { timeout: 2000 });
 }
@@ -1127,12 +1068,10 @@ async function refusesLateReleaseAppendReply()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(delayReleaseReply);
-  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
-  composeCheck.toEqual({ status: unconfirmedSend });
+  expect(await sendPrepared(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   assert.equal(releaseReplyDelayed, true);
   assert.equal((await saved(releaseAuthorised, RoutineExample.RoutineStream)).length, 1);
-  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
-  filterCheck.toEqual([]);
+  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
 }
 it('does not send when the release append reply arrives after the access deadline',
   refusesLateReleaseAppendReply);
@@ -1142,15 +1081,11 @@ async function inert(options: Options)
 {
   const before = await nats.store.head();
   const wake = vi.fn(forbidden);
-  const composeCheck = expect(await sendPrepared(wake, options));
-  composeCheck.toEqual({ status: unconfirmedSend });
-  const wakeCheck = expect(wake);
-  wakeCheck.not.toHaveBeenCalled();
+  expect(await sendPrepared(wake, options)).toEqual({ status: unconfirmedSend });
+  expect(wake).not.toHaveBeenCalled();
   assert.equal(await nats.store.head(), before);
-  const rootsCheck = expect(actor.state.roots);
-  rootsCheck.toEqual([]);
-  const framesCheck = expect(preparedComputer.frames);
-  framesCheck.toEqual([]);
+  expect(actor.state.roots).toEqual([]);
+  expect(preparedComputer.frames).toEqual([]);
 }
 it.each([{}, { enabled: false }, { enabled: true, replay: true }])(
   'keeps default-disabled and replay inert: %j', inert);
@@ -1208,34 +1143,25 @@ async function savedStageFault(stage: string, after: boolean)
   const beforeAllocation = stage === SharedEvent.ConversationCreated || stage === SharedEvent.MessagePosted
     || (stage === allowanceSet && !after);
   if (beforeAllocation) {
-    const executedThreadsCheck = expect(preparedComputer.executedThreads);
-    executedThreadsCheck.toEqual([]);
-    const savedCheck = expect(await saved(activationAdmitted, RoutineExample.RoutineStream));
-    savedCheck.toEqual([]);
-    const retryResult = expect(await sendWithHeldFixtureClock());
-    retryResult.toEqual({ status: sentTurn });
+    expect(preparedComputer.executedThreads).toEqual([]);
+    expect(await saved(activationAdmitted, RoutineExample.RoutineStream)).toEqual([]);
+    expect(await sendWithHeldFixtureClock()).toEqual({ status: sentTurn });
     await until(preparedComputer.executed);
-    const recoveredThreads = expect(preparedComputer.executedThreads);
-    recoveredThreads.toEqual([nextThread]);
+    expect(preparedComputer.executedThreads).toEqual([nextThread]);
     assert.equal(preparedComputer.nativeStarts, 2);
     await assertCounts(nextThread);
     const recoveredPosition = await nats.store.head();
-    const repeatedSend = expect(await sendWithHeldFixtureClock());
-    repeatedSend.toEqual({ status: unconfirmedSend });
+    expect(await sendWithHeldFixtureClock()).toEqual({ status: unconfirmedSend });
     assert.equal(await nats.store.head(), recoveredPosition);
-    const replayedThreads = expect(preparedComputer.executedThreads);
-    replayedThreads.toEqual([nextThread]);
+    expect(preparedComputer.executedThreads).toEqual([nextThread]);
     assert.equal(preparedComputer.nativeStarts, 2);
   } else {
-    const retryResult = expect(await sendWithHeldFixtureClock());
-    retryResult.toEqual({ status: unconfirmedSend });
+    expect(await sendWithHeldFixtureClock()).toEqual({ status: unconfirmedSend });
     assert.equal(await nats.store.head(), before);
-    const executedThreadsCheck = expect(preparedComputer.executedThreads);
-    executedThreadsCheck.toEqual([]);
+    expect(preparedComputer.executedThreads).toEqual([]);
   }
   assert.ok(actor.state.roots.length <= 1);
-  const reservationsCheck = expect(actor.state.reservations);
-  reservationsCheck.toEqual([]);
+  expect(actor.state.reservations).toEqual([]);
   for (const type of stages) {
     let subject = `conversation-${conversationId}`;
     if (type === allowanceSet) {
@@ -1310,14 +1236,12 @@ async function refusesChangedAccess(kind: string, late: boolean)
     await until(refused);
     assert.equal(injected, true);
   }
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   function executable(frame: z.infer<typeof savedEventFields>)
   {
     return frame['type'] === SessionFrame.Ack && typeof frame['token'] === 'string';
   }
-  const filterCheck = expect(preparedComputer.frames.filter(executable));
-  filterCheck.toEqual([]);
+  expect(preparedComputer.frames.filter(executable)).toEqual([]);
   assert.equal(preparedComputer.link.socket.readyState, preparedComputer.link.socket.OPEN);
 }
 for (const kind of [memberResource, pauseRequest, workerLost]) {
@@ -1339,19 +1263,16 @@ async function lostSendReply()
     }
   }
   observeFrames(socket, loseReply);
-  const retryResult = expect(await sendWithHeldFixtureClock());
-  retryResult.toEqual({ status: unconfirmedSend });
+  expect(await sendWithHeldFixtureClock()).toEqual({ status: unconfirmedSend });
   function refused()
   {
     return preparedComputer.closedSessions === 1;
   }
   await until(refused);
   await preparedComputer.link.settled();
-  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
-  composeCheck.toEqual({ status: unconfirmedSend });
+  expect(await sendPrepared(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   await assertCounts();
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
 }
 it('never repeats a send whose transport reply was lost', lostSendReply);
 
@@ -1391,8 +1312,7 @@ async function refusesPreparation(kind: string)
     }
     await until(refused);
   }
-  const executedThreadsCheck = expect(preparedComputer.executedThreads);
-  executedThreadsCheck.toEqual([]);
+  expect(preparedComputer.executedThreads).toEqual([]);
   assert.equal(link.socket.readyState, link.socket.OPEN);
 }
 it.each([missingLink, computerIdentity, wrongThreadId])('refuses %s preparation without closing the bridge',
@@ -1419,8 +1339,7 @@ async function anotherThread()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(startOther);
-  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
-  composeCheck.toEqual({ status: sentTurn });
+  expect(await sendPrepared(preparedComputer.wake)).toEqual({ status: sentTurn });
   await until(preparedComputer.executed);
   assert.equal(injected, true);
   await assertCounts();

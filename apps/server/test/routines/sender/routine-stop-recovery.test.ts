@@ -121,8 +121,7 @@ async function runningProhibition(
   await pollRoutine();
   function interrupted()
   {
-    const interruptedThreadsCheck = expect(preparedComputer.interruptedThreads);
-    interruptedThreadsCheck.toEqual([selection.threadId]);
+    expect(preparedComputer.interruptedThreads).toEqual([selection.threadId]);
   }
   await vi.waitFor(interrupted);
   assert.ok(performance.now() - observed < 2000);
@@ -180,13 +179,11 @@ async function checkedCompanyResultToFinish()
   await assert.rejects(finishRoutine(nats.store, installation, request, { enabled: true }), finishRefusal);
   request.terminalEvidence = await completedNativeTurn();
   const first = await finishRoutine(nats.store, installation, request, { enabled: true });
-  const finishRoutineCheck = expect(await finishRoutine(nats.store, installation, request, { enabled: true }));
-  finishRoutineCheck.toEqual(first);
+  expect(await finishRoutine(nats.store, installation, request, { enabled: true })).toEqual(first);
   const rows = await history(nats.store, ordersStream, installation);
   const finished = rows.filter(isFinish);
   assert.equal(finished.length, 1);
-  const dataCheck = expect(finished[0]!.event.data);
-  dataCheck.toMatchObject({ outcome: successfulRun,
+  expect(finished[0]!.event.data).toMatchObject({ outcome: successfulRun,
     resultReference: proof.resultReference, settledCents: 260, heldCents: 0 });
   const decisionPosition = await nats.store.head(`decision-${proof.requestId}`);
   const conversationPosition = await nats.store.head(`conversation-${conversationId}`);
@@ -196,8 +193,7 @@ async function checkedCompanyResultToFinish()
     replayed = foldRoutineHistory(replayed, row.event, completedRuns);
   }
   assert.equal(replayed?.activeRun, null);
-  const lastRunCheck = expect(replayed?.lastRun);
-  lastRunCheck.toMatchObject({ outcome: successfulRun,
+  expect(replayed?.lastRun).toMatchObject({ outcome: successfulRun,
     resultReference: proof.resultReference, settledCents: 260 });
   assert.equal(await nats.store.head(`decision-${proof.requestId}`), decisionPosition);
   assert.equal(await nats.store.head(`conversation-${conversationId}`), conversationPosition);
@@ -269,8 +265,7 @@ async function ceilingChangeAtFinalRelease(scope: typeof groupBudget | typeof as
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(saveLimitBeforeRelease);
-  const senderCheck = expect(await sendOnce(preparedComputer.wake));
-  senderCheck.toEqual({ status: unconfirmedSend });
+  expect(await sendOnce(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   assert.equal(changed, true);
   assert.equal(preparedComputer.sends, 0);
   assert.equal(preparedComputer.starts, 0);
@@ -302,12 +297,10 @@ async function retriesRoutineStop(failure: typeof sendFrame | typeof cleanupFail
   await pollRoutine();
   await new Promise<void>(setImmediate);
   if (failure === cleanupFailure) {
-    const promiseCheck = expect(await cleared.promise);
-    promiseCheck.toMatchObject({ conversationId, turnId,
+    expect(await cleared.promise).toMatchObject({ conversationId, turnId,
       threadId: selection.threadId });
   }
-  const interruptedThreadsCheck = expect(preparedComputer.interruptedThreads);
-  interruptedThreadsCheck.toEqual([]);
+  expect(preparedComputer.interruptedThreads).toEqual([]);
   await pollRoutine();
   await vi.waitFor(interruptedOnce);
   assert.equal(link.socket.readyState, link.socket.OPEN);
@@ -321,8 +314,7 @@ async function delayedNativeStart()
   await startRunning();
   await saveProhibition(pauseWork);
   await pollRoutine();
-  const interruptedThreadsCheck = expect(preparedComputer.interruptedThreads);
-  interruptedThreadsCheck.toEqual([]);
+  expect(preparedComputer.interruptedThreads).toEqual([]);
   preparedComputer.releaseStart();
   await vi.waitFor(interruptedOnce);
   await pollRoutine();
@@ -340,12 +332,10 @@ async function boundedPrivateCleanup()
   const observed = performance.now();
   await pollRoutine();
   await vi.waitFor(interruptedOnce);
-  const closedThreadsCheck = expect(preparedComputer.closedThreads);
-  closedThreadsCheck.toEqual([]);
+  expect(preparedComputer.closedThreads).toEqual([]);
   function closed()
   {
-    const closedThreadsCheck = expect(preparedComputer.closedThreads);
-    closedThreadsCheck.toEqual([selection.threadId]);
+    expect(preparedComputer.closedThreads).toEqual([selection.threadId]);
   }
   await vi.waitFor(closed, { timeout: 12_000 });
   assert.ok(performance.now() - observed >= 10_000);
@@ -380,8 +370,7 @@ async function rejectsChangedTarget(change: typeof generationChange | typeof thr
     await link.routines.accept(changed);
   }
   await pollRoutine();
-  const interruptedThreadsCheck = expect(preparedComputer.interruptedThreads);
-  interruptedThreadsCheck.toEqual([]);
+  expect(preparedComputer.interruptedThreads).toEqual([]);
   assert.equal(preparedComputer.closedSessions, 0);
   assert.equal(link.socket.readyState, link.socket.OPEN);
 }
@@ -398,10 +387,8 @@ async function disconnectedRoutineStop()
   await preparedComputer.restart();
   await pollRoutine();
   assert.equal(preparedComputer.starts, 1);
-  const interruptedThreadsCheck = expect(preparedComputer.interruptedThreads);
-  interruptedThreadsCheck.toEqual([]);
-  const senderCheck = expect(await sendOnce(preparedComputer.wake));
-  senderCheck.toEqual({ status: unconfirmedSend });
+  expect(preparedComputer.interruptedThreads).toEqual([]);
+  expect(await sendOnce(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
 }
 it('lost connection and replay cannot resurrect the prohibited routine', disconnectedRoutineStop);
 
@@ -420,8 +407,7 @@ async function stoppedBeforeGrant()
     send(bytes, {});
   }
   sending.mockImplementation(holdGrant);
-  const sendWithFixtureTimeCheck = expect(await sendWithFixtureTime(sender, preparedComputer.wake));
-  sendWithFixtureTimeCheck.toEqual({ status: sentTurn });
+  expect(await sendWithFixtureTime(sender, preparedComputer.wake)).toEqual({ status: sentTurn });
   function acknowledged()
   {
     assert.notEqual(held, undefined);
@@ -437,8 +423,7 @@ async function stoppedBeforeGrant()
   send(held!, {});
   await pollRoutine();
   assert.equal(preparedComputer.starts, 0);
-  const interruptedThreadsCheck = expect(preparedComputer.interruptedThreads);
-  interruptedThreadsCheck.toEqual([]);
+  expect(preparedComputer.interruptedThreads).toEqual([]);
   assert.equal(link.socket.readyState, link.socket.OPEN);
 }
 it('Stop before the start grant prevents execution even when the old grant arrives', stoppedBeforeGrant);
@@ -480,8 +465,7 @@ async function prohibitionBeforeAdmission()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(prohibitAfterReport);
-  const senderCheck = expect(await sendOnce(preparedComputer.wake));
-  senderCheck.toEqual({ status: unconfirmedSend });
+  expect(await sendOnce(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   function closed()
   {
     assert.equal(preparedComputer.closedSessions, 1);
@@ -540,8 +524,7 @@ async function completedRoutineClearsOutput(kind: typeof stopWork | typeof lostA
   await link.settled();
   await pollRoutine();
   assert.equal(link.rejection, undefined);
-  const responseCheck = expect({ stops, privateTextReplayedAfterProhibition: replayed });
-  responseCheck
+  expect({ stops, privateTextReplayedAfterProhibition: replayed })
     .toEqual({ stops: 1, privateTextReplayedAfterProhibition: false });
   const reaction = routineLifecycle(actor, requireLifecycleLeader, { enabled: true });
   await reaction.poll();
@@ -696,15 +679,12 @@ async function finishWithNativeEvidence(kind: typeof terminalClosure | typeof ti
     return finishRoutine(nats.store, installation, request, { enabled: true });
   }
   if (kind === terminalClosure) {
-    const dataCheck = expect(closure!.event.data);
-    dataCheck.toMatchObject({ nativeTermination: 'turn_completed' });
-    const completed = expect(await complete());
-    completed.toMatchObject({ status: confirmedRun });
+    expect(closure!.event.data).toMatchObject({ nativeTermination: 'turn_completed' });
+    expect(await complete()).toMatchObject({ status: confirmedRun });
   } else {
     // Keep process exit withheld after the private transport has closed.
     assert.equal(preparedComputer.runningProcesses.has(selection.threadId), true);
-    const dataCheck = expect(closure!.event.data);
-    dataCheck.not.toHaveProperty('nativeTermination');
+    expect(closure!.event.data).not.toHaveProperty('nativeTermination');
     await assert.rejects(complete(), { message: /^Routine finish refused$/u });
   }
   const rows = await history(nats.store, ordersStream, installation);
@@ -743,17 +723,14 @@ function delayedFixtureProjection()
   async function preparesAfterProjection()
   {
     await admit();
-    const inspectCheck = expect(await inspect());
-    inspectCheck.toMatchObject({ status: unconfirmedSend, executionAvailable: false });
+    expect(await inspect()).toMatchObject({ status: unconfirmedSend, executionAvailable: false });
     const rows = await history(nats.store, `conversation-${conversationId}`, installation);
     const types: string[] = [];
     for (const row of rows) types.push(row.event.type);
-    const typesCheck = expect(types);
-    typesCheck.toEqual([SharedEvent.ConversationCreated, SharedEvent.MessagePosted]);
+    expect(types).toEqual([SharedEvent.ConversationCreated, SharedEvent.MessagePosted]);
     assert.equal(actor.state.roots.length, 1);
     assert.equal(actor.state.roots[0]!.allowanceCents, 1000);
-    const reservationsCheck = expect(actor.state.reservations);
-    reservationsCheck.toEqual([]);
+    expect(actor.state.reservations).toEqual([]);
     assert.equal(preparedComputer.nativeStarts, 1);
     assert.equal(preparedComputer.starts, 0);
   }
@@ -783,8 +760,7 @@ async function refusesAfterCredentialPreparation(kind: string)
   }
   const handler = vi.spyOn(credentials, 'releaseTurnCredentials');
   handler.mockImplementationOnce(invalidate);
-  const senderCheck = expect(await sendOnce(preparedComputer.wake));
-  senderCheck.toEqual({ status: unconfirmedSend });
+  expect(await sendOnce(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   function closed()
   {
     return preparedComputer.closedSessions === 1;
@@ -808,8 +784,7 @@ async function savedStopFinishes(kind: typeof stopWork | typeof adminChange | ty
   await applyRoutineStop(nats.store, installation, reference, actor, { enabled: true });
   await pollRoutine();
   await vi.waitFor(interruptedOnce);
-  const stopCheck = expect(actor.state.roots[0]!.stop);
-  stopCheck.toMatchObject({ sourceEventId: source.eventId });
+  expect(actor.state.roots[0]!.stop).toMatchObject({ sourceEventId: source.eventId });
   const before = await history(nats.store, ordersStream, installation);
   assert.notEqual(before.at(-1)!.event.type, runFinished);
   assert.equal(preparedComputer.runningProcesses.has('native-thread-2'), true);
@@ -827,8 +802,7 @@ async function savedStopFinishes(kind: typeof stopWork | typeof adminChange | ty
   await link.settled();
   await applyRoutineStop(nats.store, installation, reference, actor, { enabled: true });
   const rows = await history(nats.store, ordersStream, installation);
-  const atCheck = expect(rows.at(-1)!.event.data);
-  atCheck.toMatchObject({ occurrenceId: routineOccurrence,
+  expect(rows.at(-1)!.event.data).toMatchObject({ occurrenceId: routineOccurrence,
     outcome: interruptedRun });
   assert.equal(preparedComputer.runningProcesses.has('native-thread-2'), true);
   interruptedOnce();
@@ -875,8 +849,7 @@ async function stopHeldAcknowledgement(kind: typeof stopWork | typeof adminChang
   } finally {
     release.resolve();
   }
-  const sendingCheck = expect(await sending);
-  sendingCheck.toEqual({ status: unconfirmedSend });
+  expect(await sending).toEqual({ status: unconfirmedSend });
   await link.settled();
   assert.equal(grants, 0);
   assert.equal(preparedComputer.starts, 0);
@@ -949,8 +922,7 @@ async function restartedStopReaction(failure: typeof budgetStopped | typeof runF
     return row.event.type === runFinished;
   }
   assert.equal(rows.filter(isFinish).length, 1);
-  const stopCheck = expect(actor.state.roots[0]!.stop);
-  stopCheck.toMatchObject({ sourceEventId: source.eventId });
+  expect(actor.state.roots[0]!.stop).toMatchObject({ sourceEventId: source.eventId });
   assert.equal(rootTotals(actor.state, root.rootId).heldCents, 0);
   const budget = await history(nats.store, budgetStream, installation);
   function isStop(row: typeof budget[number])
@@ -967,8 +939,7 @@ async function restartedStopReaction(failure: typeof budgetStopped | typeof runF
   await actor.settle(resolution);
   await recovered.poll();
   assert.equal(rootTotals(actor.state, root.rootId).settledCents, 1234);
-  const replayedStop = expect(actor.state.roots[0]!.stop);
-  replayedStop.toMatchObject({ sourceEventId: source.eventId });
+  expect(actor.state.roots[0]!.stop).toMatchObject({ sourceEventId: source.eventId });
   await assert.rejects(actor.beginCall(call, undefined, undefined, root.rootId), {
     reason: routineStop,
   });
@@ -989,8 +960,7 @@ async function completedBeforeStopRecovery()
   }
   await vi.waitFor(closed);
   await link.settled();
-  const interruptedThreadsCheck = expect(preparedComputer.interruptedThreads);
-  interruptedThreadsCheck.toEqual([]);
+  expect(preparedComputer.interruptedThreads).toEqual([]);
   await preparedComputer.restart();
   restartBudgetActor();
   await actor.start();
@@ -1025,8 +995,7 @@ async function completedBeforeStopRecovery()
   await applyRoutineStop(nats.store, installation, reference, actor, { enabled: true });
   assert.equal(await nats.store.head(), before);
   await expectInterruptedRoutine();
-  const stopCheck = expect(actor.state.roots[0]!.stop);
-  stopCheck.toMatchObject({ sourceEventId: source.eventId });
+  expect(actor.state.roots[0]!.stop).toMatchObject({ sourceEventId: source.eventId });
   const budget = await history(nats.store, budgetStream, installation);
   function isStop(row: typeof budget[number])
   {

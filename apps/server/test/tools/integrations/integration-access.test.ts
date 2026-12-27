@@ -165,22 +165,19 @@ async function savesOneGrantAndOriginalReceipt()
     const receipt = { status: WorkStatus.Appended, serverId: IntegrationExample.Server,
       commandId: input.commandId,
       operation: SharedEvent.GrantGiven, sequence: original.sequence, changeId: original.event.id };
-    const jsonCheck = expect(readReceipt(saved));
-    jsonCheck.toEqual(receipt);
+    expect(readReceipt(saved)).toEqual(receipt);
     const dataCheck = expect(original.event.data);
     dataCheck.toEqual({ resourceType: GrantResource.ToolServer, resourceId: IntegrationExample.Server,
       granteeKind: kind, granteeId: id, grantedBy: ActorId.Owner });
     const repeated = await post(input);
     const repeatedReceipt = readReceipt(repeated);
-    const repeatedReceiptCheck = expect(repeatedReceipt);
-    repeatedReceiptCheck.toEqual(receipt);
+    expect(repeatedReceipt).toEqual(receipt);
     const pending = await get(input.commandId);
     const pendingChange = readChange(pending);
     const expectedPendingChange = {
       ...receipt, projection: { content: IntegrationExample.Applying, iam: IntegrationExample.Applying },
     };
-    const pendingChangeCheck = expect(pendingChange);
-    pendingChangeCheck.toMatchObject(expectedPendingChange);
+    expect(pendingChange).toMatchObject(expectedPendingChange);
     await runner.run(members);
     await auth.handler.handle(original.event, database);
     const current = await get(input.commandId);
@@ -189,8 +186,7 @@ async function savesOneGrantAndOriginalReceipt()
       ...receipt, currentSequence: original.sequence,
       projection: { content: 'current', iam: 'current' },
     };
-    const currentChangeCheck = expect(currentChange);
-    currentChangeCheck.toEqual(expectedCurrentChange);
+    expect(currentChange).toEqual(expectedCurrentChange);
     assert.equal(await nats.store.head(subject), original.sequence);
   }
 }
@@ -214,15 +210,13 @@ async function refusesUntrustedChanges()
   ];
   const responses = await Promise.all(attempts);
   const statusCodes = responses.map(statusCode);
-  const statusCodesCheck = expect(statusCodes);
-  statusCodesCheck.toEqual([403, 403, 409, 400, 409, 409, 409]);
+  expect(statusCodes).toEqual([403, 403, 409, 400, 409, 409, 409]);
   const refused = await get(input.commandId, ActorId.Bob);
   assert.equal(refused.statusCode, 403);
   const missing = await get(input.commandId);
   const missingChange = readMissing(missing);
   const expectedMissingChange = { status: IntegrationExample.Unconfirmed };
-  const missingChangeCheck = expect(missingChange);
-  missingChangeCheck.toEqual(expectedMissingChange);
+  expect(missingChange).toEqual(expectedMissingChange);
   assert.equal(await nats.store.head(subject), input.expectedSequence);
 }
 
@@ -302,8 +296,7 @@ async function refusesInactiveAndForeignTargets()
     const input = { ...prepared, expectedSequence: 0 };
     const serverPath = path.replace(IntegrationExample.Server, serverId);
     const response = await post(input, ActorId.Owner, IntegrationExample.Origin, serverPath);
-    const responseCheck = expect([403, 409]);
-    responseCheck.toContain(response.statusCode);
+    expect([403, 409]).toContain(response.statusCode);
     assert.equal(await nats.store.head(grantStream(GrantResource.ToolServer, serverId)), 0);
   }
 }
@@ -328,8 +321,7 @@ async function originalCannotBeChanged()
   const repeated = await post(input);
   const repeatedReceipt = readReceipt(repeated);
   const originalReceipt = readReceipt(saved);
-  const repeatedReceiptCheck = expect(repeatedReceipt);
-  repeatedReceiptCheck.toEqual(originalReceipt);
+  expect(repeatedReceipt).toEqual(originalReceipt);
   assert.equal(await nats.store.head(subject), before);
 }
 it('binds the original receipt to its actor, payload and expected position', originalCannotBeChanged);
@@ -356,15 +348,12 @@ async function recoverLostReplyAndConflict()
     const saved = await post(input);
     nats.store.append = appendCommand;
     assert.equal(saved.statusCode, outcome === IntegrationExample.Lost ? 503 : 200);
-    const bodyCheck = expect(saved.body);
-    bodyCheck.not.toContain('synthetic-canary');
+    expect(saved.body).not.toContain('synthetic-canary');
     const before = await nats.store.head(subject);
     const recovered = await get(input.commandId);
     const repeated = await post(input);
-    const jsonCheck = expect(readReceipt(repeated));
-    jsonCheck.toMatchObject({ commandId: input.commandId, sequence: before });
-    const jsonCheckAgain = expect(readChange(recovered));
-    jsonCheckAgain.toMatchObject(readReceipt(repeated));
+    expect(readReceipt(repeated)).toMatchObject({ commandId: input.commandId, sequence: before });
+    expect(readChange(recovered)).toMatchObject(readReceipt(repeated));
     assert.equal(await nats.store.head(subject), before);
   }
   const input = await command();
@@ -388,8 +377,7 @@ async function recoverLostReplyAndConflict()
   const missing = await get(input.commandId);
   const missingChange = readMissing(missing);
   const expectedMissingChange = { status: IntegrationExample.Unconfirmed };
-  const missingChangeCheck = expect(missingChange);
-  missingChangeCheck.toEqual(expectedMissingChange);
+  expect(missingChange).toEqual(expectedMissingChange);
   const rows = await history(nats.store, subject, IntegrationExample.Silo);
   assert.equal(rows.at(-1)!.event.id, 'competing-grant');
 }
@@ -411,8 +399,7 @@ async function missingEvidenceStaysUnknownOrApplying()
     const response = await post(input);
     const change = readMissing(response);
     const expectedChange = { status: IntegrationExample.Unconfirmed };
-    const changeCheck = expect(change);
-    changeCheck.toEqual(expectedChange);
+    expect(change).toEqual(expectedChange);
   } finally {
     nats.store.readStream = read;
   }
@@ -428,21 +415,18 @@ async function missingEvidenceStaysUnknownOrApplying()
   const pendingChange = readChange(pending);
   const expectedPendingChange = { projection: { content: IntegrationExample.Applying,
     iam: IntegrationExample.Applying } };
-  const pendingChangeCheck = expect(pendingChange);
-  pendingChangeCheck.toMatchObject(expectedPendingChange);
+  expect(pendingChange).toMatchObject(expectedPendingChange);
   const logger = createLogger('access-replay-test', { level: 'silent' });
   await rebuildMemberProjection(database, nats.reader, logger);
   const rebuilt = await get(input.commandId);
   const rebuiltChange = readChange(rebuilt);
   const expectedRebuiltChange = { projection: { content: 'current', iam: IntegrationExample.Applying } };
-  const rebuiltChangeCheck = expect(rebuiltChange);
-  rebuiltChangeCheck.toMatchObject(expectedRebuiltChange);
+  expect(rebuiltChange).toMatchObject(expectedRebuiltChange);
   assert.equal(await nats.store.head(subject), before);
   const missing = await get('never-saved');
   const missingChange = readMissing(missing);
   const expectedMissingChange = { status: IntegrationExample.Unconfirmed };
-  const missingChangeCheck = expect(missingChange);
-  missingChangeCheck.toEqual(expectedMissingChange);
+  expect(missingChange).toEqual(expectedMissingChange);
 }
 it('keeps missing evidence unknown or applying and rebuilds inventory without new events',
   missingEvidenceStaysUnknownOrApplying);
@@ -455,8 +439,7 @@ async function revokeDepartedTargetsAndLegacyGrant()
     const input = await command(kind, id, IntegrationExample.Revoke);
     const saved = await post(input);
     assert.equal(saved.statusCode, 200);
-    const jsonCheck = expect(readReceipt(saved));
-    jsonCheck.toMatchObject({ operation: IntegrationExample.GrantRevoked });
+    expect(readReceipt(saved)).toMatchObject({ operation: IntegrationExample.GrantRevoked });
   }
   await appendAndAuthorise({
     stream: subject, type: IntegrationExample.GrantRevoked,
@@ -480,8 +463,7 @@ async function refusesMalformedJsonWithoutEcho()
     payload: '{"synthetic-canary":invalid}' };
   const response = await app.inject(request);
   assert.equal(response.statusCode, 400);
-  const bodyCheck = expect(response.body);
-  bodyCheck.not.toContain('synthetic-canary');
+  expect(response.body).not.toContain('synthetic-canary');
 }
 it('does not echo malformed input in errors', refusesMalformedJsonWithoutEcho);
 
@@ -501,8 +483,7 @@ async function refusesNonAdminBeforeGrantHistory()
   try {
     const response = await post(input, ActorId.Bob);
     assert.equal(response.statusCode, 403);
-    const grantReadsCheck = expect(grantReads);
-    grantReadsCheck.toEqual([]);
+    expect(grantReads).toEqual([]);
     const position = await nats.store.head(subject);
     assert.equal(position, input.expectedSequence);
   } finally {
@@ -658,18 +639,15 @@ async function refusesChangedReceiptIdentity(_name: string, identity: ReceiptIde
     const rows = await history(nats.store, receiptSubject, identity.silo ?? IntegrationExample.Silo);
     assert.equal(rows.length, 1);
     const original = rows[0]!.event;
-    const originalCheck = expect(original);
-    originalCheck.toMatchObject(identity);
+    expect(original).toMatchObject(identity);
     assert.equal(original.commandId, input.commandId);
     assert.equal(original.subject, receiptSubject);
     assert.equal(original.type, SharedEvent.GrantGiven);
     const expectedData = { resourceType: GrantResource.ToolServer, resourceId: serverId,
       granteeId: 'sales', granteeKind: AssistantKind.Team, grantedBy: ActorId.Owner };
-    const dataCheck = expect(original.data);
-    dataCheck.toEqual(expectedData);
+    expect(original.data).toEqual(expectedData);
     const expectedPrincipal = identity.principal ?? { kind: MessageField.Human, id: ActorId.Owner };
-    const principalCheck = expect(original.principal);
-    principalCheck.toEqual(expectedPrincipal);
+    expect(original.principal).toEqual(expectedPrincipal);
     assert.equal(original.silo, identity.silo ?? IntegrationExample.Silo);
   } finally {
     nats.store.append = appendCommand;

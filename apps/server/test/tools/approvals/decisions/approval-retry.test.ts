@@ -59,8 +59,7 @@ async function checkBothAttempts(setup: ApprovalFixture)
   }
   const attempts = feed.rows.filter(isAttempt);
   assert.equal(attempts.length, 2);
-  const dataCheck = expect(attempts[0]?.data);
-  dataCheck.toMatchObject({ outcome: DispatchEvidence.NotSent,
+  expect(attempts[0]?.data).toMatchObject({ outcome: DispatchEvidence.NotSent,
     evidence: 'connection_refused', callId: 'approval-call' });
   const attemptSchema = z.object({ logicalRequestId: z.string() });
   const firstAttempt = attemptSchema.parse(attempts[0]?.data);
@@ -70,8 +69,7 @@ async function checkBothAttempts(setup: ApprovalFixture)
     logicalRequestId: firstAttempt.logicalRequestId });
   for (const attempt of attempts) {
     assert.ok(!Number.isNaN(Date.parse(attempt.time)));
-    const dataCheck = expect(attempt.data);
-    dataCheck.not.toHaveProperty('arguments');
+    expect(attempt.data).not.toHaveProperty('arguments');
   }
   chatFeedSchema.parse({ ...feed, computerState: SessionFrame.Ready });
 }
@@ -96,10 +94,8 @@ async function retriesOnlyVerifiedNonDispatch()
     const usageReporter = localUsageReporter(setup.actor);
     await ingestUsage(usageReporter, setup.options.usageFile);
     const { cards } = await setup.read();
-    const responseCheck = expect(cards[0]);
-    responseCheck.toMatchObject({ state: ApprovalState.Uncertain, canRetry: true });
-    const responseCheckAgain = expect(cards[0]);
-    responseCheckAgain.toHaveProperty('usedAt');
+    expect(cards[0]).toMatchObject({ state: ApprovalState.Uncertain, canRetry: true });
+    expect(cards[0]).toHaveProperty('usedAt');
     const firstUse = cards[0]!;
     signal = heldRequest(firstUse.approvalId);
     const liveSignal = signal;
@@ -115,13 +111,10 @@ async function retriesOnlyVerifiedNonDispatch()
     }
     const statuses = retries.map(statusCode);
     statuses.sort();
-    const statusesCheck = expect(statuses);
-    statusesCheck.toEqual([200, 409]);
+    expect(statuses).toEqual([200, 409]);
     const authorised = (await setup.read()).cards[0]!;
-    const authorisedCheck = expect(authorised);
-    authorisedCheck.toHaveProperty('usedAt', firstUse.usedAt);
-    const authorisedCheckAgain = expect(authorised);
-    authorisedCheckAgain.toHaveProperty('decidedAt', firstUse.decidedAt);
+    expect(authorised).toHaveProperty('usedAt', firstUse.usedAt);
+    expect(authorised).toHaveProperty('decidedAt', firstUse.decidedAt);
     assert.equal((await setup.call()).status, 403);
     assert.equal(setup.received(), 0);
     const replacementHeaders = { 'x-opencrane-approval-id': firstUse.approvalId };
@@ -135,8 +128,7 @@ async function retriesOnlyVerifiedNonDispatch()
     await ingestUsage(retryReporter, setup.options.usageFile);
     await ingestUsage(retryReporter, setup.options.usageFile);
     const retried = (await setup.read()).cards[0]!;
-    const retriedCheck = expect(retried);
-    retriedCheck.toMatchObject({ state: ApprovalState.Uncertain, usedAt: firstUse.usedAt,
+    expect(retried).toMatchObject({ state: ApprovalState.Uncertain, usedAt: firstUse.usedAt,
       decidedAt: firstUse.decidedAt });
     assert.ok(retried.uses);
     assert.equal(retried.uses.length, 2);
@@ -159,10 +151,8 @@ async function readInTwoTabs(setup: ApprovalFixture, url: string)
   ]);
   for (const tab of tabs) {
     assert.equal(originalCallStatusSchema.parse(tab.json()).retry, 'eligible');
-    const bodyCheck = expect(tab.body);
-    bodyCheck.not.toContain('hello');
-    const bodyCheckAgain = expect(tab.body);
-    bodyCheckAgain.not.toContain('9007199254740993');
+    expect(tab.body).not.toContain('hello');
+    expect(tab.body).not.toContain('9007199254740993');
   }
 }
 
@@ -217,18 +207,15 @@ async function readsOriginalCallWithoutChangingIt()
     const first = await setup.app.inject({ url, headers: setup.headers() });
     assert.equal(first.statusCode, 200);
     const unconfirmed = originalCallStatusSchema.parse(first.json());
-    const unconfirmedCheck = expect(unconfirmed);
-    unconfirmedCheck.toMatchObject({ logicalRequestId: card.approvalId,
+    expect(unconfirmed).toMatchObject({ logicalRequestId: card.approvalId,
       approvalId: card.approvalId, turnId, retry: ApprovalState.Unknown });
     assert.equal(unconfirmed.attempts.length, 1);
-    const responseCheck = expect(unconfirmed.attempts[0]);
-    responseCheck.toMatchObject({ requestId: permitId,
+    expect(unconfirmed.attempts[0]).toMatchObject({ requestId: permitId,
       outcome: DispatchEvidence.NotSent, evidence: 'connection_refused' });
     assert.ok(!Number.isNaN(Date.parse(unconfirmed.attempts[0]!.startedAt!)));
     signal = heldRequest(card.approvalId);
     await readInTwoTabs(setup, url);
-    const appendCheck = expect(append);
-    appendCheck.not.toHaveBeenCalled();
+    expect(append).not.toHaveBeenCalled();
     const beforeForeignRead = liveReads;
     const foreignRead = await setup.app.inject({ url, headers: setup.headers('bob') });
     assert.equal(foreignRead.statusCode, 403);
@@ -283,8 +270,7 @@ async function hidesCallPresenceAfterAccessLoss()
       const existing = await setup.app.inject({ url: existingUrl, headers });
       const missing = await setup.app.inject({ url: missingUrl, headers });
       assert.equal(existing.statusCode, 403);
-      const jsonCheck = expect(messageObjectSchema.parse(existing.json()));
-      jsonCheck.toEqual({ status: ApprovalState.Refused });
+      expect(messageObjectSchema.parse(existing.json())).toEqual({ status: ApprovalState.Refused });
       assert.equal(missing.statusCode, existing.statusCode);
       const jsonCheckAgain = expect(messageObjectSchema.parse(missing.json()));
       jsonCheckAgain.toEqual(messageObjectSchema.parse(existing.json()));
@@ -319,8 +305,7 @@ async function hidesCallPresenceFromAnotherParticipant()
     for (const url of urls) {
       const response = await setup.app.inject({ url, headers: setup.headers('bob') });
       assert.equal(response.statusCode, 403);
-      const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-      jsonCheck.toEqual({ status: ApprovalState.Refused });
+      expect(messageObjectSchema.parse(response.json())).toEqual({ status: ApprovalState.Refused });
     }
   } finally {
     await setup.close();
@@ -363,8 +348,7 @@ async function checkOriginalAttempt(setup: ApprovalFixture, url: string, permitI
 {
   const eligible = await setup.app.inject({ url, headers: setup.headers() });
   assert.equal(eligible.statusCode, 200);
-  const parseCheck = expect(originalCallStatusSchema.parse(eligible.json()));
-  parseCheck.toMatchObject({
+  expect(originalCallStatusSchema.parse(eligible.json())).toMatchObject({
     retry: 'eligible', attempts: [{ requestId: permitId,
       outcome: DispatchEvidence.NotSent, evidence: 'connection_refused' }],
   });
@@ -412,10 +396,8 @@ async function refusesAnotherCallsObservation()
       const status = originalCallStatusSchema.parse(response.json());
       assert.equal(status.retry, ApprovalState.Unknown);
       assert.equal(status.attempts.length, 1);
-      const responseCheck = expect(status.attempts[0]);
-      responseCheck.toMatchObject({ requestId: permitId });
-      const responseCheckAgain = expect(status.attempts[0]);
-      responseCheckAgain.not.toHaveProperty('outcome');
+      expect(status.attempts[0]).toMatchObject({ requestId: permitId });
+      expect(status.attempts[0]).not.toHaveProperty('outcome');
     } finally {
       otherCallReader.mockRestore();
     }
@@ -482,10 +464,8 @@ async function leavesUnprovedAttemptWithoutDecision()
     assert.equal(response.statusCode, 200);
     const status = originalCallStatusSchema.parse(response.json());
     assert.equal(status.attempts.length, 1);
-    const responseCheck = expect(status.attempts[0]);
-    responseCheck.toMatchObject({ requestId: permitId });
-    const responseCheckAgain = expect(status.attempts[0]);
-    responseCheckAgain.not.toHaveProperty('outcome');
+    expect(status.attempts[0]).toMatchObject({ requestId: permitId });
+    expect(status.attempts[0]).not.toHaveProperty('outcome');
   } finally {
     await setup.close();
   }
@@ -537,8 +517,7 @@ async function reportsToolReply(evidence: typeof replyEvidence[number])
     }
     await setup.restartReader();
     const saved = (await setup.read()).cards[0]!;
-    const savedCheck = expect(saved);
-    savedCheck.toMatchObject({
+    expect(saved).toMatchObject({
       state: ApprovalState.Uncertain, canRetry: false, canDecide: false,
       toolReplied: evidence === DispatchEvidence.AdapterReply,
     });
@@ -566,8 +545,7 @@ async function refusesRetryWithoutProof(status: number)
     await setup.restart();
     const usageReporter = localUsageReporter(setup.actor);
     await ingestUsage(usageReporter, setup.options.usageFile);
-    const responseCheck = expect((await setup.read()).cards[0]);
-    responseCheck.toMatchObject({
+    expect((await setup.read()).cards[0]).toMatchObject({
       state: ApprovalState.Uncertain, canRetry: false,
     });
     assert.equal((await setup.decide('retry')).statusCode, 409);

@@ -190,13 +190,11 @@ export async function completionBeforePoll(replace: boolean, detect = false, exp
   assert.equal(link.rejection, undefined);
   if (replace) {
     assert.equal(computer.grants.has('thread-2'), true);
-    const callsCheck = expect(computer.calls);
-    callsCheck.not.toContain('turn/interrupt:thread-2');
+    expect(computer.calls).not.toContain('turn/interrupt:thread-2');
   }
   assert.equal(pending.observed.stops, 1);
   assert.equal(pending.observed.replayed, false);
-  const clearancesCheck = expect(clearances);
-  clearancesCheck.toEqual([{ type: PollExample.Cleared, conversationId: ContextExample.ChatId,
+  expect(clearances).toEqual([{ type: PollExample.Cleared, conversationId: ContextExample.ChatId,
     turnId: ContextExample.TurnId, threadId: PollExample.Thread }]);
 }
 
@@ -221,8 +219,7 @@ export async function completionBeforeDetection(replace: boolean)
 {
   await completionBeforePoll(replace, true);
   const facts = await readChatFacts(nats.store, 'test', ContextExample.ChatId, ContextExample.TurnId);
-  const factsCheck = expect(facts);
-  factsCheck.toMatchObject({ turnEnded: true,
+  expect(facts).toMatchObject({ turnEnded: true,
     memoryContext: { status: ContextExample.Ended, executionAvailable: false } });
   assert.equal(facts.memoryContext?.events.size, 3);
   assert.equal(computer.calls.filter(targetInterrupt).length, 0);
@@ -259,8 +256,7 @@ export async function accessEvidence(ended = false)
   const cold = { readStream: nats.store.readStream.bind(nats.store), clock: nats.store.clock };
   const calls = [...computer.calls];
   const facts = await readChatFacts(cold, 'test', ContextExample.ChatId, ContextExample.TurnId);
-  const callsCheck = expect(computer.calls);
-  callsCheck.toEqual(calls);
+  expect(computer.calls).toEqual(calls);
   const state = facts.memoryContext!;
   assert.equal(state.status, ended ? ContextExample.Ended : ContextExample.Invalidated);
   assert.equal(state.executionAvailable, false);
@@ -271,10 +267,8 @@ export async function accessEvidence(ended = false)
       withdrawals.push(event);
   }
   assert.equal(withdrawals.length, 1);
-  const dataCheck = expect(withdrawals[0]!.data);
-  dataCheck.toMatchObject({ ...prepared,
+  expect(withdrawals[0]!.data).toMatchObject({ ...prepared,
     action: ContextExample.Invalidated, reason: PollExample.AccessChanged,
       scopePositions: state.scopePositions });
-  const references = expect(state.references);
-  references.toContainEqual({ scopeId, memoryId: DeliveryExample.Fact, revision: 1 });
+  expect(state.references).toContainEqual({ scopeId, memoryId: DeliveryExample.Fact, revision: 1 });
 }

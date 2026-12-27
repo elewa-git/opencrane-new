@@ -122,8 +122,7 @@ async function recoversLostReply()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(loseReply);
-  const refusal = expect(retire());
-  await refusal.rejects.toThrow('Routine retirement unavailable');
+  await expect(retire()).rejects.toThrow('Routine retirement unavailable');
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
@@ -141,22 +140,18 @@ async function conflicts()
 {
   await retire();
   await applyRetirement();
-  const refusal = expect(retire(ActorId.Bob));
-  await refusal.rejects.toThrow(new Error('Routine retirement refused'));
-  const refusal2 = expect(retire(AccessRole.Admin));
-  await refusal2.rejects.toThrow(new Error('Routine retirement refused'));
+  await expect(retire(ActorId.Bob)).rejects.toThrow(new Error('Routine retirement refused'));
+  await expect(retire(AccessRole.Admin)).rejects.toThrow(new Error('Routine retirement refused'));
   const changes = [ { routineId: RoutineExample.Other }, { expectedDefinitionRevision: 2 },
     { expectedScheduleRevision: 2 }, { expectedControlRevision: 2 },
     { expectedPosition: 0 } ];
   for (const change of changes) {
-    const refusal = expect(retire(ActorId.Alice, { ...input, ...change }));
-    await refusal
+    await expect(retire(ActorId.Alice, { ...input, ...change }))
       .rejects.toThrow('Routine retirement conflict');
   }
   const newChange = { ...input, changeId: 'orders:another-change',
     expectedPosition: await nats.store.head(RoutineExample.RoutineStream), expectedControlRevision: 2 };
-  const refusal3 = expect(retire(ActorId.Alice, newChange));
-  await refusal3.rejects.toThrow('Routine retirement refused');
+  await expect(retire(ActorId.Alice, newChange)).rejects.toThrow('Routine retirement refused');
   assert.equal((await rows()).length, 2);
 }
 it('binds the original id to actor, target, revisions and position', conflicts);
@@ -212,12 +207,10 @@ it.each(unreadableCases)(
 async function rejectsReplacement()
 {
   for (const extra of [{ actorId: ActorId.Bob }, { definition: {} }, { reason: RoutineExample.Other }]) {
-    const refusal = expect(retire(ActorId.Alice, { ...input, ...extra }));
-    await refusal.rejects.toThrow();
+    await expect(retire(ActorId.Alice, { ...input, ...extra })).rejects.toThrow();
   }
   for (const member of [AccessRole.Admin, ActorId.Bob, 'outsider']) {
-    const refusal = expect(retire(member));
-    await refusal.rejects.toThrow('Routine retirement refused');
+    await expect(retire(member)).rejects.toThrow('Routine retirement refused');
   }
   assert.equal((await rows()).length, 1);
 }
@@ -235,8 +228,7 @@ async function refusesSavedChanges(type: string)
   input.expectedDefinitionRevision = type === RoutineRecord.Reassigned ? 2 : 1;
   input.expectedControlRevision = type === RoutineRecord.Reassigned ? 2 : 1;
   const before = await nats.store.head();
-  const refusal = expect(retire());
-  await refusal.rejects.toThrow('Routine retirement refused');
+  await expect(retire()).rejects.toThrow('Routine retirement refused');
   assert.equal(await nats.store.head(), before);
 }
 it.each([RoutineRecord.Reassigned, RoutineRecord.Retired, MemberRecord.Removed])(
@@ -251,8 +243,7 @@ async function refusesLegacy()
   await nats.seed([legacy]);
   const request = { ...input, routineId: 'old', changeId: 'old:retire',
     expectedPosition: await nats.store.head('routine-old') };
-  const refusal = expect(retire(ActorId.Alice, request));
-  await refusal.rejects.toThrow('Routine retirement refused');
+  await expect(retire(ActorId.Alice, request)).rejects.toThrow('Routine retirement refused');
 }
 it('refuses a legacy routine', refusesLegacy);
 
@@ -263,13 +254,11 @@ async function missingReceiptAndOutage()
   input.expectedPosition = await nats.store.head(RoutineExample.RoutineStream);
   input.expectedDefinitionRevision = 2;
   input.expectedControlRevision = 2;
-  const refusal = expect(retire());
-  await refusal.rejects.toThrow('Routine retirement refused');
+  await expect(retire()).rejects.toThrow('Routine retirement refused');
   const auth = memberAuthorisation(binding, nats.store);
   await auth.handler.handle(unprojected, db);
   await fga.pause();
-  const refusal2 = expect(retire());
-  await refusal2.rejects.toThrow('Routine retirement refused');
+  await expect(retire()).rejects.toThrow('Routine retirement refused');
   await fga.resume();
   assert.equal((await rows()).length, 2);
 }
@@ -289,8 +278,7 @@ async function queuedChange(type: string)
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(changeBeforeAppend);
-  const refusal = expect(retire());
-  await refusal.rejects.toThrow();
+  await expect(retire()).rejects.toThrow();
   const saved = await rows();
   function isRetirement(row: StoredEvent)
   {
@@ -318,8 +306,7 @@ async function keepsOriginalDeadline()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(expireBeforeAppend);
-  const refusal = expect(retire());
-  await refusal.rejects.toThrow('Routine retirement unavailable');
+  await expect(retire()).rejects.toThrow('Routine retirement unavailable');
   vi.restoreAllMocks();
   assert.equal((await rows()).length, 1);
 }
@@ -425,8 +412,7 @@ async function refusesRecoveryWithoutAccess(condition: string)
     await fga.pause();
   }
   const append = vi.spyOn(nats.store, 'append');
-  const refusal = expect(retire());
-  await refusal.rejects.toThrow('Routine retirement refused');
+  await expect(retire()).rejects.toThrow('Routine retirement refused');
   assert.equal(append.mock.calls.length, 0);
   if (condition === RefusalCase.Outage) {
     await fga.resume();
@@ -454,8 +440,7 @@ async function changesDuringPublishRetry(condition: string)
     }
   }
   retry.failNextPublish(changeBeforeRetry);
-  const refusal = expect(retireRoutine(retry.store, binding, ActorId.Alice, input));
-  await refusal.rejects.toThrow();
+  await expect(retireRoutine(retry.store, binding, ActorId.Alice, input)).rejects.toThrow();
   assert.equal(retry.publishAttempts(), condition === RefusalCase.Reassignment ? 2 : 1);
   vi.restoreAllMocks();
   const saved = await rows();
@@ -485,8 +470,7 @@ async function refusesMalformedPrincipal(memberId: string)
   await saveMalformedPrincipal();
   const before = await nats.store.head();
   const append = vi.spyOn(nats.store, 'append');
-  const refusal = expect(retire(memberId));
-  await refusal.rejects.toThrow(new Error('Routine retirement unavailable'));
+  await expect(retire(memberId)).rejects.toThrow(new Error('Routine retirement unavailable'));
   assert.equal(append.mock.calls.length, 0);
   assert.equal(await nats.store.head(), before);
 }
@@ -511,11 +495,9 @@ async function hidesMalformedPrincipal(condition: string)
   const append = vi.spyOn(nats.store, 'append');
   const missing = { ...input, routineId: 'missing', changeId: 'missing:retire' };
   try {
-    const refusal = expect(retire(memberId, missing));
-    await refusal
+    await expect(retire(memberId, missing))
       .rejects.toThrow(new Error('Routine retirement refused'));
-    const refusal2 = expect(retire(memberId));
-    await refusal2.rejects.toThrow(new Error('Routine retirement refused'));
+    await expect(retire(memberId)).rejects.toThrow(new Error('Routine retirement refused'));
     assert.equal(append.mock.calls.length, 0);
     assert.equal(await nats.store.head(), before);
   } finally {
@@ -546,8 +528,7 @@ async function occupiedRetirement()
   assert.deepEqual(results[0], results[1]);
   assert.equal(await nats.store.head(), before + 1);
   const saved = await rows();
-  const recordCheck = expect(saved.at(-1)?.event);
-  recordCheck.toMatchObject({ type: RoutineRecord.Retired,
+  expect(saved.at(-1)?.event).toMatchObject({ type: RoutineRecord.Retired,
     data: { affectedRun: RoutineExample.Occurrence, controlRevision: 2 } });
   let state: RoutineState | undefined;
   for (const row of saved) {
@@ -560,14 +541,12 @@ async function occupiedRetirement()
   await applyRetirement();
   assert.deepEqual(await retire(), results[0]);
   for (const change of changedRequests) {
-    const refusal = expect(retire(ActorId.Alice, { ...input, ...change }));
-    await refusal
+    await expect(retire(ActorId.Alice, { ...input, ...change }))
       .rejects.toThrow('Routine retirement conflict');
   }
   for (const member of [AccessRole.Admin, ActorId.Bob, 'outsider']) {
     for (const change of [{}, { expectedPosition: 0 }, { changeId: 'orders:unknown' }]) {
-      const refusal = expect(retire(member, { ...input, ...change }));
-      await refusal
+      await expect(retire(member, { ...input, ...change }))
         .rejects.toThrow('Routine retirement refused');
     }
   }

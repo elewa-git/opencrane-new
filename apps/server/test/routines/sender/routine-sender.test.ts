@@ -142,14 +142,11 @@ async function exactAdmission()
     messageId, turnId, rootId: actor.state.roots[0]!.rootId, senderAttemptId: 'sender-attempt',
     admission: { eventId: admission.eventId, position: admission.position },
     executionAvailable: false };
-  const resultsCheck = expect(results);
-  resultsCheck.toEqual([expected, expected]);
-  const inspectCheck = expect(await inspect());
-  inspectCheck.toEqual(expected);
+  expect(results).toEqual([expected, expected]);
+  expect(await inspect()).toEqual(expected);
   assert.equal(await nats.store.head(), before);
   assert.equal(actor.state.roots.length, 1);
-  const reservationsCheck = expect(actor.state.reservations);
-  reservationsCheck.toEqual([]);
+  expect(actor.state.reservations).toEqual([]);
   assert.doesNotMatch(JSON.stringify(results), /Private|ciphertext|keyId|private-service/u);
 }
 it('duplicate inspections preserve distinct input and turn ids without inferring unsent',
@@ -181,8 +178,7 @@ async function lostReply()
   const result = await inspect();
   await nats.stop();
   await nats.restart();
-  const inspectCheck = expect(await inspect());
-  inspectCheck.toEqual(result);
+  expect(await inspect()).toEqual(result);
   assert.equal(result.status, unconfirmedSend);
   assert.equal(await nats.store.head(), before);
 }
@@ -236,12 +232,10 @@ async function retainsUncertainHold()
   const hold = await actor.beginCall(call, undefined, undefined, root.rootId);
   await actor.uncertain(hold, 'settle_timeout');
   const before = await nats.store.head();
-  const inspectCheck = expect(await inspect());
-  inspectCheck.toMatchObject({ status: unconfirmedSend, rootId: root.rootId });
+  expect(await inspect()).toMatchObject({ status: unconfirmedSend, rootId: root.rootId });
   const checked = await savedActivation();
   await checked.fresh();
-  const rootTotalsCheck = expect(rootTotals(actor.state, root.rootId));
-  rootTotalsCheck.toEqual({
+  expect(rootTotals(actor.state, root.rootId)).toEqual({
     settledCents: 0, heldCents: 0, availableCents: 1000 });
   assert.equal(await nats.store.head(), before);
 }
@@ -282,8 +276,7 @@ async function historyBeforeAccess()
   headSpy.mockImplementation(recordHead);
   const readStreamSpy = vi.spyOn(nats.store, 'readStream');
   readStreamSpy.mockImplementation(delayedRead);
-  const inspectCheck = expect(await inspect());
-  inspectCheck.toMatchObject({ status: unconfirmedSend, executionAvailable: false });
+  expect(await inspect()).toMatchObject({ status: unconfirmedSend, executionAvailable: false });
   assert.ok(elapsed >= 6000);
 }
 it('reads growing histories before fresh access without watching the conversation',
@@ -305,8 +298,7 @@ async function unrelatedTraffic()
   }
   const headSpy = vi.spyOn(nats.store, 'head');
   headSpy.mockImplementation(appendActivity);
-  const inspectCheck = expect(await inspect());
-  inspectCheck.toMatchObject({ status: unconfirmedSend, executionAvailable: false });
+  expect(await inspect()).toMatchObject({ status: unconfirmedSend, executionAvailable: false });
   assert.ok(count > 1);
 }
 it('sustained unrelated activity does not prevent inspection', unrelatedTraffic);
@@ -323,8 +315,7 @@ async function missingCompanyConfirmation()
   const authority = createRoutineSender(options, nats.store, worker(),
     input, selection, 'sender-attempt');
   const append = vi.spyOn(nats.store, 'append');
-  const sendCheck = expect(await authority.send(preparedComputer.wake));
-  sendCheck.toEqual({ status: unconfirmedSend });
+  expect(await authority.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   function isSendAuthorisationAppend(call: typeof append.mock.calls[number])
   {
     const proposed = proposedEvent.safeParse(call[0].event);
@@ -336,8 +327,7 @@ async function missingCompanyConfirmation()
   {
     return row.event.type === sendAuthorised;
   }
-  const filterCheck = expect(rows.filter(isAuthorisation));
-  filterCheck.toEqual([]);
+  expect(rows.filter(isAuthorisation)).toEqual([]);
   assert.equal(preparedComputer.sends, 0);
   append.mockRestore();
 }
@@ -355,15 +345,13 @@ async function missingCredentialUseCheck()
     custodyRecordVersion: '1' };
   const authority = createRoutineSender(options, nats.store, worker(), input,
     selection, 'sender-attempt');
-  const sendCheck = expect(await authority.send(preparedComputer.wake));
-  sendCheck.toEqual({ status: unconfirmedSend });
+  expect(await authority.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   const rows = await history(nats.store, ordersStream, installation);
   function isAuthorisation(row: typeof rows[number])
   {
     return row.event.type === sendAuthorised;
   }
-  const filterCheck = expect(rows.filter(isAuthorisation));
-  filterCheck.toEqual([]);
+  expect(rows.filter(isAuthorisation)).toEqual([]);
   assert.equal(preparedComputer.sends, 0);
 }
 it('refuses a direct sender without a credential-use check before authorisation',
@@ -399,8 +387,7 @@ async function refusesCredentialVersionChangedBeforeReleaseReply()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(changeVersionBeforeReply);
-  const sendCheck = expect(await authority.send(preparedComputer.wake));
-  sendCheck.toEqual({ status: unconfirmedSend });
+  expect(await authority.send(preparedComputer.wake)).toEqual({ status: unconfirmedSend });
   assert.equal(releaseReplyDelayed, true);
   assert.equal(preparedComputer.sends, 0);
 }
@@ -455,20 +442,16 @@ async function handsOffOnce()
   }
   try {
     const results = await Promise.all([authority.send(wake), sendOnce(wake)]);
-    const sends = expect(results);
-    sends.toContainEqual({ status: sentTurn });
+    expect(results).toContainEqual({ status: sentTurn });
     await until(computer.executed);
     const starts = await savedStarts();
     assert.equal(starts.length, 1);
-    const dataCheck = expect(starts[0]!.event.data);
-    dataCheck.toMatchObject({ turnId, messageId,
+    expect(starts[0]!.event.data).toMatchObject({ turnId, messageId,
       rootId: actor.state.roots[0]!.rootId, threadId: selection.threadId });
     assert.equal(await readFile(`${directory}/journal.executions`, 'utf8'), `${turnId}\n`);
-    const sendCheck = expect(await authority.send(computer.wake));
-    sendCheck.toEqual({ status: unconfirmedSend });
+    expect(await authority.send(computer.wake)).toEqual({ status: unconfirmedSend });
     await computer.restart();
-    const senderCheck = expect(await sendOnce(computer.wake));
-    senderCheck.toEqual({ status: unconfirmedSend });
+    expect(await sendOnce(computer.wake)).toEqual({ status: unconfirmedSend });
     assert.equal(computer.starts, 1);
     assert.equal(computer.nativeStarts, 1);
     assert.equal(computer.sends, 1);
@@ -477,10 +460,8 @@ async function handsOffOnce()
     assert.ok(activity > 2);
     assert.equal(startAppends, 2);
     assert.equal(await nats.store.head(budgetStream), budgetPosition);
-    const reservationsCheck = expect(actor.state.reservations);
-    reservationsCheck.toEqual([]);
-    const rootTotalsCheck = expect(rootTotals(actor.state, root.rootId));
-    rootTotalsCheck.toEqual({
+    expect(actor.state.reservations).toEqual([]);
+    expect(rootTotals(actor.state, root.rootId)).toEqual({
       settledCents: 0, heldCents: 0, availableCents: 1000 });
     const rows = await history(nats.store, `conversation-${conversationId}`, installation);
     expectRoutineInput(rows);
@@ -523,15 +504,12 @@ async function refusesAfterWake(kind: string)
     return computer.wake();
   }
   try {
-    const sendCheck = expect(await authority.send(wake));
-    sendCheck.toEqual({ status: unconfirmedSend });
+    expect(await authority.send(wake)).toEqual({ status: unconfirmedSend });
     assert.equal(wakes, 1);
     assert.equal(computer.sends, 0);
     assert.equal(computer.starts, 0);
-    const savedStartsCheck = expect(await savedStarts());
-    savedStartsCheck.toEqual([]);
-    const sendCheckAgain = expect(await authority.send(computer.wake));
-    sendCheckAgain.toEqual({ status: unconfirmedSend });
+    expect(await savedStarts()).toEqual([]);
+    expect(await authority.send(computer.wake)).toEqual({ status: unconfirmedSend });
   } finally { await computer.close(); }
 }
 it.each(['member', 'grant', 'expiry', routinePaused, 'computer', stopWork, stopByOwner,
@@ -545,10 +523,8 @@ async function inert(enabled: boolean, replay: boolean)
   const wake = vi.fn(forbidden);
   const authority = enabled ? sender(enabled, replay)
     : createRoutineSender({}, nats.store, worker(), input, selection, 'sender-attempt');
-  const sendCheck = expect(await authority.send(wake));
-  sendCheck.toEqual({ status: unconfirmedSend });
-  const wakeCheck = expect(wake);
-  wakeCheck.not.toHaveBeenCalled();
+  expect(await authority.send(wake)).toEqual({ status: unconfirmedSend });
+  expect(wake).not.toHaveBeenCalled();
   assert.equal(await nats.store.head(), before);
 }
 it.each([[false, false], [true, true]])('does not wake or send enabled=%s replay=%s', inert);
@@ -611,11 +587,9 @@ async function losesReply(stage: string)
       await until(refused);
       assert.equal(computer.starts, 0);
     }
-    const sendCheck = expect(await authority.send(computer.wake));
-    sendCheck.toEqual({ status: unconfirmedSend });
+    expect(await authority.send(computer.wake)).toEqual({ status: unconfirmedSend });
     await computer.restart();
-    const senderCheck = expect(await sendOnce(computer.wake));
-    senderCheck.toEqual({ status: unconfirmedSend });
+    expect(await sendOnce(computer.wake)).toEqual({ status: unconfirmedSend });
     assert.ok(computer.starts <= 1);
     assert.equal(computer.sends, stage === activationAdmitted ? 0 : 1);
     assert.ok((await savedStarts()).length <= 1);
@@ -650,8 +624,7 @@ async function refusesChangedStart(field: string)
   try {
     await authority.send(computer.wake);
     await until(closed);
-    const savedStartsCheck = expect(await savedStarts());
-    savedStartsCheck.toEqual([]);
+    expect(await savedStarts()).toEqual([]);
     assert.equal(computer.starts, 0);
   } finally {
     monotonicClock.mockRestore();
@@ -689,8 +662,7 @@ async function changesAtStartAppend()
     await until(reachedAppend);
     const link = await computer.wake();
     await link.settled();
-    const savedStartsCheck = expect(await savedStarts());
-    savedStartsCheck.toEqual([]);
+    expect(await savedStarts()).toEqual([]);
     assert.equal(computer.starts, 0);
   } finally { await computer.close(); }
 }
@@ -701,11 +673,9 @@ async function wrongComputerLink()
 {
   const computer = await recordingComputer('other-computer');
   try {
-    const senderCheck = expect(await sendOnce(computer.wake));
-    senderCheck.toEqual({ status: unconfirmedSend });
+    expect(await sendOnce(computer.wake)).toEqual({ status: unconfirmedSend });
     assert.equal(computer.sends, 0);
-    const savedStartsCheck = expect(await savedStarts());
-    savedStartsCheck.toEqual([]);
+    expect(await savedStarts()).toEqual([]);
   } finally { await computer.close(); }
 }
 it('keeps routine instructions off a connection for another computer', wrongComputerLink);
@@ -717,10 +687,8 @@ async function expectRefusedStart(computer: typeof preparedComputer, change: Rou
 {
   const wake = vi.fn(computer.wake);
   const result = await sendWithFixtureTime(sender, wake);
-  const resultCheck = expect(result);
-  resultCheck.toEqual({ status: unconfirmedSend });
-  const attemptedWake = expect(wake, 'The sender must reach the computer');
-  attemptedWake.toHaveBeenCalledTimes(1);
+  expect(result).toEqual({ status: unconfirmedSend });
+  expect(wake, 'The sender must reach the computer').toHaveBeenCalledTimes(1);
   // An early refusal can leave the prepared session open without sending a turn.
   assert.equal(computer.sends, 1, 'The sender must send one turn to the bridge');
   assert.equal(change.status, appliedChange, 'The change must take effect at the computer start');
@@ -864,8 +832,7 @@ async function refusesRelevantComputerChange(kind: string)
     await expectRefusedStart(computer, change);
     const starts = await savedStarts();
     for (const start of starts) {
-      const dataCheck = expect(start.event.data);
-      dataCheck.not.toMatchObject({ turnId });
+      expect(start.event.data).not.toMatchObject({ turnId });
     }
   } finally {
     await computer.close();
@@ -883,14 +850,11 @@ async function keepsNativeSession()
   assert.equal(second, 'native-thread-2');
   assert.equal(selection.threadId, 'native-thread-1');
   const result = await sendWithFixtureTime(sender, computer.wake);
-  const resultCheck = expect(result);
-  resultCheck.toEqual({ status: sentTurn });
+  expect(result).toEqual({ status: sentTurn });
   await until(computer.executed);
   assert.equal(computer.nativeStarts, 2);
-  const executedThreadsCheck = expect(computer.executedThreads);
-  executedThreadsCheck.toEqual(['native-thread-1']);
-  const responseCheck = expect(actor.state.roots[0]);
-  responseCheck.toMatchObject({ threadId: 'native-thread-1' });
+  expect(computer.executedThreads).toEqual(['native-thread-1']);
+  expect(actor.state.roots[0]).toMatchObject({ threadId: 'native-thread-1' });
   assert.equal((await savedStarts()).length, 1);
 }
 it('retains the first native session when another start returns a distinct id', keepsNativeSession);
@@ -908,8 +872,7 @@ async function refusesSecondPreparation()
   const settled = preparation.catch(rememberRefusal);
   function promptlyRefused()
   {
-    const refusalCheck = expect(refusal);
-    refusalCheck.toEqual(new Error('Routine thread unavailable'));
+    expect(refusal).toEqual(new Error('Routine thread unavailable'));
   }
   await vi.waitFor(promptlyRefused);
   await settled;

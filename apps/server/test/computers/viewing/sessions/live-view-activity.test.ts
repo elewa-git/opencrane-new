@@ -610,8 +610,7 @@ async function closesRemovedMemberBeforeSlowDesktopRead(laterInvitation: boolean
     await remove();
     const removalSequence = await current.nats.reader.head('member-alice');
     const removal = await current.nats.reader.readEvent(removalSequence);
-    const eventCheck = expect(removal.event);
-    eventCheck.toMatchObject({
+    expect(removal.event).toMatchObject({
       type: memberRemoved, subject: 'member-alice', data: { memberId: ActorId.Alice },
     });
     if (laterInvitation) {

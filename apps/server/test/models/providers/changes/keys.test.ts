@@ -41,8 +41,7 @@ async function selectsRegistryModelsWithoutGrants()
   assert.equal((await auth.use('person', AccessRole.Owner, 'model',
     BindingExample.Alternative)).allowed, false);
   await runner.run(providers);
-  const responseCheck = expect(await readProvider('/api/org/providers/primary'));
-  responseCheck.toMatchObject({
+  expect(await readProvider('/api/org/providers/primary')).toMatchObject({
     rows: [{ enabledModels: [BindingExample.Alternative, 'gpt-6.1-sol'] }],
     access: { grantsAvailable: true, reason: VerificationExample.GrantRoutes } });
   assert.equal((await request(HttpMethod.Write, '/api/org/providers', { ...body,
@@ -152,10 +151,8 @@ async function refusesSecretFailure()
     const response = await request(HttpMethod.Write, '/api/org/providers/primary/key',
       { commandId: 'secret-down', expectedRevision: 4, key: 'fixture-rejected-key' });
     assert.equal(response.statusCode, 503);
-    const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain('fixture-rejected-key');
-    const bodyCheckAgain = expect(response.body);
-    bodyCheckAgain.not.toContain('fixture-secret-failure');
+    expect(response.body).not.toContain('fixture-rejected-key');
+    expect(response.body).not.toContain('fixture-secret-failure');
   } finally {
     save.mockRestore();
   }
@@ -185,14 +182,12 @@ async function reconcilesLostSaveReply()
     writer.mockRestore();
   }
   const status = await request(HttpMethod.Read, '/api/org/providers/primary/changes/lost-key-reply');
-  const jsonCheck = expect(received(status));
-  jsonCheck.toMatchObject({ status: WorkStatus.Appended, revision: 5 });
+  expect(received(status)).toMatchObject({ status: WorkStatus.Appended, revision: 5 });
   const before = await nats.store.head();
   assert.equal((await request(HttpMethod.Write, '/api/org/providers/primary/key', input)).statusCode, 200);
   assert.equal(await nats.store.head(), before);
   const configuration = await readFile(`${secretDirectory}/gateway.json`, 'utf8');
-  const configurationCheck = expect(configuration);
-  configurationCheck.not.toContain('fixture-lost-key');
+  expect(configuration).not.toContain('fixture-lost-key');
 }
 it('lost save acknowledgement reconciles the original change without another secret or event',
   reconcilesLostSaveReply);
@@ -244,8 +239,7 @@ async function cleansRejectedSecret()
     const input = { commandId: VerificationExample.OrphanKey, expectedRevision: 5, key: 'fixture-orphan' };
     assert.equal((await request(HttpMethod.Write, '/api/org/providers/primary/key', input)).statusCode, 409);
     const reference = providerSecretRef('acme', ProviderExample.Primary, VerificationExample.OrphanKey);
-    const discarded = expect(secrets.read(reference));
-    await discarded.rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(secrets.read(reference)).rejects.toMatchObject({ code: 'ENOENT' });
   } finally {
     writer.mockRestore();
   }

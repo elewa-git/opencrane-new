@@ -53,8 +53,7 @@ async function recordsUpstreamFailure(scenario: (typeof upstreamFailureCases)[nu
     assert.equal(response.statusCode, 200);
     assert.equal(upstreamReplies.calls - before, 1);
     const status = await request(HttpMethod.Read, `/api/org/providers/${commandId}/changes/${commandId}`);
-    const jsonCheck = expect(received(status));
-    jsonCheck.toMatchObject({ outcome: scenario.outcome });
+    expect(received(status)).toMatchObject({ outcome: scenario.outcome });
     if (scenario.action === VerificationExample.PaidTest) {
       const reservation = actor.state.reservations.at(-1);
       assert.equal(reservation?.settledCents, scenario.settledCents);
@@ -98,8 +97,7 @@ async function recordsRedirectAsUnknown(action: typeof ProviderExample.Reachabil
     // The redirect target must never be called: it would receive our check token.
     assert.equal(upstreamReplies.redirects, targetHitsBefore);
     const status = await request(HttpMethod.Read, `/api/org/providers/${commandId}/changes/${commandId}`);
-    const jsonCheck = expect(received(status));
-    jsonCheck.toMatchObject({ outcome: VerificationExample.Unconfirmed });
+    expect(received(status)).toMatchObject({ outcome: VerificationExample.Unconfirmed });
   } finally {
     upstreamReplies.redirect = VerificationExample.Empty;
     target.close();
@@ -120,8 +118,7 @@ async function recordsUnexpectedModelListAsUnknown()
     const response = await request(HttpMethod.Write, `/api/org/providers/${commandId}/verify`, input);
     assert.equal(response.statusCode, 200);
     const status = await request(HttpMethod.Read, `/api/org/providers/${commandId}/changes/${commandId}`);
-    const jsonCheck = expect(received(status));
-    jsonCheck.toMatchObject({ outcome: VerificationExample.Unconfirmed });
+    expect(received(status)).toMatchObject({ outcome: VerificationExample.Unconfirmed });
   } finally {
     upstreamReplies.unexpectedBody = false;
   }
@@ -142,8 +139,7 @@ async function recordsNoFakeGatewayObservations()
   try {
     usage = await readFile(`${secretDirectory}/usage.jsonl`, 'utf8');
   } catch (error) {
-    const errorCheck = expect(error);
-    errorCheck.toMatchObject({ code: 'ENOENT' });
+    expect(error).toMatchObject({ code: 'ENOENT' });
   }
   const content = usage.trim();
   const lines = content.split('\n');

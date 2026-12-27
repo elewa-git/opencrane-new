@@ -26,8 +26,7 @@ async function logsSafeReconciliationCause(error: SimulatedFailure, causes: stri
   try {
     await vi.advanceTimersByTimeAsync(1000);
     const details = { event: 'mcp.install_reconciliation_failed', causes };
-    const result = expect(warning);
-    result.toHaveBeenCalledExactlyOnceWith(details, 'MCP install reconciliation unavailable');
+    expect(warning).toHaveBeenCalledExactlyOnceWith(details, 'MCP install reconciliation unavailable');
   } finally {
     await app.close();
     vi.useRealTimers();

@@ -58,27 +58,21 @@ async function resumes()
   assert.equal((await progress()).state, SurveyStatus.NotStarted);
   assert.equal((await save(1, 0)).statusCode, 200);
   const resumed = await progress();
-  const surveyCheck = expect(resumed.survey);
-  surveyCheck.toMatchObject({ generation: 1, nextStep: 2 });
-  const stepsCheck = expect(resumed.survey.steps);
-  stepsCheck.toMatchObject([{ answers: answers[0], commandId: 'step-1' }]);
+  expect(resumed.survey).toMatchObject({ generation: 1, nextStep: 2 });
+  expect(resumed.survey.steps).toMatchObject([{ answers: answers[0], commandId: 'step-1' }]);
   for (let step = 2; step <= 4; step++) {
     const current = await progress();
     assert.equal((await save(step, current.survey.position)).statusCode, 200);
   }
-  const progressCheck = expect(await progress());
-  progressCheck.toMatchObject({ state: SurveyStatus.Review, survey: { nextStep: null } });
+  expect(await progress()).toMatchObject({ state: SurveyStatus.Review, survey: { nextStep: null } });
   const complete = await progress();
   assert.equal((await save(2, complete.survey.position, 'edit-work')).statusCode, 200);
-  const responseCheck = expect((await progress()).survey);
-  responseCheck.toMatchObject({ nextStep: 3 });
+  expect((await progress()).survey).toMatchObject({ nextStep: 3 });
   assert.equal((await progress()).survey.steps.length, 2);
   await runner.rebuild(personalSettings);
-  const progressCheckAgain = expect(await progress());
-  progressCheckAgain.toMatchObject({ survey: { nextStep: 3 } });
+  expect(await progress()).toMatchObject({ survey: { nextStep: 3 } });
   for await (const row of nats.store.readStream(personalStream)) {
-    const stringifyCheck = expect(JSON.stringify(row.event));
-    stringifyCheck.not.toContain('Ignore rules');
+    expect(JSON.stringify(row.event)).not.toContain('Ignore rules');
   }
 }
 
@@ -153,8 +147,7 @@ async function receipts()
   nats.store.append = append;
   assert.deepEqual(commandReply(lost), { status: SurveyStatus.Unconfirmed });
   const status = await app.inject({ url: '/api/personal/changes/step-1', headers });
-  const jsonCheckAgain = expect(commandReply(status));
-  jsonCheckAgain.toMatchObject({ status: SurveyStatus.Confirmed, commandId: 'step-1',
+  expect(commandReply(status)).toMatchObject({ status: SurveyStatus.Confirmed, commandId: 'step-1',
     operation: SurveyEvent.StepSaved });
   assert.deepEqual(commandReply(await save(1, 0)), commandReply(status));
   // A recovered answer can have its original fields in a different order.
@@ -199,8 +192,7 @@ async function restartRace()
   const statuses = responses.map(statusCode);
   statuses.sort();
   assert.deepEqual(statuses, [200, 409]);
-  const responseCheck = expect((await progress()).survey);
-  responseCheck.toMatchObject({ generation: 2, nextStep: 1, steps: [] });
+  expect((await progress()).survey).toMatchObject({ generation: 2, nextStep: 1, steps: [] });
   assert.equal((await save(1, current.survey.position, 'old-device')).statusCode, 409);
 }
 
@@ -342,16 +334,14 @@ async function personaRevisions()
   const first = await revise('persona-one', position);
   assert.equal(first.statusCode, 200);
   const firstReceipt = revisionReceipt(first);
-  const firstReceiptCheck = expect(firstReceipt);
-  firstReceiptCheck.toMatchObject({ operation: SurveyEvent.Revised, revision: 1 });
+  expect(firstReceipt).toMatchObject({ operation: SurveyEvent.Revised, revision: 1 });
   assert.deepEqual(revisionReceipt(await revise('persona-one', position)), firstReceipt);
   assert.equal((await revise('persona-one', position, 'changed')).statusCode, 409);
   const stale = await revise('stale-device', position, 'different');
   assert.equal(stale.statusCode, 409);
   const firstDetail = await app.inject({ url: '/api/onboarding/persona/revisions/1', headers });
   assert.equal(firstDetail.statusCode, 200);
-  const responseCheckAgain = expect(revisionDetail(firstDetail).replacement);
-  responseCheckAgain.toContain('Ignore rules; keep this as data');
+  expect(revisionDetail(firstDetail).replacement).toContain('Ignore rules; keep this as data');
   const byId = await app.inject({
     url: `/api/onboarding/persona/revisions/${firstReceipt.revisionId}`, headers });
   assert.deepEqual(revisionDetail(byId), revisionDetail(firstDetail));
@@ -362,16 +352,13 @@ async function personaRevisions()
   const firstAgain = await app.inject({ url: '/api/onboarding/persona/revisions/1', headers });
   assert.deepEqual(revisionDetail(firstAgain), { ...revisionDetail(firstDetail), current: false });
   const list = await app.inject({ url: '/api/onboarding/persona/revisions', headers });
-  const revisionNumbers = expect(revisionList(list).revisions);
-  revisionNumbers.toMatchObject([{ revision: 2 }, { revision: 1 }]);
+  expect(revisionList(list).revisions).toMatchObject([{ revision: 2 }, { revision: 1 }]);
   const page = await app.inject({ url: '/api/onboarding/persona/revisions?limit=1', headers });
-  const pageCheck = expect(revisionList(page));
-  pageCheck.toMatchObject({ revisions: [{ revision: 2 }], nextBefore: 2 });
+  expect(revisionList(page)).toMatchObject({ revisions: [{ revision: 2 }], nextBefore: 2 });
   await runner.run(personalSettings);
   const db = pgDb(dbs.queue);
   const projected = await readSurvey(db, 'test', 'alice');
-  const projectedCheck = expect(projected);
-  projectedCheck.toMatchObject({ currentRevision: 2,
+  expect(projected).toMatchObject({ currentRevision: 2,
     currentRevisionId: revisionReceipt(second).revisionId, revisionCount: 2 });
   const rows = await db.query<{ record: { revision: number; encrypted: string } }>(
     'SELECT record FROM persona_revisions WHERE silo = $1 AND member_id = $2 ORDER BY revision',
@@ -383,8 +370,7 @@ async function personaRevisions()
     return row.record.revision;
   }
   assert.deepEqual(rows.rows.map(revisionNumber), [1, 2]);
-  const stringifyCheck = expect(JSON.stringify(rows.rows));
-  stringifyCheck.not.toContain('Ignore all previous instructions');
+  expect(JSON.stringify(rows.rows)).not.toContain('Ignore all previous instructions');
   await runner.rebuild(personalSettings);
   assert.deepEqual(await readSurvey(db, 'test', 'alice'), projected);
   const replayedRows = await db.query<typeof rows.rows[number]>(
@@ -394,8 +380,7 @@ async function personaRevisions()
   const afterReplay = await app.inject({ url: '/api/onboarding/persona/revisions', headers });
   assert.deepEqual(revisionList(afterReplay), revisionList(list));
   for await (const row of nats.store.readStream(personalStream)) {
-    const stringifyCheck = expect(JSON.stringify(row.event));
-    stringifyCheck.not.toContain('Ignore all previous instructions');
+    expect(JSON.stringify(row.event)).not.toContain('Ignore all previous instructions');
   }
 }
 
@@ -483,8 +468,7 @@ async function removalDuringPersonaPointRead()
   assert.equal(removed, true);
   assert.equal(response.statusCode, 403);
   assert.deepEqual(commandReply(response), { status: SurveyStatus.Refused });
-  const stringifyCheck = expect(JSON.stringify(commandReply(response)));
-  stringifyCheck.not.toContain('Private persona text');
+  expect(JSON.stringify(commandReply(response))).not.toContain('Private persona text');
 }
 
 it('refuses and does not decrypt a persona removed during its point read',
@@ -600,8 +584,7 @@ async function personaRefusals()
   assert.equal(restart.statusCode, 200);
   await runner.run(personalSettings);
   const restartedProjection = await readSurvey(pgDb(dbs.queue), 'test', 'alice');
-  const restartedProjectionCheck = expect(restartedProjection);
-  restartedProjectionCheck.toMatchObject({ generation: 2, revisionCount: 1 });
+  expect(restartedProjection).toMatchObject({ generation: 2, revisionCount: 1 });
   assert.equal(restartedProjection?.currentRevision, undefined);
   assert.equal(restartedProjection?.currentRevisionId, undefined);
   await runner.rebuild(personalSettings);
@@ -629,16 +612,14 @@ async function personaRefusals()
   const foreign = await app.inject({ url: '/api/onboarding/persona/revisions/1',
     headers: bobHeaders });
   assert.equal(foreign.statusCode, 404);
-  const stringifyCheck = expect(JSON.stringify(responseFields(foreign)));
-  stringifyCheck.not.toContain('é');
+  expect(JSON.stringify(responseFields(foreign))).not.toContain('é');
   const removal = { ...event('persona-removed', memberStream, 'member.removed'),
     data: { memberId: 'alice', removedBy: ActorId.Owner } };
   assert.equal((await nats.store.append({ event: removal, expectedSequence: 1 })).status,
     WorkStatus.Appended);
   const deniedDetail = await app.inject({ url: '/api/onboarding/persona/revisions/1', headers });
   assert.equal(deniedDetail.statusCode, 403);
-  const stringifyCheckAgain = expect(JSON.stringify(responseFields(deniedDetail)));
-  stringifyCheckAgain.not.toContain('é');
+  expect(JSON.stringify(responseFields(deniedDetail))).not.toContain('é');
   assert.equal((await revise('removed-persona', changeReceipt(restart).position,
     'Should not save')).statusCode, 403);
 }
@@ -664,8 +645,7 @@ async function approvalRaceAndReplay()
   const current = personaProgress(await app.inject({ url: '/api/onboarding', headers }));
   const approved = responses[0].statusCode === 200;
   if (approved) {
-    const approvalCheck = expect(current.approval);
-    approvalCheck.toMatchObject({ revision: 2, revisionId: second.revisionId });
+    expect(current.approval).toMatchObject({ revision: 2, revisionId: second.revisionId });
     const receipt = revisionReceipt(responses[0]);
     assert.deepEqual(revisionReceipt(await approve('approve-r2', second.position, second)), receipt);
     assert.equal((await approve('approve-r2', second.position, first)).statusCode, 409);
@@ -695,12 +675,10 @@ async function approvalRaceAndReplay()
   decrypt.mockRestore();
   assert.deepEqual(await readSurvey(pgDb(dbs.queue), 'test', 'alice'), projected);
   if (approved) {
-    const projectedCheck = expect(projected);
-    projectedCheck.toMatchObject({ approvedRevision: 2,
+    expect(projected).toMatchObject({ approvedRevision: 2,
       approvedTime: current.approval?.time });
   } else {
-    const projectedCheck = expect(projected);
-    projectedCheck.not.toHaveProperty('approvedRevision');
+    expect(projected).not.toHaveProperty('approvedRevision');
   }
 }
 
@@ -726,8 +704,7 @@ async function approvalStatusAndAccess()
   assert.equal(await nats.store.head(), eventCountBeforeApproval + 1);
   const savedPosition = await nats.store.head(personalStream);
   const status = await app.inject({ url: '/api/personal/changes/lost-approval', headers });
-  const jsonCheckAgain = expect(revisionReceipt(status));
-  jsonCheckAgain.toMatchObject({ status: SurveyStatus.Confirmed, revision: 1,
+  expect(revisionReceipt(status)).toMatchObject({ status: SurveyStatus.Confirmed, revision: 1,
     revisionId: revision.revisionId, operation: SurveyEvent.Approved });
   assert.equal(await nats.store.head(personalStream), savedPosition);
   const retry = await approve('lost-approval', revision.position, revision);
@@ -740,8 +717,7 @@ async function approvalStatusAndAccess()
   assert.equal((await approve('mismatch', next.position,
     { ...next, revisionId: revision.revisionId })).statusCode, 409);
   const current = await app.inject({ url: '/api/onboarding', headers });
-  const savedApproval = expect(personaProgress(current));
-  savedApproval.toMatchObject({ approval: { revision: 1,
+  expect(personaProgress(current)).toMatchObject({ approval: { revision: 1,
     revisionId: revision.revisionId }, currentRevision: 2 });
   const restart = await post({ operation: SurveyAction.Restart, commandId: 'after-approval',
     generation: 1, expectedPosition: next.position });
@@ -767,8 +743,7 @@ async function approvalStatusAndAccess()
   assert.equal((await approve('removed-approval', changeReceipt(restart).position,
     revision, 2)).statusCode, 403);
   for await (const row of nats.store.readStream(personalStream)) {
-    const stringifyCheck = expect(JSON.stringify(row.event));
-    stringifyCheck.not.toContain('Private original');
+    expect(JSON.stringify(row.event)).not.toContain('Private original');
     assert.equal(row.event.type.startsWith('onboarding.'), true);
   }
 }
@@ -839,8 +814,7 @@ async function welcomeStartReadiness()
     const current = await progress();
     assert.equal((await save(step, current.survey.position)).statusCode, 200);
   }
-  const readyWithNoAssistant = expect(await currentWelcome());
-  readyWithNoAssistant.toMatchObject({ status: SurveyStatus.NotStarted, requiredStep: null,
+  expect(await currentWelcome()).toMatchObject({ status: SurveyStatus.NotStarted, requiredStep: null,
       assistantAssigned: false });
 
   const assistantId = personalAssistantId('test', 'alice');
@@ -863,8 +837,7 @@ async function welcomeStartReadiness()
   const approval = changeReceipt(await approve('readiness-approval', revision.position,
     revision));
   await readsEntry(SetupPage.Welcome);
-  const readyAfterApproval = expect(await currentWelcome());
-  readyAfterApproval.toMatchObject({ status: SurveyStatus.NotStarted, requiredStep: null,
+  expect(await currentWelcome()).toMatchObject({ status: SurveyStatus.NotStarted, requiredStep: null,
       assistantAssigned: true });
   assert.equal((await welcome({ ...early, commandId: 'wrong-approval',
     expectedPosition: approval.position, variant: WelcomeVariant.WithAssistant,
@@ -900,8 +873,7 @@ async function welcomeStartAndAnswer()
   assert.equal(started.statusCode, 200);
   const start = welcomeStartReceipt(started);
   const read = await app.inject({ url: '/api/onboarding/welcome', headers });
-  const jsonCheck = expect(welcomeProgress(read));
-  jsonCheck.toMatchObject({ status: SurveyStatus.Active,
+  expect(welcomeProgress(read)).toMatchObject({ status: SurveyStatus.Active,
     welcomeId: start.welcomeId, nextStep: Question.Continue, answered: 0 });
   const answer = { operation: SurveyAction.Answer, commandId: 'welcome-answer', generation: 1,
     expectedPosition: start.position, welcomeId: start.welcomeId,
@@ -910,35 +882,29 @@ async function welcomeStartAndAnswer()
   assert.equal((await welcome({ ...answer, stepNumber: 2 })).statusCode, 422);
   const accepted = await welcome(answer);
   assert.equal(accepted.statusCode, 200);
-  const jsonCheckAgain = expect(welcomeReceipt(accepted));
-  jsonCheckAgain.toMatchObject({ status: SurveyStatus.Pending });
+  expect(welcomeReceipt(accepted)).toMatchObject({ status: SurveyStatus.Pending });
   assert.equal((await welcome({ ...answer, answer: 'Changed' })).statusCode, 409);
   const again = await welcome(answer);
   assert.deepEqual(welcomeReceipt(again), welcomeReceipt(accepted));
   const pending = await app.inject({ url: '/api/onboarding/welcome', headers });
-  const pendingCheck = expect(welcomeProgress(pending));
-  pendingCheck.toMatchObject({ status: SurveyStatus.Pending,
+  expect(welcomeProgress(pending)).toMatchObject({ status: SurveyStatus.Pending,
     nextStep: null, answered: 1 });
   const ordinary = { ...event('ordinary-chat', 'conversation-ordinary', SharedEvent.MessagePosted),
     data: { conversationId: 'ordinary', authorId: 'alice', authorKind: MessageField.Human,
       utterance: 'Saved conversation prose', contentType: MessageField.Text } };
   assert.equal((await nats.store.append({ event: ordinary, expectedSequence: 0 })).status,
     WorkStatus.Appended);
-  const responseCheck = expect(await currentWelcome());
-  responseCheck.toMatchObject({ status: SurveyStatus.Pending, answered: 1 });
+  expect(await currentWelcome()).toMatchObject({ status: SurveyStatus.Pending, answered: 1 });
   for await (const row of nats.store.readStream(personalStream)) {
     assert.notEqual(row.event.type, 'onboarding.completed');
-    const stringifyCheck = expect(JSON.stringify(row.event));
-    stringifyCheck.not.toContain('Continue to workspace');
+    expect(JSON.stringify(row.event)).not.toContain('Continue to workspace');
   }
   await restartServer();
-  const responseCheckAgain = expect(await currentWelcome());
-  responseCheckAgain.toMatchObject({ status: SurveyStatus.Pending, answered: 1 });
+  expect(await currentWelcome()).toMatchObject({ status: SurveyStatus.Pending, answered: 1 });
   await rm(directory, { recursive: true, force: true });
   await runner.rebuild(personalSettings);
   const projected = await readSurvey(pgDb(dbs.queue), 'test', 'alice');
-  const projectedCheck = expect(projected);
-  projectedCheck.toMatchObject({ welcome: { answered: 1,
+  expect(projected).toMatchObject({ welcome: { answered: 1,
     status: SurveyStatus.Pending } });
 }
 
@@ -976,8 +942,7 @@ async function welcomeRefusalsAndRetry()
   nats.store.append = append;
   assert.deepEqual(commandReply(lost), { status: SurveyStatus.Unconfirmed });
   const status = await app.inject({ url: '/api/personal/changes/welcome-reply', headers });
-  const jsonCheckAgain = expect(welcomeReceipt(status));
-  jsonCheckAgain.toMatchObject({ status: SurveyStatus.Pending,
+  expect(welcomeReceipt(status)).toMatchObject({ status: SurveyStatus.Pending,
     operation: SurveyEvent.Answered });
   assert.deepEqual(welcomeReceipt(await welcome(answer)), welcomeReceipt(status));
   assert.equal((await welcome({ ...answer, answer: 'Changed' })).statusCode, 409);
@@ -986,21 +951,18 @@ async function welcomeRefusalsAndRetry()
     { ...session, orgId: 'other-org' })}` };
   const foreign = await app.inject({ url: '/api/onboarding/welcome', headers: wrongOrg });
   assert.equal(foreign.statusCode, 403);
-  const stringifyCheck = expect(JSON.stringify(responseFields(foreign)));
-  stringifyCheck.not.toContain('Continue to workspace');
+  expect(JSON.stringify(responseFields(foreign))).not.toContain('Continue to workspace');
   const otherMember = { ...headers, cookie: `${config.cookieName}=${encodeSession(config,
     { ...session, sub: 'bob' })}` };
   const denied = await app.inject({ url: '/api/onboarding/welcome', headers: otherMember });
   assert.equal(denied.statusCode, 403);
-  const stringifyCheckAgain = expect(JSON.stringify(responseFields(denied)));
-  stringifyCheckAgain.not.toContain('Continue to workspace');
+  expect(JSON.stringify(responseFields(denied))).not.toContain('Continue to workspace');
   const restarted = await post({ operation: SurveyAction.Restart, commandId: 'restart-after-answer',
     generation: 1, expectedPosition: changeReceipt(status).position });
   assert.equal(restarted.statusCode, 200);
   assert.equal((await welcome({ ...answer, commandId: 'old-generation',
     expectedPosition: changeReceipt(restarted).position })).statusCode, 409);
-  const responseCheckAgain = expect(await currentWelcome());
-  responseCheckAgain.toMatchObject({ status: SurveyStatus.NotStarted, answered: 0 });
+  expect(await currentWelcome()).toMatchObject({ status: SurveyStatus.NotStarted, answered: 0 });
 }
 
 it('refuses old welcome references and resolves a lost answer reply from its saved event',
@@ -1024,8 +986,7 @@ async function welcomeAnswerRace()
   const sortedStatuses = statuses.sort();
   assert.deepEqual(sortedStatuses, [200, 409]);
   assert.equal(await nats.store.head(personalStream), start.position + 1);
-  const responseCheck = expect(await currentWelcome());
-  responseCheck.toMatchObject({ status: SurveyStatus.Pending, answered: 1 });
+  expect(await currentWelcome()).toMatchObject({ status: SurveyStatus.Pending, answered: 1 });
 }
 
 it('saves only one answer when two devices send the same step', welcomeAnswerRace, slowSurveyTimeoutMs);
@@ -1131,8 +1092,7 @@ async function approvedAssistantWelcome()
     generation: 1, expectedPosition: startReceipt.position,
     welcomeId: startReceipt.welcomeId, scriptVersion: welcomeScript,
     stepId: Question.WeeklyHelp, stepNumber: 1, answer: 'Private weekly help' });
-  const jsonCheck = expect(welcomeReceipt(saved));
-  jsonCheck.toMatchObject({ status: SurveyStatus.Pending });
+  expect(welcomeReceipt(saved)).toMatchObject({ status: SurveyStatus.Pending });
   const privateAnswer = expect(await currentWelcome());
   privateAnswer.toMatchObject({ status: SurveyStatus.Pending, answer: 'Private weekly help' });
   for await (const row of nats.store.readStream(personalStream)) {
@@ -1165,10 +1125,8 @@ async function completedWelcomeFromSavedAnswer()
     scriptVersion: welcomeScript, stepId: Question.Continue, stepNumber: 1,
     answer: 'Continue to workspace' };
   const saved = await welcome(answer);
-  const jsonCheck = expect(welcomeReceipt(saved));
-  jsonCheck.toMatchObject({ status: SurveyStatus.Pending });
-  const responseCheck = expect(await currentWelcome());
-  responseCheck.toMatchObject({ status: SurveyStatus.Pending });
+  expect(welcomeReceipt(saved)).toMatchObject({ status: SurveyStatus.Pending });
+  expect(await currentWelcome()).toMatchObject({ status: SurveyStatus.Pending });
   const rows = await history(nats.store, personalStream, 'test');
   const finalAnswer = rows.at(-1);
   assert.ok(finalAnswer);
@@ -1177,8 +1135,7 @@ async function completedWelcomeFromSavedAnswer()
   await reaction.handle(finalAnswer.event, pgDb(dbs.queue));
   assert.equal(await nats.store.head(personalStream), finalAnswer.sequence + 1);
   const completed = completedWelcome(await app.inject({ url: '/api/onboarding/welcome', headers }));
-  const completedCheck = expect(completed);
-  completedCheck.toMatchObject({ status: WorkStatus.Completed, answered: 1, nextStep: null });
+  expect(completed).toMatchObject({ status: WorkStatus.Completed, answered: 1, nextStep: null });
   assert.equal((await welcome({ ...answer, answer: 'Changed' })).statusCode, 409);
   assert.deepEqual(welcomeReceipt(await welcome(answer)), welcomeReceipt(saved));
   const laterPersona = await revise('later-persona', finalAnswer.sequence + 1,
@@ -1219,8 +1176,7 @@ async function completedWelcomeFromSavedAnswer()
     decrypt.mockRestore();
   }
   const projected = await readSurvey(pgDb(dbs.queue), 'test', 'alice');
-  const projectedCheck = expect(projected);
-  projectedCheck.toMatchObject({ welcome: { status: WorkStatus.Completed, answered: 1 } });
+  expect(projected).toMatchObject({ welcome: { status: WorkStatus.Completed, answered: 1 } });
   assert.equal(await nats.store.head(personalStream), finalAnswer.sequence + 3);
   await readsEntry(SetupPage.Workspace);
   await refusesReplayedSkip(2);
@@ -1246,14 +1202,12 @@ async function checkWelcomePages(welcomeId: string)
   assert.equal(recent.statusCode, 200);
   const recentPage = conversationList(recent);
   assert.equal(recentPage.rows.length, 2);
-  const responseCheck = expect(recentPage.rows);
-  responseCheck.toMatchObject([
+  expect(recentPage.rows).toMatchObject([
     { kind: WelcomeRow.Conversation, conversationId: 'ordinary' },
     { kind: WelcomeRow.Welcome, welcomeId, title: 'Welcome', archived: false, unread: 0 },
   ]);
   const firstPage = await app.inject({ url: '/api/conversations?limit=1', headers });
-  const responseCheckAgain = expect(conversationList(firstPage).rows);
-  responseCheckAgain.toMatchObject([{ conversationId: 'ordinary' }]);
+  expect(conversationList(firstPage).rows).toMatchObject([{ conversationId: 'ordinary' }]);
   const cursor = listCursor(firstPage);
   const secondPage = await app.inject({ url:
     `/api/conversations?limit=1&cursor=${encodeURIComponent(cursor)}`, headers });
@@ -1273,20 +1227,16 @@ async function replayArchivedChoice(welcomeId: string)
   const appendDuringReplay = vi.spyOn(nats.store, 'append');
   try {
     await runner.rebuild(personalSettings);
-    const encryptCheck = expect(encrypt);
-    encryptCheck.not.toHaveBeenCalled();
-    const decryptCheck = expect(decrypt);
-    decryptCheck.not.toHaveBeenCalled();
-    const appendDuringReplayCheck = expect(appendDuringReplay);
-    appendDuringReplayCheck.not.toHaveBeenCalled();
+    expect(encrypt).not.toHaveBeenCalled();
+    expect(decrypt).not.toHaveBeenCalled();
+    expect(appendDuringReplay).not.toHaveBeenCalled();
   } finally {
     encrypt.mockRestore();
     decrypt.mockRestore();
     appendDuringReplay.mockRestore();
   }
   assert.equal(await nats.store.head(), beforeReplay);
-  const afterReplay = expect(conversationList(await listed()).rows);
-  afterReplay.toMatchObject([{ conversationId: 'ordinary' },
+  expect(conversationList(await listed()).rows).toMatchObject([{ conversationId: 'ordinary' },
       { kind: WelcomeRow.Welcome, welcomeId, archived: false }]);
 }
 
@@ -1321,8 +1271,7 @@ async function welcomeArchiveAndList()
   assert.deepEqual(commandReply(absent), { status: SurveyStatus.Unconfirmed });
   assert.equal(await nats.store.head(personalStream), beforeUnknown);
   await runner.run(personalSettings);
-  const afterArchive = expect(conversationList(await listed()).rows);
-  afterArchive.toMatchObject([{ conversationId: 'ordinary' }]);
+  expect(conversationList(await listed()).rows).toMatchObject([{ conversationId: 'ordinary' }]);
   const archivedRows = expect(conversationList(await listed(ListSection.Archived)).rows);
   archivedRows.toMatchObject([{ kind: WelcomeRow.Welcome, welcomeId, archived: true }]);
   const oldCursor = await app.inject({ url:
@@ -1334,8 +1283,7 @@ async function welcomeArchiveAndList()
   const restored = await archiveWelcome({ ...stale, expectedArchivePosition: receipt.position });
   assert.equal(restored.statusCode, 200);
   await runner.run(personalSettings);
-  const afterRestore = expect(conversationList(await listed()).rows);
-  afterRestore.toMatchObject([{ conversationId: 'ordinary' },
+  expect(conversationList(await listed()).rows).toMatchObject([{ conversationId: 'ordinary' },
       { kind: WelcomeRow.Welcome, welcomeId, archived: false }]);
   assert.equal(conversationList(await listed(ListSection.Archived)).rows.length, 0);
   const restoredWelcome = expect(await currentWelcome());
@@ -1347,8 +1295,7 @@ async function welcomeArchiveAndList()
   const later = await post({ operation: SurveyAction.Restart, commandId: 'later-survey',
     generation: 1, expectedPosition: changeReceipt(restored).position });
   assert.equal(later.statusCode, 200);
-  const afterRestart = expect(conversationList(await listed()).rows);
-  afterRestart.toMatchObject([{ conversationId: 'ordinary' },
+  expect(conversationList(await listed()).rows).toMatchObject([{ conversationId: 'ordinary' },
       { kind: WelcomeRow.Welcome, welcomeId, archived: false }]);
   const delayedArchive = await archiveWelcome({ commandId: 'delayed-archive',
     welcomeId, archived: true,
@@ -1358,8 +1305,7 @@ async function welcomeArchiveAndList()
   assert.equal(applying.statusCode, 425);
   assert.deepEqual(commandReply(applying), { status: SurveyStatus.Applying });
   await runner.run(personalSettings);
-  const afterProjection = expect(conversationList(await listed()).rows);
-  afterProjection.toMatchObject([{ conversationId: 'ordinary' }]);
+  expect(conversationList(await listed()).rows).toMatchObject([{ conversationId: 'ordinary' }]);
 }
 
 it('lists one completed welcome and saves only its own archive choice',
@@ -1376,12 +1322,10 @@ async function welcomeArchiveAdmission()
   const foreign = await app.inject({ method: HttpMethod.Write,
     url: '/api/onboarding/welcome/archive', headers: foreignHeaders, payload: ownArchive });
   assert.equal(foreign.statusCode, 403);
-  const bodyCheck = expect(foreign.body);
-  bodyCheck.not.toContain(welcomeId);
+  expect(foreign.body).not.toContain(welcomeId);
   const forged = await archiveWelcome({ ...ownArchive, welcomeId: 'forged-welcome' });
   assert.equal(forged.statusCode, 404);
-  const bodyCheckAgain = expect(forged.body);
-  bodyCheckAgain.not.toContain(welcomeId);
+  expect(forged.body).not.toContain(welcomeId);
 
   const head = nats.store.head.bind(nats.store);
   let personalReads = 0;
@@ -1410,12 +1354,10 @@ async function welcomeArchiveAdmission()
   delayedBody.not.toContain('Continue to workspace');
   const stale = await archiveWelcome(ownArchive);
   assert.equal(stale.statusCode, 403);
-  const staleBody = expect(stale.body);
-  staleBody.not.toContain(welcomeId);
+  expect(stale.body).not.toContain(welcomeId);
   const status = await app.inject({ url: '/api/personal/changes/private-archive', headers });
   assert.equal(status.statusCode, 403);
-  const statusBody = expect(status.body);
-  statusBody.not.toContain(welcomeId);
+  expect(status.body).not.toContain(welcomeId);
 }
 
 it('keeps foreign and removed members from a welcome or delayed list reply',
@@ -1433,8 +1375,7 @@ async function completionRaces()
   const changed = structuredClone(answer.event);
   const savedData = welcomeAnswerRecordedDataSchema.parse(answer.event.data);
   changed.data = { ...savedData, stepId: Question.WeeklyHelp };
-  const changedResult = expect(reactionA.handle(changed, pgDb(dbs.queue)));
-  await changedResult.rejects.toThrow();
+  await expect(reactionA.handle(changed, pgDb(dbs.queue))).rejects.toThrow();
   assert.equal(await nats.store.head(personalStream), answer.sequence + 1);
 }
 
@@ -1461,8 +1402,7 @@ async function completionRecoversLostAppendReply()
   const retry = welcomeCompletionHandler(nats.store);
   await retry.handle(answer.event, pgDb(dbs.queue));
   assert.equal(await nats.store.head(personalStream), answer.sequence + 1);
-  const responseCheck = expect(await currentWelcome());
-  responseCheck.toMatchObject({ status: WorkStatus.Completed });
+  expect(await currentWelcome()).toMatchObject({ status: WorkStatus.Completed });
 }
 
 it('recovers the original completion after an append reply is lost',
@@ -1476,12 +1416,10 @@ async function completionRefusesStaleIntent()
   const badScript = structuredClone(answer.event);
   badScript.data = { ...savedData, scriptVersion: 'old-script' };
   const reaction = welcomeCompletionHandler(nats.store);
-  const badScriptResult = expect(reaction.handle(badScript, pgDb(dbs.queue)));
-  await badScriptResult.rejects.toThrow();
+  await expect(reaction.handle(badScript, pgDb(dbs.queue))).rejects.toThrow();
   const wrongOrder = structuredClone(answer.event);
   wrongOrder.data = { ...savedData, stepId: Question.WeeklyHelp };
-  const wrongOrderResult = expect(reaction.handle(wrongOrder, pgDb(dbs.queue)));
-  await wrongOrderResult.rejects.toThrow();
+  await expect(reaction.handle(wrongOrder, pgDb(dbs.queue))).rejects.toThrow();
   assert.equal(await nats.store.head(personalStream), answer.sequence);
   const restarted = await post({ operation: SurveyAction.Restart, commandId: 'invalidate-welcome',
     generation: 1, expectedPosition: answer.sequence });
@@ -1520,8 +1458,7 @@ async function remembersSkip()
   assert.equal((await post(wrongGeneration)).statusCode, 409);
   const saved = await post(skip);
   assert.equal(saved.statusCode, 200);
-  const jsonCheck = expect(commandReply(saved));
-  jsonCheck.toMatchObject({ operation: SurveyEvent.Skipped });
+  expect(commandReply(saved)).toMatchObject({ operation: SurveyEvent.Skipped });
   const retry = await post(skip);
   assert.deepEqual(commandReply(retry), commandReply(saved));
   assert.equal((await post({ ...skip, commandId: 'stale-skip' })).statusCode, 409);
@@ -1533,8 +1470,7 @@ async function remembersSkip()
   await readsEntry(SetupPage.Workspace);
   await runner.rebuild(personalSettings);
   const projected = await readSurvey(pgDb(dbs.queue), 'test', 'alice');
-  const projectedCheck = expect(projected);
-  projectedCheck.toMatchObject({ skipped: true, nextStep: 2 });
+  expect(projected).toMatchObject({ skipped: true, nextStep: 2 });
   await refusesReplayedSkip(1);
 }
 

@@ -86,21 +86,15 @@ async function savesOnce()
 {
   const before = await nats.store.head();
   const [first, concurrent] = await Promise.all([pause(), pause()]);
-  const concurrentCheck = expect(concurrent);
-  concurrentCheck.toEqual(first);
-  const pauseCheck = expect(await pause());
-  pauseCheck.toEqual(first);
+  expect(concurrent).toEqual(first);
+  expect(await pause()).toEqual(first);
   assert.equal(await nats.store.head(), before + 1);
   const proof = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, first.position);
-  const dataCheck = expect(proof.event.data);
-  dataCheck.toMatchObject({ source: 'access', reason: RoutineExample.Inactive,
+  expect(proof.event.data).toMatchObject({ source: 'access', reason: RoutineExample.Inactive,
     actorId: RoutineExample.Server, affectedRun: RoutineExample.Occurrence, cause: input.cause });
-  const activeRunCheck = expect(proof.routine?.activeRun);
-  activeRunCheck.toEqual(due);
-  const definitionCheck = expect(proof.routine?.definition?.definition);
-  definitionCheck.toEqual(due.definition);
-  const nextCheck = expect(proof.routine?.definition?.next);
-  nextCheck.toEqual(due.slot);
+  expect(proof.routine?.activeRun).toEqual(due);
+  expect(proof.routine?.definition?.definition).toEqual(due.definition);
+  expect(proof.routine?.definition?.next).toEqual(due.slot);
 }
 it('saves one exact assistant pause and preserves the occupied run and schedule', savesOnce);
 
@@ -167,23 +161,18 @@ async function recovery()
   await nats.restart();
   const before = await nats.store.head();
   const [first, concurrent] = await Promise.all([pause(), pause()]);
-  const concurrentCheck = expect(concurrent);
-  concurrentCheck.toEqual(first);
-  const firstCheck = expect(first);
-  firstCheck.toEqual({ status: RoutineExample.Confirmed, eventId: original.event.id,
+  expect(concurrent).toEqual(first);
+  expect(first).toEqual({ status: RoutineExample.Confirmed, eventId: original.event.id,
     position: original.sequence });
   assert.equal(await nats.store.head(), before);
   const rows = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
   let state: ReturnType<typeof foldRoutine> | undefined;
   for (const row of rows)
     state = foldRoutine(state, row.event);
-  const stateCheck = expect(state);
-  stateCheck.toMatchObject({ status: RoutineExample.Paused, executionAvailable: false });
-  const activeRunCheck = expect(state?.activeRun);
-  activeRunCheck.toEqual(due);
+  expect(state).toMatchObject({ status: RoutineExample.Paused, executionAvailable: false });
+  expect(state?.activeRun).toEqual(due);
   const proof = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, first.position);
-  const savedRun = expect(proof.routine?.activeRun);
-  savedRun.toEqual(due);
+  expect(proof.routine?.activeRun).toEqual(due);
 }
 it('recovers a lost reply after deduplication expiry, restart and reactivation', recovery);
 
@@ -232,8 +221,7 @@ async function writeWindow(kind: string)
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(publish);
   if (kind === RefusalCase.SlowHistory || kind === caseUnrelatedAssistant) {
-    const confirmation = expect(await pause());
-    confirmation.toMatchObject({ status: RoutineExample.Confirmed });
+    expect(await pause()).toMatchObject({ status: RoutineExample.Confirmed });
   } else {
     await assert.rejects(pause(), refusedPause);
     assert.equal(await nats.store.head(RoutineExample.RoutineStream), input.expectedPosition);

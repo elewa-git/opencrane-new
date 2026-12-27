@@ -119,15 +119,13 @@ async function refreshesAtTurnStart()
 {
   const fixture = await connectedFixture();
   await expire(fixture);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: AccountHint.Unavailable });
+  expect(await fixture.selection()).toMatchObject({ status: AccountHint.Unavailable });
   const readers = turnToolReaders({ silo: 'test', store: fixture.options.store,
     binding: fixture.options.binding, loadOAuthConfiguration: fixture.options.loadOAuthConfiguration,
     preparePersonalOAuth: fixture.refresh });
   // Read through the same entry point that prepares a chat turn's selected accounts.
   await readers.readSelection(ActorId.Alice, fixture.setup.serverId, 'assistant');
-  const updatedSelection = expect(await fixture.selection());
-  updatedSelection.toMatchObject({ status: verified, generation: 2 });
+  expect(await fixture.selection()).toMatchObject({ status: verified, generation: 2 });
   assert.equal(fixture.provider.refreshes(), 1);
   await fixture.refresh(ActorId.Alice, fixture.setup.serverId);
   assert.equal(fixture.provider.refreshes(), 1);
@@ -135,8 +133,7 @@ async function refreshesAtTurnStart()
   assert.equal(state.refreshAttempt, undefined);
   const publicText = JSON.stringify({ state, logs: fixture.logs });
   for (const material of fixture.provider.materials()) {
-    const publicTextCheck = expect(publicText);
-    publicTextCheck.not.toContain(material);
+    expect(publicText).not.toContain(material);
   }
 }
 it('refreshes an expired selected account before preparing the chat turn',
@@ -148,20 +145,16 @@ async function expiryNeedsNoAttention()
   const fixture = await connectedFixture();
   await expire(fixture);
   const before = await fixture.profile();
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: AccountHint.Unavailable });
+  expect(await fixture.selection()).toMatchObject({ status: AccountHint.Unavailable });
   const status = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
   const tools = myToolsSchema.parse(status.json());
-  const toolsCheck = expect(tools);
-  toolsCheck.toMatchObject({ rows: [{ status: ready, connected: true }] });
-  const responseCheck = expect(tools.rows[0]);
-  responseCheck.not.toHaveProperty('reconnect');
+  expect(tools).toMatchObject({ rows: [{ status: ready, connected: true }] });
+  expect(tools.rows[0]).not.toHaveProperty('reconnect');
   const readOptions = { loadConfiguration: fixture.options.loadOAuthConfiguration,
     includeExpiredOAuth: true };
   const selection = await readConnectionSelection(fixture.options.store, fixture.options.binding,
     ActorId.Alice, fixture.setup.serverId, readOptions);
-  const updatedSelection = expect(selection);
-  updatedSelection.toMatchObject({ status: needsRefresh });
+  expect(selection).toMatchObject({ status: needsRefresh });
   assert.equal(fixture.provider.refreshes(), 0);
   assert.equal((await fixture.profile()).sequence, before.sequence);
 }
@@ -181,8 +174,7 @@ async function recoverCatalogue(fixture: Awaited<ReturnType<typeof connectedFixt
     reason: catalogueUnavailable };
   const failure = envelope('test', subject, 'mcp.catalogue_checked', failed);
   await setup.nats.seed([failure]);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: AccountHint.Unavailable });
+  expect(await fixture.selection()).toMatchObject({ status: AccountHint.Unavailable });
   const capturedAt = Date.now();
   const recovered = { serverId: setup.serverId, outcome: unchanged,
     checkedAt: new Date(capturedAt).toISOString(),
@@ -198,20 +190,16 @@ async function unchangedCatalogueKeepsConsent()
 {
   const fixture = await connectedFixture();
   await recoverCatalogue(fixture);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: verified });
+  expect(await fixture.selection()).toMatchObject({ status: verified });
   await expire(fixture, 60);
   await fixture.refresh(ActorId.Alice, fixture.setup.serverId);
-  const updatedSelection = expect(await fixture.selection());
-  updatedSelection.toMatchObject({ status: verified, generation: 2 });
+  expect(await fixture.selection()).toMatchObject({ status: verified, generation: 2 });
   await controls(fixture, { expiresIn: 3600, refuseRefresh: true });
   await fixture.refresh(ActorId.Alice, fixture.setup.serverId);
-  const failedRefresh = expect(await fixture.selection());
-  failedRefresh.toMatchObject({ status: AccountHint.Unavailable });
+  expect(await fixture.selection()).toMatchObject({ status: AccountHint.Unavailable });
   await controls(fixture, { expiresIn: 3600, refuseRefresh: false });
   const replacement = await connect(fixture);
-  const reconnected = expect(await fixture.selection());
-  reconnected.toMatchObject({ status: verified,
+  expect(await fixture.selection()).toMatchObject({ status: verified,
     profileId: replacement.profileId });
 }
 it('keeps consent, refresh and reconnect after an unchanged catalogue recovers',
@@ -241,8 +229,7 @@ async function changedToolPolicyStillRefuses()
   await expire(fixture);
   await fixture.refresh(ActorId.Alice, setup.serverId);
   assert.equal(fixture.provider.refreshes(), 0);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: AccountHint.Unavailable });
+  expect(await fixture.selection()).toMatchObject({ status: AccountHint.Unavailable });
   const consentCommand = { profileId: randomUUID(), changeRef: randomUUID() };
   const consent = await fixture.app.inject({ method: 'POST',
     url: `/api/my/tools/${setup.serverId}/oauth/consent`, headers: fixture.headers,
@@ -263,15 +250,13 @@ async function competingRefreshes()
   const second = otherProcess(ActorId.Alice, fixture.setup.serverId);
   await Promise.all([first, second]);
   assert.equal(fixture.provider.refreshes(), 1);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: verified, generation: 2 });
+  expect(await fixture.selection()).toMatchObject({ status: verified, generation: 2 });
   const before = await fixture.profile();
   await otherProcess(ActorId.Alice, fixture.setup.serverId);
   assert.equal((await fixture.profile()).sequence, before.sequence);
   await expire(fixture);
   await otherProcess(ActorId.Alice, fixture.setup.serverId);
-  const updatedSelection = expect(await fixture.selection());
-  updatedSelection.toMatchObject({ status: verified, generation: 3 });
+  expect(await fixture.selection()).toMatchObject({ status: verified, generation: 3 });
   assert.equal(fixture.provider.refreshes(), 2);
 }
 it('joins competing refreshes without replacing the newer generation', competingRefreshes, refreshTimeoutMs);
@@ -283,8 +268,7 @@ async function refusedRefreshReconnects()
   // Refuse a refresh while the old access token still has time left.
   await controls(fixture, { expiresIn: 3600, refuseRefresh: true });
   await fixture.refresh(ActorId.Alice, fixture.setup.serverId);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: AccountHint.Unavailable });
+  expect(await fixture.selection()).toMatchObject({ status: AccountHint.Unavailable });
   assert.equal(fixture.provider.refreshes(), 1);
   const attention = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
   assert.equal(attention.statusCode, 200, attention.body);
@@ -295,13 +279,10 @@ async function refusedRefreshReconnects()
   await controls(fixture, { expiresIn: 3600, refuseRefresh: false });
   const replacement = await connect(fixture);
   assert.notEqual(replacement.profileId, fixture.connection.profileId);
-  const updatedSelection = expect(await fixture.selection());
-  updatedSelection.toMatchObject({ status: verified });
+  expect(await fixture.selection()).toMatchObject({ status: verified });
   const connected = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
-  const connectedTools = expect(connected.json());
-  connectedTools.toMatchObject({ rows: [{ connected: true, status: ready }] });
-  const bodyCheck = expect(connected.body);
-  bodyCheck.not.toContain('reconnect');
+  expect(connected.json()).toMatchObject({ rows: [{ connected: true, status: ready }] });
+  expect(connected.body).not.toContain('reconnect');
 }
 it('keeps a refused refresh unavailable and accepts fresh consent', refusedRefreshReconnects, refreshTimeoutMs);
 
@@ -323,15 +304,12 @@ async function revokedConnectionReconnects()
   await revokePersonalOAuth(options.store, options.binding, ActorId.Alice, command, setup.db);
   await fixture.refresh(ActorId.Alice, setup.serverId);
   assert.equal(fixture.provider.refreshes(), 0);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: AccountHint.Unavailable });
+  expect(await fixture.selection()).toMatchObject({ status: AccountHint.Unavailable });
   const attention = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
-  const jsonCheck = expect(attention.json());
-  jsonCheck.toMatchObject({ rows: [{ reconnect: true }] });
+  expect(attention.json()).toMatchObject({ rows: [{ reconnect: true }] });
   await controls(fixture, { expiresIn: 3600, refuseRefresh: false });
   await connect(fixture);
-  const updatedSelection = expect(await fixture.selection());
-  updatedSelection.toMatchObject({ status: verified });
+  expect(await fixture.selection()).toMatchObject({ status: verified });
 }
 it('does not refresh a revoked account and permits new consent', revokedConnectionReconnects, refreshTimeoutMs);
 
@@ -342,8 +320,7 @@ async function consecutiveConsentsSelectLatest()
   await controls(fixture, { expiresIn: 3600, refuseRefresh: false });
   for (let index = 0; index < 3; index++) {
     const connection = await connect(fixture);
-    const selectionCheck = expect(await fixture.selection());
-    selectionCheck.toMatchObject({ status: verified,
+    expect(await fixture.selection()).toMatchObject({ status: verified,
       profileId: connection.profileId });
   }
   assert.equal(fixture.provider.exchanges(), 4);
@@ -385,14 +362,11 @@ async function refusesCustodyFailure()
   await refresh(ActorId.Alice, fixture.setup.serverId);
   assert.equal(fixture.provider.refreshes(), 0);
   assert.equal((await fixture.profile()).refreshAttempt, undefined);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: AccountHint.Unavailable });
+  expect(await fixture.selection()).toMatchObject({ status: AccountHint.Unavailable });
   const response = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
   // Keep the confirmed consent status during a storage outage; calls still refuse expired access.
-  const jsonCheck = expect(response.json());
-  jsonCheck.toMatchObject({ rows: [{ connected: true }] });
-  const joinCheck = expect(response.body + fixture.logs.join(''));
-  joinCheck.not.toContain(canary);
+  expect(response.json()).toMatchObject({ rows: [{ connected: true }] });
+  expect(response.body + fixture.logs.join('')).not.toContain(canary);
 }
 it('keeps an expired account unavailable when private storage fails without exposing its error',
   refusesCustodyFailure, refreshTimeoutMs);
@@ -423,8 +397,7 @@ async function skipsChangedChoice()
   await refresh(ActorId.Alice, fixture.setup.serverId);
   assert.equal(fixture.provider.refreshes(), 0);
   assert.equal((await fixture.profile()).sequence, profile.sequence);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ allowedAssistantIds: [] });
+  expect(await fixture.selection()).toMatchObject({ allowedAssistantIds: [] });
 }
 it('does not refresh an earlier choice after assistant consent changes while waiting for the lock',
   skipsChangedChoice, refreshTimeoutMs);
@@ -433,13 +406,10 @@ it('does not refresh an earlier choice after assistant consent changes while wai
 async function accessOnlyAccountNeedsReconnectAfterExpiry()
 {
   const fixture = await connectedFixture(false);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: verified });
-  const responseCheck = expect((await fixture.profile()).data?.activation);
-  responseCheck.toMatchObject({ refreshable: false });
+  expect(await fixture.selection()).toMatchObject({ status: verified });
+  expect((await fixture.profile()).data?.activation).toMatchObject({ refreshable: false });
   const before = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
-  const parseCheck = expect(myToolsSchema.parse(before.json()));
-  parseCheck.toMatchObject({
+  expect(myToolsSchema.parse(before.json())).toMatchObject({
     rows: [{ status: ready, connected: true }],
   });
   await expire(fixture);
@@ -447,17 +417,14 @@ async function accessOnlyAccountNeedsReconnectAfterExpiry()
   assert.equal(fixture.provider.refreshes(), 0);
   assert.equal((await fixture.profile()).refreshAttempt, undefined);
   const expired = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
-  const expiredTools = expect(myToolsSchema.parse(expired.json()));
-  expiredTools.toMatchObject({
+  expect(myToolsSchema.parse(expired.json())).toMatchObject({
     rows: [{ status: AccountHint.NeedsAccount, reconnect: true }],
   });
   const replacement = await connect(fixture);
-  const updatedSelection = expect(await fixture.selection());
-  updatedSelection.toMatchObject({ status: verified,
+  expect(await fixture.selection()).toMatchObject({ status: verified,
     profileId: replacement.profileId });
   const restored = await fixture.app.inject({ url: '/api/my/tools', headers: fixture.headers });
-  const restoredTools = expect(myToolsSchema.parse(restored.json()));
-  restoredTools.toMatchObject({
+  expect(myToolsSchema.parse(restored.json())).toMatchObject({
     rows: [{ status: ready, connected: true }],
   });
 }
@@ -499,8 +466,7 @@ async function releasesDatabaseBeforeProviderCall()
   const refresh = personalOAuthRefresh(settings);
   await refresh(ActorId.Alice, fixture.setup.serverId);
   assert.equal(connectionsAtProvider, 0);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: verified, generation: 2 });
+  expect(await fixture.selection()).toMatchObject({ status: verified, generation: 2 });
 }
 it('releases every database connection before waiting for the OAuth provider',
   releasesDatabaseBeforeProviderCall, refreshTimeoutMs);
@@ -525,8 +491,7 @@ async function revocationDuringProviderReplyPreventsReplacement()
   await expire(fixture);
   await fixture.refresh(ActorId.Alice, fixture.setup.serverId);
   assert.equal(fixture.provider.refreshes(), 1);
-  const selectionCheck = expect(await fixture.selection());
-  selectionCheck.toMatchObject({ status: AccountHint.Unavailable });
+  expect(await fixture.selection()).toMatchObject({ status: AccountHint.Unavailable });
   const state = await fixture.profile();
   assert.equal(state.status, AccountHint.Unavailable);
   assert.equal(state.data, undefined);

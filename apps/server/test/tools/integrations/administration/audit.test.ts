@@ -45,8 +45,7 @@ async function checksAuditScope()
     ['oidc-bob', 403], ['oidc-mallory', 403]] as const) {
     const response = await app.inject({ url, headers: headers(sub) });
     assert.equal(response.statusCode, status);
-    const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain('canary');
+    expect(response.body).not.toContain('canary');
     if (status === 200) {
       const visible = expect(auditResponseSchema.parse(response.json()));
       visible.toMatchObject({ rows: [{ requestId: 'safe-request', decision: AdministrationExample.Deny,
@@ -56,8 +55,7 @@ async function checksAuditScope()
   for (const [sub, status] of [['oidc-alice', 200], [AdministrationExample.AdminSubject, 200],
     ['oidc-bob', 403]] as const) {
     const response = await app.inject({ url: '/api/org/history', headers: headers(sub) });
-    assert.equal(response.statusCode, status); const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain('canary');
+    assert.equal(response.statusCode, status); expect(response.body).not.toContain('canary');
   }
   const change = await app.inject({ url: '/api/org/history', headers: headers('oidc-alice') });
   const auditId = auditResponseSchema.parse(change.json()).rows[0]!.id;
@@ -65,8 +63,7 @@ async function checksAuditScope()
     ['oidc-bob', 403], ['oidc-mallory', 403]] as const) {
     const response = await app.inject({ url: `/api/org/history/${auditId}`, headers: headers(sub) });
     assert.equal(response.statusCode, status);
-    const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain('canary');
+    expect(response.body).not.toContain('canary');
   }
   assert.equal((await app.inject({ url: `/api/org/history/${auditId}?limit=51`,
     headers: headers('oidc-alice') })).statusCode, 400);
@@ -131,8 +128,7 @@ async function keepsPrivateFiltersOutOfLogs()
   try {
     const reply = await logged.inject({ url: '/api/org/history', headers: { ...headers('oidc-alice'),
       authorization: 'Bearer private-bearer-canary' } });
-    assert.equal(reply.statusCode, 503); const bodyCheck = expect(reply.body);
-    bodyCheck.not.toContain('canary');
+    assert.equal(reply.statusCode, 503); expect(reply.body).not.toContain('canary');
     const invalid = await logged.inject({
       url: '/api/org/history?arguments=private-arguments-canary&review=private-review-canary',
       headers: headers('oidc-alice'),
@@ -143,14 +139,12 @@ async function keepsPrivateFiltersOutOfLogs()
       headers: headers('oidc-alice'),
     });
     assert.equal(invalidDetail.statusCode, 400);
-    const invalidDetailReply = expect(invalidDetail.body);
-    invalidDetailReply.not.toContain('canary');
+    expect(invalidDetail.body).not.toContain('canary');
     await logged.inject({
       url: '/api/conversations/private-conversation-canary/history?requestId=private-request-canary',
       headers: headers('oidc-alice'),
     });
-    const logsCheck = expect(logs);
-    logsCheck.not.toContain('canary');
+    expect(logs).not.toContain('canary');
   } finally {
     failed.mockRestore();
     await logged.close();
@@ -196,8 +190,7 @@ async function refusesAfterMembershipEnds()
     held.resolve();
     const response = await pending;
     assert.equal(response.statusCode, 403);
-    const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain(event.id);
+    expect(response.body).not.toContain(event.id);
   } finally {
     held.resolve();
     await detailServer.close();
@@ -221,8 +214,7 @@ async function requiresAdminPermission()
     const response = await unavailableServer.inject({ url: `/api/org/history/${event.id}`,
       headers: headers(AdministrationExample.AdminSubject) });
     assert.equal(response.statusCode, 503);
-    const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain(event.id);
+    expect(response.body).not.toContain(event.id);
   } finally {
     await unavailableServer.close();
   }
@@ -234,7 +226,6 @@ async function requiresAdminPermission()
   const denied = await app.inject({ url: `/api/org/history/${event.id}`,
     headers: headers(AdministrationExample.AdminSubject) });
   assert.equal(denied.statusCode, 403);
-  const bodyCheck = expect(denied.body);
-  bodyCheck.not.toContain(event.id);
+  expect(denied.body).not.toContain(event.id);
 }
 it('refuses detail when OpenFGA denies or cannot answer', requiresAdminPermission);

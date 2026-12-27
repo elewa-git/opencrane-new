@@ -224,8 +224,7 @@ async function recoversOriginal()
   const recovered = await get();
   assert.equal(recovered.statusCode, 200);
   assert.equal(recovered.headers['cache-control'], 'no-store');
-  const jsonCheckAgain = expect(savedChange(recovered));
-  jsonCheckAgain.toEqual({ status: WorkStatus.Appended, receipt, availability: {
+  expect(savedChange(recovered)).toEqual({ status: WorkStatus.Appended, receipt, availability: {
     status: IntegrationExample.Unavailable, reason: IntegrationExample.NeedsAssistant,
       policy: IntegrationExample.Unavailable,
     sequence: before } });
@@ -234,8 +233,7 @@ async function recoversOriginal()
   const repeatedReply = expect(savedChange(retried));
   repeatedReply.toMatchObject({ receipt, policy: { tools: [{ mode: IntegrationExample.Block }] } });
   await runner.rebuild(mcpCatalogue);
-  const responseCheck = expect(savedChange(await get()));
-  responseCheck.toEqual(savedChange(recovered));
+  expect(savedChange(await get())).toEqual(savedChange(recovered));
   assert.equal(await nats.store.head(), before);
   const changedMode = { ...command, mode: IntegrationExample.Ask };
   assert.equal((await post(changedMode)).statusCode, 409);
@@ -244,12 +242,10 @@ async function recoversOriginal()
   assert.equal((await post(changedPosition)).statusCode, 409);
   const stale = { ...command, commandId: 'stale', expectedSequence: before };
   assert.equal((await post(stale)).statusCode, 409);
-  const responseCheckAgain = expect(readMissing(await get('stale')));
-  responseCheckAgain.toEqual({ status: IntegrationExample.Unconfirmed });
+  expect(readMissing(await get('stale'))).toEqual({ status: IntegrationExample.Unconfirmed });
   const retriedResult = savedChange(retried);
   const retriedReceipt = retriedResult.receipt;
-  const stringifyCheck = expect(recovered.body + JSON.stringify(retriedReceipt) + logs);
-  stringifyCheck.not.toContain('PRIVATE-CANARY');
+  expect(recovered.body + JSON.stringify(retriedReceipt) + logs).not.toContain('PRIVATE-CANARY');
 }
 it('recovers a lost save after mode and catalogue changes, dedup expiry and replay', recoversOriginal);
 
@@ -308,12 +304,10 @@ async function recoversOriginalReview()
   await append('grant-mcp_server-fixture', SharedEvent.GrantGiven, grant, false);
   const later = await postReview(laterInput);
   assert.equal(later.statusCode, 200);
-  const jsonCheck = expect(savedChange(later));
-  jsonCheck.toMatchObject({ status: WorkStatus.Appended, receipt: {
+  expect(savedChange(later)).toMatchObject({ status: WorkStatus.Appended, receipt: {
     changeRef: 'review-later', catalogueDigest: laterInput.catalogueDigest } });
   const laterSequence = await nats.store.head(IntegrationExample.ServerStream);
-  const jsonCheckAgain = expect(savedChange(later));
-  jsonCheckAgain.toMatchObject({ sequence: laterSequence,
+  expect(savedChange(later)).toMatchObject({ sequence: laterSequence,
     receipt: { sequence: laterSequence, reviewRevision: laterSequence } });
   assert.ok(laterSequence > laterInput.expectedSequence + 1);
   await delay(pastDuplicateWindowMs);
@@ -328,8 +322,7 @@ async function recoversOriginalReview()
   const recovered = await get(input.commandId);
   assert.equal(recovered.statusCode, 200);
   assert.equal(recovered.headers['cache-control'], 'no-store');
-  const recoveredReply = expect(savedChange(recovered));
-  recoveredReply.toEqual({ status: WorkStatus.Appended, receipt, availability: {
+  expect(savedChange(recovered)).toEqual({ status: WorkStatus.Appended, receipt, availability: {
     status: IntegrationExample.Unavailable, reason: IntegrationExample.NeedsAssistant,
       policy: IntegrationExample.Unavailable,
     sequence: laterSequence } });
@@ -344,11 +337,9 @@ async function recoversOriginalReview()
   assert.equal((await postReview(changedPosition)).statusCode, 409);
   const stale = { ...input, commandId: 'review-stale', expectedSequence: laterSequence };
   assert.equal((await postReview(stale)).statusCode, 409);
-  const responseCheck = expect(readMissing(await get(stale.commandId)));
-  responseCheck.toEqual({ status: IntegrationExample.Unconfirmed });
+  expect(readMissing(await get(stale.commandId))).toEqual({ status: IntegrationExample.Unconfirmed });
   assert.equal(await nats.store.head(), before);
-  const logsCheck = expect(recovered.body + retried.body + later.body + logs);
-  logsCheck.not.toContain('PRIVATE-CANARY');
+  expect(recovered.body + retried.body + later.body + logs).not.toContain('PRIVATE-CANARY');
 }
 it('recovers the first review after a lost reply, later review, restart and replay',
   recoversOriginalReview);
@@ -427,13 +418,11 @@ async function recoversOriginalPublication()
   const recovered = await get(input.commandId);
   assert.equal(recovered.statusCode, 200);
   assert.equal(recovered.headers['cache-control'], 'no-store');
-  const jsonCheck = expect(savedChange(recovered));
-  jsonCheck.toEqual({ status: WorkStatus.Appended, receipt, availability: {
+  expect(savedChange(recovered)).toEqual({ status: WorkStatus.Appended, receipt, availability: {
     status: IntegrationExample.Unavailable, reason: IntegrationExample.NeedsAssistant,
       policy: IntegrationExample.Unavailable,
     sequence: laterSequence } });
-  const jsonCheckAgain = expect(savedChange(later));
-  jsonCheckAgain.toMatchObject({ status: WorkStatus.Appended, sequence: laterSequence,
+  expect(savedChange(later)).toMatchObject({ status: WorkStatus.Appended, sequence: laterSequence,
     receipt: { changeRef: laterInput.commandId, sequence: laterSequence,
       reviewRevision: laterInput.reviewRevision } });
   const retried = await postPublication(input);
@@ -447,14 +436,11 @@ async function recoversOriginalPublication()
   assert.equal((await postPublication(changedPosition)).statusCode, 409);
   const stale = { ...input, commandId: 'publication-stale' };
   assert.equal((await postPublication(stale)).statusCode, 409);
-  const responseCheck = expect(readMissing(await get(stale.commandId)));
-  responseCheck.toEqual({ status: IntegrationExample.Unconfirmed });
-  const responseCheckAgain = expect(readMissing(await get(input.commandId, IntegrationExample.Server,
-    ActorId.Owner)));
-  responseCheckAgain.toEqual({ status: IntegrationExample.Unconfirmed });
+  expect(readMissing(await get(stale.commandId))).toEqual({ status: IntegrationExample.Unconfirmed });
+  expect(readMissing(await get(input.commandId, IntegrationExample.Server,
+    ActorId.Owner))).toEqual({ status: IntegrationExample.Unconfirmed });
   assert.equal(await nats.store.head(), before);
-  const logsCheck = expect(recovered.body + retried.body + later.body + logs);
-  logsCheck.not.toContain('PRIVATE-CANARY');
+  expect(recovered.body + retried.body + later.body + logs).not.toContain('PRIVATE-CANARY');
 }
 it('recovers the first publication after withdrawal, changes, restart and replay',
   recoversOriginalPublication);
@@ -492,17 +478,14 @@ async function rejectsForgedPublications()
     spy.mockImplementation(replace);
     try {
       const response = await get(IntegrationExample.Publication);
-      const jsonCheck = expect(readMissing(response));
-      jsonCheck.toEqual({ status: IntegrationExample.Unconfirmed });
-      const logsCheck = expect(response.body + logs);
-      logsCheck.not.toContain('PRIVATE-CANARY');
+      expect(readMissing(response)).toEqual({ status: IntegrationExample.Unconfirmed });
+      expect(response.body + logs).not.toContain('PRIVATE-CANARY');
     } finally {
       spy.mockRestore();
     }
   }
-  const responseCheck = expect(readMissing(await get(IntegrationExample.Publication,
-    IntegrationExample.Other)));
-  responseCheck.toEqual({ status: IntegrationExample.Unconfirmed });
+  expect(readMissing(await get(IntegrationExample.Publication,
+    IntegrationExample.Other))).toEqual({ status: IntegrationExample.Unconfirmed });
 }
 it('refuses forged publication identities, payloads and legacy publication records',
   rejectsForgedPublications);
@@ -595,8 +578,7 @@ async function rejectsUnrelatedReferences()
   ]) {
     const response = await get(reference, server, actor, org);
     assert.equal(response.statusCode, 200);
-    const jsonCheck = expect(readMissing(response));
-    jsonCheck.toEqual({ status: IntegrationExample.Unconfirmed });
+    expect(readMissing(response)).toEqual({ status: IntegrationExample.Unconfirmed });
   }
   assert.equal((await get(IntegrationExample.Original, IntegrationExample.Server, AccessRole.Admin,
     IntegrationExample.Other)).statusCode, 403);
@@ -620,8 +602,7 @@ async function rejectsUnrelatedReferences()
     const spy = vi.spyOn(nats.store, 'readStream');
     spy.mockImplementation(replace);
     try {
-      const responseCheck = expect(readMissing(await get()));
-      responseCheck.toEqual({ status: IntegrationExample.Unconfirmed });
+      expect(readMissing(await get())).toEqual({ status: IntegrationExample.Unconfirmed });
     } finally {
       spy.mockRestore();
     }
@@ -679,8 +660,7 @@ async function accessAfterLoading(change: string, failed: boolean, reference: st
     const response = await get(reference);
     assert.equal(response.statusCode, change === IntegrationExample.Outage || change === IntegrationExample.Unchanged ? 503 : 403);
     assert.equal(checks, 1);
-    const logsCheck = expect(response.body + logs);
-    logsCheck.not.toContain('PRIVATE-CANARY');
+    expect(response.body + logs).not.toContain('PRIVATE-CANARY');
   } finally {
     spy.mockRestore();
     permission.mockRestore();
@@ -757,18 +737,13 @@ async function readsWithoutEffects()
       checks = 0;
       const response = await get(reference);
       assert.equal(response.statusCode, 200);
-      const jsonCheck = expect(savedChange(response));
-      jsonCheck.toMatchObject({ status: WorkStatus.Appended });
+      expect(savedChange(response)).toMatchObject({ status: WorkStatus.Appended });
       assert.equal(checks, 1);
     }
-    const writesCheck = expect(writes);
-    writesCheck.not.toHaveBeenCalled();
-    const positionsCheck = expect(positions);
-    positionsCheck.not.toHaveBeenCalled();
-    const fetchesCheck = expect(fetches);
-    fetchesCheck.not.toHaveBeenCalled();
-    const requestsCheck = expect(requests);
-    requestsCheck.not.toHaveBeenCalled();
+    expect(writes).not.toHaveBeenCalled();
+    expect(positions).not.toHaveBeenCalled();
+    expect(fetches).not.toHaveBeenCalled();
+    expect(requests).not.toHaveBeenCalled();
   } finally {
     clock.mockRestore();
     streams.mockRestore();
@@ -813,8 +788,7 @@ async function refusesExpiredHistory()
   try {
     const response = await get(IntegrationExample.Publication);
     assert.equal(response.statusCode, 503);
-    const jsonCheck = expect(readFailure(response));
-    jsonCheck.toEqual({ status: IntegrationExample.Unavailable });
+    expect(readFailure(response)).toEqual({ status: IntegrationExample.Unavailable });
     assert.equal(checks, 1);
   } finally {
     clock.mockRestore();

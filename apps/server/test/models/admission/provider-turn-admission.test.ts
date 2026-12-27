@@ -121,15 +121,13 @@ async function usesChoice(kind: typeof assistantBinding | typeof defaultBinding)
   const bindingSequence = await choice(kind);
   await switchOn();
   const admitted = await turnCommand(nats.store, context, input);
-  const admittedCheck = expect(admitted);
-  admittedCheck.toMatchObject({
+  expect(admitted).toMatchObject({
     providerId: primaryProvider, bindingSequence, model: exampleModel, payingGroupId: personalPayer,
   });
   await choice(kind, pausedChoice);
   const reads = countReads(nats.store);
   const repeated = await turnCommand(nats.store, context, input);
-  const repeatedCheck = expect(repeated);
-  repeatedCheck.toEqual(admitted);
+  expect(repeated).toEqual(admitted);
   await turnCommand(nats.store, context, { ...input, status: WorkStatus.Completed });
   expectNoWholeReads(reads.calls);
 }
@@ -155,8 +153,7 @@ async function ownSelectionOverridesDefault()
   await choice(defaultBinding, pausedChoice);
   const bindingSequence = await choice(assistantBinding);
   await switchOn();
-  const turnCommandCheck = expect(await turnCommand(nats.store, context, input));
-  turnCommandCheck.toMatchObject({ bindingSequence });
+  expect(await turnCommand(nats.store, context, input)).toMatchObject({ bindingSequence });
 }
 it('uses an own selection even when the silo default is paused', ownSelectionOverridesDefault);
 
@@ -171,8 +168,7 @@ async function refusesMissingChoice()
   const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream(computerStream))
     rows.push(row);
-  const lastComputerEvent = expect(rows.at(-1)?.event);
-  lastComputerEvent.toMatchObject({
+  expect(rows.at(-1)?.event).toMatchObject({
     type: SharedEvent.ComputerClosed, data: { status: WorkStatus.Failed },
   });
 }
@@ -188,8 +184,7 @@ async function keepsLegacyAdmission()
   admittedCheck.not.toHaveProperty('providerId');
   admittedCheck.not.toHaveProperty('model');
   await switchOn();
-  const turnCommandCheck = expect(await turnCommand(nats.store, context, input));
-  turnCommandCheck.toEqual(admitted);
+  expect(await turnCommand(nats.store, context, input)).toEqual(admitted);
   await turnCommand(nats.store, context, { ...input, status: WorkStatus.Completed });
 }
 it('keeps the old path before switch-on and retains an already recorded turn', keepsLegacyAdmission);
@@ -204,8 +199,7 @@ function foldsSwitchWithoutChangingConfiguration()
   assert.equal(parseEventByType(switched).success, true);
   const initial = applyProvider(undefined, created, 1);
   const state = applyProvider(initial, switched, 2);
-  const stateCheck = expect(state);
-  stateCheck.toMatchObject({ revision: 1, position: 1, managedCallsEnabled: true });
+  expect(state).toMatchObject({ revision: 1, position: 1, managedCallsEnabled: true });
 }
 it('validates and folds switch-on without rotating the provider configuration',
   foldsSwitchWithoutChangingConfiguration);
@@ -269,8 +263,7 @@ async function retainsRunningTurnDuringDrain()
   await setup();
   const admitted = await turnCommand(nats.store, context, input);
   await setDrain(true);
-  const turnCommandCheck = expect(await turnCommand(nats.store, context, input));
-  turnCommandCheck.toEqual(admitted);
+  expect(await turnCommand(nats.store, context, input)).toEqual(admitted);
   await turnCommand(nats.store, context, { ...input, status: WorkStatus.Completed });
 }
 it('lets running legacy turns keep their saved path and close during a drain',
@@ -312,8 +305,7 @@ async function resumesAfterRecordedCancellation()
   await setup();
   await setDrain(true);
   await setDrain(false);
-  const turnCommandCheck = expect(await turnCommand(nats.store, context, input));
-  turnCommandCheck.not.toHaveProperty('providerId');
+  expect(await turnCommand(nats.store, context, input)).not.toHaveProperty('providerId');
 }
 it('admits legacy work after a recorded cancellation', resumesAfterRecordedCancellation);
 
@@ -324,8 +316,7 @@ async function switchOnEndsDrain()
   const bindingSequence = await choice(assistantBinding);
   await setDrain(true);
   await switchOn();
-  const turnCommandCheck = expect(await turnCommand(nats.store, context, input));
-  turnCommandCheck.toMatchObject({
+  expect(await turnCommand(nats.store, context, input)).toMatchObject({
     providerId: primaryProvider, bindingSequence, model: exampleModel,
   });
 }

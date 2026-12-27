@@ -62,8 +62,7 @@ function firstToolName(setup: Setup)
 /** Compare a single permission without depending on the order of other tools in the list. */
 function checkChoice(rows: PersonalToolPermission[], expected: PersonalToolPermission)
 {
-  const actual = expect(rows);
-  actual.toContainEqual(expected);
+  expect(rows).toContainEqual(expected);
 }
 
 /** Start the member and integration routes with a reviewed catalogue and real projections. */

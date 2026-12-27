@@ -166,8 +166,7 @@ async function list(requestId: string, outcome?: string)
   const reply = await app.inject({ url, headers: headers() });
   assert.equal(reply.statusCode, 200);
   assert.equal(reply.headers['cache-control'], 'no-store');
-  const replyBodyCheck = expect(reply.body);
-  replyBodyCheck.not.toContain(canary);
+  expect(reply.body).not.toContain(canary);
   return auditResponseSchema.parse(reply.json());
 }
 
@@ -179,8 +178,7 @@ async function detail(id: string, before?: number)
   }
   const reply = await app.inject({ url, headers: headers() });
   assert.equal(reply.statusCode, 200);
-  const replyBodyCheck = expect(reply.body);
-  replyBodyCheck.not.toContain(canary);
+  expect(reply.body).not.toContain(canary);
   return auditDetailSchema.parse(reply.json());
 }
 
@@ -198,27 +196,21 @@ async function savedOutcome(outcome: Outcome)
   };
   const expectedStatus = statuses[outcome];
   const before = await list(saved.requestId);
-  const originalRowsCheck = expect(before.rows);
-  originalRowsCheck.toHaveLength(1);
+  expect(before.rows).toHaveLength(1);
   const row = before.rows[0]!;
-  const dispatchIdsCheck = expect(row.records.map(recordId));
-  dispatchIdsCheck.toEqual([
+  expect(row.records.map(recordId)).toEqual([
     saved.decision.id, saved.start.id, saved.observation.id,
   ]);
-  const dispatchStartCheck = expect(row.records[1]);
-  dispatchStartCheck.toMatchObject({ type: ToolEvent.Started, status: AuditOutcome.Recorded });
-  const dispatchResultCheck = expect(row.records[2]);
-  dispatchResultCheck.toMatchObject({
+  expect(row.records[1]).toMatchObject({ type: ToolEvent.Started, status: AuditOutcome.Recorded });
+  expect(row.records[2]).toMatchObject({
     type: ToolEvent.Recorded, status: expectedStatus, source: 'gateway',
   });
   assert.equal(row.outcome, expectedStatus);
-  const filteredHistoryCheck = expect(await list(saved.requestId, expectedStatus));
-  filteredHistoryCheck.toEqual(before);
+  expect(await list(saved.requestId, expectedStatus)).toEqual(before);
   assert.equal(row.reservedCents, undefined);
   assert.equal(row.settledCents, undefined);
   const firstDetail = await detail(saved.decision.id);
-  const detailIdsCheck = expect(firstDetail.records.map(recordId));
-  detailIdsCheck.toEqual([
+  expect(firstDetail.records.map(recordId)).toEqual([
     saved.observation.id, saved.start.id, saved.decision.id,
   ]);
   assert.equal(firstDetail.records[0]?.source, 'gateway');
@@ -229,21 +221,16 @@ async function savedOutcome(outcome: Outcome)
   const appends = vi.spyOn(nats.store, 'append');
   const logger = createLogger('audit-replay', { level: 'silent' });
   await rebuildAuditProjection(pgDb(dbs.queue), nats.store, logger, { verify: true });
-  const historyCheck = expect(await list(saved.requestId));
-  historyCheck.toEqual(before);
-  const detailPageCheck = expect(await detail(saved.decision.id));
-  detailPageCheck.toEqual(firstDetail);
+  expect(await list(saved.requestId)).toEqual(before);
+  expect(await detail(saved.decision.id)).toEqual(firstDetail);
   await dbs.queue.query("DELETE FROM audit_entries WHERE event_type LIKE 'tool.dispatch_%'");
   const rebuilt = await rebuildAuditProjection(pgDb(dbs.queue), nats.store, logger);
   assert.equal(rebuilt.changed, true);
-  const repairedHistory = expect(await list(saved.requestId));
-  repairedHistory.toEqual(before);
-  const appendsCheck = expect(appends);
-  appendsCheck.not.toHaveBeenCalled();
+  expect(await list(saved.requestId)).toEqual(before);
+  expect(appends).not.toHaveBeenCalled();
   assert.equal(await nats.store.head(), head);
   const rows = await dbs.queue.query('SELECT * FROM audit_entries');
-  const encodedRowsCheck = expect(JSON.stringify(rows.rows));
-  encodedRowsCheck.not.toContain(canary);
+  expect(JSON.stringify(rows.rows)).not.toContain(canary);
   const logsCheck = expect(logs);
   logsCheck.toContain('handler.completed');
   logsCheck.toContain(saved.observation.id);
@@ -284,12 +271,10 @@ async function boundedUnknown()
   expected.push(genericEffect.id);
   await runner.run(auditTrail);
   const page = await list(saved.requestId);
-  const pageRowsCheck = expect(page.rows);
-  pageRowsCheck.toHaveLength(1);
+  expect(page.rows).toHaveLength(1);
   assert.equal(page.rows[0]?.outcome, AuditOutcome.Unknown);
   assert.equal(page.rows[0]?.hasMoreEvidence, true);
-  const attemptRecordsCheck = expect(page.rows[0]?.records);
-  attemptRecordsCheck.toHaveLength(21);
+  expect(page.rows[0]?.records).toHaveLength(21);
   const seen: string[] = [];
   let before: number | undefined;
   do {
@@ -298,11 +283,9 @@ async function boundedUnknown()
     before = page.nextBefore;
   } while (before !== undefined);
   expected.reverse();
-  const receivedIdsCheck = expect(seen);
-  receivedIdsCheck.toEqual(expected);
+  expect(seen).toEqual(expected);
   await runner.rebuild(auditTrail);
-  const historyCheck = expect(await list(saved.requestId));
-  historyCheck.toEqual(page);
+  expect(await list(saved.requestId)).toEqual(page);
 }
 
 it('keeps missing and adapter-unknown dispatch uncertain with bounded, ordered evidence',
@@ -342,23 +325,17 @@ async function missingOutcome(testCase: typeof missingOutcomeCases[number])
     await rebuildAuditProjection(pgDb(dbs.queue), nats.store, logger);
   }
   const unknown = await list(saved.requestId, AuditOutcome.Unknown);
-  const uncertainRowsCheck = expect(unknown.rows);
-  uncertainRowsCheck.toHaveLength(1);
+  expect(unknown.rows).toHaveLength(1);
   assert.equal(unknown.rows[0]?.outcome, AuditOutcome.Unknown);
-  const historyCheck = expect(await list(saved.requestId));
-  historyCheck.toEqual(unknown);
+  expect(await list(saved.requestId)).toEqual(unknown);
   const success = await list(saved.requestId, AuditOutcome.Success);
-  const successRowsCheck = expect(success.rows);
-  successRowsCheck.toEqual([]);
+  expect(success.rows).toEqual([]);
   expectedIds.unshift(saved.decision.id);
-  const uncertainIdsCheck = expect(unknown.rows[0]?.records.map(recordId));
-  uncertainIdsCheck.toEqual(expectedIds);
+  expect(unknown.rows[0]?.records.map(recordId)).toEqual(expectedIds);
   expectedIds.reverse();
   const records = await detail(saved.decision.id);
-  const detailIdsCheck = expect(records.records.map(recordId));
-  detailIdsCheck.toEqual(expectedIds);
-  const appendsCheck = expect(appends);
-  appendsCheck.not.toHaveBeenCalled();
+  expect(records.records.map(recordId)).toEqual(expectedIds);
+  expect(appends).not.toHaveBeenCalled();
   assert.equal(await nats.store.head(), head);
 }
 
@@ -388,21 +365,16 @@ async function isolatesStarts(reference: typeof references[number])
   await runner.run(auditTrail);
   const expectedIds = [saved.decision.id, saved.start.id, saved.observation.id];
   const page = await list(saved.requestId);
-  const pageRowsCheck = expect(page.rows);
-  pageRowsCheck.toHaveLength(1);
-  const attemptIdsCheck = expect(page.rows[0]?.records.map(recordId));
-  attemptIdsCheck.toEqual(expectedIds);
+  expect(page.rows).toHaveLength(1);
+  expect(page.rows[0]?.records.map(recordId)).toEqual(expectedIds);
   assert.equal(page.rows[0]?.outcome, AuditOutcome.Recorded);
   expectedIds.reverse();
   const records = await detail(saved.decision.id);
-  const detailIdsCheck = expect(records.records.map(recordId));
-  detailIdsCheck.toEqual(expectedIds);
+  expect(records.records.map(recordId)).toEqual(expectedIds);
   const otherPage = await list(other.requestId);
-  const otherAttemptsCheck = expect(otherPage.rows);
-  otherAttemptsCheck.toHaveLength(1);
+  expect(otherPage.rows).toHaveLength(1);
   assert.equal(otherPage.rows[0]?.outcome, AuditOutcome.Unknown);
-  const otherAttemptIdsCheck = expect(otherPage.rows[0]?.records.map(recordId));
-  otherAttemptIdsCheck.toEqual([other.decision.id, other.start.id]);
+  expect(otherPage.rows[0]?.records.map(recordId)).toEqual([other.decision.id, other.start.id]);
 }
 
 const dispatchReferences = it.each(references);
@@ -422,16 +394,13 @@ async function preservesRefusedDecision(decision: typeof refusals[number])
   await append(saved.observation);
   await runner.run(auditTrail);
   const page = await list(saved.requestId, AuditOutcome.NotDispatched);
-  const pageRowsCheck = expect(page.rows);
-  pageRowsCheck.toHaveLength(1);
+  expect(page.rows).toHaveLength(1);
   assert.equal(page.rows[0]?.decision, decision);
   assert.equal(page.rows[0]?.outcome, AuditOutcome.NotDispatched);
-  const attemptIdsCheck = expect(page.rows[0]?.records.map(recordId));
-  attemptIdsCheck.toEqual([
+  expect(page.rows[0]?.records.map(recordId)).toEqual([
     saved.decision.id, saved.start.id, saved.observation.id,
   ]);
-  const historyCheck = expect(await list(saved.requestId));
-  historyCheck.toEqual(page);
+  expect(await list(saved.requestId)).toEqual(page);
 }
 
 const refusedDecisions = it.each(refusals);
@@ -459,18 +428,15 @@ async function isolatesAttempts()
   await append(foreign);
   await runner.run(auditTrail);
   const records = (await detail(saved.decision.id)).records;
-  const recordIdsCheck = expect(records.map(recordId));
-  recordIdsCheck.toEqual([
+  expect(records.map(recordId)).toEqual([
     approval.id, saved.observation.id, saved.start.id, saved.decision.id,
   ]);
-  const historyCheck = expect((await list(saved.requestId)).rows);
-  historyCheck.toHaveLength(1);
+  expect((await list(saved.requestId)).rows).toHaveLength(1);
   for (const path of ['', `/${saved.decision.id}`]) {
     const foreignReply = await app.inject({ url: `/api/org/history${path}`,
       headers: headers(Reader.Admin, 'other-org') });
     assert.equal(foreignReply.statusCode, 403);
-    const foreignReplyBodyCheck = expect(foreignReply.body);
-    foreignReplyBodyCheck.not.toContain(saved.decision.id);
+    expect(foreignReply.body).not.toContain(saved.decision.id);
   }
   for (const member of [Reader.Member, Reader.Admin]) {
     if (member === Reader.Admin) {
@@ -483,8 +449,7 @@ async function isolatesAttempts()
     for (const path of ['', `/${saved.decision.id}`]) {
       const reply = await app.inject({ url: `/api/org/history${path}`, headers: headers(member) });
       assert.equal(reply.statusCode, 403);
-      const replyBodyCheck = expect(reply.body);
-      replyBodyCheck.not.toContain(saved.decision.id);
+      expect(reply.body).not.toContain(saved.decision.id);
     }
   }
   const removalData = { memberId: Reader.Admin };
@@ -493,8 +458,7 @@ async function isolatesAttempts()
   for (const path of ['', `/${saved.decision.id}`]) {
     const reply = await app.inject({ url: `/api/org/history${path}`, headers: headers() });
     assert.equal(reply.statusCode, 403);
-    const replyBodyCheck = expect(reply.body);
-    replyBodyCheck.not.toContain(saved.decision.id);
+    expect(reply.body).not.toContain(saved.decision.id);
   }
 }
 

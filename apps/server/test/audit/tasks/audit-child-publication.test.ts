@@ -420,17 +420,14 @@ async function publicationPrivacy()
     assert.ok(!shown.body.includes(`"${hiddenId}"`));
     const record = detailRecord(shown);
     assert.equal(record.type, childPublished);
-    const evidence = expect(record);
-    evidence.not.toHaveProperty('assetCount');
+    expect(record).not.toHaveProperty('assetCount');
     if (memberId === AccessRole.Owner) {
-      const recordCheck = expect(record);
-      recordCheck.toMatchObject({ parentConversationId: 'parent',
+      expect(record).toMatchObject({ parentConversationId: 'parent',
         taskHref: '/workspace?conversation=parent' });
       assert.equal(record.childConversationId, undefined);
       assert.equal(record.resultEventId, undefined);
     } else {
-      const recordCheck = expect(record);
-      recordCheck.toMatchObject({ childConversationId: 'child',
+      expect(record).toMatchObject({ childConversationId: 'child',
         resultEventId: 'child-result' });
       assert.equal(record.parentConversationId, undefined);
       assert.equal(record.taskHref, undefined);
@@ -522,8 +519,7 @@ async function oldPublication()
     conversationId: 'parent', requesterId: guestId,
   });
   assert.equal(projected.rows.length, 1);
-  const responseCheck = expect(projected.rows[0]?.records[0]);
-  responseCheck.toMatchObject({
+  expect(projected.rows[0]?.records[0]).toMatchObject({
     childConversationId: 'child', resultEventId: 'child-result',
   });
   assert.equal((await auth.conversation(guestId, 'parent', 'read')).allowed, true);
@@ -538,8 +534,7 @@ async function oldPublication()
   const page = auditResponseSchema.parse(response.json());
   assert.equal(page.rows.length, 1);
   assert.equal(page.rows[0]?.id, publicationId);
-  const responseCheckAgain = expect(page.rows[0]?.records[0]);
-  responseCheckAgain.toMatchObject({ parentConversationId: 'parent' });
+  expect(page.rows[0]?.records[0]).toMatchObject({ parentConversationId: 'parent' });
   assert.equal(page.rows[0]?.records[0]?.childConversationId, undefined);
   assert.equal(page.rows[0]?.records[0]?.resultEventId, undefined);
 }
@@ -576,8 +571,7 @@ async function invalidPublication()
     { ...saved, data: { ...publicationData, publicationKind: AuditOutcome.Unknown } },
   ];
   for (const event of invalidEvents) {
-    const eventCheck = expect(auditTrail.apply(db, event, 999));
-    await eventCheck.rejects.toThrow('Invalid publication audit event');
+    await expect(auditTrail.apply(db, event, 999)).rejects.toThrow('Invalid publication audit event');
   }
   checkPrivateLogs();
   const history = await list(AccessRole.Owner);
@@ -678,8 +672,7 @@ async function separateCosts()
   assert.equal(first.statusCode, 200, first.body);
   const task = firstRow(auditResponseSchema.parse(first.json()));
   const completed = firstRecord(task);
-  const completedCheck = expect(completed);
-  completedCheck.toMatchObject({ executionOutcome: Terminal.Completed, moneyStatus: unavailable,
+  expect(completed).toMatchObject({ executionOutcome: Terminal.Completed, moneyStatus: unavailable,
     effectStatus: unavailable,
     joinStatus: current, delegationId: 'child-task', startEventId: 'child-task-start',
     taskHref: '/workspace?conversation=child' });
@@ -873,11 +866,9 @@ async function invalidDelegation()
   const saved = (await nats.store.readEvent(await nats.store.head())).event;
   const changed = { ...saved, data: { ...messageObjectSchema.parse(saved.data),
     resultText: privateText } };
-  const changedCheck = expect(auditTrail.apply(db, changed, 999));
-  await changedCheck.rejects.toThrow('Invalid delegation audit event');
+  await expect(auditTrail.apply(db, changed, 999)).rejects.toThrow('Invalid delegation audit event');
   checkPrivateLogs();
-  const responseCheck = expect((await list(Reader.Admin, '?type=delegation')).body);
-  responseCheck.not.toContain(privateText);
+  expect((await list(Reader.Admin, '?type=delegation')).body).not.toContain(privateText);
 }
 
 it('rejects altered delegation evidence without echoing private fields',
@@ -972,8 +963,7 @@ async function nightPrivacy()
   assert.equal(ownerRow.outcome, AuditOutcome.Unknown);
   assert.equal(ownerRow.records[0]?.amountCents, undefined);
   assert.equal(ownerRow.records[0]?.maintenanceAllowanceCents, 100);
-  const responseCheck = expect((await detail(Reader.Admin, ownerRow.id)).body);
-  responseCheck.not.toContain(scopeId);
+  expect((await detail(Reader.Admin, ownerRow.id)).body).not.toContain(scopeId);
   assert.equal((await detail(Reader.Admin, originalNightId)).statusCode, 404);
   const byPrivateId = await readPage(Reader.Admin, `?reference=${originalNightId}`);
   assert.deepEqual(byPrivateId.rows, []);
@@ -1028,10 +1018,8 @@ async function spoofedActor()
   await spoofedKindCheck.rejects.toThrow('Invalid maintenance audit event');
   const spoofedId = { ...saved, id: 'spoofed-id',
     principal: { kind: Principal.System, id: Reader.Admin } };
-  const spoofedIdCheck = expect(auditTrail.apply(db, spoofedId, 1000));
-  await spoofedIdCheck.rejects.toThrow('Invalid maintenance audit event');
-  const responseCheck = expect((await list(Reader.Admin, '?type=memory')).body);
-  responseCheck.not.toContain(privateText);
+  await expect(auditTrail.apply(db, spoofedId, 1000)).rejects.toThrow('Invalid maintenance audit event');
+  expect((await list(Reader.Admin, '?type=memory')).body).not.toContain(privateText);
   checkPrivateLogs();
 }
 
@@ -1120,8 +1108,7 @@ async function nightProgress()
   for (const [sql] of querySpy.mock.calls) {
     if (typeof sql === 'string' &&
         sql.includes("event_type = 'memory.maintenance_recorded'")) {
-      const sqlCheck = expect(sql);
-      sqlCheck.toContain('LIMIT 51');
+      expect(sql).toContain('LIMIT 51');
       memoryQueryFound = true;
     }
   }

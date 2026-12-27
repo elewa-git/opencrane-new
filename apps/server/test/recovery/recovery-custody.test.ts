@@ -231,8 +231,7 @@ async function fixture(fault?: Fault)
     {
       Reflect.apply(probe, undefined, []);
     }
-    const attempt = expect(exercise);
-    attempt.toThrow(offlineActivity);
+    expect(exercise).toThrow(offlineActivity);
     assert.equal(probe.mock.calls.length, 1);
     probe.mockClear();
   }
@@ -297,8 +296,7 @@ async function oldArchive()
   const setup = await fixture();
   const before = await inventory(setup.memory.candidateDirectory);
   assert.deepEqual(await setup.restore(), { kind: completed });
-  const validation = expect(setup.checked);
-  validation.toHaveBeenCalledExactlyOnceWith(current.connection,
+  expect(setup.checked).toHaveBeenCalledExactlyOnceWith(current.connection,
     setup.target.connection, { silo: 'test', sourceDirectory: setup.memory.sourceDirectory,
       candidateDirectory: setup.memory.candidateDirectory, stopped: true,
       signal: setup.eventRestore.mock.calls[0]![2].signal });

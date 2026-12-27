@@ -94,8 +94,7 @@ export function budgetEditor(app: FastifyInstance, config: AuthConfig, actor: Bu
       { scope: scopes.assistant, scopeId: assistantId, ceilingCents: 1000 },
     ];
     const expected = { defaultPayingGroupId: 'installation-default', ceilings };
-    const replayed = expect(response.budget);
-    replayed.toMatchObject(expected);
+    expect(response.budget).toMatchObject(expected);
     const update = { ...payload, expectedSequence: actor.state.sequence, ceilingCents: 40000 };
     const first = { ...update, commandId: 'first' };
     const second = { ...update, commandId: 'second' };

@@ -168,8 +168,7 @@ async function propagatesServiceFailure()
     throw failure;
   };
 
-  const stopped = expect(shutdownTelemetry(reportFailure));
-  await stopped.rejects.toBe(failure);
+  await expect(shutdownTelemetry(reportFailure)).rejects.toBe(failure);
 }
 
 /** Leave shutdown harmless if the service never started tracing. */

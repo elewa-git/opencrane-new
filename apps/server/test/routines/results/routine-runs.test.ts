@@ -204,18 +204,14 @@ async function mixedPages()
   {
     return row['occurrenceId'];
   }
-  const mapCheck = expect(rows.map(identity));
-  mapCheck.toEqual(expected);
+  expect(rows.map(identity)).toEqual(expected);
   assert.equal(rest.next, null);
-  const responseCheck = expect(rows[0]);
-  responseCheck.toMatchObject({ eventId: due.id, position: duePosition, recordedAt: due.time,
+  expect(rows[0]).toMatchObject({ eventId: due.id, position: duePosition, recordedAt: due.time,
     activatedAt: activated.time, stopRequestedAt: stopped.time,
     finishedAt: finished.time, outcome: cancelledRun });
-  const atCheck = expect(rows.at(-1));
-  atCheck.toMatchObject({ kind: missedRun, count: 100_000 });
+  expect(rows.at(-1)).toMatchObject({ kind: missedRun, count: 100_000 });
   assert.equal((await page()).rows.length, 20);
-  const ownerRows = expect((await page('limit=50', AccessRole.Owner)).rows);
-  ownerRows.toEqual(first.rows);
+  expect((await page('limit=50', AccessRole.Owner)).rows).toEqual(first.rows);
   await save({ ...finished, id: 'later-result', commandId: 'later-result',
     data: { ...savedEventFields.parse(finished.data), outcome: successfulRun } });
   await save({ ...due, id: 'repeat-due', commandId: 'repeat-due' });
@@ -223,10 +219,8 @@ async function mixedPages()
   await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
   assert.deepEqual((await page('limit=50')).rows, first.rows);
   assert.equal((await request(`continuation=${first.next}`)).statusCode, 409);
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
-  const approvalCheck = expect(approval);
-  approvalCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
+  expect(approval).not.toHaveBeenCalled();
   assert.equal(await nats.store.head(), before + 2);
 }
 it('pages mixed records, keeps ranges compact and preserves order and first results on replay',
@@ -266,27 +260,21 @@ async function lateTerminalRecord()
   const listBefore = await ownRoutineList();
   const before = await page();
   assert.equal(before.rows.length, 2);
-  const responseCheck = expect(before.rows[0]);
-  responseCheck.toMatchObject({ occurrenceId: 'run-a', outcome: cancelledRun,
+  expect(before.rows[0]).toMatchObject({ occurrenceId: 'run-a', outcome: cancelledRun,
     finishedAt: firstFinished.time });
-  const secondRun = expect(before.rows[1]);
-  secondRun.toMatchObject({ occurrenceId: 'run-b', outcome: cancelledRun,
+  expect(before.rows[1]).toMatchObject({ occurrenceId: 'run-b', outcome: cancelledRun,
     finishedAt: secondFinished.time });
   const late = record(RoutineRecord.Finished, {
     ...savedEventFields.parse(firstFinished.data), outcome: successfulRun });
   await save(late);
   const after = await page();
-  const rowsCheck = expect(after.rows);
-  rowsCheck.toEqual(before.rows);
-  const ownRoutineListCheck = expect(await ownRoutineList());
-  ownRoutineListCheck.toEqual(listBefore);
+  expect(after.rows).toEqual(before.rows);
+  expect(await ownRoutineList()).toEqual(listBefore);
   assert.equal((await request('', ActorId.Bob)).statusCode, 403);
   await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
   const rebuilt = await page();
-  const afterRebuild = expect(rebuilt.rows);
-  afterRebuild.toEqual(before.rows);
-  const ownRoutineListCheckAgain = expect(await ownRoutineList());
-  ownRoutineListCheckAgain.toEqual(listBefore);
+  expect(rebuilt.rows).toEqual(before.rows);
+  expect(await ownRoutineList()).toEqual(listBefore);
   assert.equal((await request('', ActorId.Bob)).statusCode, 403);
 }
 it('keeps both first outcomes readable after an older run finishes again and after rebuild',
@@ -315,12 +303,10 @@ async function invalidLateTerminalRecord(field: string, value: string | number)
   // Check access directly so a lagging projection cannot hide a missing binding check.
   const auth = memberAuthorisation(binding, nats.store);
   const saved = await auth.loadRoutineAccess(ActorId.Alice, ordersRoutine);
-  const checkCheck = expect(await saved.check('read_metadata'));
-  checkCheck.toEqual({ allowed: false,
+  expect(await saved.check('read_metadata')).toEqual({ allowed: false,
     status: unavailablePage, reason: historyOutage });
   const denied = await auth.loadRoutineAccess(ActorId.Bob, ordersRoutine);
-  const checkCheckAgain = expect(await denied.check('read_metadata'));
-  checkCheckAgain.toEqual({ allowed: false, status: acceptedPage });
+  expect(await denied.check('read_metadata')).toEqual({ allowed: false, status: acceptedPage });
 }
 it.each(changedRunBindings)('refuses a late terminal record with a changed %s',
   invalidLateTerminalRecord);
@@ -364,8 +350,7 @@ async function unavailable(kind: string)
     await db.query('DELETE FROM projection_checkpoints');
   const response = await request();
   assert.equal(response.statusCode, 503);
-  const jsonCheck = expect(response.json());
-  jsonCheck.toEqual({ status: unavailablePage });
+  expect(response.json()).toEqual({ status: unavailablePage });
 }
 it.each([caseMissing, caseLagging, caseGeneration, caseRoutine, caseCheckpoint])('never reports an empty %s projection', unavailable);
 
@@ -387,14 +372,12 @@ async function locked(table: string)
   try {
     const response = await request();
     assert.equal(response.statusCode, 503);
-    const jsonCheck = expect(response.json());
-    jsonCheck.toEqual({ status: unavailablePage });
+    expect(response.json()).toEqual({ status: unavailablePage });
   } finally {
     release.resolve();
     await pending;
   }
-  const responseCheck = expect((await page()).rows);
-  responseCheck.toEqual([]);
+  expect((await page()).rows).toEqual([]);
 }
 it.each(['routine_occurrences', 'projection_checkpoints', 'projection_generations'])(
   'bounds blocked %s reads before checking access', locked, 15_000);
@@ -438,8 +421,7 @@ async function refusal(kind: string)
   assert.equal((await request('', actor)).body, missing.body);
   await db.query('DROP TABLE routine_occurrences');
   assert.equal((await request('', actor)).body, missing.body);
-  const joinCheck = expect(logs.join(''));
-  joinCheck.not.toContain('private-canary');
+  expect(logs.join('')).not.toContain('private-canary');
 }
 it.each(['ordinary', caseFormer, caseRemoved, RefusalCase.Demoted, caseOutsider])(
   'gives equal refusals to %s readers after successful and failed loading', refusal);
@@ -503,8 +485,7 @@ async function slowHistory()
   }
   const readStreamSpy = vi.spyOn(nats.store, 'readStream');
   readStreamSpy.mockImplementation(slow);
-  const responseCheck = expect((await page()).rows);
-  responseCheck.toEqual([]);
+  expect((await page()).rows).toEqual([]);
 }
 it('allows slow bounded history without a write deadline or unrelated chat reads', slowHistory);
 
@@ -551,10 +532,8 @@ async function latestMembership()
   querySpy.mockImplementation(query);
   const response = await request();
   assert.equal(response.statusCode, 403);
-  const jsonCheck = expect(response.json());
-  jsonCheck.toEqual({ status: refusedPage });
-  const joinCheck = expect(logs.join('') + response.body);
-  joinCheck.not.toContain('private-canary');
+  expect(response.json()).toEqual({ status: refusedPage });
+  expect(logs.join('') + response.body).not.toContain('private-canary');
 }
 it('loads current membership after the final projection check even when it fails', latestMembership);
 
@@ -579,7 +558,6 @@ async function finalReassignment()
   querySpy.mockImplementation(query);
   const response = await request();
   assert.equal(response.statusCode, 403);
-  const jsonCheck = expect(response.json());
-  jsonCheck.toEqual({ status: refusedPage });
+  expect(response.json()).toEqual({ status: refusedPage });
 }
 it('refuses reassignment during the final page check before IAM catches up', finalReassignment);

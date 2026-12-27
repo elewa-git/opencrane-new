@@ -161,12 +161,9 @@ async function disabledRequests()
   await setup(false);
   const before = await fixture.nats.store.head();
   const response = await post();
-  const disabledCode = expect(response.statusCode);
-  disabledCode.toBe(503);
-  const unchangedHead = expect(await fixture.nats.store.head());
-  unchangedHead.toBe(before);
-  const disabledDesktopCalls = expect(desktopCalls);
-  disabledDesktopCalls.toBe(0);
+  expect(response.statusCode).toBe(503);
+  expect(await fixture.nats.store.head()).toBe(before);
+  expect(desktopCalls).toBe(0);
 }
 it('keeps HTTP requests switched off without saving intent', disabledRequests);
 function get(member: string = accountExamples.Author,
@@ -201,13 +198,10 @@ async function checksHttpGuards()
   for (const entry of cases) {
     const request = { method: methodExamples.Post, url,
       headers: { ...entry.headers, 'content-type': 'application/json' }, payload: entry.payload };
-    const guardCode = expect((await app.inject(request)).statusCode);
-    guardCode.toBe(entry.code);
+    expect((await app.inject(request)).statusCode).toBe(entry.code);
   }
-  const unchangedHead = expect(await fixture.nats.store.head());
-  unchangedHead.toBe(before);
-  const validCode = expect((await post()).statusCode);
-  validCode.toBe(202);
+  expect(await fixture.nats.store.head()).toBe(before);
+  expect((await post()).statusCode).toBe(202);
 }
 it('checks session, Origin and chat-bound CSRF before strict JSON and intent', checksHttpGuards);
 async function readsEligibility()
@@ -216,35 +210,26 @@ async function readsEligibility()
   await participant();
   const before = await fixture.nats.store.head();
   const alice = await get();
-  const authorCode = expect(alice.statusCode);
-  authorCode.toBe(200);
-  const authorStatus = expect(statusReply.parse(alice.json()));
-  authorStatus.toMatchObject({
+  expect(alice.statusCode).toBe(200);
+  expect(statusReply.parse(alice.json())).toMatchObject({
     status: controlExamples.None, controlPosition: 0, reason: controlExamples.None,
     scope: scopeExamples.Current, eligibleActions: ['request'], csrf: headers()['x-csrf-token'] });
   const readerResponse = await get('bob');
-  const otherReaderStatus = expect(statusReply.parse(readerResponse.json()));
-  otherReaderStatus.toMatchObject({ eligibleActions: [] });
+  expect(statusReply.parse(readerResponse.json())).toMatchObject({ eligibleActions: [] });
   const disabledResponse = await get('alice', 'chat', fixture.app);
-  const disabledStatus = expect(statusReply.parse(disabledResponse.json()));
-  disabledStatus.toMatchObject({ eligibleActions: [] });
-  const readHead = expect(await fixture.nats.store.head());
-  readHead.toBe(before);
-  const readDesktopCalls = expect(desktopCalls);
-  readDesktopCalls.toBe(0);
+  expect(statusReply.parse(disabledResponse.json())).toMatchObject({ eligibleActions: [] });
+  expect(await fixture.nats.store.head()).toBe(before);
+  expect(desktopCalls).toBe(0);
   const refused = await post(body, 'bob');
-  const refusalCode = expect(refused.statusCode);
-  refusalCode.toBe(403);
+  expect(refused.statusCode).toBe(403);
   const refusalBody = expect(commandReply.parse(refused.json()));
   refusalBody.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Requester });
-  const computerHead = expect(await fixture.nats.store.head(computerSubject));
-  computerHead.toBeLessThan(before);
+  expect(await fixture.nats.store.head(computerSubject)).toBeLessThan(before);
   await fixture.append('participation-chat', 'conversation.closed', {
     conversationId: 'chat', closedBy: 'alice',
   });
   const closedResponse = await get();
-  const closedStatus = expect(statusReply.parse(closedResponse.json()));
-  closedStatus.toMatchObject({ eligibleActions: [] });
+  expect(statusReply.parse(closedResponse.json())).toMatchObject({ eligibleActions: [] });
 }
 it('offers request only to the latest human author when requests are enabled', readsEligibility);
 async function retriesAndLostReplies()
@@ -252,40 +237,31 @@ async function retriesAndLostReplies()
   await setup();
   await participant();
   const first = await post();
-  const initialCode = expect(first.statusCode);
-  initialCode.toBe(202);
+  expect(first.statusCode).toBe(202);
   const before = await fixture.nats.store.head();
   const repeatedResponse = await post();
-  const repeatedReply = expect(commandReply.parse(repeatedResponse.json()));
-  repeatedReply.toEqual(commandReply.parse(first.json()));
-  const retryHead = expect(await fixture.nats.store.head());
-  retryHead.toBe(before);
+  expect(commandReply.parse(repeatedResponse.json())).toEqual(commandReply.parse(first.json()));
+  expect(await fixture.nats.store.head()).toBe(before);
   for (const changed of [{ ...body, commandId: 'second-tab' },
     { ...body, requesterEventId: 'changed' }, { ...body, generation: 2 }]) {
-    const differentBinding = expect((await post(changed)).statusCode);
-    differentBinding.toBe(409);
+    expect((await post(changed)).statusCode).toBe(409);
   }
   const recoveredResponse = await post();
-  const recoveredReply = expect(commandReply.parse(recoveredResponse.json()));
-  recoveredReply.toEqual(commandReply.parse(first.json()));
+  expect(commandReply.parse(recoveredResponse.json())).toEqual(commandReply.parse(first.json()));
   const requesterResponse = await get();
   const requesterStatus = expect(statusReply.parse(requesterResponse.json()));
   requesterStatus.toMatchObject({ status: ControlPhase.Requested, commandId: body.commandId,
     affectedTurnIds: [], eligibleActions: [] });
   const bobResponse = await get('bob');
   const bob = statusReply.parse(bobResponse.json());
-  const privateCommand = expect(bob['commandId']);
-  privateCommand.toBeUndefined();
-  const privateTurns = expect(bob['affectedTurnIds']);
-  privateTurns.toBeUndefined();
-  const outsiderCode = expect((await get('outsider')).statusCode);
-  outsiderCode.toBe(403);
+  expect(bob['commandId']).toBeUndefined();
+  expect(bob['affectedTurnIds']).toBeUndefined();
+  expect((await get('outsider')).statusCode).toBe(403);
   await fixture.append(chatSubject, 'message.posted', {
     conversationId: 'chat', authorId: 'alice', authorKind: accountExamples.Human,
     utterance: 'Saved conversation prose', contentType: chatExamples.Text,
   });
-  const staleRequest = expect((await post()).statusCode);
-  staleRequest.toBe(409);
+  expect((await post()).statusCode).toBe(409);
 }
 it('recovers lost replies, hides private references and rejects changed retry bindings',
   retriesAndLostReplies);
@@ -293,35 +269,26 @@ async function checksStateBeforeSaving()
 {
   await setup();
   const before = await fixture.nats.store.head();
-  const wrongGeneration = expect((await post({ ...body, generation: 2 })).statusCode);
-  wrongGeneration.toBe(409);
+  expect((await post({ ...body, generation: 2 })).statusCode).toBe(409);
   body = { ...body, commandId: 'fresh-attempt' };
   const hidden = await get('outsider');
-  const outsiderCode = expect(hidden.statusCode);
-  outsiderCode.toBe(403);
+  expect(hidden.statusCode).toBe(403);
   await fixture.append(computerSubject, 'computer.suspended', {
     assistantId: 'assistant', computerId: 'desktop',
   });
   const suspended = await fixture.nats.store.head();
-  const suspendedRequest = expect((await post()).statusCode);
-  suspendedRequest.toBe(503);
+  expect((await post()).statusCode).toBe(503);
   const suspendedResponse = await get();
-  const suspendedActions = expect(statusReply.parse(suspendedResponse.json()));
-  suspendedActions.toMatchObject({ eligibleActions: [] });
-  const suspendedHead = expect(await fixture.nats.store.head());
-  suspendedHead.toBe(suspended);
-  const hiddenReply = expect((await get('outsider')).body);
-  hiddenReply.toBe(hidden.body);
-  const suspensionPosition = expect(suspended);
-  suspensionPosition.toBeGreaterThan(before);
+  expect(statusReply.parse(suspendedResponse.json())).toMatchObject({ eligibleActions: [] });
+  expect(await fixture.nats.store.head()).toBe(suspended);
+  expect((await get('outsider')).body).toBe(hidden.body);
+  expect(suspended).toBeGreaterThan(before);
   await fixture.append(computerSubject, 'computer.ready', {
     assistantId: 'assistant', computerId: 'desktop', generation: 1,
   });
-  const restoredRequest = expect((await post()).statusCode);
-  restoredRequest.toBe(503);
+  expect((await post()).statusCode).toBe(503);
   const restoredResponse = await get();
-  const restoredActions = expect(statusReply.parse(restoredResponse.json()));
-  restoredActions.toMatchObject({ eligibleActions: [] });
+  expect(statusReply.parse(restoredResponse.json())).toMatchObject({ eligibleActions: [] });
 }
 it('rejects stale generations and unavailable computers without intent', checksStateBeforeSaving);
 async function removedMember()
@@ -334,8 +301,7 @@ async function removedMember()
   const deniedRequest = expect(commandReply.parse(deniedResponse.json()));
   deniedRequest.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Access });
   const response = await get();
-  const deniedCode = expect(response.statusCode);
-  deniedCode.toBe(403);
+  expect(response.statusCode).toBe(403);
   const deniedReply = expect(commandReply.parse(response.json()));
   deniedReply.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Access });
 }
@@ -376,18 +342,15 @@ async function competingRequests(sameCommand: boolean)
     return response.statusCode;
   }
   const codes = responses.map(code);
-  const sortedCodes = expect(codes.sort());
-  sortedCodes.toEqual([202, 409]);
+  expect(codes.sort()).toEqual([202, 409]);
   let intents = 0;
   for await (const row of fixture.nats.store.readStream(computerSubject)) {
     if (row.event.type === TakeoverRecord.Requested)
       intents++;
   }
-  const requestCount = expect(intents);
-  requestCount.toBe(1);
+  expect(intents).toBe(1);
   const retry = responses[0].statusCode === 202 ? await post() : await post(other, 'alice', 'other');
-  const retryCode = expect(retry.statusCode);
-  retryCode.toBe(202);
+  expect(retry.statusCode).toBe(202);
 }
 it.each([false, true])('saves one intent for competing chats, same command id: %s',
   competingRequests);
@@ -406,15 +369,12 @@ async function privateStatusAndRestart()
     });
   }
   const hidden = await get('bob');
-  const hiddenCode = expect(hidden.statusCode);
-  hiddenCode.toBe(403);
-  const initialCode = expect((await post()).statusCode);
-  initialCode.toBe(202);
+  expect(hidden.statusCode).toBe(403);
+  expect((await post()).statusCode).toBe(202);
   const before = await fixture.nats.store.head();
   const first = await get();
   const expected = statusReply.parse(first.json());
-  const ownTurnIds = expect(expected['affectedTurnIds']);
-  ownTurnIds.toEqual([body.requesterEventId]);
+  expect(expected['affectedTurnIds']).toEqual([body.requesterEventId]);
   const readOther = await get('bob', 'other');
   const otherConversationStatus = expect(statusReply.parse(readOther.json()));
   otherConversationStatus.toMatchObject({ status: ControlPhase.Requested, scope: scopeExamples.Other });
@@ -422,8 +382,7 @@ async function privateStatusAndRestart()
   otherTurnId.toContain(body.requesterEventId);
   const otherCommandId = expect(readOther.body).not;
   otherCommandId.toContain(body.commandId);
-  const hiddenStatus = expect((await get('bob')).body);
-  hiddenStatus.toBe(hidden.body);
+  expect((await get('bob')).body).toBe(hidden.body);
   const chat = { ...fixture, store: fixture.nats.store, silo: 'test' };
   const second = buildServer(fixture.config, { chat, takeoverRequestsEnabled: true });
   try {
@@ -431,21 +390,16 @@ async function privateStatusAndRestart()
     for (const server of [app, second]) {
       const response = await get('alice', 'chat', server);
       const actual = statusReply.parse(response.json());
-      const cachePolicy = expect(response.headers['cache-control']);
-      cachePolicy.toBe('no-store');
-      const reportedTime = expect(actual['serverTime']);
-      reportedTime.toEqual(expect.any(String));
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(actual['serverTime']).toEqual(expect.any(String));
       delete actual['serverTime'];
-      const visibleStatus = expect(actual);
-      visibleStatus.toEqual(expected);
+      expect(actual).toEqual(expected);
     }
   } finally {
     await second.close();
   }
-  const readHead = expect(await fixture.nats.store.head());
-  readHead.toBe(before);
-  const readDesktopCalls = expect(desktopCalls);
-  readDesktopCalls.toBe(0);
+  expect(await fixture.nats.store.head()).toBe(before);
+  expect(desktopCalls).toBe(0);
 }
 it('returns only own chat turns and stable status across repeated reads and another server',
   privateStatusAndRestart);
@@ -468,10 +422,8 @@ async function avoidsConversationReads(method: typeof methods[number])
   const streamReads = vi.spyOn(fixture.nats.store, 'readStream');
   streamReads.mockImplementation(wrapped);
   const response = method === methodExamples.Get ? await get() : await post();
-  const accessChecked = expect(checking);
-  accessChecked.toBe(true);
-  const responseCode = expect(response.statusCode, response.body);
-  responseCode.toBe(method === methodExamples.Get ? 200 : 202);
+  expect(checking).toBe(true);
+  expect(response.statusCode, response.body).toBe(method === methodExamples.Get ? 200 : 202);
 }
 it.each(methods)('%s loads conversation history before checking access',
   avoidsConversationReads);
@@ -493,10 +445,8 @@ async function laterMessageDuringAccess()
   }
   const streamReads = vi.spyOn(fixture.nats.store, 'readStream');
   streamReads.mockImplementation(changed);
-  const changedAccessCode = expect((await post()).statusCode);
-  changedAccessCode.toBe(409);
-  const messageAdded = expect(added);
-  messageAdded.toBe(true);
+  expect((await post()).statusCode).toBe(409);
+  expect(added).toBe(true);
 }
 it('rejects a newer human request arriving during the access check', laterMessageDuringAccess);
 const ordinaryModes = [chatExamples.Direct, chatExamples.Group] as const;
@@ -508,8 +458,7 @@ async function ordinaryChat(mode: typeof ordinaryModes[number])
     participantIds: ['alice', 'bob'] };
   await fixture.append('conversation-ordinary', 'conversation.created', details, true);
   const ordinaryResponse = await get('alice', 'ordinary');
-  const ordinaryStatus = expect(statusReply.parse(ordinaryResponse.json()));
-  ordinaryStatus.toMatchObject({
+  expect(statusReply.parse(ordinaryResponse.json())).toMatchObject({
     status: controlExamples.NotApplicable, eligibleActions: [], controlPosition: 0,
   });
 }
@@ -521,8 +470,7 @@ async function revokedDesktop()
     resourceType: desktopResource, resourceId: 'desktop', granteeId: 'alice', revokedBy: 'owner',
   });
   const response = await post();
-  const hiddenCode = expect(response.statusCode);
-  hiddenCode.toBe(403);
+  expect(response.statusCode).toBe(403);
   const hiddenStatus = expect(commandReply.parse(response.json()));
   hiddenStatus.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Access });
 }
@@ -533,8 +481,7 @@ const retryBindings = [bindingExamples.Requester, bindingExamples.Generation] as
 async function retryAfterStateChanged(field: typeof retryBindings[number])
 {
   await setup();
-  const initialCode = expect((await post()).statusCode);
-  initialCode.toBe(202);
+  expect((await post()).statusCode).toBe(202);
   const changed = { ...body };
   if (field === bindingExamples.Requester) {
     const message = await fixture.append(chatSubject, 'message.posted', {
@@ -552,8 +499,7 @@ async function retryAfterStateChanged(field: typeof retryBindings[number])
     });
     changed.generation = 2;
   }
-  const changedRequestCode = expect((await post(changed)).statusCode);
-  changedRequestCode.toBe(409);
+  expect((await post(changed)).statusCode).toBe(409);
 }
 it.each(retryBindings)(
   'rejects a changed retry %s even when it matches current state', retryAfterStateChanged);
@@ -582,21 +528,17 @@ async function overlappingRetries()
   const concurrentWrites = vi.spyOn(fixture.nats.store, 'append');
   concurrentWrites.mockImplementation(together);
   const responses = await Promise.all([post(), post()]);
-  const arrivalCount = expect(arrivals);
-  arrivalCount.toBe(2);
+  expect(arrivals).toBe(2);
   for (const response of responses) {
-    const acceptedCode = expect(response.statusCode);
-    acceptedCode.toBe(202);
+    expect(response.statusCode).toBe(202);
   }
-  const matchingReplies = expect(commandReply.parse(responses[0].json()));
-  matchingReplies.toEqual(commandReply.parse(responses[1].json()));
+  expect(commandReply.parse(responses[0].json())).toEqual(commandReply.parse(responses[1].json()));
   let intents = 0;
   for await (const row of fixture.nats.store.readStream(computerSubject)) {
     if (row.event.type === TakeoverRecord.Requested)
       intents++;
   }
-  const requestCount = expect(intents);
-  requestCount.toBe(1);
+  expect(intents).toBe(1);
 }
 it('returns the same saved command and position for overlapping identical retries',
   overlappingRetries);
@@ -623,13 +565,11 @@ async function csrfBeforeLookup(tokenKind: typeof tokenChanges[number])
   const request = { method: methodExamples.Post, url: '/api/conversations/chat/takeover',
     headers: { ...valid, 'x-csrf-token': token }, payload: body };
   const response = await app.inject(request);
-  const invalidTokenCode = expect(response.statusCode);
-  invalidTokenCode.toBe(403);
+  expect(response.statusCode).toBe(403);
   const memberLookup = expect(lookup).not;
   memberLookup.toHaveBeenCalled();
   if (tokenKind === tokenExamples.Unequal) {
-    const constantTimeCheck = expect(compare);
-    constantTimeCheck.toHaveBeenCalledExactlyOnceWith(
+    expect(compare).toHaveBeenCalledExactlyOnceWith(
       Buffer.from(token, 'hex'), Buffer.from(valid['x-csrf-token'], 'hex'));
   } else {
     const comparisonSkipped = expect(compare).not;
@@ -643,10 +583,8 @@ async function disabledOrdering()
 {
   await setup(false);
   const lookup = vi.spyOn(fixture.feed, 'memberId');
-  const extraFieldCode = expect((await post({ ...body, extra: true })).statusCode);
-  extraFieldCode.toBe(400);
-  const disabledCode = expect((await post()).statusCode);
-  disabledCode.toBe(503);
+  expect((await post({ ...body, extra: true })).statusCode).toBe(400);
+  expect((await post()).statusCode).toBe(503);
   const memberLookup = expect(lookup).not;
   memberLookup.toHaveBeenCalled();
 }
@@ -656,10 +594,8 @@ async function oneReadCheck()
 {
   await setup();
   const check = vi.spyOn(access, 'chatAccess');
-  const readCode = expect((await get()).statusCode);
-  readCode.toBe(200);
-  const accessLookup = expect(check);
-  accessLookup.toHaveBeenCalledTimes(1);
+  expect((await get()).statusCode).toBe(200);
+  expect(check).toHaveBeenCalledTimes(1);
 }
 it('checks GET access exactly once', oneReadCheck);
 
@@ -668,8 +604,7 @@ const terminalPhases = [ControlPhase.Paused, ControlPhase.Failed] as const;
 async function terminalStatus(phase: typeof terminalPhases[number])
 {
   await setup();
-  const acceptedCode = expect((await post()).statusCode);
-  acceptedCode.toBe(202);
+  expect((await post()).statusCode).toBe(202);
   const binding = { assistantId: 'assistant', computerId: 'desktop', generation: 1,
     podUid: 'fixture', takeoverId: body.commandId, affectedTurnIds: [] };
   if (phase === ControlPhase.Paused) {
@@ -684,8 +619,7 @@ async function terminalStatus(phase: typeof terminalPhases[number])
   }
   const position = await fixture.nats.store.head(computerSubject);
   const response = await get();
-  const resultCode = expect(response.statusCode);
-  resultCode.toBe(200);
+  expect(response.statusCode).toBe(200);
   const reason = phase === ControlPhase.Failed ? controlTimeout : controlRequested;
   const savedStatus = expect(statusReply.parse(response.json()));
   savedStatus.toMatchObject({ status: phase, reason, controlPosition: position,
@@ -699,8 +633,7 @@ async function productionDisabled()
   await app.close();
   const chat = { ...fixture, store: fixture.nats.store, silo: 'test' };
   app = buildProductionServer(fixture.config, { chat, takeoverRequestsEnabled: true });
-  const disabledCode = expect((await post()).statusCode);
-  disabledCode.toBe(503);
+  expect((await post()).statusCode).toBe(503);
 }
 it('keeps requests disabled in the production route set', productionDisabled);
 
@@ -730,8 +663,7 @@ async function recordsSafeRefusal(controller: boolean)
     task: 'chat_turn',
   });
   if (controller) {
-    const initialCode = expect((await post()).statusCode);
-    initialCode.toBe(202);
+    expect((await post()).statusCode).toBe(202);
     body = { ...body, commandId: 'second-tab' };
   }
   const member = controller ? accountExamples.Author : accountExamples.Reader;
@@ -739,44 +671,31 @@ async function recordsSafeRefusal(controller: boolean)
   const accessOptions = { ...fixture, silo: 'test', store: fixture.nats.store };
   const viewer = await viewAccess(accessOptions, 'alice', 'chat');
   const bridge = await takeoverProbe(accessOptions);
-  const initialGateCalls = expect(bridge.gate);
-  initialGateCalls.toHaveBeenCalledTimes(controller ? 1 : 0);
+  expect(bridge.gate).toHaveBeenCalledTimes(controller ? 1 : 0);
   bridge.gate.mockClear();
   const position = await fixture.nats.store.head(computerSubject);
   const response = await post(body, member);
-  const refusalCode = expect(response.statusCode);
-  refusalCode.toBe(controller ? 409 : 403);
+  expect(response.statusCode).toBe(controller ? 409 : 403);
   const expected = controller ? { status: controlExamples.Conflict }
     : { status: controlExamples.Refused, reason: refusalExamples.Requester };
-  const refusalBody = expect(commandReply.parse(response.json()));
-  refusalBody.toEqual(expected);
+  expect(commandReply.parse(response.json())).toEqual(expected);
   const replayedResponse = await post(body, member);
-  const retryReply = expect(commandReply.parse(replayedResponse.json()));
-  retryReply.toEqual(expected);
+  expect(commandReply.parse(replayedResponse.json())).toEqual(expected);
   const rows = await refusalRows();
-  const refusalCount = expect(rows);
-  refusalCount.toHaveLength(1);
-  const refusalDetails = expect(rows[0]?.event);
-  refusalDetails.toMatchObject({ type: refusalRecord,
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.event).toMatchObject({ type: refusalRecord,
     principal: { kind: accountExamples.Human, id: member }, data: { attemptId: body.commandId,
       actorId: member, reason: controller ? refusalExamples.Conflict : refusalExamples.Requester } });
-  const inputDigest = expect(rows[0]?.event.data);
-  inputDigest.toHaveProperty('inputDigest', expect.stringMatching(/^[a-f0-9]{64}$/u));
-  const savedState = expect(await computerState());
-  savedState.toEqual(before);
-  const viewerAccess = expect(await viewAccess(accessOptions, 'alice', 'chat'));
-  viewerAccess.toMatchObject({
+  expect(rows[0]?.event.data).toHaveProperty('inputDigest', expect.stringMatching(/^[a-f0-9]{64}$/u));
+  expect(await computerState()).toEqual(before);
+  expect(await viewAccess(accessOptions, 'alice', 'chat')).toMatchObject({
     computerId: viewer.computerId,
   });
-  const computerHead = expect(await fixture.nats.store.head(computerSubject));
-  computerHead.toBe(position);
+  expect(await fixture.nats.store.head(computerSubject)).toBe(position);
   const after = await fixture.nats.store.head();
-  const statusCode = expect((await get(member)).statusCode);
-  statusCode.toBe(200);
-  const readHead = expect(await fixture.nats.store.head());
-  readHead.toBe(after);
-  const readDesktopCalls = expect(desktopCalls);
-  readDesktopCalls.toBe(0);
+  expect((await get(member)).statusCode).toBe(200);
+  expect(await fixture.nats.store.head()).toBe(after);
+  expect(desktopCalls).toBe(0);
   await bridge.control.send();
   await bridge.control.settled();
   const bridgeMessages = expect(bridge.send).not;
@@ -786,13 +705,11 @@ async function recordsSafeRefusal(controller: boolean)
   await fixture.runner.initialise(auditTrail);
   await fixture.runner.run(auditTrail);
   const audit = await readAudit(fixture.db, 'test');
-  const recordedRefusal = expect(audit.rows[0]?.records[0]);
-  recordedRefusal.toMatchObject({ type: refusalRecord,
+  expect(audit.rows[0]?.records[0]).toMatchObject({ type: refusalRecord,
     actor: { kind: accountExamples.Person, id: member }, reason: controller
       ? auditExamples.Conflict : auditExamples.Requester });
   await fixture.runner.rebuild(auditTrail);
-  const rebuiltAudit = expect(await readAudit(fixture.db, 'test'));
-  rebuiltAudit.toEqual(audit);
+  expect(await readAudit(fixture.db, 'test')).toEqual(audit);
   const gateAfterReplay = expect(bridge.gate).not;
   gateAfterReplay.toHaveBeenCalled();
   const messagesAfterReplay = expect(bridge.send).not;
@@ -834,14 +751,11 @@ async function concurrentRefusals()
   const concurrentWrites = vi.spyOn(fixture.nats.store, 'append');
   concurrentWrites.mockImplementation(together);
   const replies = await Promise.all([post(body, 'bob'), post(body, 'bob')]);
-  const arrivalCount = expect(arrivals);
-  arrivalCount.toBe(2);
+  expect(arrivals).toBe(2);
   for (const reply of replies) {
-    const refusalCode = expect(reply.statusCode);
-    refusalCode.toBe(403);
+    expect(reply.statusCode).toBe(403);
   }
-  const refusalCount = expect(await refusalRows());
-  refusalCount.toHaveLength(1);
+  expect(await refusalRows()).toHaveLength(1);
 }
 it('recovers one refusal for concurrent identical attempts', concurrentRefusals);
 
@@ -877,17 +791,13 @@ async function uncertainRefusal(mode: typeof uncertainOutcomes[number])
   const unavailableReads = vi.spyOn(fixture.nats.store, 'readStream');
   unavailableReads.mockImplementation(unreadable);
   const reply = await post(body, 'bob');
-  const attemptObserved = expect(attempted);
-  attemptObserved.toBe(true);
-  const refusalCode = expect(reply.statusCode);
-  refusalCode.toBe(mode === failureExamples.Lost ? 403 : 503);
-  const refusalBody = expect(commandReply.parse(reply.json()));
-  refusalBody.toEqual(mode === failureExamples.Lost
+  expect(attempted).toBe(true);
+  expect(reply.statusCode).toBe(mode === failureExamples.Lost ? 403 : 503);
+  expect(commandReply.parse(reply.json())).toEqual(mode === failureExamples.Lost
     ? { status: controlExamples.Refused, reason: refusalExamples.Requester }
     : { status: controlExamples.Unavailable });
   vi.restoreAllMocks();
-  const recordCount = expect(await refusalRows());
-  recordCount.toHaveLength(mode === failureExamples.Append ? 0 : 1);
+  expect(await refusalRows()).toHaveLength(mode === failureExamples.Append ? 0 : 1);
 }
 it.each(uncertainOutcomes)(
   'confirms the saved refusal or reports unavailable after %s uncertainty', uncertainRefusal);
@@ -896,11 +806,9 @@ async function refusalRestart()
 {
   await setup();
   await participant();
-  const initialCode = expect((await post(body, 'bob')).statusCode);
-  initialCode.toBe(403);
+  expect((await post(body, 'bob')).statusCode).toBe(403);
   const saved = await refusalRows();
-  const savedCount = expect(saved);
-  savedCount.toHaveLength(1);
+  expect(saved).toHaveLength(1);
   await app.close();
   await fixture.nats.stop();
   await fixture.nats.restart();
@@ -909,22 +817,17 @@ async function refusalRestart()
   app = buildServer(fixture.config, { chat, takeoverRequestsEnabled: true });
   const append = vi.spyOn(store, 'append');
   // Require saved history to answer; broker duplicate detection cannot help here.
-  const recoveredCode = expect((await post(body, 'bob')).statusCode);
-  recoveredCode.toBe(403);
+  expect((await post(body, 'bob')).statusCode).toBe(403);
   const writesAfterRestart = expect(append).not;
   writesAfterRestart.toHaveBeenCalled();
   for (const changed of [{ ...body, generation: 2 },
     { ...body, requesterEventId: 'changed' }]) {
-    const changedBindingCode = expect((await post(changed, 'bob')).statusCode);
-    changedBindingCode.toBe(409);
+    expect((await post(changed, 'bob')).statusCode).toBe(409);
   }
-  const changedMemberCode = expect((await post(body, 'alice')).statusCode);
-  changedMemberCode.toBe(409);
+  expect((await post(body, 'alice')).statusCode).toBe(409);
   await otherChat();
-  const changedChatCode = expect((await post(body, 'alice', 'other')).statusCode);
-  changedChatCode.toBe(409);
-  const sameRefusal = expect(await refusalRows());
-  sameRefusal.toEqual(saved);
+  expect((await post(body, 'alice', 'other')).statusCode).toBe(409);
+  expect(await refusalRows()).toEqual(saved);
   const writesAfterRetries = expect(append).not;
   writesAfterRetries.toHaveBeenCalled();
 }
@@ -967,13 +870,11 @@ async function removalDuringRefusal(stage: typeof removalSteps[number])
   const writes = vi.spyOn(store, 'append');
   writes.mockImplementation(removeDuringAppend);
   const response = await post(body, 'bob');
-  const membershipRemoval = expect(removed);
-  membershipRemoval.toBe(true);
+  expect(removed).toBe(true);
   const privateReason = expect(commandReply.parse(response.json())).not;
   privateReason.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Requester });
   vi.restoreAllMocks();
-  const refusalsAfterRemoval = expect(await refusalRows());
-  refusalsAfterRemoval.toEqual([]);
+  expect(await refusalRows()).toEqual([]);
 }
 it.each(removalSteps)(
   'saves no refusal when membership ends during refusal %s', removalDuringRefusal);
@@ -1009,16 +910,11 @@ async function retainsAuthorityDeadline()
   conflictingWrite.mockImplementation(conflict);
   const confirmationRead = vi.spyOn(store, 'readStream');
   confirmationRead.mockImplementation(readback);
-  const conflictCode = expect((await post()).statusCode);
-  conflictCode.toBe(409);
-  const firstDeadline = expect(originalDeadline);
-  firstDeadline.toBeTypeOf('number');
-  const saveDeadline = expect(refusalDeadline);
-  saveDeadline.toBe(originalDeadline);
-  const confirmationDeadline = expect(readbackDeadline);
-  confirmationDeadline.toBe(originalDeadline);
-  const recordCount = expect(await refusalRows());
-  recordCount.toHaveLength(1);
+  expect((await post()).statusCode).toBe(409);
+  expect(originalDeadline).toBeTypeOf('number');
+  expect(refusalDeadline).toBe(originalDeadline);
+  expect(readbackDeadline).toBe(originalDeadline);
+  expect(await refusalRows()).toHaveLength(1);
 }
 it('keeps the checked authority deadline after an intent append conflicts',
   retainsAuthorityDeadline);
@@ -1058,23 +954,16 @@ async function racesAcceptedAndRefused(first: typeof firstOutcomes[number])
     if (row.event.type === TakeoverRecord.Requested)
       saved.push(row);
   }
-  const outcomeCount = expect(saved);
-  outcomeCount.toHaveLength(1);
-  const eventKind = expect(saved[0]?.event.type);
-  eventKind.toBe(`takeover.${first}`);
-  const firstCode = expect(replies[0]?.statusCode);
-  firstCode.toBe(first === ControlPhase.Requested ? 202 : 409);
-  const staleCode = expect(replies[1]?.statusCode);
-  staleCode.toBe(409);
+  expect(saved).toHaveLength(1);
+  expect(saved[0]?.event.type).toBe(`takeover.${first}`);
+  expect(replies[0]?.statusCode).toBe(first === ControlPhase.Requested ? 202 : 409);
+  expect(replies[1]?.statusCode).toBe(409);
   const before = await fixture.nats.store.head();
   const repeatedRequest = await post();
-  const firstRetry = expect(commandReply.parse(repeatedRequest.json()));
-  firstRetry.toEqual(commandReply.parse(replies[0]?.json()));
+  expect(commandReply.parse(repeatedRequest.json())).toEqual(commandReply.parse(replies[0]?.json()));
   const staleResponse = await post(stale);
-  const staleRetry = expect(commandReply.parse(staleResponse.json()));
-  staleRetry.toEqual(commandReply.parse(replies[1]?.json()));
-  const unchangedHead = expect(await fixture.nats.store.head());
-  unchangedHead.toBe(before);
+  expect(commandReply.parse(staleResponse.json())).toEqual(commandReply.parse(replies[1]?.json()));
+  expect(await fixture.nats.store.head()).toBe(before);
 }
 it.each(firstOutcomes)(
   'saves one outcome when acceptance and refusal race, %s first', racesAcceptedAndRefused);
@@ -1083,8 +972,7 @@ async function refusalInConversationHistory()
 {
   await setup();
   await participant();
-  const initialCode = expect((await post(body, 'bob')).statusCode);
-  initialCode.toBe(403);
+  expect((await post(body, 'bob')).statusCode).toBe(403);
   await fixture.runner.initialise(auditTrail);
   await fixture.runner.run(auditTrail);
   function history(member: string)
@@ -1093,28 +981,21 @@ async function refusalInConversationHistory()
     return app.inject(request);
   }
   const response = await history('bob');
-  const historyCode = expect(response.statusCode);
-  historyCode.toBe(200);
+  expect(response.statusCode).toBe(200);
   const expected = auditResponseSchema.parse(response.json());
-  const refusalCount = expect(expected.rows);
-  refusalCount.toHaveLength(1);
-  const firstRefusal = expect(expected.rows[0]);
-  firstRefusal.toMatchObject({ conversationId: 'chat', requesterId: 'bob',
+  expect(expected.rows).toHaveLength(1);
+  expect(expected.rows[0]).toMatchObject({ conversationId: 'chat', requesterId: 'bob',
     records: [{ type: refusalRecord, actor: { kind: accountExamples.Person, id: 'bob' } }] });
-  const outsiderCode = expect((await history('outsider')).statusCode);
-  outsiderCode.toBe(403);
+  expect((await history('outsider')).statusCode).toBe(403);
   const authorResponse = await history('alice');
-  const authorHistory = expect(auditResponseSchema.parse(authorResponse.json()));
-  authorHistory.toMatchObject({ rows: [] });
+  expect(auditResponseSchema.parse(authorResponse.json())).toMatchObject({ rows: [] });
   await fixture.runner.rebuild(auditTrail);
   const rebuiltResponse = await history('bob');
-  const rebuiltHistory = expect(auditResponseSchema.parse(rebuiltResponse.json()));
-  rebuiltHistory.toEqual(expected);
+  expect(auditResponseSchema.parse(rebuiltResponse.json())).toEqual(expected);
   await fixture.append('member-bob', 'member.removed', {
     memberId: 'bob', removedBy: 'alice',
   });
-  const removedMemberCode = expect((await history('bob')).statusCode);
-  removedMemberCode.toBe(403);
+  expect((await history('bob')).statusCode).toBe(403);
 }
 it('shows a refusal only in its authenticated requester history, including after rebuild',
   refusalInConversationHistory);
@@ -1133,8 +1014,7 @@ async function refusalKeepsPausedProofAndViewer()
   }
   await setup(true, open);
   await participant();
-  const initialCode = expect((await post()).statusCode);
-  initialCode.toBe(202);
+  expect((await post()).statusCode).toBe(202);
   const binding = { assistantId: 'assistant', computerId: 'desktop', generation: 1,
     podUid: 'fixture', takeoverId: body.commandId, affectedTurnIds: [],
     bridgeEpoch: 'bridge', supervisorEpoch: 'supervisor' };
@@ -1149,29 +1029,23 @@ async function refusalKeepsPausedProofAndViewer()
   const admissionHeaders = { ...headers(), 'x-opencrane-view': '1' };
   const admission = await app.inject({ method: methodExamples.Post, url: '/api/conversations/chat/view',
     headers: admissionHeaders });
-  const admissionCode = expect(admission.statusCode);
-  admissionCode.toBe(200);
+  expect(admission.statusCode).toBe(200);
   const { ticket } = liveViewAdmissionSchema.parse(admission.json());
   const address = await app.listen({ host: '127.0.0.1', port: 0 });
   const url = `${address.replace('http:', 'ws:')}/ws/conversations/chat/view`;
   const socket = new WebSocket(url, ['binary', ticket], { headers: admissionHeaders });
   const notices = recordLeaseNotices(socket);
   try {
-    const viewerGreeting = expect(await nextBinaryMessage(socket));
-    viewerGreeting.toEqual(greeting);
+    expect(await nextBinaryMessage(socket)).toEqual(greeting);
     body = { ...body, commandId: 'refused-while-paused' };
     const refusedResponse = await post(body, 'bob');
-    const refusalBody = expect(commandReply.parse(refusedResponse.json()));
-    refusalBody.toEqual({
+    expect(commandReply.parse(refusedResponse.json())).toEqual({
       status: controlExamples.Refused, reason: refusalExamples.Requester,
     });
-    const refusalCount = expect(await refusalRows());
-    refusalCount.toHaveLength(1);
-    const pausedComputer = expect(await computerState());
-    pausedComputer.toEqual(before);
+    expect(await refusalRows()).toHaveLength(1);
+    expect(await computerState()).toEqual(before);
     const pausedResponse = await get();
-    const pausedStatus = expect(statusReply.parse(pausedResponse.json()));
-    pausedStatus.toMatchObject({ status: ControlPhase.Paused });
+    expect(statusReply.parse(pausedResponse.json())).toMatchObject({ status: ControlPhase.Paused });
     const count = notices.length;
     function renewed()
     {
@@ -1179,16 +1053,13 @@ async function refusalKeepsPausedProofAndViewer()
     }
     await until(renewed);
     for (const entry of notices) {
-      const renewedLease = expect(entry.notice.lease);
-      renewedLease.toBe('valid');
+      expect(entry.notice.lease).toBe('valid');
     }
     const security = nextBinaryMessage(socket);
     socket.send(greeting);
     readable.write(Buffer.from([1, 1]));
-    const securityTypes = expect(await security);
-    securityTypes.toEqual(Buffer.from([1, 1]));
-    const viewerState = expect(socket.readyState);
-    viewerState.toBe(WebSocket.OPEN);
+    expect(await security).toEqual(Buffer.from([1, 1]));
+    expect(socket.readyState).toBe(WebSocket.OPEN);
     await bridge.control.send();
     await bridge.control.settled();
     const controlGate = expect(bridge.gate).not;
@@ -1230,13 +1101,10 @@ async function unavailableOutcomeCheck()
   writes.mockImplementation(checkedAppend);
   const reads = vi.spyOn(store, 'readStream');
   reads.mockImplementation(unavailable);
-  const unavailableCode = expect((await post(body, 'bob')).statusCode);
-  unavailableCode.toBe(503);
-  const writeAttempt = expect(appending);
-  writeAttempt.toBe(true);
+  expect((await post(body, 'bob')).statusCode).toBe(503);
+  expect(appending).toBe(true);
   vi.restoreAllMocks();
-  const refusalCount = expect(await refusalRows());
-  refusalCount.toEqual([]);
+  expect(await refusalRows()).toEqual([]);
 }
 it('saves nothing when the outcome check inside the refusal append is unavailable',
   unavailableOutcomeCheck);
@@ -1253,19 +1121,13 @@ async function keepsUnexpectedFailuresPrivate()
   {
     membership.mockRejectedValueOnce(cause);
     const response = await post();
-    const status = expect(response.statusCode);
-    status.toBe(503);
-    const payload = expect(response.body);
-    payload.toBe('{"status":"unavailable"}');
-    const cache = expect(response.headers['cache-control']);
-    cache.toBe('no-store');
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toBe('{"status":"unavailable"}');
+    expect(response.headers['cache-control']).toBe('no-store');
   }
-  const lookups = expect(membership);
-  lookups.toHaveBeenCalledTimes(failures.length);
-  const after = expect(await fixture.nats.store.head());
-  after.toBe(before);
-  const attempts = expect(desktopCalls);
-  attempts.toBe(0);
+  expect(membership).toHaveBeenCalledTimes(failures.length);
+  expect(await fixture.nats.store.head()).toBe(before);
+  expect(desktopCalls).toBe(0);
 }
 
 it('keeps unexpected membership failures private without recording intent',

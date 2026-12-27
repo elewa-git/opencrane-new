@@ -178,8 +178,7 @@ export async function confirmCreation()
   const jsonCheck = expect(received(first));
   jsonCheck.toMatchObject({ status: WorkStatus.Appended, providerId: ProviderExample.Primary, revision: 1 });
   const repeat = await request(HttpMethod.Write, '/api/org/providers', input);
-  const subsequentReply = expect(received(repeat));
-  subsequentReply.toEqual(received(first));
+  expect(received(repeat)).toEqual(received(first));
   const status = await request(HttpMethod.Read, '/api/org/providers/primary/changes/create-primary');
   const receipt = expect(providerChangeReceiptSchema.parse(status.json()));
   receipt.toMatchObject({ status: WorkStatus.Appended, revision: 1 });
@@ -192,18 +191,15 @@ export async function confirmKeySave()
   const input = { commandId: 'save-primary', expectedRevision: 1, key };
   const saved = await request(HttpMethod.Write, '/api/org/providers/primary/key', input);
   assert.equal(saved.statusCode, 200);
-  const jsonCheck = expect(received(saved));
-  jsonCheck.toMatchObject({ status: WorkStatus.Appended, revision: 2, clearKey: true });
+  expect(received(saved)).toMatchObject({ status: WorkStatus.Appended, revision: 2, clearKey: true });
   const repeat = await request(HttpMethod.Write, '/api/org/providers/primary/key', input);
-  const subsequentReply = expect(received(repeat));
-  subsequentReply.toEqual(received(saved));
+  expect(received(repeat)).toEqual(received(saved));
   const status = await request(HttpMethod.Read, '/api/org/providers/primary/changes/save-primary');
   const receipt = expect(providerChangeReceiptSchema.parse(status.json()));
   receipt.toMatchObject({ status: WorkStatus.Appended, revision: 2 });
   const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream('provider-primary')) rows.push(row);
-  const stringifyCheck = expect(JSON.stringify(rows));
-  stringifyCheck.not.toContain(key);
+  expect(JSON.stringify(rows)).not.toContain(key);
 }
 
 /** Check the saved answer, one charge and the absence of private headers upstream. */
@@ -216,8 +212,7 @@ export async function confirmPaidTest()
   assert.equal((await request(HttpMethod.Write, '/api/org/providers/primary/verify',
     input)).statusCode, 200);
   await runner.run(providers);
-  const responseCheck = expect(await readProvider('/api/org/providers/primary'));
-  responseCheck.toMatchObject({
+  expect(await readProvider('/api/org/providers/primary')).toMatchObject({
     rows: [{ status: ProviderExample.Ready, modelAnswer: { revision: 2, outcome: ProviderExample.Pass,
       model: BindingExample.Alternative, settledCents: 1 } }] });
   assert.equal(actor.state.reservations.length, 1);

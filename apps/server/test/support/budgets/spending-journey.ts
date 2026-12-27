@@ -114,8 +114,7 @@ export async function checkSpendingEditor(page: Page, store: Pick<EventStore, 'h
   assert.equal(savedBudget.status(), 200);
   const request = savedBudget.request();
   const command = budgetCommandSchema.parse(request.postDataJSON());
-  const saved = expect(command);
-  saved.toMatchObject({ ceilingCents: 30000, defaultPayingGroupId: 'installation-default' });
+  expect(command).toMatchObject({ ceilingCents: 30000, defaultPayingGroupId: 'installation-default' });
   const confirmation = page.getByText('Budget saved');
   await confirmation.waitFor();
   await checkLayout(page, monthly, payer);

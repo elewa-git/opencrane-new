@@ -229,8 +229,7 @@ function serverCommands(setup: Setup)
       const status = savedGrant.parse(response.json());
       const expected = { ...receipt, projection: {
         content: GatewayExample.Current, iam: applied ? GatewayExample.Current : GatewayExample.Applying } };
-      const statusCheck = expect(status);
-      statusCheck.toMatchObject(expected);
+      expect(status).toMatchObject(expected);
     }
     const initialReceipt = originalReceipt.bind(undefined, apply);
     const pending = expect.poll(initialReceipt);
@@ -323,15 +322,12 @@ async function allowed(context: Context)
   assert.equal(result.status, 200, savedEvidence);
   assert.equal(context.remote.received.length, before + 1);
   const expectedBytes = Buffer.from(result.raw);
-  const atCheck = expect(context.remote.received.at(-1)!.raw);
-  atCheck.toEqual(expectedBytes);
+  expect(context.remote.received.at(-1)!.raw).toEqual(expectedBytes);
   const admission = { outcome: IntegrationExample.Allow };
-  const dataCheck = expect(result.evidence[0]!.event.data);
-  dataCheck.toMatchObject(admission);
+  expect(result.evidence[0]!.event.data).toMatchObject(admission);
   assert.equal(result.evidence[1]!.event.type, GatewayExample.Started);
   const finalSend = { outcome: GatewayExample.Responded, evidence: 'adapter_response_received' };
-  const dataCheckAgain = expect(result.evidence[2]!.event.data);
-  dataCheckAgain.toMatchObject(finalSend);
+  expect(result.evidence[2]!.event.data).toMatchObject(finalSend);
   assert.equal(context.setup.received(), 0);
 }
 
@@ -344,8 +340,7 @@ async function denied(context: Context, expectedStatus = 403)
   assert.equal(result.status, expectedStatus);
   assert.equal(result.evidence.length, 1);
   const admission = { outcome: GatewayExample.Deny };
-  const dataCheck = expect(result.evidence[0]!.event.data);
-  dataCheck.toMatchObject(admission);
+  expect(result.evidence[0]!.event.data).toMatchObject(admission);
   assert.equal(context.remote.received.length, before);
   assert.equal(context.remote.connections(), connections);
 }
@@ -400,8 +395,7 @@ async function heldCall(context: Context, change: () => Promise<void>, expected 
     assert.ok(performance.now() - changedAt < 2000);
     assert.equal(result.status, expected);
     const admission = { outcome: IntegrationExample.Allow };
-    const dataCheck = expect(result.evidence[0]!.event.data);
-    dataCheck.toMatchObject(admission);
+    expect(result.evidence[0]!.event.data).toMatchObject(admission);
     assert.equal(result.evidence[1]!.event.type, GatewayExample.Started);
     if (expected === 403) {
       const count = expect.soft(result.evidence);
@@ -414,8 +408,7 @@ async function heldCall(context: Context, change: () => Promise<void>, expected 
     } else {
       assert.equal(context.remote.received.length, before + 1);
       const expectedBytes = Buffer.from(result.raw);
-      const atCheck = expect(context.remote.received.at(-1)!.raw);
-      atCheck.toEqual(expectedBytes);
+      expect(context.remote.received.at(-1)!.raw).toEqual(expectedBytes);
     }
   } finally {
     writer.mockRestore();
@@ -661,18 +654,14 @@ async function recoversUnsentApproval(stage: typeof GatewayExample.SavedStart | 
       const refused = await context.call(approvalId);
       assert.equal(admission.mock.calls.length, 1);
       assert.equal(refused.status, 403);
-      const responseTextCheck = expect(refused.responseText);
-      responseTextCheck.not.toContain('PRIVATE_ADMISSION_CANARY');
+      expect(refused.responseText).not.toContain('PRIVATE_ADMISSION_CANARY');
       warnings.assertDispatchWarning(budgetRefusal);
-      const stringifyCheck = expect(warnings.logText());
-      stringifyCheck.not.toContain('PRIVATE_ADMISSION_CANARY');
+      expect(warnings.logText()).not.toContain('PRIVATE_ADMISSION_CANARY');
       assert.equal(refused.evidence.length, 3);
       assert.equal(refused.evidence[1]!.event.type, GatewayExample.Started);
       const proof = { outcome: GatewayExample.NotDispatched, evidence: 'adapter_dispatch_refused' };
-      const dataCheck = expect(refused.evidence[2]!.event.data);
-      dataCheck.toMatchObject(proof);
-      const stringifyCheckAgain = expect(JSON.stringify(refused.evidence));
-      stringifyCheckAgain.not.toContain('PRIVATE_ADMISSION_CANARY');
+      expect(refused.evidence[2]!.event.data).toMatchObject(proof);
+      expect(JSON.stringify(refused.evidence)).not.toContain('PRIVATE_ADMISSION_CANARY');
       assert.equal(context.remote.connections(), initialConnections);
       assert.equal(context.remote.received.length, initialRequests);
     } finally {
@@ -681,8 +670,7 @@ async function recoversUnsentApproval(stage: typeof GatewayExample.SavedStart | 
   }
   assert.equal(setup.actor.state.dispatches.length, 0);
   const approval = await readApproval(setup.nats.store, 'test', approvalId);
-  const approvalCheck = expect(approval);
-  approvalCheck.toMatchObject({ state: GatewayExample.Uncertain, canRetry: true });
+  expect(approval).toMatchObject({ state: GatewayExample.Uncertain, canRetry: true });
   assert.equal(approval.uses.length, 1);
   assert.equal((await approveCall(context, approvalId, GatewayExample.Retry)).status, WorkStatus.Appended);
   assert.equal((await approveCall(context, approvalId, GatewayExample.Retry)).status,
@@ -702,8 +690,7 @@ async function recoversUnsentApproval(stage: typeof GatewayExample.SavedStart | 
   assert.deepEqual(sorted, [200, 403], diagnostic);
   assert.equal(context.remote.received.length, before + 1);
   const used = await readApproval(setup.nats.store, 'test', approvalId);
-  const usedCheck = expect(used);
-  usedCheck.toMatchObject({ state: GatewayExample.Uncertain, canRetry: false });
+  expect(used).toMatchObject({ state: GatewayExample.Uncertain, canRetry: false });
   assert.equal(used.uses.length, 2);
   for (const reply of replies) {
     const decision = decisionReason.parse(reply.evidence[0]!.event.data);
@@ -734,8 +721,7 @@ async function recoversUnsentApproval(stage: typeof GatewayExample.SavedStart | 
     amounts.heldCents += reservation.amountCents;
     amounts.settledCents += reservation.settledCents ?? 0;
   }
-  const amountsCheck = expect(amounts);
-  amountsCheck.toEqual({ heldCents: 0, settledCents: 0 });
+  expect(amounts).toEqual({ heldCents: 0, settledCents: 0 });
   assert.equal(setup.actor.state.dispatches.length, 1);
   function admitted(row: StoredEvent)
   {
@@ -941,8 +927,7 @@ async function refusesIncompleteProof(mode: typeof missingProof[number])
   try {
     response = await context.call(approvalId);
     assert.equal(response.status, 403);
-    const responseTextCheck = expect(response.responseText);
-    responseTextCheck.not.toContain('PRIVATE_');
+    expect(response.responseText).not.toContain('PRIVATE_');
   } finally {
     writer.mockRestore();
     reader.mockRestore();
@@ -961,8 +946,7 @@ async function refusesIncompleteProof(mode: typeof missingProof[number])
     warnings.assertDispatchWarning(proofRefusal);
   }
   const current = await readApproval(store, 'test', approvalId);
-  const currentCheck = expect(current);
-  currentCheck.toMatchObject({ state: GatewayExample.Uncertain, canRetry: false });
+  expect(current).toMatchObject({ state: GatewayExample.Uncertain, canRetry: false });
   assert.equal(current.uses.length, 1);
   assert.equal((await approveCall(context, approvalId, GatewayExample.Retry)).status,
     IntegrationExample.Conflict);
@@ -972,8 +956,7 @@ async function refusesIncompleteProof(mode: typeof missingProof[number])
   assert.equal(setup.actor.state.dispatches.length, 0);
   const saved = JSON.stringify(response.evidence);
   assert.doesNotMatch(saved, /PRIVATE_|adapter_dispatch_refused/u);
-  const stringifyCheck = expect(warnings.logText());
-  stringifyCheck.not.toContain('PRIVATE_');
+  expect(warnings.logText()).not.toContain('PRIVATE_');
 }
 it.each(missingProof)('keeps approval retry unavailable after %s', refusesIncompleteProof, 60_000);
 
@@ -1053,8 +1036,7 @@ async function boundsToolHistory(historyMs: number, accessMs: number, expectedAl
       await denied(context, 503);
     }
     assert.equal(elapsed, historyMs + accessMs);
-    const historyAccessStatesCheck = expect(historyAccessStates);
-    historyAccessStatesCheck.toEqual([false]);
+    expect(historyAccessStates).toEqual([false]);
     assert.equal(context.setup.actor.state.reservations.length, 0);
   } finally {
     head.mockRestore();

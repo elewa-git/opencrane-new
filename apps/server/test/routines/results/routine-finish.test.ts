@@ -174,8 +174,7 @@ async function refused(request = input, silo: string = RoutineExample.Silo)
   const before = await nats.store.head();
   await assert.rejects(finish(nats.store, request, silo), refusedFinish);
   assert.equal(await nats.store.head(), before);
-  const responseCheck = expect((await folded()).activeRun);
-  responseCheck.toEqual(run);
+  expect((await folded()).activeRun).toEqual(run);
 }
 
 /** Keep a single result across concurrent commands and exact retries. */
@@ -184,23 +183,19 @@ async function once(status: typeof failedTurn | typeof completedTurn)
   await evidence({ status });
   const before = await nats.store.head();
   const [first, second] = await Promise.all([finish(), finish()]);
-  const secondCheck = expect(second);
-  secondCheck.toEqual(first);
+  expect(second).toEqual(first);
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
-  const finishCheck = expect(await finish());
-  finishCheck.toEqual(first);
+  expect(await finish()).toEqual(first);
   const rows = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
   assert.equal(rows.length, 4);
   assert.equal(rows.at(-1)?.sequence, before + 1);
-  const atCheck = expect(rows.at(-1)?.event.data);
-  atCheck.toMatchObject({ rootId: run.rootId,
+  expect(rows.at(-1)?.event.data).toMatchObject({ rootId: run.rootId,
     outcome: interruptedTurn, terminalEvidence: input.terminalEvidence });
   const state = await folded();
   assert.equal(state.activeRun, null);
-  const nextCheck = expect(state.definition?.next);
-  nextCheck.toEqual(run.slot);
+  expect(state.definition?.next).toEqual(run.slot);
   assert.equal(state.status, RoutineExample.Active);
   assert.equal(state.executionAvailable, false);
 }
@@ -216,8 +211,7 @@ async function lostReply()
   const lost = await lostReplyStore(nats.connection);
   lost.loseNextReply();
   const first = await finish(lost.store);
-  const finishCheck = expect(await finish());
-  finishCheck.toEqual(first);
+  expect(await finish()).toEqual(first);
   assert.equal(await nats.store.head(), before + 1);
 }
 it('recovers the saved finish after losing the append reply', lostReply);
@@ -310,8 +304,7 @@ async function appendRace(kind: string)
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(changed);
   await assert.rejects(finish(), refusedFinish);
-  const responseCheck = expect((await folded()).activeRun);
-  responseCheck.toEqual(run);
+  expect((await folded()).activeRun).toEqual(run);
 }
 it.each([caseDescendant, caseGeneration])('rechecks %s changes inside append', appendRace);
 
@@ -346,8 +339,7 @@ async function defaultReplay()
   const before = await nats.store.head();
   const finishRoutineCheck = expect(await finishRoutine(nats.store, RoutineExample.Silo, input));
   finishRoutineCheck.toEqual({ status: RoutineExample.Disabled });
-  const finishRoutineCheckAgain = expect(await finishRoutine(nats.store, RoutineExample.Silo, input, { enabled: true, replay: true }));
-  finishRoutineCheckAgain
+  expect(await finishRoutine(nats.store, RoutineExample.Silo, input, { enabled: true, replay: true }))
     .toEqual({ status: RoutineExample.Disabled });
   assert.equal(await nats.store.head(), before);
 }
@@ -362,12 +354,10 @@ async function lateClosure()
     rootId: 'root-b', messageId: 'message-b' };
   await save(RoutineExample.RoutineStream, RoutineRecord.Due, replacement);
   const before = await nats.store.head();
-  const finishCheck = expect(await finish());
-  finishCheck.toEqual(first);
+  expect(await finish()).toEqual(first);
   await assert.rejects(finish(nats.store, { ...input, occurrenceId: 'b' }), refusedFinish);
   assert.equal(await nats.store.head(), before);
-  const responseCheck = expect((await folded()).activeRun);
-  responseCheck.toEqual(replacement);
+  expect((await folded()).activeRun).toEqual(replacement);
 }
 it('keeps B occupied when A closure arrives again', lateClosure);
 
@@ -407,27 +397,20 @@ async function rebuild()
     for (let index = 0; index < 2; index++) {
       await rebuildRoutineProjection(storage.db, nats.reader, logger, { verify: true });
       await rebuildBudgetProjection(storage.db, nats.reader, logger, { verify: true });
-      const responseCheck = expect((await storage.db.query('SELECT * FROM routine_occurrences')).rows);
-      responseCheck.toEqual(before.rows);
-      const readBudgetCheck = expect(await readBudget(storage.db, RoutineExample.Silo));
-      readBudgetCheck.toEqual(money);
+      expect((await storage.db.query('SELECT * FROM routine_occurrences')).rows).toEqual(before.rows);
+      expect(await readBudget(storage.db, RoutineExample.Silo)).toEqual(money);
     }
-    const appendCheck = expect(append);
-    appendCheck.not.toHaveBeenCalled();
-    const stopCheck = expect(stop);
-    stopCheck.not.toHaveBeenCalled();
-    const senderPreparationCheck = expect(senderPreparation);
-    senderPreparationCheck.not.toHaveBeenCalled();
-    const rootStopCheck = expect(rootStop);
-    rootStopCheck.not.toHaveBeenCalled();
+    expect(append).not.toHaveBeenCalled();
+    expect(stop).not.toHaveBeenCalled();
+    expect(senderPreparation).not.toHaveBeenCalled();
+    expect(rootStop).not.toHaveBeenCalled();
     assert.equal((await folded()).lastRun?.outcome, interruptedTurn);
     await save('budget-test', 'budget.settled', { reservationId: 'hold', permitId: 'permit', settledCents: 260 });
     await runner.run(budgets);
     await rebuildBudgetProjection(storage.db, nats.reader, logger, { verify: true });
     const settled = await readBudget(storage.db, RoutineExample.Silo);
     assert.equal(settled.reservations[0]?.settledCents, 260);
-    const rebuiltStop = expect(settled.roots[0]?.stop);
-    rebuiltStop.toEqual(money.roots[0]?.stop);
+    expect(settled.roots[0]?.stop).toEqual(money.roots[0]?.stop);
   } finally {
     await storage.close();
   }
@@ -611,8 +594,7 @@ async function uncertainOrExpiredConflict(kind: typeof uncertainAppend | typeof 
   await assert.rejects(finish(), refusedFinish);
   assert.equal(calls, 1);
   vi.restoreAllMocks();
-  const responseCheck = expect((await folded()).activeRun);
-  responseCheck.toEqual(run);
+  expect((await folded()).activeRun).toEqual(run);
 }
 it.each([uncertainAppend, RefusalCase.Expired] as const)(
   'does not republish after an %s conflict', uncertainOrExpiredConflict);
@@ -653,8 +635,7 @@ async function relevantChangeDuringRetry(kind: typeof caseThreadReuse | typeof c
   appendSpy.mockImplementation(changed);
   await assert.rejects(finish(), refusedFinish);
   assert.equal(calls, 2);
-  const responseCheck = expect((await folded()).activeRun);
-  responseCheck.toEqual(run);
+  expect((await folded()).activeRun).toEqual(run);
 }
 it.each([caseThreadReuse, caseAllocation, caseGeneration] as const)(
   'rechecks relevant %s changes on a publication retry', relevantChangeDuringRetry);
@@ -684,7 +665,6 @@ async function staleFinishWorker()
   appendSpy.mockImplementationOnce(loseOwnership);
   const options = { enabled: true, requireCurrent };
   await assert.rejects(finishRoutine(nats.store, RoutineExample.Silo, input, options), refusedFinish);
-  const responseCheck = expect((await folded()).activeRun);
-  responseCheck.toEqual(run);
+  expect((await folded()).activeRun).toEqual(run);
 }
 it('refuses a worker that loses ownership immediately before finish publication', staleFinishWorker);

@@ -107,8 +107,7 @@ export async function checkDispatchScopeReads(setup: Awaited<ReturnType<typeof f
         const deadline = args[2];
         if (deadline === undefined)
           throw new Error('Expected a deadline for the full Memory read');
-        const remaining = expect(deadline - performance.now());
-        remaining.toBeGreaterThan(pastAccessDeadlineMs);
+        expect(deadline - performance.now()).toBeGreaterThan(pastAccessDeadlineMs);
         await delay(pastAccessDeadlineMs);
       }
       if (revoke && starts.length === 2 && from === position + 1) {
@@ -128,13 +127,10 @@ export async function checkDispatchScopeReads(setup: Awaited<ReturnType<typeof f
     const expectedStatus = revoke ? refused : accepted;
     status.toBe(expectedStatus);
     const expected = cold ? [1, position + 1] : [position + 1, position + 1];
-    const positions = expect(starts);
-    positions.toEqual(expected);
+    expect(starts).toEqual(expected);
     if (revoke) {
-      const delivered = expect(setup.received());
-      delivered.toBe(0);
-      const settled = expect(setup.actor.state.reservations[0]?.settledCents);
-      settled.toBe(0);
+      expect(setup.received()).toBe(0);
+      expect(setup.actor.state.reservations[0]?.settledCents).toBe(0);
     }
   } finally {
     spy.mockRestore();

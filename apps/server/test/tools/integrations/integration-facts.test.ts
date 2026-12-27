@@ -178,8 +178,7 @@ async function reviewedPublication()
     IntegrationExample.Server, review)).status, WorkStatus.Appended);
   const reviewed = await readToolPolicy(nats.store, IntegrationExample.Silo, IntegrationExample.Server);
   await project();
-  const factsCheck = expect(await facts());
-  factsCheck.toMatchObject({ availability: { reviewRevision: reviewed.reviewRevision,
+  expect(await facts()).toMatchObject({ availability: { reviewRevision: reviewed.reviewRevision,
     publication: { status: IntegrationExample.Disabled } } });
   assert.ok(reviewed.reviewRevision);
   const publication = { commandId: 'publish', expectedSequence: reviewed.sequence,
@@ -187,8 +186,7 @@ async function reviewedPublication()
   assert.equal((await publishToolPolicy(nats.store, auth.binding, ActorId.Owner,
     IntegrationExample.Server, publication)).status, WorkStatus.Appended);
   await project();
-  const factsCheckAgain = expect(await facts());
-  factsCheckAgain.toMatchObject({ connected: { status: IntegrationExample.NotRequired },
+  expect(await facts()).toMatchObject({ connected: { status: IntegrationExample.NotRequired },
     availability: { publication: { status: IntegrationExample.Applying } } });
   const record = await prepareGatewayConfiguration(nats.store, IntegrationExample.Silo,
     IntegrationExample.Server, 'publish');
@@ -207,8 +205,7 @@ async function reviewedPublication()
 /** Compare the separate registration, review and publication records across replay. */
 async function distinctSavedFacts()
 {
-  const factsCheck = expect(await facts());
-  factsCheck.toMatchObject({ installed: { status: IntegrationExample.Installed },
+  expect(await facts()).toMatchObject({ installed: { status: IntegrationExample.Installed },
     connected: { status: IntegrationExample.Unconfirmed }, allowedFor: { grantTotal: 0, complete: true },
     availability: { status: IntegrationExample.Unavailable, reason: IntegrationExample.NeedsAssistant,
       publication: { status: IntegrationExample.Disabled } } });
@@ -217,17 +214,14 @@ async function distinctSavedFacts()
     resourceId: IntegrationExample.Server, granteeKind: AccessRole.Member, granteeId: ActorId.Owner,
       grantedBy: ActorId.Owner },
   IntegrationExample.Silo, false);
-  const factsCheckAgain = expect(await facts());
-  factsCheckAgain.toMatchObject({ allowedFor: { complete: false, grantTotal: null } });
+  expect(await facts()).toMatchObject({ allowedFor: { complete: false, grantTotal: null } });
   await project();
-  const initialAccess = expect(await facts());
-  initialAccess.toMatchObject({ allowedFor: { iam: IntegrationExample.Applying, grantTotal: 1 },
+  expect(await facts()).toMatchObject({ allowedFor: { iam: IntegrationExample.Applying, grantTotal: 1 },
     availability: { status: IntegrationExample.Unavailable, policy: 'current',
       publication: { status: SessionFrame.Ready } } });
   await auth.handler.handle(grant, database);
   const before = await facts();
-  const beforeCheck = expect(before);
-  beforeCheck.toMatchObject({ allowedFor: { iam: 'current', complete: true },
+  expect(before).toMatchObject({ allowedFor: { iam: 'current', complete: true },
     availability: { status: IntegrationExample.Unavailable } });
   const position = await nats.store.head();
   for (const projection of projections) {
@@ -235,8 +229,7 @@ async function distinctSavedFacts()
   }
   const after = await facts();
   const comparison = { ...after, loadedAt: before.loadedAt };
-  const comparisonCheck = expect(comparison);
-  comparisonCheck.toEqual(before);
+  expect(comparison).toEqual(before);
   assert.notEqual(after.loadedAt, before.loadedAt);
   assert.equal(await nats.store.head(), position);
   const wrongGenerationObservation = { ...observation, outcome: IntegrationExample.Loaded,
@@ -255,14 +248,12 @@ it('separates real registration, review, publication and bounded grant receipts 
 /** Withhold availability when the saved observation has expired. */
 async function staleEvidence()
 {
-  const factsCheck = expect(await facts());
-  factsCheck.toMatchObject({ availability: { policy: 'current',
+  expect(await facts()).toMatchObject({ availability: { policy: 'current',
     publication: { status: SessionFrame.Ready } } });
   const clock = vi.spyOn(Date, 'now');
   clock.mockReturnValue(Date.now() + 7200_000);
   try {
-    const factsCheck = expect(await facts());
-    factsCheck.toMatchObject({ availability: { policy: IntegrationExample.Unavailable,
+    expect(await facts()).toMatchObject({ availability: { policy: IntegrationExample.Unavailable,
       publication: { status: IntegrationExample.Unconfirmed } } });
   } finally {
     clock.mockRestore();
@@ -270,8 +261,7 @@ async function staleEvidence()
   await append(IntegrationExample.ServerStream, IntegrationExample.Unpublished,
     { serverId: IntegrationExample.Server, unpublishedBy: ActorId.Owner });
   // Leave the catalogue projection behind the withdrawal deliberately.
-  const factsCheckAgain = expect(await facts());
-  factsCheckAgain.toMatchObject({ availability: { policy: IntegrationExample.Unavailable,
+  expect(await facts()).toMatchObject({ availability: { policy: IntegrationExample.Unavailable,
     publication: { status: IntegrationExample.Unconfirmed } } });
 }
 it('does not revive expired or withdrawn policy from old publication evidence', staleEvidence);
@@ -303,8 +293,7 @@ async function heldRead(change: string)
     const response = await get(IntegrationExample.Server, AccessRole.Admin);
     assert.equal(held, true);
     assert.equal(response.statusCode, 403);
-    const jsonCheck = expect(readFailure(response));
-    jsonCheck.toEqual({ status: SessionFrame.Refused });
+    expect(readFailure(response)).toEqual({ status: SessionFrame.Refused });
   } finally {
     database.query = query;
     await joinAdmin();
@@ -327,12 +316,9 @@ async function refusedAndSafe()
   try {
     const response = await get();
     assert.equal(response.statusCode, 503);
-    const jsonCheck = expect(readFailure(response));
-    jsonCheck.toEqual({ status: IntegrationExample.Unavailable });
-    const logsCheck = expect(logs);
-    logsCheck.toContain('MCP catalogue unavailable');
-    const logsCheckAgain = expect(logs);
-    logsCheckAgain.not.toContain('PRIVATE-CANARY');
+    expect(readFailure(response)).toEqual({ status: IntegrationExample.Unavailable });
+    expect(logs).toContain('MCP catalogue unavailable');
+    expect(logs).not.toContain('PRIVATE-CANARY');
   } finally {
     database.query = query;
   }
@@ -396,12 +382,9 @@ async function boundedReadWithoutEffects()
   try {
     assert.equal((await get()).statusCode, 200);
     assert.equal(checks, 1);
-    const writesCheck = expect(writes);
-    writesCheck.not.toHaveBeenCalled();
-    const fetchesCheck = expect(fetches);
-    fetchesCheck.not.toHaveBeenCalled();
-    const requestsCheck = expect(requests);
-    requestsCheck.not.toHaveBeenCalled();
+    expect(writes).not.toHaveBeenCalled();
+    expect(fetches).not.toHaveBeenCalled();
+    expect(requests).not.toHaveBeenCalled();
   } finally {
     clock.mockRestore();
     streams.mockRestore();
@@ -419,8 +402,7 @@ async function accountVerificationUnavailable(accountMode: typeof AssistantKind.
   const snapshot = { ...policy.catalogue!, accountMode };
   await append(IntegrationExample.ServerStream, 'mcp.server_discovered', snapshot);
   const response = await facts();
-  const connectedCheck = expect(response.connected);
-  connectedCheck.toMatchObject({ status: IntegrationExample.NoVerification, accountMode });
+  expect(response.connected).toMatchObject({ status: IntegrationExample.NoVerification, accountMode });
   assert.equal(response.availability.status, IntegrationExample.Unavailable);
   const extra = { ...response, locator: 'PRIVATE-CANARY' };
   const parsed = integrationFactsSchema.safeParse(extra);
@@ -444,8 +426,7 @@ async function deadlineIsBounded()
   try {
     const response = await get();
     assert.equal(response.statusCode, 503);
-    const jsonCheck = expect(readFailure(response));
-    jsonCheck.toEqual({ status: IntegrationExample.Unavailable });
+    expect(readFailure(response)).toEqual({ status: IntegrationExample.Unavailable });
   } finally {
     database.query = query;
     held.resolve();

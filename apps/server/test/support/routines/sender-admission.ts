@@ -99,8 +99,7 @@ export function advanceWake()
 export async function startRunning()
 {
   const receipt = await sendWithFixtureTime(sender, preparedComputer.wake);
-  const delivery = expect(receipt);
-  delivery.toEqual({ status: sent });
+  expect(receipt).toEqual({ status: sent });
   await until(preparedComputer.executed);
   return preparedComputer.wake();
 }

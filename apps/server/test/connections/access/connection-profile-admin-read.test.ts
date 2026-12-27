@@ -74,20 +74,16 @@ async function readsSafeMetadata(actor: string)
   const check = vi.spyOn(OpenFgaClient.prototype, 'check');
   const response = await app.inject({ url: fixture.url, headers: headers(actor) });
   assert.equal(response.statusCode, 200);
-  const jsonCheck = expect(adminReply(response));
-  jsonCheck.toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
+  expect(adminReply(response)).toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
     profileRevision: fixture.revision, controlRevision: 0, status: ConnectionExample.Unverified,
     generation: 1, adminBlocked: false, serverAvailable: true, callsAvailable: false });
   checkPrivacy(response, logs, privateCanary);
   const permissions = check.mock.calls.filter(isPermissionCheck);
   assert.equal(permissions.length, 1);
   assert.equal(check.mock.calls[0]?.[0].relation, AccessRole.Admin);
-  const headCheck = expect(head);
-  headCheck.not.toHaveBeenCalled();
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
-  const noCustodyCheck = expect(noCustody);
-  noCustodyCheck.not.toHaveBeenCalled();
+  expect(head).not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
+  expect(noCustody).not.toHaveBeenCalled();
   for (const [request] of provider.mock.calls) {
     let address: string;
     if (request instanceof Request) {
@@ -109,8 +105,7 @@ async function refusesSessions()
     for (const url of [fixture.url, `${fixture.url}-missing`]) {
       const response = await app.inject({ url, headers: headers(actor) });
       assert.equal(response.statusCode, 403);
-      const jsonCheck = expect(refusalReply(response));
-      jsonCheck.toEqual({ status: ConnectionExample.Refused });
+      expect(refusalReply(response)).toEqual({ status: ConnectionExample.Refused });
       checkPrivacy(response, logs, privateCanary);
     }
   }
@@ -131,15 +126,13 @@ async function rejectsOverrides()
   for (const key of [userField, 'ownerId', 'siloId', 'profileId', serverField]) {
     const response = await app.inject({ url: `${fixture.url}?${key}=other`, headers: headers() });
     assert.equal(response.statusCode, 400);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Refused });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Refused });
     checkPrivacy(response, logs, privateCanary);
   }
   for (const framing of [{ 'content-length': '1' }, { 'transfer-encoding': 'chunked' }]) {
     const response = await app.inject({ url: fixture.url, headers: { ...headers(), ...framing } });
     assert.equal(response.statusCode, 400);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Refused });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Refused });
     checkPrivacy(response, logs, privateCanary);
   }
 }
@@ -162,8 +155,7 @@ async function orderedAccess(outcome: string)
   {
     if (args[0].relation === AccessRole.Admin) {
       permissionChecks += 1;
-      const subjectsCheck = expect(subjects);
-      subjectsCheck.toContain(fixture.subject);
+      expect(subjects).toContain(fixture.subject);
       if (permissionChecks > 1) {
         throw new Error(privateCanary);
       }
@@ -233,20 +225,16 @@ async function orderedAccess(outcome: string)
     }
     assert.equal(response.statusCode, code);
     if (code !== 200) {
-      const jsonCheck = expect(refusalReply(response));
-      jsonCheck.toEqual({ status });
+      expect(refusalReply(response)).toEqual({ status });
     }
     checkPrivacy(response, logs, privateCanary);
-    const filterCheck = expect(subjects.filter(isAdminHistory));
-    filterCheck.toEqual([ConnectionExample.AdminStream]);
+    expect(subjects.filter(isAdminHistory)).toEqual([ConnectionExample.AdminStream]);
     const sliceCheck = expect(subjects.slice(-2));
     sliceCheck.toEqual([ConnectionExample.AdminStream, ConnectionExample.OwnershipStream]);
     assert.equal(subjects[0], fixture.subject);
-    const subjectsCheck = expect(subjects);
-    subjectsCheck.not.toContain('conversation-busy');
+    expect(subjects).not.toContain('conversation-busy');
     assert.equal(new Set(deadlines).size, 1);
-    const headCheck = expect(head);
-    headCheck.not.toHaveBeenCalled();
+    expect(head).not.toHaveBeenCalled();
     let expectedChecks = 1;
     if (outcome.startsWith(demotedMember) || outcome === ConnectionExample.Removed) {
       expectedChecks = 0;
@@ -316,12 +304,10 @@ async function rejectsInvalidHistory(kind: string)
   const response = await app.inject({ url: fixture.url, headers: headers() });
   if (kind === ConnectionExample.SiloField) {
     assert.equal(response.statusCode, 503);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Unavailable });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unavailable });
   } else {
     assert.equal(response.statusCode, 404);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unconfirmed });
   }
   checkPrivacy(response, logs, privateCanary);
 }
@@ -368,8 +354,7 @@ async function lifecycle(action: string)
     controlRevision = await nats.store.head(event.subject);
     const reconnect = await saved(fixture.serverId);
     const blocked = await app.inject({ url: reconnect.url, headers: headers() });
-    const jsonCheck = expect(adminReply(blocked));
-    jsonCheck.toMatchObject({ adminBlocked: true, controlRevision,
+    expect(adminReply(blocked)).toMatchObject({ adminBlocked: true, controlRevision,
       callsAvailable: false });
   }
   const append = vi.spyOn(nats.store, 'append');
@@ -379,16 +364,13 @@ async function lifecycle(action: string)
     app = startApp();
     const response = await app.inject({ url: fixture.url, headers: headers() });
     assert.equal(response.statusCode, 200);
-    const jsonCheck = expect(adminReply(response));
-    jsonCheck.toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
+    expect(adminReply(response)).toEqual({ serverId: fixture.serverId, profileId: fixture.profileId,
       profileRevision, controlRevision, status, generation, serverAvailable,
       adminBlocked: action === ConnectionExample.Disable, callsAvailable: false });
     checkPrivacy(response, logs, privateCanary);
   }
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
-  const noCustodyCheck = expect(noCustody);
-  noCustodyCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
+  expect(noCustody).not.toHaveBeenCalled();
 }
 it.each([rotationCase, ConnectionExample.Revoke, ConnectionExample.Disable])(
   'replays %s with exact profile and control revisions and no effects', lifecycle);

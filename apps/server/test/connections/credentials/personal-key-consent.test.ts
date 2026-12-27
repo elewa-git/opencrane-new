@@ -77,8 +77,7 @@ async function consentControlsTools()
   assert.deepEqual(await offered('other'), []);
   const old = await history(setup.nats.store,
     `connection-selection-alice-${setup.serverId}`, 'test');
-  const original = expect(old[0]?.event.data);
-  original.not.toHaveProperty('allowedAssistantIds');
+  expect(old[0]?.event.data).not.toHaveProperty('allowedAssistantIds');
   const disabled = await changeConnectionSelection(setup.nats.store, setup.binding, ActorId.Alice, {
     ...command, expectedSequence: initial.sequence, changeRef: randomUUID(), allowedAssistantIds: [],
   });
@@ -106,8 +105,7 @@ async function consentControlsTools()
   const rows = await history(setup.nats.store,
     `connection-selection-alice-${setup.serverId}`, 'test');
   assert.equal(rows.length, 4);
-  const latest = expect(rows.at(-1)?.event.data);
-  latest.toMatchObject({ allowedAssistantIds: ['assistant', 'other'] });
+  expect(rows.at(-1)?.event.data).toMatchObject({ allowedAssistantIds: ['assistant', 'other'] });
   assert.deepEqual(rows[0], old[0]);
 }
 it('offers tools only with owner consent, keeps old events and preserves the list on selection',

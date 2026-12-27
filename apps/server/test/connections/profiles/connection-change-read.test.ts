@@ -78,12 +78,10 @@ async function loseRotationReply(later: typeof laterChanges[number])
   }
   const loseReplySpy = vi.spyOn(nats.store, 'append');
   loseReplySpy.mockImplementationOnce(loseReply);
-  const interrupted = expect(save());
-  await interrupted.rejects.toThrow('Lost reply');
+  await expect(save()).rejects.toThrow('Lost reply');
   vi.restoreAllMocks();
   const rows = await history(nats.store, fixture.subject, 'test');
-  const stringifyCheck = expect(JSON.stringify(rows));
-  stringifyCheck.not.toContain(material);
+  expect(JSON.stringify(rows)).not.toContain(material);
   const original = rows[1];
   assert.ok(original);
   if (later === AccountCommand.Rotate) {
@@ -113,24 +111,18 @@ async function recoverOriginal(later: typeof laterChanges[number])
   try {
     const response = await get(receiptUrl(fixture, 'lost'));
     assert.equal(response.statusCode, 200);
-    const jsonCheck = expect(changeReply(response));
-    jsonCheck.toEqual(expectedReceipt(original, AccountCommand.Rotate, 2));
+    expect(changeReply(response)).toEqual(expectedReceipt(original, AccountCommand.Rotate, 2));
     const latest = await history(nats.store, fixture.subject, 'test');
     const last = latest.at(-1);
     assert.ok(last);
     const latestResponse = await get(receiptUrl(fixture, 'later'));
-    const jsonCheckAgain = expect(changeReply(latestResponse));
-    jsonCheckAgain.toEqual(expectedReceipt(last, later,
+    expect(changeReply(latestResponse)).toEqual(expectedReceipt(last, later,
       later === AccountCommand.Rotate ? 3 : null));
-    const noAppendCheck = expect(noAppend);
-    noAppendCheck.not.toHaveBeenCalled();
-    const noHeadCheck = expect(noHead);
-    noHeadCheck.not.toHaveBeenCalled();
-    const stageCheck = expect(custody.stage);
-    stageCheck.not.toHaveBeenCalled();
+    expect(noAppend).not.toHaveBeenCalled();
+    expect(noHead).not.toHaveBeenCalled();
+    expect(custody.stage).not.toHaveBeenCalled();
     const streams = reads.mock.calls.map(readSubject);
-    const mapCheck = expect(streams);
-    mapCheck.toEqual([
+    expect(streams).toEqual([
       fixture.subject, ConnectionExample.MemberStream, ConnectionExample.OwnershipStream,
       fixture.subject, ConnectionExample.MemberStream, ConnectionExample.OwnershipStream,
     ]);
@@ -158,16 +150,14 @@ async function isolation()
   await savedProfile('another-server', fixture.changeRef);
   for (const member of [ActorId.Bob, administratorId]) {
     const result = await get(receiptUrl(fixture), member);
-    const responseCheck = expect(refusalReply(result));
-    responseCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(result)).toEqual({ status: ConnectionExample.Unconfirmed });
   }
   const originalUrl = receiptUrl(fixture);
   for (const url of [receiptUrl(fixture, ConnectionExample.Missing),
     originalUrl.replace(fixture.profileId, 'different'),
     originalUrl.replace(fixture.serverId, 'different')]) {
     const result = await get(url);
-    const responseCheck = expect(refusalReply(result));
-    responseCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(result)).toEqual({ status: ConnectionExample.Unconfirmed });
   }
   for (const key of ['ownerId', 'userId', extraQueryKey]) {
     const refused = await get(`${receiptUrl(fixture)}?${key}=alice`, ActorId.Bob);
@@ -275,8 +265,7 @@ async function corrupted(kind: typeof corruptions[number])
   try {
     const response = await get(receiptUrl(fixture));
     assert.equal(response.statusCode, 404);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unconfirmed });
   } finally {
     vi.restoreAllMocks();
   }
@@ -324,8 +313,7 @@ async function invalidRevoke(field: typeof invalidFields[number])
   alteredSpy.mockImplementation(altered);
   try {
     const result = await get(receiptUrl(fixture, revokedChange));
-    const responseCheck = expect(refusalReply(result));
-    responseCheck.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(result)).toEqual({ status: ConnectionExample.Unconfirmed });
   } finally {
     vi.restoreAllMocks();
   }

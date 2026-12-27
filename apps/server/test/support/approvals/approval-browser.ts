@@ -83,8 +83,7 @@ function allowOnce(page: Page): Locator
 async function checkControls(page: Page, width: number): Promise<void>
 {
   const ledger = page.locator('.approval-ledger');
-  const reviewedText = expect(await ledger.innerText());
-  reviewedText.toContain('9007199254740993');
+  expect(await ledger.innerText()).toContain('9007199254740993');
   const card = page.locator('.approval.pending');
 
   /** Count overflow on the card even when the document itself has no scrollbar. */
@@ -93,28 +92,23 @@ async function checkControls(page: Page, width: number): Promise<void>
     return element.scrollWidth <= element.clientWidth;
   }
 
-  const cardFits = expect(await card.evaluate(fits));
-  cardFits.toBe(true);
+  expect(await card.evaluate(fits)).toBe(true);
   const actions = card.locator('button, a[href]');
   const controls = await actions.all();
-  const actionCount = expect(controls);
-  actionCount.toHaveLength(4);
+  expect(controls).toHaveLength(4);
   for (const control of controls)
   {
     const box = await control.boundingBox();
     const label = await control.innerText();
-    const targetWidth = expect(box?.width, label);
-    targetWidth.toBeGreaterThanOrEqual(minimumTarget);
-    const targetHeight = expect(box?.height, label);
-    targetHeight.toBeGreaterThanOrEqual(minimumTarget);
+    expect(box?.width, label).toBeGreaterThanOrEqual(minimumTarget);
+    expect(box?.height, label).toBeGreaterThanOrEqual(minimumTarget);
   }
 
   if (width === phoneWidth)
   {
     const primary = card.locator('.approve');
     const box = await primary.boundingBox();
-    const primaryWidth = expect(box?.width);
-    primaryWidth.toBeGreaterThan(minimumPhoneButton);
+    expect(box?.width).toBeGreaterThan(minimumPhoneButton);
   }
 }
 
@@ -123,17 +117,13 @@ async function checkSignIn(page: Page, setup: ApprovalFixture): Promise<void>
 {
   const link = { name: 'Sign in again to approve', exact: true };
   const challenge = page.getByRole('link', link);
-  const beforeClick = expect(await challenge.count());
-  beforeClick.toBe(0);
+  expect(await challenge.count()).toBe(0);
   const approve = allowOnce(page);
   await approve.click();
   await challenge.waitFor();
-  const afterClick = expect(await challenge.count());
-  afterClick.toBe(1);
-  const challengeLink = expect(await challenge.getAttribute('href'));
-  challengeLink.toContain('approval=');
-  const calls = expect(setup.received());
-  calls.toBe(0);
+  expect(await challenge.count()).toBe(1);
+  expect(await challenge.getAttribute('href')).toContain('approval=');
+  expect(setup.received()).toBe(0);
   await checkControls(page, phoneWidth);
 }
 
@@ -159,8 +149,7 @@ async function checkLostReply(page: Page): Promise<void>
   const uncertain = { hasText: 'Decision not confirmed' };
   const warning = message.filter(uncertain);
   await warning.waitFor();
-  const disabled = expect(await approve.isDisabled());
-  disabled.toBe(true);
+  expect(await approve.isDisabled()).toBe(true);
   await page.unroute(approvalPath, loseDecision);
   const check = { name: 'Check status', exact: true };
   const checkStatus = page.getByRole('button', check);
@@ -168,8 +157,7 @@ async function checkLostReply(page: Page): Promise<void>
   const stillOpen = { hasText: 'The server shows this approval still open' };
   const restored = message.filter(stillOpen);
   await restored.waitFor();
-  const enabled = expect(await approve.isEnabled());
-  enabled.toBe(true);
+  expect(await approve.isEnabled()).toBe(true);
 }
 
 /** Hold the real request until the person can see the submitting state. */
@@ -194,8 +182,7 @@ async function checkPendingDecision(page: Page): Promise<void>
     const pending = { hasText: 'Approving…' };
     const submitting = approve.filter(pending);
     await submitting.waitFor();
-    const locked = expect(await approve.isDisabled());
-    locked.toBe(true);
+    expect(await approve.isDisabled()).toBe(true);
   }
   finally
   {
@@ -204,8 +191,7 @@ async function checkPendingDecision(page: Page): Promise<void>
 
   const terminal = page.locator('.approval-terminal');
   await terminal.waitFor();
-  const approvalText = expect(await terminal.innerText());
-  approvalText.toContain('Approved');
+  expect(await terminal.innerText()).toContain('Approved');
   await page.waitForFunction("document.activeElement?.classList.contains('approval-terminal')");
   await page.unroute(approvalPath, holdDecision);
 }
@@ -217,23 +203,18 @@ async function checkUse(page: Page, setup: ApprovalFixture): Promise<void>
   const terminal = page.locator('.approval-terminal');
   await terminal.waitFor();
   const approve = page.locator('.approve');
-  const visibleActions = expect(await approve.count());
-  visibleActions.toBe(0);
+  expect(await approve.count()).toBe(0);
   const first = await setup.call();
   const repeated = await setup.call();
-  const allowed = expect(first.status);
-  allowed.toBe(200);
-  const refused = expect(repeated.status);
-  refused.toBe(403);
-  const callCount = expect(setup.received());
-  callCount.toBe(1);
+  expect(first.status).toBe(200);
+  expect(repeated.status).toBe(403);
+  expect(setup.received()).toBe(1);
 
   await page.reload();
   const used = { hasText: 'used once' };
   const usedOnce = terminal.filter(used);
   await usedOnce.waitFor();
-  const savedState = expect(await terminal.getAttribute('data-state'));
-  savedState.toBe('outcome_unknown');
+  expect(await terminal.getAttribute('data-state')).toBe('outcome_unknown');
 }
 
 /** Use a fresh gateway request for each width and authentication condition. */

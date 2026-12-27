@@ -234,10 +234,8 @@ export function registerDispatchCases(checkDispatch: () => void)
       assert.equal(response.status, 403, await response.text());
       assert.equal(response.headers.get('x-reservation-id'), null);
       assert.equal(response.headers.get('x-opencrane-mcp-permit'), null);
-      const reservationsCheck = expect(actor.state.reservations);
-      reservationsCheck.toEqual([]);
-      const dispatchesCheck = expect(actor.state.dispatches);
-      dispatchesCheck.toEqual([]);
+      expect(actor.state.reservations).toEqual([]);
+      expect(actor.state.dispatches).toEqual([]);
       assert.equal(actor.state.roots[0]!.stop, undefined);
       assert.equal(fixture.received(), 0);
     } finally {
@@ -270,8 +268,7 @@ export function registerDispatchCases(checkDispatch: () => void)
       {
         const event = auditEvent.parse(command.event);
         if (event.type === decisionRecorded) {
-          const dataCheck = expect(event.data);
-          dataCheck.toMatchObject({ outcome: deniedCall, reason: requestRefused });
+          expect(event.data).toMatchObject({ outcome: deniedCall, reason: requestRefused });
           auditFailed = true;
           throw new Error('private-audit-canary');
         }
@@ -285,16 +282,12 @@ export function registerDispatchCases(checkDispatch: () => void)
       assert.equal(response.status, 403, body);
       assert.equal(response.headers.get('x-opencrane-decision'), SessionFrame.Refused);
       const reply = savedEventFields.parse(JSON.parse(body));
-      const parseCheck = expect(reply);
-      parseCheck.toMatchObject({ error: 'Routine dispatch refused' });
-      const bodyCheck = expect(body);
-      bodyCheck.not.toContain('private-audit-canary');
+      expect(reply).toMatchObject({ error: 'Routine dispatch refused' });
+      expect(body).not.toContain('private-audit-canary');
       assert.equal(response.headers.get('x-reservation-id'), null);
       assert.equal(response.headers.get('x-opencrane-mcp-permit'), null);
-      const reservationsCheck = expect(actor.state.reservations);
-      reservationsCheck.toEqual([]);
-      const dispatchesCheck = expect(actor.state.dispatches);
-      dispatchesCheck.toEqual([]);
+      expect(actor.state.reservations).toEqual([]);
+      expect(actor.state.dispatches).toEqual([]);
       assert.equal(actor.state.roots[0]!.stop, undefined);
       assert.equal(fixture.received(), 0);
     } finally {
@@ -348,14 +341,11 @@ export function registerDispatchCases(checkDispatch: () => void)
       assert.equal(readFinished, false);
       assert.equal(response!.status, 503);
       const reply = savedEventFields.parse(await response!.json());
-      const jsonCheck = expect(reply);
-      jsonCheck.toMatchObject({ error: 'Decision service unavailable' });
+      expect(reply).toMatchObject({ error: 'Decision service unavailable' });
       assert.equal(response!.headers.get('x-opencrane-decision'), null);
       assert.equal(response!.headers.get('x-reservation-id'), null);
-      const reservationsCheck = expect(actor.state.reservations);
-      reservationsCheck.toEqual([]);
-      const dispatchesCheck = expect(actor.state.dispatches);
-      dispatchesCheck.toEqual([]);
+      expect(actor.state.reservations).toEqual([]);
+      expect(actor.state.dispatches).toEqual([]);
       assert.equal(fixture.received(), 0);
     } finally {
       release.resolve();
@@ -393,15 +383,12 @@ export function registerDispatchCases(checkDispatch: () => void)
       assert.equal(injected, true);
       assert.equal(response.status, 503);
       const reply = savedEventFields.parse(await response.json());
-      const jsonCheck = expect(reply);
-      jsonCheck.toMatchObject({ error: 'Decision service unavailable' });
+      expect(reply).toMatchObject({ error: 'Decision service unavailable' });
       assert.equal(response.headers.get('x-opencrane-decision'), null);
       assert.equal(response.headers.get('x-reservation-id'), null);
       assert.equal(response.headers.get('x-opencrane-mcp-permit'), null);
-      const reservationsCheck = expect(actor.state.reservations);
-      reservationsCheck.toEqual([]);
-      const dispatchesCheck = expect(actor.state.dispatches);
-      dispatchesCheck.toEqual([]);
+      expect(actor.state.reservations).toEqual([]);
+      expect(actor.state.dispatches).toEqual([]);
       assert.equal(fixture.received(), 0);
     } finally {
       await fixture.close();
@@ -606,10 +593,8 @@ export function registerDispatchCases(checkDispatch: () => void)
       const tool = await fixture.tool();
       assert.equal(tool.status, 403, await tool.text());
       assert.equal(tool.headers.get('x-opencrane-mcp-permit'), null);
-      const reservationsCheck = expect(actor.state.reservations);
-      reservationsCheck.toEqual([]);
-      const dispatchesCheck = expect(actor.state.dispatches);
-      dispatchesCheck.toEqual([]);
+      expect(actor.state.reservations).toEqual([]);
+      expect(actor.state.dispatches).toEqual([]);
       assert.equal(fixture.received(), 0);
     } finally {
       await fixture.close();
@@ -658,10 +643,8 @@ export function registerDispatchCases(checkDispatch: () => void)
       assert.equal(sent.status, 403);
       const replay = await fixture.send(permit);
       assert.equal(replay.status, 403);
-      const reservationsCheck = expect(actor.state.reservations);
-      reservationsCheck.toEqual([]);
-      const dispatchesCheck = expect(actor.state.dispatches);
-      dispatchesCheck.toEqual([]);
+      expect(actor.state.reservations).toEqual([]);
+      expect(actor.state.dispatches).toEqual([]);
       assert.equal(fixture.received(), 0);
     } finally {
       await fixture.close();

@@ -62,12 +62,10 @@ async function unconfirmedTeamDoesNotMaskAnotherTeam()
     await createTeam(fixture, 'current');
     const valid = await giveDesktop(fixture, 'current');
     const allowed = await access(fixture);
-    const currentTeamReceipts = expect(allowed.receipts);
-    currentTeamReceipts.toEqual([valid.id]);
-    const canControl = expect(
+    expect(allowed.receipts).toEqual([valid.id]);
+    expect(
       (await auth.controlDesktop('alice', 'chat', 'desktop', allowed.receipts)).allowed
-    );
-    canControl
+    )
       .toBe(true);
 
     const { append } = fixture;
@@ -80,8 +78,7 @@ async function unconfirmedTeamDoesNotMaskAnotherTeam()
     const changedMembership = expect(allowed.fresh()).rejects;
     await changedMembership.toThrow('Paying group authority changed');
     // Keep the old OpenFGA tuple to prove that the saved removal decides access.
-    const remainingTuple = expect((await auth.team('alice', 'current')).allowed);
-    remainingTuple.toBe(true);
+    expect((await auth.team('alice', 'current')).allowed).toBe(true);
     const revokedAccess = expect(access(fixture)).rejects;
     await revokedAccess.toThrow(/^Desktop access required$/u);
   } finally {
@@ -132,24 +129,18 @@ async function checksOneOpenFgaControlCondition(permission: Permission)
     await createTeam(fixture, 'current');
     const grant = await giveDesktop(fixture, 'current');
     const { receipts } = await access(fixture);
-    const teamReceipts = expect(receipts);
-    teamReceipts.toEqual([grant.id]);
-    const controlBeforeRemoval = expect(
+    expect(receipts).toEqual([grant.id]);
+    expect(
       (await auth.controlDesktop('alice', 'chat', 'desktop', receipts)).allowed
-    );
-    controlBeforeRemoval.toBe(true);
+    ).toBe(true);
     await withholdPermission(fixture, permission, grant.id);
-    const canRead = expect((await auth.conversation('alice', 'chat', 'read')).allowed);
-    canRead
+    expect((await auth.conversation('alice', 'chat', 'read')).allowed)
       .toBe(permission !== permissionExamples.Read);
-    const canUse = expect((await auth.use('person', 'alice', 'shared_desktop', 'desktop')).allowed);
-    canUse
+    expect((await auth.use('person', 'alice', 'shared_desktop', 'desktop')).allowed)
       .toBe(permission !== permissionExamples.Use);
-    const applied = expect(await auth.applied(grant.id));
-    applied.toBe(permission !== permissionExamples.Receipt);
+    expect(await auth.applied(grant.id)).toBe(permission !== permissionExamples.Receipt);
     const denied = await auth.controlDesktop('alice', 'chat', 'desktop', receipts);
-    const accessAfterRemoval = expect(denied);
-    accessAfterRemoval.toMatchObject({ status: accessExamples.Applied, allowed: false });
+    expect(denied).toMatchObject({ status: accessExamples.Applied, allowed: false });
   } finally {
     await fixture.close();
   }
@@ -171,8 +162,7 @@ async function refusesRemovedMemberWithCurrentTeam()
     const removal = { memberId: 'alice', removedBy: 'owner' };
     await fixture.append('member-alice', 'member.removed', removal);
     const applied = await auth.team('alice', 'operators');
-    const teamStillGranted = expect(applied.allowed);
-    teamStillGranted.toBe(true);
+    expect(applied.allowed).toBe(true);
     const denied = expect(access(fixture)).rejects;
     await denied.toThrow(/^Active silo membership required$/u);
   } finally {

@@ -270,8 +270,7 @@ export async function checkAccess(
       expected = 503;
     }
     assert.equal(response.statusCode, expected);
-    const subjectsCheck = expect(subjects);
-    subjectsCheck.toEqual([fixture.subject, ConnectionExample.MemberStream,
+    expect(subjects).toEqual([fixture.subject, ConnectionExample.MemberStream,
       ConnectionExample.OwnershipStream]);
   } finally {
     vi.restoreAllMocks();

@@ -89,8 +89,7 @@ export function privateRecallProvider(scopeId: string)
   async function respond(request: Request)
   {
     const { model, input, tools } = body.parse(await request.json());
-    const offered = expect(tools);
-    offered.toEqual(memoryTools);
+    expect(tools).toEqual(memoryTools);
     const reply = answer(input);
     const complete = { type: finished, response: { status: completed, model } };
     const frames = 'data: ' + JSON.stringify(reply) + '\n\ndata: ' + JSON.stringify(complete) + '\n\n';

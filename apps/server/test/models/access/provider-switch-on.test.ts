@@ -249,8 +249,7 @@ async function checkEnabled()
 async function sameReceipt(path: string, saved: Receipt)
 {
   const result = await request(undefined, path);
-  const check = expect(readProviderReceipt(result));
-  check.toMatchObject(saved);
+  expect(readProviderReceipt(result)).toMatchObject(saved);
 }
 
 async function input(patch: SwitchPatch = {})
@@ -404,8 +403,7 @@ async function openHoldAfterLoss()
   await refused(403);
   await setup.actor.releaseUndispatched(reservationId);
   assert.equal((await request(await input())).statusCode, 200);
-  const reservationsCheck = expect(setup.actor.state.reservations);
-  reservationsCheck.toMatchObject([
+  expect(setup.actor.state.reservations).toMatchObject([
     { id: reservationId, amountCents: 0, settledCents: 0 },
   ]);
 }
@@ -458,8 +456,7 @@ async function settledSendAfterClosure()
   await setup.actor.effect(reservationId, { inputTokens: 1000, outputTokens: 120 });
   await setup.settled();
   assert.equal((await request(await input())).statusCode, 200);
-  const reservationsCheck = expect(setup.actor.state.reservations);
-  reservationsCheck.toMatchObject([
+  expect(setup.actor.state.reservations).toMatchObject([
     { id: reservationId, amountCents: 0, settledCents: 1, call: modelCall },
   ]);
 }
@@ -660,8 +657,7 @@ async function lateStart()
   } finally {
     release.resolve();
   }
-  const result = expect(await pending);
-  result.not.toHaveProperty('providerId');
+  expect(await pending).not.toHaveProperty('providerId');
   const token = await setup.sign({ ...setup.t, turn: message.id, thread: 'late-thread' },
     'decision-service');
   assert.equal((await setup.call({ ...setup.headers, 'x-turn-token': token })).status, 403);
@@ -695,8 +691,7 @@ async function newChoice(kind: (typeof choices)[number])
     threadId: 'new-thread', status: WorkStatus.Started } as const;
   const admitted = await turnCommand(setup.nats.store, context, start);
   const model = kind === BindingExample.Assistant ? Example.NewModel : BindingExample.Alternative;
-  const admissionCheck = expect(admitted);
-  admissionCheck.toMatchObject({ providerId: ProviderExample.Primary, model });
+  expect(admitted).toMatchObject({ providerId: ProviderExample.Primary, model });
 }
 it.each(choices)('new turns use the %s choice', newChoice);
 
@@ -822,8 +817,7 @@ async function replaySwitch(command: Awaited<ReturnType<typeof input>>, receipt:
   const after = await readBudget(setup.db, Example.Silo);
   assert.deepEqual(after.reservations, before.reservations);
   assert.deepEqual(totals(after, recovered.now()), totals(before, recovered.now()));
-  const recoveredCheck = expect(recovered.state.reservations);
-  recoveredCheck.toEqual(before.reservations);
+  expect(recovered.state.reservations).toEqual(before.reservations);
   const deadline = performance.now() + historyTimeoutMs;
   const enabled = await managedProviderCallsEnabled(setup.nats.store, Example.Silo, deadline);
   assert.equal(enabled, true);
@@ -833,12 +827,10 @@ async function replaySwitch(command: Awaited<ReturnType<typeof input>>, receipt:
   assert.equal(secrets.read.mock.calls.length, 0);
   assert.equal(setup.received(), 0);
   const payer = { scope: Spending.PayingGroup, scopeId: AccessCase.Sales } as const;
-  const salesTotalsCheck = expect(totals(after, recovered.now(), payer));
-  salesTotalsCheck.toMatchObject(
+  expect(totals(after, recovered.now(), payer)).toMatchObject(
     { reservedCents: 0, monthCents: settledCents });
   const otherPayer = { ...payer, scopeId: 'personal-default' };
-  const otherTotalsCheck = expect(totals(after, recovered.now(), otherPayer));
-  otherTotalsCheck.toMatchObject(
+  expect(totals(after, recovered.now(), otherPayer)).toMatchObject(
     { reservedCents: 0, monthCents: 0 });
 }
 
@@ -857,14 +849,12 @@ async function settlementProof()
   await ingestUsage(usageReporter, setup.options.usageFile);
   await setup.actor.settleRecorded(reservationId, effectId);
   assert.equal(await setup.nats.store.head(), before);
-  const reservationsCheck = expect(setup.actor.state.reservations);
-  reservationsCheck.toMatchObject([
+  expect(setup.actor.state.reservations).toMatchObject([
     { id: reservationId, call: originalCall, amountCents: 0, settledCents: 1 },
   ]);
   const effects = await history(setup.nats.store, `effect-${reservationId}`, Example.Silo);
   assert.equal(effects.length, 1);
-  const firstEffectCheck = expect(effects[0]?.event.data);
-  firstEffectCheck.toMatchObject({ tool: BindingExample.Alternative, costCents: 1,
+  expect(effects[0]?.event.data).toMatchObject({ tool: BindingExample.Alternative, costCents: 1,
     usage: { priceTableId, inputTokens: 100_000, outputTokens: 120 } });
   const records = await spendingRecords();
   function isSettlement(row: typeof records[number])
@@ -909,8 +899,7 @@ async function stillBlocked(kind: (typeof blockedCases)[number])
   await setup.append(History.AssistantComputer, SharedEvent.ComputerClosed,
     { ...turn, status: WorkStatus.Completed });
   await refused(403);
-  const attempted = expect(setup.actor.releaseUndispatched(reservationId));
-  await attempted.rejects.toThrow();
+  await expect(setup.actor.releaseUndispatched(reservationId)).rejects.toThrow();
   await refused(403);
 }
 it.each(blockedCases)(
@@ -1012,20 +1001,17 @@ async function lostReplyWithCompletion(kind: (typeof outcomes)[number])
     await refused(403);
     const resolutionId = await resolveUnsentHold(reservationId);
     await setup.actor.settleRecorded(reservationId, resolutionId);
-    const reservationsCheck = expect(setup.actor.state.reservations);
-    reservationsCheck.toMatchObject([
+    expect(setup.actor.state.reservations).toMatchObject([
       { id: reservationId, settledCents: 0, outcomeUnknown: false },
     ]);
-    const currentTotalsCheck = expect(totals(setup.actor.state, setup.actor.now()));
-    currentTotalsCheck.toMatchObject(
+    expect(totals(setup.actor.state, setup.actor.now())).toMatchObject(
       { reservedCents: 0, monthCents: 0 });
     const before = await setup.nats.store.head();
     await setup.actor.settleRecorded(reservationId, resolutionId);
     assert.equal(await setup.nats.store.head(), before);
     const saved = await request(command);
     assert.equal(saved.statusCode, 200);
-    const statusReceiptCheck = expect(readProviderReceipt(status));
-    statusReceiptCheck.toMatchObject(readProviderReceipt(saved));
+    expect(readProviderReceipt(status)).toMatchObject(readProviderReceipt(saved));
     const settlements = await spendingRecords();
     assert.equal(settlements.length, 5);
     assert.deepEqual(settlements.at(-1)?.event.data, { reservationId,
@@ -1033,8 +1019,7 @@ async function lostReplyWithCompletion(kind: (typeof outcomes)[number])
     await replaySwitch(command, readProviderReceipt(saved), reservationId, 0, resolutionId);
   } else {
     assert.equal(retry.statusCode, 200);
-    const statusReceiptCheck = expect(readProviderReceipt(status));
-    statusReceiptCheck.toMatchObject(readProviderReceipt(retry));
+    expect(readProviderReceipt(status)).toMatchObject(readProviderReceipt(retry));
     assert.deepEqual(readProviderReceipt(await request(command)), readProviderReceipt(retry));
   }
   const records = await spendingRecords();
@@ -1161,12 +1146,10 @@ async function conflictingUsageAfterResolution()
   await setup.actor.settleRecorded(reservationId, resolutionId);
   await setup.actor.settleRecorded(reservationId, resolutionId);
   assert.equal(await setup.nats.store.head(), before);
-  const reservationsCheck = expect(setup.actor.state.reservations);
-  reservationsCheck.toMatchObject([
+  expect(setup.actor.state.reservations).toMatchObject([
     { id: reservationId, settledCents: 2, outcomeUnknown: true },
   ]);
-  const currentTotalsCheck = expect(totals(setup.actor.state, setup.actor.now()));
-  currentTotalsCheck.toMatchObject(
+  expect(totals(setup.actor.state, setup.actor.now())).toMatchObject(
     { reservedCents: 0, monthCents: 2 });
   assert.equal((await request(command)).statusCode, 403);
   await refused(403);
@@ -1183,10 +1166,8 @@ async function conflictingUsageAfterResolution()
   await setup.runner.rebuild(budgets);
   const replayed = await readBudget(setup.db, Example.Silo);
   assert.deepEqual(replayed.reservations, projected.reservations);
-  const recoveredCheck = expect(recovered.state.reservations);
-  recoveredCheck.toEqual(projected.reservations);
-  const replayedTotalsCheck = expect(totals(replayed, recovered.now()));
-  replayedTotalsCheck.toMatchObject(
+  expect(recovered.state.reservations).toEqual(projected.reservations);
+  expect(totals(replayed, recovered.now())).toMatchObject(
     { reservedCents: 0, monthCents: 2 });
   assert.equal((await request(command)).statusCode, 403);
   await refused(403);

@@ -155,11 +155,9 @@ async function refusesChangedPublication(interrupted: boolean)
       const changed = { ...fixture.report, sequence: 2, previousSequence: 1, artifacts };
       const changedReason = interrupted ? Refusal.Gap : Refusal.Refused;
       const reusedReason = interrupted ? Refusal.Changed : Refusal.Reused;
-      const changedResult = expect(fixture.record(changed));
-      await changedResult.rejects.toThrow(changedReason);
+      await expect(fixture.record(changed)).rejects.toThrow(changedReason);
       const reusedSequence = { ...fixture.report, artifacts };
-      const reusedResult = expect(fixture.record(reusedSequence));
-      await reusedResult.rejects.toThrow(reusedReason);
+      await expect(fixture.record(reusedSequence)).rejects.toThrow(reusedReason);
     }
     await fixture.record(fixture.report);
     assert.equal(await fixture.record(fixture.report), 'duplicate');
@@ -231,8 +229,7 @@ async function savesPersonalMemoryReports()
     const text = conversationUtteranceSchema.parse(replyRow?.event.data);
     assert.equal(text, reply.text);
     const commandRow = rows.find(isCommand);
-    const commandData = expect(commandRow?.event.data);
-    commandData.toMatchObject({ commandDigest: command.commandDigest, exitCode: 0 });
+    expect(commandRow?.event.data).toMatchObject({ commandDigest: command.commandDigest, exitCode: 0 });
     const uploads = rows.filter(isUpload);
     assert.equal(uploads.length, 1);
     const upload = fileUploadedDataSchema.parse(uploads[0]?.event.data);
@@ -245,11 +242,9 @@ async function savesPersonalMemoryReports()
     const card = agentFileChangedDataSchema.parse(cards[0]?.event.data);
     assert.equal(card.changeType, created);
     const changed = { ...reply, text: 'Replacement reply' };
-    const changedResult = expect(fixture.record(changed));
-    await changedResult.rejects.toThrow(Refusal.Reused);
+    await expect(fixture.record(changed)).rejects.toThrow(Refusal.Reused);
     const gap = { ...command, sequence: 7, previousSequence: 6 };
-    const gapResult = expect(fixture.record(gap));
-    await gapResult.rejects.toThrow(Refusal.Gap);
+    await expect(fixture.record(gap)).rejects.toThrow(Refusal.Gap);
     const wrongAssistant = { ...reply, assistantId: 'other' };
     await assert.rejects(fixture.record(wrongAssistant), /Assistant mismatch/u);
     const privateExit = { ...reply, type: privateExitReport };

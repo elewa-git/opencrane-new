@@ -290,8 +290,7 @@ async function concurrentRetries(changed: boolean)
   }
   const statuses = responses.map(status);
   statuses.sort();
-  const statusesCheck = expect(statuses);
-  statusesCheck.toEqual(changed ? [200, 409] : [200, 200]);
+  expect(statuses).toEqual(changed ? [200, 409] : [200, 200]);
   const saved = await storedBindings(ProviderExample.Primary);
   assert.equal(saved.length, 1);
   const row = saved[0];
@@ -299,8 +298,7 @@ async function concurrentRetries(changed: boolean)
   for (const response of responses) {
     if (response.statusCode === 200) {
       const receipt = { changeId: row.event.id, sequence: row.sequence };
-      const jsonCheck = expect(readProviderReceipt(response));
-      jsonCheck.toMatchObject(receipt);
+      expect(readProviderReceipt(response)).toMatchObject(receipt);
     }
   }
   if (!changed) {
@@ -384,21 +382,17 @@ async function mixedOperations(configurationFirst: boolean)
   const receipt = { changeId: row.event.id, sequence: row.sequence,
     operation: row.event.type };
   const successfulResponse = configurationFirst ? otherReply : selectionReply;
-  const jsonCheck = expect(readProviderReceipt(successfulResponse));
-  jsonCheck.toMatchObject(receipt);
+  expect(readProviderReceipt(successfulResponse)).toMatchObject(receipt);
   const suffix = `changes/${bindingCommand.commandId}`;
   const status = await request(HttpMethod.Read, ProviderExample.Primary, undefined, AccessRole.Owner,
     suffix);
   assert.equal(status.statusCode, 200);
-  const jsonCheckAgain = expect(readProviderReceipt(status));
-  jsonCheckAgain.toMatchObject(receipt);
+  expect(readProviderReceipt(status)).toMatchObject(receipt);
   if (configurationFirst) {
-    const stateCheck = expect(current.state);
-    stateCheck.toMatchObject({ revision: 4, enabledModels: [BindingExample.Alternative] });
+    expect(current.state).toMatchObject({ revision: 4, enabledModels: [BindingExample.Alternative] });
     assert.equal((await storedBindings(ProviderExample.Primary)).length, 0);
   } else {
-    const stateCheck = expect(current.state);
-    stateCheck.toMatchObject({ revision: 3, enabledModels: [chatModel] });
+    expect(current.state).toMatchObject({ revision: 3, enabledModels: [chatModel] });
     assert.equal((await storedBindings(ProviderExample.Primary)).length, 1);
   }
   assert.equal((await request(HttpMethod.Write, ProviderExample.Primary, bindingCommand)).statusCode,
@@ -429,8 +423,7 @@ async function actorReuse()
   const status = await request(HttpMethod.Read, ProviderExample.Primary, undefined, AccessRole.Admin,
     `changes/${command.commandId}`);
   assert.equal(status.statusCode, 200);
-  const jsonCheck = expect(readProviderReceipt(status));
-  jsonCheck.toMatchObject(readProviderReceipt(saved));
+  expect(readProviderReceipt(status)).toMatchObject(readProviderReceipt(saved));
 }
 
 it('refuses another administrator reusing a saved command id', actorReuse);
@@ -529,13 +522,11 @@ async function ignoresSourceForLocalChoice()
   assert.equal(nextResponse.statusCode, 200);
   const retry = await request(HttpMethod.Write, ProviderExample.Primary, first);
   assert.equal(retry.statusCode, 200);
-  const jsonCheck = expect(readProviderReceipt(retry));
-  jsonCheck.toEqual(firstReceipt);
+  expect(readProviderReceipt(retry)).toEqual(firstReceipt);
   const saved = await storedBindings(ProviderExample.Primary);
   assert.equal(saved.length, 2);
   for (const row of saved) {
-    const dataCheck = expect(row.event.data);
-    dataCheck.not.toHaveProperty('sourceRevision');
+    expect(row.event.data).not.toHaveProperty('sourceRevision');
   }
 }
 
@@ -559,14 +550,12 @@ async function createsFirstChatDefault(actor: string)
   const repeated = await request(HttpMethod.Write, secondConnection, command, actor);
   assert.equal(repeated.statusCode, 200);
   const receipt = readProviderReceipt(saved);
-  const jsonCheck = expect(readProviderReceipt(repeated));
-  jsonCheck.toEqual(receipt);
+  expect(readProviderReceipt(repeated)).toEqual(receipt);
   const bindingSequence = receipt.sequence;
   const read = await request(HttpMethod.Read, firstConnection, undefined, actor);
   const chatDefault = { position: bindingSequence, sourceRevision: 3 };
   const dependencies = { rows: [], chatDefault };
-  const jsonCheckAgain = expect(readBindings(read));
-  jsonCheckAgain.toMatchObject(dependencies);
+  expect(readBindings(read)).toMatchObject(dependencies);
   const models = { providerId: firstConnection, revision: 4, changedBy: AccessRole.Owner,
     models: [chatModel] };
   const enableFirst = { subject: 'provider-first', type: ProviderEvent.ModelsSelected, data: models };
@@ -578,8 +567,7 @@ async function createsFirstChatDefault(actor: string)
   assert.equal(await nats.store.head(), position);
   const savedBindings = await storedBindings(secondConnection);
   assert.equal(savedBindings.length, 1);
-  const dataCheck = expect(savedBindings[0]?.event.data);
-  dataCheck.toMatchObject({ providerId: secondConnection,
+  expect(savedBindings[0]?.event.data).toMatchObject({ providerId: secondConnection,
     kind: BindingExample.Default, dependantId: IntegrationExample.Silo, changedBy: actor,
       previousBindingSequence: 0 });
 }
@@ -632,8 +620,7 @@ async function competingFirstChoices()
   spy.mockRestore();
   const statuses = responses.map(statusCode);
   statuses.sort();
-  const statusesCheck = expect(statuses);
-  statusesCheck.toEqual([200, 409]);
+  expect(statuses).toEqual([200, 409]);
   const firstHistory = await storedBindings(firstConnection);
   const secondHistory = await storedBindings(secondConnection);
   assert.equal([...firstHistory, ...secondHistory].length, 1);
@@ -677,8 +664,7 @@ async function movesAutomaticChatDefault()
   const row = { kind: BindingExample.Default, providerId: secondConnection,
     previousBindingSequence: first.sequence, sourceRevision: 3 };
   const dependencies = { chatDefault: { position }, rows: [row] };
-  const jsonCheck = expect(readBindings(read));
-  jsonCheck.toMatchObject(dependencies);
+  expect(readBindings(read)).toMatchObject(dependencies);
 }
 
 it('moves an already seeded default only with the current binding and source revision',
@@ -1383,13 +1369,11 @@ async function pausedReplay()
   await runner.run(providers);
   const original = await dbs.queue.query('SELECT * FROM model_bindings');
   assert.equal(original.rows.length, 1);
-  const responseCheck = expect(original.rows[0]);
-  responseCheck.toMatchObject({ state: { state: BindingExample.Paused } });
+  expect(original.rows[0]).toMatchObject({ state: { state: BindingExample.Paused } });
   const replayOptions = { verify: true };
   await rebuildProviderProjection(pgDb(dbs.queue), nats.reader,
     createLogger('binding-guards-replay', loggerOptions), replayOptions);
-  const responseCheckAgain = expect((await dbs.queue.query('SELECT * FROM model_bindings')).rows);
-  responseCheckAgain.toEqual(original.rows);
+  expect((await dbs.queue.query('SELECT * FROM model_bindings')).rows).toEqual(original.rows);
   assert.equal(await nats.store.head(), before);
 }
 
@@ -1498,8 +1482,7 @@ async function foldRevision()
   {
     applyProvider(state, record, state.position + 1);
   }
-  const rejected = expect(applyOldRevision);
-  rejected.toThrow('Invalid binding configuration revision');
+  expect(applyOldRevision).toThrow('Invalid binding configuration revision');
   const valid = { ...record, data: { ...data, revision: 3 } };
   assert.equal(applyProvider(state, valid, state.position + 1).revision, 3);
 }

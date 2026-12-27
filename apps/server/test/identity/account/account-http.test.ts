@@ -347,14 +347,12 @@ it('reports current ownership and never fills missing or unverified identity fro
     setup.save(AccountExample.Owners, 'ownership.seeded', { ownerIds: [ActorId.Alice] });
     const withoutClaims = await setup.request({ name: undefined, email: undefined });
     assert.equal(withoutClaims.statusCode, 200);
-    const withoutClaimsReply = expect(accountReply(withoutClaims));
-    withoutClaimsReply.toMatchObject({
+    expect(accountReply(withoutClaims)).toMatchObject({
       name: null, email: null, provider: 'Work sign-in', role: AccessRole.Owner, assistant: 'provisioning',
     });
     const unverified = await setup.request({ emailVerified: false });
     assert.equal(unverified.statusCode, 200);
-    const unverifiedReply = expect(accountReply(unverified));
-    unverifiedReply.toMatchObject({ email: null, name: 'Alice at SSO' });
+    expect(accountReply(unverified)).toMatchObject({ email: null, name: 'Alice at SSO' });
   });
 
 it('refuses expired, wrong issuer, wrong organisation, missing and removed membership',
@@ -436,13 +434,11 @@ it('reports assignment before a computer exists and links to a ready persona rev
     survey(setup, 3);
     const provisioning = await setup.request();
     assert.equal(provisioning.statusCode, 200);
-    const provisioningReply = expect(accountReply(provisioning));
-    provisioningReply.toMatchObject({ assistant: 'provisioning', next: 'survey' });
+    expect(accountReply(provisioning)).toMatchObject({ assistant: 'provisioning', next: 'survey' });
     assign(setup);
     const assigned = await setup.request();
     assert.equal(assigned.statusCode, 200);
-    const assignedReply = expect(accountReply(assigned));
-    assignedReply.toMatchObject({ assistant: AccountExample.Assigned, next: 'survey' });
+    expect(accountReply(assigned)).toMatchObject({ assistant: AccountExample.Assigned, next: 'survey' });
     const { ciphertext, digest } = survey(setup, 4, 4);
     const completedSurveyReply = expect(accountReply(await setup.request()));
     completedSurveyReply.toMatchObject({ assistant: AccountExample.Assigned, next: 'persona' });
@@ -488,8 +484,7 @@ it('lets the member choose to return to an incomplete survey after skipping it',
       { schemaVersion: 1, memberId: ActorId.Alice, generation: 1 });
     const response = await setup.request();
     assert.equal(response.statusCode, 200);
-    const responseReply = expect(accountReply(response));
-    responseReply.toMatchObject({ assistant: 'not_requested', next: 'survey' });
+    expect(accountReply(response)).toMatchObject({ assistant: 'not_requested', next: 'survey' });
   });
 
 it('refuses a feed binding for another saved sign-in identity', async function differentAdmission()
@@ -515,8 +510,7 @@ it('reports an unavailable group list when the bounded read cannot return all gr
     const response = await setup.request();
     assert.equal(response.statusCode, 503);
     assert.deepEqual(accountReply(response), { status: AccountExample.Unavailable });
-    const parametersCheck = expect(setup.query.mock.calls[0]?.[1]);
-    parametersCheck.toContain(memberGroupLimit + 1);
+    expect(setup.query.mock.calls[0]?.[1]).toContain(memberGroupLimit + 1);
     const logs = setup.logs.join('');
     assert.ok(logs.includes('member_group_limit'));
   });
@@ -629,8 +623,7 @@ it('refuses a changed identity binding and reports role changes after slow reads
     setup.query.mockImplementation(changeDuringGroups);
     const currentRole = await setup.request();
     assert.equal(currentRole.statusCode, 200);
-    const currentRoleReply = expect(accountReply(currentRole));
-    currentRoleReply.toMatchObject({ role: AccessRole.Admin });
+    expect(accountReply(currentRole)).toMatchObject({ role: AccessRole.Admin });
     changeIdentity = true;
     const rebound = await setup.request();
     assert.equal(rebound.statusCode, 403);
@@ -649,26 +642,22 @@ it('keeps Account available while the group projection catches up',
       { teamId: 'other', memberId: ActorId.Bob, addedBy: AccessRole.Owner });
     const behindOtherGroup = await setup.request();
     assert.equal(behindOtherGroup.statusCode, 200);
-    const behindOtherGroupReply = expect(accountReply(behindOtherGroup));
-    behindOtherGroupReply.toMatchObject({
+    expect(accountReply(behindOtherGroup)).toMatchObject({
       name: 'Alice at SSO', role: AccessRole.Member, assistant: 'not_requested', groups: null,
     });
     setup.project([]);
     const currentEmpty = await setup.request();
     assert.equal(currentEmpty.statusCode, 200);
-    const currentEmptyReply = expect(accountReply(currentEmpty));
-    currentEmptyReply.toMatchObject({ groups: [] });
+    expect(accountReply(currentEmpty)).toMatchObject({ groups: [] });
 
     group(setup, 'new', 'New group', AccountExample.Directory);
     const behindOwnGroup = await setup.request();
     assert.equal(behindOwnGroup.statusCode, 200);
-    const behindOwnGroupReply = expect(accountReply(behindOwnGroup));
-    behindOwnGroupReply.toMatchObject({ groups: null });
+    expect(accountReply(behindOwnGroup)).toMatchObject({ groups: null });
     setup.project(['new']);
     const current = await setup.request();
     assert.equal(current.statusCode, 200);
-    const currentReply = expect(accountReply(current));
-    currentReply.toMatchObject({
+    expect(accountReply(current)).toMatchObject({
       groups: [{ name: 'New group', membershipSource: AccountExample.Directory }],
     });
 
@@ -676,13 +665,11 @@ it('keeps Account available while the group projection catches up',
       { teamId: 'new', memberId: ActorId.Alice, removedBy: AccessRole.Owner });
     const behindRemoval = await setup.request();
     assert.equal(behindRemoval.statusCode, 200);
-    const behindRemovalReply = expect(accountReply(behindRemoval));
-    behindRemovalReply.toMatchObject({ groups: null });
+    expect(accountReply(behindRemoval)).toMatchObject({ groups: null });
     setup.project([]);
     const currentAfterRemoval = await setup.request();
     assert.equal(currentAfterRemoval.statusCode, 200);
-    const currentAfterRemovalReply = expect(accountReply(currentAfterRemoval));
-    currentAfterRemovalReply.toMatchObject({ groups: [] });
+    expect(accountReply(currentAfterRemoval)).toMatchObject({ groups: [] });
 
     /** Detect any use of global or unrelated team history. */
     function readsUnrelatedGroup([subject]: Parameters<Fixture['readStream']>)
@@ -699,14 +686,12 @@ it('links to neither survey nor persona when only chat is configured', async fun
   join(setup, ActorId.Alice);
   const unfinished = await setup.request();
   assert.equal(unfinished.statusCode, 200);
-  const unfinishedReply = expect(accountReply(unfinished));
-  unfinishedReply.toMatchObject({ next: null });
+  expect(accountReply(unfinished)).toMatchObject({ next: null });
   assign(setup);
   survey(setup, 4);
   const ready = await setup.request();
   assert.equal(ready.statusCode, 200);
-  const readyReply = expect(accountReply(ready));
-  readyReply.toMatchObject({ assistant: AccountExample.Assigned, next: null });
+  expect(accountReply(ready)).toMatchObject({ assistant: AccountExample.Assigned, next: null });
 
   /** Detect a survey read when only a chat service is available. */
   function readsSurvey([subject]: Parameters<Fixture['readStream']>)

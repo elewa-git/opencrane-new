@@ -112,12 +112,10 @@ export async function completedNativeTurn()
       return row.event.type === SenderTurn.Closed;
     }
     closure = rows.find(closedTurn);
-    const terminal = expect(closure);
-    terminal.toBeDefined();
+    expect(closure).toBeDefined();
   }
   await vi.waitFor(savedClosure);
-  const closedTurnData = expect(closure!.event.data);
-  closedTurnData.toMatchObject({ conversationId, turnId,
+  expect(closure!.event.data).toMatchObject({ conversationId, turnId,
     task: 'chat_turn', assistantId: 'sales-assistant', computerId: SenderIdentity.Computer,
     requesterId: 'alice' });
   const terminalEvidence = { eventId: closure!.event.id, position: closure!.sequence };

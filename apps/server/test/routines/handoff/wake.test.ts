@@ -51,8 +51,7 @@ async function replacementDuringWake()
     { assistantId: RoutineExample.AssistantId, computerId: replacementComputer, generation: 2 });
   await nats.seed([replacement, ready]);
   await assert.rejects(waiting, wakeRefused);
-  const connectionCheck = expect(connection);
-  connectionCheck.not.toHaveBeenCalled();
+  expect(connection).not.toHaveBeenCalled();
 }
 it('never connects a replacement generation after a cold wake', replacementDuringWake);
 
@@ -78,8 +77,7 @@ async function cancelledWake()
   await until(resumed);
   stop.abort();
   await assert.rejects(waiting, wakeRefused);
-  const connectionCheck = expect(connection);
-  connectionCheck.not.toHaveBeenCalled();
+  expect(connection).not.toHaveBeenCalled();
 }
 it('refuses cancellation during wake without opening a bridge', cancelledWake);
 
@@ -123,10 +121,8 @@ async function cancellationInsideResume()
     RoutineExample.AssistantId, undefined, changedSiloControl), wakeCancelled);
   const rows = await history(nats.store, subject, installation);
   assert.equal(rows.some(isResume), false);
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
-  const issuedPassCheck = expect(issuedPass);
-  issuedPassCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
+  expect(issuedPass).not.toHaveBeenCalled();
 }
 it('does not save a resume or issue a pass after cancellation during history',
   cancellationInsideResume);
@@ -156,10 +152,8 @@ async function resumeHistoryHasDeadline()
   try {
     await assert.rejects(resumeComputer(nats.store, preparedComputer.tokens, installation,
       RoutineExample.AssistantId, expected, control), Error);
-    const appendCheck = expect(append);
-    appendCheck.not.toHaveBeenCalled();
-    const issuePassCheck = expect(issuePass);
-    issuePassCheck.not.toHaveBeenCalled();
+    expect(append).not.toHaveBeenCalled();
+    expect(issuePass).not.toHaveBeenCalled();
   } finally {
     releaseRead.resolve();
   }

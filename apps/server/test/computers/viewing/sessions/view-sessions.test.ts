@@ -38,10 +38,8 @@ async function preservesFailure()
   const result = timeStage(rejectRequest, undefined, onSuccess, onFailure);
   const rejected = expect(result).rejects;
   await rejected.toBe(reason);
-  const failure = expect(onFailure);
-  failure.toHaveBeenCalledExactlyOnceWith(undefined, 0);
-  const success = expect(onSuccess);
-  success.not.toHaveBeenCalled();
+  expect(onFailure).toHaveBeenCalledExactlyOnceWith(undefined, 0);
+  expect(onSuccess).not.toHaveBeenCalled();
 }
 
 it('keeps a non-error failure with the caller and reports only the duration', preservesFailure);
@@ -80,8 +78,7 @@ function nextTicketAtCapacity()
 function refusesTicketAtCapacity()
 {
   const issue = nextTicketAtCapacity();
-  const attempt = expect(issue);
-  attempt.toThrow('View capacity');
+  expect(issue).toThrow('View capacity');
 }
 
 it('refuses a ticket after retaining 1,024 unused tickets', refusesTicketAtCapacity);
@@ -91,8 +88,7 @@ function reusesExpiredTickets()
 {
   const issue = nextTicketAtCapacity();
   vi.setSystemTime(ticketLifetimeMs);
-  const attempt = expect(issue);
-  attempt.not.toThrow();
+  expect(issue).not.toThrow();
 }
 
 it('prunes expired unused tickets before admitting another ticket', reusesExpiredTickets);
@@ -123,12 +119,10 @@ async function limitsViewingTime()
   const session = new LiveViewSession(computer, ticket.expires, timing, steps);
   session.start();
   await vi.advanceTimersByTimeAsync(viewLimitMs - 1);
-  const before = expect(stopped);
-  before.not.toHaveBeenCalled();
+  expect(stopped).not.toHaveBeenCalled();
 
   await vi.advanceTimersByTimeAsync(1);
-  const after = expect(stopped);
-  after.toHaveBeenCalledExactlyOnceWith('expired');
+  expect(stopped).toHaveBeenCalledExactlyOnceWith('expired');
 }
 
 it('caps viewing at two minutes when sign-in lasts longer', limitsViewingTime);

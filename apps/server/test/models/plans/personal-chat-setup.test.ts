@@ -107,8 +107,7 @@ async function setupOrder()
   const planVerification = { gatewayCommandUrl: 'https://models.invalid', tokens };
   const options = { store: nats.store, silo: 'test', managedOnly: true, planVerification };
   const context = { memberId: ActorId.Alice, assistantId: 'agent' };
-  const setupResult = expect(await personalChatSetup(options, context, use));
-  setupResult.toEqual({ personalChatIssue: providerIssue });
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: providerIssue });
   await appendWelcomeExample(nats.store, 'onboarding.survey_skipped');
   assert.equal(await check(true, use), providerIssue);
   await save('budget-test', 'budget.ceiling_set', limit);
@@ -117,16 +116,12 @@ async function setupOrder()
   assert.equal(await check(true, use), providerIssue);
   assert.equal(await check(false, use), welcomeIssue);
   await save('budget-test', 'provider.managed_calls_enabled', enabled);
-  const awaitingWelcome = expect(await personalChatSetup(options, context, use));
-  awaitingWelcome.toEqual({ personalChatIssue: welcomeIssue });
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: welcomeIssue });
   await bind(pausedBinding);
-  const paused = expect(await personalChatSetup(options, context, use));
-  paused.toEqual({ personalChatIssue: providerIssue });
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: providerIssue });
   await bind();
-  const chatGptLinkCheck = expect(tokens.chatGptLink);
-  chatGptLinkCheck.not.toHaveBeenCalled();
-  const useCheck = expect(use);
-  useCheck.not.toHaveBeenCalled();
+  expect(tokens.chatGptLink).not.toHaveBeenCalled();
+  expect(use).not.toHaveBeenCalled();
   await completeWelcome(nats.store);
   assert.equal(await check(true, use), undefined);
   await bind(pausedBinding);
@@ -141,13 +136,10 @@ async function pendingAssistant()
   const context = { memberId: ActorId.Alice, assistantId: null };
   const options = { store: nats.store, silo: 'test', managedOnly: true };
   const use = vi.fn(grant);
-  const setupResult = expect(await personalChatSetup(options, context, use));
-  setupResult.toEqual({ personalChatIssue: welcomeIssue });
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: welcomeIssue });
   await completeWelcome(nats.store);
-  const afterWelcome = expect(await personalChatSetup(options, context, use));
-  afterWelcome.toEqual({});
-  const useCheck = expect(use);
-  useCheck.not.toHaveBeenCalled();
+  expect(await personalChatSetup(options, context, use)).toEqual({});
+  expect(use).not.toHaveBeenCalled();
 }
 
 /** Report a restore in progress without checking model access. */
@@ -156,10 +148,8 @@ async function readOnly()
   const options = { store: nats.store, silo: 'test', managedOnly: true, readOnly: true };
   const context = { memberId: ActorId.Alice, assistantId: 'agent' };
   const use = vi.fn(grant);
-  const setupResult = expect(await personalChatSetup(options, context, use));
-  setupResult.toEqual({ personalChatIssue: 'read_only' });
-  const useCheck = expect(use);
-  useCheck.not.toHaveBeenCalled();
+  expect(await personalChatSetup(options, context, use)).toEqual({ personalChatIssue: 'read_only' });
+  expect(use).not.toHaveBeenCalled();
 }
 
 /** Require separate grants for the member and assistant. */
@@ -208,8 +198,7 @@ async function unassigned()
   await nats.seed([{ ...join, data }]);
   const context = { memberId: ActorId.Alice, assistantId: null };
   const options = { store: nats.store, silo: 'test', managedOnly: true };
-  const setupResult = expect(await personalChatSetup(options, context, grant));
-  setupResult.toEqual({ personalChatIssue: 'unassigned' });
+  expect(await personalChatSetup(options, context, grant)).toEqual({ personalChatIssue: 'unassigned' });
 }
 
 /** Refuse a binding that still names a removed model until it is available again. */

@@ -16,8 +16,7 @@ function registersMemoryBeforeAndAfterPublication()
     MEMORY_MCP_GENERATION: 'server-instance' };
   const memoryRoute = memoryModelRoute(environment);
   assert.ok(memoryRoute);
-  const route = expect(memoryRoute);
-  route.toMatchObject({ serverId: 'memory', connectionId: 'server',
+  expect(memoryRoute).toMatchObject({ serverId: 'memory', connectionId: 'server',
     upstream: '127.0.0.1:8080', generation: 'server-instance',
     revisionHeader: 'x-opencrane-mcp-revision' });
   const settings = { port: 3100, readinessPort: 3101, decisionUrl: 'http://127.0.0.1:3102',
@@ -25,13 +24,11 @@ function registersMemoryBeforeAndAfterPublication()
   const startup = { ...settings, mcpRoutes: [memoryRoute] };
   const initial = gatewayConfig(startup);
   const routeName = 'mcp-memory-server';
-  const routes = expect(initial.routes);
-  routes.toContainEqual(expect.objectContaining({ name: routeName }));
+  expect(initial.routes).toContainEqual(expect.objectContaining({ name: routeName }));
   const saved = { changeRef: 'publish-empty', generation: 1, rendererVersion: '1', members: [] };
   const record = { ...saved, recordDigest: publicationDigest(saved) };
   const updated = renderGatewayConfiguration(record, settings);
-  const rendered = expect(updated.configBytes.toString());
-  rendered.toContain(routeName);
+  expect(updated.configBytes.toString()).toContain(routeName);
 }
 
 it('retains the configured Memory route at startup and after a catalogue replacement',

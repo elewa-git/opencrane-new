@@ -180,8 +180,7 @@ export async function setup()
 
 async function projectPreparedSession()
 {
-  const preparations = expect(preparedComputer.nativeStarts);
-  preparations.toBe(1);
+  expect(preparedComputer.nativeStarts).toBe(1);
   const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
   const creation = rows[0]!.event;
   const auth = memberAuthorisation(binding, nats.store);
@@ -306,10 +305,8 @@ async function startComputer(computerId: string = SenderIdentity.Computer)
     async function rpc(method: string, params: PrivateCall)
     {
       if (method === NativeCall.Prepare) {
-        const request = expect(params);
-        request.not.toHaveProperty('threadId');
-        const contents = expect(JSON.stringify(params));
-        contents.not.toContain('Private routine instructions');
+        expect(params).not.toHaveProperty('threadId');
+        expect(JSON.stringify(params)).not.toContain('Private routine instructions');
         nativeStarts++;
         threadId = `native-thread-${nativeStarts}`;
       }
@@ -320,12 +317,9 @@ async function startComputer(computerId: string = SenderIdentity.Computer)
         }
       }
       if (method === NativeCall.Start) {
-        const sessionClosed = expect(closed);
-        sessionClosed.toBe(false);
-        const selectedThread = expect(params.threadId);
-        selectedThread.toBe(threadId);
-        const contents = expect(JSON.stringify(params));
-        contents.toContain('Private routine instructions');
+        expect(closed).toBe(false);
+        expect(params.threadId).toBe(threadId);
+        expect(JSON.stringify(params)).toContain('Private routine instructions');
         executedThreads.push(String(threadId));
         runningProcesses.add(String(threadId));
         starts++;

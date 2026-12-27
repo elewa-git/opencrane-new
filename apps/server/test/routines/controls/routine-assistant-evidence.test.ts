@@ -110,15 +110,13 @@ async function preservesStop()
   const before = await nats.store.head();
   const applyRoutineStopCheck = expect(await applyRoutineStop(nats.store, RoutineExample.Silo, source, actor));
   applyRoutineStopCheck.toEqual({ status: RoutineExample.Disabled });
-  const replayDisabled = expect(await applyRoutineStop(nats.store, RoutineExample.Silo, source, actor,
-    { enabled: true, replay: true }));
-  replayDisabled.toEqual({ status: RoutineExample.Disabled });
+  expect(await applyRoutineStop(nats.store, RoutineExample.Silo, source, actor,
+    { enabled: true, replay: true })).toEqual({ status: RoutineExample.Disabled });
   assert.equal(await nats.store.head(), before);
   assert.deepEqual(await applyRoutineStop(nats.store, RoutineExample.Silo, source, actor, { enabled: true }),
     { status: RoutineExample.Confirmed });
   assert.equal(rootTotals(actor.state, rootId).heldCents, 0);
-  const stopCheck = expect(actor.state.roots[0]?.stop);
-  stopCheck.toMatchObject({ sourceEventId: source.eventId });
+  expect(actor.state.roots[0]?.stop).toMatchObject({ sourceEventId: source.eventId });
   assert.equal(actor.state.roots[1]?.stop, undefined);
   const otherCall = { ...call, turnId: 'another', threadId: 'another' };
   await actor.beginCall(otherCall, undefined, undefined, other.rootId);
@@ -132,20 +130,16 @@ async function preservesStop()
   const resolution = envelope(RoutineExample.Silo, `effect-${held}`, 'effect.resolved', settled);
   resolution.principal = { kind: MessageField.Human, id: 'owner' };
   await actor.settle(resolution);
-  const rootTotalsCheck = expect(rootTotals(actor.state, rootId));
-  rootTotalsCheck.toEqual({
+  expect(rootTotals(actor.state, rootId)).toEqual({
     settledCents: 1234, heldCents: 0, availableCents: 0 });
   const pending = expect(actor.beginCall(call, undefined, undefined, rootId));
   await pending.rejects.toMatchObject({ reason: RoutineExample.Stopped });
   assert.deepEqual(await applyRoutineStop(nats.store, RoutineExample.Silo, source, actor, { enabled: true }),
     { status: RoutineExample.Confirmed });
   const proof = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, source.position);
-  const routineCheck = expect(proof.routine);
-  routineCheck.toMatchObject({ status: RoutineExample.Paused, executionAvailable: false });
-  const activeRunCheck = expect(proof.routine?.activeRun);
-  activeRunCheck.toEqual(due);
-  const dispatchesCheck = expect(actor.state.dispatches);
-  dispatchesCheck.toEqual([]);
+  expect(proof.routine).toMatchObject({ status: RoutineExample.Paused, executionAvailable: false });
+  expect(proof.routine?.activeRun).toEqual(due);
+  expect(actor.state.dispatches).toEqual([]);
 }
 it('keeps the frozen root stopped after reactivation and restart, with full late cost', preservesStop);
 

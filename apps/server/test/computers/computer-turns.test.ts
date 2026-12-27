@@ -117,16 +117,14 @@ async function warmTurnDoesNotRereadComputer()
   const first = await turnCommand(nats.store, context, input);
   const reads = countReads(nats.store);
   const append = vi.spyOn(nats.store, 'append');
-  const turnReply = expect(await turnCommand(nats.store, context, { ...input, replay: true }));
-  turnReply.toEqual(first);
+  expect(await turnCommand(nats.store, context, { ...input, replay: true })).toEqual(first);
   assert.equal(append.mock.calls.length, 0);
   await turnCommand(nats.store, context, { ...input, status: WorkStatus.Completed });
   await nats.seed([{ ...event('next', 'conversation-chat', SharedEvent.MessagePosted),
     data: { ...event('next', 'conversation-chat', SharedEvent.MessagePosted).data,
       conversationId: 'chat', authorId: ActorId.Alice, authorKind: MessageField.Human,
         contentType: MessageField.Text } }]);
-  const nextTurn = expect(await turnCommand(nats.store, context, { ...input, turnId: 'next' }));
-  nextTurn.toMatchObject({
+  expect(await turnCommand(nats.store, context, { ...input, turnId: 'next' })).toMatchObject({
     turnId: 'next', payingGroupId: personalGroup,
   });
   expectNoWholeReads(reads.calls);
@@ -146,8 +144,7 @@ type TurnRequest = Parameters<typeof turnCommand>[2];
 /** Reject an unexpected admission or a change in the reported refusal. */
 async function expectRefusal(request: TurnRequest, reason?: string)
 {
-  const outcome = expect(turnCommand(nats.store, context, request));
-  await outcome.rejects.toThrow(reason);
+  await expect(turnCommand(nats.store, context, request)).rejects.toThrow(reason);
 }
 
 async function refusesWrongReadBack(position: typeof missingPosition | typeof differentPosition)
@@ -255,8 +252,7 @@ async function keepsFirstBindingAndLatestMode()
   const admittedCheck = expect(admitted);
   admittedCheck.toMatchObject({ payingGroupId: 'original-payer', executionMode: Execution.Restricted });
   const append = vi.spyOn(nats.store, 'append');
-  const turnReply = expect(await turnCommand(nats.store, context, input));
-  turnReply.toEqual(admitted);
+  expect(await turnCommand(nats.store, context, input)).toEqual(admitted);
   assert.equal(append.mock.calls.length, 0);
 }
 it('keeps the first start binding and the newest start execution mode', keepsFirstBindingAndLatestMode);
@@ -370,23 +366,20 @@ async function keepsRecordedProviderChoice()
   const started = { ...turnData, payingGroupId: personalGroup, ...choice };
   await nats.seed([computerEvent('bound-start', SharedEvent.ComputerStarted, started)]);
   const admitted = await turnCommand(nats.store, context, input);
-  const admittedCheck = expect(admitted);
-  admittedCheck.toMatchObject(choice);
+  expect(admitted).toMatchObject(choice);
   const moved = { providerId: 'secondary', revision: 3, changedBy: ActorId.Alice,
     kind: bindingPause.Assistant, dependantId: assistantId, task: 'chat_turn',
     previousBindingSequence: 12, expectedProviderSequence: 12,
     state: bindingPause.Paused, model: 'gpt-6.1-sol', reason: bindingPause.ByAdministrator };
   await nats.seed([{ ...event('moved', 'provider-secondary', 'provider.model_binding_set'),
     data: moved }]);
-  const turnReply = expect(await turnCommand(nats.store, context, { ...input, replay: true }));
-  turnReply.toEqual(admitted);
+  expect(await turnCommand(nats.store, context, { ...input, replay: true })).toEqual(admitted);
   await turnCommand(nats.store, context, { ...input, status: WorkStatus.Completed });
   let lastData: EventPayload | undefined;
   for await (const row of nats.store.readStream(subject)) {
     lastData = row.event.data;
   }
-  const lastDataCheck = expect(lastData);
-  lastDataCheck.toMatchObject({ ...choice, status: WorkStatus.Completed });
+  expect(lastData).toMatchObject({ ...choice, status: WorkStatus.Completed });
 }
 it('keeps the recorded provider and model on replay and closure after a binding moves',
   keepsRecordedProviderChoice);
@@ -453,8 +446,7 @@ async function qualifiedStart(change: string)
     await expectRefusal(request);
     return;
   }
-  const turnReply = expect(await turnCommand(nats.store, context, request));
-  turnReply.toMatchObject({
+  expect(await turnCommand(nats.store, context, request)).toMatchObject({
     executionMode: Execution.Restricted, threadId: 'thread',
   });
   const next = { ...event('next-private', 'conversation-chat', SharedEvent.MessagePosted),
@@ -462,8 +454,7 @@ async function qualifiedStart(change: string)
       conversationId: 'chat', authorId: ActorId.Alice, authorKind: MessageField.Human,
         contentType: MessageField.Text } };
   await nats.seed([next]);
-  const nextTurn = expect(await turnCommand(nats.store, context, { ...request, turnId: 'next-private' }));
-  nextTurn
+  expect(await turnCommand(nats.store, context, { ...request, turnId: 'next-private' }))
     .toMatchObject({ executionMode: Execution.Restricted, threadId: 'thread' });
 }
 it.each([unchanged, publicDirectory, modeMismatch])(

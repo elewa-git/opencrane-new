@@ -173,8 +173,7 @@ async function fixture(fault: Fault = BackupFault.None)
 /** Compare the public failure without exposing the original storage error. */
 async function expectRefused(capture: Promise<void>)
 {
-  const result = expect(capture);
-  await result.rejects.toEqual(new Error('Object backup refused'));
+  await expect(capture).rejects.toEqual(new Error('Object backup refused'));
 }
 
 async function refusesMissingObject()
@@ -182,8 +181,7 @@ async function refusesMissingObject()
   const setup = await fixture();
   await setup.archive();
   await expectRefused(setup.capture());
-  const readdirCheck = expect(await readdir(setup.directory));
-  readdirCheck.toEqual(['backup-key', 'events']);
+  expect(await readdir(setup.directory)).toEqual(['backup-key', 'events']);
 }
 it('refuses completion when an archived upload has no object', refusesMissingObject);
 
@@ -228,8 +226,7 @@ async function checksEncryptedFormat()
   const bytes = await readFile(join(setup.destination, entry.identity));
   const key = await readFile(setup.options.backupKeyFile);
   const requiredData = Buffer.from(JSON.stringify([entry.identity, entry.sha256]));
-  const decryptObjectCheck = expect(decryptObject(bytes, key, requiredData));
-  decryptObjectCheck.toEqual(setup.bytes);
+  expect(decryptObject(bytes, key, requiredData)).toEqual(setup.bytes);
 
   /** Check that the saved bytes require the associated data. */
   function withoutAssociatedData()
@@ -263,8 +260,7 @@ async function refusesAuthenticatedWrongChecksum()
   const ciphertext = cipher.update(plaintext);
   const final = cipher.final();
   const encrypted = Buffer.concat([nonce, ciphertext, final, cipher.getAuthTag()]);
-  const decryptObjectCheck = expect(decryptObject(encrypted, key, associatedData));
-  decryptObjectCheck.toEqual(plaintext);
+  expect(decryptObject(encrypted, key, associatedData)).toEqual(plaintext);
   await writeFile(join(setup.directory, reference.identity), encrypted, { mode: 0o600 });
 
   /** Attempt to read the deliberately changed backup file. */
@@ -272,8 +268,7 @@ async function refusesAuthenticatedWrongChecksum()
   {
     return readBackupObject(setup.directory, setup.options.backupKeyFile, reference);
   }
-  const restored = expect(restore);
-  restored.toThrow('Object restore refused');
+  expect(restore).toThrow('Object restore refused');
 }
 it('refuses authenticated plaintext with the wrong checksum', refusesAuthenticatedWrongChecksum);
 
@@ -321,8 +316,7 @@ async function savesReferencedBytes()
   await setup.capture();
   const description = await readFile(join(setup.destination, 'descriptor.json'), 'utf8');
   const descriptor = objectDescriptor.parse(JSON.parse(description));
-  const descriptorCheck = expect(descriptor);
-  descriptorCheck.toMatchObject({ silo: 'test', attempt: 'copy' });
+  expect(descriptor).toMatchObject({ silo: 'test', attempt: 'copy' });
   assert.equal(descriptor.eventArchiveSha256, digest(await readFile(join(setup.options.directory,
     'events.snapshot'))));
   assert.equal(descriptor.eventDescriptorSha256, digest(await readFile(join(setup.options.directory,
@@ -471,8 +465,7 @@ async function refusesFault(fault: typeof faults[number])
     assert.ok(download.mock.calls.length > 0);
   if (fault === BackupFault.Denied)
     await rm(join(setup.directory, 'lease'));
-  const readdirCheck = expect(await readdir(setup.directory));
-  readdirCheck.toEqual(['backup-key', 'events']);
+  expect(await readdir(setup.directory)).toEqual(['backup-key', 'events']);
 }
 it.each(faults)('refuses %s without publishing a descriptor', refusesFault);
 
@@ -526,8 +519,7 @@ async function refusesKey(fault: typeof keyFaults[number])
     await symlink(keyFile, setup.options.backupKeyFile);
   }
   await expectRefused(setup.capture());
-  const output = expect(stat(setup.destination));
-  await output.rejects.toMatchObject({ code: 'ENOENT' });
+  await expect(stat(setup.destination)).rejects.toMatchObject({ code: 'ENOENT' });
 }
 it.each(keyFaults)('refuses a %s backup key before capture', refusesKey);
 
@@ -568,8 +560,7 @@ async function refusesEncryptedChange(fault: typeof encryptedFaults[number])
   {
     return readBackupObject(setup.destination, setup.options.backupKeyFile, entry);
   }
-  const restored = expect(restore);
-  restored.toThrow('Object restore refused');
+  expect(restore).toThrow('Object restore refused');
 }
 it.each(encryptedFaults)('refuses changed encrypted %s without returning bytes',
   refusesEncryptedChange);
@@ -592,7 +583,6 @@ async function closesFailedRequest(fault: typeof transportFaults[number])
   await closed.toBe(true);
   assert.ok(performance.now() - started < 1_500);
   assert.ok(storage.requests() > 0);
-  const output = expect(stat(setup.destination));
-  await output.rejects.toMatchObject({ code: 'ENOENT' });
+  await expect(stat(setup.destination)).rejects.toMatchObject({ code: 'ENOENT' });
 }
 it.each(transportFaults)('closes %s requests and removes incomplete output', closesFailedRequest);

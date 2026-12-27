@@ -196,8 +196,7 @@ async function discoverProtectedServer(page: Page)
     const status = messageObjectSchema.parse(await response.json());
     const expected = { state: AdministrationExample.NeedsInput,
       reason: AdministrationExample.DiscoverySignIn };
-    const statusCheck = expect(status);
-    statusCheck.toMatchObject(expected);
+    expect(status).toMatchObject(expected);
   }
   await vi.waitFor(checkProtectedDiscovery, { timeout: reviewTimeoutMs });
   const signIn = page.getByText('The server requires sign-in', { exact: false });
@@ -311,8 +310,7 @@ async function navigateRegister(page: Page)
   {
     return target.height < minimumTargetHeight;
   }
-  const invalid = expect(targets.filter(tooSmall));
-  invalid.toEqual([]);
+  expect(targets.filter(tooSmall)).toEqual([]);
 }
 
 /** Wait for both the accessible status and the message shown to a sighted reader. */

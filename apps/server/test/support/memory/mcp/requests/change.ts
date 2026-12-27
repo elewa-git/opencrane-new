@@ -150,8 +150,7 @@ export async function refusedChange(request: ChangeRequest, reason?: string)
   };
   if (reason)
     expected.reason = reason;
-  const responseCheck = expect(messageObjectSchema.parse(response.json()));
-  responseCheck.toEqual(expected);
+  expect(messageObjectSchema.parse(response.json())).toEqual(expected);
 }
 
 /** Verify that a policy change applies at both admission points. */

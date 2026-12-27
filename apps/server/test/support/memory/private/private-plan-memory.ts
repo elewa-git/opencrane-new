@@ -112,16 +112,13 @@ export async function privatePlanMemory(fixture: Fixture)
     const parameters = parametersSchema.parse(values);
     if (sql.includes('FROM memory_dependencies')) {
       const expected = [silo, scopeId, [identity.memoryId]];
-      const request = expect(parameters?.slice(0, 3));
-      request.toEqual(expected);
+      expect(parameters?.slice(0, 3)).toEqual(expected);
       return { rows: [] };
     }
     if (sql.includes('FROM memory_facts')) {
-      const requestedScope = expect(parameters?.slice(0, 2));
-      requestedScope.toEqual([silo, scopeId]);
+      expect(parameters?.slice(0, 2)).toEqual([silo, scopeId]);
       if (sql.includes('dependency_count')) {
-        const requestedIds = expect(parameters?.[2]);
-        requestedIds.toEqual([identity.memoryId]);
+        expect(parameters?.[2]).toEqual([identity.memoryId]);
         return { rows: [metadata] };
       }
       if (sql.includes('pinned=true'))
@@ -159,8 +156,7 @@ export async function signedPrivateMemoryTurn(fixture: Fixture,
   const fields = { ...choice, executionMode: undefined,
     text: 'Use Recall to find when the winter garden opens.' };
   const posted = await fixture.post(chat, turnId, fields);
-  const posting = expect(posted.statusCode);
-  posting.toBe(planAccepted);
+  expect(posted.statusCode).toBe(planAccepted);
   const { silo, store, binding } = memory.options;
   const computer = { silo, assistantId, computerId, binding };
   const executionMode = await requiredExecutionMode(personal, undefined, silo);
@@ -168,8 +164,7 @@ export async function signedPrivateMemoryTurn(fixture: Fixture,
   const admitted = await turnCommand(store, computer, report);
   if (!admitted)
     throw new Error('Private Memory turn refused');
-  const execution = expect(admitted.executionMode);
-  execution.toBe(restricted);
+  expect(admitted.executionMode).toBe(restricted);
   let reply: object | undefined;
   function receive(initial: object)
   {
@@ -181,20 +176,14 @@ export async function signedPrivateMemoryTurn(fixture: Fixture,
   };
   await releaseTurnCredentials(memory.options, computer, fixture.tokens, credentialDelivery);
   const { model, token, initialInput } = frame.parse(reply);
-  const initial = expect(initialInput);
-  initial.toContain(initialMemory);
-  const redacted = expect(initialInput);
-  redacted.not.toContain(memory.factText);
+  expect(initialInput).toContain(initialMemory);
+  expect(initialInput).not.toContain(memory.factText);
   const facts = await readChatFacts(store, silo, conversationId, turnId);
-  const loaded = expect(facts.memoryContext?.initialLoaded);
-  loaded.toBe(true);
+  expect(facts.memoryContext?.initialLoaded).toBe(true);
   const claims = await fixture.tokens.verify(token, turnTokenAudience);
-  const personalPlan = expect(claims['useChatGptPlan']);
-  personalPlan.toBe(true);
-  const provider = expect(claims['providerId']);
-  provider.toBeUndefined();
-  const bindingSequence = expect(claims['bindingSequence']);
-  bindingSequence.toBeUndefined();
+  expect(claims['useChatGptPlan']).toBe(true);
+  expect(claims['providerId']).toBeUndefined();
+  expect(claims['bindingSequence']).toBeUndefined();
   const request = await fixture.request(chat, token, model, initialInput);
   return { ...request, threadId, model, initialInput };
 }

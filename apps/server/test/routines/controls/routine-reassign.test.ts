@@ -179,23 +179,19 @@ async function savesOnce()
 {
   const before = await nats.store.head();
   const [first, concurrent] = await Promise.all([reassign(), reassign()]);
-  const concurrentCheck = expect(concurrent);
-  concurrentCheck.toEqual(first);
+  expect(concurrent).toEqual(first);
   assert.equal(await nats.store.head(), before + 1);
   const keys = Object.keys(first);
   keys.sort();
-  const keysCheck = expect(keys);
-  keysCheck.toEqual(['changeId', 'eventId', 'position', 'status']);
+  expect(keys).toEqual(['changeId', 'eventId', 'position', 'status']);
   const saved = await rows();
-  const atCheck = expect(saved.at(-1)!.event);
-  atCheck.toMatchObject({ type: RoutineRecord.Reassigned,
+  expect(saved.at(-1)!.event).toMatchObject({ type: RoutineRecord.Reassigned,
     principal: { kind: MessageField.Human, id: adminMember }, data: { actorId: adminMember, source: adminMember,
       affectedRun: null, definitionRevision: 2, scheduleRevision: 1, controlRevision: 2,
       next: original.next, definition: { ...original.definition,
         ownerId: ActorId.Bob, ownerAdmissionId: 'joined-bob' } } });
   await applySaved();
-  const reassignCheck = expect(await reassign());
-  reassignCheck.toEqual(first);
+  expect(await reassign()).toEqual(first);
   const auth = memberAuthorisation(binding, nats.store);
   assert.equal((await auth.routine(ActorId.Bob, 'orders', 'manage')).allowed, true);
   assert.equal((await auth.routine(ActorId.Alice, 'orders', 'read_metadata')).allowed, false);
@@ -323,8 +319,7 @@ async function recovery()
   await nats.stop();
   await nats.restart();
   const before = await nats.store.head();
-  const reassignCheck = expect(await reassign());
-  reassignCheck.toMatchObject({ status: RoutineExample.Confirmed,
+  expect(await reassign()).toMatchObject({ status: RoutineExample.Confirmed,
     position: await nats.store.head(RoutineExample.RoutineStream) });
   for (const change of [{ ownerId: 'carol' }, { expectedPosition: 0 },
     { expectedDefinitionRevision: 2 }, { expectedScheduleRevision: 2 },
@@ -365,8 +360,7 @@ async function recoveryAfterRetirement()
   const before = await nats.store.head();
   const retiredRows = await rows();
   assert.equal(retiredRows.at(-1)!.event.type, 'routine.retired');
-  const reassignCheck = expect(await reassign());
-  reassignCheck.toEqual(originalReceipt);
+  expect(await reassign()).toEqual(originalReceipt);
   assert.equal(await nats.store.head(), before);
   assert.equal((await rows()).length, 3);
 }
@@ -419,8 +413,7 @@ async function writeWindow(kind: string)
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(publish);
   if (kind === RefusalCase.SlowHistory || kind === caseUnrelatedActivity) {
-    const confirmation = expect(await reassign());
-    confirmation.toMatchObject({ status: RoutineExample.Confirmed });
+    expect(await reassign()).toMatchObject({ status: RoutineExample.Confirmed });
   } else {
     await assert.rejects(reassign());
     assert.equal(await nats.store.head(RoutineExample.RoutineStream), input.expectedPosition);
@@ -443,8 +436,7 @@ async function replay()
     await runner.initialise(routines);
     await runner.run(routines);
     const before = await storage.db.query('SELECT * FROM routine_occurrences');
-    const responseCheck = expect(before.rows[0]?.['data']);
-    responseCheck.toMatchObject({ due: { rootId: 'root',
+    expect(before.rows[0]?.['data']).toMatchObject({ due: { rootId: 'root',
       definition: { ownerId: ActorId.Alice, payingGroupId: 'sales' } } });
     await apply([record('chat', 'conversation-chat', 'conversation.created',
       { conversationId: 'chat', assistantId: RoutineExample.AssistantId, createdBy: ActorId.Alice,
@@ -460,8 +452,7 @@ async function replay()
     await reassign();
     await applySaved();
     await runner.run(routines);
-    const afterReassignment = expect((await storage.db.query('SELECT * FROM routine_occurrences')).rows);
-    afterReassignment.toEqual(before.rows);
+    expect((await storage.db.query('SELECT * FROM routine_occurrences')).rows).toEqual(before.rows);
     const current = await storage.db.query('SELECT state FROM routines');
     const updated = expect(current.rows[0]?.['state']);
     updated.toMatchObject({ status: RoutineExample.Paused, executionAvailable: false,
@@ -478,10 +469,8 @@ async function replay()
     const verification = { verify: true };
     assert.equal((await rebuildRoutineProjection(storage.db, nats.reader, logger, verification)).verified, true);
     const rebuilt = await storage.db.query('SELECT state FROM routines');
-    const replayed = expect(rebuilt.rows);
-    replayed.toEqual(current.rows);
-    const appendCheck = expect(append);
-    appendCheck.not.toHaveBeenCalled();
+    expect(rebuilt.rows).toEqual(current.rows);
+    expect(append).not.toHaveBeenCalled();
     assert.equal(await nats.store.head(), global + 1);
   } finally {
     await storage.close();

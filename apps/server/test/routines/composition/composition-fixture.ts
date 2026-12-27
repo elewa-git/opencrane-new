@@ -352,13 +352,11 @@ async function startComputer()
       if (method === BridgeCommand.ThreadStart) {
         nativeStarts++;
         threadId = `native-${nativeStarts}`;
-        const paramsCheck = expect(params);
-        paramsCheck.not.toHaveProperty('threadId');
+        expect(params).not.toHaveProperty('threadId');
       }
       if (method === BridgeCommand.TurnStart) {
         assert.equal(params['threadId'], threadId);
-        const stringifyCheck = expect(JSON.stringify(params));
-        stringifyCheck.toContain('Private routine instructions');
+        expect(JSON.stringify(params)).toContain('Private routine instructions');
         executedThreads.push(String(threadId));
       }
       if (method === interruptTurn) {

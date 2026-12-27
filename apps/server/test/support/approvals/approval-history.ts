@@ -84,8 +84,7 @@ async function seedMessageProjection(
     const saved = await tx.query(`UPDATE projection_checkpoints SET sequence=$1
       WHERE name='conversations' AND sequence=$2 RETURNING sequence`,
     [throughPosition, fromPosition]);
-    const checkpoint = expect(saved.rows);
-    checkpoint.toHaveLength(1);
+    expect(saved.rows).toHaveLength(1);
   }
 
   await setup.db.transaction(saveProjection);
@@ -96,8 +95,7 @@ export async function prepareLongConversation(setup: ApprovalFixture)
 {
   const headers = await seedLongConversation(setup);
   const response = await setup.call(undefined, headers);
-  const refused = expect(response.status, response.text);
-  refused.toBe(403);
+  expect(response.status, response.text).toBe(403);
   const rows = await history(setup.nats.store, 'conversation-conversation', 'test');
 
   /** Count the expected message name independently of the event catalogue. */
@@ -106,6 +104,5 @@ export async function prepareLongConversation(setup: ApprovalFixture)
     return row.event.type === savedMessageName;
   }
   const savedMessages = rows.filter(isMessage);
-  const retained = expect(savedMessages);
-  retained.toHaveLength(defaultMessageCount);
+  expect(savedMessages).toHaveLength(defaultMessageCount);
 }

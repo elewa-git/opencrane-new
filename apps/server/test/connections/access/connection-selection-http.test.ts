@@ -210,8 +210,7 @@ async function savesOnce()
   const response = await post(fixture.url, input);
   assert.equal(response.statusCode, 200);
   const selected = commandReply(response);
-  const selectedCheck = expect(selected);
-  selectedCheck.toEqual({ status: ConnectionExample.Selected,
+  expect(selected).toEqual({ status: ConnectionExample.Selected,
     sequence: await nats.store.head(`connection-selection-alice-${fixture.serverId}`),
     changeRef: 'choice' });
   const clear = { action: ConnectionExample.Clear, connectionId: 'installed',
@@ -219,20 +218,16 @@ async function savesOnce()
     expectedSequence: selected.sequence };
   const cleared = await post(fixture.url, clear);
   assert.equal(cleared.statusCode, 200);
-  const jsonCheck = expect(commandReply(cleared));
-  jsonCheck.toEqual({ status: ConnectionExample.Cleared,
+  expect(commandReply(cleared)).toEqual({ status: ConnectionExample.Cleared,
     sequence: await nats.store.head(`connection-selection-alice-${fixture.serverId}`),
     changeRef: ConnectionExample.Clear });
   const position = await nats.store.head();
-  const responseCheck = expect(commandReply((await post(fixture.url, input))));
-  responseCheck.toEqual(selected);
-  const repeatedClear = expect(commandReply((await post(fixture.url, clear))));
-  repeatedClear.toEqual(commandReply(cleared));
+  expect(commandReply((await post(fixture.url, input)))).toEqual(selected);
+  expect(commandReply((await post(fixture.url, clear)))).toEqual(commandReply(cleared));
   assert.equal(await nats.store.head(), position);
   const rows = await history(nats.store, `connection-selection-alice-${fixture.serverId}`, installation);
   assert.equal(rows.length, 2);
-  const stringifyCheck = expect(JSON.stringify(rows));
-  stringifyCheck.not.toContain(privateCanary);
+  expect(JSON.stringify(rows)).not.toContain(privateCanary);
 }
 it('saves an explicit select and clear once and returns their original receipts', savesOnce);
 
@@ -248,11 +243,9 @@ async function selectsOAuth()
   try {
     assert.equal((await post(fixture.url, input)).statusCode, 200);
     const recovered = await app.inject({ url: `${fixture.url}/changes/choice`, headers: headers() });
-    const jsonCheck = expect(changeReply(recovered));
-    jsonCheck.toMatchObject({ action: AccountCommand.Select, profileId: 'oauth',
+    expect(changeReply(recovered)).toMatchObject({ action: AccountCommand.Select, profileId: 'oauth',
       profileRevision: oauth.revision });
-    const bodyCheck = expect(recovered.body);
-    bodyCheck.not.toContain('synthetic');
+    expect(recovered.body).not.toContain('synthetic');
     assert.equal((await post(fixture.url, input, headers(ActorId.Bob))).statusCode, 403);
   } finally {
     await app.close();
@@ -268,8 +261,7 @@ async function rejectsInput(patch: object)
   const position = await nats.store.head();
   const response = await post(fixture.url, { ...selection(fixture), ...patch });
   assert.equal(response.statusCode, 400);
-  const jsonCheck = expect(refusalReply(response));
-  jsonCheck.toEqual({ status: ConnectionExample.Refused });
+  expect(refusalReply(response)).toEqual({ status: ConnectionExample.Refused });
   assert.equal(await nats.store.head(), position);
 }
 it.each([{ extra: privateCanary }, { label: material }, { userId: ActorId.Alice },
@@ -321,8 +313,7 @@ async function stale(patch: object)
   const position = await nats.store.head();
   const response = await post(fixture.url, { ...selection(fixture), ...patch });
   assert.equal(response.statusCode, 409);
-  const jsonCheck = expect(refusalReply(response));
-  jsonCheck.toEqual({ status: ConnectionExample.Refused });
+  expect(refusalReply(response)).toEqual({ status: ConnectionExample.Refused });
   assert.equal(await nats.store.head(), position);
 }
 it.each([{ expectedSequence: 1 }, { profileRevision: 1 }, { profileId: ConnectionExample.Missing },
@@ -352,8 +343,7 @@ async function recover(lost: boolean)
   const recovered = await app.inject({ url, headers: headers() });
   assert.equal(recovered.statusCode, 200);
   const original = changeReply(recovered);
-  const originalCheck = expect(original);
-  originalCheck.toMatchObject({ status: ConnectionExample.Confirmed, action: AccountCommand.Select,
+  expect(original).toMatchObject({ status: ConnectionExample.Confirmed, action: AccountCommand.Select,
     changeRef: 'choice',
     profileId: fixture.profileId, profileRevision: fixture.revision });
   const clear = { action: ConnectionExample.Clear, connectionId: 'installed',
@@ -369,18 +359,15 @@ async function recover(lost: boolean)
     const jsonCheck = expect(commandReply(retry));
     jsonCheck.toEqual({ status: ConnectionExample.Selected, sequence: original.sequence,
       changeRef: 'choice' });
-    const responseCheck = expect(commandReply((await post(fixture.url, clear))));
-    responseCheck.toEqual(commandReply(cleared));
+    expect(commandReply((await post(fixture.url, clear)))).toEqual(commandReply(cleared));
     assert.equal((await post(fixture.url, { ...input, profileId: 'other' })).statusCode, 409);
     assert.equal((await post(fixture.url, { ...clear, changeRef: 'choice' })).statusCode, 409);
     assert.equal((await post(fixture.url, { ...input, changeRef: 'new' })).statusCode, 409);
-    const noAppendCheck = expect(noAppend);
-    noAppendCheck.not.toHaveBeenCalled();
+    expect(noAppend).not.toHaveBeenCalled();
     assert.equal(await nats.store.head(), position);
     const missing = await app.inject({ url: `${fixture.url}/changes/missing`, headers: headers() });
     assert.equal(missing.statusCode, 404);
-    const missingReceipt = expect(refusalReply(missing));
-    missingReceipt.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(missing)).toEqual({ status: ConnectionExample.Unconfirmed });
   } finally {
     vi.restoreAllMocks();
   }
@@ -397,14 +384,12 @@ async function unknownAppend()
   try {
     const response = await post(fixture.url, selection(fixture));
     assert.equal(response.statusCode, 503);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual({ status: ConnectionExample.Unavailable });
+    expect(refusalReply(response)).toEqual({ status: ConnectionExample.Unavailable });
     assert.equal(append.mock.calls.length, 1);
     assert.equal(await nats.store.head(), position);
     const url = `${fixture.url}/changes/choice`;
     const missing = await app.inject({ url, headers: headers() });
-    const missingReceipt = expect(refusalReply(missing));
-    missingReceipt.toEqual({ status: ConnectionExample.Unconfirmed });
+    expect(refusalReply(missing)).toEqual({ status: ConnectionExample.Unconfirmed });
   } finally {
     vi.restoreAllMocks();
   }
@@ -555,14 +540,10 @@ async function noExternalEffects()
   try {
     assert.equal((await post(fixture.url, selection(fixture))).statusCode, 200);
     assert.equal(append.mock.calls.length, 1);
-    const eventCheck = expect(append.mock.calls[0]![0].event);
-    eventCheck.toMatchObject({ type: selectionSaved });
-    const providerCheck = expect(provider);
-    providerCheck.not.toHaveBeenCalled();
-    const credentialsCheck = expect(credentials);
-    credentialsCheck.not.toHaveBeenCalled();
-    const wakeCheck = expect(wake);
-    wakeCheck.not.toHaveBeenCalled();
+    expect(append.mock.calls[0]![0].event).toMatchObject({ type: selectionSaved });
+    expect(provider).not.toHaveBeenCalled();
+    expect(credentials).not.toHaveBeenCalled();
+    expect(wake).not.toHaveBeenCalled();
   } finally {
     vi.restoreAllMocks();
   }
@@ -637,8 +618,7 @@ async function historyFailureAfterRemoval(kind: string, removed: boolean)
     }
     const response = await post(fixture.url, retry, requestHeaders);
     assert.equal(response.statusCode, expectedStatus);
-    const jsonCheck = expect(refusalReply(response));
-    jsonCheck.toEqual(expectedBody);
+    expect(refusalReply(response)).toEqual(expectedBody);
     assert.equal(await nats.store.head(), position);
 
     /** Select only membership lookups from the observed subjects. */
@@ -647,8 +627,7 @@ async function historyFailureAfterRemoval(kind: string, removed: boolean)
       return subject === ConnectionExample.MemberStream;
     }
     const membershipReads = subjects.filter(isMembership);
-    const membershipReadsCheck = expect(membershipReads);
-    membershipReadsCheck.toEqual([ConnectionExample.MemberStream]);
+    expect(membershipReads).toEqual([ConnectionExample.MemberStream]);
     assert.equal(subjects[0], selectionSubject);
   } finally {
     vi.restoreAllMocks();
@@ -685,10 +664,8 @@ async function ownerOnlyAssistantList()
   assert.ok(commandReply(result).sequence > sequence);
   const rows = await history(nats.store, `connection-selection-alice-${fixture.serverId}`, installation);
   assert.equal(rows.length, 2);
-  const dataCheck = expect(rows[0]?.event.data);
-  dataCheck.toMatchObject({ allowedAssistantIds: [] });
-  const updatedAssistants = expect(rows[1]?.event.data);
-  updatedAssistants.toMatchObject({ allowedAssistantIds: ['own-assistant'] });
+  expect(rows[0]?.event.data).toMatchObject({ allowedAssistantIds: [] });
+  expect(rows[1]?.event.data).toMatchObject({ allowedAssistantIds: ['own-assistant'] });
   assert.equal((await post(fixture.url, { ...changed, changeRef: staleChoice })).statusCode, 409);
 }
 it('only the signed-in owner can save the assistant list with one conditional append',
@@ -714,8 +691,7 @@ async function maximumAssistantList()
   assert.equal(response.statusCode, 200);
   const rows = await history(nats.store, `connection-selection-alice-${fixture.serverId}`, installation);
   assert.equal(rows.length, 1);
-  const dataCheck = expect(rows[0]?.event.data);
-  dataCheck.toMatchObject({ allowedAssistantIds });
+  expect(rows[0]?.event.data).toMatchObject({ allowedAssistantIds });
 }
 it('accepts the advertised maximum assistant list through the bounded HTTP route',
   maximumAssistantList);

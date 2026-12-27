@@ -56,8 +56,7 @@ async function recordsUndispatchedCheck(
     const response = await request(HttpMethod.Write, '/api/org/providers/primary/verify', input);
     assert.equal(response.statusCode, 200);
     const status = await request(HttpMethod.Read, `/api/org/providers/primary/changes/${commandId}`);
-    const jsonCheck = expect(received(status));
-    jsonCheck.toMatchObject({ outcome: VerificationExample.Unconfirmed });
+    expect(received(status)).toMatchObject({ outcome: VerificationExample.Unconfirmed });
     if (scenario.action === VerificationExample.PaidTest) {
       assert.equal(actor.state.reservations.at(-1)?.settledCents, 0);
     }
@@ -119,13 +118,11 @@ async function recordsMalformedResponse()
     const response = await request(HttpMethod.Write, '/api/org/providers/primary/verify', input);
     assert.equal(response.statusCode, 200);
     const status = await request(HttpMethod.Read, '/api/org/providers/primary/changes/malformed-test');
-    const jsonCheck = expect(received(status));
-    jsonCheck.toMatchObject({ outcome: VerificationExample.Unconfirmed });
+    expect(received(status)).toMatchObject({ outcome: VerificationExample.Unconfirmed });
     assert.equal(actor.state.reservations.at(-1)?.settledCents, undefined);
     await runner.run(providers);
     const detail = await request(HttpMethod.Read, '/api/org/providers/primary');
-    const subsequentReply = expect(received(detail));
-    subsequentReply.toMatchObject({ rows: [{ status: VerificationExample.TestUnconfirmed }] });
+    expect(received(detail)).toMatchObject({ rows: [{ status: VerificationExample.TestUnconfirmed }] });
   } finally {
     upstreamReplies.invalidJson = false;
   }
@@ -146,8 +143,7 @@ async function reportsFailedModelTest()
     assert.equal(response.statusCode, 200);
     await runner.run(providers);
     const detail = await request(HttpMethod.Read, '/api/org/providers/primary');
-    const jsonCheck = expect(received(detail));
-    jsonCheck.toMatchObject({ rows: [{ status: VerificationExample.TestFailed,
+    expect(received(detail)).toMatchObject({ rows: [{ status: VerificationExample.TestFailed,
       modelAnswer: { outcome: ProviderExample.Fail, settledCents: 1 } }] });
   } finally {
     upstreamReplies.noAnswer = false;
@@ -203,16 +199,14 @@ async function recordsRealGatewayStepFailure(scenario: (typeof gatewayStepCases)
     const response = await request(HttpMethod.Write, '/api/org/providers/primary/verify', input);
     assert.equal(response.statusCode, 200);
     const status = await request(HttpMethod.Read, `/api/org/providers/primary/changes/${commandId}`);
-    const jsonCheck = expect(received(status));
-    jsonCheck.toMatchObject({ outcome: VerificationExample.Unconfirmed });
+    expect(received(status)).toMatchObject({ outcome: VerificationExample.Unconfirmed });
     assert.equal(upstreamReplies.calls, before);
     if (scenario.action === VerificationExample.PaidTest) {
       assert.equal(actor.state.reservations.at(-1)?.settledCents, 0);
     }
     if (scenario.failure === ProviderExample.Refused) {
       assert.equal(gatewayStatus, 403);
-      const secretReadCheck = expect(secretRead);
-      secretReadCheck.not.toHaveBeenCalled();
+      expect(secretRead).not.toHaveBeenCalled();
     }
   } finally {
     secretRead.mockRestore();

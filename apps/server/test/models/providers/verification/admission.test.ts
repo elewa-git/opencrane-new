@@ -92,8 +92,7 @@ async function recordsLateDispatchAcknowledgement(action: typeof ProviderExample
     }
     assert.equal(rows.some(dispatchedAttempt), true);
     const status = await request(HttpMethod.Read, `/api/org/providers/${commandId}/changes/${commandId}`);
-    const jsonCheck = expect(received(status));
-    jsonCheck.toMatchObject({ outcome: VerificationExample.Unconfirmed });
+    expect(received(status)).toMatchObject({ outcome: VerificationExample.Unconfirmed });
     if (action === VerificationExample.PaidTest) {
       assert.equal(actor.state.reservations.at(-1)?.settledCents, undefined);
     }
@@ -148,8 +147,7 @@ async function releasesReservationWhenAuditFails()
   assert.equal(await nats.store.head(`security-${reservation.id}`), 0);
   assert.equal(reservation.settledCents, 0);
   const statusUrl = `/api/org/providers/${providerId}/changes/${input.commandId}`;
-  const responseCheck = expect(await readProvider(statusUrl));
-  responseCheck.toMatchObject({ outcome: VerificationExample.Unconfirmed });
+  expect(await readProvider(statusUrl)).toMatchObject({ outcome: VerificationExample.Unconfirmed });
   assert.equal((await request(HttpMethod.Write, `/api/org/providers/${providerId}/verify`,
     input)).statusCode, 200);
   assert.equal(upstreamReplies.calls, before);
@@ -219,8 +217,7 @@ async function finishesPreReservationRefusal(scenario: (typeof preReservationRef
     }
   }
   const statusUrl = `/api/org/providers/${providerId}/changes/${input.commandId}`;
-  const responseCheck = expect(await readProvider(statusUrl));
-  responseCheck.toMatchObject({ outcome: VerificationExample.Unconfirmed });
+  expect(await readProvider(statusUrl)).toMatchObject({ outcome: VerificationExample.Unconfirmed });
   assert.equal(actor.state.reservations.length, reservationCount);
   assert.equal(upstreamReplies.calls, before);
 }
@@ -270,8 +267,7 @@ async function recordsResultAfterRevisionChanges()
     assert.equal(actor.state.reservations.at(-1)?.settledCents, 1);
     await runner.rebuild(providers);
     const detail = await request(HttpMethod.Read, '/api/org/providers/changing');
-    const subsequentReply = expect(received(detail));
-    subsequentReply.toMatchObject({ rows: [{ revision: 3,
+    expect(received(detail)).toMatchObject({ rows: [{ revision: 3,
       status: VerificationExample.SavedWithoutCheck }] });
   } finally {
     gatewayRequest.mockRestore();
@@ -323,8 +319,7 @@ async function keepsLiveVerificationRunning()
     assert.equal(upstreamReplies.calls - before, 1);
     const statusUrl = `/api/org/providers/${providerId}/changes/${input.commandId}`;
     const status = await request(HttpMethod.Read, statusUrl);
-    const jsonCheck = expect(received(status));
-    jsonCheck.toMatchObject({ outcome: ProviderExample.Pass });
+    expect(received(status)).toMatchObject({ outcome: ProviderExample.Pass });
     assert.equal(actor.state.reservations.at(-1)?.settledCents, 1);
   } finally {
     writer.mockRestore();
@@ -396,8 +391,7 @@ async function expiresBeforeProviderAdmission(legacy: boolean)
       /** Let the test isolate the saved permission check from other reasons to refuse a call. */
       async function fresh()
       {}
-      const closed = expect(recovered.admitDispatch(dispatch, fresh));
-      await closed.rejects.toThrow('no longer open');
+      await expect(recovered.admitDispatch(dispatch, fresh)).rejects.toThrow('no longer open');
       assert.equal(recovered.state.reservations.at(-1)?.settledCents, undefined);
     } else {
       assert.equal(reservation.settledCents, 0);

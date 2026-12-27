@@ -163,8 +163,7 @@ it('keeps a clean signed image closed until this run has captured its definition
     const result = await captureHostedStart(fixture.store, installation, serverId, run, checked);
     const saved = await policy();
     assert.equal(result.schemaDigest, saved.catalogue?.schemaDigest);
-    const definitionCheck = expect(saved.catalogue?.tools?.[0]?.definition);
-    definitionCheck.toContain('Echo text');
+    expect(saved.catalogue?.tools?.[0]?.definition).toContain('Echo text');
     assert.equal(saved.tools[0]?.mode, ToolExample.Block);
     assert.equal(saved.published, false);
     assert.equal(checked.request.mock.calls.length, 2);
@@ -333,8 +332,7 @@ it('recovers a lost start reply and a worker restart without reusing another run
     const restarted = transport();
     await captureHostedStart(fixture.store, installation, serverId, run, restarted);
     assert.equal(restarted.request.mock.calls.length, 0);
-    const responseCheck = expect((await policy()).hostedRun);
-    responseCheck.toEqual(run);
+    expect((await policy()).hostedRun).toEqual(run);
   });
 
 /** A lost reply cannot turn a start from a different writer into permission to contact a Pod. */
@@ -510,8 +508,7 @@ it('keeps concurrent generation-one captures separate across servers and retries
     const secondRetryCapture = captureHostedStart(fixture.store, installation, otherServerId,
       otherRun, secondRetry);
     const retryResults = await Promise.all([firstRetryCapture, secondRetryCapture]);
-    const retryResultsCheck = expect(retryResults);
-    retryResultsCheck.toEqual(results);
+    expect(retryResults).toEqual(results);
     assert.equal(firstRetry.request.mock.calls.length, 0);
     assert.equal(secondRetry.request.mock.calls.length, 0);
   });
@@ -625,8 +622,7 @@ it('keeps the new run closed when the Pod changes during discovery',
     await assert.rejects(captureHostedStart(fixture.store, installation, serverId, run, checked),
       /Hosted catalogue capture unavailable/);
     const current = await policy();
-    const hostedRunCheck = expect(current.hostedRun);
-    hostedRunCheck.toEqual(run);
+    expect(current.hostedRun).toEqual(run);
     assert.equal(current.catalogue, null);
     assert.equal(current.published, false);
   });

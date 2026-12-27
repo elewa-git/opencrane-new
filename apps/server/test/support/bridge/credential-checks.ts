@@ -17,32 +17,24 @@ export async function expectReplacement(connection: Connection)
 {
   const { connections, credentials, delivered } = connection;
   const closedAt = await connection.expired;
-  const pending = expect(delivered);
-  pending.toEqual([]);
+  expect(delivered).toEqual([]);
   const first = credentials[0]!;
-  const initialConnection = expect(connections);
-  initialConnection.toEqual([first.value]);
+  expect(connections).toEqual([first.value]);
   // Allow timer clock rounding. Node's timer can run before Date.now() advances by 1 ms.
-  const expiry = expect(first.expiresAt - closedAt);
-  expiry.toBeLessThanOrEqual(credentialExpiryTimerToleranceMs);
+  expect(first.expiresAt - closedAt).toBeLessThanOrEqual(credentialExpiryTimerToleranceMs);
 
   function reconnected()
   {
-    const sockets = expect(connections);
-    sockets.toHaveLength(2);
+    expect(connections).toHaveLength(2);
   }
 
   const options = { timeout: connectionLimitMs };
   await vi.waitFor(reconnected, options);
-  const issued = expect(credentials);
-  issued.toHaveLength(2);
+  expect(credentials).toHaveLength(2);
   const second = credentials[1]!;
-  const received = expect(connections);
-  received.toEqual([first.value, second.value]);
-  const replacement = expect(second.value);
-  replacement.not.toBe(first.value);
-  const validUntil = expect(second.expiresAt);
-  validUntil.toBeGreaterThan(Date.now());
+  expect(connections).toEqual([first.value, second.value]);
+  expect(second.value).not.toBe(first.value);
+  expect(second.expiresAt).toBeGreaterThan(Date.now());
 }
 
 /** Preserve the entire input object so any extra fields or repeated delivery fail the check. */
@@ -55,10 +47,8 @@ export async function finishHeldTurn(connection: Connection)
 
   await until(delivered, connectionLimitMs);
   await delay(repeatPollDelayMs);
-  const messages = expect(connection.delivered);
-  messages.toEqual([[{ type: textInputTag, text: 'Hello', text_elements: [] }]]);
-  const bearers = expect(connection.deliveryCredentials);
-  bearers.toEqual([connection.credentials[1]!.value]);
+  expect(connection.delivered).toEqual([[{ type: textInputTag, text: 'Hello', text_elements: [] }]]);
+  expect(connection.deliveryCredentials).toEqual([connection.credentials[1]!.value]);
   const turn = { status: SessionExample.Completed };
   const notification = { method: SessionExample.FinishTurn, params: { threadId: 'thread', turn } };
   connection.channel.notification(notification);

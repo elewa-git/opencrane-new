@@ -190,8 +190,7 @@ export async function publicationActivity(
   async function* readStream(...args: Parameters<typeof originalRead>)
   {
     if (intercepted && args[0] === MemoryStream.Conversation) {
-      const responseCheck = expect(args[1]);
-      responseCheck.toBeGreaterThan(1);
+      expect(args[1]).toBeGreaterThan(1);
       assert.equal(args[2], publicationDeadline);
       assert.equal(args[3], true);
       checkedTail = true;
@@ -207,11 +206,9 @@ export async function publicationActivity(
     assert.equal(intercepted, true);
     assert.equal(checkedTail, true);
     if (change === DeliveryExample.Unrelated) {
-      const publicationResultCheck = expect(publicationResult);
-      publicationResultCheck.toMatchObject({ status: WorkStatus.Appended });
+      expect(publicationResult).toMatchObject({ status: WorkStatus.Appended });
       assert.equal(response.statusCode, 200, response.body);
-      const responseCheck = expect(messageObjectSchema.parse(response.json()));
-      responseCheck.toMatchObject({ result: { structuredContent: {
+      expect(messageObjectSchema.parse(response.json())).toMatchObject({ result: { structuredContent: {
         outcome: DeliveryExample.Accepted, revision: 2 } } });
     } else {
       assert.equal(response.statusCode, 403, response.body);
@@ -271,13 +268,10 @@ export async function removedBeforePublication(throws: boolean,
     assert.equal(response.statusCode, 403, response.body);
     assert.equal(removed, true);
     assert.equal(dependencyFailed, false);
-    const correctionsCheck = expect(corrections);
-    correctionsCheck.toHaveBeenCalledTimes(1);
-    const refused = expect(corrections.mock.results[0]!.value);
-    await refused.rejects.toBeInstanceOf(MemberAccessRefused);
+    expect(corrections).toHaveBeenCalledTimes(1);
+    await expect(corrections.mock.results[0]!.value).rejects.toBeInstanceOf(MemberAccessRefused);
     assert.equal(await setup.nats.store.head(`scope-${scopeId}`), before);
-    const responseCheck = expect(messageObjectSchema.parse(response.json()));
-    responseCheck.toEqual({ status: MemoryExample.Refused });
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: MemoryExample.Refused });
   } finally {
     corrections.mockRestore();
     heads.mockRestore();

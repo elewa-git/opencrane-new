@@ -92,8 +92,7 @@ export async function recalledRemember(commandId: string, query: string = Memory
   const page = recallProofSchema.parse(response.json()).result.structuredContent;
   if (query === MemoryExample.Query) {
     // Keep two loaded facts so a one-fact proof remains incomplete.
-    const factsCheck = expect(page.facts);
-    factsCheck.toHaveLength(2);
+    expect(page.facts).toHaveLength(2);
   }
   // Choose an original test fact. Earlier tests deliberately erase sources of derived facts.
   const fact = page.facts.find(independentFact)!;
