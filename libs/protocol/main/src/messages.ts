@@ -1,6 +1,4 @@
-// Share these WebSocket message schemas between the server and browser so their types
-// cannot drift. Keep them in this package so the browser does not depend on the server's
-// Node-only code.
+/** @file Check messages in both directions on the shared browser WebSocket. */
 import { chatSubscribeSchema, chatMessageSchema, privateReplySchema, privateOutputClearedSchema } from './chat.ts';
 import { z } from 'zod';
 import {
@@ -13,19 +11,21 @@ import {
 import { chatContextSubscribeSchema, chatContextMessageSchema } from './chat-context.ts';
 import { subscribeSchema, realtimeMessageSchema } from '@opencrane/protocol-people-updates';
 
-// Every message the server can send down the socket.
+/** Validate a reply before giving it to the Web store for its topic. */
 export const serverMessageSchema = z.union([
   helloEchoSchema, errorMessageSchema, eventValidationResultSchema,
   realtimeMessageSchema, chatMessageSchema, privateReplySchema,
   privateOutputClearedSchema, chatContextMessageSchema,
 ]);
 
+/** Let Web stores distinguish updates by the topic and type sent by Server. */
 export type ServerMessage = z.infer<typeof serverMessageSchema>;
 
-// Every message the browser can send up the socket.
+/** Allow browser requests for a connection check or subscription. */
 export const clientMessageSchema = z.union([
   helloMessageSchema, validateEventMessageSchema, subscribeSchema,
   chatSubscribeSchema, chatContextSubscribeSchema,
 ]);
 
+/** Describe the requests that a browser may send over its connection. */
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
