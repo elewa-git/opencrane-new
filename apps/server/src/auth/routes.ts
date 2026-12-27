@@ -1,12 +1,14 @@
+/**
+ * @file Connect Server’s sign-in, callback, sign-out and session routes to Auth.
+ * The provider client verifies sign-in. The cookie helpers prepare the headers
+ * and the session reader checks the protected contents.
+ *
+ * Log only fixed reasons through request.log. The logger removes code and
+ * state from callback URLs and omits headers and cookies. A provider error
+ * can contain credentials, so never include it in a response or log message.
+ */
 import { sha256Hex } from '@opencrane/events-digest';
 import { closeSessionSockets } from './session-sockets.ts';
-// The four browser-facing auth routes: start a login, finish it, log out,
-// and report who (if anyone) is signed in. All the OIDC and cookie logic
-// lives in @opencrane/auth; this file just wires it to Fastify.
-//
-// Log only fixed reasons through request.log. The logger removes `code` and
-// `state` from callback URLs, and does not record headers or cookies. Do not log
-// errors, because the identity provider's reply may contain credentials.
 import { requireMemberSession } from '@opencrane/conversations/member-session';
 import { onboardingDestination } from '@opencrane/agents-personal-onboarding-welcome/entry';
 import type { OnboardingOptions } from '../onboarding/options.types.ts';

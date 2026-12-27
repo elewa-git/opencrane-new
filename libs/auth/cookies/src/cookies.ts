@@ -1,59 +1,84 @@
-// Small Set-Cookie / Cookie helpers. Written by hand instead of pulling in a
-// cookie library, since Fastify has no built-in cookie support and this is
-// only a few lines either way.
-
+/** @file Read browser cookies and prepare the headers used to set or clear them in Server. */
 import type { CookieAttributes } from './cookies.types.ts';
 
-/** Builds one Set-Cookie header value. Always SameSite=Lax. */
-export function serializeCookie(name: string, value: string, attrs: CookieAttributes = {}): string {
-  const parts = [`${name}=${value}`, `Path=${attrs.path ?? '/'}`];
-  if (attrs.maxAgeSeconds !== undefined) {
-    parts.push(`Max-Age=${attrs.maxAgeSeconds}`);
-  }
-  if (attrs.httpOnly !== false) {
-    parts.push('HttpOnly');
-  }
-  if (attrs.secure !== false) {
-    parts.push('Secure');
-  }
-  parts.push('SameSite=Lax');
+/** Apply the cookie to requests anywhere on the site unless the caller narrows the path. */
+const sitePath = '/';
+
+/** Prevent page scripts from reading a protected cookie. */
+const httpOnly = 'HttpOnly';
+
+/** Keep the browser from sending a cookie over plain HTTP. */
+const secure = 'Secure';
+
+/** Allow the browser to return a cookie on a top-level GET after signing in elsewhere. */
+const sameSite = 'SameSite=Lax';
+
+/** Tell the browser to remove the cookie immediately. */
+const expireNowSeconds = 0;
+
+/** Build a Set-Cookie value from a name and value already suitable for a response header. */
+export function serializeCookie(
+  name: string,
+  value: string,
+  attributes: CookieAttributes = {},
+): string
+{
+  const path = attributes.path ?? sitePath;
+  const parts = [`${name}=${value}`, `Path=${path}`];
+  if (attributes.maxAgeSeconds !== undefined)
+    parts.push(`Max-Age=${attributes.maxAgeSeconds}`);
+  if (attributes.httpOnly !== false)
+    parts.push(httpOnly);
+  if (attributes.secure !== false)
+    parts.push(secure);
+  parts.push(sameSite);
   return parts.join('; ');
 }
 
-/** Builds a Set-Cookie header value that deletes the named cookie. */
-export function clearCookie(name: string, attrs: Pick<CookieAttributes, 'path' | 'secure' | 'httpOnly'> = {}): string {
-  return serializeCookie(name, '', { ...attrs, maxAgeSeconds: 0 });
+/** Expire the named cookie at its original path, using the same browser protections. */
+export function clearCookie(
+  name: string,
+  attributes: Pick<CookieAttributes, 'path' | 'secure' | 'httpOnly'> = {},
+): string
+{
+  const removal = { ...attributes, maxAgeSeconds: expireNowSeconds };
+  return serializeCookie(name, '', removal);
 }
 
-/** Reads every value of a named cookie in the order the browser sent them. */
-export function cookieValues(header: string | undefined, name: string): string[] {
+/** Keep all matching values in request order so the caller can check each candidate. */
+export function cookieValues(header: string | undefined, name: string): string[]
+{
   const values: string[] = [];
-  if (!header) {
+  if (!header)
     return values;
-  }
-  for (const part of header.split(';')) {
+
+  const segments = header.split(';');
+  for (const part of segments)
+  {
     const separator = part.indexOf('=');
-    if (separator === -1) {
-      // Ignore malformed segments that cannot contain a cookie name and value.
+    if (separator === -1)
       continue;
-    }
-    const cookieName = part.slice(0, separator).trim();
-    if (cookieName !== name) {
-      // Ignore other cookies because callers request one name at a time.
+
+    const rawName = part.slice(0, separator);
+    if (rawName.trim() !== name)
       continue;
-    }
-    const rawValue = part.slice(separator + 1).trim();
-    values.push(safeDecode(rawValue));
+
+    const rawValue = part.slice(separator + 1);
+    const value = safeDecode(rawValue.trim());
+    values.push(value);
   }
   return values;
 }
 
-// A tampered-with cookie can contain a stray "%" that is not a valid escape
-// sequence; fall back to the raw value rather than let that crash parsing.
-function safeDecode(value: string): string {
-  try {
+/** Keep a malformed percent escape intact for the session reader to check. */
+function safeDecode(value: string): string
+{
+  try
+  {
     return decodeURIComponent(value);
-  } catch {
+  }
+  catch
+  {
     return value;
   }
 }
