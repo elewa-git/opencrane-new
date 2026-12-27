@@ -122,6 +122,11 @@ use separate private keys. A supplied namespace gives each listener one private
 Service name without a loopback alternative. Neither test issuer belongs to a
 packaged service.
 
+`alternativeWebsiteLeaves` signs replacement leaves, an incorrect role,
+two purposes and extra addresses under one disposable authority. Use those
+identities only in the [refusal tests](../../apps/admin-api/test/website-transport.test.ts).
+It removes the signing key and every other file before returning.
+
 ## Personal Memory tool stand-in
 
 The source stack gives models and the server the same `MEMORY_MCP_GENERATION`.

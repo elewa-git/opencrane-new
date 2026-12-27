@@ -15,7 +15,9 @@ import type {
   WebsitePermissionRequest,
 } from '@opencrane/protocol-computers-destinations/approval.types';
 
-import { temporaryWebsiteCredentials } from '../../../infra/dev-stack/key-check-certificates.ts';
+import {
+  alternativeWebsiteLeaves, temporaryWebsiteCredentials,
+} from '../../../infra/dev-stack/key-check-certificates.ts';
 import { localService } from '../../../infra/dev-stack/test/service-name.ts';
 import {
   websiteChannels, websiteEndpoint,
@@ -280,3 +282,61 @@ async function rejectEndpointChanges()
 
 it('refuses a foreign namespace, a supplied URL and a loopback fallback before DNS',
   rejectEndpointChanges, fixtureDeadlineMs);
+
+/** Trust in an issuer does not allow another role, a second purpose or another host. */
+async function rejectMisissuedLeaves()
+{
+  const pair = await alternativeWebsiteLeaves(testNamespace);
+  const { client, listener, wrongRole, multipleUses, wildcard, extraIp, otherService } = pair;
+  const { received, observe } = observedRefusal();
+  const target = { service: WebsiteService.Gateway, namespace: testNamespace };
+  const address = 'https://agent-gateway.admin-7.svc:44301';
+  const queries = localService();
+
+  for (const peer of [multipleUses, wildcard, extraIp, otherService])
+  {
+    const identity = { local: client, peer: peer.cert };
+    const check = websiteClient.bind(null, address, identity, target);
+    assert.throws(check);
+    const receiver = { local: peer, peer: client.cert };
+    await rejects(websiteEndpoint(receiver, observe, target));
+  }
+  const unexpected = { local: wrongRole, peer: listener.cert };
+  const request = websiteClient.bind(null, address, unexpected, target);
+  assert.throws(request);
+  const incorrect = { local: listener, peer: wrongRole.cert };
+  await rejects(websiteEndpoint(incorrect, observe, target));
+  assert.isEmpty(received);
+  assert.isEmpty(queries);
+}
+
+it('refuses an otherwise trusted identity with an extra purpose, wrong role or extra address',
+  rejectMisissuedLeaves, fixtureDeadlineMs);
+
+/** A new leaf for the same role and host cannot replace the pinned peer during an exchange. */
+async function enforceExactPins()
+{
+  const pair = await alternativeWebsiteLeaves(testNamespace);
+  const { client, listener, otherClient, otherListener } = pair;
+  const { received, observe } = observedRefusal();
+  const signal = new AbortController().signal;
+  const target = { service: WebsiteService.Gateway, namespace: testNamespace };
+  const identity = { local: listener, peer: client.cert };
+  const endpoint = await websiteEndpoint(identity, observe, target);
+  localService();
+
+  const body = JSON.stringify(change);
+  assert.equal(await post(endpoint.url, otherClient, websitePath, body), 404);
+  const otherPin = { local: client, peer: otherListener.cert };
+  const wrong = websiteClient(endpoint.url, otherPin, target);
+  await rejects(wrong(change, signal));
+  assert.isEmpty(received);
+  const expected = { local: client, peer: listener.cert };
+  const correct = websiteClient(endpoint.url, expected, target);
+  const answer = await correct(change, signal);
+  assert.isFalse(answer.allowed);
+  assert.deepEqual(received, [change]);
+}
+
+it('pins both website peers even when the same issuer signs another valid role certificate',
+  enforceExactPins, fixtureDeadlineMs);

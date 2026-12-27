@@ -55,5 +55,8 @@ disconnects, stop waiting for the next service.
 
 The [transport tests](../../../apps/admin-api/test/website-transport.test.ts)
 exercise the two distinct trust authorities, substituted replies, the wrong
-installation and personal key operations. The [Admin API tests](../../../apps/admin-api/test/permission-setter.test.ts)
+installation and personal key operations. Even another valid leaf under
+the same authority with the same subject cannot replace a peer. The tests also
+refuse two TLS purposes on one certificate, a wildcard and extra service
+or loopback addresses. The [Admin API tests](../../../apps/admin-api/test/permission-setter.test.ts)
 verify cancellation and refusal after either service stops.

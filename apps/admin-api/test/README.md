@@ -19,6 +19,8 @@ let these tests disconnect either peer and check that expiry stops both requests
 unexpected role, another request's answer and requests to check personal keys.
 They check the role before connecting and also send requests with untrusted
 certificates to confirm the listener checks its callers independently.
+The disposable test issuer signs a second valid certificate for each role.
+The connection must still reject the new leaf until the expected peer changes.
 [process.ts](process.ts) starts a separate Node process and checks its exit status.
 [settings.test.ts](settings.test.ts) rejects incomplete settings before startup.
 

@@ -381,3 +381,62 @@ export async function temporaryWebsiteCredentials(namespace?: string)
     await rm(directory, options);
   }
 }
+
+/** Sign additional test leaves with the same disposable authority to isolate each role check. */
+export async function alternativeWebsiteLeaves(namespace: string)
+{
+  const prefix = join(tmpdir(), 'website-leaf-tests-');
+  const directory = await mkdtemp(prefix);
+  try
+  {
+    const roles = websiteRoles(adminWebsiteTest, namespace);
+    await issuePair(directory, roles);
+    const issuer = privateCertificateIssuer(directory);
+
+    /** Protect each file like the installed role before loading the isolated test identity. */
+    async function readRole(name: string)
+    {
+      const paths = files(directory, name);
+      await chmod(paths.ca, privateMode);
+      await chmod(paths.cert, privateMode);
+      await chmod(paths.key, privateMode);
+      return material(paths);
+    }
+
+    /** Let the tests vary one purpose, caller or address without retaining the signing key. */
+    async function issue(name: string, subject: string, extensions: string)
+    {
+      const constraints = 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n';
+      const options = { extensions: constraints + extensions };
+      await issueCertificate(issuer, directory, name, '/' + subject, options);
+      return readRole(name);
+    }
+
+    const client = await readRole(roles.clientName);
+    const listener = await readRole(roles.listenerName);
+    verifyPair(roles, client, listener);
+    const callerUse = 'extendedKeyUsage=clientAuth\n';
+    const listenUse = 'extendedKeyUsage=serverAuth\nsubjectAltName=DNS:';
+    const address = listenUse + roles.host;
+    const dualUse = 'extendedKeyUsage=clientAuth,serverAuth\nsubjectAltName=DNS:' + roles.host;
+    const anyHost = listenUse + '*.' + namespace + '.svc';
+    const otherHost = address + ',DNS:approver.' + namespace + '.svc';
+    const withLoopback = address + ',IP:127.0.0.1';
+    const otherClient = await issue('extra-admin', roles.client, callerUse);
+    const otherListener = await issue('extra-gateway', roles.listener, address);
+    const wrongRole = await issue('wrong-role', WebsiteRole.Reviewer, callerUse);
+    const multipleUses = await issue('dual', roles.listener, dualUse);
+    const wildcard = await issue('wildcard', roles.listener, anyHost);
+    const extraIp = await issue('loopback', roles.listener, withLoopback);
+    const otherService = await issue('other-host', roles.listener, otherHost);
+    return {
+      client, listener, otherClient, otherListener, wrongRole, multipleUses, wildcard,
+      extraIp, otherService,
+    };
+  }
+  finally
+  {
+    const options = { recursive: true, force: true };
+    await rm(directory, options);
+  }
+}
