@@ -3,15 +3,19 @@
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import type { Db } from '@opencrane/projections/db';
 
+import { localBudgetPoll } from './usage/poll.ts';
+
 /** Use this payer when the installation supplies no default group. */
 const installationPayer = 'installation-default';
 
-/** Hand over the started writer and its lease connection only while this process leads. */
+/** Supply the writer, its lease and its local usage check only while this process leads. */
 export async function runBudget(
   database: Db,
   store: BudgetActor['store'],
   silo: string,
-  serve: (locked: Db, actor: BudgetActor) => Promise<void>,
+  serve: (
+    locked: Db, actor: BudgetActor, poll: ReturnType<typeof localBudgetPoll>,
+  ) => Promise<void>,
   waiting?: Parameters<NonNullable<Db['lock']>>[2],
 ): Promise<void>
 {
@@ -24,7 +28,8 @@ export async function runBudget(
     const actor = new BudgetActor(store, silo);
     const payer = process.env['DEFAULT_PAYING_GROUP_ID'] ?? installationPayer;
     await actor.start(undefined, undefined, payer);
-    await serve(locked, actor);
+    const poll = localBudgetPoll(locked, actor);
+    await serve(locked, actor, poll);
   }
 
   if (!database.lock)

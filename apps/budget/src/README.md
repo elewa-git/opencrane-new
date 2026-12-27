@@ -9,7 +9,9 @@ Leave all changes to spending and limits to the event writer.
 
 ## Main files
 
-[main.ts](main.ts) starts one writer and gives the caller its locked connection.
+[main.ts](main.ts) supplies one writer, its locked connection and a
+[local usage check](usage/poll.ts) after replay. The caller decides when to
+run the check. The command process never reads usage.
 
 [command-main.ts](command-main.ts) runs the spending listener in a separate
 process for the local tests. [Settings and lease checks](command/README.md)
