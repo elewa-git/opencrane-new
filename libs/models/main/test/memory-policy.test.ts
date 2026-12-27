@@ -8,13 +8,31 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { memoryPolicyLocator, memoryRecallCatalogue } from '@opencrane/events/memory-recall';
+import {
+  memoryPolicyLocator, memoryRecallCatalogue, personalMemoryCatalogue,
+} from '@opencrane/events/memory-recall';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { memoryReadPermission, parseMemoryRequest, savedMemoryPolicy } from '../src/mcp.ts';
+
+/** Keep the original Recall catalogue and the full installation on the same inspection interval. */
+function checksInstallationExpiry()
+{
+  const fiveMinutesMs = 300_000;
+  const earlier = memoryRecallCatalogue();
+  const current = personalMemoryCatalogue();
+  for (const catalogue of [earlier, current])
+  {
+    const started = Date.parse(catalogue.checkedAt);
+    const expires = Date.parse(catalogue.expiresAt);
+    assert.equal(expires - started, fiveMinutesMs);
+  }
+}
+
+it('expires both Memory catalogues five minutes after inspection starts', checksInstallationExpiry);
 
 async function publishesOnce() {
   const nats = await natsFixture();

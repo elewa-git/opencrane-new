@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { losslessJson } from '@opencrane/events-json';
+import { maxCatalogueLifetimeMs } from '@opencrane/events-tools-catalogue';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 
@@ -17,9 +18,6 @@ export const memoryPolicyPrincipalId = 'personal-memory-policy';
 
 /** Attribute registration, review and publication to the installer until an admin intervenes. */
 export const memoryPolicyInstaller = 'installation';
-
-/** A discovery result for either version of the Memory catalogue lasts five minutes. */
-const memoryCatalogueLifetimeMs = 300_000;
 
 /** Describe the read-only tool that the Memory server advertises on discovery. */
 export const memoryRecallTool = {
@@ -50,7 +48,7 @@ export function memoryRecallCatalogue()
 {
   const tools = [recallDeclaration()];
   const checkedAt = new Date().toISOString();
-  const expiresAt = new Date(Date.parse(checkedAt) + memoryCatalogueLifetimeMs).toISOString();
+  const expiresAt = new Date(Date.parse(checkedAt) + maxCatalogueLifetimeMs).toISOString();
   return { serverId: memoryPolicyServerId, connectionId: memoryPolicyConnectionId,
     accountMode: ToolAccountMode.None,
     toolCount: tools.length, schemaDigest: catalogueDigest(tools), tools, checkedAt, expiresAt };
@@ -139,7 +137,7 @@ export function personalMemoryCatalogue()
 {
   const tools = personalMemoryTools.map(personalToolDeclaration);
   const checkedAt = new Date().toISOString();
-  const expiresAt = new Date(Date.parse(checkedAt) + memoryCatalogueLifetimeMs).toISOString();
+  const expiresAt = new Date(Date.parse(checkedAt) + maxCatalogueLifetimeMs).toISOString();
   return { serverId: memoryPolicyServerId, connectionId: memoryPolicyConnectionId,
     accountMode: ToolAccountMode.None,
     serverInfo: memoryServerInfo,
