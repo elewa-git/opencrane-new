@@ -3,9 +3,9 @@
 ## What this is
 
 Sign-in and short-lived [access passes](../../../GLOSSARY.md#access-token) for people
-and [computers](../../../GLOSSARY.md#computer). This library checks sign-in with
-[Zitadel](../../../GLOSSARY.md#zitadel-sign-in-service) and keeps the person's session
-in a protected browser cookie. It also makes passes for each assistant's computer
+and [computers](../../../GLOSSARY.md#computer). After the
+[OpenID Connect client](../oidc/README.md) verifies sign-in, this library
+keeps the person’s session in a protected browser cookie. It also makes passes for each assistant's computer
 and for each reply in a chat, so those requests can be checked.
 It signs a separate short-lived pass for linking a member’s ChatGPT account.
 It can also make scanner passes tied to a trusted service and its silo, and check
@@ -35,21 +35,20 @@ flowchart LR
   models["libs/models<br/>AI access checks"] -.->|reads computer status| auth
   storage["File transfers, readiness and recovery"] -.->|check storage credentials| auth
   scans["File and image clients"] -.->|request a pass for one scan| auth
-  auth -->|verifies sign-in| zitadel["Zitadel<br/>sign-in service"]
+  server -.-> oidc["OpenID Connect<br/>Provider exchange"]
+  oidc -.-> auth
   auth -.-> records["Event Store and Events<br/>computer history and chat session rules"]
 ```
 
 ## What it is responsible for
 
 - Give Account the public sign-in service name that the operator chose.
-- Send a person to Zitadel and check its sign-in response, including the signed
-  email and whether Zitadel verified it.
+- Check which provider and organisation are allowed and store the verified identity.
 - Keep personal tool sign-in handoffs, signed-in sessions and sign-ins in progress in encrypted cookies.
 - [Read the session](src/request-session.ts) for a browser request. The route checks
   membership and whether a write came from the expected website.
 - Check that the person belongs to this [silo](../../../GLOSSARY.md#silo)'s organisation
   and has signed in recently enough for a sensitive action.
-- Keep return links on the same website and end the Zitadel browser session at sign-out.
 - [Verify signed commands](src/command-capability.ts) for spending limits, provider checks
   and personal ChatGPT links. Models checks what the member may do.
 - Sign and check brief passes for computers, chat turns and memory calls. A chat
@@ -70,7 +69,7 @@ flowchart LR
 ## Processes it handles
 
 1. **A person signs in.** The server gets a sign-in link and sends the browser to
-   Zitadel. The library checks the response and prepares a protected session cookie.
+   Zitadel. The client checks the response. This library protects the session cookie.
    On HTTPS, the browser restricts this cookie to the whole website at that host.
 2. **A person signs out.** The server clears the cookie and sends the browser to
    Zitadel to end its session.
@@ -94,12 +93,12 @@ nice -n 10 npm test -- libs/auth
 nice -n 10 npm run typecheck -w libs/auth/main
 ```
 
-A small example checks that a return link stays on this website:
+Server clears the local cookie when the person signs out.
 
 ```ts
-import { sanitizeReturnTo } from '@opencrane/auth/return-to';
+import { clearCookie } from '@opencrane/auth/cookies';
 
-const returnPath = sanitizeReturnTo('https://outside.example/');
+const clearSession = clearCookie('__Host-oc_session');
 ```
 
 ## Where to read more

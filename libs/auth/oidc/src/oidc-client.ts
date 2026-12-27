@@ -2,9 +2,9 @@ import { URL } from 'node:url';
 
 import * as client from 'openid-client';
 
-import { isIdentityAllowed, type AuthConfig } from './config.ts';
+import { isIdentityAllowed, type AuthConfig } from '@opencrane/auth/config';
 import type { LoginRedirect, LoginVerification } from './oidc-client.types.ts';
-import type { SessionData } from './session.ts';
+import type { SessionData } from '@opencrane/auth/session';
 
 /** Thrown when the identity provider rejects or cannot complete a login. */
 export class OidcLoginError extends Error

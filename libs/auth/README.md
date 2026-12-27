@@ -10,11 +10,11 @@ The server needs to recognise both before it can act on their behalf.
 ## Where it fits
 
 Auth implements the [Identity domain](../../docs/architecture/areas.md#identity).
-The [main package](main/README.md) handles sign-in, browser sessions and passes.
-The [workload keys package](workloads/README.md) defines the signature algorithm
-for those passes. Both packages run inside their callers. [Server](../../apps/server/README.md) uses it to
-check the response from [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service),
-the sign-in service. [Ops](../../apps/ops/src/worker.ts) issues computer passes.
+The [main package](main/README.md) handles settings, browser sessions and passes.
+[Server](../../apps/server/README.md) uses the [OpenID Connect client](oidc/README.md)
+to verify sign-in with [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service).
+[Ops](../../apps/ops/src/worker.ts) issues computer passes.
+The [workload keys package](workloads/README.md) defines their signature algorithm.
 
 [People](../people/README.md) connects an account to the current membership.
 [Authz](../authz/README.md) checks what that member may do.
@@ -26,7 +26,9 @@ flowchart LR
   ops["apps/ops<br/>computer setup"] -.-> auth
   models["libs/models<br/>model call checks"] -.-> auth
   auth -.-> keys["Workload keys<br/>token signatures"]
-  auth -->|checks sign-in responses| login["Zitadel<br/>organisation sign-in"]
+  server -.-> oidc["OpenID Connect"]
+  oidc -.-> auth
+  oidc -->|checks sign-in responses| login["Zitadel<br/>organisation sign-in"]
   auth -.-> store["libs/event-store<br/>saved computer activity"]
   server -.-> people["libs/people<br/>current membership"]
   server -.-> permission["libs/authz<br/>resource permissions"]
@@ -52,18 +54,18 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [return path tests](main/test/return-to.test.ts)
+Run from the repository root. The [return path tests](oidc/test/return-to.test.ts)
 run locally without a sign-in service.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/auth
-nice -n 10 npx vitest run libs/auth/main/test/return-to.test.ts
+nice -n 10 npm run typecheck -w @opencrane/auth-oidc
+nice -n 10 npx vitest run libs/auth/oidc/test/return-to.test.ts
 ```
 
 A return path on the current site remains usable. Here the result is `/workspace`.
 
 ```ts
-import { sanitizeReturnTo } from '@opencrane/auth/return-to';
+import { sanitizeReturnTo } from '@opencrane/auth-oidc/return-to';
 
 const returnPath = sanitizeReturnTo('/workspace');
 ```

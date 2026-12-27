@@ -12,10 +12,7 @@
     "./cookies": "./src/cookies.ts",
     "./credentials": "./src/credentials.ts",
     "./flow": "./src/flow.ts",
-    "./oidc-client": "./src/oidc-client.ts",
-    "./oidc-client.types": "./src/oidc-client.types.ts",
     "./request-session": "./src/request-session.ts",
-    "./return-to": "./src/return-to.ts",
     "./session": "./src/session.ts",
     "./storage-lease": "./src/storage-lease.ts",
     "./testing/fixtures": "./test/fixtures.ts",
@@ -27,7 +24,6 @@
   "dependencies": {
     "@opencrane/auth-workloads": "0.1.0",
     "jose": "6.2.12",
-    "openid-client": "6.8.8",
     "zod": "4.6.6",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",

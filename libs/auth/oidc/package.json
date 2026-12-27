@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/auth-oidc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Verify browser sign-in with the organisation’s OpenID Connect provider.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/oidc-client.ts",
+    "./types": "./src/oidc-client.types.ts",
+    "./return-to": "./src/return-to.ts"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "openid-client": "6.8.8"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.4"
+  }
+}

@@ -5,7 +5,7 @@ checks that proof for each caller.
 
 ## What it is responsible for
 
-Handle the sign-in round trip, protect the session cookie and check the intended audience and
+Keep the sign-in details between requests, protect the session cookie and check the intended audience and
 lifetime of signed tokens.
 
 ## Main files
@@ -15,10 +15,8 @@ lifetime of signed tokens.
 - [command-capability.ts](command-capability.ts) checks that a signed pass covers the exact command, silo and intended recipient.
 - [`config.ts`](config.ts) checks sign-in settings, including the optional public provider name.
 - [credentials.ts](credentials.ts) checks the saved computer and model choice before signing a turn pass.
-- [`flow.ts`](flow.ts) coordinates sign-in with the identity provider.
-- [`oidc-client.ts`](oidc-client.ts) checks the provider reply against the
-  [details saved when sign-in began](oidc-client.types.ts).
-- [`return-to.ts`](return-to.ts) checks where the browser may go after signing in.
+- [`flow.ts`](flow.ts) protects the sign-in details for the
+  [OpenID Connect client](../../oidc/src/README.md).
 - [`session.ts`](session.ts) reads and protects the signed-in session.
 - [request-session.ts](request-session.ts) selects a session from the request cookies.
 - [`storage-lease.ts`](storage-lease.ts) checks the short-lived keys for object storage.

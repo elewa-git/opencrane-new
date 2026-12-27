@@ -112,6 +112,7 @@
                 "@opencrane/agents-verification",
                 "@opencrane/approver",
                 "@opencrane/auth",
+                "@opencrane/auth-oidc",
                 "@opencrane/auth-workloads",
                 "@opencrane/authz",
                 "@opencrane/authz-settings",

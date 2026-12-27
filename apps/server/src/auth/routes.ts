@@ -14,7 +14,7 @@ import { URL } from 'node:url';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
   buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError,
-} from '@opencrane/auth/oidc-client';
+} from '@opencrane/auth-oidc';
 import {
   clearCookie, cookieValues, serializeCookie, type CookieAttributes,
 } from '@opencrane/auth/cookies';
@@ -23,7 +23,7 @@ import {
 } from '@opencrane/auth/flow';
 import { encodeSession, readSessionCookie, type SessionData } from '@opencrane/auth/session';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { sanitizeReturnTo } from '@opencrane/auth/return-to';
+import { sanitizeReturnTo } from '@opencrane/auth-oidc/return-to';
 import { z } from 'zod';
 
 function cookieAttrs(config: AuthConfig): Pick<CookieAttributes, 'httpOnly' | 'secure' | 'path'> {

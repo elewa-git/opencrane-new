@@ -4,17 +4,14 @@ These tests check that only the intended caller can use a session or token.
 
 ## What it is responsible for
 
-Exercise the sign-in exchange against a local provider and cover unsafe redirects, cookie handling
-and credentials issued for a specific service.
+Check sign-in settings, cookies and credentials issued for a specific service.
 
 ## Main files
 
 - [Session fixtures](fixtures.ts) issue cookies with the same settings as the tests.
-- [`mock-oidc-provider.ts`](../../../../tests/fixtures/auth/src/mock-oidc-provider.ts)
-  stands in for the sign-in service.
+- [OpenID Connect tests](../../oidc/test/README.md) exercise the local provider and return paths.
 - [`config.test.ts`](config.test.ts) checks sign-in settings and the public provider name.
-- [`flow.test.ts`](flow.test.ts) checks sign-in from start to return.
-- [`return-to.test.ts`](return-to.test.ts) covers redirect destinations.
+- [`flow.test.ts`](flow.test.ts) checks the protected sign-in cookie.
 - [Scanner passes](scanner-tokens.test.ts) check that both the compiler and the running
   service reject incomplete scan requests. They also check expiry and service identity.
 
@@ -30,5 +27,5 @@ See the [auth guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/auth/main/test/return-to.test.ts
+nice -n 10 npm test -- libs/auth/main/test/flow.test.ts
 ```

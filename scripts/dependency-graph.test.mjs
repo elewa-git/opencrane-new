@@ -528,15 +528,30 @@ function refusesMixedDomain() {
 }
 test('refuses domain source beside a nested workspace', refusesMixedDomain);
 
-function checksAdapterLocation() {
+/** Accept the provider SDK only inside the client that owns discovery and token exchange. */
+function acceptsOidcClient()
+{
+  library('auth/oidc', '@opencrane/auth-oidc');
+  write('node_modules/openid-client/index.js', 'export const value = 1;');
+  write('libs/auth/oidc/src/oidc-client.ts', "import 'openid-client';");
+  expect(ruleNames(['libs'])).toEqual([]);
+}
+test('allows the OIDC SDK in the provider client', acceptsOidcClient);
+
+/** Refuse the previous location, another adapter and a sibling of the approved client. */
+function checksAdapterLocation()
+{
   library('auth/main', '@opencrane/auth');
   library('auth/other', '@opencrane/auth-other');
+  library('auth/oidc', '@opencrane/auth-oidc');
   write('node_modules/openid-client/index.js', 'export const value = 1;');
   write('libs/auth/main/src/oidc-client.ts', "import 'openid-client';");
   write('libs/auth/other/src/oidc-client.ts', "import 'openid-client';");
-  expect(ruleNames(['libs'])).toEqual(['oidc-sdk-in-adapter']);
+  write('libs/auth/oidc/src/return-to.ts', "import 'openid-client';");
+  const denied = 'oidc-sdk-in-adapter';
+  expect(ruleNames(['libs'])).toEqual([denied, denied, denied]);
 }
-test('keeps the SDK exception in the main adapter alone', checksAdapterLocation);
+test('refuses the OIDC SDK outside the provider client', checksAdapterLocation);
 
 /** Keep collector startup in the Server process that flushes it on shutdown. */
 function serverOwnsTelemetry()

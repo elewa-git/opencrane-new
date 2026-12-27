@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 // provider, so a change to the login code shows up as a failing test.
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { loadAuthConfig, type AuthConfig } from '../src/config.ts';
+import { loadAuthConfig, type AuthConfig } from '@opencrane/auth/config';
 import { buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError } from '../src/oidc-client.ts';
-import { decodeSession, encodeSession, hasRecentAuth } from '../src/session.ts';
-import { testAuthConfig } from './fixtures.ts';
+import { decodeSession, encodeSession, hasRecentAuth } from '@opencrane/auth/session';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { DEFAULT_MOCK_USER, MOCK_ID_TOKEN_LIFETIME_SECONDS, startMockOidcProvider } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
 import type { MockOidcOptions, MockOidcProvider, MockUser } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.types.ts';
 

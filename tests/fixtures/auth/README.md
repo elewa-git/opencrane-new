@@ -16,7 +16,7 @@ The [source guide](src/README.md) describes the exchange.
 
 ## How it connects
 
-The [Auth client tests](../../../libs/auth/main/test/oidc-client.test.ts)
+The [Auth client tests](../../../libs/auth/oidc/test/oidc-client.test.ts)
 exercise the real client against this provider. [Server sign-in tests](../../../apps/server/test/identity/auth-flow.test.ts)
 check logout addresses and fresh sign-ins for people returning to an invitation.
 The [onboarding checks](../../../apps/server/test/survey/survey-http.test.ts) check the
@@ -27,5 +27,5 @@ destination after sign-in. The fixture belongs only to tests.
 Run the client checks from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/auth/main/test/oidc-client.test.ts
+nice -n 10 npm test -- libs/auth/oidc/test/oidc-client.test.ts
 ```

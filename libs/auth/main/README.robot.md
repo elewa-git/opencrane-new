@@ -2,21 +2,21 @@
 
 For people, read [README.md](README.md) first.
 
-Auth provides OIDC login/logout, encrypted session and login-flow cookies, and
+Auth provides sign-in settings, encrypted session and login-flow cookies, and
 step-up freshness checks for the [server](../../../apps/server/README.md). It also signs
 and checks short-lived computer and chat-turn passes. It does not grant product
 permissions or store membership projections.
 
-The OIDC flow was adapted from OpenCrane 1's Express auth library for Fastify. The
-current library keeps the sign-in and pass functions used by the server and workers.
+The [provider client](../oidc/README.robot.md) owns OpenID Connect requests.
+Server uses this package to keep the sign-in details between requests.
 
 ## Public contract
 
 Import the [settings](src/config.ts) from `@opencrane/auth/config` and
 the [session codec](src/session.ts) from `@opencrane/auth/session`.
-The browser sign-in and logout routes use `@opencrane/auth/oidc-client`
-for [provider requests](src/oidc-client.ts). Import `LoginRedirect` from
-`@opencrane/auth/oidc-client.types` when storing the pending sign-in.
+The browser sign-in and logout routes use `@opencrane/auth-oidc`
+for [provider requests](../oidc/src/oidc-client.ts). Import `LoginRedirect` from
+`@opencrane/auth-oidc/types` when storing the pending sign-in.
 
 Import `sessionFor` from `@opencrane/auth/request-session`.
 [`sessionFor(request, config, now)`](src/request-session.ts) returns the session
@@ -35,7 +35,7 @@ sign-in for these tests. The test that starts the provider closes it.
 From the repository root, this example demonstrates same-origin return-path handling:
 
 ```sh
-node --experimental-strip-types --input-type=module -e "import { sanitizeReturnTo } from '@opencrane/auth/return-to'; console.log(sanitizeReturnTo('https://untrusted.example/'))"
+node --experimental-strip-types --input-type=module -e "import { sanitizeReturnTo } from '@opencrane/auth-oidc/return-to'; console.log(sanitizeReturnTo('https://untrusted.example/'))"
 ```
 
 It prints `/`. Callers must load validated settings with `loadAuthConfig`, preserve the
@@ -43,7 +43,7 @@ flow cookie through callback, and check operation authority. `readSessionCookie`
 chooses the last value under the active cookie name that passes decryption, shape
 and expiry checks. It returns the session and the exact cookie value together.
 Use `hasRecentAuth` for freshness based on the provider's `auth_time`, not login time.
-The provider verifies PKCE, state and nonce through openid-client.
+The [provider client](../oidc/README.robot.md) checks the proof key, state and nonce.
 `SessionInvalidError`, `SessionExpiredError`, `FlowInvalidError` and `OidcLoginError`
 identify rejected data. Configuration errors stop startup; callers sanitise public errors.
 Pass the encrypted session’s `idToken` to `buildLogoutUrl` for RP-initiated logout.
@@ -108,7 +108,7 @@ and cross-organisation refusal
 against a disposable loopback provider. The [dev-stack journey](../../../infra/dev-stack/README.md) also exercises real Zitadel,
 including logout, a mismatched organisation pin and a short-lived session.
 There is no database state to replay here; rotating the cookie key invalidates old cookies.
-Runtime dependencies are jose, openid-client, Zod and the event-store contract. See the [plan](../../../plan.md) for
+Runtime dependencies include jose, Zod and the event-store contract. See the [plan](../../../plan.md) for
 identity boundaries and [server](../../../apps/server/README.md) for the logout response contract.
 
 ## Computer and turn credentials
@@ -255,7 +255,7 @@ Use `computer-open 1 10000 1` to keep every turn open.
 session, with a maximum of 320 characters. `emailVerified` is true only for the boolean claim `email_verified=true`;
 missing, string or false values become false. Both session fields are optional
 so older cookies still decode. No request body supplies these claims.
-`test/oidc-client.test.ts` checks them through the loopback provider and a cookie
+[Provider tests](../oidc/test/oidc-client.test.ts) check them through the loopback provider and a cookie
 round trip. The server uses them for fresh bound-invitation acceptance.
 
 Invitation acceptance depends on the
