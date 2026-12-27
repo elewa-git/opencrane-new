@@ -3,8 +3,8 @@
 import { signal } from '@angular/core';
 import { z } from 'zod';
 import { chatGroupSnapshotSchema } from '@opencrane/protocol-chat-participants';
-import { type ChatConversation } from '@opencrane/protocol-chat-directory';
-import { type ChatRow } from '@opencrane/protocol-chat-feed';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory';
+import type { ChatRow } from '@opencrane/protocol-chat-feed';
 import {
   ChildRequestState,
   childRequestStatusSchema,

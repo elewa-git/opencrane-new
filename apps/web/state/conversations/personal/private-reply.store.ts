@@ -2,7 +2,7 @@
 
 import { inject, signal } from '@angular/core';
 import { chatUpdateKind, type ChatRow } from '@opencrane/protocol-chat-feed';
-import { type ChatConversation } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import { privateOutputClearedSchema } from '@opencrane/protocol-chat-feed';
 

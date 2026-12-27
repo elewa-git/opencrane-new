@@ -3,7 +3,7 @@
 import type { Signal } from '@angular/core';
 import { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 import { memoryAdmissionSchema } from '@opencrane/protocol-chat-context';
-import { type ChatConversation } from '@opencrane/protocol-chat-directory';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory';
 import type { SessionDraftsStore } from '../drafts/session-drafts.store';
 import type { Turn } from '../turns/chat-state.types';
 
