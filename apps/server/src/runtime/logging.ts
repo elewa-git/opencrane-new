@@ -2,9 +2,8 @@
 import type { FastifyRequest } from 'fastify';
 
 import { createLogger } from '@opencrane/observability';
-import type { Logger } from '@opencrane/observability/service-logger.types';
+import type { LogDestination, Logger } from '@opencrane/observability/service-logger.types';
 import { redactUrl } from '@opencrane/observability-redaction';
-import type { LogDestination } from '@opencrane/observability/logger.types';
 
 /** Allow injected Fastify requests that have no underlying network socket. */
 type LogRequest = Pick<FastifyRequest, 'method' | 'url' | 'host'> & {

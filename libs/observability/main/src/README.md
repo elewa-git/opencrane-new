@@ -12,7 +12,8 @@ trace details when the host enables tracing.
 
 - [Request context](../../context/src/README.md) supplies the active request and span details.
 - [`logger.ts`](logger.ts) creates the shared logger.
-  [Service logger](service-logger.types.ts) describes the instance callers pass to other modules.
+  [Service logger](service-logger.types.ts) describes the logger,
+  its destination and the settings a caller can supply.
 - [Sanitisation](../../sanitisation/src/README.md) checks causes and removes private
   fields from complete log lines.
   [Log fields](../../redaction/src/sanitize.types.ts) describe the nested data.

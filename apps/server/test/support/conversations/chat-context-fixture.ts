@@ -19,7 +19,7 @@ import type { Query } from '@opencrane/projections/db';
 import { budgets } from '@opencrane/budgets-accounting';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
-import type { LogDestination } from '@opencrane/observability/logger.types';
+import type { LogDestination } from '@opencrane/observability/service-logger.types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { socketClose } from '../sockets/socket-close.ts';
 import { socketInbox, socketMessage } from '../sockets/socket-inbox.ts';

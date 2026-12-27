@@ -4,7 +4,7 @@
 
 Import `memorySink` from `@opencrane/logging-fixture`. It returns a
 `stream` with a synchronous `write(string)` method, plus `text()` and
-`lines()`. The stream matches the [logger destination](../../../libs/observability/main/src/logger.types.ts).
+`lines()`. The stream matches the [logger destination](../../../libs/observability/main/src/service-logger.types.ts).
 Each call to `memorySink()` creates an independent buffer. No method clears it.
 
 Use `text()` to read the concatenated writes without changing whitespace

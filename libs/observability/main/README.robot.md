@@ -21,10 +21,10 @@ The package root loads only the logger and its dependencies. Import the
 [request context](../context/README.robot.md) from `@opencrane/observability-context` and
 the [handler recorder](../handlers/README.robot.md) from `@opencrane/observability-handlers`.
 [Server](../../../apps/server/src/telemetry/README.md) owns the trace exporter and its shutdown.
-Use `@opencrane/observability/service-logger.types` for the `Logger` returned by
-`createLogger`. Modules that only accept a logger need no runtime import.
-Use `@opencrane/observability/logger.types` for log destinations,
-`@opencrane/observability-sanitisation` for causes and
+Import `Logger`, `LogDestination` and `CreateLoggerOptions` from
+`@opencrane/observability/service-logger.types`. A caller supplying the
+destination or accepting a logger needs no runtime import of Pino.
+Use `@opencrane/observability-sanitisation` for causes and
 [`@opencrane/observability-redaction`](../redaction/README.robot.md) for web addresses.
 
 Tests import [`memorySink`](../../../tests/fixtures/logging/README.robot.md)

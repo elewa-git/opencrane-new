@@ -4,8 +4,7 @@ import pino from 'pino';
 import { contextMixin } from '@opencrane/observability-context';
 import { sanitizeLogLine } from '@opencrane/observability-sanitisation';
 
-import type { CreateLoggerOptions } from './logger.types.ts';
-import type { Logger } from './service-logger.types.ts';
+import type { CreateLoggerOptions, Logger } from './service-logger.types.ts';
 
 /**
  * Create a pino logger that writes one JSON line per record to stdout (or

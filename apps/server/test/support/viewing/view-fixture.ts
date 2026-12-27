@@ -19,7 +19,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { createLogger } from '@opencrane/observability';
-import type { LogDestination } from '@opencrane/observability/logger.types';
+import type { LogDestination } from '@opencrane/observability/service-logger.types';
 import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
 import { members } from '@opencrane/projections/members';
 import { conversations } from '@opencrane/projections/conversations';

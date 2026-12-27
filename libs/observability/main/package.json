@@ -8,7 +8,6 @@
   "types": "./src/logger.ts",
   "exports": {
     ".": "./src/logger.ts",
-    "./logger.types": "./src/logger.types.ts",
     "./service-logger.types": "./src/service-logger.types.ts",
     "./testing/recording-logger": "./test/recording-logger.ts"
   },
