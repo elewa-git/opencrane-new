@@ -67,10 +67,10 @@ export function readHostedInstallation(event: EventEnvelope)
 }
 
 /** Keep each MCP server change on the stream named by its server ID. */
-export function validMcpIdentity(event: EventEnvelope): boolean {
-  if (typeof event.data !== 'object' || event.data === null) {
+export function validMcpIdentity(event: EventEnvelope): boolean
+{
+  if (typeof event.data !== 'object' || event.data === null)
     return false;
-  }
-  const serverId: unknown = Reflect.get(event.data, 'serverId');
+  const serverId = event.data['serverId'];
   return typeof serverId === 'string' && event.subject === `mcp-${serverId}`;
 }
