@@ -538,8 +538,10 @@ eventId and sequence. It is audit evidence, never a lease or permission to send.
 The audit helper reads no custody and starts no network, reaction or spending work.
 The broker reads the credential from custody after the audit. Tests use NATS,
 OpenFGA and PostgreSQL fixtures. The [personal dispatch test](../../../../apps/server/test/conversations/turns/tools/personal-key-dispatch.test.ts)
-checks a single send and refusal on replay. A fresh installation still needs
-its own live qualification.
+checks a single send and refusal on replay. The [HTTPS tests](mcp-personal-deadline.test.ts)
+move the local clock or UTC forward during certificate verification. A late request must
+leave the HTTPS peer with no HTTP headers or body. A consumed permit cannot authorise
+another attempt. A fresh installation still needs its own live qualification.
 
 Dependency-error checks distinguish `Release unavailable` from `MemberAccessRefused`.
 After a history outage, a new attempt checks permission again and saves one exact audit.

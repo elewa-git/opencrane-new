@@ -1,5 +1,6 @@
 /** @file Prepare one personal tool delivery before the gateway enters the shared budget queue. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { RemoteSendDeadline } from '@opencrane/isolation/network/remote-https.types';
 import { personalUnavailable } from '@opencrane/tools-credentials-selection/personal';
 import { forwardRemote, remoteExchange } from '@opencrane/tools-remote/exchange';
 import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';
@@ -21,8 +22,9 @@ async function preparePersonalCredential(store: EventStore, silo: string,
   /** Retain the earlier dispatch deadline when the permission window would run past it. */
   function prepareAccess()
   {
-    const access = { deadline: Math.min(deadline, performance.now() + credentialAccessMs),
-      checkAccess: confirmAccess };
+    const now = store.clock.now();
+    const remaining = Math.min(credentialAccessMs, deadline - performance.now());
+    const access = { deadline: now + remaining, checkAccess: confirmAccess };
     return Promise.resolve(access);
   }
   const delivery = { decisionId, prepareAccess, sendAccess };
@@ -48,11 +50,17 @@ export function personalDispatch(store: ToolEventLog['store'], silo: string,
   let sendCredential: (() => Promise<void>) | undefined;
 
   /** Keep the released value out of the request object and all evidence callbacks. */
-  async function sendAccess(material: string)
+  async function sendAccess(material: string, limit: RemoteSendDeadline)
   {
     if (!observer)
       throw new Error(personalUnavailable);
-    await forwardRemote(call, res, observer, material);
+    const existing = network.sendDeadline;
+    const sendDeadline = {
+      deadline: Math.min(limit.deadline, deadline, existing?.deadline ?? Infinity),
+      expiresAt: Math.min(limit.expiresAt, permit.expiresAt, existing?.expiresAt ?? Infinity),
+    };
+    const approved = { ...call, network: { ...network, sendDeadline } };
+    await forwardRemote(approved, res, observer, material);
   }
 
   /** Prepare the release evidence before entering the shared budget queue. */

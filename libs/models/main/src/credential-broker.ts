@@ -224,8 +224,10 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
     expectedSequence: activation.expectedSequence, appendUntil: activation.appendUntil };
   const identity = { reference: saved.secretRef.slice(referencePrefix.length),
     uid: activation.uid, resourceVersion: activation.resourceVersion };
-  const until = performance.now() + Math.min(maximumReleaseLifetimeMs,
-    release.expiresAt - Date.now());
+  const expiresAt = Math.min(release.expiresAt, evidence.expiresAt);
+  const lifetime = Math.min(maximumReleaseLifetimeMs, expiresAt - Date.now());
+  const until = performance.now() + lifetime;
+  const storeUntil = store.clock.now() + lifetime;
   let material: string | undefined;
 
   /** Drop the private reference on timeout and after invoking the transport. */
@@ -241,7 +243,8 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
     async function prepare()
     {
       const current = await prepareAccess();
-      const deadline = Math.min(current.deadline, store.clock.now() + credentialAccessMs, until);
+      const accessLimit = store.clock.now() + credentialAccessMs;
+      const deadline = Math.min(current.deadline, accessLimit, storeUntil);
       access = { ...current, deadline };
       return access;
     }
@@ -268,13 +271,17 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
     // Check the session that owns the lock, not a different pooled connection.
     const queryOptions = { deadline: access.deadline };
     await locked.query('SELECT 1', [], queryOptions);
-    if (material === undefined || store.clock.now() >= access.deadline ||
-        Date.now() >= Math.min(release.expiresAt, evidence.expiresAt)) {
+    // Transfer only the remaining duration between the store and HTTPS clocks.
+    const started = performance.now();
+    const remaining = access.deadline - store.clock.now();
+    const deadline = Math.min(until, started + remaining);
+    if (material === undefined || !(performance.now() < deadline) || !(Date.now() < expiresAt)) {
       refuse();
     }
     // Release this reference before waiting for the transport to complete.
     try {
-      const pending = sendAccess(material);
+      const limit = { deadline, expiresAt };
+      const pending = sendAccess(material, limit);
       discard();
       await pending;
     } catch {

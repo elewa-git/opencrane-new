@@ -68,6 +68,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [Memory policy](memory-policy.test.ts) compares a local read with a received
   Recall and checks that the policy lookup makes no HTTP request.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
+- [Personal delivery](mcp-personal-deadline.test.ts) checks that an expired permission
+  stops the credential and the request body before either reaches the tool.
 - [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
 - [support](support/README.md) builds reusable scenarios for these tests.
 

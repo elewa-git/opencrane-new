@@ -50,6 +50,7 @@ revision supplied to the assistant can still be used for this call.
 [Memory](../../memory/tools/README.md) verifies signed requests from the
 [local sender](../../tools/local/README.md) after Models checks access.
 Only the [remote sender](../../tools/remote/README.md) can attach a personal key.
+It waits for HTTPS to verify the site while the permission is still valid.
 
 ```mermaid
 flowchart LR

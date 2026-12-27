@@ -5,6 +5,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type {
   CredentialRelease, PersonalCredentialRelease,
 } from '@opencrane/events-tools-credentials/types';
+import type { RemoteSendDeadline } from '@opencrane/isolation/network/remote-https.types';
 import type { Db } from '@opencrane/projections/db';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { foldConnection } from '@opencrane/tools-credentials-history/personal';
@@ -81,8 +82,8 @@ export interface CredentialSendRequest
   loadConfiguration: OAuthConfigurationLoader;
   /** Supply live access checks with their original deadline. */
   prepareAccess: PrepareCredentialAccess;
-  /** Send the credential once and never retain it after the call. */
-  sendAccess: (material: string) => Promise<void>;
+  /** Withhold the credential unless TLS verifies the peer before both deadlines. */
+  sendAccess: (material: string, limit: RemoteSendDeadline) => Promise<void>;
   /** Reuse evidence prepared for this exact request before queuing. */
   prepared?: PreparedCredentialRelease | undefined;
 }
