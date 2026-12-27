@@ -1,48 +1,70 @@
-import {
-  memoryAgentCorrectionCommandSchema,
-  memoryCorrectionCommandSchema,
-} from '@opencrane/protocol-memory-changes/correct';
-import type {
-  MemoryChangeTarget,
-  MemoryAgentCorrectionCommand,
-  MemoryCorrectionCommand as Input,
-} from '@opencrane/protocol-memory-changes/types';
-import { readChangeTarget, readCommandBody } from '@opencrane/memory-write-admission/command-input';
-import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
+/** @file Replace one reviewed Memory revision while keeping its sources and access deadline. */
+
+import { isDeepStrictEqual } from 'node:util';
+
+import { authorityFence } from '@opencrane/authz/checks/authority';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
-import { readActiveMember } from '@opencrane/people/member-authority';
-import { authorityFence } from '@opencrane/authz/checks/authority';
-import { memoryKeys, memoryIdentity } from '@opencrane/projections/memory-keys';
+import { PrincipalKind as Principal } from '@opencrane/events-envelope';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
+import { MemoryChangeEventType, MemoryCorrectionReason } from '@opencrane/events-memory-changes';
 import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused } from '@opencrane/memory';
-import { ScopePurpose } from '@opencrane/memory/permissions';
-import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
-import { MemoryConflict } from '@opencrane/memory-history';
-import { commandJournal } from '@opencrane/memory-command-recovery/journal';
-import { JournalStage } from '@opencrane/memory-command-recovery/command-history.types';
-import { commandReference, commandHistory } from '@opencrane/memory-command-recovery/command-history';
-import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-write-admission/admission';
-import { changeReceipt } from './forget.ts';
 import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';
-import type { AgentChange, WriteAuthority } from '@opencrane/memory-change-access/change-authority.types';
-
+import type { AgentChange } from '@opencrane/memory-change-access/change-authority.types';
+import {
+  commandReference, commandHistory,
+} from '@opencrane/memory-command-recovery/command-history';
+import { JournalStage } from '@opencrane/memory-command-recovery/command-history.types';
+import { commandJournal } from '@opencrane/memory-command-recovery/journal';
+import { MemoryConflict } from '@opencrane/memory-history';
+import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
+import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
+import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-write-admission/admission';
+import {
+  readChangeTarget, readCommandBody,
+} from '@opencrane/memory-write-admission/command-input';
+import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
+import { ScopePurpose } from '@opencrane/memory/permissions';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import {
+  memoryKeys, memoryIdentity, memoryStoragePlaceholder,
+} from '@opencrane/projections/memory-keys';
+import {
+  memoryAgentCorrectionCommandSchema, memoryCorrectionCommandSchema,
+} from '@opencrane/protocol-memory-changes/correct';
 import type {
-  ChangeAudience, ChangeHistory as State, JournalEntry, VersionedFact,
+  MemoryChangeTarget, MemoryCorrectionCommand as Input,
+} from '@opencrane/protocol-memory-changes/types';
+import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
+import {
+  MemoryChangeOperation, MemoryChangeOutcome,
+} from '@opencrane/protocol-memory-receipts/values';
+
+import { commandHistoryMs, commandLockMs, custodyUnavailable } from './commands.types.ts';
+import type {
+  ChangeAttempt, ChangeAudience, ChangeHistory,
+  CorrectionHistory, ExpectedCorrection, JournalEntry, VersionedFact,
 } from './commands.types.ts';
+import { changeReceipt } from './forget.ts';
 
 /** Share a reservation across attempts to change this specific fact. */
-function factReservation(options: MemoryOptions, scopeId: string, requester: string, memoryId: string) {
+function factReservation(options: MemoryOptions, scopeId: string, requester: string, memoryId: string)
+{
   const reference = commandReference(options.silo, scopeId, requester, memoryId);
   return commandJournal(options.keyDirectory!, `fact-${reference}`);
 }
+
 /** Find the latest revision of this fact for the requested owner and scope. */
-function targetValue(rows: StoredEvent[], scope: Scope, memoryId: string) {
+function targetValue(rows: StoredEvent[], scope: Scope, memoryId: string)
+{
   let latest: VersionedFact | undefined;
   for (const row of rows) {
-    if (row.event.type !== 'memory.written' && row.event.type !== 'memory.corrected') {
+    if (row.event.type !== MemoryChangeEventType.Written &&
+      row.event.type !== MemoryChangeEventType.Corrected) {
       continue;
     }
     const saved = memoryValueEventSchema.parse(row.event);
@@ -58,11 +80,13 @@ function targetValue(rows: StoredEvent[], scope: Scope, memoryId: string) {
   }
   return latest;
 }
+
 /** Confirm the saved correction matches the retry before returning its receipt. */
-function originalReceipt(row: StoredEvent, rows: StoredEvent[], input: Input, memoryId: string,
-  directory: string, audience: ChangeAudience,
-  dependsOn?: MemoryAgentCorrectionCommand['dependsOn']) {
-  if (row.event.type !== 'memory.corrected') {
+function originalReceipt(row: StoredEvent, rows: StoredEvent[], expected: ExpectedCorrection,
+  directory: string, audience: ChangeAudience)
+{
+  const { input, memoryId, dependsOn } = expected;
+  if (row.event.type !== MemoryChangeEventType.Corrected) {
     throw new MemoryConflict();
   }
   const saved = memoryCorrectedEventSchema.parse(row.event);
@@ -73,23 +97,25 @@ function originalReceipt(row: StoredEvent, rows: StoredEvent[], input: Input, me
   }
   const receipt = changeReceipt(row, rows, audience, directory);
   // Never open superseded or erased text to compare an already consumed command.
-  if ('contentStatus' in receipt && receipt.contentStatus === 'current') {
+  if ('contentStatus' in receipt && receipt.contentStatus === RevisionStatus.Current) {
     const keys = memoryKeys(directory);
     const identity = memoryIdentity(saved)!;
     if (keys.decrypt(identity, data) !== input.text || data.kind !== input.kind ||
       data.pinned !== input.pinned || data.expiresAt !== input.expiresAt ||
-      (dependsOn && JSON.stringify(data.dependsOn) !== JSON.stringify(dependsOn))) {
+      (dependsOn && !isDeepStrictEqual(data.dependsOn, dependsOn))) {
       throw new MemoryConflict();
     }
   }
   return receipt;
 }
+
 /** Check scope access before looking for the fact in the read table. */
 async function correctionTarget(options: MemoryOptions, requester: string,
-  params: MemoryInput<MemoryChangeTarget>, agent?: AgentChange) {
+  params: MemoryInput<MemoryChangeTarget>, agent?: AgentChange)
+{
   const target = readChangeTarget(params);
   const scope = await resolveScope(options, requester, target.scopeId);
-  if (agent && (scope.scopeKind !== 'person' || scope.ownerId !== requester)) {
+  if (agent && (scope.scopeKind !== MemoryScopeKind.Person || scope.ownerId !== requester)) {
     throw new MemoryRefused();
   }
   const access = await scopeAccess(options, requester, scope, ScopePurpose.DescribeRights);
@@ -104,15 +130,17 @@ async function correctionTarget(options: MemoryOptions, requester: string,
   }
   return { scope, memoryId };
 }
+
 /** Check the current revision and access before attempting to replace a fact. */
 export async function correct(options: MemoryOptions, requester: string,
-  params: MemoryInput<MemoryChangeTarget>, raw: MemoryInput<Input>, agent?: AgentChange) {
+  params: MemoryInput<MemoryChangeTarget>, raw: MemoryInput<Input>, agent?: AgentChange)
+{
   const { scope, memoryId } = await correctionTarget(options, requester, params, agent);
   const validator = agent ? memoryAgentCorrectionCommandSchema : memoryCorrectionCommandSchema;
   const input = readCommandBody(raw, validator);
-  const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
+  const principalKind = agent ? Principal.Agent : Principal.Human;
   if (!options.keyDirectory || !options.db.lock) {
-    throw new Error('Memory custody unavailable');
+    throw new Error(custodyUnavailable);
   }
   const keys = memoryKeys(options.keyDirectory);
   const lookup = { scopeId: scope.scopeId, requester, commandId: input.commandId, principalKind };
@@ -120,7 +148,8 @@ export async function correct(options: MemoryOptions, requester: string,
   const previous = targetValue(state.rows, scope, memoryId);
   if (!state.original) {
     const references = memoryReferences(state.rows, options.silo, scope.scopeId, keys);
-    if (previous.revision !== input.expectedRevision || references.current(previous) !== 'current') {
+    if (previous.revision !== input.expectedRevision ||
+      references.current(previous) !== RevisionStatus.Current) {
       throw new MemoryConflict();
     }
   }
@@ -130,13 +159,16 @@ export async function correct(options: MemoryOptions, requester: string,
   const reference = commandReference(options.silo, scope.scopeId, requester, input.commandId,
     principalKind);
   /** Run the change only while the command and fact locks are both held. */
-  async function execute() {
-    return correctLocked(options, requester, scope, input, reference, state, previous, fresh, agent);
+  async function execute()
+  {
+    const attempt = { requester, scope, reference, principalKind, fresh, agent };
+    return correctLocked(options, input, state, previous, attempt);
   }
   /** Keep other commands from changing this fact while checking the revision. */
-  async function lockFact() {
+  async function lockFact()
+  {
     return options.db.lock!(`memory-fact:${options.silo}:${scope.scopeId}:${memoryId}`,
-      execute, { timeoutMs: 100 });
+      execute, { timeoutMs: commandLockMs });
   }
   let release: Awaited<ReturnType<typeof acquireMemoryWrite>>;
   try {
@@ -149,24 +181,28 @@ export async function correct(options: MemoryOptions, requester: string,
   }
   try {
     await fresh();
-    return await options.db.lock(`memory-command:${reference}`, lockFact, { timeoutMs: 100 });
+    return await options.db.lock(`memory-command:${reference}`, lockFact, { timeoutMs: commandLockMs });
   } finally {
     release();
   }
 }
+
 /** Check membership and scope rights again within the same access deadline. */
-async function humanAuthority(options: MemoryOptions, requester: string, scope: Scope) {
+async function humanAuthority(options: MemoryOptions, requester: string, scope: Scope)
+{
   const fresh = await authorityFence(options.store, performance.now(), [`member-${requester}`]);
   const checks = memoryAccessChecks(options, requester, fresh);
-  await readActiveMember(options.store, options.binding, requester, 'member', checks.applied);
+  await readActiveMember(options.store, options.binding, requester, GranteeKind.Member, checks.applied);
   const access = await scopeAccess(options, requester, scope, ScopePurpose.DescribeRights, checks);
   if (!access.canCorrect) {
     throw new MemoryRefused();
   }
   return fresh;
 }
+
 /** Keep the fact reserved until the earlier correction can no longer be saved. */
-function checkReservation(reservation: ReturnType<typeof factReservation>, position: number) {
+function checkReservation(reservation: ReturnType<typeof factReservation>, position: number)
+{
   const reserved = reservation.read();
   if (reserved?.stage === JournalStage.AwaitingConfirmation &&
     (reserved.expectedSequence === undefined || position <= reserved.expectedSequence)) {
@@ -174,25 +210,28 @@ function checkReservation(reservation: ReturnType<typeof factReservation>, posit
     throw new MemoryConflict();
   }
 }
+
 /** Recheck the command and revision after waiting for the lock. */
-async function correctLocked(options: MemoryOptions, requester: string, scope: Scope, input: Input,
-  reference: string, state: State, previous: ReturnType<typeof targetValue>,
-  fresh: WriteAuthority, agent?: AgentChange) {
-  const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
+async function correctLocked(options: MemoryOptions, input: Input, state: ChangeHistory,
+  previous: VersionedFact, attempt: ChangeAttempt)
+{
+  const { requester, scope, reference, fresh, agent, principalKind } = attempt;
   const dependencies = agent
     ? memoryAgentCorrectionCommandSchema.parse(input).dependsOn
     : previous.dependsOn;
   const journal = commandJournal(options.keyDirectory!, reference);
   const memoryId = previous.memoryId;
   const reservation = factReservation(options, scope.scopeId, requester, memoryId);
-  const audience = { kind: 'person', ownerId: requester };
+  const audience = { kind: MemoryScopeKind.Person, ownerId: requester };
   const lookup = { scopeId: scope.scopeId, requester, commandId: input.commandId, principalKind };
-  const readDeadline = Math.min(fresh.deadline, performance.now() + 100);
+  const readDeadline = Math.min(fresh.deadline, performance.now() + commandHistoryMs);
   const current = await commandHistory(options, lookup, readDeadline, state.rows);
   await fresh();
   if (current.original) {
-    const receipt = originalReceipt(current.original, current.rows, input, memoryId,
-      options.keyDirectory!, audience, dependencies);
+    const expected = { input, memoryId, dependsOn: dependencies };
+    const receipt = originalReceipt(
+      current.original, current.rows, expected, options.keyDirectory!, audience,
+    );
     journal.remove();
     return receipt;
   }
@@ -201,11 +240,11 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
   const pending = journal.read();
   if (pending) {
     // Recover uncertain agent commands through status, without accepting another replacement.
-    if (agent || pending.operation !== 'correct' || pending.inputDigest !== inputDigest ||
-      pending.stage === JournalStage.Failed) {
+    if (agent || pending.operation !== MemoryChangeOperation.Correct ||
+      pending.inputDigest !== inputDigest || pending.stage === JournalStage.Failed) {
       throw new MemoryConflict();
     }
-    return { outcome: 'unknown' };
+    return { outcome: MemoryChangeOutcome.Unconfirmed };
   }
   const expectedSequence = state.rows.at(-1)?.sequence ?? 0;
   const position = current.rows.at(-1)?.sequence ?? 0;
@@ -214,50 +253,52 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
   }
   checkReservation(reservation, position);
   const identity = { silo: options.silo, ...scope, memoryId, revision: input.expectedRevision + 1 };
-  const entry = { operation: 'correct' as const, identity, requester, principalKind,
+  const entry = { operation: MemoryChangeOperation.Correct, identity, requester, principalKind,
     commandId: input.commandId, inputDigest, expectedSequence, stage: JournalStage.Prepared,
     appendUntil: Date.now() + Math.max(0, fresh.deadline - performance.now()) };
   const replacement = { ...previous, dependsOn: dependencies };
-  return appendCorrection(options, input, entry, replacement, fresh, current.rows, agent);
+  const history = { previous: replacement, rows: current.rows };
+  return appendCorrection(options, input, entry, history, attempt);
 }
+
 /** Check the replacement event with room for the encrypted text before writing a key. */
 function correctionEvent(options: MemoryOptions, input: Input,
-  entry: JournalEntry,
-  previous: ReturnType<typeof targetValue>, agent?: AgentChange) {
+  entry: JournalEntry, previous: VersionedFact, agent?: AgentChange)
+{
   const { identity, requester } = entry;
   const { scopeId, memoryId } = identity;
   const reference = commandReference(options.silo, scopeId, requester, input.commandId,
     entry.principalKind);
-  const encryptedSize = Buffer.byteLength(input.text) + 28;
-  const encryptedBytes = Buffer.alloc(encryptedSize);
-  const placeholder = { ciphertext: encryptedBytes.toString('base64'),
-    keyId: `key:${'0'.repeat(64)}` };
+  const placeholder = memoryStoragePlaceholder(input.text);
+  const reason = agent ? MemoryCorrectionReason.Contradiction : MemoryCorrectionReason.Human;
   const data = { ...previous, revision: identity.revision,
     expectedRevision: input.expectedRevision, supersedes: { memoryId, revision: input.expectedRevision },
-    reason: agent ? 'contradiction' : 'human', kind: input.kind, pinned: input.pinned,
+    reason, kind: input.kind, pinned: input.pinned,
     expiresAt: input.expiresAt, ...placeholder };
   let correlation = {};
   if (agent) {
     correlation = { conversation: agent.conversation, turn: agent.turn, request: agent.requestId };
   }
   const proposed = serverEvent({ id: reference, commandId: input.commandId, silo: options.silo,
-    subject: `scope-${scopeId}`, type: 'memory.corrected',
+    subject: `scope-${scopeId}`, type: MemoryChangeEventType.Corrected,
     principal: { kind: entry.principalKind, id: requester },
     correlation, data });
   return memoryCorrectedEventSchema.parse(proposed);
 }
+
 /** Retain the original sources and save the new revision only while access still holds. */
-async function appendCorrection(options: MemoryOptions, input: Input,
-  entry: JournalEntry,
-  previous: ReturnType<typeof targetValue>, fresh: WriteAuthority,
-  rows: StoredEvent[], agent?: AgentChange) {
+async function appendCorrection(options: MemoryOptions, input: Input, entry: JournalEntry,
+  history: CorrectionHistory, attempt: ChangeAttempt)
+{
+  const { previous, rows } = history;
+  const { fresh, agent } = attempt;
   const { identity, requester, expectedSequence } = entry;
   const { scopeId, memoryId } = identity;
   const event = correctionEvent(options, input, entry, previous, agent);
   const journal = commandJournal(options.keyDirectory!, event.id);
   const reservation = factReservation(options, scopeId, requester, memoryId);
   const keys = memoryKeys(options.keyDirectory!);
-  const audience = { kind: 'person', ownerId: requester };
+  const audience = { kind: MemoryScopeKind.Person, ownerId: requester };
   journal.save(entry);
   reservation.save(entry);
   // Keep this candidate after a refused attempt. Deleting it would also destroy a concurrent save.
@@ -267,20 +308,21 @@ async function appendCorrection(options: MemoryOptions, input: Input,
   event.data = { ...event.data, ...encrypted };
   await confirmChange(options, requester, fresh, agent);
   /** Confirm the requester still has permission at the point of append. */
-  async function checkAccess() {
+  async function checkAccess()
+  {
     // Check expiry and custody again after the store prepares publication.
     await confirmChange(options, requester, fresh, agent);
     const references = memoryReferences(rows, options.silo, scopeId, keys);
     const loaded = [...previous.dependsOn, previous];
     for (const reference of loaded) {
-      if (references.current(reference) !== 'current') {
+      if (references.current(reference) !== RevisionStatus.Current) {
         throw new MemoryRefused();
       }
     }
     // Refuse replacements that would invalidate their own loaded dependencies.
     const proposed = { event, sequence: expectedSequence! + 1 };
     const nextReferences = memoryReferences([...rows, proposed], options.silo, scopeId, keys);
-    if (nextReferences.current(identity) !== 'current') {
+    if (nextReferences.current(identity) !== RevisionStatus.Current) {
       throw new MemoryRefused();
     }
   }
@@ -297,26 +339,28 @@ async function appendCorrection(options: MemoryOptions, input: Input,
     if (agent && error instanceof Error && changeRefused(error)) {
       throw error;
     }
-    return { outcome: 'unknown' };
+    return { outcome: MemoryChangeOutcome.Unconfirmed };
   }
-  if (result.status === 'unavailable') {
+  if (result.status === AppendStatus.Unavailable) {
     if (agent && result.cause instanceof Error && changeRefused(result.cause)) {
       throw result.cause;
     }
-    return { outcome: 'unknown' };
+    return { outcome: MemoryChangeOutcome.Unconfirmed };
   }
-  if (result.status === 'appended') {
+  if (result.status === AppendStatus.Appended) {
     journal.remove();
     reservation.remove();
     const saved = { event, sequence: result.sequence };
     return changeReceipt(saved, [...rows, saved], audience, options.keyDirectory);
   }
   const lookup = { scopeId, requester, commandId: input.commandId, principalKind: entry.principalKind };
-  const readDeadline = Math.min(fresh.deadline, performance.now() + 100);
+  const readDeadline = Math.min(fresh.deadline, performance.now() + commandHistoryMs);
   const reconciled = await commandHistory(options, lookup, readDeadline, rows);
   if (reconciled.original) {
-    return originalReceipt(reconciled.original, reconciled.rows, input, memoryId,
-      options.keyDirectory!, audience, previous.dependsOn);
+    const expected = { input, memoryId, dependsOn: previous.dependsOn };
+    return originalReceipt(
+      reconciled.original, reconciled.rows, expected, options.keyDirectory!, audience,
+    );
   }
   const failed = { ...entry, stage: JournalStage.Failed };
   journal.save(failed);

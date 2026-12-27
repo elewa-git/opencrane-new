@@ -58,7 +58,7 @@ export type SaveAttempt = CommandOwner & {
   /** Return the collection owner with the saved revision. */
   audience: ChangeAudience;
   /** Recheck the originating turn when an assistant requests the save. */
-  agent?: AgentWrite;
+  agent: AgentWrite | undefined;
 };
 
 /** Keep a correction or removal bound to its initial access check after waiting for a lock. */
@@ -66,7 +66,7 @@ export type ChangeAttempt = CommandOwner & {
   /** Check the original permission and deadline again before appending. */
   fresh: WriteAuthority;
   /** Keep the signed tool request for changes initiated by the assistant. */
-  agent?: AgentChange;
+  agent: AgentChange | undefined;
 };
 
 /** Match a deletion to the selected fact and the audience entitled to its receipt. */
@@ -93,7 +93,10 @@ export type ChangeHistory = Awaited<ReturnType<typeof commandHistory>>;
 type FactData = ReturnType<typeof memoryValueEventSchema.parse>['data'];
 
 /** Require an explicit revision before accepting a correction. */
-export type VersionedFact = Extract<FactData, { schemaVersion: 1 }>;
+export type VersionedFact = Extract<FactData, {
+  /** Exclude earlier records that lack an explicit revision. */
+  schemaVersion: 1;
+}>;
 
 /** Record the input revision and the history rechecked before publishing its replacement. */
 export type CorrectionHistory = {
@@ -105,3 +108,12 @@ export type CorrectionHistory = {
 
 /** Preserve the exact command and its last known append stage during recovery. */
 export type JournalEntry = NonNullable<ReturnType<ReturnType<typeof commandJournal>['read']>>;
+
+/** Limit the final history read while a command holds the database lock. */
+export const commandHistoryMs = 100;
+
+/** Limit the wait for a save, correction or recovery lock. */
+export const commandLockMs = 100;
+
+/** Explain why a save or correction cannot prepare the new protected revision. */
+export const custodyUnavailable = 'Memory custody unavailable';

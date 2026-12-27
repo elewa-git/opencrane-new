@@ -130,24 +130,6 @@
       "count": 2
     }
   },
-  "libs/memory/changes/src/commands.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
-  "libs/memory/changes/src/correct.ts": {
-    "max-params": {
-      "count": 3
-    }
-  },
-  "libs/memory/changes/src/forget.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/models-main.ts": {
     "max-lines-per-function": {
       "count": 1

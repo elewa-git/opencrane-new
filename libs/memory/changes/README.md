@@ -19,6 +19,10 @@ person, group or assistant. Server calls this package in the same process.
 and requests to forget a fact. The service checks the member's
 [current access](../../people/README.md) before reading the request body.
 
+The [key library](../../projections/main/src/memory-keys.ts) measures how
+much space a saved fact needs. A request over the event size limit fails
+before this package creates a key.
+
 [Ops](../../../apps/ops/README.md) runs the [cleanup job](../cleanup/README.md).
 It checks the saved change and removes old keys. It records completion only
 when the old revision can no longer appear in search.

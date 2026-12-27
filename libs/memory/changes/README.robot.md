@@ -33,6 +33,18 @@ the scope history again. An identical retry can recover the first receipt.
 Reuse the command id with different input and a current fact raises a conflict.
 A retry never needs to decrypt a superseded or erased fact.
 
+Use `ScopePurpose.Write` to check permission before reading a save command.
+Request `ScopePurpose.DescribeRights` to check for permission to correct or
+forget a fact. The [command contracts](src/commands.types.ts) keep the original
+requester, principal, scope and access deadline with each attempt while the
+caller waits for a lock. Keep the order of loaded dependencies on correction.
+
+Before creating a key for a save or a correction, check the full event using
+[`memoryStoragePlaceholder`](../../projections/main/src/memory-keys.ts).
+Replace the placeholder with the encrypted text before the conditional append.
+Use [`MemoryCorrectionReason`](../../events/memory/changes/src/memory-changes.ts)
+to distinguish a member’s change from a contradiction found by an assistant.
+
 Server starts a recovery scan after startup. Concurrent scans for the same
 directory share the work. Leave an unconfirmed attempt in place until the
 saved events and the original deadline rule out a delayed append.
