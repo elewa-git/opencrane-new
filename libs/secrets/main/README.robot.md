@@ -41,7 +41,11 @@ Their callers choose separate directories and keep the references out of public 
 ## Connection credentials
 
 `connectionCustodyFromFile` returns `undefined` when the file is missing.
-Invalid configuration raises `Connection custody configuration unavailable`.
+Only `ENOENT` leaves the optional store disabled. An unreadable file, malformed
+JSON, extra fields or a rejected keyring raise `Connection custody configuration unavailable`.
+Only the failed step appears as the cause. It distinguishes reading the file,
+decoding JSON and checking the settings. Keep the original path, validation
+details and file contents out of the startup error.
 The private JSON file supplies `apiUrl`, `namespace`, `journalDirectory`,
 `currentKeyId` and `keys`. Use a loopback HTTP proxy. Keep earlier key ids
 while their credential generations exist. Each key is a base64 value that

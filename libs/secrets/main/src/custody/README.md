@@ -12,7 +12,8 @@ Two copies with the same contents can belong to different requests.
 
 - [Personal ChatGPT grants](chatgpt/README.md) stores each member’s encrypted grant.
 - [Private files](../../../files/README.md) publishes grants and journal entries once.
-- [connection-custody-file.ts](connection-custody-file.ts) loads the private settings.
+- [connection-custody-file.ts](connection-custody-file.ts) checks the private settings
+  before opening the store. Only an absent mount leaves the store disabled.
 - [connection-custody.ts](connection-custody.ts) creates and checks Kubernetes Secrets.
 - [connection-stage-journal.ts](connection-stage-journal.ts) records the object identity for recovery.
 - [connection-stage-lock.ts](connection-stage-lock.ts) coordinates work on a profile through PostgreSQL.

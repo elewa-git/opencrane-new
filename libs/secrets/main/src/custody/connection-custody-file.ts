@@ -1,73 +1,79 @@
+/** @file Open the connection store from a checked private mount when one is installed. */
+
 import { readFile } from 'node:fs/promises';
+
 import { z } from 'zod';
+
+import { missingFile } from '@opencrane/secrets-files/missing';
+
 import { connectionCustody } from './connection-custody.ts';
 
+/** Require a configured directory for the local recovery records. */
+const directoryPath = z.string();
+
+/** Read only the proxy, journal and keyring settings the connection store understands. */
 const configurationSchema = z.strictObject({
-  apiUrl: z.string(), namespace: z.string(), journalDirectory: z.string().min(1),
-  currentKeyId: z.string(), keys: z.record(z.string(), z.base64()),
+  apiUrl: z.string(),
+  namespace: z.string(),
+  journalDirectory: directoryPath.min(1),
+  currentKeyId: z.string(),
+  keys: z.record(z.string(), z.base64()),
 });
 
-/** Distinguish an absent optional mount from a broken configuration. */
-function isMissingFile(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null || !('code' in error)) {
-    return false;
-  }
-  return error.code === 'ENOENT';
+/** Keep the private file path, contents and keyring out of service startup errors. */
+const unavailable = 'Connection custody configuration unavailable';
+
+/** Preserve the failed step without copying a path, private JSON or a validation issue. */
+const SettingsFailure = {
+  /** Distinguish an unreadable mount from an absent one. */
+  Read: 'Could not read the settings file',
+  /** The private file does not contain a JSON document. */
+  Parse: 'Could not parse the settings document',
+  /** The document or keyring failed a check required to open the store. */
+  Invalid: 'Invalid connection store settings',
+} as const;
+
+/** Keep only a fixed description of the failed step on the startup error. */
+function configurationFailure(cause: typeof SettingsFailure[keyof typeof SettingsFailure])
+{
+  return new Error(unavailable, { cause });
 }
 
-/** Check the mounted settings without exposing private file contents in errors. */
-async function readConfiguration(filename: string) {
+/** Check the entire document before decoding private keys for the store. */
+function openStore(contents: string)
+{
+  const config = configurationSchema.parse(JSON.parse(contents));
+  const keys: Record<string, Buffer> = {};
+  for (const [name, value] of Object.entries(config.keys))
+    keys[name] = Buffer.from(value, 'base64');
+  const keyring = { currentKeyId: config.currentKeyId, keys };
+  return connectionCustody(config.apiUrl, config.namespace, keyring, config.journalDirectory);
+}
+
+/** Leave the store disabled only when the optional file is absent. Reject a broken mount. */
+export async function connectionCustodyFromFile(filename: string)
+{
   let contents: string;
-  try {
+  try
+  {
     contents = await readFile(filename, 'utf8');
-  } catch (error) {
-    if (isMissingFile(error)) {
-      return { kind: 'missing' as const };
-    }
-    return { kind: 'invalid' as const };
   }
-
-  let raw: unknown;
-  try {
-    raw = JSON.parse(contents);
-  } catch {
-    return { kind: 'invalid' as const };
+  catch (error)
+  {
+    const absent = missingFile.safeParse(error);
+    if (absent.success)
+      return undefined;
+    // Filesystem errors can identify the location of the private keyring.
+    throw configurationFailure(SettingsFailure.Read);
   }
-
-  const parsed = configurationSchema.safeParse(raw);
-  if (!parsed.success) {
-    return { kind: 'invalid' as const };
+  try
+  {
+    return openStore(contents);
   }
-  return { kind: 'configured' as const, config: parsed.data };
-}
-
-/** Decode the keyring and keep configuration failures private. */
-function buildCustody(config: z.infer<typeof configurationSchema>) {
-  try {
-    const keys: Record<string, Buffer> = {};
-    for (const [name, value] of Object.entries(config.keys)) {
-      keys[name] = Buffer.from(value, 'base64');
-    }
-    const keyring = { currentKeyId: config.currentKeyId, keys };
-    return connectionCustody(config.apiUrl, config.namespace, keyring, config.journalDirectory);
-  } catch {
-    return undefined;
+  catch (error)
+  {
+    if (error instanceof SyntaxError)
+      throw configurationFailure(SettingsFailure.Parse);
+    throw configurationFailure(SettingsFailure.Invalid);
   }
-}
-
-/** Load private custody settings from a mounted file, never from event data. */
-export async function connectionCustodyFromFile(filename: string) {
-  const result = await readConfiguration(filename);
-  if (result.kind === 'missing') {
-    return undefined;
-  }
-  if (result.kind === 'invalid') {
-    throw new Error('Connection custody configuration unavailable');
-  }
-
-  const custody = buildCustody(result.config);
-  if (!custody) {
-    throw new Error('Connection custody configuration unavailable');
-  }
-  return custody;
 }

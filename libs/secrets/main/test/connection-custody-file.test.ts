@@ -44,9 +44,9 @@ async function optionalMount()
 it('leaves credential storage disabled for an absent mount', optionalMount);
 
 /** Presence of a mount must never turn a broken setting into a disabled feature. */
-async function refuse(file: string)
+async function refuse(file: string, cause: string)
 {
-  const error = { name: 'Error', message: 'Connection custody configuration unavailable' };
+  const error = { name: 'Error', message: 'Connection custody configuration unavailable', cause };
   await assert.rejects(connectionCustodyFromFile(file), error);
 }
 
@@ -54,9 +54,10 @@ async function refuse(file: string)
 async function brokenMount()
 {
   const { directory, file, config } = await mount();
-  await refuse(directory);
+  await refuse(directory, 'Could not read the settings file');
+  await writeFile(file, 'PRIVATE_UNFINISHED_DOCUMENT');
+  await refuse(file, 'Could not parse the settings document');
   const samples = [
-    'PRIVATE_UNFINISHED_DOCUMENT',
     'null',
     '[]',
     JSON.stringify({ ...config, extra: 'PRIVATE_UNEXPECTED_FIELD' }),
@@ -68,7 +69,7 @@ async function brokenMount()
   for (const sample of samples)
   {
     await writeFile(file, sample);
-    await refuse(file);
+    await refuse(file, 'Invalid connection store settings');
   }
 }
 it('refuses unreadable and malformed settings with one public error', brokenMount);
