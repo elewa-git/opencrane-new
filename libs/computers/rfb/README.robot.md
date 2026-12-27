@@ -3,6 +3,10 @@
 Server opens the authenticated stream. The package uses only Node APIs. It
 has no credentials, network address, event writer or access to saved history.
 
+[Wire values](src/wire.ts) keep live and captured pictures on the same
+version of RFB. Each request for raw pixels gets a fresh buffer so a change
+by one caller cannot affect another session.
+
 ## Live connections
 
 Import `viewerStream` and `desktopStream` from `@opencrane/computers-rfb/streams`.

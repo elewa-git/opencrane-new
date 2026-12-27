@@ -11,6 +11,7 @@ a screenshot. Server chooses the computer and checks the member’s access.
 
 - [rfb.ts](rfb.ts) checks both directions of a live desktop connection.
 - [stream.types.ts](stream.types.ts) describes the checks a writer supplies for each message.
+- [wire.ts](wire.ts) gives live and captured pictures the same wire format and size limits.
 - [capture.ts](capture.ts) reads one complete update and encodes its pixels as a PNG.
 
 ## How it connects
