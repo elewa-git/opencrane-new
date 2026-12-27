@@ -5,12 +5,13 @@ import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renew
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
+import { permissionUnavailable } from '@opencrane/memory/permissions';
 import { MemoryOperation } from '@opencrane/memory-operations/measurements.types';
 import { measureMemoryOperation } from '@opencrane/memory-operations/operations';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 
-import { memoryCatalogue, permissionUnavailable } from './delivery-policy.ts';
+import { memoryCatalogue } from './delivery-policy.ts';
 import type { PermissionArguments } from './initial.types.ts';
 
 const membershipRelation = 'member';

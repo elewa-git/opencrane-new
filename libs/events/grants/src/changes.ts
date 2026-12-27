@@ -33,3 +33,9 @@ export const GrantAction = {
 
 /** Accept the same commands for changing model and tool permissions. */
 export const grantActionSchema = z.enum(Object.values(GrantAction));
+
+/** Identify the grant needed to read facts from the selected collection. */
+export const readFacts = 'memory_read';
+
+/** Identify the grant needed to write facts to the selected collection. */
+export const writeFacts = 'memory_write';

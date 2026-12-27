@@ -8,6 +8,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+import { readFacts } from '@opencrane/events-grants/changes';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantGrantResource, AssistantKind } from '@opencrane/events-agents/kinds';
 import { computerReady } from '@opencrane/events-computers/lifecycle';
@@ -17,6 +18,7 @@ import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields'
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemoryRefused, scopeFor } from '@opencrane/memory';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
+import { permissionUnavailable } from '@opencrane/memory/permissions';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memorySnapshot } from '@opencrane/memory-history';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
@@ -27,7 +29,7 @@ import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { MemoryFactKind, MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 
 import {
-  disabledDispatch, initialMemoryStepMs, memoryCatalogue, permissionUnavailable, readFacts,
+  disabledDispatch, initialMemoryStepMs, memoryCatalogue,
 } from './delivery-policy.ts';
 import type { CandidateRow, PreviewSnapshot } from './initial.types.ts';
 

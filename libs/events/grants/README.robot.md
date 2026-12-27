@@ -1,5 +1,11 @@
 # Resource grant records
 
+## Memory access
+
+Import `readFacts` and `writeFacts` from [`@opencrane/events-grants/changes`](src/changes.ts)
+to identify the `memory_read` and `memory_write` resources. Both use the saved
+scope id. Each permission has its own grants and revocations.
+
 ## Earlier grant and team receipts
 
 Use `legacyIdentifierTextSchema` from `@opencrane/events-grants/legacy-identifier`

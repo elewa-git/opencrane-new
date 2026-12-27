@@ -12,6 +12,10 @@ alone does not authorise a read. Pass the resolved scope and requester to
 `scopeAccess`. Use `describeRights` to check removal rights. A write-only
 check on assistant notes does not grant permission to read text.
 
+Import `readFacts` and `writeFacts` from [`@opencrane/events-grants/changes`](../../events/grants/src/changes.ts)
+to check grants on a collection. Use [`permissionUnavailable`](src/permissions.ts) to
+distinguish an unreachable permission service from a denied request.
+
 ## Shared readers
 
 - [Access history](src/memory-history.ts) exposes `memoryHistory` and

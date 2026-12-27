@@ -10,7 +10,8 @@
   "exports": {
     ".": "./src/access.ts",
     "./access-history": "./src/memory-history.ts",
-    "./access/types": "./src/access.types.ts"
+    "./access/types": "./src/access.types.ts",
+    "./permissions": "./src/permissions.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

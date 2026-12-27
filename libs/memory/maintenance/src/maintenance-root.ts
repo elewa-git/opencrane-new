@@ -19,7 +19,7 @@ import { AssistantKind, AssistantGrantResource } from '@opencrane/events-agents/
 import { maintenanceBudgetTask } from '@opencrane/events-budgets/roots';
 import { computerReady } from '@opencrane/events-computers/lifecycle';
 import { sha256HexOfJson as digestIdentity } from '@opencrane/events-digest';
-import { GrantEventType } from '@opencrane/events-grants/changes';
+import { GrantEventType, writeFacts } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { ProviderBindingState } from '@opencrane/events-models-providers/choices';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
@@ -43,7 +43,6 @@ import type { MaintenanceAdmission } from './maintenance-root.types.ts';
 const accessReadMs = 10_000;
 const nightlyAllowanceCents = 100;
 const readFacts = 'memory_read';
-const writeFacts = 'memory_write';
 const integer = z.int();
 const text = z.string();
 
