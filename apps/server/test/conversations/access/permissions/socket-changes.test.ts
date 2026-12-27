@@ -8,7 +8,7 @@ import { expect, it } from 'vitest';
 
 import { until } from '@opencrane/authz/testing';
 import { conversations } from '@opencrane/projections/conversations';
-import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol/chat';
+import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol-chat-feed';
 
 import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';
 import { reviewedRemoval } from '../../../support/people/reviewed-removal.ts';

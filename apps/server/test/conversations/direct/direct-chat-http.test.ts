@@ -18,10 +18,10 @@ import { conversations } from '@opencrane/projections/conversations';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { messageObjectSchema } from '@opencrane/protocol-json';
-import {
-  chatMessageSchema, chatListSchema, chatFeedSchema, chatColleaguesSchema,
-  chatChangeSchema,
-} from '@opencrane/protocol/chat';
+import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol-chat-feed';
+import { chatListSchema } from '@opencrane/protocol-chat-directory';
+import { chatColleaguesSchema } from '@opencrane/protocol-chat-participants';
+import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
 
 import { SandboxClient } from '../../../src/computers/sandbox.ts';
 import { watchBridges } from '../../../src/chat/bridge.ts';

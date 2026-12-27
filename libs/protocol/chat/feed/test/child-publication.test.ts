@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { chatRowSchema } from '../src/chat.ts';
+import { chatRowSchema } from '../src/feed.ts';
 
 function acceptsPublication(publicationKind: string) {
   const data = { text: 'Reviewed update', authorId: 'alice', publicationKind, contentType: 'text' };

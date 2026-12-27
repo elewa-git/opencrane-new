@@ -30,7 +30,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import type { ListState } from '@opencrane/projections/conversation-list-state.types';
 import { isHiddenConversationRow } from '@opencrane/projections/conversations';
-import { chatChangeSchema } from '@opencrane/protocol/chat';
+import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
 import { DirectAction } from '@opencrane/protocol-conversations-list/preferences';
 
 import type {

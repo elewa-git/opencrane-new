@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isBridgeFailureReason } from '@opencrane/events-conversations-reports/failure-reasons';
 import { createLogger } from '@opencrane/observability';
-import { chatFeedSchema, type ChatRow } from '@opencrane/protocol/chat';
+import { chatFeedSchema, type ChatRow } from '@opencrane/protocol-chat-feed';
 import { uploadPdf } from '../../tests/fixtures/files/src/upload-pdf.ts';
 
 type UploadHeaders = { origin: string; cookie: string };

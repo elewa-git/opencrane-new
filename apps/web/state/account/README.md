@@ -47,7 +47,7 @@ account check decides whether to offer a retry.
 
 [Account controls](../../src/app/features/account/elements/README.md) and
 [Chat](../../src/app/features/conversations/workspace/README.md) supply readings checked by
-[Protocol](../../../../libs/protocol/main/README.md). The timer never asks
+[Protocol](../../../../libs/protocol/models/chatgpt/README.md). The timer never asks
 the provider for another reading.
 
 ### Business logic

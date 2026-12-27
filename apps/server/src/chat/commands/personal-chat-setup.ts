@@ -8,7 +8,7 @@ import { chatModel, modelAccess, payerChoices } from '@opencrane/conversations/p
 import type { Setup, ModelUse } from '@opencrane/conversations/personal-chat/types';
 import { PersonalAssistantChoice } from '@opencrane/events-people-membership';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
-import { chatContextSchema, type ChatContext } from '@opencrane/protocol/chat';
+import { chatContextSchema, type ChatContext } from '@opencrane/protocol-chat-context';
 
 import type { ChatOptions } from '../options.ts';
 

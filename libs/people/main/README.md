@@ -70,7 +70,7 @@ NATS JetStream. [Authz](../../authz/README.md) checks
 permissions in OpenFGA. People uses the caller's PostgreSQL connection for
 member counts and access reviews. [Projections](../../projections/README.md)
 supplies the index of changes for each review.
-[Protocol](../../protocol/main/README.md) checks the removal request before
+[Protocol](../../protocol/people/removal/README.md) checks the removal request before
 People verifies the administrator’s permission and the reviewed revision.
 [Group contracts](../../protocol/people/groups/README.md) check the complete
 command before People checks the actor and the saved group history.

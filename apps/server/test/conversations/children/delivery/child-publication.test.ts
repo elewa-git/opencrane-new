@@ -12,7 +12,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations-membership/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { conversations } from '@opencrane/projections/conversations';
-import { chatMessageSchema, chatRowSchema, type ChatRow } from '@opencrane/protocol/chat';
+import { chatMessageSchema, chatRowSchema, type ChatRow } from '@opencrane/protocol-chat-feed';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';
 import { childFixture, childSession } from '../../../support/conversations/sessions/child-fixture.ts';

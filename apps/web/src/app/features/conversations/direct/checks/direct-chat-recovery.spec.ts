@@ -1,6 +1,6 @@
 import { By } from '@angular/platform-browser';
 import { assert, afterEach, it, vi } from 'vitest';
-import { chatMessageSchema, computerStateSchema } from '@opencrane/protocol/chat';
+import { chatMessageSchema, computerStateSchema } from '@opencrane/protocol-chat-feed';
 import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { DirectResult } from '../../../../../../state/conversations/direct/requests/chat-api.types';
 import { SessionExecutionMode } from '../../../../../../state/conversations/session-mode.types';

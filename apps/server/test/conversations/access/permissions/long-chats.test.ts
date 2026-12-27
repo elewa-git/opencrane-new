@@ -11,7 +11,8 @@ import { conversations } from '@opencrane/projections/conversations';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { viewAccess } from '@opencrane/computers-viewing/access';
-import { chatListSchema, chatChangeSchema } from '@opencrane/protocol/chat';
+import { chatListSchema } from '@opencrane/protocol-chat-directory';
+import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
 
 import {
   ActorId, SessionFrame, SessionContext, SharedEvent, WorkStatus, MessageField,

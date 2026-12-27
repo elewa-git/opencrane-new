@@ -7,7 +7,7 @@ import { childResultPublishedDataSchema }
 import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { FileEventType } from '@opencrane/events-files/names';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { chatRowSchema } from '@opencrane/protocol/chat';
+import { chatRowSchema } from '@opencrane/protocol-chat-feed';
 import { ChatRefused } from '../../participation/access.ts';
 import { isPublicChatId } from '../../sessions/public-id.ts';
 

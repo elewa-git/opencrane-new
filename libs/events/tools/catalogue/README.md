@@ -78,7 +78,7 @@ check the stored records and the browser contract checks the settings reply.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-catalogue
 nice -n 10 npx vitest run --maxWorkers=1 libs/events/tools/catalogue/test
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test libs/protocol/main/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test libs/protocol/tools/policy/test
 ```
 
 ```ts

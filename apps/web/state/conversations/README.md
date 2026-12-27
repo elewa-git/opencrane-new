@@ -154,7 +154,7 @@ checks each new request again.
 
 The [recipient picker](../../src/app/features/conversations/recipients/README.md) and
 [direct chat](../../src/app/features/conversations/direct/direct-chat.component.ts) use the same selection.
-[Protocol](../../../../libs/protocol/main/src/chat.ts) checks the replies from Server.
+[Protocol](../../../../libs/protocol/chat/participants/src/participants.ts) checks the replies from Server.
 Server checks the group position again before saving the first message.
 
 The [assistant picker](../../src/app/features/conversations/shared/README.md)

@@ -68,7 +68,7 @@ The [route](../../../apps/server/src/integrations/access/tool-permissions.ts) su
 the signed-in member and the server id. Only this route and the two direct
 tests import `@opencrane/tools-catalogue/tool-permissions`. Server checks the
 body after checking membership, the path and the query. The command uses
-the same [Protocol check](../../protocol/main/README.robot.md#personal-tool-choices)
+the same [Protocol check](../../protocol/tools/personal/README.robot.md)
 for direct callers before reading the policy. An invalid sequence leaves the
 member’s saved choice unchanged.
 

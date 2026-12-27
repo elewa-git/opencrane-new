@@ -12,12 +12,13 @@ import { members } from '@opencrane/projections/members';
 import { conversations } from '@opencrane/projections/conversations';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
-import { chatParticipantsSchema } from '@opencrane/protocol/chat';
+import { chatParticipantsSchema } from '@opencrane/protocol-chat-participants';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
 import * as chatAccess from '@opencrane/conversations/access';
-import { chatChangeSchema, chatParticipantCommandSchema } from '@opencrane/protocol/chat';
+import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
+import { chatParticipantCommandSchema } from '@opencrane/protocol-chat-participants';
 
 import { socketClose } from '../../../support/sockets/socket-close.ts';
 import {

@@ -5,7 +5,7 @@ import {
   chatContextSchema,
   type ChatContext,
   type MemoryAdmission,
-} from '@opencrane/protocol/chat';
+} from '@opencrane/protocol-chat-context';
 import { currentChatGptUsage } from '@opencrane/protocol-models-chatgpt';
 import { ContextMessage } from '@opencrane/protocol-connection-socket/context';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';

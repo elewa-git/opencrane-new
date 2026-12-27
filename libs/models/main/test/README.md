@@ -106,7 +106,7 @@ Developers run these tests against the models code to find out whether a change 
 access checks, payment choices or recovery after a restart.
 
 These checks exercise the [implementation](../src/README.md). Use the [protocol
-tests](../../../protocol/main/test/README.md) for browser message formats. Check the package guide for
+tests](../../../protocol/connection/checks/test/README.md) for browser message formats. Check the package guide for
 integration service requirements.
 
 See the [models guide](../README.md) for the wider context.

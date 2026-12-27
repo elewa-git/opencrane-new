@@ -69,7 +69,7 @@ from the saved selection. Preserve an explicit empty list in the settings reply.
 
 The [personal tool API](../../docs/api/tool-permissions.md) reads and changes
 only the signed-in member’s choices. For a change, pass the verified member id,
-server id and [checked choice](../../libs/protocol/main/README.robot.md#personal-tool-choices)
+server id and [checked choice](../../libs/protocol/tools/personal/README.robot.md)
 to the [Tools command](../../libs/tools/catalogue/README.robot.md#personal-tool-choices).
 Check membership and origin first. Parse the server id and require an empty
 query before reading the body. The [route tests](test/tools/access/my-tools.test.ts) check
@@ -4870,7 +4870,7 @@ the original-turn lookup past ten seconds and checks that no late frames arrive.
 Further tests check non-human authors, missing turn ids, unnecessary lookups
 and invalid outbound frames. GET and replay leave the event log unchanged and
 send no upstream requests.
-The protocol contract is in [the shared library](../../libs/protocol/main/README.robot.md#saved-budget-stop-notifications).
+The protocol contract is in [the shared library](../../libs/protocol/chat/feed/README.robot.md).
 Call-status references are included in the saved GET reply described above.
 Fresh-install qualification is NOT RUN. These socket tests do not prove browser
 behaviour; they prove that a held server read sends no late frame.

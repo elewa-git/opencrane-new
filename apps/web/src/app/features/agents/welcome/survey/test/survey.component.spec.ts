@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { z } from 'zod';
 import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
-import type { chatGroupsSchema } from '@opencrane/protocol/chat';
+import type { chatGroupsSchema } from '@opencrane/protocol-chat-participants';
 import type { surveyReceiptSchema } from '@opencrane/protocol-agents-survey';
 import type { Progress } from '@opencrane/protocol-agents-progress/types';
 import type { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';

@@ -21,7 +21,7 @@ import {
   welcomeReceiptSchema,
 } from '@opencrane/protocol-agents-welcome';
 import { messageObjectSchema } from '@opencrane/protocol-json';
-import { chatListWithWelcomeSchema } from '@opencrane/protocol/chat';
+import { chatListWithWelcomeSchema } from '@opencrane/protocol-chat-directory';
 
 // Web reads a subset of each reply. Keep the original fields for exact retry and privacy checks.
 const position = z.int();

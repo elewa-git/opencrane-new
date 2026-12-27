@@ -16,7 +16,7 @@ the request was sent, arrived or ran.
 
 Within [Events](../README.md), the [registry](../main/README.md) uses the
 definitions to register a decision and the start of a tool call.
-[Protocol](../../protocol/main/src/chat.ts) uses the decision check for the chat feed.
+[Protocol](../../protocol/chat/feed/src/feed.ts) uses the decision check for the chat feed.
 The [Approver](../../../apps/approver/README.md) decides whether to permit a request.
 Only the [Agent Gateway](../../../apps/agent-gateway/README.md) can send an agent's
 call to a tool. These checks run in memory without contacting either service.

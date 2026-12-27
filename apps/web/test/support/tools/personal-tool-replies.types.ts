@@ -10,7 +10,7 @@ import type {
   savedPersonalKeySchema,
   PersonalConnectionSettings,
 } from '@opencrane/protocol-tools-personal';
-import type { ChatContext } from '@opencrane/protocol/chat';
+import type { ChatContext } from '@opencrane/protocol-chat-context';
 import type {
   PersonalProfileDetail,
   PersonalProfileRow,

@@ -1,9 +1,12 @@
 /** @file Check each direct chat reply against its Protocol contract before returning data. */
 
+import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
+import { chatContextSchema } from '@opencrane/protocol-chat-context';
 import {
-  chatChangeSchema, chatColleaguesSchema, chatContextSchema, chatFeedSchema,
-  chatListSchema, chatParticipantsSchema, type ChatConversation, type ChatRow,
-} from '@opencrane/protocol/chat';
+  chatColleaguesSchema, chatParticipantsSchema,
+} from '@opencrane/protocol-chat-participants';
+import { chatListSchema, type ChatConversation } from '@opencrane/protocol-chat-directory';
+import { chatFeedSchema, type ChatRow } from '@opencrane/protocol-chat-feed';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { z } from 'zod';
 import { retryRead } from '../../../connection/reads/read-retry';

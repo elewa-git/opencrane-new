@@ -19,7 +19,7 @@ and Ownership use separate progress checks.
 
 [Record](../README.md) defines the evidence a member can see after a save.
 [Web](../../../../apps/web/state/files/README.md) and the packages that define
-[command replies](../../main/README.md) use the same checks. They run in memory
+[command replies](../../chat/changes/README.md) use the same checks. They run in memory
 and need no database or network connection.
 [Groups](../../people/groups/README.md) and [Ownership](../../people/ownership/README.md)
 use the separate progress checks to

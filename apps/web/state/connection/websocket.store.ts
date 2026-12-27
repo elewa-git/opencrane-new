@@ -6,7 +6,7 @@ import {
   serverMessageSchema,
 } from '@opencrane/protocol-connection-socket';
 import type { ClientMessage, ServerMessage } from '@opencrane/protocol-connection-socket/types';
-import { privateReplySchema } from '@opencrane/protocol/chat';
+import { privateReplySchema } from '@opencrane/protocol-chat-feed';
 import { BrowserSessionStore } from '../identity/browser-session.store';
 import { isPrivateFrame } from './private-frame';
 import { PAGE_LOCATION, RANDOM_SOURCE, SOCKET_FACTORY, SOCKET_OPEN } from './socket-factory';

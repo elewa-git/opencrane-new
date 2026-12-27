@@ -1,8 +1,7 @@
 /** @file Keep checked direct chat replies separate from requests and failed reads. */
 
-import type {
-  ChatConversation, chatListSchema, chatParticipantCommandSchema,
-} from '@opencrane/protocol/chat';
+import type { ChatConversation, chatListSchema } from '@opencrane/protocol-chat-directory';
+import type { chatParticipantCommandSchema } from '@opencrane/protocol-chat-participants';
 import type { DirectAction, chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import type { z } from 'zod';
 import { ConversationMode, ConversationReadFailure } from '../../list/conversation-list.types';

@@ -11,7 +11,7 @@ import { sharedChildConversationSchema } from '@opencrane/events-conversations-m
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { conversations } from '@opencrane/projections/conversations';
 import { members } from '@opencrane/projections/members';
-import { chatListSchema } from '@opencrane/protocol/chat';
+import { chatListSchema } from '@opencrane/protocol-chat-directory';
 import { chatOriginSchema } from '@opencrane/protocol-conversations-children/origin';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { childFixture, childSession } from '../../../support/conversations/sessions/child-fixture.ts';

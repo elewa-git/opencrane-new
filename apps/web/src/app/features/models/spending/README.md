@@ -69,7 +69,7 @@ flowchart TD
 ## How to run or test it
 
 The [save tests](../../../../../state/models/spending/requests/spending-reads.spec.ts) check that only the
-[exact refusal](../../../../../../../libs/protocol/main/README.robot.md#account-links-and-spending)
+[exact refusal](../../../../../../../libs/protocol/models/spending/README.robot.md)
 keeps an unconfirmed change available for correction.
 
 From the repository root, run

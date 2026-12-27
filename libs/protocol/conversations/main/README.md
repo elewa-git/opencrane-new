@@ -18,7 +18,7 @@ Web checks the reply from Server, then uses each accepted row to show current an
 conversations and to choose the initial mode for the next message.
 
 This [Protocol package](../../README.md) checks messages in the process
-that reads them. The [chat list](../../main/src/chat.ts) also includes welcome
+that reads them. The [chat list](../../chat/directory/src/directory.ts) also includes welcome
 rows and a cursor for the next page. [Web](../../../../apps/web/README.md)
 uses that reply to show current and archived conversations. Reading a row
 makes no call to the database, the event log or the agent gateway.

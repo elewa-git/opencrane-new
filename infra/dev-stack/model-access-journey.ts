@@ -5,7 +5,8 @@ import type { APIResponse, Locator, Page, Response } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
-import { chatContextSchema, chatFeedSchema } from '@opencrane/protocol/chat';
+import { chatContextSchema } from '@opencrane/protocol-chat-context';
+import { chatFeedSchema } from '@opencrane/protocol-chat-feed';
 import {
   modelAccessResponseSchema,
 } from '@opencrane/protocol-models-access';

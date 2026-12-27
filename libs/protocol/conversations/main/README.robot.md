@@ -6,7 +6,7 @@ Import `conversationRow` and `chatConversationSchema` from `@opencrane/protocol-
 [Server](../../../../apps/server/src/chat/lists/conversation-list.ts) sets `kind` to
 `conversationRow` for a conversation. Web checks it with the schema.
 The [row schema](src/rows.ts) is one branch of the list returned by
-[chatListWithWelcomeSchema](../../main/src/chat.ts). The welcome entry and
+[chatListWithWelcomeSchema](../../chat/directory/src/directory.ts). The welcome entry and
 cursor are checked outside this package.
 
 ## Choices

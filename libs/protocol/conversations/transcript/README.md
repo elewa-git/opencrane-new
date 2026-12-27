@@ -19,7 +19,7 @@ the change or whether the row answers a command.
 
 This [conversation protocol](../README.md) package supplies the names used in
 [Web state](../../../../apps/web/state/conversations/README.md). Server selects the
-fields a member can see and [Protocol](../../main/src/chat.ts) checks the row
+fields a member can see and [Protocol](../../chat/feed/src/feed.ts) checks the row
 before a store decides how to display it. The browser reads the same names
 as the writers of [saved events](../../../events/README.md).
 

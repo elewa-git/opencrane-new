@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import type { ChatRow } from '@opencrane/protocol/chat';
+import type { ChatRow } from '@opencrane/protocol-chat-feed';
 import { assert, expect, it, vi } from 'vitest';
 import { UploadBatchStore } from './upload-batch.store';
 import type { UploadFailure } from './upload-batch.types';

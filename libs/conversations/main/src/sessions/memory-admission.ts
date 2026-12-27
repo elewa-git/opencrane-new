@@ -1,5 +1,5 @@
 // Explain which unfinished or failed checks keep private memory disabled.
-import type { MemoryAdmission } from '@opencrane/protocol/chat';
+import type { MemoryAdmission } from '@opencrane/protocol-chat-context';
 
 export const memoryAdmission: MemoryAdmission = {
   state: 'disabled',

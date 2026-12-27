@@ -2,7 +2,7 @@
 
 import {
   chatListChangedSchema, welcomeListRowSchema, type ChatConversation, type WelcomeListRow,
-} from '@opencrane/protocol/chat';
+} from '@opencrane/protocol-chat-directory';
 import {
   assistantKindSchema,
   conversationModeSchema,

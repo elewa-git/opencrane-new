@@ -1,6 +1,6 @@
 /** @file Check access and message order before updating a direct or group chat. */
 
-import { chatSubscribeSchema, chatUpdateKind, type ChatRow } from '@opencrane/protocol/chat';
+import { chatSubscribeSchema, chatUpdateKind, type ChatRow } from '@opencrane/protocol-chat-feed';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import { isPrivateFrame } from '../../../connection/private-frame';
 import {

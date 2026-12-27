@@ -12,7 +12,7 @@ import { models } from '@opencrane/models-pricing';
 import { ownershipSubject } from '@opencrane/people/ownership/state';
 import { modelForTask } from '@opencrane/models/routing';
 import { readEvents } from '@opencrane/projections/runner';
-import { chatContextSchema } from '@opencrane/protocol/chat';
+import { chatContextSchema } from '@opencrane/protocol-chat-context';
 import { openFormerOwnerChat, type DirectExchange } from './browser-former-owner.ts';
 import { readConversations } from './browser-group-chat.ts';
 import { prepareColleagueWorkspace } from './browser-persona.ts';

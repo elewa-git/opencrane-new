@@ -38,7 +38,7 @@ the saved events, permissions and conversation list.
 
 The [direct chat fixture](../../support/conversations/sessions/README.md) starts
 [Server](../../../src/chat/README.md) with two participants and a separate owner.
-The [chat contracts](../../../../../libs/protocol/main/README.md) check the replies.
+The [chat contracts](../../../../../libs/protocol/chat/README.md) check the replies.
 
 ## How to run or test it
 

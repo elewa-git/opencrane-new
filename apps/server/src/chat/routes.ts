@@ -58,7 +58,8 @@ import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refu
 import { PayingGroupRefused } from '@opencrane/people/paying-group';
 import { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
-import { chatListChangedSchema, chatMessageRefusalSchema } from '@opencrane/protocol/chat';
+import { chatListChangedSchema } from '@opencrane/protocol-chat-directory';
+import { chatMessageRefusalSchema } from '@opencrane/protocol-chat-changes';
 
 import { requireMember } from '../members/guard.ts';
 import { withPersonalSetup } from './commands/personal-chat-setup.ts';

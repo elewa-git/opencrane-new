@@ -28,7 +28,7 @@ or check again.
 The [list command contract](../../../../../../libs/protocol/conversations/list/README.md)
 supplies the archive and read actions and their required fields.
 The [page store](../page.store.ts) supplies the current visit.
-[Protocol](../../../../../../libs/protocol/main/README.md) defines the replies
+[Protocol](../../../../../../libs/protocol/chat/README.md) defines the replies
 that [Server](../../../../../server/README.md) sends back.
 
 ### Business logic

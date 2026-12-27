@@ -125,7 +125,7 @@ Import [DecisionEventType](../decisions/README.robot.md) from `@opencrane/events
 for permission decisions and tool dispatch results.
 The event registry owns the complete saved fields.
 [Conversations](../../conversations/main/src/turns/messages/display.ts) selects
-the fields a member may see. [Protocol](../../protocol/main/src/chat.ts)
+the fields a member may see. [Protocol](../../protocol/chat/feed/src/feed.ts)
 checks the row when the browser reads it.
 
 ## File uploads

@@ -32,7 +32,7 @@ record missing text or a private process exiting.
 ## How it connects
 
 The [registry](../main/src/registry.ts) associates a name with the fields
-the event store will accept. [Protocol](../../protocol/main/src/chat.ts)
+the event store will accept. [Protocol](../../protocol/chat/feed/src/feed.ts)
 uses the same names to check rows sent to a browser.
 
 ## How to run or test it

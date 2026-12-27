@@ -1,5 +1,5 @@
 /** @file Check the Web command and saved reply against the same contracts Server uses. */
-import { chatChangeSchema } from '@opencrane/protocol/chat';
+import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
 import { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import type { z } from 'zod';
 

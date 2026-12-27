@@ -2,7 +2,7 @@
 
 import { signal, type Signal } from '@angular/core';
 import { z } from 'zod';
-import { chatContextSchema } from '@opencrane/protocol/chat';
+import { chatContextSchema } from '@opencrane/protocol-chat-context';
 import {
   personalConnectionSettingsSchema,
   type PersonalConnectionSettings,

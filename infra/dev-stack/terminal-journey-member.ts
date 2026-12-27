@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Page, WebSocket } from 'playwright';
-import { chatContextSchema } from '@opencrane/protocol/chat';
+import { chatContextSchema } from '@opencrane/protocol-chat-context';
 import { decodeSession } from '@opencrane/auth/session';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { z } from 'zod';

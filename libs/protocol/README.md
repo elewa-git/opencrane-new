@@ -65,8 +65,10 @@ Protocol supports the [business and platform domains](../../docs/architecture/ar
 [Connection checks](connection/checks/README.md) cover greetings, errors and event checks.
 [Socket messages](connection/socket/README.md) distinguish browser requests from server replies.
 [JSON validation](json/README.md) preserves extra fields for the receiving message check.
-The [main package](main/README.md) publishes checks for messages across the
-product. [Messages about assistants](agents/README.md) include the four
+[Chat messages](chat/README.md) have separate packages for the
+[feed](chat/feed/README.md), [changes](chat/changes/README.md),
+[participants](chat/participants/README.md), [directory](chat/directory/README.md)
+and [context](chat/context/README.md). [Messages about assistants](agents/README.md) include the four
 answers people can reopen during setup. [Shared assistants](agents/shared/README.md)
 checks the choices for a private session and the replies to a group administrator.
 [Memory messages](memory/README.md)
@@ -176,7 +178,7 @@ const account = accountResponseSchema.safeParse({
 
 ## Where to read more
 
-- [Message contracts](main/README.robot.md) explain the available fields and limits.
+- [Chat message contracts](README.robot.md) explain the available fields and limits.
 - [Survey](agents/survey/README.md) checks each answer and the request to change it.
 - [Welcome chat](agents/welcome/README.md) checks requests and saved welcome replies.
 - [Welcome setup](agents/onboarding/README.md) names the pages and routes.

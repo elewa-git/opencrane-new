@@ -1,6 +1,7 @@
 /** @file Build the visible transcript and file list from the recorded conversation rows. */
 
-import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory';
+import type { ChatRow } from '@opencrane/protocol-chat-feed';
 import { conversationStatusSchema } from '@opencrane/protocol-conversations/modes';
 
 import { fileRefusalWords } from '../../files/file-refusal-words.ts';

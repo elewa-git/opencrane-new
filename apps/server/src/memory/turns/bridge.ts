@@ -20,7 +20,7 @@ import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversation
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { memoryChanges } from '@opencrane/memory-turn-privacy/watch-revisions';
 import { invalidateMemoryAccess } from '@opencrane/memory-turn-privacy/withdrawal';
-import { privateOutputClearedSchema } from '@opencrane/protocol/chat';
+import { privateOutputClearedSchema } from '@opencrane/protocol-chat-feed';
 
 import type {
   Admitted, Computer, Options, Report, TrackedTurn, TurnConnection,

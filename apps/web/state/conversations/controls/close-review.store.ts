@@ -1,7 +1,9 @@
 /** @file Check saved closure before offering another command or dismissing a chat. */
 
 import { signal, type Signal } from '@angular/core';
-import { chatChangeSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol/chat';
+import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
+import { type ChatConversation } from '@opencrane/protocol-chat-directory';
+import { type ChatRow } from '@opencrane/protocol-chat-feed';
 import { z } from 'zod';
 import type { Colleague } from '../direct/recipients/recipient-picker.types';
 import { ConversationStatus } from '../list/conversation-list.types';

@@ -32,7 +32,7 @@ checks that a chosen group is still current before accepting the message.
 [Direct chat](../direct/direct-chat.component.ts) supplies the colleague search
 and receives the reviewed selection. Server checks that the group is still current
 before it accepts the first message.
-[Protocol](../../../../../../../libs/protocol/main/src/chat.ts) checks each page
+[Protocol](../../../../../../../libs/protocol/chat/participants/src/participants.ts) checks each page
 of groups and the members the sender can review. The store ignores a reply
 when the sender has chosen another group. A failed group lookup leaves
 individual selection available. Closing the picker cancels outstanding reads.

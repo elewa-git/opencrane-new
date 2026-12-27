@@ -30,7 +30,7 @@ recognise a retry or a new event.
 
 [Server](../../../../apps/server/src/chat/routes.ts) supplies the member and chat
 ids. The checks use [chat events](../../../events/conversations/README.md)
-for group and message limits and [Protocol](../../../protocol/main/src/chat.ts)
+for group and message limits and [Protocol](../../../protocol/models/chatgpt/src/plan.ts)
 for the plan offer.
 
 ### Business logic

@@ -15,7 +15,7 @@ before the change is replayed, using only the data in the record.
 ## Where it fits
 
 This [Conversation events](../README.md) package checks data in memory.
-[Protocol](../../../protocol/main/src/chat.ts) uses its identifiers on incoming requests.
+[Protocol](../../../protocol/chat/feed/src/feed.ts) uses its identifiers on incoming requests.
 [Membership](../membership/README.md) uses these IDs and modes when checking the audience.
 The [event parser](../../main/src/parse.ts) checks who issued a preference command.
 Membership checks the saved fields, including which join they refer to.

@@ -5,7 +5,7 @@ import {
   chatMessageSchema,
   privateReplySchema,
   privateOutputClearedSchema,
-} from '@opencrane/protocol/chat';
+} from '@opencrane/protocol-chat-feed';
 import {
   helloMessageSchema,
   helloEchoSchema,

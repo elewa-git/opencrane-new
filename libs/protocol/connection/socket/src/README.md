@@ -29,7 +29,7 @@ Web and Server use the same lists, so each can recognise the messages it is allo
 receive.
 
 [Connection checks](../../checks/README.md), [member changes](../../../people/updates/README.md),
-[chat](../../../main/src/chat.ts) and [budget summaries](../../../models/budgets/README.md)
+[chat](../../../chat/feed/src/feed.ts) and [budget summaries](../../../models/budgets/README.md)
 own the individual fields. Server checks access before sending a reply.
 
 ### Business logic

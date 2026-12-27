@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { expect, it, vi } from 'vitest';
 
-import type { ChatConversation } from '@opencrane/protocol/chat';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory';
 import { DirectDraftStore } from './draft.store';
 
 const colleague = { memberId: 'bob', displayName: 'Bob' };

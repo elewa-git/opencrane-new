@@ -1,5 +1,5 @@
 import { assert, it, vi } from 'vitest';
-import type { ChatConversation } from '@opencrane/protocol/chat';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory';
 import {
   failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
 } from '../../../../test/support/conversations/conversation-change';

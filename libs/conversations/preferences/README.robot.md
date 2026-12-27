@@ -40,7 +40,7 @@ supply the positions and choices when the reader rebuilds it.
 For `stateChange`, Server supplies the current join ID. Match the member,
 conversation and command before comparing the conversations checkpoint
 with the saved sequence. Follow `chatChangeSchema` from
-`@opencrane/protocol/chat`. An absent or earlier checkpoint means `applying`.
+`@opencrane/protocol-chat-changes`. An absent or earlier checkpoint means `applying`.
 An equal or later checkpoint means `current`. A preference never changes
 permissions, so the permission status is always `current` on this reply.
 A missing or mismatched command returns no status.

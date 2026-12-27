@@ -16,7 +16,7 @@ use Zod in both applications. Validation alone grants no access.
   to check against the [event catalogue](../../../events/README.md).
 - Replies can echo a greeting, report an error or an event check, or carry
   [member changes](../../people/updates/README.robot.md) and
-  [chat updates](../../main/README.robot.md). A member subscription can
+  [chat updates](../../chat/feed/README.robot.md). A member subscription can
   resume at a saved position. Replies carry the projection generation.
 - Chat permits private replies and a notice to clear one. A budget stop
   names the conversation, turn, generation and position. It cannot include
@@ -33,7 +33,7 @@ No member ID or assistant ID may be supplied. Server uses the authenticated
 session.
 
 The strict reply has `type: "context"`, the same topic, `data` checked by
-[chatContextSchema](../../main/src/chat.ts) and an optional
+[chatContextSchema](../../chat/context/src/context.ts) and an optional
 [private budget summary](../../models/budgets/README.robot.md). Amounts
 are integer euro cents. The absence of a summary remains valid.
 

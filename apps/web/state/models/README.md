@@ -32,7 +32,7 @@ The model and spending screens decide when to read this information, and the ser
 whether the current member may see it.
 
 The [screens](../../src/app/features/models/README.md) choose when to read this data.
-[Protocol](../../../../libs/protocol/main/README.md) checks each response.
+[Protocol](../../../../libs/protocol/models/README.md) checks each response.
 The [server](../../../server/README.md) decides whether the current member has access.
 
 ### Business logic

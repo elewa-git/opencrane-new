@@ -7,7 +7,8 @@ import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { until } from '@opencrane/authz/testing';
 import { conversations } from '@opencrane/projections/conversations';
 import { members } from '@opencrane/projections/members';
-import { chatMessageSchema, chatParticipantsSchema } from '@opencrane/protocol/chat';
+import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
+import { chatParticipantsSchema } from '@opencrane/protocol-chat-participants';
 import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';
 import { childFixture, childSession } from '../../../support/conversations/sessions/child-fixture.ts';
 

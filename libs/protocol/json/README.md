@@ -18,7 +18,7 @@ The checks for socket messages and chat rows use this validator for extra detail
 registry can then see every key it needs for its own check.
 
 [Protocol](../README.md) uses this check for
-[socket messages](../connection/socket/src/messages.ts) and [chat rows](../main/src/chat.ts).
+[socket messages](../connection/socket/src/messages.ts) and [chat rows](../chat/feed/src/feed.ts).
 The event registry needs every key when it checks a message. The validator
 runs in Web, Server and Computer without a connection to a database.
 Use `messageObjectSchema` when reading named fields from a message.

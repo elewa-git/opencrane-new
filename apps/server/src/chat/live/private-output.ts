@@ -17,7 +17,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { approvalActivity, changesDecisionActivity } from '@opencrane/models/decision-activity';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
-import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol/chat';
+import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol-chat-feed';
 
 import type { ChatOptions } from '../options.ts';
 import type { BridgeInput, PrivateReplyCheck, PrivateReplyConnection } from '../reports/reports.types.ts';

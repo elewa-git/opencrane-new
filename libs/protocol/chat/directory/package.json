@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-chat-directory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check conversation list pages, the welcome entry and changes to the saved list.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/directory.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/protocol-conversations": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

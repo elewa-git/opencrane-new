@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it } from 'vitest';
 
 import { parseEventByType } from '@opencrane/events/parse';
-import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol/chat';
+import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import { chatDisplayData } from '@opencrane/conversations/display';
 
 import { replayConversation } from '../../../../web/test/conversations/replay-conversation.ts';

@@ -23,7 +23,7 @@ The [saved message](../../events/conversations/turns/src/messages.ts) determines
 the permitted execution mode.
 
 Only a post may specify `useChatGptPlan: true`. A supplied `chatGptPlanOfferId`
-requires that choice and must pass the [offer check](../../protocol/main/src/chat.ts).
+requires that choice and must pass the [offer check](../../protocol/models/chatgpt/src/plan.ts).
 Return the choice and offer id separately from the checked command. Server
 checks entitlement. The caller cannot supply a private plan reference.
 

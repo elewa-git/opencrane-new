@@ -39,7 +39,7 @@ as the recorded stop. A charged
 call can carry `chargedCents`. A held or possibly sent call can carry
 `heldCents`. A released call carries neither. The route checks the caller
 before deciding which amounts may appear.
-See the [notification contract](../../main/README.robot.md#saved-budget-stop-notifications)
+See the [notification contract](../../chat/feed/README.robot.md)
 for the separate message that prompts a read.
 
 ## Private monthly budget

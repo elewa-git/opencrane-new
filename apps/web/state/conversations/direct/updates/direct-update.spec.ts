@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { chatSubscribeSchema } from '@opencrane/protocol/chat';
+import { chatSubscribeSchema } from '@opencrane/protocol-chat-feed';
 import { serverMessageSchema } from '@opencrane/protocol-connection-socket';
 import { conversationSubscription, readDirectUpdate } from './direct-update';
 

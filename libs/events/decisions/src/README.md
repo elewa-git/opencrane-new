@@ -23,7 +23,7 @@ registry accepts a saved change.
 
 ## How it connects
 
-The [registry](../../main/src/registry.ts) and [chat reader](../../../protocol/main/src/chat.ts)
+The [registry](../../main/src/registry.ts) and [chat reader](../../../protocol/chat/feed/src/feed.ts)
 import these values directly. This module needs no running service.
 
 ## How to run or test it

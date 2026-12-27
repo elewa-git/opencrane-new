@@ -172,7 +172,7 @@
         "test/**/*.ts"
       ]
     },
-    "libs/protocol/main": {
+    "libs/protocol/chat/*": {
       "entry": [
         "test/**/*.test.ts"
       ],

@@ -27,9 +27,9 @@ function checkout(context)
   context.after(() => rmSync(folder, { recursive: true, force: true }));
   execFileSync('git', ['init', '--quiet'], { cwd: folder });
   write(folder, 'tsconfig.base.json', JSON.stringify({ compilerOptions: options }));
-  for (const packagePath of ['libs/protocol/main', 'libs/protocol/agents/onboarding', library])
+  for (const packagePath of ['libs/protocol/json', 'libs/protocol/agents/onboarding', library])
   {
-    const extendsPath = packagePath === 'libs/protocol/main' ? '../../../' : '../../../../';
+    const extendsPath = packagePath === 'libs/protocol/json' ? '../../../' : '../../../../';
     const settings = { extends: extendsPath + 'tsconfig.base.json', include: ['src', 'test'] };
     write(folder, packagePath + '/package.json', '{}');
     write(folder, packagePath + '/tsconfig.json', JSON.stringify(settings));

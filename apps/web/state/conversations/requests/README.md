@@ -29,7 +29,7 @@ Stores make these requests on behalf of the screen and use the checked replies t
 chat.
 
 The [session](../session/chat-session.store.ts) supplies the selected conversation. The
-[Protocol contract](../../../../../libs/protocol/main/src/chat.ts) checks the replies.
+[Protocol contract](../../../../../libs/protocol/chat/feed/src/feed.ts) checks the replies.
 Components ask their store to act and never send these requests directly.
 
 ### Business logic

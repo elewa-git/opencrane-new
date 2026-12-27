@@ -5,7 +5,7 @@ import { WebSocket } from 'ws';
 
 import { until } from '@opencrane/authz/testing';
 import { conversations } from '@opencrane/projections/conversations';
-import { chatMessageSchema } from '@opencrane/protocol/chat';
+import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
 
 import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';
 import { socketInbox } from '../../sockets/socket-inbox.ts';

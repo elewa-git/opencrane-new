@@ -30,7 +30,7 @@ Members open history from the website, and the server checks their access for ev
 [Page selection](../../navigation/app-page.component.ts) opens history. The
 [server](../../../../../server/README.md) checks access for each request.
 The [history store](../../../../state/record/README.md) checks each reply with
-[Protocol](../../../../../../libs/protocol/main/README.md) and displays
+[Protocol](../../../../../../libs/protocol/record/history/README.md) and displays
 only the evidence supplied for that request.
 
 ### Business logic

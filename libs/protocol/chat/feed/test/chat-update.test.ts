@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { chatMessageSchema, chatUpdateKind } from '../src/chat.ts';
+import { chatMessageSchema, chatUpdateKind } from '../src/feed.ts';
 
 function checksOrdinaryUpdates()
 {

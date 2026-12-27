@@ -8,10 +8,11 @@ import { conversations } from '@opencrane/projections/conversations';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { messageObjectSchema } from '@opencrane/protocol-json';
+import { chatListSchema } from '@opencrane/protocol-chat-directory';
 import {
-  chatListSchema, chatFeedSchema, chatColleaguesSchema, chatGroupsSchema,
-  chatGroupSnapshotSchema,
-} from '@opencrane/protocol/chat';
+  chatColleaguesSchema, chatGroupsSchema, chatGroupSnapshotSchema,
+} from '@opencrane/protocol-chat-participants';
+import { chatFeedSchema } from '@opencrane/protocol-chat-feed';
 
 import { directFixture } from '../../support/conversations/sessions/direct-fixture.ts';
 import {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { chromium, type Page } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth/config';
-import { chatContextSchema } from '@opencrane/protocol/chat';
+import { chatContextSchema } from '@opencrane/protocol-chat-context';
 import { readJourneyApi } from './browser-api.ts';
 import { authEnv } from './config.ts';
 import { localOrigin } from './identity.ts';

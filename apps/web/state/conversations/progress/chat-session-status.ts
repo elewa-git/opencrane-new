@@ -1,7 +1,7 @@
 /** @file Keep computer status and waiting notices in step with the current assistant turn. */
 
 import { computed, type WritableSignal } from '@angular/core';
-import { computerStateSchema, type ComputerState } from '@opencrane/protocol/chat';
+import { computerStateSchema, type ComputerState } from '@opencrane/protocol-chat-feed';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import {
   SessionWaitReason, type ComputerMessageState, type SessionWaitSignals, type SessionWaitState,

@@ -1,7 +1,7 @@
 import { assert, expect, it } from 'vitest';
 import { memberBudgetSchema } from '@opencrane/protocol-models-budgets/member';
 import { chatContextSubscribeSchema } from '../src/chat-context.ts';
-import { chatMessageSchema, privateOutputClearedSchema, privateReplySchema } from '@opencrane/protocol/chat';
+import { chatMessageSchema, privateOutputClearedSchema, privateReplySchema } from '@opencrane/protocol-chat-feed';
 import { serverMessageSchema } from '../src/messages.ts';
 
 /** Check the wire names independently of the application. */

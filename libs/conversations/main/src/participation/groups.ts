@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { TeamMembershipEvent, teamCreated } from '@opencrane/events-people-membership';
 import type { ChatCommand } from '@opencrane/conversations-commands/types';
-import type { chatGroupSnapshotSchema } from '@opencrane/protocol/chat';
+import type { chatGroupSnapshotSchema } from '@opencrane/protocol-chat-participants';
 import {
   accountResponseSchema, memberGroupLimit,
 } from '@opencrane/protocol-people-members';

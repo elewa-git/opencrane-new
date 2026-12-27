@@ -1,7 +1,7 @@
 /** @file Keep the messages and read position for one visit to a human conversation. */
 
 import { signal } from '@angular/core';
-import type { ChatRow } from '@opencrane/protocol/chat';
+import type { ChatRow } from '@opencrane/protocol-chat-feed';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 
 import { conversationSubscription, readDirectUpdate } from './updates/direct-update';

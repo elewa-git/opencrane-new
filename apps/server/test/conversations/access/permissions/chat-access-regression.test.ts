@@ -11,9 +11,9 @@ import { until } from '@opencrane/authz/testing';
 import { wireSubject } from '@opencrane/event-store/contract';
 import { conversations } from '@opencrane/projections/conversations';
 import { envelope } from '@opencrane/event-store/model-event';
-import { chatMessageSchema } from '@opencrane/protocol/chat';
+import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import { conversationParticipationReader } from '@opencrane/conversations/access';
-import { chatChangeSchema } from '@opencrane/protocol/chat';
+import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
 
 import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';
 import { completeChatWelcome } from '../../../support/onboarding/completed-welcome.ts';

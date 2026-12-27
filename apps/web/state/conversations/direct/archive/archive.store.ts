@@ -1,7 +1,7 @@
 /** @file Check the archive choice for the current membership of a conversation. */
 
 import { signal } from '@angular/core';
-import type { ChatConversation } from '@opencrane/protocol/chat';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory';
 import { changeArchive, checkDirectChange } from '../requests/chat-api';
 import { newDirectCommandId } from '../requests/command-id';
 import { DirectAction } from '@opencrane/protocol-conversations-list/preferences';

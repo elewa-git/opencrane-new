@@ -42,7 +42,7 @@ and effect position.
 ## Budget and charge choices
 
 Use `@opencrane/protocol-models-spending/values` for the names used in Web forms
-and [budget checks](../../main/README.robot.md#account-links-and-spending).
+and [budget checks](../budgets/README.robot.md).
 The report checks use `EffectEventType` from `@opencrane/events-effects`.
 The module takes its browser choices from Zod enums over the
 [saved values](../../../events/effects/src/effect-values.ts). It does not

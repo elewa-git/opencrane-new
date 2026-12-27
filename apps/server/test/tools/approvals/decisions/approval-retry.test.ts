@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import type { RetainedCall } from '@opencrane/tools-approvals/types';
-import { chatFeedSchema } from '@opencrane/protocol/chat';
+import { chatFeedSchema } from '@opencrane/protocol-chat-feed';
 import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
 import { conversations, readConversation } from '@opencrane/projections/conversations';
 import { readApproval } from '@opencrane/models/approvals';

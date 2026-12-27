@@ -18,7 +18,7 @@ This part of [Conversation events](../README.md) runs in memory.
 [Server](../../../../apps/server/src/chat/reports/reports.ts) checks the active turn.
 The [registry](../../main/src/registry.ts) checks the saved fields.
 The [chat reader](../../../conversations/main/src/turns/messages/display.ts)
-and [Protocol](../../../protocol/main/src/chat.ts) use the same command labels
+and [Protocol](../../../protocol/chat/feed/src/feed.ts) use the same command labels
 when presenting the activity in a browser.
 
 ```mermaid

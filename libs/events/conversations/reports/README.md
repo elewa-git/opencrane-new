@@ -16,7 +16,7 @@ no validators and grants no write permission.
 ## Where it fits
 
 This [Events](../../README.md) package is a list of values used in the
-browser and in the customer installation. [Protocol](../../../protocol/main/src/chat.ts)
+browser and in the customer installation. [Protocol](../../../protocol/chat/feed/src/feed.ts)
 uses them to recognise tool updates in chat. Importing the names
 loads no validators and grants no right to write. The [registry](../../main/src/registry.ts)
 uses [Conversation activity](../activity/README.md) to match the report names

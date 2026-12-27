@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { chatRowSchema } from '../src/chat.ts';
+import { chatRowSchema } from '../src/feed.ts';
 
 it('accepts only reviewed command labels in chat rows, including older rows without one', () => {
   const row = { id: 'command', position: 2, type: 'agent.command_ran',

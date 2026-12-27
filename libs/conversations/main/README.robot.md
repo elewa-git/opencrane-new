@@ -135,7 +135,7 @@ Server checks the request body with `chatCommandFields.parse`. Each value must b
 [a JSON value](../../protocol/json/README.robot.md) if present. Pass the result to
 `readChatCommand` with the member id and the conversation id from the route.
 Only a message can use the member's plan. Keep the offer id separate from the
-command. The [plan validator](../../protocol/main/src/chat.ts) checks its format.
+command. The [plan validator](../../protocol/models/chatgpt/src/plan.ts) checks its format.
 
 `chatCommand` also checks submissions from workers. Only the validated conversation
 mode or execution mode can reach the write and retry checks.

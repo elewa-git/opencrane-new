@@ -1,10 +1,9 @@
 /** @file Check Server replies before updating assistant chat state. */
 
 import { z } from 'zod';
-import {
-  chatContextSchema, chatFeedSchema, chatMessageRefusalSchema,
-  savedChatMessageSchema,
-} from '@opencrane/protocol/chat';
+import { chatContextSchema } from '@opencrane/protocol-chat-context';
+import { chatMessageRefusalSchema, savedChatMessageSchema } from '@opencrane/protocol-chat-changes';
+import { chatFeedSchema } from '@opencrane/protocol-chat-feed';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 

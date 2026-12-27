@@ -1,29 +1,26 @@
-/** @file Check chat requests, saved message receipts and the replies Web can display. */
+/** @file Check the rows and live updates that keep an open conversation in sync with Server. */
 import { z } from 'zod';
-import { WelcomeRefusal } from '@opencrane/protocol-agents-welcome/types';
-import { messageJsonSchema } from '@opencrane/protocol-json';
-import { memberRoleSchema } from '@opencrane/events-people-membership';
-import { chatGptAccountSchema, chatGptUsageSchema } from '@opencrane/protocol-models-chatgpt';
-import { chatGptPlanRefusalSchema, chatGptPlanOfferIdSchema }
-  from '@opencrane/protocol-models-chatgpt/plan';
+
 import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,
 } from '@opencrane/events-conversations-activity/tool-activity';
-import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { commandActivityLabelSchema }
   from '@opencrane/events-conversations-activity/command-activity';
-import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
-import { chatConversationSchema } from '@opencrane/protocol-conversations/rows';
-import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 
+/** Check whether the assistant’s computer is ready, starting, recovering or unnecessary. */
 export const computerStateSchema = z.enum(['ready', 'starting', 'recovering', 'not_applicable']);
+/** Describe the computer state shown beside an open conversation. */
 export type ComputerState = z.infer<typeof computerStateSchema>;
+/** Ask for live updates after the last conversation position the browser has seen. */
 export const chatSubscribeSchema = z.object({ type: z.literal('subscribe'), topic: z.literal('conversation'),
   conversationId: chatIdSchema, since: z.int().nonnegative(), generation: z.int().nonnegative().optional() }).strict();
 
@@ -144,6 +141,7 @@ function validateRowFields(row: DisplayRow, context: z.RefinementCtx): void
   }
 }
 
+/** Check the fields a client can display for each kind of saved conversation event. */
 export const chatRowSchema = chatDisplayRow.superRefine(validateRowFields);
 
 const chatUpdateSchema = z.object({ version: z.literal(1), topic: z.literal('conversation'), conversationId: z.string(),
@@ -167,6 +165,7 @@ const budgetStopNotificationSchema = chatUpdateSchema.extend({
   computerLostAt: z.never().optional(),
   dispatcherReady: z.never().optional(),
 });
+/** Check private output against the conversation, turn and input that requested it. */
 export const privateReplySchema = z.strictObject({
   version: z.literal(1), topic: z.literal('conversation'), type: z.literal('private_reply'),
   conversationId: chatIdSchema, turnId: chatIdSchema, threadId: chatIdSchema,
@@ -178,9 +177,12 @@ const privateReplyIdentitySchema = privateReplySchema.omit(privateReplyPayloadFi
 const privateOutputClearedShape = {
   type: z.literal('private_output_cleared'),
 };
+/** Identify the private reply the browser must remove when its output is cleared. */
 export const privateOutputClearedSchema = privateReplyIdentitySchema.extend(privateOutputClearedShape);
+/** Accept an ordinary chat update or a budget stop tied to a specific turn. */
 export const chatMessageSchema = z.union([chatUpdateSchema, budgetStopNotificationSchema]);
 
+/** Check a page of chat rows and the position from which live updates can continue. */
 export const chatFeedSchema = z.object({
   rows: z.array(chatRowSchema), position: z.int().nonnegative(), generation: z.int().nonnegative(),
   before: z.int().positive().nullable().optional(),
@@ -188,103 +190,6 @@ export const chatFeedSchema = z.object({
   computerLostAt: z.string().datetime().optional(),
   dispatcherReady: z.boolean().optional(),
 });
-export const memoryAdmissionSchema = z.object({
-  state: z.literal('disabled'),
-  failing: z.array(z.string()),
-}).strict();
-export type MemoryAdmission = z.infer<typeof memoryAdmissionSchema>;
-export const welcomeListRowSchema = z.strictObject({
-  kind: z.literal('welcome'), welcomeId: chatIdSchema, route: z.literal('/welcome'),
-  title: z.literal('Welcome'), createdAt: z.string().datetime(),
-  activityAt: z.string().datetime(), unread: z.literal(0),
-  archived: z.boolean(), archivePosition: z.int().nonnegative(),
-});
-export type WelcomeListRow = z.infer<typeof welcomeListRowSchema>;
-export const chatListWithWelcomeSchema = z.object({ rows: z.array(z.union([
-  chatConversationSchema, welcomeListRowSchema,
-])), nextCursor: z.string().max(2000).nullable().optional() });
-export type ChatConversation = z.infer<typeof chatConversationSchema>;
-type ListRow = z.infer<typeof chatListWithWelcomeSchema>['rows'][number];
-function isConversationRow(row: ListRow): row is ChatConversation {
-  return row.kind !== 'welcome';
-}
-/** Let a reader restart once after a saved change has invalidated its page cursor. */
-export const chatListChangedSchema = z.object({ status: z.literal('list_changed') });
 
-export const chatListSchema = chatListWithWelcomeSchema.transform(function legacyChatRows(reply) {
-  const rows = reply.rows.filter(isConversationRow);
-  return { ...reply, rows };
-});
-export const chatColleaguesSchema = z.object({
-  rows: z.array(z.object({ memberId: z.string(), displayName: z.string().nullable() }).strict()),
-  next: z.string().nullable(),
-}).strict();
-export const chatGroupsSchema = z.object({
-  rows: z.array(z.object({ groupId: z.string(), name: z.string() }).strict()),
-  next: z.string().nullable(),
-}).strict();
-export const chatGroupSnapshotSchema = z.object({
-  groupId: z.string(), name: z.string(), position: z.int().nonnegative(),
-  members: chatColleaguesSchema.shape.rows,
-}).strict();
-export const chatChangeSchema = z.object({
-  status: z.literal('appended'), conversationId: z.string(), commandId: z.string(),
-  type: z.string(), sequence: z.int().positive(),
-  projection: z.object({
-    content: z.enum(['current', 'applying']), iam: z.enum(['current', 'applying']),
-  }).strict(),
-}).strict();
-const planOffer = chatGptAccountSchema.extend({
-  offerId: chatGptPlanOfferIdSchema,
-  organisationLimitReached: z.boolean(),
-  personalModel: providerModelIdSchema.optional(),
-  organisationModel: providerModelIdSchema.optional(),
-  usage: chatGptUsageSchema.optional(),
-  refusal: chatGptPlanRefusalSchema.optional(),
-});
-export const chatContextSchema = z.object({
-  memberId: z.string(), displayName: z.string().nullable().optional(),
-  role: memberRoleSchema.optional(),
-  personalConnections: z.boolean().optional(),
-  chatGptPlan: planOffer.optional(),
-  chatGptTrial: planOffer.optional(),
-  personalChatIssue: z.enum(['welcome', 'unassigned', 'provider', 'model_access',
-    'spending', 'unavailable', 'read_only']).optional(),
-  assistantId: z.string().nullable(), memoryAdmission: memoryAdmissionSchema.optional(),
-});
-export type ChatContext = z.infer<typeof chatContextSchema>;
+/** Describe one displayable event in a chat page or live update. */
 export type ChatRow = z.infer<typeof chatRowSchema>;
-
-/** A title is a display of the first message, never separately stored business state. */
-export function sessionSlug(text: string): string {
-  return text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.slice(0, 4).join('-').slice(0, 24).replace(/-+$/, '') || 'personal-session';
-}
-
-export const chatParticipantCommandSchema = z.union([
-  z.strictObject({ id: chatIdSchema, action: z.literal('add'),
-    participantId: chatIdSchema, expectedAccessPosition: z.int().nonnegative(),
-    historyReleaseAcknowledged: z.literal(true) }),
-  z.strictObject({ id: chatIdSchema, action: z.enum(['add', 'remove']),
-    participantId: chatIdSchema, expectedAccessPosition: z.int().nonnegative() }),
-  z.strictObject({ id: chatIdSchema, action: z.literal('leave'),
-    expectedAccessPosition: z.int().nonnegative() }),
-]);
-export const chatParticipantsSchema = z.strictObject({
-  rows: z.array(z.strictObject({ memberId: chatIdSchema, displayName: z.string().nullable() })),
-  joinPosition: z.int().positive(), accessPosition: z.int().positive(),
-  canManage: z.boolean(), canLeave: z.boolean(),
-});
-
-const messageRefusalSchema = z.strictObject({
-  status: z.literal('refused'), reason: z.enum([WelcomeRefusal.Required, 'personal_plan_refused']),
-});
-
-export { messageRefusalSchema as chatMessageRefusalSchema };
-
-const savedMessageFields = {
-  status: chatChangeSchema.shape.status,
-  commandId: chatChangeSchema.shape.commandId,
-};
-
-/** Confirm the original message after a lost response without depending on projection progress. */
-export const savedChatMessageSchema = z.object(savedMessageFields);

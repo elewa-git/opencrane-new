@@ -67,7 +67,7 @@ The [notice store](../../../../../state/tools/personal/personal-connection-notic
 checks which connections the selected assistant needs. Leaving chat cancels
 the request and clears private names.
 The page closes the review dialog on a refusal and restores focus after cancellation.
-[Protocol](../../../../../../../libs/protocol/main/README.md) defines the
+[Protocol](../../../../../../../libs/protocol/tools/personal/README.md) defines the
 connection settings and saved replies. The [key store](../../../../../state/tools/personal/credentials/personal-key.store.ts)
 reads and clears the password field through the form. The
 [sign-in store](../../../../../state/tools/personal/oauth/personal-oauth.store.ts) checks the

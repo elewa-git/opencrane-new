@@ -12,7 +12,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { conversations } from '@opencrane/projections/conversations';
-import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol/chat';
+import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import { history } from '@opencrane/computers-lifecycle';
 
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';

@@ -4,7 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy, Component, computed, inject, input, output,
 } from '@angular/core';
-import type { ChatConversation } from '@opencrane/protocol/chat';
+import type { ChatConversation } from '@opencrane/protocol-chat-directory';
 import { ConversationStatus } from '../../../../../../state/conversations/list/conversation-list.types';
 import {
   personalSessions, teamSessions,
