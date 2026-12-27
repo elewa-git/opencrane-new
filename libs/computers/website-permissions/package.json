@@ -6,6 +6,7 @@
   "description": "Require the expected peer when checking an administrator’s website change.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./roles": "./src/roles.ts",
     "./transport": "./src/transport.ts",
     "./transport.types": "./src/transport.types.ts"
   },

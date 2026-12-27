@@ -1,5 +1,6 @@
 /** @file Refuse foreign roles and unrelated operations before checking an administrator's rights. */
 import { rejects } from 'node:assert/strict';
+import { X509Certificate } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { request } from 'node:https';
 
@@ -157,3 +158,25 @@ async function enforceBinding()
 
 it('rejects a foreign silo and a substituted reply over the two authenticated connections',
   enforceBinding, fixtureDeadlineMs);
+
+/** Use the public service role names under two disposable issuers that no installation trusts. */
+async function distinctRoles()
+{
+  const { submission, approval } = await temporaryWebsiteCredentials();
+  const submitIssuer = new X509Certificate(submission.client.ca);
+  const approveIssuer = new X509Certificate(approval.client.ca);
+  assert.equal(submitIssuer.subject, 'CN=opencrane-test-website-request');
+  assert.equal(approveIssuer.subject, 'CN=opencrane-test-website-approval');
+  assert.isFalse(submitIssuer.publicKey.equals(approveIssuer.publicKey));
+  const admin = new X509Certificate(submission.client.cert);
+  const gateway = new X509Certificate(submission.listener.cert);
+  const reviewer = new X509Certificate(approval.client.cert);
+  const approver = new X509Certificate(approval.listener.cert);
+  assert.equal(admin.subject, 'CN=opencrane-admin-api');
+  assert.equal(gateway.subject, 'CN=opencrane-website-gateway');
+  assert.equal(reviewer.subject, 'CN=opencrane-website-reviewer');
+  assert.equal(approver.subject, 'CN=opencrane-website-approver');
+  assert.isFalse(reviewer.publicKey.equals(gateway.publicKey));
+}
+
+it('issues four separate website roles under two test authorities', distinctRoles, fixtureDeadlineMs);

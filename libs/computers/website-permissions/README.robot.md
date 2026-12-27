@@ -14,6 +14,14 @@ The client requires an HTTPS loopback origin with a port. Require mutual
 TLS 1.3 and the expected peer's public certificate. A resumed request or a
 connection using a role from a different installation must fail.
 
+## Service roles
+
+[WebsiteRole](src/roles.ts) gives Admin API and the Gateway listener separate
+certificate names. Gateway uses a different certificate again when contacting
+Approver. The fixture deliberately uses issuers named `opencrane-test-website-request`
+and `opencrane-test-website-approval`. The service names are public.
+No production installation trusts either test authority.
+
 ## Requests
 
 Accept only a JSON POST to `/permissions/websites`. Check each side of the

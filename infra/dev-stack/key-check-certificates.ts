@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import {
   BudgetCommandIdentity, budgetServiceName, SettlementIdentity, UsageIdentity,
 } from '@opencrane/budgets-commands/transport';
+import { WebsiteRole, WebsiteService } from '@opencrane/computers-website-permissions/roles';
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import { ApprovalIdentity, approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 
@@ -68,21 +69,21 @@ const usage = {
 const adminWebsiteTest = {
   issuer: 'CN=opencrane-test-website-request',
   directory: 'website-request',
-  client: 'CN=opencrane-test-admin-api',
+  client: WebsiteRole.Admin,
   clientName: 'admin',
-  listener: 'CN=opencrane-test-website-gateway',
+  listener: WebsiteRole.Gateway,
   listenerName: 'gateway',
-  host: 'agent-gateway',
+  host: WebsiteService.Gateway,
   local: true,
 } as const;
 const approvalWebsiteTest = {
   issuer: 'CN=opencrane-test-website-approval',
   directory: 'website-approval',
-  client: 'CN=opencrane-test-website-reviewer',
+  client: WebsiteRole.Reviewer,
   clientName: 'gateway',
-  listener: 'CN=opencrane-test-website-approver',
+  listener: WebsiteRole.Approver,
   listenerName: 'approver',
-  host: 'approver',
+  host: WebsiteService.Approver,
   local: true,
 } as const;
 type BudgetRoles = typeof budgetCommand | typeof settlement | typeof usage;
