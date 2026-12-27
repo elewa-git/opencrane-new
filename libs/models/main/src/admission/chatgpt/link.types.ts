@@ -15,7 +15,7 @@ export type ChatGptLink = (
 ) => Promise<ChatGptResult>;
 
 /** Renew the signed-in member's grant inside Models. Return no tokens. */
-export type ChatGptRenew = (silo: string, memberId: string, fresh: Fresh) => Promise<ChatGptRenewal>;
+type ChatGptRenew = (silo: string, memberId: string, fresh: Fresh) => Promise<ChatGptRenewal>;
 
 /** Show a plan choice only for the member and model that own this offer. */
 interface PlanOffer
