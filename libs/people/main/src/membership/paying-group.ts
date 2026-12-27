@@ -12,10 +12,15 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { data } from '@opencrane/events-envelope/fields';
 
-import type {
-  GroupMembershipOptions,
-  PayingGroupAuthorityOptions,
+import {
+  RequiredMemberPermission,
+  unavailableMemberCheck,
+  type GroupMembershipOptions,
+  type PayingGroupAuthorityOptions,
 } from '../effective-access/member-authority.types.ts';
+
+const payingGroupRefusalMessage = 'Paying group unavailable or spending permission refused';
+const membershipCheckMs = 2_000;
 
 type MembershipRows = Awaited<ReturnType<typeof readMembership>>;
 
@@ -33,23 +38,27 @@ export class AuthorityApplying extends Error
 }
 
 /** Include changes that decide whether the payer is an active member. */
-function isMemberState(row: StoredEvent) {
-  const memberStateTypes = [
-    'silo.owner_bootstrapped', 'member.joined', 'member.role_changed', 'member.removed',
+function isMemberState(row: StoredEvent)
+{
+  const memberStateTypes: readonly string[] = [
+    MemberEvent.OwnerBootstrapped, MemberEvent.Joined, MemberEvent.RoleChanged, MemberEvent.Removed,
   ];
   return memberStateTypes.includes(row.event.type);
 }
 /** Find the original group record before checking who can use it. */
-function isCreated(row: StoredEvent) {
+function isCreated(row: StoredEvent)
+{
   return row.event.type === teamCreated;
 }
 /** Exclude invitations because they do not grant access. */
-function needsReceipt(row: StoredEvent) {
-  return row.event.type !== 'member.invited';
+function needsReceipt(row: StoredEvent)
+{
+  return row.event.type !== MemberEvent.Invited;
 }
 /** Read both histories within the caller’s deadline. */
 async function readMembership(store: EventStore, silo: string, requesterId: string,
-  groupId: string, deadline: number) {
+  groupId: string, deadline: number)
+{
   const groupRead = history(store, `team-${groupId}`, silo, deadline);
   const memberRead = history(store, `member-${requesterId}`, silo, deadline);
   const [groupRows, memberRows] = await Promise.all([groupRead, memberRead]);
@@ -73,7 +82,7 @@ function requireMembership(groupRows: StoredEvent[], memberRows: StoredEvent[],
   const membership = groupRows.findLast(matchesMembership);
   if (!created || data(created.event)['teamId'] !== groupId ||
       membership?.event.type !== TeamMembershipEvent.Added) {
-    throw new PayingGroupRefused('Paying group unavailable or spending permission refused');
+    throw new PayingGroupRefused(payingGroupRefusalMessage);
   }
 }
 /** Wait for membership and group changes to reach the permission service. */
@@ -82,7 +91,8 @@ async function requireApplied(options: Pick<GroupMembershipOptions, 'binding' | 
 {
   const { binding, applied } = options;
   const { groupRows: groupReceipts, memberRows } = rows;
-  if (binding.silo !== silo) throw new PayingGroupRefused('Wrong silo');
+  if (binding.silo !== silo)
+    throw new PayingGroupRefused('Wrong silo');
   const auth = memberAuthorisation(binding);
   const checkApplied = applied ?? auth.applied.bind(auth);
   const memberReceipts = memberRows.filter(needsReceipt);
@@ -92,12 +102,14 @@ async function requireApplied(options: Pick<GroupMembershipOptions, 'binding' | 
       throw new AuthorityApplying('Group membership is still being applied; try again shortly');
     }
   }
-  const memberPermission = await auth.check(requesterId, 'member');
+  const memberPermission = await auth.check(requesterId, RequiredMemberPermission.Member);
   const groupPermission = await auth.team(requesterId, groupId);
-  if (memberPermission.status === 'unavailable') throw memberPermission.error;
-  if (groupPermission.status === 'unavailable') throw groupPermission.error;
+  if (memberPermission.status === unavailableMemberCheck)
+    throw memberPermission.error;
+  if (groupPermission.status === unavailableMemberCheck)
+    throw groupPermission.error;
   if (!memberPermission.allowed || !groupPermission.allowed) {
-    throw new PayingGroupRefused('Paying group unavailable or spending permission refused');
+    throw new PayingGroupRefused(payingGroupRefusalMessage);
   }
 }
 
@@ -110,7 +122,8 @@ export async function groupMembership(store: EventStore, silo: string, requester
     store, silo, requesterId, groupId, deadline);
   requireMembership(groupRows, memberRows, requesterId, groupId);
   /** Include group creation and changes concerning the requester. */
-  function concernsRequester(row: StoredEvent) {
+  function concernsRequester(row: StoredEvent)
+  {
     return row.event.type === teamCreated || data(row.event)['memberId'] === requesterId;
   }
   // Check this requester while the access system applies other members' changes.
@@ -126,7 +139,7 @@ export async function payingGroupAuthority(store: EventStore, silo: string,
 {
   const { binding, deadline: callerDeadline = Infinity } = options;
   const started = store.clock.now();
-  const deadline = Math.min(started + 2000, callerDeadline);
+  const deadline = Math.min(started + membershipCheckMs, callerDeadline);
   const { groupRows, memberRows } = await readMembership(
     store, silo, requesterId, groupId, deadline);
   requireMembership(groupRows, memberRows, requesterId, groupId);
@@ -137,7 +150,8 @@ export async function payingGroupAuthority(store: EventStore, silo: string,
     await requireApplied(check, silo, requesterId, groupId, receipts);
   }
   /** Check both positions and the original deadline before spending. */
-  async function fresh() {
+  async function fresh()
+  {
     // Compare against the histories we authorised, so a concurrent removal fails closed.
     const groupHead = await store.head(`team-${groupId}`, deadline);
     const memberHead = await store.head(`member-${requesterId}`, deadline);
