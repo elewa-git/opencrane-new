@@ -7,7 +7,10 @@
 from `@opencrane/projections/budgets/compare`. Pass only the fixed table
 names chosen by the budget projection. They appear in the SQL itself.
 
-Read the live and replayed silo budgets in silo order. Compare calls, reports
+Use `sameBudgetRows` for live and replayed JSON balances in silo order.
+Use `sameRows` with the matching `BudgetRecordKey` for indexed rows.
+Compare fields by name. Preserve the distinction between zero and null,
+the exact UTC text and the order of array entries. Compare calls, reports
 and current outcomes in pages of 200 by silo and reservation, event or permit
 identifier. Budget accounting owns the transaction that checks the tables and keeps reader
 grants when replacing their contents.

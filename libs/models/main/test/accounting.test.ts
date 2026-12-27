@@ -1,4 +1,5 @@
 /** @file Verify spending holds and settlement against the original budget history. */
+import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
@@ -7,6 +8,7 @@ import { wireSubject } from '@opencrane/event-store/contract';
 import { jetstream } from '@nats-io/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner } from '@opencrane/projections/runner';
+import { sameBudgetRows, sameRows } from '@opencrane/projections/budgets/compare';
 import type { Query } from '@opencrane/projections/db';
 import { database } from '@opencrane/projections/testing';
 import { readBudget } from '@opencrane/budgets-pages';
@@ -901,3 +903,71 @@ async function currentReplayRollback() {
 }
 it('rolls back every accounting table and its receipts if current-effect replacement fails',
   currentReplayRollback);
+
+/** Compare the same indexed charge after independently creating the two table layouts. */
+async function checkIndexedReplay(db: Query)
+{
+  await db.query(`CREATE TEMP TABLE proof_calls (
+    silo TEXT, reservation_id TEXT, reserved_at TEXT, held_cents BIGINT, settled_cents BIGINT
+  ) ON COMMIT DROP`);
+  await db.query(`CREATE TEMP TABLE proof_calls_replay (
+    settled_cents BIGINT, reserved_at TEXT, reservation_id TEXT, held_cents BIGINT, silo TEXT
+  ) ON COMMIT DROP`);
+  await db.query(`INSERT INTO proof_calls VALUES
+    ('test', 'first', '2026-10-31T23:59:00.000Z', 250, NULL),
+    ('test', 'second', '2026-11-01T00:00:00.000Z', 0, 0)`);
+  await db.query(`INSERT INTO proof_calls_replay VALUES
+    (0, '2026-11-01T00:00:00.000Z', 'second', 0, 'test'),
+    (NULL, '2026-10-31T23:59:00.000Z', 'first', 250, 'test')`);
+
+  const equal = await sameRows(db, 'proof_calls', 'reservation_id');
+  assert.equal(equal, true);
+  await db.query("UPDATE proof_calls_replay SET settled_cents = 0 WHERE reservation_id = 'first'");
+  const zero = await sameRows(db, 'proof_calls', 'reservation_id');
+  assert.equal(zero, false);
+  await db.query(`UPDATE proof_calls_replay SET settled_cents = NULL,
+    reserved_at = '2026-10-31T23:59:00.001Z' WHERE reservation_id = 'first'`);
+  const dateChanged = await sameRows(db, 'proof_calls', 'reservation_id');
+  assert.equal(dateChanged, false);
+  await db.query(`UPDATE proof_calls_replay SET reserved_at = '2026-10-31T23:59:00.000Z',
+    held_cents = 251 WHERE reservation_id = 'first'`);
+  const amountChanged = await sameRows(db, 'proof_calls', 'reservation_id');
+  assert.equal(amountChanged, false);
+}
+
+/** Hold the temporary tables on one connection until every comparison finishes. */
+async function indexedReplay()
+{
+  await postgres.db.transaction(checkIndexedReplay);
+}
+
+it('compares replayed call fields by name including null, UTC time and cents', indexedReplay);
+
+/** Hide the fixture's normal tables only for the transaction that compares these saved balances. */
+async function checkBudgetReplay(db: Query)
+{
+  await db.query('CREATE TEMP TABLE model_budgets (silo TEXT, state JSONB) ON COMMIT DROP');
+  await db.query('CREATE TEMP TABLE model_budgets_replay (state JSONB, silo TEXT) ON COMMIT DROP');
+  await db.query(`INSERT INTO model_budgets VALUES
+    ('test', '{"limitCents":101,"charges":[0,7],"heldCents":null}')`);
+  await db.query(`INSERT INTO model_budgets_replay VALUES
+    ('{"heldCents":null,"charges":[0,7],"limitCents":101}', 'test')`);
+  const equal = await sameBudgetRows(db);
+  assert.equal(equal, true);
+  await db.query(`UPDATE model_budgets_replay
+    SET state = '{"heldCents":null,"charges":[0,7],"limitCents":102}'`);
+  const changed = await sameBudgetRows(db);
+  assert.equal(changed, false);
+  await db.query(`UPDATE model_budgets_replay
+    SET state = '{"heldCents":null,"charges":[7,0],"limitCents":101}'`);
+  const reordered = await sameBudgetRows(db);
+  assert.equal(reordered, false);
+}
+
+/** Discard both balance examples after checking their field values and array order. */
+async function budgetReplay()
+{
+  await postgres.db.transaction(checkBudgetReplay);
+}
+
+it('compares replayed budget fields by name and retains array order', budgetReplay);

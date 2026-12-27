@@ -1,7 +1,7 @@
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
 import type { Db, Query } from '@opencrane/projections/db';
-import { rows, sameRows, versions } from '@opencrane/projections/budgets/compare';
+import { BudgetRecordKey, sameBudgetRows, sameRows, versions } from '@opencrane/projections/budgets/compare';
 import { budgets, replayBudgets } from './accounting.ts';
 import { budgetProjectionVersion, type RebuildOptions } from './accounting.types.ts';
 /** Clear temporary budget rows and replay progress in the same transaction. */
@@ -21,10 +21,10 @@ async function rebuildLocked(db: Db, source: EventSource, logger: Logger, verify
   await runner.initialise(replayBudgets);
   try {
     await runner.run(replayBudgets, { toSequence: previousSequence });
-    const budgetsUnchanged = JSON.stringify(await rows(db, 'model_budgets')) === JSON.stringify(await rows(db, 'model_budgets_replay'));
-    const callsUnchanged = await sameRows(db, 'model_budget_calls', 'reservation_id');
-    const effectsUnchanged = await sameRows(db, 'model_budget_effects', 'event_id');
-    const currentUnchanged = await sameRows(db, 'model_current_effects', 'permit_id');
+    const budgetsUnchanged = await sameBudgetRows(db);
+    const callsUnchanged = await sameRows(db, 'model_budget_calls', BudgetRecordKey.Reservation);
+    const effectsUnchanged = await sameRows(db, 'model_budget_effects', BudgetRecordKey.Event);
+    const currentUnchanged = await sameRows(db, 'model_current_effects', BudgetRecordKey.Permit);
     const unchanged = budgetsUnchanged && callsUnchanged && effectsUnchanged && currentUnchanged;
     if (verify && !unchanged) throw new Error('Rebuilt budgets state differs from the live projection');
     const sequence = await source.head();

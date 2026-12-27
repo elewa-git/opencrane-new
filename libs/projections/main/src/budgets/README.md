@@ -12,14 +12,16 @@ different database scan order cannot cause a false difference.
 ## Main files
 
 - [tables.ts](tables.ts) creates the call, report and current outcome tables.
-- [compare.ts](compare.ts) checks the saved version and reads matching rows in batches.
+- [compare.ts](compare.ts) checks each balance and compares charges in batches.
 
 ## How it connects
 
 [Budget accounting](../../../../budgets/accounting/README.md) calculates costs and
 applies each saved event. It imports `@opencrane/projections/budgets/tables` to set up
 the live and temporary PostgreSQL tables. It uses `@opencrane/projections/budgets/compare`
-to check that both sets of rows agree.
+to check that both sets of rows agree. Column order can differ between tables.
+A changed timestamp, an amount of zero in place of a missing charge or an array
+in a different order still counts as a change.
 Only the event log can restore the original data. Comparing the tables sends no calls.
 
 ## How to run or test it
