@@ -126,7 +126,7 @@ for the rules that apply when adding a dependency.
 | [`libs/files/inspection`](../../libs/files/inspection/README.md) | `files-inspection` | `events-files` |
 | [`libs/files/main`](../../libs/files/main/README.md) | `files` | `files-inspection` |
 | [`libs/files/scanning`](../../libs/files/scanning/README.md) | `files-scanning` | `auth`, `events-digest`, `events-files`, `files` |
-| [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `auth`, `files` |
+| [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `files` |
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `conversations`, `event-store`, `event-store-receipts`, `events`, `events-agents`, `events-conversations-membership`, `events-definitions`, `events-digest`, `events-files`, `events-people-membership`, `files`, `files-inspection`, `files-scanning` |
 | [`libs/handlers/jobs`](../../libs/handlers/jobs/README.md) | `handlers-jobs` | `projections` |
 | [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `events-conversations`, `events-envelope`, `handlers-jobs`, `handlers-recovery`, `observability`, `observability-handlers`, `projections` |

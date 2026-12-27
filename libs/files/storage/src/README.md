@@ -13,6 +13,9 @@ An operator can cancel a backup without interrupting another reader.
 Start with the client if a credential renewal fails or the storage service
 returns an unexpected response.
 
+[storage-lease.ts](storage-lease.ts) checks the keys and expiry time. Only the
+[three storage readers](../README.robot.md#storage-credentials) may receive the keys.
+
 ## How it connects
 
 The [server](../../../../apps/server/src/main.ts) supplies the storage address

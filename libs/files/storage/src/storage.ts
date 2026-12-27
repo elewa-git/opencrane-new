@@ -9,7 +9,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { CredentialProvider } from 'minio/dist/esm/CredentialProvider.mjs';
 import { Credentials } from 'minio/dist/esm/Credentials.mjs';
 
-import { readStorageLease } from '@opencrane/auth/storage-lease';
+import { readStorageLease } from './storage-lease.ts';
 import { FileDependency, FileUnavailable } from '@opencrane/files/refusals';
 
 const defaultTimeoutMs = 60_000;

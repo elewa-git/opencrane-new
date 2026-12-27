@@ -1149,17 +1149,16 @@ function _refusesApprovalRequests()
 }
 test('refuses approval requests outside the checked chat route', _refusesApprovalRequests);
 
-const leaseImport = "import { readStorageLease } from '@opencrane/auth/storage-lease';";
+const leaseImport = "import { readStorageLease } from '@opencrane/files-storage/lease';";
 const leaseRule = 'storage-lease-only-in-client-readiness-and-pilot-storage';
 
 /** Model the client that reads the lease and the two tools that also check it. */
 function _storageLeaseReaders()
 {
-  const entries = { './storage-lease': './src/storage-lease.ts' };
-  library('auth/main', '@opencrane/auth', entries);
-  library('files/storage', '@opencrane/files-storage');
-  write('libs/auth/main/src/storage-lease.ts', 'export function readStorageLease() {}');
-  write('libs/files/storage/src/storage.ts', leaseImport);
+  const entries = { '.': './src/storage.ts', './lease': './src/storage-lease.ts' };
+  library('files/storage', '@opencrane/files-storage', entries);
+  write('libs/files/storage/src/storage-lease.ts', 'export function readStorageLease() {}');
+  write('libs/files/storage/src/storage.ts', "import { readStorageLease } from './storage-lease.ts';");
   write('infra/package/object-lease-ready.mjs', leaseImport);
   write('infra/package/pilot-storage.ts', leaseImport);
 }
@@ -1176,11 +1175,11 @@ test('allows the storage lease client, readiness probe and backup tools', _allow
 function _refusesOtherStorageLeaseReaders()
 {
   _storageLeaseReaders();
-  write('libs/auth/main/src/index.ts', "export * from './storage-lease.ts';");
+  write('libs/files/storage/src/index.ts', "export * from './storage-lease.ts';");
   write('libs/files/storage/src/storage-copy.ts', leaseImport);
   write('infra/package/object-lease-ready-copy.mjs', leaseImport);
   write('infra/other/pilot-storage.ts', leaseImport);
-  write('apps/server/src/files/storage.ts', "await import('@opencrane/auth/storage-lease');");
+  write('apps/server/src/files/storage.ts', "await import('@opencrane/files-storage/lease');");
   const rules = ruleNames(['libs', 'infra', 'apps/server/src']);
   expect(rules).toEqual([leaseRule, leaseRule, leaseRule, leaseRule, leaseRule]);
 }

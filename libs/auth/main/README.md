@@ -8,10 +8,7 @@ and [computers](../../../GLOSSARY.md#computer). After the
 keeps the person’s session in a protected browser cookie. It also makes passes for each assistant's computer
 and for each reply in a chat, so those requests can be checked.
 It signs a separate short-lived pass for linking a member’s ChatGPT account.
-It can also make scanner passes tied to a trusted service and its silo, and check
-short-lived storage credentials. The [Files client](../../files/storage/README.md)
-checks them for each request. The packaged readiness probe and the pilot backup
-and restore tools run the same check.
+It also makes scanner passes tied to a trusted service and its silo.
 
 ## Where it fits
 
@@ -34,7 +31,7 @@ flowchart LR
   server["apps/server<br/>member requests"] -.->|checks sessions| auth["libs/auth/main<br/>identity and passes"]
   ops["apps/ops<br/>background workers"] -.->|issues computer passes| auth
   models["libs/models<br/>AI access checks"] -.->|reads computer status| auth
-  files["File transfers, scans and recovery"] -.->|check credentials| auth
+  files["File and image clients"] -.->|request scanner passes| auth
   server -.-> oidc["OpenID Connect<br/>Provider exchange"]
   oidc -.-> auth
   auth -.-> cookies["Cookie headers"]
@@ -62,7 +59,6 @@ flowchart LR
   Keep an unproved end's requested reason separate from a proved end reason.
 - Make one-minute passes for a computer to reach an approved outside service.
   The gateway issues them to the trusted bridge for supervised web requests.
-- Check the shape and expiry of short-lived storage credentials before use.
 - Give the [file client](../../files/scanning/src/scanner.ts) a pass for one upload
   or the [image client](../../tools/images/malware/src/image-client.ts) a pass for one
   image part. Both send the pass over HTTPS. Check the service, silo, purpose and

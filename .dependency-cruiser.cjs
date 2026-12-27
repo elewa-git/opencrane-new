@@ -138,7 +138,7 @@ function _restrictedEntry(name, target, importers)
 
 // Keep the short-lived MinIO keys inside the storage client, readiness probe and pilot tools.
 const storageLease = _restrictedEntry('storage-lease-only-in-client-readiness-and-pilot-storage',
-  'libs/auth/main/src/storage-lease.ts', [
+  'libs/files/storage/src/storage-lease.ts', [
     'libs/files/storage/src/storage.ts',
     'infra/package/object-lease-ready.mjs',
     'infra/package/pilot-storage.ts',

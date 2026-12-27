@@ -55,20 +55,6 @@ Older sessions without a token and provider discovery failures yield `null`.
 The server requires the exact Origin and a valid, correctly pinned session before
 clearing its cookie. `/auth/me` exposes only public identity fields.
 
-## Storage credentials
-
-Only the [Files client](../../files/storage/src/storage.ts),
-[readiness probe](../../../infra/package/object-lease-ready.mjs) and
-[pilot backup and restore client](../../../infra/package/pilot-storage.ts)
-may import `readStorageLease` from `@opencrane/auth/storage-lease`.
-The [dependency rules](../../../.dependency-cruiser.cjs) enforce this even within
-Auth and in app tests. Run `nice -n 10 npm run lint:deps` to check the callers.
-
-Each call reads the current JSON file at the supplied path. It requires a non-empty
-access key, secret key and session token, and an integer expiry in milliseconds.
-The reader rejects expired leases and leases with more than 15 minutes left.
-Never log the credentials it returns.
-
 ## Configuration and verification
 
 The [configuration source](src/config.ts) owns variable names, required settings and defaults.

@@ -13,7 +13,6 @@
     "./flow": "./src/flow.ts",
     "./request-session": "./src/request-session.ts",
     "./session": "./src/session.ts",
-    "./storage-lease": "./src/storage-lease.ts",
     "./testing/fixtures": "./test/fixtures.ts",
     "./tokens": "./src/tokens.ts"
   },

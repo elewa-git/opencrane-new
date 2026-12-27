@@ -1,6 +1,6 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { Client } from 'minio';
-import { readStorageLease } from '@opencrane/auth/storage-lease';
+import { readStorageLease } from '@opencrane/files-storage/lease';
 import { ensureFileBucket, issueObjectLease, storageTransport } from './object-credentials.mjs';
 
 export async function pilotStorage(deadline: number) {

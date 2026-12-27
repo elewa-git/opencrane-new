@@ -6,14 +6,15 @@
   "description": "Connect to MinIO using the current short-lived storage credentials.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/storage.ts"
+    ".": "./src/storage.ts",
+    "./lease": "./src/storage-lease.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth": "0.1.0",
     "@opencrane/files": "0.1.0",
-    "minio": "8.0.7"
+    "minio": "8.0.7",
+    "zod": "4.6.6"
   }
 }

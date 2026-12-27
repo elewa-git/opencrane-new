@@ -14,11 +14,18 @@ uses it to store accepted files. [Backup](../../../infra/package/object-backup.t
 and [restore](../../../infra/package/object-restore.ts) use the same client
 to transfer the bytes separately from the event history.
 
+A lease is a file of temporary credentials for MinIO. The client,
+[readiness probe](../../../infra/package/object-lease-ready.mjs) and
+[pilot recovery tools](../../../infra/package/pilot-storage.ts) use the
+[same check](src/storage-lease.ts) to refuse an expired lease.
+
 ```mermaid
 flowchart LR
   server["Server"] -.-> storage["Storage"]
   recovery["Backup and restore"] -.-> storage
-  storage -.->|reads current credentials| auth["Auth"]
+  storage -.->|reads current credentials| lease["Lease reader"]
+  probe["Readiness probe"] -.-> lease
+  pilot["Pilot recovery tools"] -.-> lease
   storage -.->|shares the outage error| files["Files<br/>shared errors"]
   storage -->|transfers bytes| minio["MinIO"]
 ```
@@ -26,6 +33,7 @@ flowchart LR
 ## What it is responsible for
 
 - Read the current credentials for each request so a running client can use a renewal.
+- Reject a lease if it has expired, has more than 15 minutes left or lacks any key.
 - Keep one caller's time limit and cancellation signal separate from another's.
 - Limit response headers and bodies before the client buffers them.
 - Report an unavailable object store through the shared `FileUnavailable` error.
@@ -64,4 +72,4 @@ const objects = storageClient(endpoint, leaseFile);
 
 - [Storage contract](README.robot.md) gives the limits and failure cases.
 - [Client implementation](src/storage.ts) shows how each transfer gets its own settings.
-- [Storage credentials](../../../infra/package/object-credentials.mjs) shows how the package issues a lease.
+- [Credential issuer](../../../infra/package/object-credentials.mjs) renews the lease.

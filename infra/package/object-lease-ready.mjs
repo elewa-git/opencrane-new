@@ -1,4 +1,4 @@
-import { readStorageLease } from '@opencrane/auth/storage-lease';
+import { readStorageLease } from '@opencrane/files-storage/lease';
 import { pathToFileURL } from 'node:url';
 
 export async function objectLeaseReady(path) {

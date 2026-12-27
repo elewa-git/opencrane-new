@@ -1,3 +1,5 @@
+/** @file Check the current MinIO lease before a client uses it or a probe reports it ready. */
+
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 
