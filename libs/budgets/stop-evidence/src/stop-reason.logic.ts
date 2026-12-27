@@ -1,6 +1,7 @@
 /** @file Check that a saved event supports the reason given for stopping a run. */
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { data } from '@opencrane/events-envelope/fields';
+import { BudgetSourceStopReason } from '@opencrane/events-budgets/roots';
 
 import type { Root, RootStopReason, StopEvidence } from './models/root-stop.model.ts';
 import { isLifecycleProhibition } from './routine-run.logic.ts';
@@ -61,10 +62,10 @@ export function matchesReason(root: Root, reason: RootStopReason, source: StopEv
 {
   const event = source.event;
   switch (reason) {
-    case 'requester_stop': return matchesRequesterStop(root, event);
-    case 'turn_ended': return matchesTurnEnd(root, event);
-    case 'access_revoked': return matchesAccessLoss(root, event);
-    case 'routine_stop': return matchesRoutineStop(root, source);
+    case BudgetSourceStopReason.RequesterStop: return matchesRequesterStop(root, event);
+    case BudgetSourceStopReason.TurnEnded: return matchesTurnEnd(root, event);
+    case BudgetSourceStopReason.AccessRevoked: return matchesAccessLoss(root, event);
+    case BudgetSourceStopReason.RoutineStop: return matchesRoutineStop(root, source);
     default: return false;
   }
 }

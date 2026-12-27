@@ -1,7 +1,9 @@
 /** @file Decide from saved events whether a sign-in account belongs to a member. */
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { legacyMemberRole } from '@opencrane/events-people-membership/records';
+import {
+  legacyMemberRole, MemberEvent, noMembership,
+} from '@opencrane/events-people-membership/records';
 
 const identityFields = z.object({ issuer: z.string(), sub: z.string() });
 /** Read the account and expiry from any member event. Older events can lack all of them. */
@@ -18,6 +20,18 @@ export type MemberAccount = z.infer<typeof identityFields>;
 export function sameAccount(identity: MemberAccount, account: MemberAccount) {
   return identity.issuer === account.issuer && identity.sub === account.sub;
 }
+
+/** Name what the saved events say about one person's membership. */
+export const MembershipState = {
+  /** Nobody has invited this person, or the invitation has expired. */
+  None: 'none',
+  /** The person is a member now. */
+  Joined: 'joined',
+  /** An invitation is still open. */
+  Pending: 'pending',
+  /** The person was a member and has been removed. */
+  Removed: 'removed',
+} as const;
 
 /** Check whether one membership history belongs to this account or contains a conflict. */
 export function admission(rows: StoredEvent[], account: MemberAccount, now: Date)
@@ -41,17 +55,17 @@ export function admission(rows: StoredEvent[], account: MemberAccount, now: Date
       role = nextRole;
       pending = false;
     }
-    if (row.event.type === 'member.invited' && role === undefined) {
+    if (row.event.type === MemberEvent.Invited && role === undefined) {
       pending = Boolean(data.expiresAt && Date.parse(data.expiresAt) > now.getTime());
     }
   }
-  let membership: 'none' | 'joined' | 'pending' | 'removed' = 'none';
-  if (role === '') {
-    membership = 'removed';
+  let membership: typeof MembershipState[keyof typeof MembershipState] = MembershipState.None;
+  if (role === noMembership) {
+    membership = MembershipState.Removed;
   } else if (role) {
-    membership = 'joined';
+    membership = MembershipState.Joined;
   } else if (pending) {
-    membership = 'pending';
+    membership = MembershipState.Pending;
   }
   return { membership, bound, conflicting };
 }

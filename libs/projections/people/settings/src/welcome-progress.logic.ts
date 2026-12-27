@@ -11,6 +11,7 @@ import {
   welcomeArchiveSetDataSchema,
 } from '@opencrane/events-agents-onboarding';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
 
 import type { Survey } from './models/survey.model.ts';
 
@@ -37,7 +38,7 @@ export function startWelcome(survey: Survey, event: EventEnvelope)
     variant: data.variant, assignmentStatus: data.assignmentStatus,
     generation: data.generation, revision: data.revision,
     revisionId: data.revisionId, assistantId: data.assistantId, startedAt: event.time,
-    answered: 0, status: 'welcome_active', answers: [], archived: false, archivePosition: 0 };
+    answered: 0, status: WelcomeStatus.Active, answers: [], archived: false, archivePosition: 0 };
 }
 
 /** Accept one answer for the step selected when this welcome began. */
@@ -55,7 +56,7 @@ export function recordWelcomeAnswer(survey: Survey, event: EventEnvelope, positi
     encrypted: data.encrypted, encryptedDigest: data.encryptedDigest,
     keyRef: data.keyRef });
   welcome.answered = 1;
-  welcome.status = 'completion_pending';
+  welcome.status = WelcomeStatus.Pending;
 }
 
 /** Finish the welcome only when it names the saved final answer. */
@@ -63,13 +64,13 @@ export function completeWelcome(survey: Survey, event: EventEnvelope, position: 
 {
   const data = onboardingCompletedDataSchema.parse(event.data);
   const welcome = survey.welcome;
-  if (!welcome || welcome.status !== 'completion_pending' ||
+  if (!welcome || welcome.status !== WelcomeStatus.Pending ||
       welcome.answers[0]?.eventId !== data.finalAnswerId ||
       welcome.welcomeId !== data.welcomeId || welcome.generation !== data.generation ||
       welcome.scriptVersion !== data.scriptVersion || welcome.variant !== data.variant) {
     throw new Error('Invalid welcome completion');
   }
-  welcome.status = 'completed';
+  welcome.status = WelcomeStatus.Completed;
   welcome.completedAt = event.time;
   welcome.completionPosition = position;
   welcome.finalAnswerId = data.finalAnswerId;
@@ -80,7 +81,7 @@ export function setWelcomeArchive(survey: Survey, event: EventEnvelope, position
 {
   const data = welcomeArchiveSetDataSchema.parse(event.data);
   const welcome = survey.welcome;
-  if (!welcome || welcome.status !== 'completed' || data.welcomeId !== welcome.welcomeId ||
+  if (!welcome || welcome.status !== WelcomeStatus.Completed || data.welcomeId !== welcome.welcomeId ||
       data.generation !== welcome.generation) {
     throw new Error('Invalid welcome archive choice');
   }

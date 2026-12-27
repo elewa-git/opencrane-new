@@ -1,6 +1,6 @@
 /** @file Write who owns a Routine to OpenFGA when it is created, reassigned or retired. */
 import {
-  routineDefinitionSchema, routineRecordIdentitySchema,
+  routineDefinitionSchema, routineRecordIdentitySchema, RoutineEventType,
 } from '@opencrane/events-routines-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { objectId, type TupleClient, type Tuple } from './client.ts';
@@ -43,7 +43,7 @@ export async function applyRoutine(client: TupleClient, event: EventEnvelope, re
   const filter = { object: target };
   const current = await client.read(filter);
   let ownerId: string;
-  if (event.type === 'routine.retired') {
+  if (event.type === RoutineEventType.Retired) {
     // Reconstruct the owner at retirement even if earlier permission jobs have not run.
     ownerId = await retiredOwner(store, event, identity.routineId);
   } else {
@@ -54,7 +54,7 @@ export async function applyRoutine(client: TupleClient, event: EventEnvelope, re
     { user: silo, object: target, relation: 'silo' },
     { user: objectId('person', event.silo, ownerId), object: target, relation: 'owner' },
   ];
-  if (event.type !== 'routine.retired') {
+  if (event.type !== RoutineEventType.Retired) {
     desired.push({ user: silo, object: target, relation: 'active_silo' });
   }
   /** Select a relationship that still has to be added. */

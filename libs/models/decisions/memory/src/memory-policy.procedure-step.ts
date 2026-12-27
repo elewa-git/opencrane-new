@@ -9,6 +9,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import { savedMemoryPolicy, toolDecision } from '@opencrane/tools-mcp-policy';
 import { prepareCatalogueHistory } from '@opencrane/tools-catalogue-authority';
+import { MemoryTool } from '@opencrane/events-memory-recall/server';
 
 import type { MemoryPermission } from './models/memory-check.model.ts';
 
@@ -17,7 +18,7 @@ export function preparePolicyHistory(store: EventStore, silo: string,
   parsed: MemoryPermission, deadline: number)
 {
   // Catch up before the short check. Keep Remember's one checked policy read inside it.
-  if (parsed.input?.operation === 'remember') {
+  if (parsed.input?.operation === MemoryTool.Remember) {
     return;
   }
   return prepareCatalogueHistory(store, silo, 'memory', deadline);
@@ -38,7 +39,7 @@ export function memoryPolicyReader(store: EventStore, silo: string,
       return rememberPolicy;
     }
     const policy = await memoryToolPolicy(store, silo, parsed, deadline);
-    if (parsed.input?.operation === 'remember') {
+    if (parsed.input?.operation === MemoryTool.Remember) {
       // Reuse this checked policy only while the original access positions remain valid.
       // Keep checking its expiry and all later policy changes on every confirmation.
       rememberPolicy = policy;

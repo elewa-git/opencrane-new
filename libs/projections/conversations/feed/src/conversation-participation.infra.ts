@@ -9,6 +9,8 @@ import {
 } from '@opencrane/events-conversations-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 import type { ConversationActivity } from './models/conversation-activity.model.ts';
 
@@ -23,12 +25,13 @@ export async function validateMode(db: Query, event: EventEnvelope, conversation
   if (!original)
     return;
   const created = conversationCreatedDataSchema.parse(original.data);
-  if (created.mode !== 'direct') {
-    if (event.type === 'conversation.created')
+  if (created.mode !== ConversationMode.Colleague) {
+    if (event.type === ConversationEventType.Created)
       throw new Error('Conversation mode is immutable');
     return;
   }
-  if (!['message.posted', 'conversation.closed'].includes(event.type)) {
+  if (event.type !== ConversationEventType.MessagePosted &&
+      event.type !== ConversationEventType.Closed) {
     throw new Error('Direct conversation is immutable');
   }
 }
@@ -40,11 +43,11 @@ export async function validateMode(db: Query, event: EventEnvelope, conversation
 export async function foldConversation(db: Query, event: EventEnvelope,
   conversationId: string, position: number)
 {
-  if (event.type === 'conversation.created') {
+  if (event.type === ConversationEventType.Created) {
     const created = conversationCreatedDataSchema.parse(event.data);
     let groupId: string | undefined;
     let snapshot: number | undefined;
-    if (created.mode === 'group') {
+    if (created.mode === ConversationMode.Group) {
       groupId = created.groupId;
       snapshot = created.groupSnapshotPosition;
     }
@@ -150,12 +153,12 @@ async function foldParticipant(db: Query, event: EventEnvelope,
     return row.participant_id === participantId;
   }
   const active = current.rows.some(matchesParticipant);
-  if (event.type === 'participant.added' && !active) {
+  if (event.type === ConversationEventType.ParticipantAdded && !active) {
     if (current.rows.length >= 97)
       throw new Error('Conversation participant limit');
     await startParticipant(db, event, conversationId, participantId, position);
   }
-  if (event.type === 'participant.removed' && active) {
+  if (event.type === ConversationEventType.ParticipantRemoved && active) {
     // End this interval exclusively. A later join must start a separate interval.
     await db.query(`UPDATE conversation_participants SET end_position = $4, end_event_id = $5
       WHERE silo = $1 AND conversation_id = $2 AND participant_id = $3 AND end_position IS NULL`,

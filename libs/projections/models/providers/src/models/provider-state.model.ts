@@ -2,6 +2,7 @@
 import type { z } from 'zod';
 
 import type { providerRetiredSchema } from '@opencrane/events-models-providers';
+import type { ProviderService } from '@opencrane/events-models-providers/choices';
 
 import type { ProviderFact } from './provider-fact.model.ts';
 
@@ -10,7 +11,7 @@ export interface ProviderState {
   /** Identify the provider within its installation. */
   providerId: string;
   /** Name the company that supplies the models. */
-  provider: 'openai' | 'anthropic';
+  provider: typeof ProviderService.OpenAI | typeof ProviderService.Anthropic;
   /** Show the name an administrator gave this provider. */
   name: string;
   /** Count key and model changes, so a check can name the configuration it tested. */

@@ -5,9 +5,12 @@ import { sha256Hex } from '@opencrane/events-digest';
 import { childReviewInputSchema } from '@opencrane/protocol-conversations-children';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
+import {
+  childRequestedDataSchema, childRequested,
+} from '@opencrane/events-conversations-children/request';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { chatHistory } from '@opencrane/conversations-writes';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 import { childStartFailure } from './child-failure.ts';
 import type { ChildRequestInput, ChildRequestOptions as Options } from './child-requests.types.ts';
@@ -47,7 +50,7 @@ export async function load(options: Options, memberId: string, value: ChildReque
   let sequence = 0;
   let closed = false;
   for (const row of rows) {
-    if (row.event.type === 'conversation.closed')
+    if (row.event.type === ConversationEventType.Closed)
       closed = true;
     if (row.event.subject === `conversation-${input.conversationId}`)
       sequence = row.sequence;
@@ -55,7 +58,7 @@ export async function load(options: Options, memberId: string, value: ChildReque
       source = row;
     if (row.event.id === intentId)
       intent = row;
-    if (row.event.type === 'conversation.child_requested') {
+    if (row.event.type === childRequested) {
       const previous = childRequestedDataSchema.parse(row.event.data);
       if (previous.requestId === input.requestId && previous.sourceMessageId !== input.sourceMessageId) {
         throw new ChildRequestChanged('Child request changed');

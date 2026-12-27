@@ -7,6 +7,10 @@ import type {
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import { MemoryContextEventType } from '@opencrane/events-memory-context/values';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
+import { TurnStopReason } from '@opencrane/events-conversations-turns/fields';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 import type { ChatSummary, ComputerReports, Message } from './chat-summary.types.ts';
 import { eventPositionSize } from './chat-summary-size.logic.ts';
@@ -37,22 +41,22 @@ export function addChat(summary: ChatSummary, row: StoredEvent)
 {
   const event = row.event;
   addCommandFacts(summary, row);
-  if (event.type === 'agent.memory_context_recorded') {
+  if (event.type === MemoryContextEventType.Recorded) {
     retainMemoryContext(summary, row);
   }
-  if (event.type === 'conversation.created' && summary.created === undefined)
+  if (event.type === ConversationEventType.Created && summary.created === undefined)
     summary.created = conversationCreatedDataSchema.parse(event.data);
-  if (event.type === 'message.posted')
+  if (event.type === ConversationEventType.MessagePosted)
     rememberMessage(summary, row);
 
   let closedTurnId: string | undefined;
   let budgetStopped = false;
-  if (event.type === 'agent.turn_stop_requested')
+  if (event.type === ConversationEventType.TurnStopRequested)
   {
     const stop = stopReason.parse(event.data);
-    budgetStopped = stop.reason === 'budget';
+    budgetStopped = stop.reason === TurnStopReason.Budget;
   }
-  if (event.type === 'agent.turn_completed' || event.type === 'agent.turn_failed' || budgetStopped) {
+  if (event.type === ComputerReportType.TurnCompleted || event.type === ComputerReportType.TurnFailed || budgetStopped) {
     closedTurnId = closedTurn.parse(event.data).turnId;
   }
   addConversationFacts(summary, row);

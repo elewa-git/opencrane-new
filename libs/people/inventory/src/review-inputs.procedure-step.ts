@@ -3,7 +3,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   readInventoryReferences, inventoryCategoryPositions, inventoryIndexState,
 } from '@opencrane/projections-people-members/inventory';
-import { inventoryCategories } from '@opencrane/projections-people-members/inventory-categories';
+import {
+  inventoryCategories, categoryNames,
+} from '@opencrane/projections-people-members/inventory-categories';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 
 const grantCategories = new Set(['team', 'assistant', 'grant']);
@@ -17,7 +19,7 @@ export async function recordedInputs(options: GroupOptions, memberId: string, de
   let current = indexedPositions.backfilled;
   let grantInputsCurrent = indexedPositions.backfilled;
   for (const category of inventoryCategories) {
-    if (category === 'routine')
+    if (category === categoryNames.Routine)
       continue;
     const subject = `${category}-*`;
     const position = await options.store.head(subject, deadline);

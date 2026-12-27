@@ -13,7 +13,7 @@ import { conversationAccessFence } from '@opencrane/authz-checks/authority';
 import { readPrivateSession } from '@opencrane/conversations-sessions-access/private';
 import type { ParticipationOptions } from '@opencrane/people-groups/options';
 import { ChatRefused } from './chat-refusals.logic.ts';
-import type { AccessRequest } from './models/access-request.model.ts';
+import { ConversationRelation, type AccessRequest, type Relation } from './models/access-request.model.ts';
 import {
   requireSavedChatMember,
   currentChatMemberReader,
@@ -59,7 +59,8 @@ async function requireConversationReader(options: ParticipationOptions, memberId
 /** Resolve who can take part and which streams grant that access. */
 async function conversationAccess(options: ParticipationOptions,
   request: AccessRequest, deadline: number) {
-  const { memberId, conversationId, relation = 'read', allowApplying = false } = request;
+  const { memberId, conversationId, allowApplying = false } = request;
+  const relation = request.relation ?? ConversationRelation.Read;
   let mode: 'agent_session' | 'direct' | 'group' | undefined;
   let contextKind: 'shared_child' | undefined;
   let colleagueId: string | undefined;
@@ -101,7 +102,7 @@ async function conversationAccess(options: ParticipationOptions,
 /** Check one conversation against the current member and permission records. */
 export function conversationParticipation(options: ParticipationOptions,
   memberId: string, conversationId: string, deadline = performance.now() + 2000,
-  relation: 'read' | 'post' = 'read', allowApplying = false) {
+  relation: Relation = ConversationRelation.Read, allowApplying = false) {
   const read = conversationParticipationReader(options, memberId);
   return read(conversationId, deadline, relation, allowApplying);
 }
@@ -113,7 +114,7 @@ export function conversationParticipationReader(options: ParticipationOptions, m
   const auth = memberAuthorisation(options.binding);
   /** Confirm the join still applies after the permission service replies. */
   async function read(conversationId: string, deadline = performance.now() + 2000,
-    relation: 'read' | 'post' = 'read', allowApplying = false) {
+    relation: Relation = ConversationRelation.Read, allowApplying = false) {
     const subject = `participation-${conversationId}`;
     const position = await options.store.head(subject, deadline);
     const legacy = await legacyParticipation(options.store, options.db, options.silo,

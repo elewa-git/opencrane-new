@@ -11,6 +11,8 @@ import {
 } from "@opencrane/events-people-membership";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import type { Query } from "@opencrane/projections/db";
+import { MemberEvent } from '@opencrane/events-people-membership/records';
+import { PrincipalKind } from '@opencrane/events-envelope';
 
 import type { MemberTables } from './models/member-tables.model.ts';
 
@@ -23,15 +25,15 @@ export async function applyIdentity(
   id: string,
 ): Promise<void>
 {
-  if (event.type === 'silo.owner_bootstrapped') {
+  if (event.type === MemberEvent.OwnerBootstrapped) {
     const owner = siloOwnerBootstrappedDataSchema.parse(data);
-    if (event.principal?.kind !== 'human' || event.principal.id !== owner.identity.sub) {
+    if (event.principal?.kind !== PrincipalKind.Human || event.principal.id !== owner.identity.sub) {
       throw new Error('Bootstrap identity mismatch');
     }
     await db.query(`INSERT INTO ${tables.identities} VALUES ($1, $2, $3, $4, $5)`,
       [event.silo, id, owner.identity.issuer, owner.identity.sub, event.id]);
   }
-  if (event.type === "member.invited") {
+  if (event.type === MemberEvent.Invited) {
     const invitation = memberInvitedDataSchema.parse(data);
     await db.query(
       `DELETE FROM ${tables.identities} WHERE silo = $1 AND member_id = $2`,
@@ -45,7 +47,7 @@ export async function applyIdentity(
       );
     }
   }
-  if (event.type === "member.joined") {
+  if (event.type === MemberEvent.Joined) {
     await applyJoinedIdentity(tables, db, event, data, id);
   }
 }

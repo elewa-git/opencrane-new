@@ -10,6 +10,10 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { childRequestedEventSchema } from '@opencrane/events-conversations-children/request';
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
+import { PrincipalKind } from '@opencrane/events-envelope';
 
 import type { ChildRequestOptions as Options } from './child-requests.types.ts';
 import { ChildRequestChanged, refused } from './child-request-refusals.logic.ts';
@@ -61,7 +65,7 @@ export function childCreation(intent: ReturnType<typeof savedIntent>)
 {
   const data = intent.data;
   const candidate = { conversationId: data.childConversationId,
-    mode: 'agent_session', contextKind: 'shared_child', createdBy: data.createdBy,
+    mode: ConversationMode.Assistant, contextKind: sharedChildContext, createdBy: data.createdBy,
     assistantId: data.assistantId, payingGroupId: data.payingGroupId, initialJoins: data.initialJoins,
     origin: { parentConversationId: data.conversationId, sourceMessageId: data.sourceMessageId,
       sourcePosition: data.sourcePosition, intentEventId: intent.row.event.id,
@@ -75,8 +79,8 @@ export function verifyCreation(options: Options, memberId: string, loaded: Loade
 {
   const id = stageId(options, loaded.input, 'child-created');
   const expected = serverEvent({ ...previous.event, id, commandId: id, silo: options.silo,
-    subject: `conversation-${intent.data.childConversationId}`, type: 'conversation.created',
+    subject: `conversation-${intent.data.childConversationId}`, type: ConversationEventType.Created,
     data: childCreation(intent),
-    principal: { kind: 'human' as const, id: memberId } });
+    principal: { kind: PrincipalKind.Human, id: memberId } });
   verifySaved(previous, expected);
 }

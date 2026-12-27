@@ -9,6 +9,7 @@ import type { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { GrantEventType } from '@opencrane/events-grants/changes';
 
 const grantFields = grantRevokedDataSchema.pick({
   resourceType: true, resourceId: true, granteeKind: true, granteeId: true,
@@ -35,5 +36,5 @@ export function isResourceGrant(event: StoredEvent['event'], fields: z.infer<typ
 {
   if (event.silo !== silo || fields.resourceType !== resourceType || fields.resourceId !== resourceId)
     return false;
-  return event.type === 'grant.given' || event.type === 'grant.revoked';
+  return event.type === GrantEventType.Given || event.type === GrantEventType.Revoked;
 }

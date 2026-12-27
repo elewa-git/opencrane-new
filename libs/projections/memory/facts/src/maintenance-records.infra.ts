@@ -5,7 +5,10 @@
  */
 import { parseEventByType } from '@opencrane/events/parse';
 import {
-  memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema,
+  memoryMaintenanceBoundDataSchema,
+  memoryMaintenanceRecordedDataSchema,
+  MaintenanceEventType,
+  MaintenanceAction,
 } from '@opencrane/events-memory-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
@@ -17,7 +20,7 @@ export function prepareMaintenance(envelope: EventEnvelope)
   if (!parsed.success) {
     throw new Error('Invalid saved maintenance event');
   }
-  const binding = envelope.type === 'memory.maintenance_bound';
+  const binding = envelope.type === MaintenanceEventType.Bound;
   const data = binding
     ? memoryMaintenanceBoundDataSchema.parse(envelope.data)
     : memoryMaintenanceRecordedDataSchema.parse(envelope.data);
@@ -36,7 +39,7 @@ export function prepareMaintenance(envelope: EventEnvelope)
         (silo, scope_id, event_id, data, position, saved_at)
         VALUES ($1,$2,$3,$4,$5,$6)`, runValues);
       const run = memoryMaintenanceRecordedDataSchema.parse(envelope.data);
-      if (run.action === 'no_changes') {
+      if (run.action === MaintenanceAction.NoChanges) {
         await saveMaintenanceReview(db, envelope.silo, run.scopeId, run);
       }
     }

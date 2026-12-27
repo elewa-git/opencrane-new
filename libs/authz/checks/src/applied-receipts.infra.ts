@@ -1,5 +1,6 @@
 /** @file Require the permission service to have applied the events an access check relies on. */
 import type { memberAuthorisation } from '@opencrane/authz/members';
+import { PermissionStatus } from '@opencrane/authz/models/permission-status';
 
 import { AuthorityRefused } from './permission-refusals.logic.ts';
 
@@ -14,12 +15,12 @@ export async function requireReceipts(receipts: string[], checkApplied: (id: str
   }
   // Keep a missing receipt decisive even if another batch could not be checked.
   for (const result of results) {
-    if (result.status === 'fulfilled' && !result.value) {
+    if ('value' in result && !result.value) {
       throw new AuthorityRefused('IAM projection behind');
     }
   }
   for (const result of results) {
-    if (result.status === 'rejected') {
+    if ('reason' in result) {
       throw new Error('Current authority unavailable', { cause: result.reason });
     }
   }
@@ -36,7 +37,7 @@ export function receiptReader(auth: ReturnType<typeof memberAuthorisation>,
   {
     const result = await auth.checkApplied(eventId);
     // Keep a failed service check separate from a confirmed missing receipt.
-    if (result.status === 'unavailable') {
+    if (result.status === PermissionStatus.Unavailable) {
       throw new Error('Current authority unavailable', { cause: result.error });
     }
     return result.allowed;

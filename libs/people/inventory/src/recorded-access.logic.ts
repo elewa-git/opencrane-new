@@ -5,6 +5,7 @@ import {
   TeamMembershipEvent, teamCreated, teamCreatedDataSchema,
 } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { GrantEventType } from '@opencrane/events-grants/changes';
 
 import type { Grant, GrantFact } from './models/grant-fact.model.ts';
 
@@ -46,7 +47,7 @@ export function latestGrants(rows: StoredEvent[])
     if (!row.event.type.startsWith('grant.'))
       continue;
     let fields: Grant | ReturnType<typeof grantRevokedDataSchema.parse>;
-    if (row.event.type === 'grant.given')
+    if (row.event.type === GrantEventType.Given)
       fields = grantGivenDataSchema.parse(row.event.data);
     else fields = grantRevokedDataSchema.parse(row.event.data);
     let kinds: Grant['granteeKind'][] = ['member', 'team', 'assistant'];

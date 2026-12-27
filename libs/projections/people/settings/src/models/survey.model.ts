@@ -1,4 +1,6 @@
 /** @file Describe how far one member has got through the survey and welcome. */
+import type { WelcomeVariant, WelcomeAssignment } from '@opencrane/events-agents-onboarding/names';
+import type { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
 
 /** Describe one encrypted survey answer and the event that saved it. */
 export type SavedStep = {
@@ -51,9 +53,10 @@ export type Survey = {
     /** Name the wording that this welcome uses. */
     scriptVersion: 'welcome-v1';
     /** Say whether an assistant leads the welcome. */
-    variant: 'assistant' | 'no_assistant';
+    variant: typeof WelcomeVariant.Assistant | typeof WelcomeVariant.WithoutAssistant;
     /** Say whether the member had an assistant when the welcome started. */
-    assignmentStatus: 'assigned' | 'not_requested' | 'provisioning';
+    assignmentStatus: typeof WelcomeAssignment.Assigned | typeof WelcomeAssignment.NotRequested
+      | typeof WelcomeAssignment.Provisioning;
     /** Name the survey attempt that led to this welcome. */
     generation: number;
     /** Name the approved persona revision, or null without an assistant. */
@@ -67,7 +70,7 @@ export type Survey = {
     /** Count the answers given. The current wording asks for one. */
     answered: number;
     /** Say whether the welcome awaits an answer, awaits completion or is finished. */
-    status: 'welcome_active' | 'completion_pending' | 'completed';
+    status: typeof WelcomeStatus.Active | typeof WelcomeStatus.Pending | typeof WelcomeStatus.Completed;
     /** Show when the welcome finished. */
     completedAt?: string;
     /** Locate the event that finished it. */

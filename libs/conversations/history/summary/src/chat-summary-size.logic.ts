@@ -1,5 +1,6 @@
 /** @file Estimate how much memory a conversation summary uses so old ones can be dropped. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 import type { ChatSummary } from './chat-summary.types.ts';
 
@@ -8,8 +9,8 @@ export function eventPositionSize(row: StoredEvent)
 {
   const type = row.event.type;
   const compactBytes = 64 + row.event.id.length * 2;
-  if (type === 'conversation.created' || type === 'message.posted' ||
-      type === 'agent.turn_stop_requested') {
+  if (type === ConversationEventType.Created || type === ConversationEventType.MessagePosted ||
+      type === ConversationEventType.TurnStopRequested) {
     return Math.max(256, compactBytes);
   }
   // Count the id and numeric position without retaining the report or its text.

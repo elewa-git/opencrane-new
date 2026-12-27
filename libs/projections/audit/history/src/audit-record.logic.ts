@@ -7,12 +7,12 @@
 import { z } from 'zod';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { effectResolvedDataSchema } from '@opencrane/events-effects';
+import { effectResolvedDataSchema, EffectEventType } from '@opencrane/events-effects';
 import { DelegationEventType } from '@opencrane/events-computers/delegation';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { MemberRole, memberRoleSchema, teamCreated } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { auditReasons } from '@opencrane/protocol-record-history';
+import { auditReasons, withheldAuditText } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { publicationAuditData, publicationMetadata } from '@opencrane/projections-audit-links/publication';
 import { delegationPublicId } from '@opencrane/projections-audit-links/delegation';
@@ -26,6 +26,10 @@ import {
 import {
   routineAuditData, routineIsAnchor, routineMetadata, routineReference,
 } from '@opencrane/projections-audit-links/routines';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { MaintenanceEventType } from '@opencrane/events-memory-records';
+import { childResultPublished } from '@opencrane/events-conversations-children/publication';
+import { EffectResolution } from '@opencrane/events-effects/values';
 
 import { isDestinationRule } from './audit-filters.ts';
 
@@ -33,12 +37,12 @@ import { isDestinationRule } from './audit-filters.ts';
 export function auditData(event: EventEnvelope): Record<string, unknown> | undefined
 {
   const dataSchema = z.record(z.string(), z.unknown());
-  if (event.type === 'agent.command_ran') {
+  if (event.type === ComputerReportType.CommandRan) {
     const data = dataSchema.parse(event.data);
     const { view: _view, ...safeData } = data;
     return safeData;
   }
-  if (event.type === 'memory.maintenance_recorded') {
+  if (event.type === MaintenanceEventType.Recorded) {
     return maintenanceAuditData(event);
   }
   if (event.type.startsWith('routine.')) {
@@ -48,10 +52,10 @@ export function auditData(event: EventEnvelope): Record<string, unknown> | undef
     // Earlier delegation formats have no verified link to a child turn.
     return;
   }
-  if (event.type === 'conversation.child_result_published') {
+  if (event.type === childResultPublished) {
     return publicationAuditData(event);
   }
-  if (event.type === 'effect.resolved') {
+  if (event.type === EffectEventType.Resolved) {
     return resolutionData(event);
   }
   if (isDispatchEvent(event.type)) {
@@ -122,7 +126,7 @@ export function publicAuditId(event: EventEnvelope, data: Record<string, unknown
 {
   if (event.type === DelegationEventType.Completed)
     return delegationPublicId(event.id);
-  if (event.type === 'memory.maintenance_recorded' && anchor) {
+  if (event.type === MaintenanceEventType.Recorded && anchor) {
     return String(data['publicReference']);
   }
   if (routineIsAnchor(event.type) && anchor)
@@ -222,7 +226,7 @@ function eventStatus(event: EventEnvelope, data: Record<string, unknown>): Audit
 }
 
 /** Name the two ways an administrator can settle an uncertain charge. */
-const resolvedOutcome = z.enum(['settled', 'released']);
+const resolvedOutcome = z.enum(EffectResolution);
 
 /** Select the fields an administrator may see, leaving private contents out of the row. */
 export function metadata(event: EventEnvelope, d: Record<string, unknown>, position: number): AuditRecord
@@ -230,17 +234,17 @@ export function metadata(event: EventEnvelope, d: Record<string, unknown>, posit
   let reason: AuditRecord['reason'];
   if (event.type !== DelegationEventType.Completed && typeof d['reason'] === 'string') {
     const reasons = new Map<string, AuditRecord['reason']>(Object.entries(auditReasons));
-    reason = reasons.get(d['reason']) ?? 'Recorded reason withheld';
+    reason = reasons.get(d['reason']) ?? withheldAuditText;
   }
   const cents = amount(d['amountCents'] ?? d['settledCents']);
   const digest = commandRef(event);
   let savedOutcome: AuditRecord['savedOutcome'];
-  if (event.type === 'effect.resolved') {
+  if (event.type === EffectEventType.Resolved) {
     savedOutcome = resolvedOutcome.parse(d['outcome']);
   }
   return { ...invitationMetadata(event, d), ...takeoverMetadata(event, d),
     ...membershipMetadata(event, d), ...publicationMetadata(event, d),
-    ...(event.type === 'memory.maintenance_recorded' ? maintenanceMetadata(d) : {}),
+    ...(event.type === MaintenanceEventType.Recorded ? maintenanceMetadata(d) : {}),
     ...(event.type.startsWith('routine.') ? routineMetadata(event, d) : {}),
     // Keep a saved money choice separate from observations and budget settlement.
     savedOutcome,

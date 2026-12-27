@@ -4,6 +4,7 @@
  * Evidence that does not add up blocks turns that rely on Memory. Ordinary chat commands still
  * work.
  */
+import { MemoryContextAction, MemoryContextReason } from '@opencrane/events-memory-context/values';
 import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
@@ -48,8 +49,8 @@ export function closeMemoryContexts(summary: ChatSummary, turnId: string | undef
   if (turnId !== undefined) {
     const context = summary.memoryContexts.get(turnId);
     if (context) {
-      context.status = 'ended';
-      context.reason = 'ended';
+      context.status = MemoryContextAction.Ended;
+      context.reason = MemoryContextReason.Ended;
     }
   }
 }
@@ -61,8 +62,8 @@ export function memoryContextFacts(summary: ChatSummary, turnId: string)
   if (context && summary.conversationClosed) {
     // Keep closure separate from evidence: a recall append can finish after the
     // participation stream closes. Retain its accounting, but never reopen the context.
-    context.status = 'ended';
-    context.reason = 'ended';
+    context.status = MemoryContextAction.Ended;
+    context.reason = MemoryContextReason.Ended;
   }
   return context;
 }

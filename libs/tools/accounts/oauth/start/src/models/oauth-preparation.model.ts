@@ -1,16 +1,24 @@
 /** @file Describe a sign-in attempt whose private values are safely stored. */
 import type { CustodyStage } from '@opencrane/secrets-stages/types';
 
+/** Name how the preparation of a sign-in attempt can end. */
+export const PreparationStatus = {
+  /** It failed or was refused. The cause stays private. */
+  Unknown: 'unknown',
+  /** The private values are stored safely. */
+  Prepared: 'prepared',
+} as const;
+
 /**
  * Give the caller references to the private values, or `unknown` without a reason.
  * A failure stays unexplained because its cause could contain private values.
  */
 export type Preparation<Stage extends CustodyStage> = {
   /** Preparation failed or was refused. */
-  status: 'unknown';
+  status: typeof PreparationStatus.Unknown;
 } | {
   /** The private values are stored and the attempt can be recorded. */
-  status: 'prepared';
+  status: typeof PreparationStatus.Prepared;
   /** Account, owner and time limit that the stored values belong to. */
   stage: Stage;
   /** Find the exact stored copy. */

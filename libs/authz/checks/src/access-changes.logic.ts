@@ -8,6 +8,9 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { data } from '@opencrane/events-envelope/fields';
 import { memberStateTypes } from './member-state-types.ts';
 import { matchesGrantKind } from '@opencrane/authz-grants/grant-recipients';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
+import { MemberEvent } from '@opencrane/events-people-membership/records';
 
 /** List what a running turn may report without changing who has access. */
 export const outputReportTypes: readonly string[] = [
@@ -26,7 +29,8 @@ export function isAuthorityChanged(error: unknown) {
 export function changesChatAccess(subject: string, type: string)
 {
   if (subject.startsWith('conversation-')) {
-    return ['conversation.created', 'participant.added', 'participant.removed'].includes(type);
+    return type === ConversationEventType.Created || type === ConversationEventType.ParticipantAdded ||
+      type === ConversationEventType.ParticipantRemoved;
   }
   if (subject.startsWith('member-')) {
     return memberStateTypes.includes(type);
@@ -48,11 +52,12 @@ export function unrelatedDecisionEvent(event: EventEnvelope, requesterId: string
     return fields['granteeKind'] !== GranteeKind.Team && !matchesGrantKind(fields, grantees);
   }
   if (event.subject.startsWith('ownership-')) {
-    const changesOwner = ['ownership.transferred', 'ownership.stepped_down'].includes(event.type);
+    const changesOwner = event.type === OwnershipEventType.Transferred ||
+      event.type === OwnershipEventType.SteppedDown;
     return changesOwner && fields['memberId'] !== requesterId;
   }
   if (event.subject.startsWith('member-')) {
-    return event.type === 'member.invited';
+    return event.type === MemberEvent.Invited;
   }
   if (event.subject.startsWith('team-')) {
     const changesMembership = changesTeamMembership(event.type);

@@ -5,13 +5,16 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { ChatConflict } from '@opencrane/conversations-writes';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { participantAction } from '@opencrane/protocol-chat-participants';
+import { PermissionStatus } from '@opencrane/authz/models/permission-status';
 
 import type { Input, Access } from './models/participant-command.model.ts';
 
 /** Allow invitations only in group and shared side conversations. */
 export function requireParticipantConversation(access: Access)
 {
-  if (access.created.mode === 'group' || 'contextKind' in access.created)
+  if (access.created.mode === ConversationMode.Group || 'contextKind' in access.created)
     return;
   throw new ChatRefused('Group or shared child conversation required');
 }
@@ -25,7 +28,7 @@ const noReview = z.never();
 export function requireHistoryReview(input: Input, access: Access)
 {
   if ('contextKind' in access.created) {
-    if (input.action === 'add') {
+    if (input.action === participantAction.Add) {
       let acknowledged: unknown;
       if ('historyReleaseAcknowledged' in input)
         acknowledged = input.historyReleaseAcknowledged;
@@ -41,9 +44,9 @@ export async function requireParticipantAction(options: ChatOptions, memberId: s
   conversationId: string, input: Input, access: Access)
 {
   requireParticipantConversation(access);
-  const targetId = input.action === 'leave' ? memberId : input.participantId;
-  const selfRemoval = input.action !== 'add' && targetId === memberId;
-  if (targetId === access.created.createdBy && input.action !== 'add') {
+  const targetId = input.action === participantAction.Leave ? memberId : input.participantId;
+  const selfRemoval = input.action !== participantAction.Add && targetId === memberId;
+  if (targetId === access.created.createdBy && input.action !== participantAction.Add) {
     throw new ChatRefused('The creator must remain in the conversation');
   }
   if (selfRemoval)
@@ -52,7 +55,7 @@ export async function requireParticipantAction(options: ChatOptions, memberId: s
     throw new ChatRefused('Creator required');
   const auth = memberAuthorisation(options.binding);
   const permission = await auth.conversation(memberId, conversationId, 'manage_participants');
-  if (permission.status === 'unavailable')
+  if (permission.status === PermissionStatus.Unavailable)
     throw new Error('IAM unavailable');
   if (!permission.allowed)
     throw new ChatRefused('Participant management refused');
@@ -64,9 +67,9 @@ export function validateEdit(access: Access, input: Input, memberId: string)
   if (access.accessPosition !== input.expectedAccessPosition) {
     throw new ChatConflict('Participants changed; reload before editing');
   }
-  const targetId = input.action === 'leave' ? memberId : input.participantId;
+  const targetId = input.action === participantAction.Leave ? memberId : input.participantId;
   const present = access.participantIds.includes(targetId);
-  if (input.action === 'add') {
+  if (input.action === participantAction.Add) {
     if (present || access.participantIds.length >= 97) {
       throw new ChatConflict('Participant cannot be added');
     }

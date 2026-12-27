@@ -6,6 +6,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { ChatConflict } from '@opencrane/conversations-writes';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { participantAction } from '@opencrane/protocol-chat-participants';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 import type { Input } from './models/participant-command.model.ts';
 
@@ -37,7 +40,7 @@ export function verifyRetry(row: StoredEvent, event: EventEnvelope)
   const wanted = eventFields.parse(event.data);
   if (previous.id !== event.id || previous.silo !== event.silo ||
       previous.subject !== event.subject || previous.type !== event.type ||
-      previous.principal?.kind !== 'human' || previous.principal.id !== event.principal?.id) {
+      previous.principal?.kind !== PrincipalKind.Human || previous.principal.id !== event.principal?.id) {
     throw new ChatConflict('Participant command id reused');
   }
   for (const key of Object.keys(wanted)) {
@@ -52,10 +55,11 @@ export function participantEvent(options: ChatOptions, memberId: string, convers
 {
   const subject = `participation-${conversationId}`;
   const data = participantData(input, memberId, conversationId, sharedChild);
-  const type = input.action === 'add' ? 'participant.added' : 'participant.removed';
+  const type = input.action === participantAction.Add
+    ? ConversationEventType.ParticipantAdded : ConversationEventType.ParticipantRemoved;
   const event = envelope(options.silo, subject, type, data, input.id);
   event.commandId = input.id;
   event.source = 'opencrane-server';
-  event.principal = { kind: 'human', id: memberId };
+  event.principal = { kind: PrincipalKind.Human, id: memberId };
   return event;
 }

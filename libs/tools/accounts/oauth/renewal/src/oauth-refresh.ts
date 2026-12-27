@@ -30,7 +30,7 @@ import type { RenewalEvents } from '@opencrane/tools-accounts/options';
 import type { RenewalSession } from '@opencrane/tools-accounts-oauth-context/types';
 import { sessionSchema } from '@opencrane/tools-accounts-oauth-start/request';
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
-import type { LiveClaim, ClaimCandidate } from './models/refresh-claim.model.ts';
+import { claimConfirmed, type LiveClaim, type ClaimCandidate } from './models/refresh-claim.model.ts';
 import { refreshInput } from './refresh-request.schema.ts';
 import type { Input, Session } from './models/refresh-input.model.ts';
 import { refreshGeneration, refreshServer } from './refresh-conditions.logic.ts';
@@ -95,7 +95,7 @@ export async function claimPersonalOAuthRefresh(store: RenewalEvents, binding: B
     if (Date.now() >= result.appendUntil) {
       throw new Error('OAuth refresh claim expired');
     }
-    const live = Object.freeze({ status: 'claimed' as const, claimId: result.event.id,
+    const live = Object.freeze({ status: claimConfirmed, claimId: result.event.id,
       sequence: result.sequence, workerId });
     liveClaims.set(live, live);
     return live;

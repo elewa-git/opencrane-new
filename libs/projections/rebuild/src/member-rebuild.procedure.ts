@@ -12,7 +12,7 @@ import { ProjectionRunner } from "@opencrane/projections/runner";
 import type { EventSource } from '@opencrane/projections/models/event-source';
 
 import type { RebuildOptions } from './models/rebuild-options.model.ts';
-import { rows } from './table-rows.infra.ts';
+import { lockTimedOut, rows } from './table-rows.infra.ts';
 
 /** Clear the temporary tables and progress left by this or an interrupted rebuild. */
 async function removeReplay(tx: Query): Promise<void>
@@ -102,7 +102,7 @@ async function switchTables(db: Db, changed: boolean): Promise<void>
       await db.transaction(switchRows);
       return;
     } catch (error) {
-      if (!(error instanceof Error && "code" in error && error.code === "55P03") || attempt === 3)
+      if (!(error instanceof Error && lockTimedOut(error)) || attempt === 3)
         throw error;
       await delay(50 * attempt);
     }

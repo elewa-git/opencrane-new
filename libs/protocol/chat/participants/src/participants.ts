@@ -32,7 +32,7 @@ export const chatGroupSnapshotSchema = z.strictObject({
 });
 
 /** Distinguish a change to a colleague’s access from leaving the conversation yourself. */
-const participantAction = {
+export const participantAction = {
   /** Invite a colleague into the conversation. */
   Add: 'add',
   /** End a colleague’s access. */

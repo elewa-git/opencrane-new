@@ -2,7 +2,9 @@
 import type { z } from 'zod';
 
 import { currentEffectState, reportedCharge } from '@opencrane/budgets-accounting/effects';
-import { effectResolvedDataSchema, effectObservedDataSchema, effectUncertainDataSchema } from '@opencrane/events-effects';
+import {
+  effectResolvedDataSchema, effectObservedDataSchema, effectUncertainDataSchema, EffectEventType,
+} from '@opencrane/events-effects';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 
@@ -19,18 +21,18 @@ export function effectStatus(r: BudgetState['reservations'][number], rows: Store
   let resolution: z.infer<typeof effectResolvedDataSchema> | undefined;
   for (const { event } of rows)
   {
-    if (event.type === 'effect.observed')
+    if (event.type === EffectEventType.Observed)
     {
       const { outcome, costCents, usage } = effectObservedDataSchema.parse(event.data);
       observations.push({ eventId: event.id, outcome, costCents, usage });
       amounts.push(costCents);
     }
-    if (event.type === 'effect.uncertain')
+    if (event.type === EffectEventType.Uncertain)
     {
       const uncertain = effectUncertainDataSchema.parse(event.data);
       reasons.add(uncertain.reason);
     }
-    if (event.type === 'effect.resolved')
+    if (event.type === EffectEventType.Resolved)
       resolution = effectResolvedDataSchema.parse(event.data);
   }
   const settledCents = reportedCharge(r);

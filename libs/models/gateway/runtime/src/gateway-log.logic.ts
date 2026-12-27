@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
+import { GatewayRefusalOutcome, GatewayRefusalReason } from '@opencrane/events-effects/values';
 import { GatewayUsage } from '@opencrane/events-effects/gateway-usage';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 
@@ -27,7 +28,11 @@ function logNumber(line: string, field: string): number | undefined {
 export const observation = z.union([
   toolObservationSchema,
   GatewayUsage.Uncertain,
-  z.strictObject({ id: z.uuid(), outcome: z.enum(['error', 'unknown']), reason: z.enum(['jwt_failed', 'dispatch_denied', 'observation_missing']) }),
+  z.strictObject({
+    id: z.uuid(),
+    outcome: z.enum(GatewayRefusalOutcome),
+    reason: z.enum(GatewayRefusalReason),
+  }),
   GatewayUsage.Measured,
   GatewayUsage.Failed,
 ]);
@@ -77,15 +82,16 @@ function providerFailureObservation(id: string, line: string, status?: number) {
 }
 
 /** Record why a request stopped before the provider returned usage. */
-function refusalObservation(id: string, status: number) {
-  const outcome = status >= 400 ? 'error' : 'unknown';
-  let reason: 'jwt_failed' | 'dispatch_denied' | 'observation_missing';
+function refusalObservation(id: string, status: number)
+{
+  const outcome = status >= 400 ? GatewayRefusalOutcome.Error : GatewayRefusalOutcome.Unknown;
+  let reason: typeof GatewayRefusalReason[keyof typeof GatewayRefusalReason];
   if (status === 401) {
-    reason = 'jwt_failed';
+    reason = GatewayRefusalReason.TokenRefused;
   } else if (status >= 400) {
-    reason = 'dispatch_denied';
+    reason = GatewayRefusalReason.DispatchDenied;
   } else {
-    reason = 'observation_missing';
+    reason = GatewayRefusalReason.ObservationMissing;
   }
   return { id, outcome, reason };
 }
@@ -103,6 +109,9 @@ function nativeUsage(line: string, id: string) {
   return parsed.data;
 }
 
+/** List startup messages that never contain request data. */
+const safeStartupLines = new Set(['Error: readiness server starts', 'Caused by:']);
+
 /** Keep private request data out of gateway startup errors. */
 export function safeGatewayStderr(line: string)
 {
@@ -114,7 +123,7 @@ export function safeGatewayStderr(line: string)
     }
     return 'Address already in use';
   }
-  if (trimmed === 'Error: readiness server starts' || trimmed === 'Caused by:') {
+  if (safeStartupLines.has(trimmed)) {
     return trimmed;
   }
   if (!trimmed) {

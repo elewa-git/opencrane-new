@@ -7,13 +7,16 @@
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import type { Catalogue } from './models/catalogue-watch.model.ts';
 
+/** Treat a server without a saved date as long out of date, so it is checked before use. */
+const neverChecked = '1970-01-01T00:00:00.000Z';
+
 /** Update the watch only after the saved evidence is available. */
 export function refreshWatchState(state: ReturnType<typeof newWatch>,
   policy: Awaited<ReturnType<typeof readToolPolicy>>, catalogue: Catalogue)
 {
   // Bound local freshness by the saved dates, including when another command won the append.
-  state.expiresAt = Date.parse(policy.expiresAt ?? '1970-01-01T00:00:00.000Z');
-  state.checkedAt = Date.parse(policy.checkedAt ?? '1970-01-01T00:00:00.000Z');
+  state.expiresAt = Date.parse(policy.expiresAt ?? neverChecked);
+  state.checkedAt = Date.parse(policy.checkedAt ?? neverChecked);
   const receipt = policy.configurationObservation;
   if (policy.driftHeld === true) {
     state.driftHeld = true;

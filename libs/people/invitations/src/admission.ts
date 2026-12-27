@@ -11,8 +11,11 @@ import { history } from '@opencrane/event-store/event-history';
 import type { Query } from '@opencrane/projections/db';
 import {
   type MemberAccount, admission, fields, memberSequence, sameAccount,
+  MembershipState,
 } from './account-membership.logic.ts';
-import type { ActiveIdentity, IdentityResult } from './models/active-identity.model.ts';
+import {
+  IdentityStatus, type ActiveIdentity, type IdentityResult,
+} from './models/active-identity.model.ts';
 
 /** Find older account bindings without accepting an incomplete or mixed-silo result. */
 async function memberStreams(store: Pick<EventStore, 'readStream'>, silo: string, deadline: number) {
@@ -158,7 +161,7 @@ export async function readActiveIdentity(store: IdentityStore, db: Query, silo: 
   const read = { silo, memberSequence, deadline };
   const complete = await includeUnprojectedIdentities(store, account, projected, read);
   if (!complete) {
-    return { status: 'backlog', memberSequence };
+    return { status: IdentityStatus.Backlog, memberSequence };
   }
   let active: ActiveIdentity | undefined;
   for (const [candidate, projectedJoined] of projected.candidates) {
@@ -167,15 +170,15 @@ export async function readActiveIdentity(store: IdentityStore, db: Query, silo: 
     if (state.conflicting && state.bound) {
       throw new Error('Identity history mismatch');
     }
-    if (!state.bound || state.membership !== 'joined') {
+    if (!state.bound || state.membership !== MembershipState.Joined) {
       continue;
     }
     // Refuse a known conflict even if a later table lookup would return one member.
     if (active) {
-      return { status: 'ambiguous', memberSequence };
+      return { status: IdentityStatus.Ambiguous, memberSequence };
     }
-    active = { status: 'active', memberId: candidate.slice('member-'.length), memberSequence,
-      projectedSequence: projected.sequence, projectedJoined };
+    active = { status: IdentityStatus.Active, memberId: candidate.slice('member-'.length),
+      memberSequence, projectedSequence: projected.sequence, projectedJoined };
   }
-  return active ?? { status: 'none', memberSequence };
+  return active ?? { status: IdentityStatus.None, memberSequence };
 }

@@ -4,6 +4,7 @@ import { GrantEventType } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { data } from '@opencrane/events-envelope/fields';
+import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 
 /** Check the latest membership and retain this member’s records for permission checks. */
 export function savedTeamMembership(rows: StoredEvent[], userId: string)
@@ -35,7 +36,7 @@ export function savedGrant(
   let allowed = false;
   for (const row of rows) {
     const fields = data(row.event);
-    if (fields['resourceType'] !== 'mcp_server' || fields['resourceId'] !== serverId ||
+    if (fields['resourceType'] !== AssistantGrantResource.ToolServer || fields['resourceId'] !== serverId ||
         fields['granteeId'] !== granteeId) {
       continue;
     }

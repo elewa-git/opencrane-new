@@ -43,7 +43,8 @@ export const EgressOutcome = {
   Unconfirmed: 'unknown',
 } as const;
 
-const observed = 'egress.observed';
+/** Identify the saved record of a closed outbound connection. */
+export const egressObserved = 'egress.observed';
 const reasons = Object.values(EgressCloseReason);
 const channels = Object.values(EgressChannel);
 const previousOutcomes = Object.values(EgressOutcome);
@@ -120,7 +121,7 @@ export function egressObservationId(silo: string, permitId: string)
 /** Check the writer and request subject for current outbound connection events. */
 export function validEgressObservation(event: EventEnvelope)
 {
-  if (event.type !== observed) {
+  if (event.type !== egressObserved) {
     return true;
   }
   const modern = egressObservationSchema.safeParse(event.data);

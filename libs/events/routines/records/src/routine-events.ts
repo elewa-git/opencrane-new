@@ -1,12 +1,14 @@
 /** @file Define every routine event the registry collects, with a valid example of each. */
 import { event } from '@opencrane/events-definitions';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
 import * as schemas from './routines.ts';
 
 const definition = {
   name: 'Daily orders', ownerId: 'alice', ownerAdmissionId: 'joined-alice',
-  assistantId: 'sales-assistant', assistantKind: 'team' as const, payingGroupId: 'sales',
+  assistantId: 'sales-assistant', assistantKind: AssistantKind.Team, payingGroupId: 'sales',
   assistantPayingGroupId: 'sales', serverId: 'odoo', connectionId: 'odoo',
-  connectionKind: 'company' as const,
+  connectionKind: ConnectionOwner.Company,
   profileId: 'orders-bot',
   profileRevision: 1, connectionRevision: 1, companyAccountId: 'verified-bot', scopes: ['orders:read'],
   instructions: 'Prepare the daily report',

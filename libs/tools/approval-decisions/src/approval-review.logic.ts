@@ -4,6 +4,9 @@ import { approvalReviewSchema } from '@opencrane/protocol-tools-approvals';
 import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
 import type { Binding, Policy } from './models/approval-request.model.ts';
 
+/** Record that the tool runs without a member's own account. */
+const noProfile = 'none';
+
 /** Check every argument and bind the approval id before a retry can create another card. */
 export function prepareApproval(silo: string, bound: Binding,
   policy: Policy)
@@ -49,7 +52,7 @@ export function prepareApproval(silo: string, bound: Binding,
     toolRevision: policy.revision,
     schemaDigest: policy.schemaDigest,
     connectionId: bound.connectionId,
-    profile: policy.personal?.profileId ?? 'none',
+    profile: policy.personal?.profileId ?? noProfile,
     policySequence: policy.policy.policyRevision,
     ...(policy.dispatchBinding ? { dispatchBinding: policy.dispatchBinding } : {}),
     digestVersion: 'lossless-json-v1' as const,

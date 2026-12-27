@@ -12,6 +12,9 @@ import { shouldReplaceMemoryRevision } from './memory-revision.ts';
 import type { MemoryWrite, SavedMemoryWrite } from './models/memory-write.model.ts';
 import { indexTerms } from './memory-search.logic.ts';
 
+/** Mark a memory whose text and encrypted copy have been removed for good. */
+const erasedContent = 'erased';
+
 /** List the column values for a record. Older records leave these columns empty. */
 function metadata(current: MemoryWrite | null): unknown[]
 {
@@ -64,7 +67,7 @@ export async function writeMemory(db: Query, event: ReturnType<typeof memoryValu
   const revision = saved?.revision == null ? null : Number(saved.revision);
   const replace = shouldReplaceMemoryRevision(revision, current?.revision ?? null);
   // Keep tombstones permanent. Older writes contribute links without replacing the fact.
-  if (saved?.content_status === 'erased' || !replace) {
+  if (saved?.content_status === erasedContent || !replace) {
     if (added > 0 && linkCount !== null) {
       await db.query(`UPDATE memory_facts SET dependency_count=$4
         WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, [...fact, linkCount]);

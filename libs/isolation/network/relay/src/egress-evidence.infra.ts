@@ -6,8 +6,7 @@ import { isIP } from 'node:net';
 import { z } from 'zod';
 
 import {
-  egressObservationId,
-  egressObservationSchema,
+  egressObservationId, egressObservationSchema, egressObserved,
 } from '@opencrane/events-egress/observations';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -43,8 +42,11 @@ export async function readEvidence(file: string): Promise<unknown>
   }
 }
 
+/** Name the system error for a link whose target name is taken. */
+const fileExists = 'EEXIST';
+
 /** Recognise the error from linking to a file that is already there. */
-const alreadySaved = z.object({ code: z.literal('EEXIST') });
+const alreadySaved = z.object({ code: z.literal(fileExists) });
 
 /** Keep a copy of the observation until the event store can confirm the save. */
 export async function saveEvidence(file: string, directory: string, event: EventEnvelope)
@@ -82,6 +84,9 @@ export async function saveEvidence(file: string, directory: string, event: Event
   }
 }
 
+/** Stand in for a missing address so that it can never pass the public address check. */
+const noAddress = '';
+
 /** Refuse evidence recorded for a different installation, permit or destination. */
 export function checkedEvidence(raw: unknown, silo: string, binding: Binding,
   destinationDigest: string)
@@ -98,8 +103,9 @@ export function checkedEvidence(raw: unknown, silo: string, binding: Binding,
   }
   const data = observation.data;
   const record = data.relay;
-  const address = { address: record.address ?? '', family: isIP(record.address ?? '') };
-  if (event.type !== 'egress.observed' || event.silo !== silo || event.id !== observationId ||
+  const recorded = record.address ?? noAddress;
+  const address = { address: recorded, family: isIP(recorded) };
+  if (event.type !== egressObserved || event.silo !== silo || event.id !== observationId ||
       data.requestId !== binding.requestId || data.channel !== binding.channel ||
       data.destinationDigest !== destinationDigest || record.host !== binding.host ||
       record.port !== binding.port || (record.address !== null && !isPublicAddress(address))) {

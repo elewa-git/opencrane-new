@@ -1,9 +1,21 @@
 /** @file Describe the result of looking up which member a sign-in account belongs to. */
 
+/** Name what a lookup can conclude about a sign-in account. */
+export const IdentityStatus = {
+  /** Exactly one active member uses the account. */
+  Active: 'active',
+  /** No active member uses the account. */
+  None: 'none',
+  /** Several members use the account, so none can be chosen. */
+  Ambiguous: 'ambiguous',
+  /** Too many events are waiting to be applied for a reliable answer. */
+  Backlog: 'backlog',
+} as const;
+
 /** Name the one active member that uses this account. */
 export type ActiveIdentity = {
   /** Show that exactly one active member was found. */
-  status: 'active';
+  status: typeof IdentityStatus.Active;
   /** Identify that member. */
   memberId: string;
   /**
@@ -20,7 +32,8 @@ export type ActiveIdentity = {
 /** Return the active member, or explain why no single member can be named. */
 export type IdentityResult = ActiveIdentity | {
   /** Report no member, several members, or too many unapplied events to check. */
-  status: 'none' | 'ambiguous' | 'backlog';
+  status: typeof IdentityStatus.None | typeof IdentityStatus.Ambiguous
+    | typeof IdentityStatus.Backlog;
   /** Give the last member event covered by the lookup. */
   memberSequence: number;
 };

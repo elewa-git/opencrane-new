@@ -1,12 +1,13 @@
 /** @file Tell which generation of a computer and which Pod the saved events refer to. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { computerClaimed } from '@opencrane/events-computers/lifecycle';
 
 import type { ComputerState } from './models/computer-state.model.ts';
 
 /** Count each saved claim as a separate computer generation. */
 export function containsClaim(row: StoredEvent): boolean
 {
-  return row.event.type === 'computer.claimed';
+  return row.event.type === computerClaimed;
 }
 
 /** Use the generation from the most recent claim and reject incomplete claims. */

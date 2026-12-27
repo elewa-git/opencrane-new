@@ -1,9 +1,12 @@
 /** @file Describe the claim that lets one worker renew an account. */
 
+/** Mark a claim that the event log has confirmed. */
+export const claimConfirmed = 'claimed';
+
 /** Identify the saved claim and the only worker that may send the renewal. */
 export type LiveClaim = {
   /** Show that the claim was saved and confirmed. */
-  status: 'claimed';
+  status: typeof claimConfirmed;
   /** Match the saved claim event. */
   claimId: string;
   /** Position of the claim. Any later change to the account makes it stale. */

@@ -15,6 +15,7 @@ import { AuthorityRefused } from '@opencrane/authz-checks/permission-refusals';
 import { chatTask } from '@opencrane/models-routing';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import { messageEvidence } from '@opencrane/models-decisions-conversation/summary';
+import { PrincipalKind } from '@opencrane/events-envelope';
 
 import type { DecisionIdentity } from './decision-identity.schema.ts';
 import type { ModelAdmissionRequest } from './models/decision-access.model.ts';
@@ -47,7 +48,7 @@ export function savedPlanReference(request: Pick<ModelAdmissionRequest, 'convers
   if (queued !== reference || (message && plan)) {
     throw new AuthorityRefused('Turn payer changed');
   }
-  if (reference !== undefined && (message?.event.principal?.kind !== 'human' ||
+  if (reference !== undefined && (message?.event.principal?.kind !== PrincipalKind.Human ||
       message.event.principal.id !== call.requesterId)) {
     throw new AuthorityRefused('Personal plan requester mismatch');
   }

@@ -1,10 +1,11 @@
 /** @file Describe the answers and lookups used to confirm access from the permission service. */
 import type { memberAuthorisation } from '@opencrane/authz/members';
+import type { PermissionStatus } from '@opencrane/authz/models/permission-status';
 
 /** Keep a refusal separate from a permission service that could not answer. */
 export type AuthorityPermission = {
   /** Show whether the permission service could answer at all. */
-  status: 'ok' | 'unavailable';
+  status: typeof PermissionStatus[keyof typeof PermissionStatus];
   /** Give the answer. Rely on it only when the status is `ok`. */
   allowed: boolean;
 };

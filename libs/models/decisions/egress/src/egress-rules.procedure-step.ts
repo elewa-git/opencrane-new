@@ -13,11 +13,13 @@ import type { EgressCapability } from '@opencrane/auth-tokens';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { SessionAssistant } from '@opencrane/events-agents/types';
-import { legacyMemberRole } from '@opencrane/events-people-membership/records';
+import { legacyMemberRole, noMembership } from '@opencrane/events-people-membership/records';
 import { egressPolicySubject } from '@opencrane/events-egress/domains';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { readEgressDomains } from '@opencrane/isolation-network-egress/domains';
 import type { BudgetActor } from '@opencrane/budgets-actor';
+import { PermissionStatus } from '@opencrane/authz/models/permission-status';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
 
 import type { Fresh, Read } from './models/egress-check.model.ts';
 
@@ -36,7 +38,7 @@ export async function requireApplied(auth: ReturnType<typeof memberAuthorisation
 {
   const result = await auth.checkApplied(eventId);
   // Record a service outage separately from a confirmed missing receipt.
-  if (result.status === 'unavailable') {
+  if (result.status === PermissionStatus.Unavailable) {
     throw result.error;
   }
   if (!result.allowed) {
@@ -48,7 +50,7 @@ export async function requireApplied(auth: ReturnType<typeof memberAuthorisation
 export async function checkTeam(binding: Binding, requester: string, assistant: SessionAssistant,
   fresh: Fresh, read: Read)
 {
-  if (assistant.kind !== 'team')
+  if (assistant.kind !== AssistantKind.Team)
     return;
   const subject = `team-${assistant.ownerId}`;
   fresh.include(subject);
@@ -74,7 +76,7 @@ export async function checkMember(actor: BudgetActor, binding: Binding, claims: 
   for (const row of members) {
     const role = legacyMemberRole(row.event);
     if (role !== undefined) {
-      member = role !== '';
+      member = role !== noMembership;
       await requireApplied(auth, row.event.id);
     }
   }

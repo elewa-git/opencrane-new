@@ -9,13 +9,21 @@ import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { AuditRow } from '@opencrane/protocol-record-history/types';
 import { maintenanceOutcome, observedOutcome, reportedSettlement } from '@opencrane/projections-audit-outcomes';
 import { routineIsAnchor, routineOutcome } from '@opencrane/projections-audit-links/routines';
+import { DecisionOutcome } from '@opencrane/events-decisions';
+import { EffectEventType } from '@opencrane/events-effects';
+import { egressObserved } from '@opencrane/events-egress/observations';
+import { BudgetEventType } from '@opencrane/events-fields/budget';
+import { MaintenanceEventType } from '@opencrane/events-memory-records';
 
 import type { Entry } from './models/audit-entry.model.ts';
 
 type PublicRecord = AuditRow['records'][number];
 
 /** Name the answers that a permission check can record. */
-const decisions = z.enum(['allow', 'ask', 'deny']);
+const decisions = z.enum(DecisionOutcome);
+
+/** Show that no permission decision was saved for this row. */
+const notRecorded = 'not_recorded';
 
 /** Check the saved details before any of them are shown. */
 function publicRecord(entry: Entry): PublicRecord
@@ -32,19 +40,19 @@ function byPosition(left: PublicRecord, right: PublicRecord)
 /** Recognise a report of what a call or web request actually did. */
 function isObservedEffect(record: PublicRecord)
 {
-  return record.type === 'effect.observed' || record.type === 'egress.observed';
+  return record.type === EffectEventType.Observed || record.type === egressObserved;
 }
 
 /** Recognise the final charge. */
 function isSettlement(record: PublicRecord)
 {
-  return record.type === 'budget.settled';
+  return record.type === BudgetEventType.Settled;
 }
 
 /** Recognise money held before a call. */
 function isReservation(record: PublicRecord)
 {
-  return record.type === 'budget.reserved';
+  return record.type === BudgetEventType.Reserved;
 }
 
 /**
@@ -61,12 +69,12 @@ export function explain(anchor: Entry, entries: Entry[], signals: Entry[],
   const summaryRecords = Array.from(summaryEntries.values(), publicRecord);
   summaryRecords.sort(byPosition);
   const savedDecision = decisions.safeParse(anchor['decision']);
-  const decision = savedDecision.data ?? 'not_recorded';
+  const decision = savedDecision.data ?? notRecorded;
   const effect = summaryRecords.findLast(isObservedEffect);
   const settlement = summaryRecords.findLast(isSettlement);
   const reservation = summaryRecords.find(isReservation);
   const outcome = observedOutcome(decision, summaryRecords, effect, settlement);
-  let safeOutcome = anchor['event_type'] === 'memory.maintenance_recorded'
+  let safeOutcome = anchor['event_type'] === MaintenanceEventType.Recorded
     ? maintenanceOutcome(records[0]!) : outcome;
   if (routineIsAnchor(String(anchor['event_type']))) {
     const state = routineOutcome(summaryRecords);

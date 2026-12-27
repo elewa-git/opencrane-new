@@ -13,6 +13,7 @@ import {
   sharedAssistantRead,
 } from '@opencrane/conversations-sessions-access/private';
 import { participationClosed } from '@opencrane/conversations-participation';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
 
 import type { ChildRequestOptions as Options } from './child-requests.types.ts';
 import { ChildRequestClosed, ChildRequestFailed, refused } from './child-request-refusals.logic.ts';
@@ -61,7 +62,7 @@ export async function check(options: Options, memberId: string, loaded: Loaded,
     const request = { memberId: participantId, conversationId: input.conversationId,
       relation: 'post' as const, deadline };
     const access = await chatAccess(options, request);
-    if (access.mode !== 'group' || !access.joinEventId ||
+    if (access.mode !== ConversationMode.Group || !access.joinEventId ||
         access.joinPosition >= source.sequence)
       refused();
     initialJoins.push({ participantId, parentJoinEventId: access.joinEventId,

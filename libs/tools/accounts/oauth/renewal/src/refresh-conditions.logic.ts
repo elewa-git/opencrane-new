@@ -7,6 +7,7 @@ import { connectionServer } from '@opencrane/tools-credentials-registration/serv
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
+import { ActivationReason } from '@opencrane/events-connections/accounts';
 import type { Input } from './models/refresh-input.model.ts';
 
 /** Require the current verified account before checking the service. */
@@ -17,7 +18,7 @@ export function refreshGeneration(state: ReturnType<typeof foldConnection>, inpu
   const original = state.refreshAttempt;
   const prior = original ? connectionRefreshStartedDataSchema.parse(original.event.data) : undefined;
   const expectedSequence = prior?.expectedSequence ?? state.sequence;
-  if (!saved || activation?.reason !== 'oauth_confirmed' ||
+  if (!saved || activation?.reason !== ActivationReason.OAuthConfirmed ||
       saved.userId !== input.userId || saved.serverId !== input.serverId ||
       saved.profile !== input.profileId || activation.connectionId !== input.connectionId ||
       activation.generation !== input.expectedGeneration ||

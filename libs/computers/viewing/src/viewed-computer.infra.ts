@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { WrongSiloError } from '@opencrane/event-store-reads-summary';
-import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
+import { isComputerLifecycle, computerReady } from '@opencrane/events-computers/lifecycle';
 
 import type { ComputerState } from './models/computer-history.model.ts';
 import type { ViewAccessOptions } from './options.ts';
@@ -100,7 +100,7 @@ export async function currentComputer({ store, silo }: ViewAccessOptions, assist
   const subject = `computer-${assistantId}`;
   const lifecycle = await readComputerState(store, silo, subject, deadline);
   const latest = lifecycle.latest?.event;
-  if (latest?.type !== 'computer.ready') {
+  if (latest?.type !== computerReady) {
     throw new Error('Computer unavailable');
   }
   const computer = ready.parse(latest.data);

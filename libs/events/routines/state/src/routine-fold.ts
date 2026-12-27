@@ -2,15 +2,17 @@
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import * as schemas from '@opencrane/events-routines-records';
+import { RoutineEventType } from '@opencrane/events-routines-records';
 
 import type { RoutineState } from './models/routine-state.model.ts';
+import { RoutineStatus } from './models/routine-state.model.ts';
 /** Apply a complete definition without reviving a retired routine or changing its owner. */
 function saveDefinition(state: RoutineState, event: EventEnvelope, hasHistory: boolean)
 {
   const definition = schemas.routineDefinitionEventSchema.parse(event.data);
-  if (state.status === 'retired' ||
-      (state.status === 'legacy-needs-migration' && hasHistory &&
-        (event.type !== 'routine.updated' || definition.status !== 'paused'))) {
+  if (state.status === RoutineStatus.Retired ||
+      (state.status === RoutineStatus.NeedsMigration && hasHistory &&
+        (event.type !== RoutineEventType.Updated || definition.status !== RoutineStatus.Paused))) {
     throw new Error('A retired or legacy routine cannot become active through an edit');
   }
   if (state.definition &&
@@ -29,7 +31,7 @@ function saveRun(state: RoutineState, event: EventEnvelope): RoutineState
   const saved = state.definition;
   // Restore the schema's field order after reading a definition from JSONB storage.
   const savedDefinition = saved && schemas.routineDefinitionSchema.parse(saved.definition);
-  if (!saved || state.status !== 'active' || run.definitionRevision !== saved.definitionRevision ||
+  if (!saved || state.status !== RoutineStatus.Active || run.definitionRevision !== saved.definitionRevision ||
       run.scheduleRevision !== saved.scheduleRevision ||
       run.controlRevision !== saved.controlRevision ||
       JSON.stringify(run.definition) !== JSON.stringify(savedDefinition)) {
@@ -57,16 +59,16 @@ function finishRun(state: RoutineState, event: EventEnvelope): RoutineState
 /** Apply a pause, resume or retirement to a defined routine. */
 function saveControl(state: RoutineState, event: EventEnvelope): RoutineState
 {
-  if (!state.definition || state.status === 'retired') {
+  if (!state.definition || state.status === RoutineStatus.Retired) {
     return state;
   }
   const control = schemas.routineControlSchema.parse(event.data);
-  let status: RoutineState['status'] = 'paused';
-  if (event.type === 'routine.resumed') {
-    status = 'active';
+  let status: RoutineState['status'] = RoutineStatus.Paused;
+  if (event.type === RoutineEventType.Resumed) {
+    status = RoutineStatus.Active;
   }
-  if (event.type === 'routine.retired') {
-    status = 'retired';
+  if (event.type === RoutineEventType.Retired) {
+    status = RoutineStatus.Retired;
   }
   const definition = { ...state.definition, controlRevision: control.controlRevision,
     next: control.next };
@@ -92,18 +94,18 @@ function requireActiveRun(state: RoutineState, binding: RunBinding)
 /** Apply admissions, stops, reassignment and schedule progress. */
 function saveOtherFact(state: RoutineState, event: EventEnvelope): RoutineState
 {
-  if (event.type === 'routine.run_activation_admitted') {
+  if (event.type === RoutineEventType.ActivationAdmitted) {
     const activation = schemas.routineActivationSchema.parse(event.data);
     requireActiveRun(state, activation);
     return { ...state, activation };
   }
-  if (event.type === 'routine.run_send_authorised' ||
-      event.type === 'routine.run_send_release_authorised') {
+  if (event.type === RoutineEventType.SendAuthorised ||
+      event.type === RoutineEventType.SendReleaseAuthorised) {
     const authorised = schemas.routineSendAuthorisationSchema.parse(event.data);
     requireActiveRun(state, authorised);
     const activation = state.activation;
     // Compare the attempt and budget receipt after checking the active run above.
-    if (state.status !== 'active' || state.stopRequested ||
+    if (state.status !== RoutineStatus.Active || state.stopRequested ||
         !activation || activation.senderAttemptId !== authorised.senderAttemptId ||
         activation.admission.eventId !== authorised.admission.eventId ||
         activation.admission.position !== authorised.admission.position) {
@@ -111,21 +113,21 @@ function saveOtherFact(state: RoutineState, event: EventEnvelope): RoutineState
     }
     return state;
   }
-  if (event.type === 'routine.run_stop_requested') {
+  if (event.type === RoutineEventType.StopRequested) {
     const stop = schemas.routineStopSchema.parse(event.data);
     requireActiveRun(state, stop);
     return { ...state, stopRequested: true };
   }
-  if (!state.definition || state.status === 'retired') {
+  if (!state.definition || state.status === RoutineStatus.Retired) {
     return state;
   }
-  if (event.type === 'routine.reassigned') {
+  if (event.type === RoutineEventType.Reassigned) {
     const reassigned = schemas.routineReassignedSchema.parse(event.data);
     const definition = { ...state.definition, definition: reassigned.definition,
       definitionRevision: reassigned.definitionRevision,
       scheduleRevision: reassigned.scheduleRevision, controlRevision: reassigned.controlRevision,
-      next: reassigned.next, status: 'paused' as const };
-    return { ...state, definition, status: 'paused' };
+      next: reassigned.next, status: RoutineStatus.Paused };
+    return { ...state, definition, status: RoutineStatus.Paused };
   }
   const progressSchema = schemas.routineSkippedSchema.or(schemas.routineMissedSchema);
   const progress = progressSchema.parse(event.data);
@@ -146,16 +148,16 @@ function applyModernEvent(state: RoutineState, event: EventEnvelope,
   hasHistory: boolean): RoutineState
 {
   switch (event.type) {
-    case 'routine.created':
-    case 'routine.updated':
+    case RoutineEventType.Created:
+    case RoutineEventType.Updated:
       return saveDefinition(state, event, hasHistory);
-    case 'routine.paused':
-    case 'routine.resumed':
-    case 'routine.retired':
+    case RoutineEventType.Paused:
+    case RoutineEventType.Resumed:
+    case RoutineEventType.Retired:
       return saveControl(state, event);
-    case 'routine.due':
+    case RoutineEventType.Due:
       return saveRun(state, event);
-    case 'routine.run_finished':
+    case RoutineEventType.Finished:
       return finishRun(state, event);
     default:
       return saveOtherFact(state, event);
@@ -173,7 +175,7 @@ export function foldRoutine(previous: RoutineState | undefined,
   const data = schemas.routineRecordIdentitySchema.parse(event.data);
   requireRoutineStream(previous, event, data.routineId);
   const state: RoutineState = previous ?? { silo: event.silo, routineId: data.routineId,
-    status: 'legacy-needs-migration', definition: null, activeRun: null, lastRun: null,
+    status: RoutineStatus.NeedsMigration, definition: null, activeRun: null, lastRun: null,
     activation: null, stopRequested: false, appliedEventIds: [], executionAvailable: false };
   if (!data.version) {
     return state;

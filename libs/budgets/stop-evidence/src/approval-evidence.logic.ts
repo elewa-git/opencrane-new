@@ -1,10 +1,14 @@
 /** @file Check each saved approval record against the routine run and the people involved. */
 import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
+import {
+  approvalDecidedDataSchema, type ApprovalChoice, ApprovalEventType,
+} from '@opencrane/events-tools-approvals/decision';
 import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { parseEventByType } from '@opencrane/events/parse';
 import { data } from '@opencrane/events-envelope/fields';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import { RoutineStatus } from '@opencrane/events-routines-state/models/routine-state';
 
 import type { Request, Run } from './models/approval-evidence.model.ts';
 
@@ -26,11 +30,12 @@ export function requireRow(row: StoredEvent | undefined, silo: string, subject: 
  * Recognise a decision made on the server by the routine's owner. Nobody else can approve or
  * reject for them.
  */
-export function ownerDecision(row: StoredEvent, ownerId: string, decision: 'approved' | 'rejected')
+export function ownerDecision(row: StoredEvent, ownerId: string,
+  decision: typeof ApprovalChoice[keyof typeof ApprovalChoice])
 {
   const event = row.event;
-  if (event.type !== 'approval.decided' || event.source !== 'opencrane-server' ||
-      event.principal?.kind !== 'human' || event.principal.id !== ownerId) {
+  if (event.type !== ApprovalEventType.Decided || event.source !== EventSource.Server ||
+      event.principal?.kind !== PrincipalKind.Human || event.principal.id !== ownerId) {
     return false;
   }
   const saved = approvalDecidedDataSchema.parse(event.data);
@@ -42,8 +47,8 @@ export function terminalReason(row: StoredEvent, ownerId: string, expiresAt: str
   const event = row.event;
   const at = Date.parse(event.time);
   const expiry = Date.parse(expiresAt);
-  if (event.type === 'approval.expired' && at >= expiry && event.source === 'models' &&
-      event.principal?.kind === 'system' && event.principal.id === 'models') {
+  if (event.type === ApprovalEventType.Expired && at >= expiry && event.source === EventSource.Models &&
+      event.principal?.kind === PrincipalKind.System && event.principal.id === EventSource.Models) {
     return 'approval_expired';
   }
   // Keep a saved rejection valid if publication crossed the expiry boundary.
@@ -56,8 +61,8 @@ export function terminalReason(row: StoredEvent, ownerId: string, expiresAt: str
 export function requireModelsSource(row: StoredEvent, type: string)
 {
   const event = row.event;
-  if (event.type !== type || event.source !== 'models' ||
-      event.principal?.kind !== 'system' || event.principal.id !== 'models') {
+  if (event.type !== type || event.source !== EventSource.Models ||
+      event.principal?.kind !== PrincipalKind.System || event.principal.id !== EventSource.Models) {
     return refuse();
   }
 }
@@ -66,8 +71,8 @@ export function requireCreation(row: StoredEvent, run: Run, count: number)
 {
   const expectedId = `routine-session-create-${run.occurrenceId}`;
   const event = row.event;
-  if (count !== 1 || event.source !== 'opencrane-server' || event.id !== expectedId ||
-      event.commandId !== expectedId || event.principal?.kind !== 'human' ||
+  if (count !== 1 || event.source !== EventSource.Server || event.id !== expectedId ||
+      event.commandId !== expectedId || event.principal?.kind !== PrincipalKind.Human ||
       event.principal.id !== run.definition.ownerId ||
       run.conversationId !== `routine-session-${run.occurrenceId}`) {
     return refuse();
@@ -80,7 +85,7 @@ export function requireCreation(row: StoredEvent, run: Run, count: number)
 export function requireRun(state: RoutineState | undefined)
 {
   const run = state?.activeRun;
-  if (!state || !run || !state.definition || state.status !== 'active' || state.stopRequested ||
+  if (!state || !run || !state.definition || state.status !== RoutineStatus.Active || state.stopRequested ||
       state.definition.definitionRevision !== run.definitionRevision ||
       state.definition.scheduleRevision !== run.scheduleRevision ||
       state.definition.controlRevision !== run.controlRevision ||

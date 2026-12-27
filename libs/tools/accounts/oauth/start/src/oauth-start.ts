@@ -25,6 +25,7 @@ import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
 import { sessionSchema, inputSchema } from './oauth-request.schema.ts';
+import { PreparationStatus } from './models/oauth-preparation.model.ts';
 import type { Session, Input } from './models/oauth-input.model.ts';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'prepareAttempt' | 'readAttempt'>;
@@ -106,7 +107,7 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
   const context = { ...session, serverId: input.serverId, connectionId: input.connectionId,
     profileId: input.profileId, changeRef: input.changeRef, expectedSequence: 0 };
   const prepared = await prepareOAuthAttempt(custody, context, configuration, serverRows);
-  if (prepared.status !== 'prepared') {
+  if (prepared.status !== PreparationStatus.Prepared) {
     throw new Error('OAuth custody unavailable');
   }
   const data = connectionOAuthStartedDataSchema.parse({ userId: session.userId,

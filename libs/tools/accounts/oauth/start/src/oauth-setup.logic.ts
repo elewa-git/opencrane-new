@@ -5,7 +5,9 @@
  * decide whether to offer sign-in at all.
  */
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
-import { scopesSchema as scopes } from '@opencrane/events-connections/identifiers';
+import {
+  scopesSchema as scopes, type ConnectionOwner,
+} from '@opencrane/events-connections/identifiers';
 import type { Target } from '@opencrane/tools-accounts/options';
 import { oauthRedirectUri } from '@opencrane/tools-accounts-oauth-provider/redirect';
 import { z } from 'zod';
@@ -52,7 +54,7 @@ function requiredScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
  */
 export function reviewedOAuthScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
   policy: ReturnType<typeof toolPolicyFromRows>, endpointDigest: string | undefined,
-  purpose: 'personal' | 'company')
+  purpose: typeof ConnectionOwner.Personal | typeof ConnectionOwner.Company)
 {
   if (configuration.serverId !== policy.serverId || configuration.connectionId !== policy.connectionId ||
       configuration.endpointDigest !== endpointDigest ||

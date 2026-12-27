@@ -4,16 +4,19 @@ import {
   memberInvitedDataSchema, memberJoinedDataSchema,
 } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { MemberEvent, MemberRefusal } from '@opencrane/events-people-membership/records';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { InvitationJoinStatus } from '@opencrane/protocol-people-members';
 
 import type { JoinInput } from './models/join-input.model.ts';
 import type { JoinContext } from './models/join-context.model.ts';
-import type { JoinResult } from './models/join-result.model.ts';
 import type { Invitation } from './models/invitation.model.ts';
+import { JoinRefusal, type JoinResult } from './models/join-result.model.ts';
 
 /** Recognise the event that invited a member. */
 function isInvitation(row: StoredEvent): boolean
 {
-  return row.event.type === 'member.invited';
+  return row.event.type === MemberEvent.Invited;
 }
 
 /** Match the original account and join details before returning a saved result. */
@@ -23,7 +26,7 @@ export function retry(events: StoredEvent[], input: JoinInput, context: JoinCont
   function sameRequest({ event }: StoredEvent)
   {
     return event.commandId === input.commandId
-      && event.principal?.kind === 'human' && event.principal.id === context.sub;
+      && event.principal?.kind === PrincipalKind.Human && event.principal.id === context.sub;
   }
   const previous = events.find(sameRequest);
   if (!previous)
@@ -33,16 +36,17 @@ export function retry(events: StoredEvent[], input: JoinInput, context: JoinCont
   const bound = memberInvitedDataSchema.safeParse(invitation?.event.data);
   const data = memberJoinedDataSchema.safeParse(previous.event.data);
   if (!bound.success)
-    return { status: 'refused', reason: 'wrong_identity' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.WrongIdentity };
   const identity = bound.data.invitedIdentity ?? (data.success ? data.data.identity : undefined);
   if (identity?.issuer !== context.issuer || identity.sub !== context.sub) {
-    return { status: 'refused', reason: 'wrong_identity' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.WrongIdentity };
   }
-  if (previous.event.type !== 'member.joined' || !data.success
+  if (previous.event.type !== MemberEvent.Joined || !data.success
     || data.data.invitationId !== input.invitationId || data.data.displayName !== input.displayName) {
-    return { status: 'refused', reason: 'command_id_reused' };
+    return { status: InvitationJoinStatus.Refused, reason: JoinRefusal.CommandIdReused };
   }
-  return { status: 'already_joined', memberId: input.memberId, sequence: previous.sequence };
+  return { status: InvitationJoinStatus.AlreadyJoined, memberId: input.memberId,
+    sequence: previous.sequence };
 }
 
 /** Check the latest invitation, sign-in and expiry before accepting. */
@@ -51,23 +55,23 @@ export function pending(events: StoredEvent[], input: JoinInput, context: JoinCo
   const latest = events.at(-1);
   const invitation = events.findLast(isInvitation);
   if (!invitation)
-    return { status: 'refused', reason: 'unknown_invitation' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.UnknownInvitation };
   const data = memberInvitedDataSchema.parse(invitation.event.data);
   if (data.invitationId !== input.invitationId)
-    return { status: 'refused', reason: 'unknown_invitation' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.UnknownInvitation };
   if (!data.expiresAt)
-    return { status: 'refused', reason: 'unbound_invitation' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.UnboundInvitation };
   if (data.invitedIdentity && (data.invitedIdentity.issuer !== context.issuer
     || data.invitedIdentity.sub !== context.sub)) {
-    return { status: 'refused', reason: 'wrong_identity' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.WrongIdentity };
   }
   const identityRefusal = checkEmailAndSignIn(context, data.email, now);
   if (identityRefusal)
     return identityRefusal;
   if (latest !== invitation)
-    return { status: 'refused', reason: 'invitation_not_pending' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.InvitationNotPending };
   if (Date.parse(data.expiresAt) <= now.getTime())
-    return { status: 'refused', reason: 'expired_invitation' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.ExpiredInvitation };
   const admission = admissionRefusal(events, data);
   if (admission) {
     return admission;
@@ -117,7 +121,7 @@ function isRemoval(row: StoredEvent): boolean {
 export function validateHistory(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined
 {
   if (hasDifferentIdentity(events, context)) {
-    return { status: 'refused', reason: 'wrong_identity' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.WrongIdentity };
   }
   /** Recognise an event saved for another silo. */
   function fromAnotherSilo({ event }: StoredEvent)
@@ -125,7 +129,7 @@ export function validateHistory(events: StoredEvent[], input: JoinInput, context
     return event.silo !== context.silo;
   }
   if (events.some(fromAnotherSilo))
-    return { status: 'refused', reason: 'wrong_silo' };
+    return { status: InvitationJoinStatus.Refused, reason: JoinRefusal.WrongSilo };
   /** Recognise an event that does not name the invited member throughout. */
   function namesAnotherMember({ event }: StoredEvent)
   {
@@ -134,10 +138,10 @@ export function validateHistory(events: StoredEvent[], input: JoinInput, context
       || !('memberId' in data) || data.memberId !== input.memberId;
   }
   if (events.some(namesAnotherMember))
-    return { status: 'refused', reason: 'invalid_history' };
+    return { status: InvitationJoinStatus.Refused, reason: JoinRefusal.InvalidHistory };
   // Keep a removed admission closed, including repeats of its saved join.
   if (events.some(isRemoval)) {
-    return { status: 'refused', reason: 'access_removed' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.AccessRemoved };
   }
   return undefined;
 }

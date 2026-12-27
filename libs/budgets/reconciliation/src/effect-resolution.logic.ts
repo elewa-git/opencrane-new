@@ -1,10 +1,12 @@
 /** @file Check a decision about an uncertain charge and read back the receipt saved for it. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { effectResolvedDataSchema } from '@opencrane/events-effects';
+import { effectResolvedDataSchema, EffectEventType } from '@opencrane/events-effects';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { losslessJson } from '@opencrane/events-json';
 import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import { EffectEvidenceKind, EffectResolution } from '@opencrane/events-effects/values';
 
 const id = recordIdSchema;
 
@@ -36,9 +38,9 @@ export function savedResolutionReceipt(rows: StoredEvent[], silo: string, permit
   // Refuse ambiguous or untrusted records instead of confirming another caller's result.
   const saved = matches[0]!;
   const event = saved.event;
-  if (matches.length !== 1 || event.type !== 'effect.resolved' ||
+  if (matches.length !== 1 || event.type !== EffectEventType.Resolved ||
       event.silo !== silo || event.subject !== `effect-${permitId}` ||
-      event.source !== 'opencrane-server' || event.principal?.kind !== 'human') {
+      event.source !== EventSource.Server || event.principal?.kind !== PrincipalKind.Human) {
     throw new Error('Invalid resolution receipt');
   }
   const data = effectResolvedDataSchema.parse(event.data);
@@ -57,7 +59,7 @@ export function originalResolutionReceipt(rows: StoredEvent[], silo: string, per
   /** Select resolution records from the evidence for this permit. */
   function isResolution(row: StoredEvent)
   {
-    return row.event.type === 'effect.resolved';
+    return row.event.type === EffectEventType.Resolved;
   }
   const resolutions = rows.filter(isResolution);
   if (resolutions.length === 0)
@@ -76,14 +78,14 @@ export function sufficient(payload: z.infer<typeof effectResolvedDataSchema>)
   /** Accept only a record that the call was never sent. */
   function showsNotSent(evidence: Evidence)
   {
-    return evidence.kind === 'dispatch_record';
+    return evidence.kind === EffectEvidenceKind.DispatchRecord;
   }
   /** Accept only a provider receipt for exactly the settled amount. */
   function showsExactCharge(evidence: Evidence)
   {
-    return evidence.kind === 'provider_receipt' && evidence.amountCents === payload.settledCents;
+    return evidence.kind === EffectEvidenceKind.ProviderReceipt && evidence.amountCents === payload.settledCents;
   }
-  if (payload.outcome === 'released')
+  if (payload.outcome === EffectResolution.Released)
     return payload.settledCents === 0 && payload.evidence.every(showsNotSent);
   return payload.evidence.every(showsExactCharge);
 }

@@ -15,7 +15,7 @@ import type { ConnectionStage, CompanyConnectionStage } from '@opencrane/secrets
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import type { Preparation } from './models/oauth-preparation.model.ts';
+import { PreparationStatus, type Preparation } from './models/oauth-preparation.model.ts';
 import { reviewedOAuthScopes } from './oauth-setup.logic.ts';
 
 const id = recordIdSchema;
@@ -81,10 +81,10 @@ export async function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
     const server = connectionServer(rows, context.connectionId, purpose);
     if (!server.available || Date.now() >= server.expiresAt || policy.silo !== context.siloId ||
         policy.serverId !== context.serverId) {
-      return { status: 'unknown' as const };
+      return { status: PreparationStatus.Unknown };
     }
     const requestedScopes = reviewedOAuthScopes(configuration, policy, server.endpointDigest, purpose);
-    if (!requestedScopes) return { status: 'unknown' as const };
+    if (!requestedScopes) return { status: PreparationStatus.Unknown };
     // Keep the reference fixed when a retry changes its target profile or server.
     let subject: string;
     if ('custodianId' in context) {
@@ -100,22 +100,22 @@ export async function prepareOAuthAttempt(custody: Custody, rawContext: unknown,
       generation: 1, endpointDigest: configuration.endpointDigest, operationId,
       expectedSequence: context.expectedSequence, attemptId: operationId, attemptDigest };
     const prepared = await custody.prepareAttempt(stage, privateMaterial);
-    if (prepared.status !== 'prepared') {
-      return { status: 'unknown' as const };
+    if (prepared.status !== PreparationStatus.Prepared) {
+      return { status: PreparationStatus.Unknown };
     }
     const material = privateSchema.parse(JSON.parse(prepared.contents));
-    return { status: 'prepared' as const, stage: prepared.stage, identity: prepared.identity,
+    return { status: PreparationStatus.Prepared, stage: prepared.stage, identity: prepared.identity,
       stateDigest: sha256Hex(material.state), challenge: challengeDigest(material.verifier),
       requestedScopes };
   } catch {
     // Hide validation and custody errors because their values can include private material.
-    return { status: 'unknown' as const };
+    return { status: PreparationStatus.Unknown };
   }
 }
 
 /** Build the private browser handoff only after the caller confirms the saved start and access. */
 export function oauthConsentUrl(configuration: z.infer<typeof oauthConfigurationSchema>,
-  prepared: Extract<Preparation<ConnectionStage>, { status: 'prepared' }>,
+  prepared: Extract<Preparation<ConnectionStage>, { status: typeof PreparationStatus.Prepared }>,
   contents: string) {
   const material = privateSchema.parse(JSON.parse(contents));
   if (sha256Hex(material.state) !== prepared.stateDigest ||

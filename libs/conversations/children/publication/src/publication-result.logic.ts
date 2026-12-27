@@ -2,6 +2,8 @@
 import { sha256Hex as digest } from '@opencrane/events-digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readEventFields } from '@opencrane/events-envelope/fields';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { ChildPublicationKind } from '@opencrane/events-conversations-children/publication';
 
 import { messageTurn, sharedStart } from './publication.validators.ts';
 import { PublicationFailure, type Binding, type Loaded } from './publication.types.ts';
@@ -24,7 +26,7 @@ export function result(loaded: Loaded, selection: Pick<Binding, 'publicationKind
   if (selection.resultEventId === undefined)
     return {};
   const selected = find(loaded.childRows, selection.resultEventId);
-  if (!selected || selected.event.type !== 'agent.message_completed' ||
+  if (!selected || selected.event.type !== ComputerReportType.MessageCompleted ||
       selected.sequence < loaded.access.historyPosition)
   {
     throw new PublicationConflict(PublicationFailure.Stale);
@@ -37,19 +39,19 @@ export function result(loaded: Loaded, selection: Pick<Binding, 'publicationKind
     const turn = readEventFields(row.event, messageTurn);
     if (!turn.success || turn.data.turnId !== fields.turnId)
       continue;
-    if (row.event.type === 'agent.output_lost' || row.event.type === 'agent.turn_failed')
+    if (row.event.type === ComputerReportType.OutputLost || row.event.type === ComputerReportType.TurnFailed)
     {
       throw new PublicationConflict(PublicationFailure.Stale);
     }
-    if (row.event.type === 'agent.turn_completed')
+    if (row.event.type === ComputerReportType.TurnCompleted)
       completed = true;
-    if (row.event.type === 'agent.turn_started')
+    if (row.event.type === ComputerReportType.TurnStarted)
     {
       const start = readEventFields(row.event, sharedStart);
       shared = start.success;
     }
   }
-  const needsCompletion = selection.publicationKind === 'final';
+  const needsCompletion = selection.publicationKind === ChildPublicationKind.Final;
   if (!shared || completed !== needsCompletion)
     throw new PublicationConflict(PublicationFailure.Stale);
   return { resultEventId: selected.event.id, resultPosition: selected.sequence, turnId: fields.turnId };

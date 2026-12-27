@@ -9,6 +9,7 @@ import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 import type { Change, Changes } from './models/participation-change.model.ts';
 
@@ -25,11 +26,12 @@ function emptyChanges(): Changes {
 export function addChange(changes: Changes, row: StoredEvent)
 {
   const event = row.event;
-  if (event.type === 'conversation.closed') {
+  if (event.type === ConversationEventType.Closed) {
     conversationEventId(event);
     return;
   }
-  if (!['participant.added', 'participant.removed'].includes(event.type)) {
+  if (event.type !== ConversationEventType.ParticipantAdded &&
+      event.type !== ConversationEventType.ParticipantRemoved) {
     throw new Error('Invalid participation event');
   }
   conversationEventId(event);
@@ -37,9 +39,9 @@ export function addChange(changes: Changes, row: StoredEvent)
   const previous = changes.get(memberId);
   let changeRow = row;
   let hasRemoval = previous?.hasRemoval ?? false;
-  if (event.type === 'participant.removed') {
+  if (event.type === ConversationEventType.ParticipantRemoved) {
     hasRemoval = true;
-  } else if (previous?.row.event.type === 'participant.added') {
+  } else if (previous?.row.event.type === ConversationEventType.ParticipantAdded) {
     changeRow = previous.row;
   }
   const change = { row: changeRow, hasRemoval, position: row.sequence };

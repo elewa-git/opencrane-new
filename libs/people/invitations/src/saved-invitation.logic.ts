@@ -1,7 +1,9 @@
 /** @file Compare an invitation request with the events already saved for that member. */
-import { legacyMemberRole } from '@opencrane/events-people-membership/records';
+import { legacyMemberRole, MemberEvent } from '@opencrane/events-people-membership/records';
 import { memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { PrincipalKind } from '@opencrane/events-envelope';
 
 import type { Input } from './models/invitation-input.model.ts';
 
@@ -15,7 +17,7 @@ export function receipt(row: StoredEvent)
 {
   const data = memberInvitedDataSchema.parse(row.event.data);
   return {
-    status: 'appended' as const,
+    status: AppendStatus.Appended,
     memberId: data.memberId,
     invitationId: data.invitationId,
     sequence: row.sequence,
@@ -37,11 +39,11 @@ export function previous(rows: StoredEvent[], input: Input, actor: string)
   if (!row) {
     return undefined;
   }
-  if (row.event.type !== 'member.invited') {
+  if (row.event.type !== MemberEvent.Invited) {
     throw new InvitationConflict('command_id_reused');
   }
   const data = memberInvitedDataSchema.parse(row.event.data);
-  if (row.event.principal?.kind !== 'human'
+  if (row.event.principal?.kind !== PrincipalKind.Human
     || row.event.principal.id !== actor || data.email !== input.email
     || data.role !== input.role || data.personalAssistant !== input.personalAssistant
     || (rows[index - 1]?.sequence ?? 0) !== input.expectedSequence) {
@@ -54,14 +56,14 @@ export function previous(rows: StoredEvent[], input: Input, actor: string)
 export function checkHistory(rows: StoredEvent[], input: Input)
 {
   for (const row of rows) {
-    if (row.event.type === 'member.removed') {
+    if (row.event.type === MemberEvent.Removed) {
       throw new InvitationConflict('access_removed');
     }
     if (legacyMemberRole(row.event)) {
       throw new InvitationConflict('already_member');
     }
     const data = memberInvitedDataSchema.parse(row.event.data);
-    if (row.event.type !== 'member.invited' || data.memberId !== input.memberId
+    if (row.event.type !== MemberEvent.Invited || data.memberId !== input.memberId
       || data.email !== input.email || data.invitedIdentity) {
       throw new InvitationConflict('identity_mismatch');
     }

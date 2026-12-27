@@ -15,7 +15,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { parseEventByType } from '@opencrane/events/parse';
 
 import { checkedEvidence, readEvidence, saveEvidence } from './egress-evidence.infra.ts';
-import type { Binding, Status } from './models/egress-receipt.model.ts';
+import { ReceiptStatus, type Binding, type Status } from './models/egress-receipt.model.ts';
 
 /** Prepare one observation for a relay and check any copy left by a restart. */
 export async function createEgressReceipt(store: Pick<EventStore, 'append' | 'readStream'>,
@@ -28,7 +28,7 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
   const file = join(directory, `${observationId}.jsonl`);
   const destinationDigest = sha256HexOfJson([binding.host, binding.port]);
   let pending: EventEnvelope | undefined;
-  let status: Status = 'pending';
+  let status: Status = ReceiptStatus.Pending;
   let writing: Promise<Status> | undefined;
 
   const retained = await readEvidence(file);
@@ -64,21 +64,21 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
     for await (const row of store.readStream(subject, 1, performance.now() + 1000)) {
       const event = checkedEvidence(row.event, silo, binding, destinationDigest);
       if (JSON.stringify(event) !== JSON.stringify(pending)) {
-        return 'refused' as const;
+        return ReceiptStatus.Refused;
       }
-      return 'saved' as const;
+      return ReceiptStatus.Saved;
     }
-    return 'pending' as const;
+    return ReceiptStatus.Pending;
   }
   /** Keep the same observation for a later attempt if saving fails. */
   async function persist(): Promise<Status> {
-    if (!pending || status !== 'pending') {
+    if (!pending || status !== ReceiptStatus.Pending) {
       return status;
     }
     try {
       await saveEvidence(file, directory, pending);
       status = await saved();
-      if (status !== 'pending') {
+      if (status !== ReceiptStatus.Pending) {
         return status;
       }
       const command = { event: pending, expectedSequence: 0, deadline: performance.now() + 1000 };
@@ -86,7 +86,7 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
       status = await saved();
     } catch {
       // Retain the same record after disk or store failure; never report a successful send.
-      status = 'pending';
+      status = ReceiptStatus.Pending;
     }
     return status;
   }

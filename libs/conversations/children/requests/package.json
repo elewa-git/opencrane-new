@@ -39,6 +39,7 @@
     "@opencrane/events-conversations-session": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/models-providers-turns": "0.1.0",
     "@opencrane/models-routing": "0.1.0",

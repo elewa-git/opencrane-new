@@ -5,6 +5,7 @@
  * then commit together, so a retry cannot apply an event twice.
  */
 import type { StoredEvent } from "@opencrane/event-store/contract";
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 import type { Query } from "./db.ts";
 import type { Projection } from './models/projection.model.ts';
@@ -47,7 +48,7 @@ export async function* replyBatches(events: AsyncIterable<StoredEvent>)
   let batch: StoredEvent[] = [];
   let bytes = 0;
   for await (const stored of events) {
-    const streamed = stored.event.type === 'agent.message_delta';
+    const streamed = stored.event.type === ComputerReportType.MessageDelta;
     const size = Buffer.byteLength(JSON.stringify(stored.event));
     if (batch.length && (!streamed || batch.length === 64 || bytes + size > 524_288)) {
       yield batch;

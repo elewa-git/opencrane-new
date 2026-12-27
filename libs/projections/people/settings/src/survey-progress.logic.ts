@@ -7,6 +7,7 @@ import {
   surveyStepSavedDataSchema, surveyGenerationDataSchema, personaApprovedDataSchema,
 } from '@opencrane/events-agents-onboarding';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
 
 import type { Survey, SavedStep } from './models/survey.model.ts';
 
@@ -20,7 +21,7 @@ export function restartSurvey(survey: Survey, event: EventEnvelope)
   survey.generation = data.generation;
   survey.steps = [];
   survey.nextStep = 1;
-  if (survey.welcome?.status !== 'completed')
+  if (survey.welcome?.status !== WelcomeStatus.Completed)
     delete survey.welcome;
   delete survey.currentRevision;
   delete survey.currentRevisionId;
@@ -37,7 +38,7 @@ export function surveyCanBeSkipped(skipped: boolean | undefined, completed: bool
 export function skipSurvey(survey: Survey, generation: number)
 {
   if (generation !== survey.generation ||
-      !surveyCanBeSkipped(survey.skipped, survey.welcome?.status === 'completed')) {
+      !surveyCanBeSkipped(survey.skipped, survey.welcome?.status === WelcomeStatus.Completed)) {
     throw new Error('Invalid survey skip');
   }
   survey.skipped = true;
@@ -73,6 +74,6 @@ export function saveStep(survey: Survey, event: EventEnvelope, position: number,
   survey.nextStep = data.step === 4 ? null : data.step + 1;
   delete survey.currentRevision;
   delete survey.currentRevisionId;
-  if (survey.welcome?.status !== 'completed')
+  if (survey.welcome?.status !== WelcomeStatus.Completed)
     delete survey.welcome;
 }

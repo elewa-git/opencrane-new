@@ -29,12 +29,18 @@ import { activeMember } from '@opencrane/people-access/member-authority';
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
+import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { MemberRole } from '@opencrane/events-people-membership';
 
 import { personalStepId, recordRequestedTools } from './steps.ts';
 import type { DecisionIdentity } from './decision-identity.schema.ts';
 import type { ModelAdmissionRequest } from './models/decision-access.model.ts';
 import { decisionContext, isConversationCreated } from './decision-context.ts';
 import { privateChatToken, savedPlanReference } from './saved-plan.logic.ts';
+
+/** Record that the member's own ChatGPT plan, not a paid reservation, allowed the request. */
+const chatGptPlanAllowed = 'chatgpt_plan_allowed';
 
 /** Hold the checked request and the plan chosen for it. */
 type PersonalReplyPlan = { body: z.infer<typeof requestSchema>; reference: string | undefined };
@@ -99,12 +105,12 @@ function privateReply(actor: BudgetActor, binding: Binding, call: ModelCall,
     const modelCall = { ...call, requestId, model: chatGptPlan };
     await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
     const details = { requestId, callId, requesterId, assistantId, conversationId, turnId, contextDigest,
-      route: 'model', outcome: 'allow', reason: 'chatgpt_plan_allowed' };
+      route: DecisionRoute.Model, outcome: DecisionOutcome.Allow, reason: chatGptPlanAllowed };
     const event = envelope(actor.silo, 'decision-' + requestId, 'decision.recorded', details);
     const command = { event, expectedSequence: 0, historyChecked: true as const,
       deadline: fresh.deadline, checkAccess: fresh };
     const saved = await actor.store.append(command);
-    if (saved.status !== 'appended')
+    if (saved.status !== AppendStatus.Appended)
       throw new Error('Decision audit unavailable');
     const dispatch = { callId, decisionId: event.id, bodyDigest, modelCall, ...root };
     await actor.admitDispatch(dispatch, fresh, admittedAt);
@@ -114,7 +120,7 @@ function privateReply(actor: BudgetActor, binding: Binding, call: ModelCall,
   /** Check current membership before keeping a replacement for a possibly single-use token. */
   function confirmRotation()
   {
-    return activeMember(actor.store, binding, requesterId, { requiredRole: 'member' });
+    return activeMember(actor.store, binding, requesterId, { requiredRole: MemberRole.Member });
   }
 
   /** Use the same clock that set the original deadline, even after Memory confirmation. */

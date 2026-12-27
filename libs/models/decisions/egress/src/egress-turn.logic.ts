@@ -11,6 +11,9 @@ import type { EgressCapability } from '@opencrane/auth-tokens';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { requireActiveConversationTurn } from '@opencrane/models-decisions-activity';
+import { computerReady } from '@opencrane/events-computers/lifecycle';
+import { EventSource } from '@opencrane/events-envelope';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 import type { Activity } from './models/egress-check.model.ts';
 
@@ -43,8 +46,8 @@ export function activeWork(claims: EgressCapability, activity: Activity)
 {
   const computer = activity.computer.lifecycle;
   const turn = activity.computer.firstStart;
-  if (!computer || computer.event.type !== 'computer.ready' || !turn ||
-      turn.event.source !== 'opencrane-server' || activity.computer.firstClose ||
+  if (!computer || computer.event.type !== computerReady || !turn ||
+      turn.event.source !== EventSource.Server || activity.computer.firstClose ||
       activity.computer.control || turn.sequence <= computer.sequence)
     throw new Error('Egress refused');
 
@@ -52,9 +55,9 @@ export function activeWork(claims: EgressCapability, activity: Activity)
   requireActiveConversationTurn(activity.conversation, claims.turn);
   for (const row of activity.conversation)
   {
-    if (row.event.type === 'conversation.closed')
+    if (row.event.type === ConversationEventType.Closed)
       throw new Error('Egress refused');
-    if (row.event.type === 'conversation.created' &&
+    if (row.event.type === ConversationEventType.Created &&
         readEventFields(row.event, conversationAssistant).data?.assistantId !== claims.assistant)
       throw new Error('Egress refused');
   }

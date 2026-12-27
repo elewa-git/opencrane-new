@@ -18,6 +18,8 @@ import type {
   ActivityReadOptions,
 } from '@opencrane/models-decisions-activity/models/turn-activity';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
+import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 import type { MemoryPermission } from './models/memory-check.model.ts';
 
@@ -57,15 +59,15 @@ export async function prepareMemoryActivity(store: EventStore, binding: Binding,
   // Refuse legacy starts without an explicit restricted mode. Creation defaults grant nothing here.
   const executionMode = savedExecutionModeSchema.parse(recorded.executionMode);
   const configuration = sessionConfiguration({ conversation: {},
-    requestedMode: executionMode ?? 'memory_free',
+    requestedMode: executionMode ?? TurnExecutionMode.MemoryFree,
     memoryEnabled: true });
-  if (configuration.executionMode !== 'restricted') {
+  if (configuration.executionMode !== TurnExecutionMode.Restricted) {
     throw new Error('Memory execution mode refused');
   }
   /** Recognise a closed conversation or the end of this turn. */
   function ended(row: (typeof activity.conversation)[number])
   {
-    return row.event.type === 'conversation.closed' || closesDecisionTurn(row.event, claims.turn);
+    return row.event.type === ConversationEventType.Closed || closesDecisionTurn(row.event, claims.turn);
   }
   if (activity.conversation.some(ended))
     throw new Error('Memory turn ended');

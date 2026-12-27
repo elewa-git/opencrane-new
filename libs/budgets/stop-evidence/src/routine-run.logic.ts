@@ -1,12 +1,13 @@
 /** @file Decide which routine run a pause, a retirement or a loss of access applies to. */
-import { routineControlSchema } from '@opencrane/events-routines-records';
+import { routineControlSchema, RoutineEventType } from '@opencrane/events-routines-records';
 import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { RoutineStatus } from '@opencrane/events-routines-state/models/routine-state';
 
 /** Recognise a pause or retirement that prevents a routine from continuing. */
 export function isLifecycleProhibition(event: EventEnvelope)
 {
-  return event.type === 'routine.paused' || event.type === 'routine.retired';
+  return event.type === RoutineEventType.Paused || event.type === RoutineEventType.Retired;
 }
 
 /** Identify the run that was active before a pause or retirement. */
@@ -16,7 +17,7 @@ export function lifecycleRun(state: RoutineState | undefined, event: EventEnvelo
   const saved = state?.definition;
   const run = state?.activeRun;
   // Bind the prohibition to the run occupied before this lifecycle change was saved.
-  if (!saved || !run || state.status === 'retired' ||
+  if (!saved || !run || state.status === RoutineStatus.Retired ||
       control.affectedRun !== run.occurrenceId ||
       control.definitionRevision !== saved.definitionRevision ||
       control.scheduleRevision !== saved.scheduleRevision ||
@@ -38,7 +39,7 @@ function sameFrozenDefinition(state: RoutineState) {
 /** Tie an access pause to the run already claimed at that position. */
 export function accessPauseRun(state: RoutineState | undefined, position: number, claimPosition: number)
 {
-  if (!state?.activeRun || !state.definition || state.status === 'retired' || claimPosition < 1 ||
+  if (!state?.activeRun || !state.definition || state.status === RoutineStatus.Retired || claimPosition < 1 ||
       position <= claimPosition || position <= (state.activation?.admission.position ?? 0) ||
       !sameFrozenDefinition(state)) {
     throw new Error('Invalid routine removal');

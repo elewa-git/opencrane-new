@@ -16,6 +16,7 @@ import { applyProvider, retirementBinding } from '@opencrane/projections-models-
 import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import { models } from '@opencrane/models-pricing';
 import { ProviderConflict } from '@opencrane/models-providers-registry';
+import { ProviderBindingState, ProviderService } from '@opencrane/events-models-providers/choices';
 
 import type { Choice, Configuration } from './models/switch-on.model.ts';
 
@@ -71,12 +72,12 @@ export function takeConfiguration(summary: Configuration, sequence: number)
 export function validChoices(current: Configuration, silo: string, providerId: string)
 {
   const fallback = current.choices.get(JSON.stringify(['silo_default', silo]));
-  if (!fallback || fallback.state !== 'active' || fallback.providerId !== providerId ||
+  if (!fallback || fallback.state !== ProviderBindingState.Active || fallback.providerId !== providerId ||
     fallback.automatic) {
     return false;
   }
   for (const choice of current.choices.values()) {
-    if (choice.state === 'paused') {
+    if (choice.state === ProviderBindingState.Paused) {
       continue;
     }
     const connection = current.providers.get(choice.providerId);
@@ -85,7 +86,7 @@ export function validChoices(current: Configuration, silo: string, providerId: s
     {
       return model.id === choice.model && !model.retired;
     }
-    if (!connection || connection.retired || connection.provider !== 'openai' ||
+    if (!connection || connection.retired || connection.provider !== ProviderService.OpenAI ||
       !connection.saved ||
       !connection.secretRef || !connection.lastReachable ||
       !connection.enabledModels.includes(choice.model) || !models.some(supported)) {

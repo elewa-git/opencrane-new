@@ -5,17 +5,21 @@
  * An assistant without a choice of its own follows the installation default, so it counts as
  * affected when the default changes.
  */
-import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { assistantCreatedDataSchema, AssistantEventType } from '@opencrane/events-agents';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { ProviderBindingTarget } from '@opencrane/events-models-providers/choices';
 
 import { choiceKey } from './provider-bindings.ts';
 import type { Choice } from './models/provider-choice.model.ts';
 import type { Inventory } from './models/retirement-source.model.ts';
 
+/** Name the choice that applies to every assistant without one of its own. */
+const installationDefault = 'Installation default';
+
 /** Recognise the creation record that identifies each assistant's owner. */
 function isAssistantCreation(row: StoredEvent)
 {
-  return row.event.type === 'assistant.created';
+  return row.event.type === AssistantEventType.Created;
 }
 
 /** Find the owners affected by retiring the connection. */
@@ -40,16 +44,16 @@ export function retirementRows(current: Inventory, assistants: StoredEvent[], pr
   for (const choice of current.bindings.values()) {
     if (choice.providerId !== providerId)
       continue;
-    let assistantCount = choice.kind === 'assistant' ? 1 : 0;
-    if (choice.kind === 'silo_default') {
+    let assistantCount = choice.kind === ProviderBindingTarget.Assistant ? 1 : 0;
+    if (choice.kind === ProviderBindingTarget.SiloDefault) {
       for (const assistantId of owners.keys()) {
-        const own = { kind: 'assistant' as const, dependantId: assistantId, task: choice.task };
+        const own = { kind: ProviderBindingTarget.Assistant, dependantId: assistantId, task: choice.task };
         if (!current.bindings.has(choiceKey(own)))
           assistantCount++;
       }
     }
-    const name = choice.kind === 'assistant'
-      ? owners.get(choice.dependantId)?.name ?? choice.dependantId : 'Installation default';
+    const name = choice.kind === ProviderBindingTarget.Assistant
+      ? owners.get(choice.dependantId)?.name ?? choice.dependantId : installationDefault;
     rows.push({ ...choice, assistantCount, name });
   }
   /** Give each preview a consistent order for its affected choices. */

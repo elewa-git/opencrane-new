@@ -47,19 +47,20 @@ export async function loadSources(store: EventStore, binding: Binding, memberId:
   // Check current rights after loading so a late reply cannot reveal dependencies.
   await readActiveMember(store, binding, memberId, 'admin');
   const creation = prepared[3];
-  if (creation?.status !== 'fulfilled')
+  if (!creation || !('value' in creation))
     throw new Error('Provider unavailable');
   await providerPermission(binding, memberId, creation.value);
   const providerRead = prepared[0];
   const assistantRead = prepared[1];
   const routineRead = prepared[2];
-  const current = providerRead?.status === 'fulfilled' ? providerRead.value : undefined;
-  const assistants = assistantRead?.status === 'fulfilled' ? assistantRead.value : [];
+  const current = providerRead && 'value' in providerRead ? providerRead.value : undefined;
+  const assistantRows = assistantRead && 'value' in assistantRead ? assistantRead.value : undefined;
+  const assistants = assistantRows ?? [];
   let routine: RoutinePresence | undefined;
-  if (routineRead?.status === 'fulfilled')
+  if (routineRead && 'value' in routineRead)
     routine = routineRead.value;
   const { source, blockers } = sourceStatus(Boolean(current),
-    assistantRead?.status === 'fulfilled', routine);
+    assistantRows !== undefined, routine);
   if (!current)
     throw new Error('Provider dependencies unavailable');
   if (!current.providers.has(providerId))
