@@ -24,7 +24,12 @@ Session requests and live connections require the configured organisation. Produ
 
 ## How it connects
 
-The [server](../../README.md) registers these requests for the [website](../../../web/README.md). The [OpenID Connect client](../../../../libs/auth/oidc/README.md) checks sign-in. [Auth](../../../../libs/auth/main/README.md) protects cookies. [Members](../members/README.md) maps a valid session to a member; signing in alone does not grant access to chats or organisation settings.
+The [server](../../README.md) registers these requests for the
+[website](../../../web/README.md). The [OpenID Connect client](../../../../libs/auth/oidc/README.md)
+checks sign-in. [Auth](../../../../libs/auth/main/README.md) protects the contents
+of each cookie. [Cookie helpers](../../../../libs/auth/cookies/README.md) prepare
+the browser headers. [Members](../members/README.md) maps a valid session to a member.
+The route still checks access to chats or organisation settings.
 
 Browse [all server entry points and request handlers](../README.md).
 

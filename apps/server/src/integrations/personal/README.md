@@ -19,7 +19,9 @@ site and the original session can finish it.
 
 ## How it connects
 
-[Tools](../../../../../libs/tools/credentials/personal/README.md) coordinates a save.
+[Cookie helpers](../../../../../libs/auth/cookies/README.md) read the sign-in attempt
+from the browser request. [Tools](../../../../../libs/tools/credentials/personal/README.md)
+coordinates a save.
 [Registration checks](../../../../../libs/tools/credentials/registration/README.md)
 identify the reviewed tool. The [shared refusal](../../../../../libs/tools/credentials/registration/src/refusal.ts)
 identifies the error the route reports when verification fails.

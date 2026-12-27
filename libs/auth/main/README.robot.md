@@ -21,7 +21,8 @@ for [provider requests](../oidc/src/oidc-client.ts). Import `LoginRedirect` from
 Import `sessionFor` from `@opencrane/auth/request-session`.
 [`sessionFor(request, config, now)`](src/request-session.ts) returns the session
 selected by `readSessionCookie`, or `undefined` if no valid session remains.
-It uses the request's cookie header and the supplied time. A later expired
+It uses [every matching cookie](../cookies/README.robot.md) from
+`@opencrane/auth-cookies` and the supplied time. A later expired
 duplicate cannot hide an earlier valid cookie. The caller still checks the
 organisation, membership, permissions and the Origin of any write.
 

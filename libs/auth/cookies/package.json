@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/auth-cookies",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read browser cookies and set or clear them for sign-in and personal connections.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/cookies.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

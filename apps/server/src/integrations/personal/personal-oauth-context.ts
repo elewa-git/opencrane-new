@@ -3,7 +3,7 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 
 import { createEnvelopeCodec } from '@opencrane/auth/codec';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { cookieValues, serializeCookie } from '@opencrane/auth/cookies';
+import { cookieValues, serializeCookie } from '@opencrane/auth-cookies';
 import { readSessionCookie } from '@opencrane/auth/session';
 import { sha256Hex } from '@opencrane/events-digest';
 import { personalOAuthHandoffSeconds } from '@opencrane/protocol/personal-connections';

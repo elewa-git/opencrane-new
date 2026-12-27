@@ -9,7 +9,6 @@
     "./command-capability": "./src/command-capability.ts",
     "./computer-summary": "./src/computer-summary.ts",
     "./config": "./src/config.ts",
-    "./cookies": "./src/cookies.ts",
     "./credentials": "./src/credentials.ts",
     "./flow": "./src/flow.ts",
     "./request-session": "./src/request-session.ts",
@@ -22,6 +21,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/auth-cookies": "0.1.0",
     "@opencrane/auth-workloads": "0.1.0",
     "jose": "6.2.12",
     "zod": "4.6.6",

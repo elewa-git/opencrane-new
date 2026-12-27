@@ -11,6 +11,7 @@ The server needs to recognise both before it can act on their behalf.
 
 Auth implements the [Identity domain](../../docs/architecture/areas.md#identity).
 The [main package](main/README.md) handles settings, browser sessions and passes.
+[Cookie headers](cookies/README.md) let Server read and clear browser cookies.
 [Server](../../apps/server/README.md) uses the [OpenID Connect client](oidc/README.md)
 to verify sign-in with [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service).
 [Ops](../../apps/ops/src/worker.ts) issues computer passes.
@@ -28,6 +29,8 @@ flowchart LR
   auth -.-> keys["Workload keys<br/>token signatures"]
   server -.-> oidc["OpenID Connect"]
   oidc -.-> auth
+  auth -.-> cookies["Cookie headers"]
+  server -.-> cookies
   oidc -->|checks sign-in responses| login["Zitadel<br/>organisation sign-in"]
   auth -.-> store["libs/event-store<br/>saved computer activity"]
   server -.-> people["libs/people<br/>current membership"]

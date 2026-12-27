@@ -1,7 +1,7 @@
 // Copied from OpenCrane 1 (10abd0ef6); sessions keep the ID token for provider logout.
 import { z } from 'zod';
 import { createEnvelopeCodec, EnvelopeError } from './codec.ts';
-import { cookieValues } from './cookies.ts';
+import { cookieValues } from '@opencrane/auth-cookies';
 import type { AuthConfig } from './config.ts';
 
 export const sessionSchema = z

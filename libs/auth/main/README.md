@@ -18,6 +18,7 @@ and restore tools run the same check.
 [Auth](../README.md) handles [identity](../../../docs/architecture/areas.md#identity).
 When a member uploads a file, [Server](../../../apps/server/src/files/routes.ts)
 asks [the session reader](src/request-session.ts) to check the browser cookie.
+The [header helpers](../cookies/README.md) preserve every value for that check.
 The route still checks membership and access to the conversation.
 [Authz](../../authz/README.md) handles permissions.
 
@@ -33,10 +34,11 @@ flowchart LR
   server["apps/server<br/>member requests"] -.->|checks sessions| auth["libs/auth/main<br/>identity and passes"]
   ops["apps/ops<br/>background workers"] -.->|issues computer passes| auth
   models["libs/models<br/>AI access checks"] -.->|reads computer status| auth
-  storage["File transfers, readiness and recovery"] -.->|check storage credentials| auth
-  scans["File and image clients"] -.->|request a pass for one scan| auth
+  files["File transfers, scans and recovery"] -.->|check credentials| auth
   server -.-> oidc["OpenID Connect<br/>Provider exchange"]
   oidc -.-> auth
+  auth -.-> cookies["Cookie headers"]
+  server -.-> cookies
   auth -.-> records["Event Store and Events<br/>computer history and chat session rules"]
 ```
 
@@ -93,13 +95,26 @@ nice -n 10 npm test -- libs/auth
 nice -n 10 npm run typecheck -w libs/auth/main
 ```
 
-Server clears the local cookie when the person signs out.
+Check whether a valid session began with a recent sign-in. This example
+requires a sign-in during the last five minutes.
 
 ```ts
-import { clearCookie } from '@opencrane/auth/cookies';
+import { isAuthTimeRecent } from '@opencrane/auth/session';
 
-const clearSession = clearCookie('__Host-oc_session');
+const signIn = new Date('2026-01-10T08:00:00Z');
+const check = new Date('2026-01-10T08:01:00Z');
+const secondsPerMinute = 60;
+const fiveMinutes = 5 * secondsPerMinute;
+const authTime = signIn.getTime() / 1000;
+const session = {
+  sub: 'member', orgId: 'workspace', roles: [],
+  authTime, exp: authTime + fiveMinutes,
+};
+const recent = isAuthTimeRecent(session, fiveMinutes, check);
 ```
+
+Server [clears the local cookie](../cookies/README.md#how-to-run-or-test-it)
+when the person signs out.
 
 ## Where to read more
 

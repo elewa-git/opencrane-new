@@ -17,7 +17,7 @@ import {
 } from '@opencrane/auth-oidc';
 import {
   clearCookie, cookieValues, serializeCookie, type CookieAttributes,
-} from '@opencrane/auth/cookies';
+} from '@opencrane/auth-cookies';
 import {
   decodeFlow, encodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS,
 } from '@opencrane/auth/flow';

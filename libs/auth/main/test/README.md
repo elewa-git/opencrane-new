@@ -8,6 +8,7 @@ Check sign-in settings, cookies and credentials issued for a specific service.
 
 ## Main files
 
+- [Header tests](../../cookies/test/README.md) check which cookie values reach the session reader.
 - [Session fixtures](fixtures.ts) issue cookies with the same settings as the tests.
 - [OpenID Connect tests](../../oidc/test/README.md) exercise the local provider and return paths.
 - [`config.test.ts`](config.test.ts) checks sign-in settings and the public provider name.
