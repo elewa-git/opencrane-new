@@ -27,7 +27,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Keep one reference to the first saved request in each installation.
+- Keep the original event ID and position of each unfinished request.
 - Record an unsuccessful attempt and retain the reference to its failure.
 - Clear the failure only for a matching retry at the next attempt.
 - Remove the request after a matching activation confirms the first input.

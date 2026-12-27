@@ -29,7 +29,7 @@ tool definitions supplied by this installation.
 
 The conversations worker runs the [child request index](../conversations/children/README.md)
 alongside the feed. Each keeps its own progress.
-During catalogue replay the same worker also runs the
+The catalogue worker runs the
 [personal profile index](../connections/profiles/README.md).
 The index has its own checkpoint and uses this package’s runner.
 

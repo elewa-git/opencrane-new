@@ -4,8 +4,8 @@
 
 Import `childRequests` from `@opencrane/projections-conversations-children`.
 [Ops](../../../../apps/ops/src/projector/startup.ts) runs it in the conversations
-worker. The checkpoint `child-requests-v4` and table `child_requests_v4`
-make an upgrade replay this index from the beginning.
+worker. It resumes from the saved position in `child-requests-v4` and keeps
+the rows in `child_requests_v4`. With no saved position, it starts at the first event.
 
 Each row contains the silo, parent and child identifiers, request ID,
 original event ID and position, first input ID and optional failure ID
