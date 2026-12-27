@@ -4,7 +4,7 @@ import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 import type { ChildStartHandler } from '@opencrane/models-decisions-commands/types';
 import type { ToolListener } from '@opencrane/models/decision-types';
 import { commandRoutes } from '@opencrane/models/gateway-commands';
-import type { McpDispatchOptions, ToolDispatchServices } from '@opencrane/models/mcp-dispatch.types';
+import type { McpDispatchOptions, ToolDispatchServices } from '@opencrane/tools-mcp-dispatch/types';
 import type { Db, Query } from '@opencrane/projections/db';
 
 import { personalDispatchOptions } from '../../apps/agent-gateway/src/credentials/personal-dispatch.ts';

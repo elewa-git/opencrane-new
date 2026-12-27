@@ -28,7 +28,7 @@
   "libs/isolation/network/relay/src/egress-receipt.ts#createEgressReceipt.capture egress.observed": 1,
   "libs/tools/gateway/delivery/src/gateway-delivery.ts#gatewayDelivery.probe gateway.configuration_observed": 1,
   "libs/tools/gateway/publication/src/gateway-generation.ts#prepareGatewayConfiguration gateway.configuration_requested": 1,
-  "libs/models/main/src/admission/gateway.ts#recordUsageLine gateway.observation_recorded": 1,
+  "libs/models/gateway/runtime/src/gateway.ts#recordUsageLine gateway.observation_recorded": 1,
   "libs/tools/catalogue/memory/src/memory-policy.ts#appendMemoryPolicy unresolved type": 1,
   "libs/models/providers/registry/src/providers.ts#appendProvider unresolved type": 1,
   "libs/tools/review/src/hosted-tool-command.ts#saveToolCommand unresolved type": 1

@@ -190,8 +190,8 @@ already running before Budget releases the lease.
 
 ## Gateway process
 
-The [app entry point](src/main.ts) receives [gateway settings](../../libs/models/main/src/admission/gateway.types.ts).
-Before launch, [Models](../../libs/models/main/src/admission/gateway.ts) verifies
+The [app entry point](src/main.ts) receives [gateway settings](../../libs/models/gateway/runtime/src/gateway.types.ts).
+Before launch, [Models](../../libs/models/gateway/runtime/src/gateway.ts) verifies
 the SHA-256 digest of the executable and writes the routes with mode `0600`.
 The app starts that file directly with `-f` and the configuration path.
 Only `PATH`, `NO_COLOR` and `RUST_LOG` enter the child environment.
@@ -307,7 +307,7 @@ bind the Memory route and issue a permit. Personal preparation gives it only
 functions for each request so their properties cannot expose the broker.
 The [listener tests](test/tool-listener.test.ts) check the actual installed settings
 and late changes to these operations. Keep the receiver private. Only paths under `/dispatch/mcp/`
-reach [the permit check](../../libs/models/main/src/mcp-dispatch-request.ts).
+reach [the permit check](../../libs/tools/mcp/dispatch/src/mcp-dispatch-request.ts).
 Other paths return `404`. Missing and invalid permits return `403`.
 Shutdown interrupts incomplete requests and releases the port.
 

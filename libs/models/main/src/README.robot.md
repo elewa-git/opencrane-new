@@ -618,7 +618,7 @@ fragments so the scan does not see them together as one long piece. Those fragme
 echoes are an accepted residual risk. The trust boundary is the reviewed,
 admin-approved tool server: only that server receives a personal credential, and
 only for a call with a current Allow rule or approved Ask.
-After each wait, [the request check](mcp-dispatch-request.ts) refuses a
+After each wait, [the request check](../../../tools/mcp/dispatch/src/mcp-dispatch-request.ts) refuses a
 disconnected caller or an expired permit. The original access deadline still applies.
 
 For an installed route, pass the original bytes, checked destination and optional

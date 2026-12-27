@@ -6,7 +6,7 @@ import { dirname } from 'node:path';
 
 import { until } from '@opencrane/authz-fixture';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { readChatFacts } from '@opencrane/conversations-history-summary';

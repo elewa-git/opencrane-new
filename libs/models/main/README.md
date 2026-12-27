@@ -79,7 +79,9 @@ date. [Providers](../providers/README.md) covers provider changes and draining, 
 [Provider verification](../providers/verification/README.md) owns the connection check routes
 and their permission handling. [ChatGPT](../chatgpt/README.md) covers personal plan sign-in,
 linking, offers, signed commands and simulated replies. [Gateway routes](../gateway/routes/README.md)
-builds the provider and web relay routes for Agent Gateway.
+builds the provider and web relay routes for Agent Gateway. [Gateway runtime](../gateway/runtime/README.md)
+checks the selected binary, writes its private configuration, returns a launch command and
+handles usage reports. Only [Agent Gateway](../../../apps/agent-gateway/src/README.md) starts the process.
 
 The [private launcher](../../../infra/dev-stack/private-services.ts) runs
 [Approver](../../../apps/approver/README.md) alongside the
@@ -149,15 +151,21 @@ It waits for HTTPS to verify the site while the permission is still valid.
 - Use earlier [prices](../pricing/src/pricing.ts) for calls made before a model was retired.
 - Check the [run's allowance](../../budgets/root/README.md) and ask the
   [budget actor](../../budgets/actor/README.md) to hold money before paid work.
+- Use [personal tool checks](../decisions/personal-tools/README.md) to check the signed selection
+  and turn before dispatch.
 - Use [tool preparation](../decisions/tool-preparation/README.md) to recheck the member and
-  assistant before a personal tool call. Preparing access alone cannot authorise dispatch.
+  assistant before a personal tool call. Neither check alone can authorise dispatch.
+- Use the [preparation types](../../tools/credentials/personal-preparation/README.md) to describe a
+  member's request, selected connection and the checks needed before releasing the credential.
+  The types perform no checks and grant no access.
 - Use [tool policy](../../tools/mcp/policy/README.md) and
   [personal permissions](../../tools/personal-permissions/README.md) to apply the member's
   choice within the administrator's limits.
 - Use [approval decisions](../../tools/approval-decisions/README.md) to show approval cards,
   verify the deciding member and record the decision and permit use.
 - Dispatch a permitted call after the reviewed tool, any one-use approval and the personal
-  account have been checked.
+  account have been checked. [Tool permits](../../tools/mcp/dispatch/README.md) checks the permit
+  request, allows a single start and keeps the later records. Models sends the call.
 - Use the [approval record](../../tools/approval-record/README.md) and
   [withdrawal checks](../../tools/approval-withdrawal/README.md) to keep or close a pending
   tool request.
@@ -181,7 +189,7 @@ It waits for HTTPS to verify the site while the permission is still valid.
    The [decision handler](src/decision.ts) calls the turn checks and asks the
    [budget writer](../../budgets/actor/src/actor.ts) to hold money before a paid call. If a limit
    prevents the hold, the gateway cannot send the request.
-2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
+2. **The provider reports usage.** The [gateway reader](../gateway/runtime/src/gateway.ts)
    records the report, including reports that arrive while the gateway stops.
    A [background job](../../budgets/writer/src/settlement-handler.ts)
    sends the event ID to [Budget](../../../apps/budget/README.md).

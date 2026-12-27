@@ -10,7 +10,7 @@ import { credentialAccessMs } from './credential-release.ts';
 import type { PersonalCredentialDispatch }
   from '@opencrane/tools-credentials-personal-preparation/types';
 import type { PersonalCredentialRequest } from './credential-release.types.ts';
-import type { PersonalDispatchRequest, ToolEventLog } from './mcp-dispatch.types.ts';
+import type { PersonalDispatchRequest, ToolEventLog } from '@opencrane/tools-mcp-dispatch/types';
 
 /** Prepare this request's saved evidence before the shared budget queue. */
 async function preparePersonalCredential(store: EventStore, silo: string,

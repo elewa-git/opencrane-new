@@ -5,7 +5,7 @@
 Import `mcpDispatchRouteSchema`, `toolPermitHeader`, `toolRevisionHeader` and
 `toolGenerationHeader` from `@opencrane/tools-dispatch/route`.
 The approval response supplies `x-opencrane-mcp-permit` to the private
-[Gateway receiver](../../models/main/src/mcp-dispatch-request.ts) for one attempt.
+[Gateway receiver](../mcp/dispatch/src/mcp-dispatch-request.ts) for one attempt.
 The receiver removes the permit before waiting for the request body. An
 unfinished, oversized or malformed upload spends that permit. A request
 outside the dispatch path returns 404 without spending it. The receiver
@@ -50,7 +50,7 @@ A response alone says nothing about whether the tool succeeded. Treat any
 other transport failure as uncertain.
 
 The remote adapter supplies its own evidence. Reject adapter evidence in the
-gateway log. [Models](../../models/main/src/tool-dispatch.ts) checks the saved
+gateway log. [Models](../mcp/dispatch/src/tool-dispatch.ts) checks the saved
 decision and dispatch start before it appends an observation.
 
 ## Verification

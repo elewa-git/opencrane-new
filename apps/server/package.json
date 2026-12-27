@@ -153,6 +153,7 @@
     "@opencrane/models-decisions-commands": "0.1.0",
     "@opencrane/models-decisions-conversation": "0.1.0",
     "@opencrane/models-decisions-memory": "0.1.0",
+    "@opencrane/models-gateway-runtime": "0.1.0",
     "@opencrane/models-lifecycle": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/models-providers-changes": "0.1.0",

@@ -1,4 +1,4 @@
-import { personalToolContext } from '../src/personal-tool-context.ts';
+import { personalToolContext } from '@opencrane/models-decisions-personal-tools';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';

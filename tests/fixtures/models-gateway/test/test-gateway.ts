@@ -2,10 +2,10 @@
 
 import { spawn } from 'node:child_process';
 
-import { observeGateway, prepareGateway } from '@opencrane/models/gateway';
+import { observeGateway, prepareGateway } from '@opencrane/models-gateway-runtime';
 import type {
   GatewayChild, GatewaySettings, RunningGateway,
-} from '@opencrane/models/gateway-types';
+} from '@opencrane/models-gateway-runtime/types';
 
 const startupWindowMs = 5_000;
 const addressInUse = /address (?:already )?in use/iu;

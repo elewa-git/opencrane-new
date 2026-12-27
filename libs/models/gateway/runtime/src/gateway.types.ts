@@ -6,7 +6,7 @@ import type { Readable } from 'node:stream';
 
 import type { GatewayUsageReport } from '@opencrane/events-effects/types';
 
-import type { ToolEventLog } from '../mcp-dispatch.types.ts';
+import type { ToolEventLog } from '@opencrane/tools-mcp-dispatch/types';
 
 /** Send only provider reports to Budget and keep other evidence on the Gateway. */
 export interface GatewayUsageReporter extends ToolEventLog

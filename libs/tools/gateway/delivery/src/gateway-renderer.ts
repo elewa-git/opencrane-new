@@ -4,8 +4,8 @@ import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
-import type { McpRoute } from '@opencrane/models/gateway-types';
-import { gatewayConfig, loopbackListener, mcpRoute } from '@opencrane/models/gateway';
+import type { McpRoute } from '@opencrane/models-gateway-runtime/types';
+import { gatewayConfig, loopbackListener, mcpRoute } from '@opencrane/models-gateway-runtime';
 import { publicationDigest } from '@opencrane/tools-review/publication';
 
 import type { GatewayRenderSettings } from './gateway-delivery.types.ts';

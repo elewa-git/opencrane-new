@@ -263,7 +263,7 @@ allows other calls to start on the same tool server during that interval.
 A policy change still stops the call.
 [Isolation](../../libs/isolation/network/https/src/remote-https.ts) checks the
 network addresses and connects to a checked address for Models and Tools.
-[Models](../../libs/models/main/src/mcp-dispatch-request.ts) still distinguishes
+[Models](../../libs/tools/mcp/dispatch/src/mcp-dispatch-request.ts) still distinguishes
 an unsent request from one that may have reached the tool. Moving these shared
 checks into Tools would make Models depend on a library that already uses it.
 
@@ -421,7 +421,7 @@ Only the checks for a public reply decide which reasons a caller may see.
 ### Cross-replica checks
 
 The [Gateway issuer](../../libs/models/main/src/mcp-dispatch.ts) owns the
-permit and its final checks. The [consumer](../../libs/models/main/src/mcp-dispatch-request.ts)
+permit and its final checks. The [consumer](../../libs/tools/mcp/dispatch/src/mcp-dispatch-request.ts)
 receives only a function that takes one permit before reading the body.
 The issuer removes it synchronously. Two listeners can share a live issuer
 in the same process. A replacement process has no record of its permits.

@@ -41,18 +41,18 @@ import type { PersonalPreparation } from '@opencrane/tools-credentials-personal-
 import {
   requirePermit, dispatchRemoteTarget, dispatchDigest as digest,
   requireFreshDispatch, toolDispatchPrefix, toolReceiver,
-} from './mcp-dispatch-request.ts';
+} from '@opencrane/tools-mcp-dispatch/request';
 import type {
   McpDispatchAttempt, McpDispatchOptions, McpPermitRequest, Permit,
   Route, ToolDispatchServices,
-} from './mcp-dispatch.types.ts';
+} from '@opencrane/tools-mcp-dispatch/types';
 import { personalDispatch } from './personal-mcp-dispatch.ts';
 import {
   DispatchStartReplyLost,
   recordAdapterObservation,
   recordToolObservation,
   requireNewStart,
-} from './tool-dispatch.ts';
+} from '@opencrane/tools-mcp-dispatch/records';
 
 /** Bound the number of unused permits retained by one Gateway process. */
 const maximumPendingPermits = 1024;

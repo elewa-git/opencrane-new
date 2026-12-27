@@ -7,7 +7,7 @@ import type { CheckCataloguePage } from '@opencrane/tools-catalogue-approval/ref
 import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 import type { ToolListener } from '@opencrane/models/decision-types';
 import { mcpDispatch } from '@opencrane/models/mcp-dispatch';
-import type { McpDispatchOptions, ToolDispatchServices } from '@opencrane/models/mcp-dispatch.types';
+import type { McpDispatchOptions, ToolDispatchServices } from '@opencrane/tools-mcp-dispatch/types';
 
 import { startDiscovery } from './discovery/main.ts';
 

@@ -103,7 +103,7 @@ to the [models process](apps/server/src/models-main.ts). Budget takes the silo
 lease and starts one writer. The process keeps the same locked connection
 through shutdown. [Agent Gateway](apps/agent-gateway/src/main.ts) starts the reviewed
 binary after the writer and private HTTP listeners are ready.
-For tool calls, [startup](libs/models/main/src/admission/gateway.ts) and
+For tool calls, [startup](libs/models/gateway/runtime/src/gateway.ts) and
 [catalogue updates](libs/tools/gateway/delivery/src/gateway-renderer.ts)
 keep the permission and delivery addresses separate. Approver can issue
 a permit. Only the [gateway receiver](apps/agent-gateway/src/tool-listener.ts)
@@ -134,7 +134,7 @@ where Budget and the general Approver still run.
 | --- | --- |
 | [Server](apps/server/src/main.ts) | Sends signed budget, provider, personal plan and child start commands to [Agent Gateway](apps/agent-gateway/src/commands/README.md). Approver rejects these routes. |
 | [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation uses the [private Agent Gateway listener](apps/agent-gateway/src/maintenance-listener.ts). |
-| [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
+| [Gateway](libs/models/gateway/runtime/src/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
 | [Catalogue agent](libs/agents/catalogue/README.md) | Collects the server description and tool pages. Gateway owns the [installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) workers and supplies the registered destination. The agent receives no address or credential. |
 | [Personal settings on Server](apps/server/src/integrations/personal/personal-key-routes.ts) | Refuses to save or rotate a key without the secret store. With the store configured, Server requires [verification and a fresh access check](#who-sets-a-personal-mcp-key-and-who-uses-it) before saving the reference. |
 | [Verification agent](libs/agents/personal/verification/src/check.ts) | When verification is available, requests one read-only identity check. Gateway asks [Approver](apps/approver/src/personal-key.ts) about the saved references. Only the [Gateway adapter](apps/agent-gateway/src/credentials/identity.ts) puts the key on the request to the reviewed MCP. |
@@ -623,7 +623,7 @@ up and recheck. If it cannot establish freshness, it refuses the request. The
 event log remains authoritative. The split requires no additional database.
 
 The [Gateway that issued the permit](libs/models/main/src/mcp-dispatch.ts) holds it
-in memory. The [receiver](libs/models/main/src/mcp-dispatch-request.ts) asks
+in memory. The [receiver](libs/tools/mcp/dispatch/src/mcp-dispatch-request.ts) asks
 the issuer to spend it before reading the upload. When two receivers share a
 live issuer, only the first can get the permit. A broken upload still consumes
 it. A replacement process cannot use the old permit. The
@@ -675,7 +675,7 @@ flowchart TB
   `models`. The silo identifies which installation owns the stream. Projector
   can rebuild the spending tables independently. Replay runs no live jobs.
 
-Installed silos still run the [Gateway reader](libs/models/main/src/admission/gateway.ts)
+Installed silos still run the [Gateway reader](libs/models/gateway/runtime/src/gateway.ts)
 and writer in the same [process](apps/server/src/models-main.ts). Gateway
 keeps its usage file and cursor. [Budget](apps/budget/src/usage/poll.ts)
 waits for the reader, checks its writer lease before opening a new spending

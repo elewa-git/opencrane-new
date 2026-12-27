@@ -21,7 +21,7 @@ import { openfga } from '@opencrane/authz-fixture';
 import { routine, joinedMember } from '@opencrane/authz-fixture/routines';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/process/events/duplicate-window.ts';
-import * as gateway from '@opencrane/models/gateway';
+import * as gateway from '@opencrane/models-gateway-runtime';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';

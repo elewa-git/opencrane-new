@@ -236,6 +236,7 @@
         {
           "name": "Tool catalogue",
           "paths": [
+            "libs/tools/mcp/dispatch/src/",
             "libs/tools/catalogue/access/src/",
             "libs/tools/catalogue/explanation/src/",
             "libs/tools/catalogue/main/src/",
@@ -355,6 +356,8 @@
         {
           "name": "Call admission",
           "paths": [
+            "libs/models/decisions/personal-tools/src/",
+            "libs/models/gateway/runtime/src/",
             "libs/models/decisions/turn-claims/src/",
             "libs/models/providers/policy/src/",
             "libs/models/decisions/activity/src/",

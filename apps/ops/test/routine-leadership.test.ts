@@ -9,7 +9,7 @@ import { captureSession } from './support/routine-leadership.ts';
 import { withRoutineFixtureClock } from './support/routine-clock.ts';
 
 import * as projections from '@opencrane/projections-database/postgres';
-import * as gateway from '@opencrane/models/gateway';
+import * as gateway from '@opencrane/models-gateway-runtime';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import * as broker from '../../../libs/models/main/src/credential-broker.ts';
 import { foldRoutine } from '@opencrane/events/routine-fold';

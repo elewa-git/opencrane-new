@@ -5,7 +5,7 @@ import { GatewayUsage } from '@opencrane/events-effects/gateway-usage';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
-import { recordToolObservation } from '../tool-dispatch.ts';
+import { recordToolObservation } from '@opencrane/tools-mcp-dispatch/records';
 import { providerGatewayRoutes } from '@opencrane/models-gateway-routes/providers';
 import { personalResponsesPath, responsesPath } from '@opencrane/models-routing';
 import { egressGatewayRoutes } from '@opencrane/models-gateway-routes/egress';

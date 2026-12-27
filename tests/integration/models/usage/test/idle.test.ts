@@ -5,7 +5,7 @@ import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { parseEventByType } from '@opencrane/events/parse';
 import { expect, it, vi } from 'vitest';
 import { BudgetActor } from '@opencrane/budgets-actor';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 

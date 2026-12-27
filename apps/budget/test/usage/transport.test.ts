@@ -16,7 +16,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { sha256Hex } from '@opencrane/events-digest';
 import type { BudgetActor } from '@opencrane/budgets-actor';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import type { Db } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections-database/postgres';
 

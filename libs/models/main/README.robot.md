@@ -665,7 +665,7 @@ intents prepare in order even when both were saved before either preparation.
 [Tools](../../tools/catalogue/README.robot.md#gateway-preparation) owns the
 [renderer](../../tools/gateway/delivery/src/gateway-renderer.ts) and the
 [delivery worker](../../tools/gateway/configuration/src/configuration-worker.ts).
-Tools imports the route builders from `@opencrane/models/gateway` and checks
+Tools imports the route builders from `@opencrane/models-gateway-runtime` and checks
 the [generation and its members](../../tools/gateway/publication/src/gateway-generation.ts) through
 `@opencrane/tools-gateway-publication/generation`. The [publication digest](../../tools/review/src/publication.ts)
 and [tool policy](../../tools/review/src/choices.ts) come from `@opencrane/tools-review/publication`
@@ -770,7 +770,7 @@ publications only. Its fixed id is `<requestId>:tool-dispatch-started` on
 `decision-<requestId>`. One conditional append requires the decision to remain the
 latest event. An earlier outcome or any failed or uncertain save refuses the call.
 The [issuer](src/mcp-dispatch.ts) owns the pending permits and signing key.
-The [receiver](src/mcp-dispatch-request.ts) asks it to spend the token
+The [receiver](../../tools/mcp/dispatch/src/mcp-dispatch-request.ts) asks it to spend the token
 synchronously on a recognised tool path, before reading the body. Two
 sockets using the same issuer compete for the same permit. A slow upload
 cannot reserve a second attempt.
@@ -916,7 +916,7 @@ Only Host, Content-Type, Accept, Content-Length, MCP version/method/name and the
 schema digest leave the process. Replies must be HTTP 200 JSON, at most 1 MiB and without
 an MCP session; only Content-Type is forwarded. Errors return fixed 502/504 responses.
 The whole HTTPS exchange has a 30-second deadline and never retries or follows redirects.
-[Dispatch evidence](src/mcp-dispatch-request.ts) distinguishes a confirmed response,
+[Dispatch evidence](../../tools/mcp/dispatch/src/mcp-dispatch-request.ts) distinguishes a confirmed response,
 a refusal before sending and an uncertain result. Remote starts carry `adapter: remote_https`.
 Only the consumed permit's private callback
 can save `adapter_response_received`, `adapter_transport_uncertain` or

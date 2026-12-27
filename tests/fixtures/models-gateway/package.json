@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
-    "@opencrane/models": "0.1.0",
+    "@opencrane/models-gateway-runtime": "0.1.0",
     "@opencrane/nats-network-fixture": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "jose": "6.2.12"

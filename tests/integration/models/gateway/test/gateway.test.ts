@@ -20,7 +20,7 @@ import { conversations, readConversation } from '@opencrane/projections-conversa
 
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { costCents, models } from '@opencrane/models-pricing';

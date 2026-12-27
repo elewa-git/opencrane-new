@@ -1,7 +1,7 @@
 /** @file Give the usage fixture a real Gateway reporter without importing a second app into Budget. */
 
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
-import type { GatewayUsageReporter } from '@opencrane/models/gateway-types';
+import type { GatewayUsageReporter } from '@opencrane/models-gateway-runtime/types';
 
 import { gatewayUsageReader } from '../../../apps/agent-gateway/src/usage/reader.ts';
 import { usageClient } from '../../../apps/agent-gateway/src/usage/client.ts';

@@ -7,13 +7,15 @@
 Receive the computer's request → **Confirm the turn and payer** → Allow or refuse the call
 
 An assistant's computer must show which conversation it is working for before it can call a
-model. This folder holds the gateway settings, signed commands and usage report reader.
+model. This folder holds the signed command checks and the private listener's types.
 Nearby packages compare the turn pass with the saved start, find who is paying and check the
 separate pass needed for each web destination.
 
 ## What it is responsible for
 
-Verify the gateway binary before it starts, read its usage reports and check signed commands.
+Check signed commands and define the types used by the private listener.
+[Gateway runtime](../../../gateway/runtime/README.md) checks the gateway binary, writes its private
+configuration and handles usage reports.
 
 [Authz](../../../../authz/turns/src/turn-binding-check.ts) compares the turn with
 its saved start and the current computer. The checks use the records supplied by Models.
@@ -26,11 +28,10 @@ Check permission again before making the connection and while it stays open.
 
 ## Main files
 
-This folder contains [gateway.ts](gateway.ts), [gateway.types.ts](gateway.types.ts),
-[gateway-commands.ts](gateway-commands.ts) and the private listener's
+This folder contains [gateway-commands.ts](gateway-commands.ts) and the private listener's
 [types](decision-listener.types.ts). Other links lead to related checks and services.
 
-- [Usage reports](gateway.ts) reach the active writer in file order. The reader
+- [Usage reports](../../../gateway/runtime/src/gateway.ts) reach the active writer in file order. The reader
   saves denials and tool evidence in the silo's log. For provider results it
   waits for the configured reporter to confirm delivery. The installed launcher
   uses the [local reporter](../../../../budgets/settlement/README.md).
@@ -41,7 +42,8 @@ This folder contains [gateway.ts](gateway.ts), [gateway.types.ts](gateway.types.
 - [Signed commands](gateway-commands.ts) let the Gateway or Budget listener
   use the same member and signature checks for spending limits. They also check signed
   service requests on the private command port.
-- [Tool requests](../mcp-dispatch-request.ts) consume the permit for one call.
+- [Tool requests](../../../../tools/mcp/dispatch/src/mcp-dispatch-request.ts) consume the permit for one call.
+  [Tool permits](../../../../tools/mcp/dispatch/README.md) owns this check and its records. Models sends the request.
 - [Refusals](../../../decisions/refusals/src/decision-refusal.ts) choose which reasons are safe to send to the gateway.
 - The [private command library](../../../decisions/commands/README.md) takes the computer identity for a
   [child start](../../../decisions/commands/src/decision-child-start.ts) from a signed pass.
@@ -78,9 +80,10 @@ This folder contains [gateway.ts](gateway.ts), [gateway.types.ts](gateway.types.
   Its [admission checks](../../../../tools/gateway/publication/src/gateway-admission.ts) reject a call when the live routes have changed.
 - [Publication](../../../../tools/review/src/publication.ts) identifies the reviewed list.
   [Tool policy](../../../../tools/review/src/choices.ts) supplies the administrator's choices.
-- [Gateway settings](gateway.types.ts) describe which routes the process loads and
-  where it records usage. [gateway.ts](gateway.ts) verifies the binary before
-  [Agent Gateway](../../../../../apps/agent-gateway/src/main.ts) starts it and reads its reports.
+- [Gateway settings](../../../gateway/runtime/src/gateway.types.ts) describe which routes the process loads and
+  where it records usage. [gateway.ts](../../../gateway/runtime/src/gateway.ts) verifies the binary,
+  returns the launch command and reads the usage reports. Only
+  [Agent Gateway](../../../../../apps/agent-gateway/src/main.ts) starts the process.
   The last read rejects a truncated report so the writer can flag a failed shutdown.
 - [Model requests](../../../requests/README.md) check the model, output limit and tool requests.
   [Request types](../../../requests/src/model-request.types.ts) describe those checked values.
@@ -133,4 +136,4 @@ Run `nice -n 10 npx vitest run libs/models/decisions/conversation/test/decision-
 from the repository root. This test lives with the
 [conversation history library](../../../decisions/conversation/README.md). For web access, use the
 [Models test services](../../README.robot.md#run-and-test) and run
-`nice -n 10 npx vitest run libs/models/main/test/egress-admission.test.ts`.
+`nice -n 10 npx vitest run tests/integration/models/egress/test/egress-admission.test.ts`.

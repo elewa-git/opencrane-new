@@ -11,7 +11,7 @@ import type {
 import type { ProviderVerificationOptions } from '@opencrane/models-providers-verification/routes.types';
 import type { BudgetActor } from '@opencrane/budgets-actor';
 import type { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
-import type { GatewayUsageReporter, StartGateway } from '@opencrane/models/gateway-types';
+import type { GatewayUsageReporter, StartGateway } from '@opencrane/models-gateway-runtime/types';
 import type { Db, Query } from '@opencrane/projections/db';
 import type { PersonalOAuthRefreshOptions } from '@opencrane/tools-accounts/options';
 

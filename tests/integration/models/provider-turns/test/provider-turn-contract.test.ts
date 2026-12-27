@@ -10,7 +10,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { fixture } from '@opencrane/models-runtime-fixture';
 

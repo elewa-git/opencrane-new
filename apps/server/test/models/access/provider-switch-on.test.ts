@@ -20,7 +20,7 @@ import type { providerBindingSchema } from '@opencrane/events-models-providers';
 import { parseEventByType } from '@opencrane/events/parse';
 import { priceTableId } from '@opencrane/models-pricing';
 import { BudgetActor } from '@opencrane/budgets-actor';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { providerCommand, providerSecretRef } from '@opencrane/models-providers-registry';
 import { readEffect, resolveEffect } from '@opencrane/budgets-reconciliation';

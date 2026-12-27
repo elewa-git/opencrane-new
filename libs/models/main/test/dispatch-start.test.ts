@@ -11,7 +11,7 @@ import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 
 import { decisionHandler } from '../src/decision.ts';
 import { mcpDispatch, toolDispatchServices } from '../src/mcp-dispatch.ts';
-import { toolReceiver } from '../src/mcp-dispatch-request.ts';
+import { toolReceiver } from '@opencrane/tools-mcp-dispatch/request';
 
 import { body, catalogue, permit, publishedFixture, send }
   from '@opencrane/models-mcp-fixture/dispatch';

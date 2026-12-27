@@ -21,7 +21,7 @@ import { decisionConversationReader } from '@opencrane/models-decisions-conversa
 import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import type { ChildStartRequest } from '@opencrane/models-decisions-commands/types';
 import type { BudgetActor } from '@opencrane/budgets-actor';
-import type { RunningGateway } from '@opencrane/models/gateway-types';
+import type { RunningGateway } from '@opencrane/models-gateway-runtime/types';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';

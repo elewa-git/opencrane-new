@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/models-gateway-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare reviewed Agent Gateway settings and report readiness and usage to the app and budget writer.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/gateway.ts",
+    "./types": "./src/gateway.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-effects": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/models-gateway-routes": "0.1.0",
+    "@opencrane/models-routing": "0.1.0",
+    "@opencrane/tools-dispatch": "0.1.0",
+    "@opencrane/tools-mcp-dispatch": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

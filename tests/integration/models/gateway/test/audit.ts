@@ -13,7 +13,7 @@ import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { history } from '@opencrane/event-store/event-history';
 import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { fixture } from '@opencrane/models-runtime-fixture';
 
 import type { UsageFixture } from './fixture.types.ts';

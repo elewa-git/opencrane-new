@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { it } from 'vitest';
 
-import type { GatewaySettings } from '@opencrane/models/gateway-types';
+import type { GatewaySettings } from '@opencrane/models-gateway-runtime/types';
 
 import { startGateway } from '../src/main.ts';
 

@@ -20,7 +20,7 @@ a personal assistant and the same owner as the selected account.
 the caller's deadline and silo. Keep the summary name `personal-key-assistant-creation`
 and its limit of 64 entries. Return a copy so callers cannot alter the saved array.
 [Offers](../../offers/README.robot.md) and the
-[call context](../../../models/main/src/personal-tool-context.ts) use the same summary.
+[call context](../../../models/decisions/personal-tools/src/personal-tool-context.ts) use the same summary.
 
 ## Checks
 

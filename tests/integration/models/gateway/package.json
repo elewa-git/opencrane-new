@@ -18,7 +18,7 @@
     "@opencrane/budgets-replay": "0.1.0",
     "@opencrane/budgets-settlement": "0.1.0",
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/models": "0.1.0",
+    "@opencrane/models-gateway-runtime": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/models-requests-fixture": "0.1.0",
     "@opencrane/models-runtime-fixture": "0.1.0",

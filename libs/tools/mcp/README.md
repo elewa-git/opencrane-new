@@ -2,7 +2,7 @@
 
 [OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › MCP tool decisions
 
-**Deciding how a requested tool may be used**
+**Deciding how a requested tool may be used and recording the start of its dispatch**
 
 A tool request arrives with details of the current turn → **The request is checked against saved policy and the member's choice** → The caller refuses the request, seeks approval or continues
 
@@ -11,9 +11,14 @@ blocked tool could be treated differently from one request to the next.
 
 ## Where it fits
 
-Model dispatch and Memory code use this area when they need a policy decision. They receive the
+Model dispatch and Memory code use the policy package when they need a decision. They receive the
 decision and remain responsible for any tool use that follows.
+
+Models uses the dispatch package to check a permit request and save a start that can be used only
+once. A valid request or a saved start does not send anything. Models sends the request as a
+separate step.
 
 ## Packages
 
 - [Decide how a tool request may proceed](policy/README.md)
+- [Check a permit request and record its dispatch](dispatch/README.md)

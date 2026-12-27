@@ -8,7 +8,7 @@ import { assert, it, onTestFinished } from 'vitest';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
 import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
-import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
+import type { McpDispatchOptions } from '@opencrane/tools-mcp-dispatch/types';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
 
 import {

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { expect, it } from 'vitest';
 
-import { gatewayConfig } from '@opencrane/models/gateway';
+import { gatewayConfig } from '@opencrane/models-gateway-runtime';
 import { renderGatewayConfiguration } from '@opencrane/tools-gateway-delivery/renderer';
 import { publicationDigest } from '@opencrane/tools-review/publication';
 

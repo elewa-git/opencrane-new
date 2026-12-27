@@ -170,6 +170,7 @@ The app then supplies an answer or operation.
    [connection registration](../../libs/tools/credentials/registration/README.md),
    [credential release checks](../../libs/tools/credentials/release/README.md),
    [personal account selection](../../libs/tools/credentials/selection/README.md),
+   [personal tool request types](../../libs/tools/credentials/personal-preparation/README.md),
    bearer and company credentials, account choice, catalogue authority, gateway publication,
    MCP policy, approval records and withdrawals, then tool checks
    (`libs/tools/dispatch`, `libs/tools/local` and `libs/tools/remote`)
@@ -181,6 +182,7 @@ The app then supplies an answer or operation.
    [provider registration](../../libs/models/providers/registry/README.md),
    budget reservations and replay, [active provider turns](../../libs/models/providers/turns/README.md),
    the remaining [Budgets](../../libs/budgets/README.md) packages,
+   [MCP dispatch records](../../libs/tools/mcp/dispatch/README.md),
    [personal tool permissions](../../libs/tools/personal-permissions/README.md),
    [tool approvals](../../libs/tools/approval-decisions/README.md), then the other Models packages
 5. Remaining Conversations packages, [tool discovery](../../libs/tools/discovery/README.md),

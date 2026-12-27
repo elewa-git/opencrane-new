@@ -1,7 +1,7 @@
 /** @file Configure personal MCP dispatch and renewal when the private service starts. */
 
 import type { Binding } from '@opencrane/authz/client';
-import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
+import type { McpDispatchOptions } from '@opencrane/tools-mcp-dispatch/types';
 import type { Db } from '@opencrane/projections/db';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts-oauth-settings/file';

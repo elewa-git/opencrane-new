@@ -11,7 +11,7 @@ import { chatFeedSchema } from '@opencrane/protocol-chat-feed';
 import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
 import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 import { readApproval } from '@opencrane/tools-approval-decisions';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { envelope } from '@opencrane/event-store/model-event';
 import { grantStream } from '@opencrane/authz/members';
 import { messageObjectSchema } from '@opencrane/protocol-json';

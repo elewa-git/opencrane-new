@@ -12,7 +12,8 @@ releases credentials. Nearby packages check access and payment.
 
 ## What it is responsible for
 
-Check access, approvals, tool permissions, routes and payer before sending, then pass on usage reports for settlement.
+Check access, approvals, tool permissions, routes and payer before sending.
+[Gateway runtime](../../gateway/runtime/README.md) handles usage reports for settlement.
 [People](../../../people/README.md) checks membership and access to shared side chats.
 [Secrets](../../../secrets/README.md) stores private credentials.
 
@@ -27,14 +28,18 @@ Links without a leading `../` stay in this folder. Other links lead to related p
   [provider registry](../../providers/registry/README.md) and
   [provider draining and turn admission](../../providers/turns/README.md).
   [Pricing](../../pricing/README.md) supplies model prices.
-- [Admission](admission/README.md) keeps the gateway settings, signed commands and usage report
-  reader in this folder. [Provider policy](../../providers/policy/README.md) checks whether the
+- [Admission](admission/README.md) keeps the signed command checks and the private listener's types
+  in this folder. [Gateway runtime](../../gateway/runtime/README.md) checks the gateway binary,
+  writes its private configuration and handles usage reports.
+  [Provider policy](../../providers/policy/README.md) checks whether the
   provider and model are still available for a call.
 - [The private listener](../../../../apps/approver/src/main.ts) passes each gateway request
   to [decision.ts](decision.ts). It verifies the turn, prepares any private context
-  and checks access before allowing a call. [Personal tool checks](personal-tool-context.ts)
+  and checks access before allowing a call. [Personal tool checks](../../decisions/personal-tools/src/personal-tool-context.ts)
   can ask Gateway to renew a sign-in and check the selected account without
-  reading a delivery key. The [audit](../../decision-audit/README.md)
+  reading a delivery key. The [preparation types](../../../tools/credentials/personal-preparation/README.md)
+  describe the request, selected connection and checks needed before release.
+  They perform no checks and grant no access. The [audit](../../decision-audit/README.md)
   keeps the saved outcome and request ID together, even if the reply fails.
 - [Model admission](../../decisions/model-admission/README.md) uses
   [decision-context.ts](../../decisions/model-admission/src/decision-context.ts) to match a model call to
@@ -48,8 +53,10 @@ Links without a leading `../` stay in this folder. Other links lead to related p
   choice within the administrator's limits. [Tool preparation](../../decisions/tool-preparation/README.md)
   rechecks the member and assistant before permitting a personal tool call. Preparing access
   alone cannot authorise dispatch.
-- [Tool requests](mcp-dispatch-request.ts) consume each permit once and check
+- [Tool requests](../../../tools/mcp/dispatch/src/mcp-dispatch-request.ts) consume each permit once and check
   the deadline and client connection again before sending.
+  [Tool permits](../../../tools/mcp/dispatch/README.md) owns these checks, the request and reply types
+  and the saved records. This folder sends the request.
 - [Tool dispatch](mcp-dispatch.ts) checks the route and selects the
   [local sender](../../../tools/local/README.md) or the [remote sender](../../../tools/remote/README.md).
 - [Credential release](credential-release.ts) reads the saved evidence and calls

@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { expect, it, vi } from 'vitest';
 
-import { gatewayUsage } from '@opencrane/models/gateway';
+import { gatewayUsage } from '@opencrane/models-gateway-runtime';
 import { startGateway } from '../src/main.ts';
 
 const linuxPlatform = 'linux';

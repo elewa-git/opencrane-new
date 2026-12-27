@@ -44,6 +44,7 @@
     "@opencrane/models": "0.1.0",
     "@opencrane/models-decision-request": "0.1.0",
     "@opencrane/models-decisions-commands": "0.1.0",
+    "@opencrane/models-gateway-runtime": "0.1.0",
     "@opencrane/models-lifecycle": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",
@@ -69,6 +70,7 @@
     "@opencrane/tools-dispatch": "0.1.0",
     "@opencrane/tools-gateway-configuration": "0.1.0",
     "fastify": "5.12.6",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@opencrane/tools-mcp-dispatch": "0.1.0"
   }
 }

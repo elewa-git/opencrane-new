@@ -1,7 +1,7 @@
 /** @file Keep the Gateway child and both delivery passes on one usage file and read position. */
 
-import { ingestUsage } from '@opencrane/models/gateway';
-import type { GatewayUsageReporter } from '@opencrane/models/gateway-types';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
+import type { GatewayUsageReporter } from '@opencrane/models-gateway-runtime/types';
 
 /** Keep the exact filename used by the installed child and its recovery checks. */
 const usageName = 'usage.jsonl';

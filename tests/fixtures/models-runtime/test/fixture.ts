@@ -5,7 +5,7 @@ import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler'
 import type { DecisionConversationRead } from '@opencrane/models-decisions-conversation';
 import { decisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
-import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
+import type { McpDispatchOptions } from '@opencrane/tools-mcp-dispatch/types';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { z } from 'zod';
@@ -38,7 +38,7 @@ import { reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { models } from '@opencrane/models-pricing';
 import { startTestGateway } from '@opencrane/models-gateway-fixture/process';
 import { restartPorts, startTestDecision } from '@opencrane/models-requests-fixture/decision';

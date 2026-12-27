@@ -17,7 +17,7 @@ allowed, that sending started and which outcome was reported.
 This [Tool events](../README.md) package checks data in memory.
 An agent on a [Computer](../../../../apps/computer/src/reports/item-reports.ts)
 sends a request through the [Agent Gateway](../../../../apps/agent-gateway/README.md).
-The Computer uses only the text check. [Models](../../../models/main/src/tool-dispatch.ts)
+The Computer uses only the text check. [Models](../../../tools/mcp/dispatch/src/tool-dispatch.ts)
 checks the decision and the matching start before recording the result.
 [Credential release](../../../tools/credentials/release/README.md) uses the same
 request ID to check the start before Gateway can use the member’s key.

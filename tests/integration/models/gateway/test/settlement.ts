@@ -10,7 +10,7 @@ import { totals } from '@opencrane/budgets-replay/totals';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { history } from '@opencrane/event-store/event-history';
 
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { fixture } from '@opencrane/models-runtime-fixture';
 

@@ -8,7 +8,7 @@ import type { PersonalPlanOptions } from '@opencrane/models-chatgpt-account-rout
 import type { ReadPersonalPreparation }
   from '@opencrane/tools-credentials-personal-preparation/types';
 import type { mcpDispatch } from '../mcp-dispatch.ts';
-import type { McpDispatchOptions } from '../mcp-dispatch.types.ts';
+import type { McpDispatchOptions } from '@opencrane/tools-mcp-dispatch/types';
 import type { models } from '@opencrane/models-pricing';
 import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
 import type { ChildStartHandler } from '@opencrane/models-decisions-commands/types';

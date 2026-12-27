@@ -22,7 +22,7 @@
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-gateway": "0.1.0",
-    "@opencrane/models": "0.1.0",
+    "@opencrane/models-gateway-runtime": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/tools-gateway-publication": "0.1.0",
     "@opencrane/tools-review": "0.1.0"

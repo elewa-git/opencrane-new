@@ -14,7 +14,7 @@ import {
   renderGatewayConfiguration,
 } from '../src/gateway-renderer.ts';
 import { publicationDigest } from '@opencrane/tools-review/publication';
-import { gatewayConfig, gatewayUsage } from '@opencrane/models/gateway';
+import { gatewayConfig, gatewayUsage } from '@opencrane/models-gateway-runtime';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type Entry = Configuration['members'][number]['entry'];

@@ -8,7 +8,7 @@ import { expect, it } from 'vitest';
 
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { providerSecretRef } from '@opencrane/models-providers-registry';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models-gateway-runtime';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import { HttpMethod } from '../../../conversations/examples.ts';

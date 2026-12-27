@@ -20,6 +20,7 @@ const libraries = [
   'models/pricing', 'models/decision-request', 'models/decision-audit',
   'models/decisions/commands', 'models/decisions/conversation', 'models/providers/registry',
   'budgets/reservations', 'budgets/replay', 'models/providers/turns', 'budgets',
+  'tools/mcp/dispatch',
   'tools/personal-permissions', 'tools/approval-decisions', 'models',
   'conversations', 'tools/discovery', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',

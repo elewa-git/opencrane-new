@@ -56,7 +56,7 @@ import { mcpPolicy } from '@opencrane/tools-mcp-policy';
 import { prepareMemoryContext, prepareMemorySend } from '@opencrane/models-decisions-memory/context';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
 import { checkNativeCall } from '@opencrane/models-decisions-native-delegation';
-import { preparePersonalCall } from './personal-tool-context.ts';
+import { preparePersonalCall } from '@opencrane/models-decisions-personal-tools';
 import type { PersonalToolContext } from '@opencrane/tools-credentials-selection/types';
 import { prepareTurnAllocation } from '@opencrane/models-decisions-turn-claims/allocation';
 import { priceTableId } from '@opencrane/models-pricing';

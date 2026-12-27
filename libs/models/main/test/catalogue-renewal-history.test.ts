@@ -5,7 +5,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue-memory';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
-import { preparePersonalCall } from '../src/personal-tool-context.ts';
+import { preparePersonalCall } from '@opencrane/models-decisions-personal-tools';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy } from '@opencrane/tools-mcp-policy';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';

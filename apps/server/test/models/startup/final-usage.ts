@@ -1,7 +1,7 @@
 /** @file Simulate a last provider report reaching disk as the gateway's output closes. */
 import { appendFile } from 'node:fs/promises';
 
-import type { GatewaySettings } from '@opencrane/models/gateway-types';
+import type { GatewaySettings } from '@opencrane/models-gateway-runtime/types';
 import type { Query } from '@opencrane/projections/db';
 
 import { gatewayServices } from '../../../../../infra/dev-stack/private-gateway.ts';
