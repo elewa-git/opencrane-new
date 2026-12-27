@@ -70,17 +70,17 @@ export async function buildLoginRedirect(
 }
 
 /** Ignore entries that cannot name a role in the provider's list. */
-function _isRoleName(value: unknown): value is string
+function _isRoleName(value: client.JsonValue): value is string
 {
   return typeof value === 'string';
 }
 
 /** Accept a list of names or the role keys used by Zitadel. Other shapes grant no roles. */
-function _readRoles(raw: unknown): string[]
+function _readRoles(raw: client.JsonValue | undefined): string[]
 {
   if (Array.isArray(raw))
   {
-    const names: readonly unknown[] = raw;
+    const names: readonly client.JsonValue[] = raw;
     return names.filter(_isRoleName);
   }
   if (typeof raw === 'object' && raw !== null)
