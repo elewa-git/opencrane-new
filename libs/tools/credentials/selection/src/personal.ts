@@ -20,6 +20,9 @@ import { selectedOAuth } from './oauth.ts';
 import { profileAtSelection } from './profile-revision.ts';
 import type { OAuthConfigurationLoader, SelectedProfile } from './selection.types.ts';
 
+/** Hide the rejected credential and account details from the caller. */
+export const personalUnavailable = 'Personal tool unavailable';
+
 const profileStatus = personalProfileMetadataSchema.shape.status.enum;
 
 /** Apply the same verified-account checks when choosing an account and using its key. */

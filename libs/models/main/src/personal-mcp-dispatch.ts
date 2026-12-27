@@ -1,5 +1,6 @@
 /** @file Prepare one personal tool delivery before the gateway enters the shared budget queue. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
+import { personalUnavailable } from '@opencrane/tools-credentials-selection/personal';
 import { forwardRemote, remoteExchange } from '@opencrane/tools-remote/exchange';
 import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';
 
@@ -9,9 +10,6 @@ import type {
   PersonalCredentialDispatch, PersonalCredentialRequest,
 } from './credential-release.types.ts';
 import type { PersonalDispatchRequest, ToolEventLog } from './mcp-dispatch.types.ts';
-
-/** Hide the rejected credential and account details from the caller. */
-export const personalUnavailable = 'Personal tool unavailable';
 
 /** Prepare this request's saved evidence before the shared budget queue. */
 async function preparePersonalCredential(store: EventStore, silo: string,

@@ -28,6 +28,7 @@ flowchart LR
 
 - Match the current account and connection to the original profile revision.
 - Require the reviewed identity tool for a personal key.
+- Give Approver and Gateway one refusal message that hides the account details.
 - Compare OAuth scopes and operator settings when the member signed in with OAuth.
 
 The caller still checks current access and assistant consent. A matching profile

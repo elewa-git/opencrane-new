@@ -9,7 +9,9 @@ the tool name when checking a particular call.
 
 ## Result
 
-A mismatch returns `null`. Success identifies a generation and profile revision,
+A mismatch returns `null`. When refusing a personal call, use `personalUnavailable`
+from `@opencrane/tools-credentials-selection/personal` to keep the profile and
+credential details private. Success identifies a generation and profile revision,
 an expiry and a way to recheck the configuration. The caller must check current
 permission, consent and expiry before releasing any credential.
 

@@ -21,6 +21,7 @@ import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/va
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { createLogger } from '@opencrane/observability';
+import { personalUnavailable } from '@opencrane/tools-credentials-selection/personal';
 import { isBuiltInMemory } from '@opencrane/tools-dispatch/memory';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
 import {
@@ -45,7 +46,7 @@ import type {
   McpDispatchAttempt, McpDispatchOptions, McpPermitRequest, Permit,
   Route, ToolDispatchServices,
 } from './mcp-dispatch.types.ts';
-import { personalDispatch, personalUnavailable } from './personal-mcp-dispatch.ts';
+import { personalDispatch } from './personal-mcp-dispatch.ts';
 import {
   DispatchStartReplyLost,
   recordAdapterObservation,

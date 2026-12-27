@@ -9,7 +9,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { readConnectionSelection } from './connection-selection.ts';
-import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
+import { personalUnavailable, selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
 import type { PersonalToolContext }
   from '@opencrane/tools-credentials-selection/types';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/tools-credentials-consent';
@@ -25,13 +25,13 @@ export async function personalToolContext(store: EventStore, binding: Binding,
   if (selected.status !== 'verified' ||
       selected.profileId !== boundSelection.profileId ||
       selected.sequence !== boundSelection.selectionRevision) {
-    throw new Error('Personal tool unavailable');
+    throw new Error(personalUnavailable);
   }
   const deadline = performance.now() + 10_000;
   const assistantRows = await readPersonalKeyAssistant(store, binding.silo, assistantId, deadline);
   const consent = { ...selected, userId: requesterId };
   if (!assistantMayUsePersonalKey(consent, assistantId, assistantRows)) {
-    throw new Error('Personal tool unavailable');
+    throw new Error(personalUnavailable);
   }
   const profileSubject = `connection-${requesterId}-${serverId}-${selected.profileId}`;
   const profileRows = await history(store, profileSubject, binding.silo, deadline);
@@ -43,7 +43,7 @@ export async function personalToolContext(store: EventStore, binding: Binding,
   if (!saved || profile.sequence !== selected.profileRevision ||
       saved.activation.generation !== selected.generation ||
       policy.accountMode !== 'personal' || !policy.published) {
-    throw new Error('Personal tool unavailable');
+    throw new Error(personalUnavailable);
   }
   const choice = { action: 'select' as const, userId: requesterId, serverId,
     connectionId: saved.activation.connectionId, profileId: selected.profileId,
@@ -52,11 +52,11 @@ export async function personalToolContext(store: EventStore, binding: Binding,
     loadConfiguration, toolName);
   if (!oauth || oauth.generation !== selected.generation ||
       Date.now() >= oauth.expiresAt) {
-    throw new Error('Personal tool unavailable');
+    throw new Error(personalUnavailable);
   }
   const account = connectionAccount(saved.activation);
   if (!account) {
-    throw new Error('Personal tool unavailable');
+    throw new Error(personalUnavailable);
   }
   return {
     requesterId, serverId, connectionId: saved.activation.connectionId,
@@ -88,7 +88,7 @@ export async function preparePersonalCall(store: EventStore, binding: Binding,
   const rows = await readServerRows(store, binding.silo, serverId, deadline);
   const credentials = request.credentials;
   if (!credentials) {
-    throw new Error('Personal tool unavailable');
+    throw new Error(personalUnavailable);
   }
   const parsed = parseMcpCall(request.body);
   function matchesServer(selection: NonNullable<typeof turn.personalSelections>[number]) {
@@ -96,7 +96,7 @@ export async function preparePersonalCall(store: EventStore, binding: Binding,
   }
   const boundSelection = turn.personalSelections?.find(matchesServer);
   if (!boundSelection) {
-    throw new Error('Personal tool unavailable');
+    throw new Error(personalUnavailable);
   }
   await credentials.preparePersonalOAuth?.(turn.requester, serverId);
   const personalRequest = { assistantId: request.assistantId, toolName: parsed.call.params.name,
