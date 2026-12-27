@@ -3,10 +3,10 @@ import { databases } from '@opencrane/authz-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Query } from '@opencrane/projections/db';
 import { expect, it, onTestFinished } from 'vitest';
-import { withinAttempt } from '../src/attempt.ts';
-import { registerHandler } from '../src/registration.ts';
-import type { HandlerAttempt } from '../src/queue.types.ts';
-import { fixture, until } from './helpers.ts';
+import { withinAttempt } from '@opencrane/handlers-queue/testing/attempt';
+import { registerHandler } from '@opencrane/handlers/registration';
+import type { HandlerAttempt } from '@opencrane/handlers/queue.types';
+import { fixture, until } from '@opencrane/handlers-fixture';
 
 async function releasesExpiredLock() {
   const storage = await databases();

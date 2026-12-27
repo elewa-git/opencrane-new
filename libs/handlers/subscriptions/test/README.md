@@ -23,7 +23,7 @@ Preserve older queue names and reject malformed data before any replay starts.
 ## How it connects
 
 The tests call the [comparison](../src/changes.ts) directly. The
-[dispatcher upgrade tests](../../main/test/upgrade.test.ts) cover the lock, queue and event log.
+[dispatcher upgrade tests](../../../../tests/integration/handlers/dispatch/test/upgrade.test.ts) cover the lock, queue and event log.
 
 ## How to run or test it
 

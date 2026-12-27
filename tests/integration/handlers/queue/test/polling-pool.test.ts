@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 import { Pool, type PoolClient } from 'pg';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Query } from '@opencrane/projections/db';
-import { HandlerRuntime, handlerWorkerConcurrency } from '../src/queue.ts';
-import { registerHandler } from '../src/registration.ts';
-import { fixture, logger, until } from './helpers.ts';
+import { HandlerRuntime, handlerWorkerConcurrency } from '@opencrane/handlers-queue';
+import { registerHandler } from '@opencrane/handlers/registration';
+import { fixture, logger, until } from '@opencrane/handlers-fixture';
 
 async function emptyQueuesLeaveRoomForOtherQueries(operation: 'poll' | 'settings') {
   const services = await fixture();

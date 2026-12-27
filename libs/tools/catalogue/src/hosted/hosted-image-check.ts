@@ -6,7 +6,7 @@ import { HostedImageEventType, hostedImageCheckRequestedSchema } from '@opencran
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { HandlerRuntime } from '@opencrane/handlers/queue';
+import type { HandlerRuntime } from '@opencrane/handlers-queue';
 import { registerHandler } from '@opencrane/handlers/registration';
 import type { Handler } from '@opencrane/handlers/queue.types';
 import type { Query } from '@opencrane/projections/db';

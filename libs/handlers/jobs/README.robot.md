@@ -23,5 +23,5 @@ diagnostic copies, handler receipts and other jobs untouched.
 
 ## Verification
 
-The [upgrade tests](../main/test/upgrade.test.ts) run the real commands
+The [upgrade tests](../../../tests/integration/handlers/dispatch/test/upgrade.test.ts) run the real commands
 against PostgreSQL and check the queue and receipts before and after a cancellation.

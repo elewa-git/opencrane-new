@@ -144,6 +144,24 @@ const accessBackfill = _restrictedEntry('authz-backfill-only-in-replay-and-tests
     'tests/integration/authz/routines/test/routine-guards.test.ts',
   ]);
 
+// Keep the queue and upgrade checks private to their implementations and integration tests.
+const handlerAttempt = _restrictedEntry('handler-attempt-only-in-queue-and-test',
+  'libs/handlers/queue/src/attempt.ts', [
+    'libs/handlers/queue/src/queue.ts',
+    'tests/integration/handlers/queue/test/gateway-attempt.test.ts',
+  ]);
+const handlerJobKey = _restrictedEntry('handler-job-key-only-in-queue-and-test',
+  'libs/handlers/queue/src/job-key.ts', [
+    'libs/handlers/queue/src/queue.ts',
+    'tests/integration/handlers/dispatch/test/conversation-jobs.test.ts',
+  ]);
+const handlerUpgradeScan = _restrictedEntry('handler-scan-only-in-upgrade-and-tests',
+  'libs/handlers/dispatcher/src/upgrade-scan.ts', [
+    'libs/handlers/dispatcher/src/upgrade.ts',
+    'libs/handlers/dispatcher/test/upgrade-sessions.test.ts',
+    'tests/integration/handlers/dispatch/test/upgrade.test.ts',
+  ]);
+
 // Keep the short-lived MinIO keys inside the storage client, readiness probe and pilot tools.
 const storageLease = _restrictedEntry('storage-lease-only-in-client-readiness-and-pilot-storage',
   'libs/files/storage/src/storage-lease.ts', [
@@ -472,6 +490,9 @@ const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
 module.exports = {
   forbidden: [
     accessBackfill,
+    handlerAttempt,
+    handlerJobKey,
+    handlerUpgradeScan,
     storageLease,
     accountOperations,
     consentStart,

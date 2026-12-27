@@ -10,10 +10,10 @@ import { pgDb } from "@opencrane/projections-database/postgres";
 import type { Query } from "@opencrane/projections/db";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { event, natsFixture } from "@opencrane/nats-broker-fixture";
-import type { QueueRow, QueueValue } from '../src/queue.types.ts';
-import { HandlerRuntime } from "../src/queue.ts";
-import type { Handler, HandlerAttempt } from '../src/queue.types.ts';
-import { dispatch } from "../src/dispatcher.ts";
+import type { QueueRow, QueueValue } from '@opencrane/handlers/queue.types';
+import { HandlerRuntime } from "@opencrane/handlers-queue";
+import type { Handler, HandlerAttempt } from '@opencrane/handlers/queue.types';
+import { dispatch } from "@opencrane/handlers-dispatcher";
 import { sessionDiagnostics } from "./session-diagnostics.ts";
 
 /** Keep ordinary test output quiet while exercising the real job handlers. */

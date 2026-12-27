@@ -73,6 +73,9 @@ and ports.
 [Access check fixtures](authz/README.md) prepare permission stores, databases
 and routine histories.
 
+[Handler and recovery fixtures](handlers/README.md) stop work at a known point
+so tests can check that recovery neither loses nor repeats an effect.
+
 The [file examples](files/README.md) build the same PDF for uploads and
 download comparisons.
 

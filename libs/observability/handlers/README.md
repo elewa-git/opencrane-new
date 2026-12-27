@@ -17,7 +17,7 @@ can then see how far the work got and whether a retry succeeded.
 The job queue and the projection runner wrap their work in this recorder, then use the
 returned result or original failure to choose what happens next.
 
-The [job queue](../../handlers/main/src/queue.ts) and the
+The [job queue](../../handlers/queue/src/queue.ts) and the
 [projection runner](../../projections/main/src/runner.ts) use this
 [Observability](../README.md) library inside their own process.
 It adds the event and attempt to the [shared log context](../context/src/context.ts).

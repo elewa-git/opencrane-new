@@ -22,7 +22,7 @@ Validate the saved lists and compare each job without reading events or opening 
 
 ## How it connects
 
-[Dispatcher startup](../../main/src/dispatcher.ts) and [upgrades](../../main/src/upgrade.ts)
+[Dispatcher startup](../../dispatcher/src/dispatcher.ts) and [upgrades](../../dispatcher/src/upgrade.ts)
 call the same comparison. The [package guide](../README.md) describes the operator workflow.
 
 ### Business logic

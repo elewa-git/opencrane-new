@@ -16,7 +16,7 @@ import { withinAttempt } from './attempt.ts';
 import { handlerJobKey } from './job-key.ts';
 import type {
   Handler, HandlerAttempt, QueueRow, QueueStartup, QueueValue, RuntimeOptions,
-} from './queue.types.ts';
+} from '@opencrane/handlers/queue.types';
 import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
 
 /** Reserve one slot per handler to leave database connections for Server and other workers. */

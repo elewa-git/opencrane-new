@@ -17,7 +17,7 @@ operator's request.
 
 The [Handlers domain](../README.md) runs background jobs for saved events.
 The [Ops command](../../../apps/ops/src/dispatcher/jobs.ts) sends an operator's
-request here. The [subscription upgrade](../main/src/upgrade.ts) asks for a shorter
+request here. The [subscription upgrade](../dispatcher/src/upgrade.ts) asks for a shorter
 report that excludes retry counts and saved output. The command owns its database connection. This package uses
 the [Projections database interface](../../projections/main/src/db.ts) to
 access the pg-boss queue in PostgreSQL.
@@ -57,7 +57,7 @@ to provide a disposable PostgreSQL database and NATS. Run from the repository ro
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/handlers-jobs
 nice -n 10 npx vitest run --maxWorkers=1 libs/handlers/jobs/test
-nice -n 10 npx vitest run --maxWorkers=1 libs/handlers/main/test/upgrade.test.ts -t 'failed jobs|failed original|malformed cancellation'
+nice -n 10 npx vitest run --maxWorkers=1 tests/integration/handlers/dispatch/test/upgrade.test.ts -t 'failed jobs|failed original|malformed cancellation'
 ```
 
 Run `npm run ops -- jobs` with the dispatcher's database settings to

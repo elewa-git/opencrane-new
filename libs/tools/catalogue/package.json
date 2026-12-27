@@ -51,6 +51,7 @@
     "@opencrane/events-tools-registration": "0.1.0",
     "@opencrane/events-tools-revisions": "0.1.0",
     "@opencrane/handlers": "0.1.0",
+    "@opencrane/handlers-queue": "0.1.0",
     "@opencrane/isolation-network-addresses": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/models-access": "0.1.0",

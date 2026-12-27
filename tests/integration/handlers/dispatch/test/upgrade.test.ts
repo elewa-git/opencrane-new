@@ -5,15 +5,15 @@ import { Client } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HandlerName } from "@opencrane/events/handlers";
 import { event } from "@opencrane/nats-broker-fixture";
-import { HandlerRuntime } from "../src/queue.ts";
-import { registerHandler } from "../src/registration.ts";
-import { upgradeHandlers } from "../src/upgrade.ts";
-import { dispatch } from "../src/dispatcher.ts";
-import { scanUpgrade } from "../src/upgrade-scan.ts";
+import { HandlerRuntime } from "@opencrane/handlers-queue";
+import { registerHandler } from "@opencrane/handlers/registration";
+import { upgradeHandlers } from "@opencrane/handlers-dispatcher/upgrade";
+import { dispatch } from "@opencrane/handlers-dispatcher";
+import { scanUpgrade } from "@opencrane/handlers-dispatcher/testing/upgrade-scan";
 import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
-import { effect, fixture, until } from "./helpers.ts";
-import { sessionDiagnostics } from "./session-diagnostics.ts";
-import { upgradeFixtureHandlerNames } from './upgrade-fixture-handlers.ts';
+import { effect, fixture, until } from "@opencrane/handlers-fixture";
+import { sessionDiagnostics } from "@opencrane/handlers-fixture/sessions";
+import { upgradeFixtureHandlerNames } from '@opencrane/handlers-fixture/upgrade';
 
 const execute = promisify(execFile);
 const oldManifest = JSON.stringify([

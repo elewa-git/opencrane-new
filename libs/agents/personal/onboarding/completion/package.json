@@ -22,6 +22,7 @@
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/handlers": "0.1.0",
+    "@opencrane/handlers-queue": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/people-ownership": "0.1.0",
     "@opencrane/projections": "0.1.0"

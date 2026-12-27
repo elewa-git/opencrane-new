@@ -4,7 +4,7 @@ import { Pool } from 'pg';
 import { expect, it, vi } from 'vitest';
 
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
-import { handlerWorkerConcurrency } from '@opencrane/handlers/queue';
+import { handlerWorkerConcurrency } from '@opencrane/handlers-queue';
 import { connectComputers, connectMcpCatalogue, connectMemberFeed,
   connectProjectionDb } from '@opencrane/projections-database/postgres';
 

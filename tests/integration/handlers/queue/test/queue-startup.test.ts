@@ -1,10 +1,10 @@
 import { assert, expect, it, vi } from 'vitest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
-import { HandlerRuntime } from '../src/queue.ts';
-import type { QueueRow, QueueValue } from '../src/queue.types.ts';
-import { registerHandler } from '../src/registration.ts';
-import { fixture, logger } from './helpers.ts';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
+import type { QueueRow, QueueValue } from '@opencrane/handlers/queue.types';
+import { registerHandler } from '@opencrane/handlers/registration';
+import { fixture, logger } from '@opencrane/handlers-fixture';
 
 async function failedSettingsReloadStopsStartup(failure: Error | string | undefined)
 {

@@ -16,7 +16,7 @@ lasting outage.
 ## Where it fits
 
 The [Handlers domain](../README.md) delivers saved work. Its
-[dispatcher](../main/src/dispatcher.ts) uses this package to retry a request
+[dispatcher](../dispatcher/src/dispatcher.ts) uses this package to retry a request
 for work or an acknowledgement. The [Computer watcher](../../computers/lifecycle/README.md)
 and [Ops projector](../../../apps/ops/src/projector/README.md) use it when
 reading the next events. Each caller supplies its own operation and

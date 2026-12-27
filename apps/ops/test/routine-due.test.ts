@@ -15,7 +15,7 @@ import { openfga } from '@opencrane/authz-fixture';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/process/events/duplicate-window.ts';
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 import { routine, joinedMember } from '@opencrane/authz-fixture/routines';
 import { claimRoutineDue } from '../src/routines/occurrences/routine-due.ts';

@@ -25,7 +25,7 @@ a time and stop when the caller cancels it.
 ## How it connects
 
 The [Ops projector](../../../../apps/ops/src/projector/README.md) controls
-the lifetime of a read. The [dispatcher](../../main/src/dispatcher.ts)
+the lifetime of a read. The [dispatcher](../../dispatcher/src/dispatcher.ts)
 supplies its own check for failed pulls and acknowledgements.
 
 ### Business logic

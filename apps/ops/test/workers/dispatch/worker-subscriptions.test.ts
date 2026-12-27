@@ -10,7 +10,7 @@ import { expect, it } from 'vitest';
 import { until, databases } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { connectionOperationClosedDataSchema } from '@opencrane/events-connections/profiles';
-import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
+import { provisionDispatcher } from '@opencrane/handlers-dispatcher';
 
 import { WorkerFault, WorkerSignal } from '../worker-controls.ts';
 import { ConnectionRecord } from './connections.ts';

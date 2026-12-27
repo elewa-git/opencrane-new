@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/test-handlers-dispatch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Exercise dispatch order, readiness, database capacity and upgrades with real workers.",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/handlers-dispatcher": "0.1.0",
+    "@opencrane/handlers-fixture": "0.1.0",
+    "@opencrane/handlers-queue": "0.1.0",
+    "@opencrane/handlers-subscriptions": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@types/pg": "8.15.5",
+    "pg": "8.16.3"
+  }
+}

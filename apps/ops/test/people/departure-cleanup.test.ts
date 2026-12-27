@@ -24,7 +24,7 @@ import type { GrantRecipientKind } from '@opencrane/events-grants/types';
 import { MemberRole, teamCreated } from '@opencrane/events-people-membership';
 import { departureCleanupCompletedSchema, MemberEvent } from '@opencrane/events-people-membership/records';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { createLogger } from '@opencrane/observability';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';

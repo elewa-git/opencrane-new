@@ -15,7 +15,7 @@ import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/mod
 import { gatewayConfigurationSchema, gatewayConfigurationEvent } from '@opencrane/events-tools-gateway';
 import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
+import { provisionDispatcher } from '@opencrane/handlers-dispatcher';
 import { publicationEntry } from '@opencrane/tools-review/publication';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';

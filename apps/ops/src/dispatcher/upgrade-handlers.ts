@@ -4,9 +4,9 @@ import { parseArgs } from 'node:util';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import type { HandlerName } from '@opencrane/events/handlers';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { upgradeHandlers } from '@opencrane/handlers/upgrade';
+import { upgradeHandlers } from '@opencrane/handlers-dispatcher/upgrade';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 

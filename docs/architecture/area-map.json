@@ -665,6 +665,8 @@
             "libs/projections/tools/policy/src/",
             "libs/projections/tools/register/src/",
             "libs/handlers/main/src/",
+            "libs/handlers/queue/src/",
+            "libs/handlers/dispatcher/src/",
             "libs/handlers/selection/src/"
           ]
         }

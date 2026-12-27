@@ -13,7 +13,7 @@ import { until } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import * as projections from '@opencrane/projections-memory-key-custody';
 import * as postgres from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';

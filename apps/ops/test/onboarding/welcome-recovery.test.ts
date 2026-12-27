@@ -7,11 +7,11 @@ import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding-completion/welcome-completion';
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { database } from '@opencrane/projections-database/testing';
-import { until } from '@opencrane/handlers/testing';
+import { until } from '@opencrane/handlers-fixture';
 import {
   recoverWelcomeCompletion,
 } from '@opencrane/agents-personal-onboarding-completion/welcome-recovery';

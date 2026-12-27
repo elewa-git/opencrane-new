@@ -31,6 +31,6 @@ Return changed jobs in order of first appearance in the saved list, then new
 jobs in order of first appearance in the proposed list. Keep the event order
 from each source. A change in order alone does not add or remove a subscription.
 
-The initial `eventCount` is zero. The [upgrade scan](../main/src/upgrade-scan.ts)
+The initial `eventCount` is zero. The [upgrade scan](../dispatcher/src/upgrade-scan.ts)
 counts matches through the dispatcher checkpoint. The comparison acquires no lock
 and writes no state.

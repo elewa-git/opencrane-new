@@ -9,7 +9,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Db } from '@opencrane/projections/db';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { openfga } from '@opencrane/authz-fixture';
-import { fixture, logger } from '@opencrane/handlers/testing';
+import { fixture, logger } from '@opencrane/handlers-fixture';
 import { restoreStorage } from '../../apps/server/test/support/recovery/restore-storage.ts';
 import { recoveryCapture } from './upgrade-recovery-capture-fixture.ts';
 import { restoreRecoveryBackup } from './recovery-restore.ts';

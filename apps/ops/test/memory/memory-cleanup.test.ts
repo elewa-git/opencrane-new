@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection, readMemoryFactIds } from '@opencrane/projections-memory-facts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
@@ -15,7 +15,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { database } from '@opencrane/projections-database/testing';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
-import { until } from '@opencrane/handlers/testing';
+import { until } from '@opencrane/handlers-fixture';
 
 describe.each(['person', 'group', 'assistant_notes'] as const)(
   '%s cleanup', function scopeCleanup(scopeKind) {

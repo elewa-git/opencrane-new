@@ -17,7 +17,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { EventSource as EventOrigin, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
-import type { HandlerRuntime } from '@opencrane/handlers/queue';
+import type { HandlerRuntime } from '@opencrane/handlers-queue';
 import { registerHandler } from '@opencrane/handlers/registration';
 import type { Handler } from '@opencrane/handlers/queue.types';
 import { memoryIdentity, MemoryKeyStatus, type memoryKeys } from '@opencrane/projections-memory-key-custody';

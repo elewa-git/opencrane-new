@@ -3,7 +3,7 @@ import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { files } from '@opencrane/projections-files';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';
-import { logger } from '@opencrane/handlers/testing';
+import { logger } from '@opencrane/handlers-fixture';
 import { restoreStorage } from '../../apps/server/test/support/recovery/restore-storage.ts';
 import { seedRecoveryFiles } from './upgrade-recovery-files-fixture.ts';
 import { collectFileRecovery, checkFileRecovery } from './upgrade-recovery-files.ts';

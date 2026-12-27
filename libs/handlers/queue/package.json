@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/handlers-queue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Run queued reactions in order and keep their receipts with the work they record.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/queue.ts",
+    "./testing/job-key": "./src/job-key.ts",
+    "./testing/attempt": "./src/attempt.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-changes": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/handlers-subscriptions": "0.1.0",
+    "@opencrane/observability-handlers": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "pg-boss": "12.35.0"
+  }
+}

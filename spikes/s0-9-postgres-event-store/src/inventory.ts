@@ -12,7 +12,7 @@ const selections: Selection[] = [
   { file: 'libs/event-store/nats/connection/src/nats-connection.ts', treatment: 'Retire NATS connections' },
   { file: 'libs/event-store/nats/identity/src/certificates.ts', names: ['certificates'],
     treatment: 'Retire NKey/client identity creation; retain the generic TLS issuer' },
-  { file: 'libs/handlers/main/src/dispatcher.ts',
+  { file: 'libs/handlers/dispatcher/src/dispatcher.ts',
     names: ['configuration', 'provisionDispatcher', 'durableConsumer'],
     treatment: 'Retire NATS consumer setup; retain pg-boss, enqueue and SQL checkpoint logic' },
   { file: 'infra/package/event-backup-run.ts', treatment: 'Retire the NATS archive CLI' },

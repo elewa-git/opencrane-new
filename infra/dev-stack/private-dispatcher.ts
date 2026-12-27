@@ -1,9 +1,9 @@
 /** @file Prepare the private worker manifest under the dispatcher lock without running a reaction. */
 
 import type { HandlerName } from '@opencrane/events/handlers';
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { dispatcherName, prepareDispatcher } from '@opencrane/handlers/dispatcher';
+import { dispatcherName, prepareDispatcher } from '@opencrane/handlers-dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';

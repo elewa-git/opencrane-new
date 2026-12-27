@@ -1,5 +1,5 @@
 /** @file Check how the worker records missed times without creating a second occurrence. */
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

@@ -86,4 +86,4 @@ const removed = subscriptionChanges(saved, '[]');
 The [source guide](src/README.md) explains the comparison.
 The [tests](test/README.md) include retired jobs and malformed inputs.
 The [manifest format](README.robot.md) defines ordering and validation.
-The [upgrade cases](../main/test/upgrade.test.ts) exercise the database and event log.
+The [upgrade cases](../../../tests/integration/handlers/dispatch/test/upgrade.test.ts) exercise the database and event log.

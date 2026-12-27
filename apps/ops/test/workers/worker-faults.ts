@@ -7,7 +7,7 @@ import * as eventStore from '@opencrane/event-store/jetstream';
 import * as nats from '@opencrane/event-store-nats-connection';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { gatewayConfigurationEvent, gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
-import * as handlers from '@opencrane/handlers/queue';
+import * as handlers from '@opencrane/handlers-queue';
 import * as models from '@opencrane/tools-accounts-maintenance/scan';
 
 import { WorkerFault, WorkerSignal } from './worker-controls.ts';
@@ -55,7 +55,7 @@ class ObservedRuntime extends handlers.HandlerRuntime
 }
 
 const handlerExports = { ...handlers, HandlerRuntime: ObservedRuntime };
-mock.module('@opencrane/handlers/queue', { namedExports: handlerExports });
+mock.module('@opencrane/handlers-queue', { namedExports: handlerExports });
 
 /** Watch the event store without changing how it opens or saves events. */
 async function observedConnection(...args: Parameters<typeof eventStore.connectEventStore>)

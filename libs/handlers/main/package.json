@@ -5,39 +5,17 @@
   "type": "module",
   "description": "Queue and run background reactions to events.",
   "exports": {
-    "./dispatcher": "./src/dispatcher.ts",
     "./registration": "./src/registration.ts",
-    "./upgrade": "./src/upgrade.ts",
-    "./queue.types": "./src/queue.types.ts",
-    "./queue": "./src/queue.ts",
-    "./testing": "./test/helpers.ts"
+    "./queue.types": "./src/queue.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/events": "0.1.0",
-    "@opencrane/events-conversations": "0.1.0",
-    "@opencrane/event-store": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
-    "@opencrane/events-memory-changes": "0.1.0",
-    "@opencrane/handlers-jobs": "0.1.0",
-    "@opencrane/handlers-recovery": "0.1.0",
     "@opencrane/handlers-subscriptions": "0.1.0",
     "@opencrane/projections": "0.1.0",
-    "@opencrane/observability": "0.1.0",
-    "@opencrane/observability-handlers": "0.1.0",
-    "@nats-io/jetstream": "3.4.0",
-    "@nats-io/transport-node": "3.4.0",
-    "pg-boss": "12.35.0"
-  },
-  "devDependencies": {
-    "@opencrane/authz-fixture": "0.1.0",
-    "@opencrane/nats-broker-fixture": "0.1.0",
-    "@opencrane/projections-database": "0.1.0",
-    "@opencrane/projections-people-members": "0.1.0",
-    "pg": "8.16.3",
-    "@types/pg": "8.15.5"
+    "@opencrane/observability": "0.1.0"
   }
 }

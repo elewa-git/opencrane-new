@@ -39,8 +39,8 @@ No test timeout or existing projection code was changed.
 | A foreign-silo event is refused with no jobs or checkpoint advance | PASS |
 | Subscription drift and incompatible retention settings are refused | PASS |
 
-Executable proof: [integration tests](test/runtime.test.ts) and
-[crash harness](test/crash-process.ts).
+Executable proof: [integration tests](../../../tests/integration/handlers/queue/test/runtime.test.ts) and
+[crash harness](../../../tests/fixtures/handlers/test/crash-process.ts).
 
 The crash harness uses IPC barriers around real transactions and SIGKILLs
 a separate process. It never substitutes a fake NATS server, database or

@@ -9,7 +9,7 @@ import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { fixture, logger } from '@opencrane/handlers/testing';
+import { fixture, logger } from '@opencrane/handlers-fixture';
 import { infoSchema } from './event-backup.ts';
 import * as custody from './memory-restore-check.ts';
 import * as homes from './computer-volume-check.ts';

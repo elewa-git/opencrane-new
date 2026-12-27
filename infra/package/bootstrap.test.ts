@@ -13,7 +13,7 @@ import { JetStreamApiError, jetstreamManager, type ConsumerInfo } from '@nats-io
 import { expect, it, vi } from 'vitest';
 import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
+import { provisionDispatcher } from '@opencrane/handlers-dispatcher';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { appendEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { openfga, permissionStore, until } from '@opencrane/authz-fixture';
@@ -182,7 +182,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
     'node:child_process': { execFile: executeFixture },
     '@opencrane/event-store-nats-connection': { connectNats: connection, isEventStoreUnavailable },
     '@opencrane/event-store/jetstream': { createEventStore },
-    '@opencrane/handlers/dispatcher': { provisionDispatcher },
+    '@opencrane/handlers-dispatcher': { provisionDispatcher },
     '@opencrane/authz/client': {}, pg: { Pool },
     'node:timers/promises': { setTimeout: readiness ? advanceClock : delay },
   };

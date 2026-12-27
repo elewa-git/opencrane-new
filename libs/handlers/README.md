@@ -50,10 +50,11 @@ flowchart TD
 <summary>Technical details</summary>
 
 Handlers belongs to the [Record domain](../../docs/architecture/areas.md#record).
-[Ops](../../apps/ops/src/worker.ts) starts the dispatcher, which reads events
+[Ops](../../apps/ops/src/worker.ts) starts the [dispatcher](dispatcher/README.md), which reads events
 from NATS JetStream. [Worker selection](selection/README.md) gives Ops the list
-of enabled jobs. The [main package](main/README.md) stores them in PostgreSQL
-and runs them in the worker process. [Subscription checks](subscriptions/README.md)
+of enabled jobs. The [queue package](queue/README.md) stores them in PostgreSQL
+and runs them in the worker process. The [main package](main/README.md) supplies the
+registration function and shared job contracts. [Subscription checks](subscriptions/README.md)
 check live jobs against the event catalogue and identify which jobs need to start
 or stop receiving an event.
 
@@ -92,6 +93,16 @@ check job selection in memory without starting workers.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/handlers-selection
 nice -n 10 npx vitest run libs/handlers/selection/test/dispatcher-handlers.test.ts
+```
+
+Unit tests stay with their library. The [handler integration tests](../../tests/integration/handlers/README.md)
+check the [queue](../../tests/integration/handlers/queue/README.md) and
+[dispatcher](../../tests/integration/handlers/dispatch/README.md) with real services.
+The whole-domain run needs the tools that `npm test` fetches. Its PostgreSQL tests also need
+`PG_TEST_URL`, a PostgreSQL admin connection whose role can create databases.
+
+```sh
+nice -n 10 npx vitest run libs/handlers tests/integration/handlers
 ```
 
 Find out whether the default worker configuration includes computer claims.

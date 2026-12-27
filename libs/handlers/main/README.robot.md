@@ -2,20 +2,24 @@
 
 For people, read [README.md](README.md) first.
 
-This package dispatches saved events to reactions and runs their jobs in PostgreSQL.
+This contract covers the whole handlers domain. The main package supplies registration
+and shared types. The [dispatcher](../dispatcher/README.md) turns saved events into jobs,
+and the [queue](../queue/README.md) runs those jobs from PostgreSQL.
 Import `Handler` and `HandlerAttempt` directly from
 [`@opencrane/handlers/queue.types`](src/queue.types.ts) when a job needs the
 transaction, cancellation signal or deadline for one attempt.
 Register each reaction through [registration](src/registration.ts).
 [Subscription checks](../subscriptions/src/registration.ts) verify the job and its
 ordered event names before starting the queue or saving a manifest. Only workers
-that run jobs need the [queue runtime](src/queue.ts). Ops uses
+that run jobs need the [queue runtime](../queue/src/queue.ts). Ops uses
 [`@opencrane/memory-preparation/handler`](../../memory/preparation/src/handler.ts) to send a saved
 night to the private preparation listener on Agent Gateway.
 Import `provisionDispatcher`, `prepareDispatcher` and `dispatch` from
-[`@opencrane/handlers/dispatcher`](src/dispatcher.ts).
+[`@opencrane/handlers-dispatcher`](../dispatcher/src/dispatcher.ts).
 Tests import the shared PostgreSQL and NATS fixtures from
-[`@opencrane/handlers/testing`](test/helpers.ts).
+[`@opencrane/handlers-fixture`](../../../tests/fixtures/handlers/test/helpers.ts).
+Its `/sessions` subpath supplies session diagnostics, and `/upgrade` supplies upgrade
+test handlers. The crash process file is private to the fixture.
 `clockDatabase(pool)` returns the pg-boss test adapter. Pass the fixture pool
 and share one adapter between schedulers using the same clock. It applies
 the clock statements before each query on that same client and returns
@@ -25,9 +29,9 @@ Commands still append only to the
 The host owns PostgreSQL/NATS connections, TLS, credentials and telemetry.
 
 ```ts
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { dispatch } from '@opencrane/handlers/dispatcher';
+import { dispatch } from '@opencrane/handlers-dispatcher';
 import { members } from '@opencrane/projections-people-members';
 
 // db is pgDb(pool); connection is this silo's NATS connection.
@@ -75,11 +79,11 @@ and interruptions reported by `isEventStoreUnavailable`. The computer watcher
 and live table workers pass this check to `recoverJetStreamOperation` for reads.
 Gaps in the event log and errors applying a change still stop the worker.
 
-[Dispatcher startup](src/dispatcher.ts) and [private setup](../../../infra/dev-stack/private-dispatcher.ts)
-use `dispatcherName` for the lock. The [upgrade command](src/upgrade.ts) uses
+[Dispatcher startup](../dispatcher/src/dispatcher.ts) and [private setup](../../../infra/dev-stack/private-dispatcher.ts)
+use `dispatcherName` for the lock. The [upgrade command](../dispatcher/src/upgrade.ts) uses
 [projectionLockKey](../../projections/main/src/db.ts) to probe, acquire and release
 the installed key `opencrane:projection:handler-dispatcher`. The
-[pool test](test/dispatcher-pool.test.ts) checks that key from another connection.
+[pool test](../../../tests/integration/handlers/dispatch/test/dispatcher-pool.test.ts) checks that key from another connection.
 
 The durable `handler-dispatcher` consumer reads `ev.>` from the beginning,
 with explicit acknowledgements and one unacknowledged message. All subscribed
@@ -172,7 +176,7 @@ inside enqueue's transaction and disables finished-job deletion. This uses
 pg-boss 12.35's schema; upgrades must rerun retention/replay tests. Queue rows
 and receipts currently grow without pruning. Monitor database capacity.
 
-Workers in `src/queue.ts` fetch one job per worker slot and poll every 0.5 seconds.
+Workers in `../queue/src/queue.ts` fetch one job per worker slot and poll every 0.5 seconds.
 This polling continues while a large historical queue drains. The chunked upgrade
 scan does not remove that limit. Million-event throughput, database load during
 that drain and the time needed to finish it are NOT RUN. A measured large-queue
@@ -208,7 +212,7 @@ and refuses other sessions in the handlers database, including idle clients,
 logical replication workers and unknown or null backend types. Only these named
 PostgreSQL processes are ignored: autovacuum launcher, autovacuum worker,
 background writer, checkpointer, walwriter, archiver and logical replication
-launcher. Each has its reason beside the allow-list in `src/upgrade-scan.ts`.
+launcher. Each has its reason beside the allow-list in `../dispatcher/src/upgrade-scan.ts`.
 The startup process remains blocking because it replays changes from the log.
 Test diagnostics select only PID, backend type, state, wait event type and timing
 columns. Client query text and application names never enter those reports.
@@ -231,7 +235,7 @@ The dispatcher checkpoint stays unchanged. Workers remain stopped throughout.
 The command inserts one job batch per matching handler, then updates retention
 and order in one statement. It logs events scanned and jobs queued after each
 chunk. A timeout or a missing position in the event log restarts the same
-[batch](src/upgrade-scan.ts) up to five times, with delays of 250 ms, 500 ms,
+[batch](../dispatcher/src/upgrade-scan.ts) up to five times, with delays of 250 ms, 500 ms,
 1 s, 2 s and 4 s. A foreign event or another failure stops the scan at once.
 The next attempt reuses committed batches. Removing a handler or an event type,
 or changing their order alone, needs no history scan when applying the upgrade.
@@ -305,7 +309,7 @@ NATS, PostgreSQL and OpenFGA where those services hold the result.
 | update-openfga | provider.created | Keep its immutable silo link and event receipt. | projection |
 
 Test names refer to files in `apps/ops/test`, `libs/models/main/test` or `libs/authz/main/test`,
-with `.test.ts` added. `libs/handlers/main/test/upgrade.test.ts` checks job receipts,
+with `.test.ts` added. `tests/integration/handlers/dispatch/test/upgrade.test.ts` checks job receipts,
 subscription changes, parked jobs, resume, timeouts, locks, connected sessions,
 failed-job reports, cancellation and ordering with live jobs. It also checks
 incompatible resume records, foreign-silo history, retry exhaustion and SIGKILL
@@ -326,7 +330,7 @@ receipt commits. Restart decision services and handlers first, check that jobs
 finish and permissions catch up, then restart clients and other event writers. Live upgrade qualification
 on a customer installation is NOT RUN.
 
-Run `PG_TEST_URL=<PostgreSQL admin URL> npm test -- libs/handlers/main/test`.
+Run `PG_TEST_URL=<PostgreSQL admin URL> nice -n 10 npx vitest run libs/handlers tests/integration/handlers`.
 The selected database is only a control database and the role needs `CREATEDB`:
 each test creates and drops an isolated, randomly named database, so test files
 can run in parallel. `pretest` fetches real NATS; PostgreSQL tests skip without
@@ -362,7 +366,7 @@ Consumer creation/reset belongs to the authorised provisioning job, following
 id (`conversation-<id>`), retaining creation's key. Other handlers keep subject keys.
 Live enqueue, historical batch enqueue and worker validation use `handlerJobKey`
 for exact current and legacy subjects. The real PostgreSQL and NATS checks in
-`test/conversation-jobs.test.ts` cover historical creation, removal and re-addition
+`tests/integration/handlers/dispatch/test/conversation-jobs.test.ts` cover historical creation, removal and re-addition
 in saved order. `tests/integration/authz/order/test/conversation-order.test.ts` holds creation open
 while removal is queued, then checks permissions and a complete OpenFGA rebuild.
 
@@ -377,7 +381,7 @@ New owners need `member.ownership_confirmed`: see the [ownership contract](../..
 
 ## Native nightly trigger
 
-Ops tests import `scheduleNightly` from [`@opencrane/handlers/queue`](src/queue.ts)
+Ops tests import `scheduleNightly` from [`@opencrane/handlers-queue`](../queue/src/queue.ts)
 to register the production schedule against a disposable PostgreSQL database.
 `runtime.startNightly(scan)` registers the plain `dream-nightly` queue and worker,
 then saves `0 2 * * *`, UTC, key=silo, missed=skip through pg-boss 12.35.0.
@@ -385,7 +389,7 @@ A second pg-boss instance in the same host enables only the native timekeeper;
 the original runtime still has schedule=false and handles trigger delivery.
 The host calls this only after the dispatcher manifest and workers are ready.
 Stopping the runtime stops both instances. Replay never calls this method.
-`test/nightly.test.ts` drives TestClock and the test-only PostgreSQL session
+`tests/integration/handlers/queue/test/nightly.test.ts` drives TestClock and the test-only PostgreSQL session
 adapter across 01:59:59 to 02:00 with two native timekeepers.
 
 The worker receives each trigger's original `createdOn` time. It checks retained

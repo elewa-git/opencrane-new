@@ -10,7 +10,7 @@ import type {
 } from './dispatcher.types.ts';
 import { scanUpgrade, requireOnlySession } from "./upgrade-scan.ts";
 import { dispatcherName } from './dispatcher.ts';
-import { HandlerRuntime } from "./queue.ts";
+import { HandlerRuntime } from "@opencrane/handlers-queue";
 import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
 
 /** Check the lock taken by the live worker, including workers started before this release. */

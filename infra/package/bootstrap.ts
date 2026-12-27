@@ -11,7 +11,7 @@ import { createStore } from '@opencrane/authz/client';
 import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
-import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
+import { provisionDispatcher } from '@opencrane/handlers-dispatcher';
 
 const execute = promisify(execFile);
 const serviceAccount = '/var/run/secrets/kubernetes.io/serviceaccount';

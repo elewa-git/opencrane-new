@@ -9,10 +9,10 @@ import { it } from 'vitest';
 import type { Query } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections-database/postgres';
 
-import { dispatch } from '../src/dispatcher.ts';
-import { HandlerRuntime } from '../src/queue.ts';
-import { registerHandler } from '../src/registration.ts';
-import { fixture, logger } from './helpers.ts';
+import { dispatch } from '@opencrane/handlers-dispatcher';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
+import { registerHandler } from '@opencrane/handlers/registration';
+import { fixture, logger } from '@opencrane/handlers-fixture';
 
 function unusedReaction(): Promise<void>
 {

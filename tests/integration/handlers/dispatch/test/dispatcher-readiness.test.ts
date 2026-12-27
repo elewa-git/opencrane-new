@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { Pool } from 'pg';
-import { dispatch, provisionDispatcher } from '../src/dispatcher.ts';
-import { HandlerRuntime } from '../src/queue.ts';
-import { logger } from './helpers.ts';
+import { dispatch, provisionDispatcher } from '@opencrane/handlers-dispatcher';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
+import { logger } from '@opencrane/handlers-fixture';
 
 it('withdraws readiness while a failed dispatch waits for database unlock', async () => {
   const nats = await natsFixture();

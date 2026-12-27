@@ -9,6 +9,9 @@ function _checksRestrictedOperations(rule)
 {
   return rule.name === 'authz-backfill-only-in-replay-and-tests' ||
     rule.name === 'storage-lease-only-in-client-readiness-and-pilot-storage' ||
+    rule.name === 'handler-attempt-only-in-queue-and-test' ||
+    rule.name === 'handler-job-key-only-in-queue-and-test' ||
+    rule.name === 'handler-scan-only-in-upgrade-and-tests' ||
     rule.name === 'image-part-client-only-in-walk' ||
     rule.name === 'image-walk-only-in-worker-and-proof' ||
     rule.name === 'hosted-image-scan-only-in-worker-and-writer' ||

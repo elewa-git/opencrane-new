@@ -45,5 +45,5 @@ From the repository root, check the command against a disposable event store.
 
 ```sh
 nice -n 10 node --test --test-name-pattern "certificate issuer" infra/package/chart.test.mjs
-nice -n 10 npx vitest run libs/handlers/main/test/runtime.test.ts -t 'fresh production provisioning'
+nice -n 10 npx vitest run tests/integration/handlers/queue/test/runtime.test.ts -t 'fresh production provisioning'
 ```

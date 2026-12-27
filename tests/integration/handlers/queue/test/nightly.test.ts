@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { PgBoss, TestClock } from 'pg-boss';
-import { scheduleNightly } from '../src/queue.ts';
-import { clockDatabase, fixture, until } from './helpers.ts';
+import { scheduleNightly } from '@opencrane/handlers-queue';
+import { clockDatabase, fixture, until } from '@opencrane/handlers-fixture';
 
 let services: Awaited<ReturnType<typeof fixture>>;
 const schedulers: PgBoss[] = [];

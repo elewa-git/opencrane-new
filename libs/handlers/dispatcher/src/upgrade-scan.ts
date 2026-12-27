@@ -9,7 +9,7 @@ import type { Query } from '@opencrane/projections/db';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';
 import type { UpgradeScan, UpgradeSession } from './dispatcher.types.ts';
-import type { HandlerRuntime } from './queue.ts';
+import type { HandlerRuntime } from '@opencrane/handlers-queue';
 
 /** Ignore only PostgreSQL workers that cannot write new application data during an upgrade. */
 const safeMaintenanceBackends = new Set([

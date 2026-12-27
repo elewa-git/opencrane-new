@@ -1,5 +1,5 @@
 /** @file Limit a job's database operations to the lifetime of one attempt. */
-import type { HandlerAttempt } from './queue.types.ts';
+import type { HandlerAttempt } from '@opencrane/handlers/queue.types';
 import type { Query } from "@opencrane/projections/db";
 
 /** Roll back on abort even when the handler ignores cancellation. */

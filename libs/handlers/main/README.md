@@ -2,29 +2,34 @@
 
 [OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Handlers](../README.md) › Main
 
-**Acting on a saved event**
+**Registering work for a saved event**
 
-Read the saved event → **Queue the enabled jobs** → Run and record each job
+Ops supplies a job's code → **Register it for its reaction** → The queue runs it when an event needs it
 
 ## What this is
 
 When a member joins, they may need permissions, an assistant and access to the default AI
-models. This package saves a list of the background jobs that the installation has enabled
-for that event, then runs them using code supplied by Ops. Because the list is saved, the
-workers can carry on after a restart.
+models. This package lets Ops register the code for each job and defines the settings and
+attempt details that jobs share. The [dispatcher](../dispatcher/README.md) saves the jobs
+needed for each event, and the [queue](../queue/README.md) runs them. Because the jobs are
+saved, the workers can carry on after a restart.
 
 ## Where it fits
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>worker selection"] -.->|registers enabled jobs| handlers["libs/handlers/main<br/>background job queue"]
-  nats["NATS JetStream<br/>saved event log"] -->|delivers events| handlers
-  handlers -->|confirms queued work| nats
-  handlers -.-> events["Events and Event Store<br/>subscriptions and decoding"]
-  handlers -.->|compare saved jobs| subscriptions["Subscription checks"]
-  handlers -->|saves jobs and position| pg["PostgreSQL<br/>job storage"]
-  handlers -->|runs registered permission job| authz["libs/authz/main<br/>permission updates"]
-  handlers -->|runs registered Memory job| memory["libs/memory/preparation<br/>request to Agent Gateway"]
+  ops["apps/ops<br/>worker selection"] -.->|registers enabled jobs| handlers["libs/handlers/main<br/>registration and job contracts"]
+  dispatcher["libs/handlers/dispatcher<br/>event dispatch"] -.->|uses contracts| handlers
+  queue["libs/handlers/queue<br/>job runtime"] -.->|uses contracts| handlers
+  nats["NATS JetStream<br/>saved event log"] -->|delivers events| dispatcher
+  dispatcher -->|confirms queued work| nats
+  dispatcher -.-> events["Events and Event Store<br/>subscriptions and decoding"]
+  dispatcher -.->|compare saved jobs| subscriptions["Subscription checks"]
+  dispatcher -->|queues jobs| queue
+  dispatcher -->|saves position| pg["PostgreSQL<br/>job storage"]
+  queue -->|saves jobs and results| pg
+  queue -->|runs registered permission job| authz["libs/authz/main<br/>permission updates"]
+  queue -->|runs registered Memory job| memory["libs/memory/preparation<br/>request to Agent Gateway"]
 ```
 
 ### Business logic
@@ -47,21 +52,21 @@ flowchart TD
 <details>
 <summary>Technical details</summary>
 
-Queue and run background reactions to events.
-That work is called a [reaction](../../../GLOSSARY.md#reaction-handler), such as
+A background response to an event is called a
+[reaction](../../../GLOSSARY.md#reaction-handler), such as
 creating an assistant after a member joins. A saved job list lets the workers
 continue after a restart and retry work that fails.
 
 [Handlers](../README.md) belongs to the [Record domain](../../../docs/architecture/areas.md#record).
-It runs inside the Ops worker.
+Ops runs the registered code inside its worker process.
 [Setup](../../../apps/ops/src/provisioning/provision.ts) creates the NATS
 consumer that tracks event deliveries. [Ops](../../../apps/ops/src/worker.ts)
 uses [worker selection](../selection/README.md) to decide which jobs to run,
-then starts the [dispatcher](src/dispatcher.ts).
+then starts the [dispatcher](../dispatcher/src/dispatcher.ts).
 [Subscription checks](../subscriptions/README.md) check live triggers against the event catalogue
 and compare the proposed jobs with the saved ones.
 Setup and Ops both import
-`@opencrane/handlers/dispatcher` directly.
+`@opencrane/handlers-dispatcher` directly.
 
 When a member joins, [Events](../../events/main/src/handlers.ts) lists the jobs
 that follow. The dispatcher saves the jobs and its place in the log together
@@ -80,6 +85,10 @@ to log attempts when it can share the event details safely.
 </details>
 
 ## What it is responsible for
+
+This package owns registration and the shared job contracts. The
+[dispatcher](../dispatcher/README.md) and [queue](../queue/README.md) use them to
+carry out the event and job handling below.
 
 - Check the registered jobs against the subscriptions saved for this installation.
 - Read new events and queue the reactions that subscribe to them.
@@ -127,13 +136,17 @@ The setup command waits up to five seconds for each NATS stream lookup or creati
 request. This gives a busy server time to create the event log before workers start.
 
 The [worker selection tests](../selection/test/README.md) check which jobs Ops enables.
-Run these commands from the repository root. The test command fetches the required
-tools before running the tests. PostgreSQL tests also need `PG_TEST_URL`, a
-PostgreSQL admin connection whose role can create databases:
+This package has no local tests. The [queue suite](../../../tests/integration/handlers/queue/README.md)
+and [dispatch suite](../../../tests/integration/handlers/dispatch/README.md) check registered
+jobs with real services, while unit tests stay with their library.
+
+Run these commands from the repository root. The test command covers the whole handlers
+domain and needs the tools that `npm test` fetches. PostgreSQL tests also need `PG_TEST_URL`,
+a PostgreSQL admin connection whose role can create databases.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/handlers/main
-nice -n 10 npm test -- libs/handlers/main/test
+nice -n 10 npx vitest run libs/handlers tests/integration/handlers
 ```
 
 Each reaction receives the saved event, a database transaction and the attempt’s
@@ -155,17 +168,19 @@ async function checkEvent(event: EventEnvelope, transaction: Query): Promise<voi
 const handler = registerHandler('claim-computer', checkEvent);
 ```
 
-Tests that need a real queue can import `fixture` from `@opencrane/handlers/testing`.
+Tests that need a real queue can import `fixture` from `@opencrane/handlers-fixture`.
 Use `clockDatabase` from the same module to apply the test clock to jobs
-without opening a second connection pool.
+without opening a second connection pool. The [fixture guide](../../../tests/fixtures/handlers/README.md)
+explains the shared test services. Its `/sessions` subpath supplies session diagnostics,
+and `/upgrade` supplies handlers for upgrade tests.
 The [nightly memory tests](../../../apps/ops/test/memory/maintenance/nightly-memory.test.ts) import
-`scheduleNightly` from [the queue module](src/queue.ts) through
-`@opencrane/handlers/queue`. This lets them check how Ops retries a missed
+`scheduleNightly` from [the queue module](../queue/src/queue.ts) through
+`@opencrane/handlers-queue`. This lets them check how Ops retries a missed
 scan using the same schedule as the worker.
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../../README.md).
+- [Implementation](src/README.md), [tests](../../../tests/integration/handlers/README.md) and [other libraries](../../README.md).
 - [Event recovery checks](../../../infra/package/README.md): restores an earlier event copy
   after an interrupted subscription change, with reactions stopped.
 - [README.robot.md](README.robot.md): queue rules, settings, recovery and tests.

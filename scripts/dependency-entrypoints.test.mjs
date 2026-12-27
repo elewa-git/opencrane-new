@@ -458,6 +458,49 @@ function allowsTheSharedMemoryContract()
 it('allows declared Memory contracts and refuses private event modules',
   allowsTheSharedMemoryContract);
 
+const handlerChecks = [
+  {
+    name: 'handler-attempt-only-in-queue-and-test',
+    target: 'libs/handlers/queue/src/attempt.ts',
+    source: 'libs/handlers/queue/src/queue.ts',
+    test: 'tests/integration/handlers/queue/test/gateway-attempt.test.ts',
+  },
+  {
+    name: 'handler-job-key-only-in-queue-and-test',
+    target: 'libs/handlers/queue/src/job-key.ts',
+    source: 'libs/handlers/queue/src/queue.ts',
+    test: 'tests/integration/handlers/dispatch/test/conversation-jobs.test.ts',
+  },
+  {
+    name: 'handler-scan-only-in-upgrade-and-tests',
+    target: 'libs/handlers/dispatcher/src/upgrade-scan.ts',
+    source: 'libs/handlers/dispatcher/src/upgrade.ts',
+    test: 'tests/integration/handlers/dispatch/test/upgrade.test.ts',
+  },
+];
+
+/** Keep the inspection of individual jobs and upgrades within their owning package and tests. */
+function checkHandlerImport(example)
+{
+  function matches(rule)
+  {
+    return rule.name === example.name;
+  }
+  const rule = configuration.forbidden.find(matches);
+  const appRule = applicationTests.forbidden.find(matches);
+  expect(appRule).toEqual(rule);
+  expect(rule?.severity).toBe('error');
+  const allowed = new RegExp(rule.from.pathNot);
+  const blocked = new RegExp(rule.to.path);
+  expect(blocked.test(example.target)).toBe(true);
+  expect(allowed.test(example.source)).toBe(true);
+  expect(allowed.test(example.test)).toBe(true);
+  expect(allowed.test('apps/ops/src/worker.ts')).toBe(false);
+  expect(allowed.test('tests/integration/handlers/queue/test/runtime.test.ts')).toBe(false);
+}
+
+it.each(handlerChecks)('limits $name to its callers', checkHandlerImport);
+
 function checksLibraryBoundary(name, from, allowed) {
   const rule = configuration.forbidden.find(candidate => candidate.name === name);
   expect(rule.severity).toBe('error');

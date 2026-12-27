@@ -1,6 +1,6 @@
 import { Pool, type PoolClient } from 'pg';
 import { expect, it, vi } from 'vitest';
-import { HandlerRuntime, handlerWorkerConcurrency } from '@opencrane/handlers/queue';
+import { HandlerRuntime, handlerWorkerConcurrency } from '@opencrane/handlers-queue';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { reactionWorker } from '../reaction-worker.ts';
 

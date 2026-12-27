@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import { event } from '@opencrane/nats-broker-fixture';
-import { HandlerRuntime } from '../src/queue.ts';
-import { registerHandler } from '../src/registration.ts';
-import { upgradeHandlers } from '../src/upgrade.ts';
-import { handlerJobKey } from '../src/job-key.ts';
-import { fixture, until } from './helpers.ts';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
+import { registerHandler } from '@opencrane/handlers/registration';
+import { upgradeHandlers } from '@opencrane/handlers-dispatcher/upgrade';
+import { handlerJobKey } from '@opencrane/handlers-queue/testing/job-key';
+import { fixture, until } from '@opencrane/handlers-fixture';
 import { createLogger } from '@opencrane/observability';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 

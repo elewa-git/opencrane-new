@@ -10,8 +10,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { event } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
-import { scheduleNightly } from '@opencrane/handlers/queue';
-import { clockDatabase, fixture, logger, until } from '@opencrane/handlers/testing';
+import { scheduleNightly } from '@opencrane/handlers-queue';
+import { clockDatabase, fixture, logger, until } from '@opencrane/handlers-fixture';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 

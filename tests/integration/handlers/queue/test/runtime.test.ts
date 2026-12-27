@@ -4,10 +4,10 @@ import { createEventStore } from "@opencrane/event-store/jetstream";
 import { members } from "@opencrane/projections-people-members";
 import { ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
 import { createLogger } from "@opencrane/observability";
-import { HandlerRuntime } from "../src/queue.ts";
-import { registerHandler } from "../src/registration.ts";
-import { dispatch } from "../src/dispatcher.ts";
-import { effect, fixture, until, deferred } from "./helpers.ts";
+import { HandlerRuntime } from "@opencrane/handlers-queue";
+import { registerHandler } from "@opencrane/handlers/registration";
+import { dispatch } from "@opencrane/handlers-dispatcher";
+import { effect, fixture, until, deferred } from "@opencrane/handlers-fixture";
 
 describe.skipIf(!process.env["PG_TEST_URL"])(
   "handler runtime / real PostgreSQL 17 and NATS",

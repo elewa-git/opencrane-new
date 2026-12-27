@@ -19,7 +19,7 @@ ownership of the home volume and suspension. These checks perform no writes.
 Run `npm run provision` from the root with the silo's NATS command credentials.
 The [setup job](src/provisioning/provision.ts) requests three replicas for
 `EVENTS` by default. Local single-server tests set `NATS_REPLICAS=1`. It calls
-`provisionDispatcher` from `@opencrane/handlers/dispatcher` after the stream
+`provisionDispatcher` from `@opencrane/handlers-dispatcher` after the stream
 is ready and closes its connection on success or failure. A failed setup
 must be resolved before starting the workers. The job has no retry loop.
 
@@ -812,7 +812,7 @@ HTTP preparation path is used by the server admission test.
 ### Nightly recovery test evidence
 
 24–25 October 2026, part of #576. `recoverNightly` in
-[`libs/handlers/main/src/queue.ts`](../../libs/handlers/main/src/queue.ts) waits for the scan
+[`libs/handlers/queue/src/queue.ts`](../../libs/handlers/queue/src/queue.ts) waits for the scan
 before deleting the failed job. The scan saves `memory.maintenance_recorded` first.
 The old test waited only for that event, then read the job table too early.
 Each case has its own databases and NATS server, so this is not a job left by another case.

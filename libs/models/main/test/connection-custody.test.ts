@@ -14,7 +14,7 @@ import {
   companyConnectionRefreshedDataSchema, connectionRefreshedDataSchema,
 } from '@opencrane/events-connections/accounts';
 import { parseEventByType } from '@opencrane/events/parse';
-import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { createLogger } from '@opencrane/observability';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { createEventStore } from '@opencrane/event-store/jetstream';

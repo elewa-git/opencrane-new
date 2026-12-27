@@ -22,7 +22,7 @@ for (const name of ['event-store', 'authz', 'handlers']) {
 // Load the real service packages before replacing calls to disposable services.
 // Keep their own imports and workspace links subject to Node's normal resolution.
 for (const name of ['pg', '@opencrane/authz/client', '@opencrane/authz/members',
-  '@opencrane/handlers/dispatcher', '@opencrane/events/registry', '@opencrane/tools-review/choices',
+  '@opencrane/handlers-dispatcher', '@opencrane/events/registry', '@opencrane/tools-review/choices',
   '@nats-io/jetstream']) {
   await import(name);
 }
@@ -217,7 +217,7 @@ const services = {
       return { store: { clock: systemClock, head, readStream, append }, close };
     },
   },
-  '@opencrane/handlers/dispatcher': {
+  '@opencrane/handlers-dispatcher': {
     /** Exercise the dispatcher import without provisioning a live consumer. */
     async provisionDispatcher() {},
   },
