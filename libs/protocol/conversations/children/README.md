@@ -78,6 +78,9 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/conversations/children/te
 
 ## Where to read more
 
+[origin.ts](src/origin.ts) checks a chat's origin with `chatOriginSchema`,
+available from `@opencrane/protocol-conversations-children/origin`.
+
 See the [HTTP API](../../../../docs/api/group-chats.md#reviewed-child-requests),
 [message details](README.robot.md), [source guide](src/README.md), [domain map](../../../../docs/architecture/areas.md) and
 [test examples](test/README.md).

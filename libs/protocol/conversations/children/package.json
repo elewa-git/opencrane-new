@@ -6,7 +6,8 @@
   "description": "Check the review, start, status and retry messages for a side conversation.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/child-requests.ts"
+    ".": "./src/child-requests.ts",
+    "./origin": "./src/origin.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

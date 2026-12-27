@@ -275,12 +275,6 @@ export const chatParticipantsSchema = z.strictObject({
   canManage: z.boolean(), canLeave: z.boolean(),
 });
 
-export const chatOriginSchema = z.discriminatedUnion('status', [
-  z.strictObject({ status: z.literal('linked'), parentConversationId: chatIdSchema,
-    parentTitle: z.string(), sourceMessageId: chatIdSchema, sourcePosition: z.int().positive() }),
-  z.strictObject({ status: z.literal('restricted') }),
-]);
-
 const messageRefusalSchema = z.strictObject({
   status: z.literal('refused'), reason: z.enum([WelcomeRefusal.Required, 'personal_plan_refused']),
 });
