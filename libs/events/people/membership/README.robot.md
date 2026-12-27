@@ -46,6 +46,11 @@ of 64 lower-case hexadecimal characters.
 
 ## Teams
 
+Use `TeamMembershipEvent.Added` and `TeamMembershipEvent.Removed` from
+`@opencrane/events-people-membership` when replaying changes to a team.
+`changesTeamMembership` matches only those two records. A team creation
+or a departure from the organisation has a different effect on access.
+
 Import `teamCreated` from `@opencrane/events-people-membership` to identify
 `team.created`. The team name cannot contain a NUL character. The creation and addition
 records can identify the membership source as `local` or `identity_provider`.

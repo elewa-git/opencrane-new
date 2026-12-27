@@ -104,6 +104,20 @@ export const memberRemovedDataSchema = z.strictObject({
 /** Recognise the event that establishes a team and its original name. */
 export const teamCreated = 'team.created';
 
+/** Distinguish the two records that change an existing team’s membership. */
+export const TeamMembershipEvent = {
+  /** Grant the named member a place on this team. */
+  Added: 'team.member_added',
+  /** End the named member’s current membership of this team. */
+  Removed: 'team.member_removed',
+} as const;
+
+/** Check whether access depends on the affected member as well as the team. */
+export function changesTeamMembership(type: string): boolean
+{
+  return type === TeamMembershipEvent.Added || type === TeamMembershipEvent.Removed;
+}
+
 /** Identify a new team and where its membership is managed. */
 export const teamCreatedDataSchema = z.strictObject({
   teamId: id,

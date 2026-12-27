@@ -7,6 +7,7 @@ import {
   MemberRole,
   MembershipSource,
   PersonalAssistantChoice,
+  changesTeamMembership,
   memberInvitedDataSchema,
   memberJoinedDataSchema,
   memberRemovedDataSchema,
@@ -141,3 +142,16 @@ it('checks team records without accepting an addition as a removal', checksTeamH
 it('keeps role, source and assistant choices stable on replay', checksMembershipValues);
 it('checks accepted invitations from before and after identity binding', readsAcceptance);
 it('requires a verified first owner without an invitation', requiresInstallationIdentity);
+
+
+/** Only the saved addition and removal records can change an existing team’s membership. */
+function recogniseMembershipChanges()
+{
+  assert.isTrue(changesTeamMembership('team.member_added'));
+  assert.isTrue(changesTeamMembership('team.member_removed'));
+  assert.isFalse(changesTeamMembership('team.created'));
+  assert.isFalse(changesTeamMembership('team.member_renamed'));
+  assert.isFalse(changesTeamMembership('member.removed'));
+}
+
+it('identifies only membership changes for an existing team', recogniseMembershipChanges);
