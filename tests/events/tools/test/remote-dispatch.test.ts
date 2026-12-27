@@ -2,6 +2,7 @@
 import { assert, it } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import {
+  ToolAdmissionEventType,
   ToolDispatchEvidence,
   ToolDispatchOutcome,
   mcpDispatchAdmittedDataSchema,
@@ -45,6 +46,7 @@ it('uses the recorded request ID for the dispatch start', checksStartId);
 function checksAdmission()
 {
   const admitted = getEventDefinition('mcp.dispatch_admitted');
+  assert.strictEqual(ToolAdmissionEventType.DispatchAdmitted, 'mcp.dispatch_admitted');
   assert.isDefined(admitted);
   assert.strictEqual(admitted.dataSchema, mcpDispatchAdmittedDataSchema);
 

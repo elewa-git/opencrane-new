@@ -555,6 +555,21 @@ function discoveryWriters()
 
 test('binds discovery events only to the catalogue module', discoveryWriters);
 
+/** Keep dispatch admission visible to the audit even if Gateway renames the import. */
+function admissionWriters()
+{
+  const owner = "import { ToolAdmissionEventType as Admission } from " +
+    "'@opencrane/events-tools-calls/dispatch';";
+  const save = 'envelope(silo, subject, Admission.DispatchAdmitted, data);';
+  const wrong = owner.replace('calls/dispatch', 'calls/text');
+  const shadowed = owner + 'function send(Admission) { ' + save + ' }';
+  expect(recordedType(owner + save)).toBe('mcp.dispatch_admitted');
+  expect(recordedType(wrong + save)).toBe('unresolved Admission.DispatchAdmitted');
+  expect(recordedType(shadowed)).toBe('unresolved Admission.DispatchAdmitted');
+}
+
+test('recognises dispatch admission only through the tool call contract', admissionWriters);
+
 /** Follow tool event names through the shared writer, including an import alias. */
 function reviewWriters()
 {

@@ -1,4 +1,5 @@
 /** @file Rebuild the tool register and show each server's latest policy and availability. */
+import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
@@ -15,7 +16,7 @@ import type { Projection } from './runner.ts';
 
 const eventTypes = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.configuration_observed',
-  'mcp.dispatch_admitted', ToolDiscoveryEventType.Checked, 'mcp.hosted_start_observed',
+  ToolAdmissionEventType.DispatchAdmitted, ToolDiscoveryEventType.Checked, 'mcp.hosted_start_observed',
   'mcp.server_registered',
   ToolDiscoveryEventType.Discovered, 'mcp.server_rejected', ToolReviewEventType.Reviewed,
   ToolReviewEventType.Published, 'mcp.server_unpublished', ToolReviewEventType.ModeSet,
@@ -25,7 +26,7 @@ const eventTypes = new Set<string>([
 const policyOnlyEvents = new Set([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, ToolDiscoveryEventType.Checked,
   'mcp.hosted_start_observed',
-  ToolReviewEventType.Reviewed, 'mcp.dispatch_admitted',
+  ToolReviewEventType.Reviewed, ToolAdmissionEventType.DispatchAdmitted,
   'mcp.oauth_configuration_recorded',
   'mcp.configuration_observed',
 ]);

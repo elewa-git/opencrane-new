@@ -1,4 +1,5 @@
 /** @file Check access at the relevant stream positions and refuse stale writes or turn starts. */
+import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
 import { FileEventType } from '@opencrane/events-files/names';
@@ -524,7 +525,7 @@ function unrelatedDecisionEvent(event: EventEnvelope, requesterId: string,
   grantees: Set<string>) {
   const fields = data(event);
   // Keep another admitted call from changing this call's tool access.
-  if (event.subject.startsWith('mcp-') && event.type === 'mcp.dispatch_admitted') {
+  if (event.subject.startsWith('mcp-') && event.type === ToolAdmissionEventType.DispatchAdmitted) {
     return true;
   }
   if (event.type === GrantEventType.Given || event.type === GrantEventType.Revoked) {

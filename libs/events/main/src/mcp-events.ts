@@ -54,7 +54,8 @@ import {
   ToolRegistrationEventType,
 } from '@opencrane/events-tools-registration/server';
 
-import { mcpDispatchAdmittedDataSchema } from '@opencrane/events-tools-calls/dispatch';
+import { mcpDispatchAdmittedDataSchema, ToolAdmissionEventType }
+  from '@opencrane/events-tools-calls/dispatch';
 import {
   HostedImageEventType,
   HostedImageVerdict,
@@ -149,7 +150,7 @@ export const mcpEvents = [
     { serverId: 'mcp_1', toolName: 'odoo.write', mode: ToolMode.Ask, setBy: 'mem_1' },
   ),
   event(
-    'mcp.dispatch_admitted', 'mcp',
+    ToolAdmissionEventType.DispatchAdmitted, 'mcp',
     'A one-use call was admitted before later tool policy or hold changes.',
     mcpDispatchAdmittedDataSchema,
     { serverId: 'mcp_1', connectionId: 'installed', requestId: 'call_1',

@@ -6,6 +6,12 @@ import { digestSchema, id } from '@opencrane/events-fields';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isToolCallText } from './tool-call.ts';
 
+/** Name the admission recorded on the MCP server stream before a tool can run. */
+export const ToolAdmissionEventType = {
+  /** Order one accepted call against policy changes without changing a grant or tool choice. */
+  DispatchAdmitted: 'mcp.dispatch_admitted',
+} as const;
+
 /** Identify starts whose results only the remote HTTPS adapter can confirm. */
 export const remoteDispatchAdapter = 'remote_https';
 

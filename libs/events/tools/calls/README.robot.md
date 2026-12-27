@@ -10,7 +10,9 @@ It loads no validators or network clients.
 
 ## Admission
 
-Use `mcpDispatchAdmittedDataSchema` from `@opencrane/events-tools-calls/dispatch`.
+Import `ToolAdmissionEventType.DispatchAdmitted` and `mcpDispatchAdmittedDataSchema`
+from `@opencrane/events-tools-calls/dispatch`. Gateway writes the event. The
+access check and projections recognise it without treating it as a policy change.
 The saved `mcp.dispatch_admitted` record identifies a request, server, connection,
 tool, revision, schema digest and generation. The registry uses that check even
 when a caller has no separate evidence of sending the request.

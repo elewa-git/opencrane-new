@@ -21,10 +21,15 @@ import { GatewayEventType } from '../libs/events/tools/gateway/src/gateway-confi
 import { ToolPermissionEventType } from '../libs/events/tools/permissions/src/tool-permissions.ts';
 import { ToolRegistrationEventType } from '../libs/events/tools/registration/src/server.ts';
 import { ToolDiscoveryEventType } from '../libs/events/tools/catalogue/src/discovery.ts';
+import { ToolAdmissionEventType } from '../libs/events/tools/calls/src/tool-dispatch.ts';
 import { ToolReviewEventType } from '../libs/events/tools/catalogue/src/review.ts';
 import { declaration, sourceProgram } from './ci/bindings.mjs';
 
 const eventOwners = new Map([
+  ['@opencrane/events-tools-calls/dispatch', {
+    symbol: 'ToolAdmissionEventType',
+    names: ToolAdmissionEventType,
+  }],
   ['@opencrane/events-tools-catalogue', {
     symbol: 'ToolDiscoveryEventType',
     names: ToolDiscoveryEventType,

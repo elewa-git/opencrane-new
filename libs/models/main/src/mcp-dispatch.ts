@@ -3,6 +3,7 @@
 import { DecisionEventType } from '@opencrane/events-decisions';
 import {
   remoteDispatchAdapter,
+  ToolAdmissionEventType,
   ToolDispatchEvidence,
   ToolDispatchOutcome,
   toolDispatchStartId,
@@ -449,7 +450,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       requestId: permit.requestId, toolName: permit.toolName,
       toolRevision: permit.toolRevision, schemaDigest: permit.schemaDigest,
       generation: route.generation! };
-    const event = envelope(silo, subject, 'mcp.dispatch_admitted', payload);
+    const event = envelope(silo, subject, ToolAdmissionEventType.DispatchAdmitted, payload);
     let expectedSequence = position;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       await permit.confirmAccess();

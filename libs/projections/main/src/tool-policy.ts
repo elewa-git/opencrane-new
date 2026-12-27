@@ -1,4 +1,5 @@
 /** @file Rebuild tool policy from saved registrations, reviews and publication records. */
+import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { isMemoryInstallationReview } from './memory-policy-review.ts';
 import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import {
@@ -27,7 +28,8 @@ import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrati
 import { z } from 'zod';
 
 const sequenceOnlyEvents = new Set([
-  'mcp.dispatch_admitted', HostedImageEventType.CheckRequested, HostedImageEventType.Checked,
+  ToolAdmissionEventType.DispatchAdmitted,
+  HostedImageEventType.CheckRequested, HostedImageEventType.Checked,
   'mcp.oauth_configuration_recorded',
 ]);
 
