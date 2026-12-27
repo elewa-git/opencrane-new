@@ -186,7 +186,8 @@ the change the member requested before confirming it.
 [Initial delivery](libs/memory/initial-delivery/README.md) checks which facts
 a private turn may receive and releases the text once.
 [Recall](libs/memory/recall/README.md) checks supporting facts and signs the
-revisions sent to an assistant. It [withdraws those facts](libs/memory/recall/src/withdrawal/README.md)
+revisions sent to an assistant.
+[Turn privacy](libs/memory/turn-privacy/README.md) withdraws those facts
 when they change, expire or the person loses access. Server sends Stop to
 the computer running that turn. Server runs the Memory code that handles these requests.
 
@@ -211,15 +212,22 @@ flowchart LR
   initial -->|checks initial rights| permission
   initial -->|checks saved membership| people
   initial -->|matches the active turn| conversations
+  initial -->|checks the selected revisions| history
+  initial -->|checks saved access| models
   initial -->|records the load| store
   server -->|later page| recall["Memory Recall"]
   recall -->|checks the turn| conversations
-  recall -->|records delivery and withdrawal| store
+  recall -->|records delivery| store
+  server -->|checks revisions and reports| privacy["Turn privacy"]
+  privacy -->|matches the active turn| conversations
+  privacy -->|checks the loaded revisions| facts
+  privacy -->|checks current access| models
+  privacy -->|records withdrawal| store
   recall -->|checks the page position| history
   recall -->|reads facts and links| database
   recall -->|checks the supporting facts| facts
   recall -->|checks whether this turn can use the facts| models
-  server -->|write, retry or check revisions| changes["Memory changes"]
+  server -->|write or retry| changes["Memory changes"]
   server -->|nightly settings and saved choices| maintenance["Memory maintenance"]
   maintenance -->|checks scope access| memory
   maintenance -->|checks read positions| history
@@ -234,7 +242,6 @@ flowchart LR
   agentEvidence -->|confirms proof of returned facts| recall
   agentEvidence -->|checks earlier revisions| facts
   agentEvidence -->|looks for later changes| store
-  changes -->|withdraws changed facts| recall
   changes -->|checks sources and permission to change a fact| changeAccess["Memory change access"]
   changeAccess -->|checks the cited message| history
   changeAccess -->|current membership| people

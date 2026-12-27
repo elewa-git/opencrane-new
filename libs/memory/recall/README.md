@@ -17,11 +17,11 @@ matches the saved events. Server supplies the private keys and the deadline.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>requests and reports"] -.-> recall["libs/memory/recall<br/>private fact delivery"]
+  server["apps/server<br/>tool requests"] -.-> recall["libs/memory/recall<br/>private fact delivery"]
   recall -.-> chat["libs/conversations<br/>saved turn details"]
-  recall -.-> people["libs/people<br/>active members"]
+  recall -.-> models["libs/models<br/>live access"]
   recall -.-> history["libs/memory/history<br/>saved page position"]
-  recall -.-> store["libs/event-store<br/>delivery and withdrawal"]
+  recall -.-> store["libs/event-store<br/>delivery records"]
   recall -->|reads revisions and links| database["PostgreSQL<br/>fact tables"]
 ```
 
@@ -32,10 +32,6 @@ flowchart LR
 - Refuse a page if a write or a rebuild changed it during the checks.
 - Record which revisions the turn received so a later change can refer to them.
   Keep the fact text out of that record.
-- [Check reports](src/report-memory.ts) against the saved chat and assistant.
-  Keep private output from shared and routine work out of saved history.
-- [Withdraw facts](src/withdrawal/README.md) from the original turn after
-  a correction, deletion, expiry or confirmed loss of access.
 - Sign the returned revisions for this turn. A signature helps identify
   the reply. Server still checks current access before accepting a change.
 
@@ -53,12 +49,6 @@ preference fits on the page. It leaves unavailable facts out of the proof.
 **An assistant corrects a fact.** Server checks the proof against the
 current turn and the revision being corrected. [Memory changes](../changes/README.md)
 then checks the fact and the member's rights before saving a correction.
-
-**A member loses access.** Recall checks the saved membership and permissions.
-A delayed permission update alone cannot prove that access ended. If the
-person did lose access, Recall records which turn must stop using the facts.
-Recall checks the saved withdrawal against the original private turn.
-Server sends Stop to the matching computer.
 
 ## How to run or test it
 
@@ -91,5 +81,6 @@ export function reservedBytes(secret: string, context: MemoryContext, inputGener
 
 - [Memory](../README.md) explains how access, history and changes fit together.
 - [Initial delivery](../initial-delivery/README.md) checks which facts a private turn may start with.
+- [Turn privacy](../turn-privacy/README.md) checks whether the assistant may keep using a fact.
 - [Source guide](src/README.md) shows where to check the page and the proof.
 - [Implementation guide](README.robot.md) describes the limits and caller checks.

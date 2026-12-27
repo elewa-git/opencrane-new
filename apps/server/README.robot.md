@@ -7069,7 +7069,7 @@ for this preparation path, and native memory admission remains disabled.
 
 ## Exact personal memory invalidation (P4-15 PR 3d)
 
-`@opencrane/memory-recall/withdrawal` exports `invalidateMemoryContext`. This internal command takes
+`@opencrane/memory-turn-privacy/withdrawal` exports `invalidateMemoryContext`. This internal command takes
 conversation, turn, thread, input generation and a saved cause id. It derives the
 requester, assistant, computer, generation, personal scope and loaded references from
 saved chat evidence. It accepts versioned personal correction/forget events only.
@@ -7270,7 +7270,7 @@ Fresh-install/live qualification: NOT RUN. Part of #106, P4-24 PR 12b and PR 12c
 
 ## Detect personal changes before clearing turns (P4-15 PR 3g)
 
-The `memory/turns/bridge.ts` poll runs `@opencrane/memory-changes/watch-revisions`.
+The `memory/turns/bridge.ts` poll runs `@opencrane/memory-turn-privacy/watch-revisions`.
 It derives the person scope, input generation and first load position from saved evidence.
 It reads at most 128 scope events per turn per poll, with a separate ten-second deadline.
 It keeps only a cursor between polls. New recall evidence resets that cursor to the first
@@ -7434,7 +7434,7 @@ generation identifiers. It records the existing `access_changed` reason once.
 It shares conditional append, conflict handling and lost-reply recovery with expiry
 and correction withdrawal. Competing recalls retain every loaded reference.
 
-[The access check](../../libs/memory/recall/src/withdrawal/access-loss.ts) first reads saved membership with its own history deadline.
+[The access check](../../libs/memory/turn-privacy/src/access-loss.ts) first reads saved membership with its own history deadline.
 Lost membership needs no permission service response. The command checks that the
 member and ownership stream positions are unchanged before confirming that loss.
 For an active member, it reads chat history and prepares IAM receipts before starting

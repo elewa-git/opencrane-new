@@ -5,7 +5,7 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import {
   memoryContextRecordedDataSchema, memoryContextRecordedEventSchema,
 } from '@opencrane/events-memory-context';
-import { confirmedBinding, identityFields, type Binding } from '@opencrane/memory-recall/stop';
+import { confirmedBinding, identityFields, type Binding } from '@opencrane/memory-turn-privacy/stop';
 
 import {
   StopDelivery, type ActiveTurn, type Options, type StopCandidate, type StopResult,

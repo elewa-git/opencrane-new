@@ -25,6 +25,7 @@ capacity among members. [Command recovery](command-recovery/README.md) finds
 the original receipt if a reply goes missing.
 [Initial delivery](initial-delivery/README.md) prepares the first input for a private turn.
 [Recall](recall/README.md) checks the facts behind each later page.
+[Turn privacy](turn-privacy/README.md) checks whether those facts must be withdrawn.
 [Tool writes](tool-writes/README.md) returns an assistant’s receipt only
 while the original grants hold. [Agent evidence](agent-evidence/README.md) confirms which revisions
 an assistant can use to support its changes.
@@ -41,10 +42,13 @@ flowchart LR
   server -.-> tools["libs/memory/tools<br/>signed requests"]
   server -.-> history["libs/memory/history<br/>facts and sources"]
   server -.-> changes["libs/memory/changes<br/>fact changes"]
-  server -.-> recall["libs/memory/recall<br/>private fact delivery"]
+  server -.-> initial["libs/memory/initial-delivery<br/>first private input"]
+  server -.-> recall["libs/memory/recall<br/>later Recall pages"]
+  server -.-> privacy["libs/memory/turn-privacy<br/>withdrawal and report checks"]
   changes -.-> facts["libs/memory/recorded-facts<br/>revision checks"]
   recall -.-> facts
-  changes -.-> recall
+  initial -.-> facts
+  privacy -.-> facts
   changes -.-> history
   recall -.-> history
   changes -.-> store["libs/event-store<br/>saved decisions"]
@@ -91,6 +95,7 @@ nice -n 10 npm run typecheck -w @opencrane/memory-cleanup
 nice -n 10 npm run typecheck -w @opencrane/memory-maintenance
 nice -n 10 npm run typecheck -w @opencrane/memory-maintenance-history
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
+nice -n 10 npm run typecheck -w @opencrane/memory-turn-privacy
 nice -n 10 npm run typecheck -w @opencrane/memory-tool-writes
 nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 ```

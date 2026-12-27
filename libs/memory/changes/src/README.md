@@ -9,7 +9,6 @@ when a person or assistant retries.
 
 ## Main files
 
-- [watch-revisions.ts](watch-revisions.ts) checks changes to facts already used by a turn.
 - [commands.ts](commands.ts) saves facts, checks receipts and recovers unfinished writes.
 - [commands.types.ts](commands.types.ts) ties an assistant save to its turn and access deadline.
 - [correct.ts](correct.ts) replaces the current revision and keeps its sources.

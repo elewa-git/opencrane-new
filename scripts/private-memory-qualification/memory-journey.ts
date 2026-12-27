@@ -11,7 +11,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
+import { invalidateMemoryContext } from '@opencrane/memory-turn-privacy/withdrawal';
 import { checkReplacementOutput } from './replacement-reload.ts';
 import { stopInvalidatedMemory } from '../../apps/server/src/memory/turns/stop.ts';
 

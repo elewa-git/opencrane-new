@@ -180,6 +180,8 @@ The app then supplies an answer or operation.
    uses History and Projections to read the earlier choices.
    [Initial delivery](../../libs/memory/initial-delivery/README.md) uses Models
    and History to check the first private input for a turn.
+   [Turn privacy](../../libs/memory/turn-privacy/README.md) checks the saved turn,
+   later revisions and current grants without importing Changes or Recall.
    Changes reads saved settings
    receipts from Maintenance. Routines follow when reopened.
 

@@ -53,8 +53,6 @@ flowchart LR
   Use the original turn and grants when confirming access to a change.
 - Ask [command recovery](../command-recovery/README.md) for an earlier
   attempt from the same person or assistant after a lost reply.
-- Check later changes to facts used by a private turn. Ask Recall to verify
-  any change that could affect what the assistant already saw.
 
 ## Processes it handles
 
@@ -101,6 +99,7 @@ export async function recoverInterruptedWrites(options: MemoryOptions)
 ## Where to read more
 
 - [Memory](../README.md) connects scope access, history and changes.
+- [Turn privacy](../turn-privacy/README.md) checks the effect of a change on an active turn.
 - [Maintenance](../maintenance/README.md) owns nightly settings and preparation.
 - [Source guide](src/README.md) identifies the check for each stage of a write.
 - [Implementation guide](README.robot.md) gives the limits and recovery rules.

@@ -5,7 +5,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
-import type { memoryChanges } from '@opencrane/memory-changes/watch-revisions';
+import type { memoryChanges } from '@opencrane/memory-turn-privacy/watch-revisions';
 
 /** Use the checked turn that the computer received after admission. */
 export type Admitted = NonNullable<Awaited<ReturnType<typeof turnCommand>>>;

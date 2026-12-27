@@ -208,6 +208,7 @@
                 "@opencrane/memory-recorded-facts",
                 "@opencrane/memory-tool-writes",
                 "@opencrane/memory-tools",
+                "@opencrane/memory-turn-privacy",
                 "@opencrane/memory-write-admission",
                 "@opencrane/models",
                 "@opencrane/models-decision-audit",

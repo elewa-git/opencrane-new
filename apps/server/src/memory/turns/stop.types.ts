@@ -3,7 +3,7 @@ import type { WebSocket } from 'ws';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Binding } from '@opencrane/memory-recall/stop';
+import type { Binding } from '@opencrane/memory-turn-privacy/stop';
 
 /** Tell the bridge whether this withdrawal reached the original connection. */
 export const StopDelivery = {

@@ -28,6 +28,8 @@ the request. [Initial delivery](initial-delivery/README.robot.md) confirms
 the first load before Server passes private text to the Computer.
 [`@opencrane/memory-recall`](recall/README.robot.md) checks
 the references on a page and signs the returned revisions for this turn.
+[Turn privacy](turn-privacy/README.robot.md) checks for corrections, expiry,
+lost access and unsafe reports after delivery.
 The domain folder has no entry point of its own.
 
 [Ops](../../apps/ops/README.robot.md#verified-memory-key-cleanup) imports

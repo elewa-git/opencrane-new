@@ -560,12 +560,12 @@ membership and the active turn, selects a small preview and records which
 revisions the turn received. Keep the first input separate from later
 Recall pages. Neither package needs to load the commands in Changes.
 
-The inventory also places `access-loss.ts` in Changes. Its only caller
-is `invalidation.ts` in Recall. Keep both in `libs/memory/recall/src/withdrawal/`
-so a grant check never has to import the write commands. Keep the change
-watcher in Changes. It passes a possible change to Recall, which verifies
-the cause before recording withdrawal. Server owns the polling interval
-and the live connection. It sends Stop only to the matching computer and turn.
+[Turn privacy](../../libs/memory/turn-privacy/README.md) checks later
+changes to the loaded facts and the member’s access. It verifies the
+cause and records a withdrawal before Server sends Stop to the matching
+turn. This package also checks whether reports may include private output.
+It imports neither Changes nor Recall. Server owns the polling interval
+and the live connection.
 
 ```mermaid
 flowchart LR
@@ -573,7 +573,8 @@ flowchart LR
   server -->|first private input| initial["Initial delivery"]
   initial -->|checks the selected revisions| history
   server -->|later pages| recall["Recall"]
-  changes -->|checks a revision or reports a change| recall
+  server -->|checks revised facts and reports| privacy["Turn privacy"]
+  privacy -->|confirms the saved turn| conversations
   changes -->|checks sources and permission| checks["Change access"]
   checks -->|checks a cited message| history["History"]
   changes -->|checks the current fact| history

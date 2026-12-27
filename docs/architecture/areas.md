@@ -141,7 +141,7 @@ Recall, save, correct and forget a fact within an authorised scope. Ask Permissi
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Recall | Which saved facts may be sent with the turn? | [Initial delivery](../../libs/memory/initial-delivery/README.md) and [Recall](../../libs/memory/recall/README.md) | [`prepareLoadedMemory`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/loaded-memory.ts#L74) |
+| Recall | Which saved facts may be sent with the turn? | [Initial delivery](../../libs/memory/initial-delivery/README.md), [Recall](../../libs/memory/recall/README.md) and [Turn privacy](../../libs/memory/turn-privacy/README.md) | [`prepareLoadedMemory`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/loaded-memory.ts#L74) |
 | Changes | Can this fact be corrected or forgotten? | [Change access](../../libs/memory/change-access/README.md) and [write commands](../../libs/memory/changes/README.md) | [`confirmChange`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/memory/change-authority.ts#L21) |
 | History | What was previously recorded for this scope? | `libs/memory/history/src/` | [`memoryHistory`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/memory-history.ts#L27) |
 

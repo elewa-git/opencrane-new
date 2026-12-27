@@ -18,8 +18,8 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
-import { memoryChanges } from '@opencrane/memory-changes/watch-revisions';
-import { invalidateMemoryAccess } from '@opencrane/memory-recall/withdrawal';
+import { memoryChanges } from '@opencrane/memory-turn-privacy/watch-revisions';
+import { invalidateMemoryAccess } from '@opencrane/memory-turn-privacy/withdrawal';
 import { privateOutputClearedSchema } from '@opencrane/protocol/chat';
 
 import type {

@@ -4,7 +4,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryJourney } from '../../../../../scripts/private-memory-qualification/memory-journey.ts';
-import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
+import { invalidateMemoryContext } from '@opencrane/memory-turn-privacy/withdrawal';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 let setup: Awaited<ReturnType<typeof natsFixture>>;

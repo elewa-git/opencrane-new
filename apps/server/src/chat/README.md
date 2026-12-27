@@ -33,7 +33,7 @@ One message can name its author's scanned attachments. The command checks each f
 before saving the message. Keep the virus list warning visible on the saved file.
 Older messages still open without file references.
 
-[Recall](../../../../libs/memory/recall/src/report-memory.ts) checks which
+[Turn privacy](../../../../libs/memory/turn-privacy/src/report-memory.ts) checks which
 reports Server can save. Personal chats with Memory on save replies, command results and checked files.
 They can read clean files attached to the current message. Replies and files remain
 readable after a reload. Their completed turns let the computer sleep again.

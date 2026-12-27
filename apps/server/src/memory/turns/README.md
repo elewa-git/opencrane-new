@@ -22,9 +22,8 @@ Stop. Never start a computer or reuse an old connection to interrupt a newer tur
 
 ## How it connects
 
-[Chat](../../chat/README.md) owns the socket. [Memory changes](../../../../../libs/memory/changes/README.md)
-checks for revised facts. [Recall](../../../../../libs/memory/recall/src/withdrawal/README.md)
-checks the saved turn and records withdrawal. The [Memory routes](../README.md)
+[Chat](../../chat/README.md) owns the socket. [Turn privacy](../../../../../libs/memory/turn-privacy/README.md)
+checks revisions and records a withdrawal for the saved turn. The [Memory routes](../README.md)
 handle human requests and the signed requests for tools separately.
 
 ## How to run or test it

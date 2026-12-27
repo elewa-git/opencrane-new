@@ -93,6 +93,7 @@
     "@opencrane/memory-recorded-facts": "0.1.0",
     "@opencrane/memory-tool-writes": "0.1.0",
     "@opencrane/memory-tools": "0.1.0",
+    "@opencrane/memory-turn-privacy": "0.1.0",
     "@opencrane/memory-write-admission": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/models-lifecycle": "0.1.0",

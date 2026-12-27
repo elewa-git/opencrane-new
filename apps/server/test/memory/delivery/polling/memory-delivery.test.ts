@@ -10,7 +10,7 @@ import type { Data } from 'ws';
 
 import { history } from '@opencrane/event-store/event-history';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
+import { invalidateMemoryContext } from '@opencrane/memory-turn-privacy/withdrawal';
 
 import { ActorId, SharedEvent, MessageField } from '../../../conversations/examples.ts';
 import { DeliveryExample } from '../examples.ts';

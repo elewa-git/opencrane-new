@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 import { decodeJwt } from 'jose';
 
-import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
+import { invalidateMemoryContext } from '@opencrane/memory-turn-privacy/withdrawal';
 import { history } from '@opencrane/event-store/event-history';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';

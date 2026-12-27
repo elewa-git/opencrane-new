@@ -103,7 +103,7 @@ async function checkForgetReplay(scope: Pick<MemoryIdentity, 'scopeId' | 'scopeK
 /** Check when the fact becomes hidden and when cleanup can report a completion time. */
 async function checkForgetCleanup(changeId: string)
 {
-  const { memoryChanges } = await import('@opencrane/memory-changes/watch-revisions');
+  const { memoryChanges } = await import('@opencrane/memory-turn-privacy/watch-revisions');
   const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
     MemoryExample.Turn);
   const detect = memoryChanges(correctionOptions());

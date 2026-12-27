@@ -3,7 +3,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readRecordedContext } from '@opencrane/events-memory-context';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
-import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
+import { invalidateMemoryContext } from './invalidation.ts';
 
 type Options = { silo: string; store: EventStore };
 

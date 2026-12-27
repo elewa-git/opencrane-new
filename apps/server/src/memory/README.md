@@ -104,8 +104,8 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | [commands-routes.ts](commands-routes.ts) | Check the session, pass writes to [Memory changes](../../../../libs/memory/changes/src/README.md) and return the result. |
 | [Command recovery](../../../../libs/memory/changes/src/README.md) | Track unfinished writes so recovery keeps the right keys. |
 | [mcp.ts](mcp.ts), [mcp.types.ts](mcp.types.ts), [Tool writes](../../../../libs/memory/tool-writes/README.md), [Recall](../../../../libs/memory/recall/README.md) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
-| [Revision checks](../../../../libs/memory/changes/src/watch-revisions.ts) | Watch changes to the facts a private turn received. |
-| [Withdrawal](../../../../libs/memory/recall/src/withdrawal/README.md), [Private turns](turns/README.md) | Ask Recall to confirm the saved withdrawal. Send Stop to the matching computer. |
+| [Revision checks](../../../../libs/memory/turn-privacy/src/watch-revisions.ts) | Watch changes to the facts a private turn received. |
+| [Withdrawal](../../../../libs/memory/turn-privacy/src/README.md), [Private turns](turns/README.md) | Ask Turn privacy to confirm the saved withdrawal. Send Stop to the matching computer. |
 | [Initial delivery](../../../../libs/memory/initial-delivery/src/README.md) | Check membership and private keys before releasing personal facts for a turn. |
 | [Turn preview](../../../../libs/memory/initial-delivery/src/preview.ts), [Nightly settings and allowance](../../../../libs/memory/maintenance/README.md) | Preview private-turn memories and check one nightly allowance. |
 

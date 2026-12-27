@@ -27,7 +27,7 @@ import { sharedOnly, TurnExecutionMode, TurnStatus } from '@opencrane/events-con
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { sha256Hex } from '@opencrane/events-digest';
 import { fileIdReused, FileRefusal } from '@opencrane/files-submission/refusals';
-import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
+import { mustRefuseMemoryReport } from '@opencrane/memory-turn-privacy/reports';
 import { readEvents } from '@opencrane/projections/runner';
 
 import { publishArtifacts } from '../../files/artifacts.ts';

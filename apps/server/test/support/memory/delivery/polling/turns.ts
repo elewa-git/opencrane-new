@@ -10,7 +10,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import {
   invalidateMemoryAccess, invalidateMemoryContext,
-} from '@opencrane/memory-recall/withdrawal';
+} from '@opencrane/memory-turn-privacy/withdrawal';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 
 import {
