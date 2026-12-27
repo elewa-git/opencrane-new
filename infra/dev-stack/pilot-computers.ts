@@ -7,7 +7,7 @@ import {
 import { ownedKubectl } from './packaged.ts';
 import type { PackageOwner } from './packaged.types.ts';
 
-type NamedVolume = { name: string; [field: string]: unknown };
+type NamedVolume = { name: string };
 type ComputerPod = {
   containers: Array<{ name: string; image: string; volumeMounts?: NamedVolume[] }>;
   volumes?: NamedVolume[];
