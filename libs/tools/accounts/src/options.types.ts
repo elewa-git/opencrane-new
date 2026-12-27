@@ -41,10 +41,6 @@ export interface PersonalOAuthRefreshOptions
   loadConfiguration: OAuthConfigurationLoader;
 }
 
-/** Combine the store operations Server supplies separately to sign-in and renewal. */
-export type AccountSetupCustody = PersonalKeyDependencies['custody']
-  & PersonalOAuthDependencies['custody'] & PersonalOAuthRefreshOptions['custody'];
-
 /** Identify installed sign-in methods without exposing a store or an identity check. */
 export interface ConnectionServices
 {
