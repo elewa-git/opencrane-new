@@ -6,7 +6,8 @@
   "description": "Find conversations a member has joined and check whether the visible list has changed.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/conversation-list.ts"
+    ".": "./src/conversation-list.ts",
+    "./order": "./src/order.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

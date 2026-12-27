@@ -34,10 +34,8 @@ import {
   reviewedGroup,
   GroupSnapshotTooLarge,
 } from '@opencrane/conversations/groups';
-import {
-  ConversationListChanged,
-  ConversationListIncomplete,
-} from '@opencrane/projections-pagination';
+import { ConversationListIncomplete } from '@opencrane/projections-conversations-list/order';
+import { ConversationListChanged } from '@opencrane/projections-pagination';
 import { participantCommand, participantList } from '@opencrane/conversations/participants';
 import {
   ParticipationApplying as ChatAccessApplying,

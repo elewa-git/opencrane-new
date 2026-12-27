@@ -27,7 +27,10 @@ not invalidate the page.
 [Server](../../../../apps/server/src/chat/lists/conversation-list.ts) checks
 participation before using preferences or searching titles. It repeats the
 bounded query and checks the visible revision again before returning the page.
-A full scan of 100 rows can leave the list incomplete. The response must never
+A full scan of 100 rows can leave the list incomplete. Use `ConversationListIncomplete` from `@opencrane/projections-conversations-list/order`
+in that case. Import `newestListMatch` from the same [module](src/order.ts) to
+sort both authorised chats and the welcome row by descending activity.
+Use the second position to break ties. The response must never
 give a position or page count derived from denied candidates.
 [Main](../../main/README.robot.md#bounded-conversation-candidates) owns replay.
 

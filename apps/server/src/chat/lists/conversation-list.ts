@@ -11,11 +11,10 @@ import {
 import { chatDisplayData } from '@opencrane/conversations/display';
 import { canAdminCloseGroup } from '@opencrane/conversations/group-close-access';
 import {
-  conversationListCursor,
   newestListMatch,
-  ConversationListChanged,
   ConversationListIncomplete,
-} from '@opencrane/projections-pagination';
+} from '@opencrane/projections-conversations-list/order';
+import { conversationListCursor, ConversationListChanged } from '@opencrane/projections-pagination';
 import { summary } from '@opencrane/conversations/list-summary';
 import { welcomeListChoice } from '@opencrane/conversations/list-welcome';
 import {

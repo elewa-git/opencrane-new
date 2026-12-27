@@ -28,6 +28,8 @@ flowchart LR
 
 - Read at most 100 current joins, newest activity first.
 - Check the original creation fields and include the member's join time.
+- Sort visible conversations and the welcome entry. Stop if the scan
+  cannot prove a complete page.
 - Build a list revision for the authorised conversations Server supplies.
   Include activity and archive positions. Ignore changes to the read marker.
 

@@ -11,6 +11,9 @@ Load current joins and compute a revision from the rows Server has authorised.
 [Conversation list](conversation-list.ts) reads possible matches in activity
 order. Its second query uses the conversation generation to detect a rebuild.
 
+[Page order](order.ts) compares visible positions after Server checks access
+and tells Server when a full scan might have missed another result.
+
 ## How it connects
 
 [Main](../../../main/src/conversations.ts) updates the tables.
