@@ -49,14 +49,28 @@ function hostedStartId(silo: string, serverId: string, run: HostedRun) {
   return `hosted-start-${digest}`;
 }
 
-/** Look for an earlier start before appending another observation. */
-function savedStart(rows: StoredEvent[], startId: string) {
+/** Check the original writer and current workload before retrying discovery after a lost reply. */
+function savedStart(rows: StoredEvent[], startId: string, serverId: string, run: HostedRun)
+{
   /** Find the start under its original command reference. */
-  function matches(row: StoredEvent) {
+  function matches(row: StoredEvent)
+  {
     return row.event.type === ToolDiscoveryEventType.HostedStartObserved &&
       row.event.commandId === startId;
   }
-  return rows.findLast(matches);
+  const saved = rows.findLast(matches);
+  if (!saved)
+    return;
+  const start = mcpHostedStartObservedSchema.parse(saved.event.data);
+  const { serverId: savedServerId, admissionExpiresAt: _expiry, ...savedRun } = start;
+  if (savedServerId !== serverId || !sameHostedRun(savedRun, run))
+    throw new Error('Hosted start identity changed');
+
+  // Replay checks the writer, stream and generation of every start, including this one.
+  const current = toolPolicyFromRows(rows);
+  if (!sameHostedRun(current.hostedRun, run))
+    throw new Error('Hosted run was replaced');
+  return saved;
 }
 
 /** Recover the original list only if the event belongs to the same trusted run. */
@@ -134,18 +148,9 @@ function checkedIdentity(observed: HostedRun, expected: HostedRun) {
 /** Record the observed start before requesting any tool definitions. */
 async function appendStart(store: EventStore, silo: string, serverId: string,
   run: HostedRun, rows: StoredEvent[], startId: string, admissionExpiresAt: string) {
-  const prior = savedStart(rows, startId);
-  if (prior) {
-    const saved = mcpHostedStartObservedSchema.parse(prior.event.data);
-    const { serverId: savedServerId, admissionExpiresAt: _admissionExpiresAt,
-      ...savedRun } = saved;
-    const current = toolPolicyFromRows(rows);
-    if (savedServerId !== serverId || !sameHostedRun(savedRun, run) ||
-        !current.hostedRun || !sameHostedRun(current.hostedRun, run)) {
-      throw new Error('Hosted start identity changed');
-    }
+  const prior = savedStart(rows, startId, serverId, run);
+  if (prior)
     return prior.sequence;
-  }
   const policy = toolPolicyFromRows(rows);
   if (policy.hostedRun && run.runGeneration <= policy.hostedRun.runGeneration) {
     throw new Error('Hosted run generation did not advance');
@@ -162,16 +167,10 @@ async function appendStart(store: EventStore, silo: string, serverId: string,
     // Read the original command after an uncertain reply; never issue a second start.
   }
   const recovered = await readRows(store, silo, serverId);
-  const saved = savedStart(recovered, startId);
-  const parsed = mcpHostedStartObservedSchema.safeParse(saved?.event.data);
-  if (!saved || !parsed.success || parsed.data.serverId !== serverId) {
+  requireAdmission(recovered, silo, serverId, run);
+  const saved = savedStart(recovered, startId, serverId, run);
+  if (!saved)
     throw new Error('Hosted start outcome unknown');
-  }
-  const { serverId: _savedServerId, admissionExpiresAt: _admissionExpiresAt,
-    ...savedRun } = parsed.data;
-  if (!sameHostedRun(savedRun, run)) {
-    throw new Error('Hosted start outcome unknown');
-  }
   return saved.sequence;
 }
 

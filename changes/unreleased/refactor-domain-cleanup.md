@@ -8,11 +8,14 @@
   and again before expiring reservations.
 - Prevent a second MCP call when the event log returns an earlier start or
   cannot confirm which attempt saved it. Keep the first call open for its result.
-- Save and rotate personal MCP keys on Server. A verification agent requests
-  the approved identity tool through Agent Gateway. Check access before sending
-  the key and again before recording the account. If the review expires while
-  the tool is connecting, stop before sending the key. Keep it out of events
-  and logs. Give each installation a private, mutually authenticated connection.
+- With a connection secret store configured, members can save and rotate personal
+  MCP keys on Server. A verification agent requests the approved identity tool
+  through Agent Gateway. Server checks access again before recording the account.
+  Fresh packaged installations still lack this store and refuse to save a key.
+- For personal MCP calls, the Gateway adapter waits for the approved destination
+  to authenticate over HTTPS. If permission expires or the caller disconnects
+  during setup, the adapter withholds the credential. Keys stay out of events
+  and logs.
 - Send signed budget, provider, personal plan and child start commands to
   Agent Gateway on a private port for each installation. Approver returns
   404 for those commands. Keep tool permits, settlement and Memory on
@@ -61,6 +64,8 @@
 - Keep survey, persona review and welcome chat requests in Web stores.
   Use one progress reader and check each reply through Protocol.
 - Check tool inventories and stop hosted tools through the Tools catalogue.
+  After a lost start reply, verify the writer and current image approval before
+  requesting any tool descriptions. Hosted discovery remains disabled in the package.
 - Keep tool installation, review and publication requests in Web stores.
   Check each saved receipt against the request in Protocol.
 - Show Open when a session status has no label, including a name inherited

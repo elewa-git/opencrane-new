@@ -15,6 +15,7 @@ in the server’s advertised capabilities stops a previously permitted call befo
   and changed metadata.
 - [Hosted discovery](hosted-capture.test.ts) checks that an image, Pod and
   review belong to the same run, including after a lost reply or a worker restart.
+  A start with a different writer must stop discovery before its first request.
 - [Remote dispatch](remote-catalogue-dispatch.test.ts) checks a local tool
   server before and after a capability change or a catalogue refresh.
 

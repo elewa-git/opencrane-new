@@ -337,6 +337,45 @@ it('recovers a lost start reply and a worker restart without reusing another run
     responseCheck.toEqual(run);
   });
 
+/** A lost reply cannot turn a start from a different writer into permission to contact a Pod. */
+async function refusesUntrustedStart(guard: typeof changedSource | typeof changedPrincipal)
+{
+  await admitted();
+  const append = fixture.store.append.bind(fixture.store);
+  const lost = vi.spyOn(fixture.store, 'append');
+  const checked = transport();
+  let recorded = false;
+
+  /** Keep the real command id and workload while substituting one part of the writer identity. */
+  async function loseStartReply(command: AppendCommand): Promise<never>
+  {
+    if (!command.event || typeof command.event !== 'object')
+      throw new Error('Expected a hosted start');
+    if (guard === changedSource)
+      Object.assign(command.event, { source: 'untrusted' });
+    else
+      Object.assign(command.event, { principal: { kind: MessageField.Human, id: AccessRole.Admin } });
+    const result = await append(command);
+    recorded = result.status === WorkStatus.Appended;
+    throw new Error('reply lost');
+  }
+
+  lost.mockImplementationOnce(loseStartReply);
+  try
+  {
+    const capture = captureHostedStart(fixture.store, installation, serverId, run, checked);
+    await assert.rejects(capture, /Hosted catalogue capture unavailable/);
+    assert.ok(recorded);
+    assert.equal(checked.request.mock.calls.length, 0);
+  }
+  finally
+  {
+    lost.mockRestore();
+  }
+}
+it.each([changedSource, changedPrincipal] as const)(
+  'sends no discovery request after recovering a start from a changed %s', refusesUntrustedStart);
+
 it('gives each hosted history read a ten-second deadline',
   async function boundsHistoryReads()
   {
