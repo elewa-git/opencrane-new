@@ -13,7 +13,7 @@ This part of [desktop control](../README.md) runs inside Server.
 The [chat bridge](../../../../apps/server/src/chat/bridge/bridge-control.ts)
 communicates with the supervisor. Pausing checks each reply and uses
 [Event Store](../../../event-store/main/README.md) to record the outcome on the
-Computer’s stream. [Viewing](../../viewing/README.md) checks who may request
+Computer’s stream. [Control](../main/README.md) checks who may request
 control and whether a session can send input.
 
 ```mermaid

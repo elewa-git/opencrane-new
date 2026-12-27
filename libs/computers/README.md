@@ -26,7 +26,8 @@ protocol that carries the desktop pictures. Temporary [control](control/README.m
 | [Destinations](destinations/README.md) | Check and save the list of websites assistants may visit. |
 | [Website permissions](website-permissions/README.md) | Ask over private HTTPS whether the member can save a website change. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, record turns and decide when it can pause or resume. |
-| [Viewing](viewing/README.md) | Check desktop access and temporary control requests. |
+| [Viewing](viewing/README.md) | Check desktop access and renew permission to watch. |
+| [Control](control/main/README.md) | Check requests and short leases to send desktop input. |
 | [Pausing](control/pausing/README.md) | Verify that assistant work stopped before a member takes control. |
 | [Remote Framebuffer](rfb/README.md) | Check desktop messages or capture one picture for Server. |
 
@@ -34,10 +35,13 @@ protocol that carries the desktop pictures. Temporary [control](control/README.m
 flowchart LR
   server["apps/server<br/>chat and desktop requests"] -.->|resume and record turns| lifecycle["libs/computers/lifecycle<br/>claims and activity"]
   ops["apps/ops<br/>background worker"] -.->|claim and pause| lifecycle
-  server -.->|check access| viewing["libs/computers/viewing<br/>desktop access and control"]
+  server -.->|check access| viewing["libs/computers/viewing<br/>desktop access"]
   server -.->|check desktop messages| rfb["libs/computers/rfb<br/>live pictures and screenshots"]
   admin["libs/admin/permissions<br/>web settings requests"] -.-> destinations["libs/computers/destinations<br/>web access settings"]
   lifecycle -.-> store["libs/event-store<br/>computer and policy changes"]
+  server -.->|check requests| control["Control<br/>temporary input"]
+  control -.-> viewing
+  control -.-> store
   server -.->|check stop receipts| pausing["Control<br/>pause assistant work"]
   pausing -.-> store
   viewing -.-> store
@@ -69,7 +73,7 @@ Server requests a wake-up. The worker checks the saved computer identity
 before delivering a temporary pass.
 
 **A member watches the assistant.** Server checks access and opens a live view.
-Viewing forwards display requests but refuses keyboard input. A screenshot
+Remote Framebuffer forwards display requests but refuses keyboard input. A screenshot
 requires a separate file scan and another access check before publication.
 
 ## How to run or test it

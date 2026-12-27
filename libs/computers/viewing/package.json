@@ -3,34 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check who can view or control an assistant\u2019s desktop and for how long.",
+  "description": "Check who can view an assistant’s desktop and for how long.",
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./access": "./src/view-access.ts",
-    "./control-access": "./src/takeover-desktop-access.ts",
-    "./control": "./src/control/takeover.ts",
-    "./control-errors": "./src/control/takeover-errors.ts",
     "./timing": "./src/view-timing.ts",
     "./lease": "./src/view-lease.ts",
-    "./options": "./src/options.ts",
-    "./writer-lease": "./src/control/writer-lease.ts"
+    "./options": "./src/options.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
-    "@opencrane/events-computers-control": "0.1.0",
     "@opencrane/events-computers-viewing": "0.1.0",
-    "@opencrane/events-definitions": "0.1.0",
-    "@opencrane/events-digest": "0.1.0",
-    "@opencrane/events-envelope": "0.1.0",
-    "@opencrane/events-fields": "0.1.0",
-    "@opencrane/events-grants": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol-computers-viewing": "0.1.0",

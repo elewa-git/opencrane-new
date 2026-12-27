@@ -12,17 +12,8 @@ screenshots. The earlier of the supplied deadline and 1,200 ms limits the
 check. This leaves time to stop delivery before the 1,500 ms lease expires.
 Read chat access, closure and removal together. A late result cannot extend
 the lease. An ordinary message does not change who can view the desktop.
-
-`@opencrane/computers-viewing/control-access` checks the saved desktop grant.
-A group grant also requires current membership and applied permissions.
-Check the positions again before the write. A removal cannot be undone by
-a stale permission in OpenFGA. The production control switch stays off.
-
-Before enabling control, verify that removal from a group which grants only
-desktop access also prevents a pending control request from being saved.
-The desktop check confirms the group before the write. The command also
-checks access during the append. Coverage for a change between these two
-checks is still missing.
+[Control](../control/main/README.robot.md) uses the same check before a temporary
+control request. Only Control records requests, refusals and writer leases.
 
 ## Viewing lease
 
@@ -49,12 +40,6 @@ Use `@opencrane/computers-viewing/options` for the desktop connection types.
 Conversations. `LiveViewOptions` also requires a member lookup and an `open`
 function. Its optional timing callback reports the outcome of the Pod lookup.
 Server still owns the WebSocket and handles disconnects.
-
-## Pause requests
-
-[Pausing](../control/pausing/README.robot.md) defines the stop command inputs,
-checks supervisor replies and records a confirmed pause or timeout. Viewing
-still checks who requested control and which session may send input.
 
 ## Desktop connection
 
@@ -111,32 +96,10 @@ Server supplies the authenticated stream to [Remote Framebuffer](../rfb/README.r
 after Viewing confirms access. Server owns the file scan, second access check
 and append. See [screenshots](../../../apps/server/README.robot.md#authorised-screenshots).
 
-## Requests and retries
-
-`@opencrane/computers-viewing/control` checks the requester, last human message
-and computer generation. Requests use the reviewed computer position. Refusals
-use a separate stream for the attempt. A retry must match the original actor,
-command and request. Status reads show affected turns only to the requester.
-Server reads the refusal classes from `@opencrane/computers-viewing/control-errors`.
-The code that records and verifies a refusal stays private to Viewing.
-Server owns the HTTP switch and keeps it disabled.
-
-## Internal control operations
-
-The production HTTP switch and writer relay remain disabled. Internal tests use
-`@opencrane/computers-viewing/writer-lease`. Its operations `grantWriter`,
-`renewWriter`, `returnWriter` and `endWriter` use the computer stream.
-Event Store prepares the event with the existing `models` principal.
-Callers supply access checks. `WriterSlot` admits one session for a given silo and
-assistant in this process. A new process has its own `writerProxyInstanceId`.
-[`writerStream`](../rfb/src/rfb.ts) checks the slot before forwarding input. The original expiry limits
-renewals. Closure without proof leaves work paused. See the
-[server control contract](../../../apps/server/README.robot.md#saved-requester-writer-lease-part-of-58).
-
 ## Tests
 
-Use the [caller tests](README.md#how-to-run-or-test-it) to check input refusal,
-expiry and screenshot publication. The writer tests use the local NATS binary.
+Use the [caller tests](README.md#how-to-run-or-test-it) to check permission expiry
+and screenshot publication.
 The screenshot and live view fixtures also need Docker and a disposable
 PostgreSQL server in `PG_TEST_URL`. They start an OpenFGA service for access checks.
 Screenshot tests start MinIO and ClamAV for storage and scanning.

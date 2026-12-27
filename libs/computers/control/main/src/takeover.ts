@@ -16,8 +16,8 @@ import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import { ChatRefused, chatAccess, writeChatAccess } from '@opencrane/conversations/access';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { privateSessionCreation, writePrivateSession } from '@opencrane/conversations/private-session';
-import { controlDesktopAccess } from '../takeover-desktop-access.ts';
-import { viewAccess } from '../view-access.ts';
+import { controlDesktopAccess } from './takeover-desktop-access.ts';
+import { viewAccess } from '@opencrane/computers-viewing/access';
 import { RequesterOnly, ControlConflict } from './takeover-errors.ts';
 import { savedControlRefusal, recordControlRefusal,
   throwControlRefusal, type ControlWriteCheck } from './takeover-refusals.ts';

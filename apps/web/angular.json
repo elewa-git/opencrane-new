@@ -130,6 +130,7 @@
                 "@opencrane/budgets-stops",
                 "@opencrane/budgets-writer",
                 "@opencrane/computer",
+                "@opencrane/computers-control",
                 "@opencrane/computers-control-pausing",
                 "@opencrane/computers-destinations",
                 "@opencrane/computers-lifecycle",

@@ -77,7 +77,7 @@
       "count": 2
     }
   },
-  "libs/computers/viewing/src/control/takeover.ts": {
+  "libs/computers/control/main/src/takeover.ts": {
     "max-params": {
       "count": 3
     }
@@ -185,7 +185,7 @@
       "count": 6
     }
   },
-  "libs/computers/viewing/src/control/writer-lease.ts": {
+  "libs/computers/control/main/src/writer-lease.ts": {
     "max-params": {
       "count": 1
     }

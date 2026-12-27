@@ -2,7 +2,7 @@
 
 ## What this is
 
-Check who can view or control an assistant’s desktop and for how long.
+Check who can view an assistant’s desktop and for how long.
 A member can watch an assistant work without sending keystrokes or moving
 the pointer. They can also save a picture of the desktop in the chat.
 Taking control of the desktop remains switched off in normal use.
@@ -20,20 +20,18 @@ and opens a stream through Kubernetes. Server uses
 [Remote Framebuffer](../rfb/README.md) to check desktop messages or receive one
 screenshot. The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
 checks access again and uses [Files](../../files/README.md) to scan and store
-the picture. Internal tests of temporary desktop control use the computer's
-saved history in NATS JetStream. The [chat bridge](../../../apps/server/src/chat/bridge/bridge-control.ts)
-passes the supervisor's reply to [Pausing](../control/pausing/README.md)
-to check that the Computer stopped the work the member named.
+the picture. [Control](../control/main/README.md) uses the same viewing check
+before it accepts a request to operate the desktop.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>authorised desktop connections"] -.->|check access| viewing["libs/computers/viewing<br/>desktop access and control"]
+  server["apps/server<br/>authorised desktop connections"] -.->|check access| viewing["libs/computers/viewing<br/>desktop access checks"]
   server -.->|check messages| rfb["Remote Framebuffer<br/>desktop pictures"]
   viewing -.-> access["Auth, Conversations and People<br/>computer and membership checks"]
   viewing -.-> protocol["Protocol<br/>viewing permission and time limit"]
   server -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
-  viewing -.-> store["libs/event-store<br/>control history"]
-  store -->|reads and saves changes| log["NATS JetStream<br/>event history"]
+  viewing -.-> store["libs/event-store<br/>Computer history"]
+  store -->|reads saved changes| log["NATS JetStream<br/>event history"]
 ```
 
 ## What it is responsible for
@@ -43,8 +41,6 @@ flowchart LR
 - Pause delivery if membership cannot be confirmed in time. Stop it on refusal.
 - Tell Server when viewing permission expires and which check was unavailable.
 - Recheck access before Server publishes a screenshot.
-- Recognise a repeated request or refusal without pausing the computer twice.
-- Limit temporary control to one authorised session when testing that feature.
 
 ## Processes it handles
 
@@ -60,28 +56,17 @@ logs the delay without recording desktop contents. An explicit refusal ends the 
 opening a separate connection. If the member loses access during capture,
 the second check stops Server from publishing the file.
 
-**A test session asks for control.** Viewing checks who made the request.
-Server uses [Pausing](../control/pausing/README.md) to check that the work
-has stopped and the desktop is idle before allowing input.
-
-**A test session returns control.** Viewing records the return in the
-computer's history. Repeating the return cannot extend the session or
-restore permission to send input.
-
 ## How to run or test it
 
 Run from the repository root with the [test NATS binary](../../../scripts/fetch-nats.sh).
-The [pause checks](../control/pausing/README.md#how-to-run-or-test-it) cover
-mismatched replies and the original time limit.
-The [writer tests](../../../apps/server/test/computers/control/writer-lease.test.ts) cover input
-checks and expiry. The [timing tests](../../../apps/server/test/computers/viewing/delivery/live-view-timings.test.ts)
+The [timing tests](../../../apps/server/test/computers/viewing/delivery/live-view-timings.test.ts)
 and [screenshot tests](../../../apps/server/test/computers/desktop/screenshots.test.ts) also need
 Docker and a disposable PostgreSQL server in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers-viewing
 nice -n 10 npx vitest run apps/server/test/computers/viewing/delivery/live-view-timings.test.ts
-nice -n 10 npx vitest run apps/server/test/computers/control/writer-lease.test.ts apps/server/test/computers/desktop/screenshots.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/desktop/screenshots.test.ts
 ```
 
 For a session that starts at 500 ms and has permission until 2,000 ms
@@ -98,5 +83,5 @@ const notice = relativeLeaseExpiry(2_000, 500);
 - [The domain map](../../../docs/architecture/areas.md#computers) places viewing alongside computer lifecycle.
 - [Viewing code](src/README.md) maps access checks and renewals.
 - [Remote Framebuffer](../rfb/README.md) explains desktop traffic and screenshots.
-- [Desktop contracts](README.robot.md) explain time limits and temporary control.
+- [Desktop contracts](README.robot.md) explain permission checks and time limits.
 - [Server routes](../../../apps/server/src/computers/README.md) describe who can watch or save a picture.

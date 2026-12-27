@@ -9,6 +9,7 @@ when the computer cannot confirm that all pending input has finished.
 
 ## Main files
 
+- [takeover-desktop-access.ts](takeover-desktop-access.ts) checks direct and group grants.
 - [takeover.ts](takeover.ts) checks who can request control, save an intent or return a lease.
 - [takeover-errors.ts](takeover-errors.ts) identifies control conflicts and requests by another member.
 - [takeover-refusals.ts](takeover-refusals.ts) records refusals and recognises a retry.
@@ -17,10 +18,11 @@ when the computer cannot confirm that all pending input has finished.
 ## How it connects
 
 [Server](../../../../../apps/server/src/computers/README.md) identifies the signed-in member.
+[Viewing](../../../viewing/README.md) checks access to the current desktop.
 [Conversations](../../../../conversations/README.md) checks who can use the session.
 The [chat bridge](../../../../../apps/server/src/chat/bridge/bridge-control.ts)
 uses the [stop command](../../../../../apps/server/src/computers/desktop/stop-executor.ts)
-and passes the reply to [Pausing](../../../control/pausing/README.md).
+and passes the reply to [Pausing](../../pausing/README.md).
 The [watcher](../../../../../apps/server/src/chat/bridge/bridge-deadline.ts)
 can record a timeout even when the computer is offline.
 The production switch for taking control remains off.

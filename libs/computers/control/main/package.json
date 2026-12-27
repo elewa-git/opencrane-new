@@ -1,0 +1,32 @@
+{
+  "name": "@opencrane/computers-control",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who can take temporary control of a Computer and when the session must stop.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./request": "./src/takeover.ts",
+    "./errors": "./src/takeover-errors.ts",
+    "./access": "./src/takeover-desktop-access.ts",
+    "./writer-lease": "./src/writer-lease.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/computers-viewing": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

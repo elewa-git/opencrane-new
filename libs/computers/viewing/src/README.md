@@ -10,13 +10,11 @@ a desktop. Recheck access before Server publishes a screenshot.
 ## Main files
 
 - [view-access.ts](view-access.ts) checks the conversation and the latest computer claim.
-- [takeover-desktop-access.ts](takeover-desktop-access.ts) checks direct and group grants.
 - [view-lease.ts](view-lease.ts) pauses delivery when the last access check expires
   and reports when it expired.
 - [view-timing.ts](view-timing.ts) reports elapsed time for access checks and Pod lookups.
 - [options.ts](options.ts) separates the access deadline from the member lookup
   and the function that opens the desktop stream.
-- [Control](control/README.md) checks which session, if any, can send input.
 
 ## How it connects
 
@@ -24,6 +22,7 @@ a desktop. Recheck access before Server publishes a screenshot.
 signed-in member. It [checks the Pod](../../../../apps/server/src/computers/desktop/desktop.ts)
 and opens a stream through Kubernetes when the access check succeeds.
 [Remote Framebuffer](../../rfb/README.md) checks traffic on that stream.
+[Control](../../control/main/README.md) reuses the access check before a control request.
 
 ## How to run or test it
 
