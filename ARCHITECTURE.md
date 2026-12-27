@@ -503,10 +503,13 @@ permission. If a revocation is newer than the policy it has read, it must catch
 up and recheck. If it cannot establish freshness, it refuses the request. The
 event log remains authoritative. The split requires no additional database.
 
-Today [MCP dispatch](libs/models/main/src/mcp-dispatch.ts) keeps single-use
-permits in process memory. A different replica cannot redeem one. Before
-scaling out, [verify that each approved request can be sent at most once](docs/architecture/migration-plan.md#cross-replica-checks)
-even if the issuing replica disappears.
+The [Gateway that issued the permit](libs/models/main/src/mcp-dispatch.ts) holds it
+in memory. The [receiver](libs/models/main/src/mcp-dispatch-request.ts) asks
+the issuer to spend it before reading the upload. When two receivers share a
+live issuer, only the first can get the permit. A broken upload still consumes
+it. A replacement process cannot use the old permit. The
+[replica checks](docs/architecture/migration-plan.md#cross-replica-checks)
+must also pass across separate Pods before the service can scale out.
 
 For an approved call, the dispatcher selects the [local HTTP sender](libs/tools/local/README.md)
 for an installed tool or the [remote HTTPS sender](libs/tools/remote/README.md)
@@ -554,8 +557,11 @@ flowchart TB
   can rebuild the spending tables independently. Replay runs no live jobs.
 
 Installed silos still run the [Gateway reader](libs/models/main/src/admission/gateway.ts)
-and writer in the same [process](apps/server/src/models-main.ts). The process
-reads usage before checking for a new month or overdue reservations.
+and writer in the same [process](apps/server/src/models-main.ts). Gateway
+keeps its usage file and cursor. [Budget](apps/budget/src/usage/poll.ts)
+waits for the reader, checks its writer lease before opening a new spending
+period and checks it again before expiring reservations. A lost lease stops
+the writer even if the underlying error looks like a temporary broker outage.
 
 [Isolated tests](apps/budget/test/usage/README.md) send these reports over
 a separate connection with mutual TLS. The reader advances past each report

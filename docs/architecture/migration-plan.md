@@ -223,6 +223,30 @@ has been removed. Keep the model process free of public route imports when extra
 the private listeners. Keep the turn schema shared. Test child
 turns, uploads, refusal after access loss and archive recovery without duplicate events.
 
+### Files in a conversation
+
+[Server](../../apps/server/src/files/README.md) checks the session and starts
+the inspection worker. [Submission](../../libs/files/submission/README.md)
+checks access, recognises retries and records one outcome. Keep the checks
+for an uploaded file separate from the checks for a Computer receipt.
+
+```mermaid
+flowchart LR
+  server["Server · file requests"] --> submit["Submission"]
+  server -->|start worker| inspect["Inspection"]
+  submit --> scanner["Scanning · virus check"]
+  submit -->|clean bytes only| storage["Storage · private objects"]
+  submit -->|conditional append| log["Conversation events"]
+  bridge["Server · chat bridge"] -->|existing history| delivery["Delivery · saved receipts"]
+  server -->|visible paths| delivery
+```
+
+[Delivery](../../libs/files/delivery/README.md) checks the rows the chat
+bridge already read. Only a receipt for the same upload and Computer can
+skip a transfer. An absent receipt still requires the digest, access and
+Computer control checks before any bytes are sent. Keep the replay tests
+for older receipts and for a Computer that kept an existing file.
+
 ### Sending a tool offer
 
 [Conversations](../../libs/conversations/main/src/turns/tool-delivery.ts) decides whether
@@ -387,11 +411,14 @@ Only the checks for a public reply decide which reasons a caller may see.
 
 ### Cross-replica checks
 
-Today [MCP dispatch](../../libs/models/main/src/mcp-dispatch.ts) stores each permit
-and its final checks in a local map. The [consumer](../../libs/models/main/src/mcp-dispatch-request.ts)
-deletes the entry before reading the body. A different process cannot find it. Moving the
-listener or relying on requests returning to the same replica cannot provide
-independent scaling. Separate the final dispatch check from the issuing process.
+The [Gateway issuer](../../libs/models/main/src/mcp-dispatch.ts) owns the
+permit and its final checks. The [consumer](../../libs/models/main/src/mcp-dispatch-request.ts)
+receives only a function that takes one permit before reading the body.
+The issuer removes it synchronously. Two listeners can share a live issuer
+in the same process. A replacement process has no record of its permits.
+
+For independent scaling, verify that a receiver in another Pod can claim
+the exact permit once without copying the issuer’s private checks or key.
 Preserve a single conditional admission for the exact call, body and destination.
 An uncertain outcome must never cause a second send.
 
