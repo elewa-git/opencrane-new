@@ -6,8 +6,8 @@ import { decisionRoute, toolPermissionTarget } from '../src/admission/decision-t
 const memory = '/authorize/mcp/memory/server';
 const prefix = '/authorize/mcp/';
 const refusal = 'Unknown MCP route';
-const gatewayKind = 'gateway';
-const gateway = { kind: gatewayKind };
+const destination = { Gateway: 'gateway' } as const;
+const gateway = { kind: destination.Gateway };
 
 function exactNames()
 {

@@ -1,39 +1,56 @@
 /** @file Check the personal tool and selected account before the turn's final access check. */
-import type { PersonalCallRequest, PersonalToolRequest } from './credential-release.types.ts';
-import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import type { z } from 'zod';
-import { type legacyTurnSchema, toolPermissionTarget } from './admission/decision-turn-token.ts';
-import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
+
 import type { Binding } from '@opencrane/authz/client';
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
-import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { readConnectionSelection } from './connection-selection.ts';
-import { personalUnavailable, selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
-import type { PersonalToolContext }
-  from '@opencrane/tools-credentials-selection/types';
-import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/tools-credentials-consent';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { ProfileAction } from '@opencrane/events-connections/profiles';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
+import {
+  assistantMayUsePersonalKey, readPersonalKeyAssistant,
+} from '@opencrane/tools-credentials-consent';
+import {
+  foldConnection, profileSubject as personalProfileSubject,
+} from '@opencrane/tools-credentials-history/personal';
 import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
+import {
+  personalUnavailable, selectedPersonalAccount,
+} from '@opencrane/tools-credentials-selection/personal';
+import type {
+  PersonalToolContext, SelectedProfile,
+} from '@opencrane/tools-credentials-selection/types';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
+import { type legacyTurnSchema, toolPermissionTarget } from './admission/decision-turn-token.ts';
+import { ConnectionSelectionStatus, readConnectionSelection } from './connection-selection.ts';
+import type { PersonalCallRequest, PersonalToolRequest } from './credential-release.types.ts';
+
+/** Limit each history check before the separate, shorter access check. */
+const personalHistoryWindowMs = 10_000;
+
+/** Match the selected revision and consent to the tool without reading a personal credential. */
 export async function personalToolContext(store: EventStore, binding: Binding,
   requesterId: string, serverId: string,
-  request: PersonalToolRequest): Promise<PersonalToolContext> {
+  request: PersonalToolRequest): Promise<PersonalToolContext>
+{
   const { assistantId, toolName, loadConfiguration, boundSelection } = request;
   const readOptions = { loadConfiguration, toolName };
   const selected = await readConnectionSelection(store, binding, requesterId, serverId, readOptions);
-  if (selected.status !== 'verified' ||
+  if (selected.status !== ConnectionSelectionStatus.Verified ||
       selected.profileId !== boundSelection.profileId ||
       selected.sequence !== boundSelection.selectionRevision) {
     throw new Error(personalUnavailable);
   }
-  const deadline = performance.now() + 10_000;
+  const deadline = performance.now() + personalHistoryWindowMs;
   const assistantRows = await readPersonalKeyAssistant(store, binding.silo, assistantId, deadline);
   const consent = { ...selected, userId: requesterId };
   if (!assistantMayUsePersonalKey(consent, assistantId, assistantRows)) {
     throw new Error(personalUnavailable);
   }
-  const profileSubject = `connection-${requesterId}-${serverId}-${selected.profileId}`;
+  const selectedProfile = { userId: requesterId, serverId, profile: selected.profileId };
+  const profileSubject = personalProfileSubject(selectedProfile);
   const profileRows = await history(store, profileSubject, binding.silo, deadline);
   const profile = foldConnection(profileRows);
   const serverRows = request.serverRows ?? await readServerRows(
@@ -42,10 +59,10 @@ export async function personalToolContext(store: EventStore, binding: Binding,
   const saved = profile.data;
   if (!saved || profile.sequence !== selected.profileRevision ||
       saved.activation.generation !== selected.generation ||
-      policy.accountMode !== 'personal' || !policy.published) {
+      policy.accountMode !== ToolAccountMode.Personal || !policy.published) {
     throw new Error(personalUnavailable);
   }
-  const choice = { action: 'select' as const, userId: requesterId, serverId,
+  const choice: SelectedProfile = { action: ProfileAction.Select, userId: requesterId, serverId,
     connectionId: saved.activation.connectionId, profileId: selected.profileId,
     profileRevision: selected.profileRevision, expectedSequence: selected.sequence };
   const oauth = await selectedPersonalAccount(profileRows, serverRows, choice,
@@ -68,17 +85,20 @@ export async function personalToolContext(store: EventStore, binding: Binding,
   };
 }
 
-async function readServerRows(store: EventStore, silo: string, serverId: string, deadline: number) {
+/** Share the same server history for the account check and the published policy. */
+async function readServerRows(store: EventStore, silo: string, serverId: string, deadline: number)
+{
   return history(store, `mcp-${serverId}`, silo, deadline);
 }
 
 /** Prepare personal account history before the decision's short access check starts. */
 export async function preparePersonalCall(store: EventStore, binding: Binding,
-  turn: z.infer<typeof legacyTurnSchema>, request: PersonalCallRequest) {
+  turn: z.infer<typeof legacyTurnSchema>, request: PersonalCallRequest)
+{
   const { serverId } = toolPermissionTarget(request.url);
-  const deadline = performance.now() + 10_000;
+  const deadline = performance.now() + personalHistoryWindowMs;
   const policy = await readToolPolicy(store, binding.silo, serverId, deadline);
-  if (policy.accountMode !== 'personal') {
+  if (policy.accountMode !== ToolAccountMode.Personal) {
     return undefined;
   }
   const rows = await readServerRows(store, binding.silo, serverId, deadline);
@@ -87,7 +107,9 @@ export async function preparePersonalCall(store: EventStore, binding: Binding,
     throw new Error(personalUnavailable);
   }
   const parsed = parseMcpCall(request.body);
-  function matchesServer(selection: NonNullable<typeof turn.personalSelections>[number]) {
+  /** Use only the account choice signed into this turn for the requested server. */
+  function matchesServer(selection: NonNullable<typeof turn.personalSelections>[number])
+  {
     return selection.serverId === serverId;
   }
   const boundSelection = turn.personalSelections?.find(matchesServer);
