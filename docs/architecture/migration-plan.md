@@ -395,6 +395,11 @@ independent scaling. Separate the final dispatch check from the issuing process.
 Preserve a single conditional admission for the exact call, body and destination.
 An uncertain outcome must never cause a second send.
 
+The [dispatch start check](../../libs/models/main/test/dispatch-start.test.ts)
+already rejects recovered and incomplete receipts for a published tool. This
+protects the final send. A shared permit still needs a single-use check before
+accepting a caller's body, including when the body is invalid.
+
 Before cutover, exercise these cases on a fresh installation.
 
 - Scale Admin API and Approver separately while an agent remains connected to

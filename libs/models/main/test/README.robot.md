@@ -305,6 +305,13 @@ Logs: `/tmp/p3-6-pr2-review-red.log`, `/tmp/p3-6-pr2-review-green.log`,
 
 ## Checks for ordered MCP send admission
 
+[Dispatch start](dispatch-start.test.ts) saves the same start twice in JetStream.
+It gives Gateway the second receipt, with and without its local recovery details.
+For both hosted and remote routes the first request and its replay must return
+403, send no bytes to the tool and leave only the decision and the original start.
+The hosted case also cancels the second write before publication. The store
+confirms it could not have saved the start, so it must leave the first call open.
+
 Date: 11 October 2026. Runtime source: `b056dcfbd845d2041862b8704e3cf58728caea10`.
 Rebased onto `d7e253aa`; the rebase finished and main is an ancestor.
 Environment: Linux, Node 22, local worktree, disposable NATS and OpenFGA,

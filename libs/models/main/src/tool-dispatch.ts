@@ -1,11 +1,12 @@
-/** @file Record only tool observations that match the checked decision and dispatch start. */
+/** @file Save a tool call start once and match observations to that start and decision. */
 import { isDeepStrictEqual } from 'node:util';
 
 import { z } from 'zod';
 
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -20,7 +21,12 @@ import { toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 import type { ToolEventLog } from './mcp-dispatch.types.ts';
 
 const unavailable = 'Tool dispatch evidence unavailable';
-const appended = 'appended';
+const startUnavailable = 'Tool dispatch start unavailable';
+
+/** Distinguish a lost reply to our own write from a start that another caller saved. */
+export class DispatchStartReplyLost extends Error
+{
+}
 
 type DispatchContext = {
   decisionEvent: EventEnvelope;
@@ -33,6 +39,32 @@ type AdapterBinding = NonNullable<RecordedDispatch['adapter']>;
 type Observation = Omit<GatewayObservation, 'evidence'> & {
   evidence: RecordedDispatch['evidence'];
 };
+
+/** Allow only a fresh append to authorise a send. Recovery confirms a past write only. */
+export async function requireNewStart(
+  store: Pick<ToolEventLog['store'], 'append'>,
+  command: AppendCommand,
+): Promise<void>
+{
+  let result: AppendResult;
+  try
+  {
+    result = await store.append(command);
+  }
+  catch (cause)
+  {
+    throw new DispatchStartReplyLost(startUnavailable, { cause });
+  }
+  if (result.status === AppendStatus.Unavailable)
+  {
+    const outcome = result.outcome;
+    if (outcome && 'possiblyPublished' in outcome && !outcome.possiblyPublished)
+      throw new Error(startUnavailable, result);
+    throw new DispatchStartReplyLost(startUnavailable, result);
+  }
+  if (result.status !== AppendStatus.Appended || result.outcome?.kind !== AppendStatus.Appended)
+    throw new Error(startUnavailable);
+}
 
 /** Reject adapter evidence from the gateway log before reading the decision stream. */
 export async function recordToolObservation(
@@ -109,7 +141,7 @@ async function recordObservation(
   try
   {
     const result = await actor.store.append(command);
-    if (result.status === appended)
+    if (result.status === AppendStatus.Appended)
     {
       return;
     }

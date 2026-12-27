@@ -202,6 +202,11 @@ and a disposable database at `PG_TEST_URL`. The tests supply the remote network.
 
 ## Tool permits
 
+For a published MCP, send only when the event store confirms that this attempt
+saved `tool.dispatch_started`. A receipt for a previous write cannot authorise
+another send. A receipt without the local outcome is also insufficient.
+Leave the original call open for its own evidence in both cases.
+
 For remote calls, [the adapter](../../libs/tools/remote/src/exchange.ts)
 receives the approved bytes and destination. The credential broker supplies
 a personal key only after checking the saved release and current access.

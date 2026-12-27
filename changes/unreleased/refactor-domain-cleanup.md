@@ -1,3 +1,5 @@
+- Prevent a second MCP call when the event log returns an earlier start or
+  cannot confirm which attempt saved it. Keep the first call open for its result.
 - Save and rotate personal MCP keys on Server. A verification agent requests
   the approved identity tool through Agent Gateway. Check access before sending
   the key and again before recording the account. If the review expires while

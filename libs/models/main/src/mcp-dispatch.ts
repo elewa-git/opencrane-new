@@ -26,7 +26,12 @@ import { createLogger } from '@opencrane/observability';
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
-import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
+import {
+  DispatchStartReplyLost,
+  recordAdapterObservation,
+  recordToolObservation,
+  requireNewStart,
+} from './tool-dispatch.ts';
 import { requireGatewayAcknowledgement, requireGatewayPosition } from './admission/gateway-admission.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -314,6 +319,9 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       elapsedMs: Math.ceil(performance.now() - startedAt),
       accessRemainingMs: Math.max(0, Math.floor(deadline - performance.now())) };
     logger.warn(diagnostic, 'MCP dispatch refused');
+    // A refusal before our own start must never close another caller's pending request.
+    if (!observe && !(error instanceof DispatchStartReplyLost))
+      return;
     try {
       await recordRefusedStart(permit, observe, startedAt);
     } catch {
@@ -384,10 +392,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     const event = envelope(silo, subject, DecisionEventType.ToolDispatchStarted, payload, eventId);
     // Consume once in this process. Never recover a failed save reply by sending later.
     const command = { event, expectedSequence, deadline, historyChecked: true as const };
-    const result = await store.append(command);
-    if (result.status !== 'appended') {
-      throw new Error('Tool dispatch start unavailable');
-    }
+    await requireNewStart(store, command);
     const startedAt = performance.now();
     const adapter = { silo: permit.silo, decisionId: permit.budget.decisionId,
       startId: event.id, connectionId: payload.connectionId, generation: payload.generation,

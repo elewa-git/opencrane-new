@@ -615,6 +615,12 @@ fragments so the scan does not see them together as one long piece. Those fragme
 echoes are an accepted residual risk. The trust boundary is the reviewed,
 admin-approved tool server: only that server receives a personal credential, and
 only for a call with a current Allow rule or approved Ask.
+For published tools, [dispatch](mcp-dispatch.ts) requires both `status` and
+`outcome.kind` to be `appended` for the start. The store also returns an
+`appended` status when it finds a previously saved command. In that case
+the outcome is `duplicate_saved`. A duplicate or a missing outcome allows
+neither a send nor a refusal record against the earlier call.
+
 An uncertain HTTPS result stays unknown and cannot be resent. Company dispatch and
 fresh-install provider qualification remain NOT RUN.
 
