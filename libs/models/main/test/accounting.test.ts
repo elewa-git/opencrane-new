@@ -18,7 +18,8 @@ import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events-envelope/fields';
 import { budgets, readSpendingEffects, readCurrentEffects } from '@opencrane/budgets-accounting';
-import type { SpendingCall } from '@opencrane/budgets-accounting/types';
+import type { CurrentEffect, SpendingCall } from '@opencrane/budgets-accounting/types';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { initialiseBudgetProjection, rebuildBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
 import * as models from '@opencrane/budgets-accounting';
 import { readEffect } from '../src/budgets/settlement/reconciliation.ts';
@@ -177,14 +178,17 @@ async function boundsReservationProjectionQueries() {
   const position = await nats.store.head();
   let queries = 0;
   async function project(tx: Query) {
-    async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
+    async function query<
+      Row extends Awaited<ReturnType<Query['query']>>['rows'][number],
+      Values extends Parameters<Query['query']>[1],
+    >(sql: string, values?: Values) {
       queries += 1;
       return tx.query<Row>(sql, values);
     }
     await budgets.apply({ query }, reservation, position);
   }
   await postgres.db.transaction(project);
-  const current = await postgres.db.query<{ data: unknown }>(
+  const current = await postgres.db.query<{ data: CurrentEffect }>(
     'SELECT data FROM model_current_effects WHERE silo = $1 AND permit_id = $2',
     ['test', permitId]);
   expect(current.rows[0]?.data).toMatchObject({ permitId, position,
@@ -193,7 +197,7 @@ async function boundsReservationProjectionQueries() {
     effectPosition: position - 1, reservedAt: clock.toISOString() });
   expect(await allPages()).toMatchObject([{ reservationId: permitId,
     payingGroupId: 'support', assistantId: 'sales-assistant', heldCents: 0 }]);
-  const summary = await postgres.db.query<{ state: unknown }>(
+  const summary = await postgres.db.query<{ state: BudgetState }>(
     'SELECT state FROM model_budgets WHERE silo = $1', ['test']);
   expect(summary.rows[0]?.state).toMatchObject({ reservations: [{ id: permitId,
     amountCents: 120, call: modelCall }] });
@@ -331,8 +335,10 @@ async function boundedReads() {
   // Deny access to the old JSON table and retain only the read port.
   await postgres.db.query('ALTER TABLE model_budgets RENAME TO inaccessible_budgets');
   const statements: string[] = [];
-  async function query<Row extends Record<string, unknown>>(sql: string, parameters?: unknown[],
-    options?: { deadline: number }) {
+  async function query<
+    Row extends Awaited<ReturnType<Query['query']>>['rows'][number],
+    Values extends Parameters<Query['query']>[1],
+  >(sql: string, parameters?: Values, options?: Parameters<Query['query']>[2]) {
     statements.push(sql);
     expect(options?.deadline).toBeGreaterThan(performance.now());
     return postgres.db.query<Row>(sql, parameters, options);
@@ -407,8 +413,10 @@ async function indexedMonthReads() {
   await postgres.db.query('SET enable_seqscan = off');
   for (const filters of [{}, { payingGroupId: 'sales' }, { assistantId: 'sales-assistant' },
     { payingGroupId: 'sales', assistantId: 'sales-assistant' }]) {
-    async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-      options?: { deadline: number }) {
+    async function query<
+      Row extends Awaited<ReturnType<Query['query']>>['rows'][number],
+      Values extends Parameters<Query['query']>[1],
+    >(sql: string, values?: Values, options?: Parameters<Query['query']>[2]) {
       expect(options?.deadline).toBeGreaterThan(performance.now());
       if (sql.includes('FROM model_budget_calls')) {
         expect(values?.at(-1)).toBe(3);
@@ -447,7 +455,7 @@ function effectEvent(index: number, permitId = 'permit', silo = 'test') {
     principal: { kind: 'human' as const, id: 'owner' } };
 }
 async function effectPages(permitId?: string) {
-  const rows = [];
+  const rows: Awaited<ReturnType<typeof readSpendingEffects>>['rows'] = [];
   let after = 0;
   while (true) {
     const page = await readSpendingEffects(postgres.db, 'test', { permitId, after, limit: 50 });
@@ -470,7 +478,7 @@ async function pagesSavedEffects(mode: 'verify' | 'replace') {
   }
   await runner.run(budgets);
   const all = await effectPages();
-  function eventId(row: { eventId: string }) { return row.eventId; }
+  function eventId(row: Awaited<ReturnType<typeof effectPages>>[number]) { return row.eventId; }
   expect(all.map(eventId)).toEqual(expectedIds);
   const filtered = await effectPages('permit');
   expect(filtered.map(eventId)).toEqual(permitIds);
@@ -496,8 +504,32 @@ it.each(['verify', 'replace'] as const)(
   'pages mixed saved effect records without private or foreign data and can %s them',
   pagesSavedEffects, 60_000);
 
+// PostgreSQL keeps column names when packing the whole call row into JSON.
+type StoredCall = {
+  silo: string;
+  reservation_id: string;
+  permit_id: string;
+  position: number;
+  paying_group_id: string | null;
+  assistant_id: string | null;
+  reserved_at: string;
+  held_cents: number;
+  settled_cents: number | null;
+  evidence: SpendingCall['evidence'];
+};
+
+// ROW(oid, relname, relacl) uses positional field names in the grant snapshot.
+type SavedGrant = { f1: string; f2: string; f3: string[] | null };
+type AccountingStorage = {
+  budgets: { silo: string; state: BudgetState }[] | null;
+  calls: StoredCall[] | null;
+  receipts: { projection: string; event_id: string }[] | null;
+  checkpoint: string | null;
+  grants: SavedGrant[] | null;
+};
+
 async function accountingStorage() {
-  const result = await postgres.db.query(`SELECT
+  const result = await postgres.db.query<AccountingStorage>(`SELECT
     (SELECT jsonb_agg(row_data ORDER BY silo) FROM model_budgets row_data) AS budgets,
     (SELECT jsonb_agg(row_data ORDER BY silo, reservation_id)
       FROM model_budget_calls row_data) AS calls,
@@ -612,8 +644,10 @@ async function boundedEffectReads() {
     for (const permitId of [undefined, 'permit']) {
       const deadline = performance.now() + 2000;
       const statements: string[] = [];
-      async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-        options?: { deadline: number }) {
+      async function query<
+        Row extends Awaited<ReturnType<Query['query']>>['rows'][number],
+        Values extends Parameters<Query['query']>[1],
+      >(sql: string, values?: Values, options?: Parameters<Query['query']>[2]) {
         statements.push(sql);
         expect(options?.deadline).toBe(deadline);
         if (sql.includes('FROM model_budget_effects')) {
@@ -637,9 +671,9 @@ it('reads effects through bounded ordered indexes without budget JSON, calls or 
   boundedEffectReads);
 
 async function refusesUnavailableEffects(table: string) {
-  let read: (db: Query, silo: string, input?: object, deadline?: number) => Promise<unknown>
-    = readSpendingEffects;
-  function readCurrent(db: Query, silo: string, _input?: object, deadline?: number) {
+  let read: typeof readSpendingEffects | typeof readCurrent = readSpendingEffects;
+  function readCurrent(db: Query, silo: string, _input?: Parameters<typeof readSpendingEffects>[2],
+    deadline?: number) {
     return readCurrentEffects(db, silo, 0, {}, deadline);
   }
   if (table === 'model_current_effects') read = readCurrent;
@@ -769,7 +803,7 @@ it('matches current effect rules while keeping original attribution without hold
   matchesCurrentEffectRules);
 
 async function currentPages() {
-  const rows = [];
+  const rows: Awaited<ReturnType<typeof readCurrentEffects>>['rows'] = [];
   const sequence = await nats.store.head();
   let after = 0;
   while (true) {
@@ -793,7 +827,7 @@ async function pagesAndRebuildsCurrentEffects() {
   }
   await runner.run(budgets);
   const rows = await currentPages();
-  function permitId(row: { permitId: string }) { return row.permitId; }
+  function permitId(row: Awaited<ReturnType<typeof currentPages>>[number]) { return row.permitId; }
   expect(rows.map(permitId)).toEqual(expected);
   for (const row of rows) expect(row.silo).toBe('test');
   const first = await currentPage();
@@ -838,8 +872,10 @@ async function boundsCurrentReads() {
   async function checkIndex(tx: Query) {
     await tx.query('SET LOCAL enable_seqscan = off');
     const deadline = performance.now() + 2000;
-    async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-      options?: { deadline: number }) {
+    async function query<
+      Row extends Awaited<ReturnType<Query['query']>>['rows'][number],
+      Values extends Parameters<Query['query']>[1],
+    >(sql: string, values?: Values, options?: Parameters<Query['query']>[2]) {
       expect(options?.deadline).toBe(deadline);
       if (sql.includes('FROM model_current_effects')) {
         expect(sql).not.toContain('SELECT *');
@@ -864,8 +900,10 @@ async function boundsCurrentReads() {
     await postgres.db.query(`ALTER TABLE hidden_metadata RENAME TO ${table}`);
   }
   let changed = false;
-  async function replacingQuery<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
+  async function replacingQuery<
+    Row extends Awaited<ReturnType<Query['query']>>['rows'][number],
+    Values extends Parameters<Query['query']>[1],
+  >(sql: string, values?: Values, options?: Parameters<Query['query']>[2]) {
     const result = await postgres.db.query<Row>(sql, values, options);
     if (!changed && sql.includes('FROM model_current_effects')) {
       changed = true;
