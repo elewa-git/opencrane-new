@@ -13,7 +13,7 @@ import { createBudgetCalls, createBudgetEffects, createCurrentEffects }
 import { currentEffectFields, currentEffectSchema,
   currentEffectBudget, effectEvidence, effectOutcome, reportedCharge, updateCurrentEffectEvidence,
 } from './current-effects.ts';
-import type { CurrentEffect, SpendingCall } from './accounting.types.ts';
+import type { AccountingWrite, CurrentEffect, SpendingCall } from './accounting.types.ts';
 
 export const budgetProjectionVersion = 7;
 type Reservation = BudgetState['reservations'][number];
@@ -126,8 +126,10 @@ function evidenceFor(reservation: Reservation): SpendingCall['evidence'] {
   return 'held';
 }
 /** Update the reported charge without moving a call to the day its receipt arrived. */
-async function saveBudgetCall(db: Query, table: string, silo: string, position: number,
-  permitId: string, reservation: Reservation) {
+async function saveBudgetCall(write: AccountingWrite, table: string, position: number,
+  permitId: string, reservation: Reservation)
+{
+  const { db, silo } = write;
   const evidence = evidenceFor(reservation);
   // Preserve the reservation's original position and attribution on later settlement.
   await db.query(`INSERT INTO ${table} VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
@@ -187,8 +189,10 @@ export async function readSpendingCalls(db: Query, silo: string,
 }
 
 /** Save the updated budget and its permit together before advancing the checkpoint. */
-async function saveBudgetState(db: Query, table: string, currentTable: string,
-  silo: string, state: BudgetState, current: ReturnType<typeof currentEffectBudget> | undefined) {
+async function saveBudgetState(write: AccountingWrite, table: string, currentTable: string,
+  state: BudgetState, current: ReturnType<typeof currentEffectBudget> | undefined)
+{
+  const { db, silo } = write;
   const savedState = JSON.stringify(state);
   if (!current) {
     await db.query(`INSERT INTO ${table} VALUES ($1, $2)
@@ -254,6 +258,7 @@ function budgetProjection(name: string, table: string): Projection {
     const saved = rows.rows[0]!;
     const state = saved.budgetSilo === null ? emptyBudget() : stateSchema.parse(saved.state);
     applyBudget(state, event, position);
+    const write = { db, silo: event.silo };
     let current: ReturnType<typeof currentEffectBudget> | undefined;
     if (event.type === 'budget.reserved' || event.type === 'budget.settled')
     {
@@ -264,11 +269,11 @@ function budgetProjection(name: string, table: string): Projection {
       }
       const reservation = state.reservations.find(matches)!;
       const permitId = budgetReservedDataSchema.shape.permitId.parse(payload.permitId);
-      await saveBudgetCall(db, callsTable, event.silo, position, permitId, reservation);
+      await saveBudgetCall(write, callsTable, position, permitId, reservation);
       const previous = saved.effectPermitId === null ? undefined : saved.current;
       current = currentEffectBudget(previous, event.silo, position, reservation);
     }
-    await saveBudgetState(db, table, currentTable, event.silo, state, current);
+    await saveBudgetState(write, table, currentTable, state, current);
   }
   return { name, create, drop, apply };
 }

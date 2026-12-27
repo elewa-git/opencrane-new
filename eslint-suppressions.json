@@ -286,11 +286,6 @@
       "count": 1
     }
   },
-  "libs/models/main/src/budgets/accounting/accounting.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "libs/models/main/src/budgets/actor.ts": {
     "max-params": {
       "count": 1
