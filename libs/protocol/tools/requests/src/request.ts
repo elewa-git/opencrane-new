@@ -7,6 +7,9 @@ export const jsonRpcVersion = '2.0';
 /** Require the protocol version agreed with the installed client. */
 export const toolProtocolVersion = '2026-07-28';
 
+/** Send an empty mcp-name header when reading the catalogue without invoking a tool. */
+export const inventoryToolName = '';
+
 const text = z.string();
 const maximumIdLength = 200;
 

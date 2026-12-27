@@ -3,7 +3,8 @@ import { approvalRequired, DecisionOutcome } from '@opencrane/events-decisions';
 import {
   callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod,
 } from '@opencrane/protocol-tools-requests/call';
-import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
+import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { inventoryToolName, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
@@ -158,7 +159,7 @@ function reviewMetadata(rows: StoredEvent[], name: string,
 }
 
 const memoryDiscovery = callSchema.extend({
-  method: z.enum(['server/discover', 'tools/list']),
+  method: z.enum(InventoryMethod),
   params: z.strictObject({ _meta: metadataSchema }),
 });
 const recallInput = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u),
@@ -202,9 +203,10 @@ export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
       throw new Error('Memory tool refused');
     }
   }
-  const name = request.method === toolCallMethod ? request.params.name : '';
+  const name = request.method === toolCallMethod ? request.params.name : inventoryToolName;
+  const suppliedName = headers['mcp-name'] ?? inventoryToolName;
   if (headers['mcp-protocol-version'] !== toolProtocolVersion ||
-      headers['mcp-method'] !== request.method || (headers['mcp-name'] ?? '') !== name) {
+      headers['mcp-method'] !== request.method || suppliedName !== name) {
     throw new Error('Memory protocol refused');
   }
   return { request, input, bodyDigest: parsed.digest, headers };

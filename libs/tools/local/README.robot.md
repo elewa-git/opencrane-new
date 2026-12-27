@@ -14,7 +14,9 @@ credential store, permit cache or event writer.
 Send a single HTTP POST to `/mcp/{serverId}/{connectionId}` on the configured
 `upstream`. Require the receiver to compare both the [revision and generation](../dispatch/src/route.ts)
 atomically before execution. The permit supplies the request ID, tool name
-and schema digest. Only a tool call carries a non-empty `mcp-name`.
+and schema digest. Only a tool call carries a non-empty `mcp-name`. Use the
+[catalogue request contract](../../protocol/tools/requests/README.robot.md#catalogue-discovery)
+for the empty name on a catalogue read.
 Pass a signed Memory context through `x-memory-context` when supplied.
 Never send a personal account key over this connection.
 

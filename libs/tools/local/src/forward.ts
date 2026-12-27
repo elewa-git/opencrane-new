@@ -3,7 +3,7 @@ import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 
 import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
-import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
+import { inventoryToolName, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 
 import type { LocalPermit, LocalRoute } from './forward.types.ts';
@@ -17,7 +17,7 @@ export function forward(route: LocalRoute, permit: LocalPermit, body: string, re
 {
   const destination = new URL(`http://${route.upstream}`);
   const method = permit.memory?.method ?? toolCallMethod;
-  const toolName = method === toolCallMethod ? permit.toolName : '';
+  const toolName = method === toolCallMethod ? permit.toolName : inventoryToolName;
   const headers = { 'content-type': 'application/json', accept: 'application/json',
     'mcp-protocol-version': toolProtocolVersion, 'mcp-method': method,
     'mcp-name': toolName, [DecisionRefusal.RequestIdHeader]: permit.requestId,

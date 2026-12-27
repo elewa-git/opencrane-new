@@ -140,6 +140,23 @@ it('refuses expiry within the current second', async function fractionalExpiry()
   }
 });
 
+function acceptsInventory(method: string)
+{
+  const body = { jsonrpc: '2.0', id: 1, method, params: { _meta: metadata } };
+  const withoutName = { 'mcp-protocol-version': '2026-07-28', 'mcp-method': method };
+  const emptyName = { ...withoutName, 'mcp-name': '' };
+  const raw = JSON.stringify(body);
+  const omitted = parseMemoryRequest(raw, withoutName);
+  const empty = parseMemoryRequest(raw, emptyName);
+  expect(omitted.request.method).toBe(method);
+  expect(empty.request.method).toBe(method);
+  expect(omitted.input).toBeUndefined();
+  expect(empty.input).toBeUndefined();
+}
+
+it.each(['server/discover', 'tools/list'])('accepts an absent or empty tool name on %s',
+  acceptsInventory);
+
 const discoveryHeaders = [
   { 'mcp-protocol-version': '2026-01-01' },
   { 'mcp-name': 'recall' },

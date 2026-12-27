@@ -15,6 +15,9 @@ uses `toolNameFormat` for the spelling of keys in the operator's scope map. Use
 `InventoryMethod` from `@opencrane/protocol-tools-requests/inventory` names
 `server/discover` and `tools/list`. Import the same name as a type to limit
 a discovery callback to these two operations.
+Use `inventoryToolName` from `@opencrane/protocol-tools-requests/request` for
+the empty `mcp-name` header on a local catalogue request. Memory accepts an
+omitted name on these two requests as well. A tool call must name the tool.
 
 ## Request and reply identifiers
 
