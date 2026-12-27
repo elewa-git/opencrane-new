@@ -34,6 +34,8 @@ libraries** to see all groups over five files, largest first. Split app
 folders by responsibility. Review each listed library with its callers.
 New or growing groups block the change. Run
 `nice -n 10 npm run lint:architecture` to see the same table locally.
+The [library review](library-reviews.md) separates tests from production code
+and shows why an existing finding can still need a split.
 
 Some rules compare each new finding with its previous location and owner.
 Deleting a problem in one module cannot pay for a new one elsewhere. The

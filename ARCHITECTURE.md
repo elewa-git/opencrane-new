@@ -9,6 +9,7 @@ shows the saved outcome.
 | --- | --- |
 | Who owns a decision? | [The 14 domains and 36 subdomains](docs/architecture/areas.md) and [event owners](docs/architecture/area-map.json) |
 | Which packages exist today? | [Current workspaces and direct dependencies](docs/architecture/workspaces.md) |
+| Why are some libraries still large? | [Responsibilities, test counts and the order of the remaining splits](docs/architecture/library-reviews.md) |
 | Where will a backend file go? | [Server](#server), [Ops](#ops), [Models](#models) or the [file-by-file plan](docs/architecture/backend-moves.csv) |
 | Which other areas does a feature need? | [Dependency graphs](docs/architecture/dependencies.md) and [44 examples](docs/architecture/domain-dependencies.csv) |
 | Where do screens, stores and contracts go? | [Web application](#web-application) |
