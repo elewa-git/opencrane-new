@@ -1,31 +1,22 @@
 # Development stack
 
+[OpenCrane](../../README.md) › [Infrastructure](../README.md) › Development stack
+
+**Trying a change before release**
+
+Prepare the developer machine → **Start a private OpenCrane copy** → Check the change in a browser
+
 ## What this is
 
-Run OpenCrane locally to check chat, files, spending and organisation settings.
-Personal assistant tests finish welcome before sending a message.
-In the nightly check, colleagues choose **Skip welcome setup** before opening
-direct and group chats. The full check also confirms that the former owner can
-reopen a chat with a colleague after handing over ownership.
-
-The approval test asks the free model to use a reviewed demo tool in a long chat.
-It checks that Server and Gateway use the local TLS connection before either starts.
-It adds earlier messages in batches and waits for the read tables to catch up.
-An approval permits one use. Stop cancels even an approved call. The demo records
-the request body and the saved approval identifies the gateway’s decision.
+A developer changing chat or spending needs a safe place to see the whole product working.
+These tools start OpenCrane on one machine with test sign-in and a free stand-in for the AI
+model. The developer can then sign in, send a message and check that the reply is still
+there after a reload.
 
 ## Where it fits
 
-Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares Kubernetes.
-Server sends Gateway signed commands over loopback and personal MCP keys over mutual TLS.
-[Certificate tests](key-check-certificates.ts) cover Gateway, Approver and Budget.
-Offline website checks verify the slot and issue separate certificates for each service pair.
-[Gateway startup](private-gateway.ts) keeps the credential and usage readers with Gateway.
-It checks each remote catalogue page with the local Approver under the budget lease.
-Tests use [Isolation](../../libs/isolation/README.md) to check computers in Kubernetes
-and [Computers](../../libs/computers/README.md) to measure wake time after a pause.
-A private socket lets the models container call the host server’s Memory tools.
-[Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) provides test sign-in.
+Developers and the daily check use the running copy to follow real browser journeys and keep
+the results.
 
 ```mermaid
 flowchart LR
@@ -39,6 +30,50 @@ flowchart LR
   stack -.->|reuses website proxy handling| package
   stack -->|installs, shares runtime defaults, checks rollback and restores releases| package["infra/package<br/>Helm install"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is a spare copy free?"} -->|Yes| yesPath["Run the daily check"]
+  decision -->|No| noPath["Record a skipped run"]
+```
+
+- Each developer claims one of two spare copies, with its own data and private keys. Cleanup
+  removes only the claimed copy.
+- An approval allows one use of the demo tool, and Stop cancels even an approved call.
+- The daily check starts a fresh copy and removes it afterwards. If both copies are busy, it
+  records a skipped run.
+- Package updates begin with a backup. If an update fails, the previous images can be
+  restored while their approval is valid. An operator can resume an interrupted rollback.
+
+<details>
+<summary>Technical details</summary>
+
+Run OpenCrane locally to check chat, files, spending and organisation settings.
+Personal assistant tests finish welcome before sending a message.
+In the nightly check, colleagues choose **Skip welcome setup** before opening
+direct and group chats. The full check also confirms that the former owner can
+reopen a chat with a colleague after handing over ownership.
+
+The approval test asks the free model to use a reviewed demo tool in a long chat.
+It checks that Server and Gateway use the local TLS connection before either starts.
+It adds earlier messages in batches and waits for the read tables to catch up.
+An approval permits one use. Stop cancels even an approved call. The demo records
+the request body and the saved approval identifies the gateway’s decision.
+
+Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares Kubernetes.
+Server sends Gateway signed commands over loopback and personal MCP keys over mutual TLS.
+[Certificate tests](key-check-certificates.ts) cover Gateway, Approver and Budget.
+Offline website checks verify the slot and issue separate certificates for each service pair.
+[Gateway startup](private-gateway.ts) keeps the credential and usage readers with Gateway.
+It checks each remote catalogue page with the local Approver under the budget lease.
+Tests use [Isolation](../../libs/isolation/README.md) to check computers in Kubernetes
+and [Computers](../../libs/computers/README.md) to measure wake time after a pause.
+A private socket lets the models container call the host server’s Memory tools.
+[Zitadel](../../GLOSSARY.md#zitadel-sign-in-service) provides test sign-in.
+
+</details>
 
 ## What it is responsible for
 

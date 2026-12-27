@@ -1,7 +1,14 @@
 # Shared file examples
 
-Give Server, the development stack and the browser tests exactly the same
-document, including the text an assistant needs to find.
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Shared test fixtures](../README.md) › Shared file examples
+
+**Testing shared documents**
+
+Create the example PDF → **Upload it through OpenCrane** → Compare the downloaded copy
+
+A document should come back from OpenCrane exactly as it went in. This folder makes one
+small PDF, including text that an assistant can be asked to find. When a downloaded copy
+differs from a fresh one, the test has found a change somewhere along the file's journey.
 
 ## What it is responsible for
 
@@ -15,6 +22,9 @@ returns the document as a Node buffer. See the [source guide](src/README.md)
 for the supported input.
 
 ## How it connects
+
+Server and browser tests upload the document through the same route, while the application
+under test handles scanning, storage and download.
 
 [Server uploads](../../../apps/server/test/files/delivery/upload.test.ts) and
 [browser uploads](../../../infra/dev-stack/browser-upload.ts) send the bytes

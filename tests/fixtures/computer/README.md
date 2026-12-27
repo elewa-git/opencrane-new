@@ -1,8 +1,15 @@
 # Disposable Computer
 
-Run a Computer in Docker with its own home volume, a local model stub
-and test credentials. The same setup serves Server, Computer and private
-Memory checks.
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Shared test fixtures](../README.md) › Disposable Computer
+
+**Testing an assistant's Computer**
+
+Start an isolated Computer → **Restart it with the same home** → Check which files survive
+
+An assistant's files should still be there after its Computer restarts. This fixture runs a
+throwaway Computer in Docker with its own home storage, a test credential and a local
+stand-in for the model. A failed restart check could mean that saved work or the connection
+to the Computer would be lost.
 
 ## What it is responsible for
 
@@ -25,6 +32,9 @@ The [substitute kubectl](fake-kubectl.ts) records command arguments and input wi
 contacting a cluster. Call `close` after each test to restore the search path.
 
 ## How it connects
+
+Server tests deliver files to it, Computer tests restart it, and private Memory checks use
+the same container with the local model stand-in.
 
 [Server upload tests](../../../apps/server/test/files/delivery/upload.test.ts) deliver a file.
 [Computer restart tests](../../../apps/computer/test/supervision/supervisor-restart.test.ts)

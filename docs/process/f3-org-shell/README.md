@@ -1,5 +1,18 @@
 # F3 organisation shell v2
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › F3 organisation shell v2
+
+**Running an organisation**
+
+Leave the chat workspace → **Choose an organisation page** → Review integrations or edit the budget
+
+Someone looking after an organisation needs one place to find its integrations, models and
+spending. This record from 4 and 5 October 2026 covers the shared menu and page frame that
+brought those areas together.
+
+Developers building the organisation pages can use the captures to see what worked and what
+was still waiting for data.
+
 Source receipt for issue #133 (parent #130), 4–5 October 2026, `work/f3-org-shell`.
 Source: the commit containing this receipt, rebased onto main `af7dfc9` (including #147).
 Linux, Node 22.23.3, locally installed lockfile dependencies and Chromium.

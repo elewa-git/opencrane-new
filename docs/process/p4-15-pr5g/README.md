@@ -1,5 +1,19 @@
 # Personal memory at turn start
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Personal memory at turn start
+
+**Starting a private chat with memory**
+
+Choose memory or memory-free → **Check and release the input once** → Run a fresh private turn
+
+A personal assistant can give a more useful answer when permitted memories are ready at the
+start. This record explains how a new private turn receives them after the deployment's own
+checks pass. Native memory tools and delivery of private generated replies still needed
+separate work.
+
+Chat start-up joins the permitted earlier exchanges, selected memory and new message, then
+releases them to the private computer thread.
+
 ## What this is
 
 A personal assistant can start a fresh private turn when the deployment's own checks

@@ -1,5 +1,19 @@
 # Initial personal memory records
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Initial personal memory records
+
+**Bringing memory into a private chat**
+
+Select eligible personal facts → **Record preparation and loading** → Return the recorded status
+
+Before personal facts can inform a private answer, the server needs a reliable account of
+which ones were chosen. This record describes how it saves that selection for one request
+and its reply. Sending the text to a computer and enabling native memory were outside this
+step.
+
+The private chat server uses these records to track which facts were prepared and loaded.
+The load command returns a status and does not return the facts.
+
 ## What this is
 
 This folder describes how the server records the personal facts selected for a private turn.

@@ -1,8 +1,14 @@
 # Local installation package
 
-This folder describes the programs and settings installed together for a local
-OpenCrane trial. It lets developers try an installation with its own services and
-saved data on a spare test stack. It is part of the work towards a customer installer.
+[OpenCrane](../../../README.md) › [Infrastructure](../../README.md) › [Local Helm package](../README.md) › Local installation package
+
+**Installing an OpenCrane trial**
+
+Prepare private settings → **Combine them with the package** → Start the programs
+
+Installing OpenCrane means starting many programs with matching settings and storage. These
+templates describe the programs, settings and storage for a local trial. They are part of
+the work towards a customer installer.
 
 ## What it is responsible for
 
@@ -38,6 +44,9 @@ saved data on a spare test stack. It is part of the work towards a customer inst
 
 ## How it connects
 
+The local installation tools supply the settings, then Helm combines them with these
+templates for Kubernetes to run.
+
 The [local installation tools](../README.md) prepare settings and check the chosen
 images before installation. [Helm](../../../GLOSSARY.md#helm), a package installer,
 combines those settings with the templates.
@@ -49,6 +58,21 @@ flowchart LR
   package --> prepare["Preparation and checks"]
   chart --> templates["templates<br/>programs, computer image pull, private keys and scanner updates"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Provider mode chosen?"} -->|Yes| yesPath["Use a connected provider or restricted stand-in"]
+  decision -->|No| noPath["Use the default stand-in model"]
+```
+
+- A stand-in replaces the AI model unless provider mode is chosen. Provider mode can also
+  use a restricted free stand-in to test spending limits.
+- Personal ChatGPT connections stay off unless OpenAI has approved the hosted integration.
+- The nightly pilot backup is separate from the encrypted database backup and recovery
+  settings. Those settings can only be previewed, and installation refuses them.
+- Installation also refuses the three-server event log.
 
 ### Optional personal ChatGPT connections
 

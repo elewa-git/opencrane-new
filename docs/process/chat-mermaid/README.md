@@ -1,5 +1,19 @@
 # Mermaid reply screens
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Mermaid reply screens
+
+**Reading diagrams in assistant replies**
+
+Ask for a process diagram → **See the drawing in the reply** → Read or copy the source if drawing fails
+
+An assistant can explain a process with a diagram, which should appear safely inside its
+reply. This record shows a finished drawing and the readable source left behind when drawing
+fails. It uses invented replies and simulated server requests, so it does not test a fresh
+installation.
+
+Reviewers use a failed check as a sign that a diagram might contact the network, hide its
+source, include an active link or break the page layout.
+
 These screens use invented assistant replies and intercepted browser requests. They do
 not use a development stack or qualify a fresh installation.
 

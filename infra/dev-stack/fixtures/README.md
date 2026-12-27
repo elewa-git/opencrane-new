@@ -1,7 +1,14 @@
 # Demo supplier document
 
-The file upload journey needs a known document so a test can check the exact bytes sent to the
-server.
+[OpenCrane](../../../README.md) › [Infrastructure](../../README.md) › [Development stack](../README.md) › Demo supplier document
+
+**Testing file uploads**
+
+Prepare the sample document → **Upload it in the demo** → Compare the bytes sent
+
+Testing an upload is easier when everyone starts with the same file. A made-up supplier PDF
+gives the file upload journey a known name and known contents. A test can then tell whether
+the right document was prepared and sent.
 
 ## What it is responsible for
 
@@ -13,6 +20,10 @@ filename and the text the demo expects to find.
 - [`supplier.pdf`](supplier.pdf) provides the input for the supplier document upload.
 
 ## How it connects
+
+The demo preparation code reads the PDF, and its test compares the name and contents with
+the upload. A failure can mean that the wrong name or contents were sent. Anyone changing
+the PDF should also check the expected filename and the text the demo looks for.
 
 The [demo preparation code](../demo-prepare.ts) reads the file. The [preparation
 test](../demo-prepare.test.ts) checks its name and contents against the upload. The

@@ -1,5 +1,18 @@
 # Inline chat activity details
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Inline chat activity details
+
+**Following an assistant's work**
+
+Ask the assistant to do something → **Open the details of its activity** → Review the newest actions first
+
+People should be able to follow an assistant's work without technical detail filling the
+conversation. These pictures show short labels that open to reveal a command with sensitive
+parts masked. The chat data is simulated, and older activity has no command to show.
+
+Reviewers use a failed check as a sign that details have disappeared, keyboard or assistive
+technology support has broken, or the page scrolls sideways.
+
 These Chromium captures show plain command labels by default and a masked
 command after expansion. Older activity has no command view. The Activity
 panel lists the newest action first.

@@ -1,11 +1,21 @@
 # Event registry tests
 
+[OpenCrane](../../README.md) › [Tests](../README.md) › Event registry tests
+
+**Checking saved events across libraries**
+
+Define a domain's event checks → **Compare them through the shared registry** → Build the services without test code
+
 ## What this is
 
-Use these shared tests when an event has to pass checks from more than one library.
-Tests for one validator stay next to that validator.
+Several parts of OpenCrane save events that other services read later. A spending record,
+for example, has to satisfy both the public event reader and the budget checks. These tests
+help developers find places where the two disagree about the same record.
 
 ## Where it fits
+
+Developers run these suites together from the repository root, and a failure shows which
+example broke an expected rule.
 
 The [registry](../../libs/events/main/src/registry.ts) loads the domain checks.
 Importing the registry back into a domain would create a cycle.
@@ -18,6 +28,16 @@ flowchart LR
   suites -.-> domains["Domain checks"]
   registry -.-> domains
 ```
+
+### Business logic
+
+- A test belongs here when an event must pass checks from more than one library. Tests for a
+  single validator stay beside that validator.
+- The registry already loads the domain checks, so importing it back into a domain would
+  create a cycle. Keeping the tests separate avoids this and leaves what a service loads
+  unchanged.
+- Independent examples of saved fields are kept here, so an accidental change to a writer's
+  record shows up as a failure.
 
 ## What it is responsible for
 

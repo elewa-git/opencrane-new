@@ -1,6 +1,15 @@
 # Local account fixtures
 
-Reproduce the provider and storage behaviour needed by the account tests.
+[OpenCrane](../../../../README.md) › [Tests](../../../README.md) › [Shared test fixtures](../../README.md) › [Credential test services](../README.md) › Local account fixtures
+
+**Testing connected accounts**
+
+Set up a test account → **Change access during a request** → Check tokens and saved copies
+
+Account problems can appear when something changes halfway through a request. This code
+provides the local account, provider, storage and event log needed to repeat such a moment.
+Tests can withdraw access, inspect deletion requests and see which synthetic tokens are
+still valid.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ during sign-in, renewal, revocation and cleanup.
 - [Provider](provider.ts) signs replies and records which tokens remain valid.
 
 ## How it connects
+
+Account and credential tests start these services through their own setup hooks, then use
+the recorded behaviour to judge sign-in, renewal, revocation and cleanup.
 
 The [event store fixture](../../../../libs/event-store/main/test/testing.ts) sets a
 short duplicate window only on a new, empty test broker.

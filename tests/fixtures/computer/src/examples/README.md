@@ -1,7 +1,14 @@
 # Computer bridge examples
 
-Give Server and Computer tests the same independent examples of messages
-on the Computer connection.
+[OpenCrane](../../../../../README.md) › [Tests](../../../../README.md) › [Shared test fixtures](../../../README.md) › [Disposable Computer](../../README.md) › [Computer fixture source](../README.md) › Computer bridge examples
+
+**Testing messages to a Computer**
+
+Choose an example message → **Send it across the connection** → Compare the reply received
+
+Server and the Computer must agree on the messages they exchange. These examples record the
+expected requests, replies and final reports separately from the code under test. A mismatch
+could mean that one side has changed its messages in a way the other may fail to understand.
 
 ## What it is responsible for
 
@@ -14,6 +21,9 @@ same examples for a live channel and a simulated assistant session.
 - [Codex sessions](session-examples.ts) identify native calls and notifications.
 
 ## How it connects
+
+Server and Computer tests import the same examples for live connections and simulated
+assistant sessions.
 
 The [Server tests](../../../../../apps/server/test/README.md) and
 [Computer tests](../../../../../apps/computer/test/README.md) import these

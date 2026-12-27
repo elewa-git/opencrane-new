@@ -1,6 +1,15 @@
 # Computer fixture source
 
-Let tests that use the Computer bridge run without importing another app's test code.
+[OpenCrane](../../../../README.md) › [Tests](../../../README.md) › [Shared test fixtures](../../README.md) › [Disposable Computer](../README.md) › Computer fixture source
+
+**Testing an assistant's Computer**
+
+Start the model stand-in → **Run the selected Computer image** → Open an authenticated connection
+
+Several test suites need a working Computer, and each would otherwise have to build its own.
+This code starts the chosen image, connects it to a local model stand-in and installs a test
+credential when asked. The connection helpers keep the same local port available while a
+test restarts the channel.
 
 ## What it is responsible for
 
@@ -24,6 +33,8 @@ temporary issuer and the installer inside the running image.
 environment for each run.
 
 ## How it connects
+
+The calling test chooses the scenario, judges the result and closes the Computer afterwards.
 
 Use the command from the [Computer image](../../../../apps/computer/Dockerfile)
 and send model requests to the [development stub](../../../../infra/dev-stack/model-stub.ts).

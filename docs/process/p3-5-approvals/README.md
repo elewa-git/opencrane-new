@@ -1,5 +1,18 @@
 # Tool approvals in chat
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Tool approvals in chat
+
+**Approving a tool action in chat**
+
+Assistant requests a tool action → **Requester approves or denies** → Conversation shows the known outcome
+
+An assistant sometimes needs permission before it uses a tool. This record shows how the web
+app brought that request into the conversation, where the person who asked can read each
+field and decide. The captures use sample data, so they do not prove a live tool action.
+
+The chat workspace shows each approval card beside the tool call it belongs to. The card
+reads its details from the server and sends back the requester's decision.
+
 The web app shows approval requests in the conversation where the tool call was
 made. These screens use the approval details already returned by the server.
 They do not add or change approval records.

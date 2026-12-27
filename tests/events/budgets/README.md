@@ -1,12 +1,22 @@
 # Budget registry tests
 
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Event registry tests](../README.md) › Budget registry tests
+
+**Paying for a model call**
+
+Reserve money for the call → **Check the provider and spending records agree** → Read the final charge
+
 ## What this is
 
-Check the budget registry against provider choices, reservations and final charges.
-A turn and the reservation that pays for its model call must agree on how to
-identify a provider.
+Before an assistant calls a paid model, OpenCrane sets money aside for that call. The turn
+and its reservation must name the provider in the same way, or the cost could be linked to
+the wrong choice. These tests compare the saved records from the reservation through to the
+final charge.
 
 ## Where it fits
+
+Developers use the results to confirm that the registry applies the same checks as the
+budget writer.
 
 These [shared tests](../README.md) compare the [registered records](../../../libs/events/main/src/registry.ts)
 with the [spending checks](../../../libs/events/budgets/main/README.md) and
@@ -22,6 +32,16 @@ flowchart LR
   tests -.-> charges["Settlement checks"]
   definitions -.-> charges
 ```
+
+### Business logic
+
+- A turn that names a provider must also identify the selected model and the saved choice.
+  Incomplete or invalid selections are refused at the start and end of a turn.
+- Earlier turns saved without a provider choice must remain readable.
+- A call that was never sent cannot incur a charge.
+- An unresolved outcome has its own receipt, which keeps an uncertain cost separate from a
+  call that never took place.
+- The examples run in memory, contact no model provider and spend no money.
 
 ## What it is responsible for
 

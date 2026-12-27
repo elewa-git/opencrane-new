@@ -1,11 +1,21 @@
 # Child conversation registry tests
 
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Event registry tests](../README.md) › Child conversation registry tests
+
+**Starting a child conversation**
+
+Ask for a child from a parent message → **Check the request and its outcome** → Invite someone to the child
+
 ## What this is
 
-Check child conversation records against the event registry and the conversation rules.
-A child is a separate conversation that starts from a message in a parent conversation.
+A person can start a separate child conversation from a message in a parent conversation.
+The saved records must show who asked, where the child came from and whether it became
+ready. These tests check that history so a later reader can rely on it.
 
 ## Where it fits
+
+Developers run saved examples through the public event parser, and a failure shows that a
+false record could be accepted or a valid one refused.
 
 These [shared tests](../README.md) run in Vitest. They send saved examples through the
 [event parser](../../../libs/events/main/src/parse.ts). The parser uses the
@@ -19,6 +29,15 @@ flowchart LR
   parser -.-> registry["Event registry"]
   registry -.-> child
 ```
+
+### Business logic
+
+- Server records either a refusal or confirmation that the first input is ready.
+- Only the requester can retry a saved failure, and impossible attempt numbers are rejected.
+- An invitation to the child grants no implied rights in the parent.
+- Private text, late joins and altered references are rejected, while older private
+  conversations keep their original meaning.
+- The tests run in memory and grant no access to a real conversation.
 
 ## What it is responsible for
 

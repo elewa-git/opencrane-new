@@ -1,6 +1,15 @@
 # Credential maintenance fixtures
 
-Check how the dispatcher resumes a scan of private credential copies.
+[OpenCrane](../../../../../README.md) › [Tests](../../../../README.md) › [Shared test fixtures](../../../README.md) › [Credential test services](../../README.md) › [Local account fixtures](../README.md) › Credential maintenance fixtures
+
+**Testing scans of saved credentials**
+
+Begin scanning private copies → **Stop after a completed page** → Resume and compare the counts
+
+OpenCrane scans private credential copies one page at a time, and a restart can interrupt
+that work. These helpers stop a real scan and let a test start it again with the same
+storage and private journal. A failure could mean that the scan does not resume reliably
+after an interruption.
 
 ## What it is responsible for
 
@@ -13,6 +22,9 @@ Keep the public counts for every completed page in order.
 - [Scan types](scan.types.ts) describe the lock, storage and observations a test uses.
 
 ## How it connects
+
+Credential tests run the account scan through these controls and read the page counts in the
+order they were completed.
 
 The [credential tests](../../../../../libs/models/main/test/connection-custody.test.ts)
 start the [account scan](../../../../../libs/tools/accounts/src/connection-scan.ts).

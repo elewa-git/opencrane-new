@@ -1,6 +1,15 @@
 # Saved Memory examples
 
-Check which facts and review results a reader can trust during replay.
+[OpenCrane](../../../../README.md) › [Tests](../../../README.md) › [Event registry tests](../../README.md) › [Memory registry tests](../README.md) › Saved Memory examples
+
+**Correcting or forgetting a saved fact**
+
+Save the change to a fact → **Test its writer and revision** → Read the change during replay
+
+After someone corrects or removes a remembered fact, later readers depend on the saved
+record. These examples check who wrote it and which revision it changes. A failure could
+mean that an invented version is trusted, that private text leaks into a reference or that
+valid historical data can no longer be read.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ versions or private text in a record that may only refer to a fact.
 - [Nightly review](nightly-cap.test.ts) requires a fixed allowance in whole euro cents.
 
 ## How it connects
+
+The event registry supplies the definitions and examples, which the tests check against the
+saved context reader and the public event parser.
 
 The [event registry](../../../../libs/events/main/README.md) supplies the
 definitions and examples. The tests check them against the

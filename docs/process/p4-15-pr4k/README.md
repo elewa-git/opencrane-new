@@ -1,5 +1,18 @@
 # Personal memory write checks
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Personal memory write checks
+
+**Preparing personal memory changes**
+
+Assistant finds a memory tool → **Assistant makes a test write call** → Receipt or refusal is checked
+
+Before an assistant can be trusted to remember, correct or forget a personal fact, its
+requests need testing. This record describes local checks of those three actions using the
+assistant's own protocol. Customers do not gain memory writing from this work.
+
+Developers use the recorded calls and receipts to check that the assistant's computer works
+with the server's tool definitions.
+
 ## What this is
 
 These checks exercise Codex memory writes without enabling them for customers.

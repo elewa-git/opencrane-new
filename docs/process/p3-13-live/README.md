@@ -1,5 +1,18 @@
 # P3-13 secondary-stack live evidence
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › P3-13 secondary-stack live evidence
+
+**Keeping assistant spending within limits**
+
+Owner sets a spending ceiling → **Chat request reaches the ceiling** → Refusal remains after a reload
+
+An organisation needs spending limits that still hold when someone reloads the page or the
+system restarts. This record shows ceilings for a paying group and an assistant being tested
+through real browser sign-ins, at desktop and phone widths.
+
+Developers changing spending limits can compare their results with these screenshots and
+pass receipts.
+
 The fresh and plain startup journeys use real owner/member browser sessions and
 the local model stub. Each ceiling refusal survives reload and appends a budget
 denial without a reservation. See the [qualification receipt](../p3-13-budgets-evidence.md#final-pr-qualification).

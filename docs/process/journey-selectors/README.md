@@ -1,5 +1,18 @@
 # Journey selector qualification
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Journey selector qualification
+
+**Checking the main user journey**
+
+Start a fresh test system → **Upload a file and preview it** → Watch the assistant's computer
+
+Before trusting a change, developers need to see a person's main tasks work from start to
+finish. This record follows six attempts to upload a file and watch the assistant's computer
+at desktop and phone widths.
+
+Developers investigating a failed journey can match its screenshot and log to the causes
+found here.
+
 The core journey runs in a claimed secondary stack. Each attempt uses
 `infra/dev-stack/up.sh --fresh`; its shell exit trap runs
 `infra/dev-stack/down.sh --id "$stack_id"`.

@@ -1,5 +1,18 @@
 # Private chat recovery captures
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Private chat recovery captures
+
+**Recovering a private chat**
+
+Assistant computer is lost mid-reply → **Chat explains the lost request** → Person chooses how to continue
+
+A computer can fail while an assistant is answering a private question. This record shows
+what the person sees during recovery, after a lost reply and when choosing a turn without
+memory. It also explains where the finished pages differ from the original designs.
+
+The browser captures let people compare the recovery wording, layout and controls with the
+original designs at desktop and phone widths.
+
 These browser captures show recovery, a lost reply and the memory-free choice.
 The checks used 1280, 390 and 320 pixel viewports with normal and reduced motion.
 At 320 pixels there is no handoff frame; that width checks that the controls fit.

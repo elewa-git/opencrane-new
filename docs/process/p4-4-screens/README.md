@@ -1,5 +1,19 @@
 # Direct chat screens
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Direct chat screens
+
+**Messaging a colleague**
+
+Choose a colleague → **Send the first message** → Continue the conversation
+
+Two colleagues need to exchange messages without losing text when a connection fails. These
+checks show how the direct chat screen looks while loading, sending, retrying and refusing
+access. The pictures use sample browser data, so they are evidence of the screen's behaviour
+only.
+
+Developers use the captures to review the web app's chat screen. A failed check could point
+to a lost draft, an unsafe retry or private text that stays visible after access is refused.
+
 ## What this is
 
 These checks cover the screen where two colleagues exchange messages. The captures

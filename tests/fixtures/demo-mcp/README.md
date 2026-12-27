@@ -1,14 +1,21 @@
 # Demo MCP test server
 
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Shared test fixtures](../README.md) › Demo MCP test server
+
+**Testing how assistants use outside tools**
+
+Discover the quote tools → **Read the synthetic quote** → Change its delivery slot
+
 ## What this is
 
-A tool server for synthetic demo quotes with optional credential checks.
-It uses [MCP](../../../GLOSSARY.md#mcp-server-tool-server), the tool protocol.
-It offers a made-up quote and lets a caller change its delivery slot. Its default mode
-needs no credentials. An optional mode checks caller-supplied test keys and account rights.
-Each of its two accounts can be allowed or refused independently.
+Before an assistant works with a supplier's tools, developers need a safe place to try
+reading and changing something. This demo server offers one made-up quote with a delivery
+slot that can be moved. It contacts no supplier, and public hosting remains untested.
 
 ## Where it fits
+
+Development tests and developers call the server to see which tools it advertises and what
+each permitted or refused request returns.
 
 The [listener](src/main.ts) runs in its own Node process. Developers use it to
 test what an agent can read and change without contacting a supplier. The
@@ -29,6 +36,32 @@ flowchart LR
   demo -->|catalogue or result| tests
   tests -.->|check advertised tools| reader["Catalogue parser"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Tool definitions current?"} -->|Yes| yesPath["Permitted caller can change slot"]
+  decision -->|No| noPath["Refuse and keep quote"]
+```
+
+- A caller can discover the full tool list without signing in.
+- The default mode needs no credentials, while the optional mode checks a test key and can
+  allow or refuse each of two accounts separately.
+- A change based on outdated tool definitions is refused and leaves the quote untouched, so
+  the caller must check the current definitions.
+- Restarting the server resets the quote and its count of accepted changes.
+
+<details>
+<summary>Technical details</summary>
+
+A tool server for synthetic demo quotes with optional credential checks.
+It uses [MCP](../../../GLOSSARY.md#mcp-server-tool-server), the tool protocol.
+It offers a made-up quote and lets a caller change its delivery slot. Its default mode
+needs no credentials. An optional mode checks caller-supplied test keys and account rights.
+Each of its two accounts can be allowed or refused independently.
+
+</details>
 
 ## What it is responsible for
 

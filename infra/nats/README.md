@@ -1,13 +1,21 @@
 # Event log settings
 
+[OpenCrane](../../README.md) › [Infrastructure](../README.md) › Event log settings
+
+**Saving changes in OpenCrane**
+
+Member sends a message → **Save it in the event log** → Update tables and start jobs
+
 ## What this is
 
-OpenCrane saves every change, such as a member joining or a message being sent, in
-one shared record called the [event log](../../GLOSSARY.md#event-log-event-store).
-[NATS](../../GLOSSARY.md#nats) keeps this record and passes new entries to background
-programs. This folder holds its settings for encrypted connections and limited access.
+When someone sends a message or joins an organisation, OpenCrane needs a lasting record of
+it. That record is the event log, kept by a program called NATS. These settings encrypt its
+connections and decide which programs may read or add entries.
 
 ## Where it fits
+
+The server saves changes through these connections, and background workers read them to
+update tables and start jobs.
 
 This is infrastructure loaded by [infra/dev-stack](../dev-stack/README.md).
 The back end saves events; workers read them to build tables and run background jobs.
@@ -25,6 +33,31 @@ flowchart LR
   server["apps/server<br/>back end and setup"] -->|saves events and checks peer readiness| nats
   ops["apps/ops<br/>background workers"] -->|reads and saves| nats
 ```
+
+### Business logic
+
+- In the standard settings, only the command key may add events. The server and the workers
+  that save results share it.
+- Isolated tests can also give the spending service its own writing key and an operator a
+  separate key to create or restore the log.
+- Table-building workers can read events, while the dispatcher can confirm that work was
+  delivered.
+- Assistant computers and the AI gateway have no access to the event log.
+- Servers that copy events must prove their identity with a separate set of certificates.
+  Three servers can then keep three copies of each event.
+- The three-server settings have been tested with temporary processes. Packaged
+  installation, storage placement and recovery after losing a machine still need live
+  checks.
+
+<details>
+<summary>Technical details</summary>
+
+OpenCrane saves every change, such as a member joining or a message being sent, in
+one shared record called the [event log](../../GLOSSARY.md#event-log-event-store).
+[NATS](../../GLOSSARY.md#nats) keeps this record and passes new entries to background
+programs. This folder holds its settings for encrypted connections and limited access.
+
+</details>
 
 ## What it is responsible for
 

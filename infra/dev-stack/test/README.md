@@ -1,7 +1,14 @@
 # Development journey helpers
 
-The development stack tests need repeatable browser actions, service replies and failure cases.
-These helpers prepare the inputs and record the actions a journey takes.
+[OpenCrane](../../../README.md) › [Infrastructure](../../README.md) › [Development stack](../README.md) › Development journey helpers
+
+**Testing OpenCrane journeys**
+
+Prepare controlled replies → **Run the journey** → Check what the user sees
+
+Some problems are hard to repeat on demand, such as an update that stops halfway. These
+helpers give development tests controlled replies, temporary certificates and planned
+failures. They also record the actions a journey takes.
 
 ## What it is responsible for
 
@@ -52,6 +59,12 @@ Keep the checks for what the user sees in the tests next to each journey.
   Test renewal of both TLS pairs and recovery after an interrupted change.
 
 ## How it connects
+
+Tests beside each journey use these helpers for sign-in, personal account connections,
+private service links and package updates. A failure can mean that a journey took the wrong
+action, a private connection accepted the wrong service or a rollback lost saved settings.
+Controlled replies cover only the path under test, so a live account still needs its own
+check.
 
 The [rehearsal tests](../demo-rehearsal.test.ts) drive the simulated page. The [sample
 document](../fixtures/README.md) stays with the file journey. A recorded response only checks the

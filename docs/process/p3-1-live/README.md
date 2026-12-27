@@ -1,5 +1,18 @@
 # P3-1 final live qualification
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › P3-1 final live qualification
+
+**Controlling which tools an assistant can use**
+
+Admin blocks a tool → **Assistant's request is refused** → Refusal is saved in the history
+
+When an admin blocks a tool, the assistant must be stopped before the request reaches the
+outside service. This record from 3 October 2026 shows that happening on a running test
+system, after both a fresh start and a repeat start.
+
+Developers changing tool permissions can use it as evidence of the expected refusal and
+saved history.
+
 3 October 2026, `work/p3-1-policy`. The review-approved `49e5200` rebased
 first onto `5ca26b6`. Main advanced during qualification; the final rebase
 onto `ed21e0b` resolved four conflicts by retaining both chat and policy UI, CSS,

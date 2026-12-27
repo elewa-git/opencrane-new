@@ -1,13 +1,21 @@
 # Computer registry tests
 
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Event registry tests](../README.md) › Computer registry tests
+
+**Giving a Computer work to do**
+
+Delegate a task from a parent turn → **Check the task and access records** → Read the outcome safely
+
 ## What this is
 
-Check how the registry handles computer tasks, desktop refusals and website settings.
-A delegated turn lets a Computer run a task for a parent turn. A person can
-separately ask to take control of the desktop. An administrator can limit
-which websites the computer may visit.
+An assistant can hand a task to a Computer, and a person can separately ask to take control
+of its desktop. An administrator can also limit the websites it may visit. These tests check
+that the saved records name the right people and reveal only what a viewer may learn.
 
 ## Where it fits
+
+Developers use the suite to confirm that the event parser and registry apply the right rules
+to delegated work, control requests and website settings.
 
 These [shared tests](../README.md) run in Vitest. The
 [event parser](../../../libs/events/main/src/parse.ts) checks who recorded a
@@ -24,6 +32,16 @@ flowchart LR
   registry -.-> work["Delegation checks"]
   parser -.-> websites["Website rules"]
 ```
+
+### Business logic
+
+- Server records the child task, and both its start and outcome are checked. False claims
+  about the writer, parent turn or child task are rejected.
+- The record of a refused control request must leave out private request text and Computer
+  details.
+- A website change must name the same administrator and installation as its event.
+- Earlier delegation records must stay readable alongside current ones.
+- The saved examples need no Computer or running service.
 
 ## What it is responsible for
 

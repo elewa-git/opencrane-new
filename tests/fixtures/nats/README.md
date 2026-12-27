@@ -1,6 +1,15 @@
 # NATS cluster checks
 
-Check what happens to confirmed writes when the event log loses a server.
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Shared test fixtures](../README.md) › NATS cluster checks
+
+**Testing recovery of the event log**
+
+Save events with receipts → **Lose one or more servers** → Compare receipts with history
+
+Once the event log confirms that an event was saved, that event should survive the loss of a
+server. These checks compare receipts from before a failure with the history left
+afterwards. A mismatch could mean that confirmed work was lost or altered. Requests without
+a reply stay separate, even if their events appear later.
 
 ## What it is responsible for
 
@@ -14,6 +23,9 @@ even when their events appear in the recovered log.
 [The examples](test/README.md) show which changes must fail.
 
 ## How it connects
+
+Event Store tests cause the failures on disposable servers and pass the resulting records to
+these checks.
 
 [Leader loss](../../../libs/event-store/main/test/cluster-failover.test.ts)
 and [loss of a majority](../../../libs/event-store/main/test/cluster-quorum.test.ts)

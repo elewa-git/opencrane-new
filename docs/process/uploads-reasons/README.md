@@ -1,5 +1,19 @@
 # Upload refusal checks
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Upload refusal checks
+
+**Uploading a file**
+
+Choose a file → **Read why it was refused** → Retry the upload
+
+A refused upload is easier to fix when the person knows what went wrong, such as a document
+containing macros or an encrypted file. This record from 30 October 2026 covers ten refusal
+reasons, each with advice and a way to retry. The files and people shown are made up.
+
+Reviewers use the results to confirm the explanations and safe logs, where a failure could
+leave someone without useful advice. Targeted checks passed, some after isolated reruns,
+while the whole test suite and a fresh installation journey were not run.
+
 Date: 30 October 2026. Source: `04f000894e370caa35430aa6b80eb1932caaf409`.
 The test-first commit is `b63c45cb1`. All files and people shown are synthetic.
 The local checks use disposable PostgreSQL, NATS, OpenFGA and upload services.

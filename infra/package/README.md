@@ -1,15 +1,21 @@
 # Local Helm package
 
+[OpenCrane](../../README.md) › [Infrastructure](../README.md) › Local Helm package
+
+**Running an OpenCrane pilot**
+
+Claim a spare test stack → **Install and check OpenCrane** → Invite members to chat
+
 ## What this is
 
-Install OpenCrane on local Kubernetes with [Helm](../../GLOSSARY.md#helm).
+A pilot needs sign-in, chat, files and spending limits working together before members
+arrive. This package installs those parts on a local Kubernetes cluster, the system that
+keeps the programs running. It also covers backups, updates and removal.
 
 ## Where it fits
 
-[Devbox](../devbox/README.md) prepares local Kubernetes. The [development stack](../dev-stack/README.md)
-manages ownership. Install and check OpenCrane only on the cluster recorded for a claimed
-[spare stack](../../GLOSSARY.md#slot-spare-dev-stack). The backup inventory uses
-[Isolation](../../libs/isolation/README.md) to check each computer and its home volume.
+Developers and operators use it to run a trial, which excludes customer installs and full
+recovery of assistant computers.
 
 ```mermaid
 flowchart LR
@@ -24,6 +30,37 @@ flowchart LR
   package -.-> isolation["libs/isolation<br/>computer and volume checks"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Updated release healthy?"} -->|Yes| yesPath["Keep the new release"]
+  decision -->|No| noPath["Restore previous release if still approved"]
+```
+
+- Installation starts only after host, image and settings checks pass on the cluster
+  recorded for the claimed stack.
+- When spending exceeds the monthly ceiling, chat explains the limit and stops the next turn
+  before it reaches the AI provider.
+- Infected files and unfinished scans are refused. An overdue virus list gives members a
+  warning on scanned attachments.
+- Updates need a verified backup and a scanner approval with an hour left. Failed health
+  checks restore the previous release while its approval is valid.
+- A restore needs an empty installation. The site stays closed if keys or the current record
+  of Memory deletions are missing.
+
+<details>
+<summary>Technical details</summary>
+
+Install OpenCrane on local Kubernetes with [Helm](../../GLOSSARY.md#helm).
+
+[Devbox](../devbox/README.md) prepares local Kubernetes. The [development stack](../dev-stack/README.md)
+manages ownership. Install and check OpenCrane only on the cluster recorded for a claimed
+[spare stack](../../GLOSSARY.md#slot-spare-dev-stack). The backup inventory uses
+[Isolation](../../libs/isolation/README.md) to check each computer and its home volume.
+
+</details>
 
 ## What it is responsible for
 

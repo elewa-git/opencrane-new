@@ -1,5 +1,18 @@
 # Screenshot screens
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Screenshot screens
+
+**Saving what the assistant's computer shows**
+
+Open the computer viewer → **Capture the screen** → Preview the image in Files
+
+Someone watching the assistant's computer may want to keep a picture of what it shows. This
+record from 6 October 2026 covers taking that screenshot, finding it in the chat and
+handling a failed capture.
+
+Developers changing screenshots can compare each state with the captures and listed design
+differences.
+
 Checked on 6 October 2026 from commit
 `581852944faa42b898ab5be9599f2630ea5da917`. The screenshot manifests record this
 source commit as well. The browser checks use sample data in Chromium.

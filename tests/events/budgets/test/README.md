@@ -1,6 +1,15 @@
 # Budget record examples
 
-Use these tests to compare the public event registry against the turn and budget contracts.
+[OpenCrane](../../../../README.md) › [Tests](../../../README.md) › [Event registry tests](../../README.md) › [Budget registry tests](../README.md) › Budget record examples
+
+**Paying for a model call**
+
+Save the provider choice → **Test the turn and its receipt** → Read the recorded outcome
+
+When an assistant uses a paid model, OpenCrane saves the provider choice and a receipt for
+the outcome. These examples check that the records agree. A failure could mean that an
+invalid choice was accepted, or that an unresolved cost was confused with a call that was
+never sent.
 
 ## What it is responsible for
 
@@ -13,6 +22,9 @@ from a call that never left the silo.
 - [Budget receipts](budget-receipts.test.ts) checks schema identity and settlement outcomes.
 
 ## How it connects
+
+The tests read budget definitions through the event registry, using the same contracts as
+the budget writer.
 
 The [registry lookup](../../../../libs/events/main/src/event-lookup.ts) reads the
 same contract definitions used by the budget writer.

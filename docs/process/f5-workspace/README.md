@@ -1,5 +1,18 @@
 # Shared workspace pieces
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Shared workspace pieces
+
+**Working with an assistant in chat**
+
+Open a conversation → **Read messages and check files** → Download your own upload or a screenshot
+
+During a chat, people need to follow the assistant's work and find the files it involves.
+This record from 5 October 2026 shows how saved activity became messages, file cards and a
+notice when a spending limit was reached.
+
+Developers changing the chat workspace can compare their work with these captures and the
+listed design differences.
+
 Checked on 5 October 2026 from source commit `d1453c4`, rebased onto
 `acaf4967905f6535dd8f1faf21e6199c03f8a1ff`. The browser checks use sample data
 and a local Chromium browser. They do not qualify a fresh installation.

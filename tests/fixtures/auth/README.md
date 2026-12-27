@@ -1,6 +1,15 @@
 # Sign-in test provider
 
-Test sign-in and logout over HTTP without a customer account or a public service.
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Shared test fixtures](../README.md) › Sign-in test provider
+
+**Testing how people sign in**
+
+Choose a test user → **Sign in through the local provider** → Check the page they reach
+
+Signing in normally depends on an outside identity service, which makes failures hard to
+repeat. This local provider plays that part for a chosen test user, covering both sign-in
+and logout. If a check fails here, a real person might land on the wrong page or be unable
+to sign in afresh when returning to an invitation.
 
 ## What it is responsible for
 
@@ -16,11 +25,21 @@ The [source guide](src/README.md) describes the exchange.
 
 ## How it connects
 
+Client, Server and onboarding tests send their sign-in requests here and check the
+destination or logout address that comes back.
+
 The [Auth client tests](../../../libs/auth/oidc/test/oidc-client.test.ts)
 exercise the real client against this provider. [Server sign-in tests](../../../apps/server/test/identity/auth-flow.test.ts)
 check logout addresses and fresh sign-ins for people returning to an invitation.
 The [onboarding checks](../../../apps/server/test/survey/survey-http.test.ts) check the
 destination after sign-in. The fixture belongs only to tests.
+
+<details>
+<summary>Technical details</summary>
+
+Test sign-in and logout over HTTP without a customer account or a public service.
+
+</details>
 
 ## How to run or test it
 

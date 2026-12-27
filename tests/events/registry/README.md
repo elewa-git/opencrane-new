@@ -1,12 +1,21 @@
 # Checks for all registered events
 
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Event registry tests](../README.md) › Checks for all registered events
+
+**Adding an event to the registry**
+
+Register an event with an example → **Check it against the common rules** → Read the event safely later
+
 ## What this is
 
-Check every registered event for unexpected fields, unsafe text and invalid amounts.
-Every writer supplies an example of its saved data. These tests make sure the
-example and its declared fields follow the same rules as other events.
+Every kind of event in OpenCrane comes with an example of the data it saves. These tests
+hold all those examples to the same basic rules for privacy, text and money. A new event
+joins the checks as soon as its domain registers it.
 
 ## Where it fits
+
+Developers adding or changing an event use a failure to find the field that breaks a common
+rule, including optional fields missing from the example.
 
 These [shared tests](../README.md) run in Vitest. They read the
 [event registry](../../../libs/events/main/src/registry.ts) and call each
@@ -20,6 +29,14 @@ flowchart LR
   registry -.-> domains["Domain definitions"]
   domains -.-> fields
 ```
+
+### Business logic
+
+- Every example must pass its own validator, and unexpected fields are refused.
+- Amounts must be whole, non-negative euro cents.
+- Raw credentials and private data are rejected where only a reference or digest belongs.
+- Conversation text must fit the record and be safe to store.
+- The checks run in memory without a broker or database.
 
 ## What it is responsible for
 

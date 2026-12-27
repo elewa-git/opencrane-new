@@ -1,5 +1,19 @@
 # Checked routine composition
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Checked routine composition
+
+**Running a scheduled routine**
+
+Check the saved routine run → **Prepare its private session and allowance** → Request one checked send
+
+A scheduled task needs a private place to run and a spending allowance before its
+instructions are sent. This record explains how the server joined those steps for one saved
+run. The entry is disabled by default and was exercised with a scripted local computer, so
+automatic execution is unavailable.
+
+An internal server call uses the existing preparation and sending steps to pass labelled
+instructions to the assistant's computer.
+
 ## What this is
 
 This records how the server connects a saved routine occurrence to its private computer

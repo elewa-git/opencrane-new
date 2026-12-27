@@ -1,11 +1,22 @@
 # Shared test fixtures
 
+[OpenCrane](../../README.md) › [Tests](../README.md) › Shared test fixtures
+
+**Testing OpenCrane before release**
+
+Pick a shared example → **Run the service checks** → Compare the recorded results
+
 ## What this is
 
-Use the same example services and documents across test suites and the
-development stack.
+Tests are easier to compare when suites share the same examples. OpenCrane tests use these
+made-up quotes, documents, sign-in services and disposable Computers to repeat a situation
+under known conditions. Developers can then investigate a failure without involving a real
+customer or supplier.
 
 ## Where it fits
+
+Server, Computer, Memory and event log tests use these examples to set up a situation, and
+the development stack can run some of them as separate services.
 
 The [development stack](../../infra/dev-stack/README.md) can start a fixture
 as a separate service. Tool tests can also send requests in memory.
@@ -24,6 +35,17 @@ flowchart LR
   checks["Computer and Memory tests"] -->|bridge| computer
   computer -->|model request| stub["Local model stub"]
 ```
+
+### Business logic
+
+- The demo quote and its count of accepted changes last for one process, so a restart clears
+  them.
+- Credential services let tests rehearse renewal, recovery and revocation with private
+  temporary storage.
+- Uploaded and downloaded copies of the example PDF must contain the same bytes.
+- A restarted Computer is checked for its bridge connection and saved files.
+- The disposable Computer uses a test credential and a local model stub, and customer images
+  include none of these fixtures.
 
 ## What it is responsible for
 

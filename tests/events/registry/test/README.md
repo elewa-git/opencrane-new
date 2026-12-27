@@ -1,6 +1,15 @@
 # Registry examples
 
-Use these tests to compare the choices of different event writers.
+[OpenCrane](../../../../README.md) › [Tests](../../../README.md) › [Event registry tests](../../README.md) › [Checks for all registered events](../README.md) › Registry examples
+
+**Adding an event to the registry**
+
+Register an example event → **Test the accepted fields** → Find any field that breaks a rule
+
+Events written by different parts of OpenCrane can drift apart in how they store money, text
+or private references. These examples hold them to common rules and inspect nested fields
+that a valid example may leave out. A failure could mean that an event accepts a raw
+credential, a fraction of a cent or unsafe text.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ schema fields at every depth, including fields absent from a valid example.
 - [Record fields](record.ts) inspects nested fields and adds examples to a copy of a schema.
 
 ## How it connects
+
+The tests call the registered validators in memory, and only test code adds malformed fields
+to an example.
 
 These tests call the [registered validators](../../../../libs/events/main/src/registry.ts)
 in memory. Only test code adds malformed fields to an example.

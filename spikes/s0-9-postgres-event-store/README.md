@@ -1,5 +1,19 @@
 # PostgreSQL event store comparison
 
+[OpenCrane](../../README.md) › [Spikes](../README.md) › PostgreSQL event store comparison
+
+**Reviewing where events are kept**
+
+Take today's event log as the baseline → **Compare it with a PostgreSQL log** → Owner reviews the proposed recommendation
+
+OpenCrane keeps its event log in JetStream, which is part of the NATS messaging system, and
+also uses PostgreSQL. This throwaway experiment asks whether PostgreSQL could hold the event
+log too, so that NATS could be retired. It informs a proposal and changes nothing in the
+product.
+
+The owner can use the measurements when deciding on the proposal, and no product code
+imports this folder.
+
 This throwaway experiment compares today's JetStream event log plus PostgreSQL with
 an event log in PostgreSQL and NATS retired. pg-boss stays in both options.
 No product code imports this folder, and this experiment makes no product change.

@@ -1,15 +1,15 @@
 # Programs in the local installation
 
-This folder describes what the local OpenCrane installation runs and how its parts
-reach each other. It includes the website, back end, background workers and the
-services they need. Helm fills in the chosen settings before installation.
-The database normally runs as one container. The optional primary and standby description needs CloudNativePG,
-a PostgreSQL controller installed separately. Rendering checks this description;
-a running standby has not yet been tested. A backup preview describes encrypted base
-backups and the write-ahead log, which PostgreSQL uses to recover changes.
-Its schedule stays paused, and installation refuses until the remaining checks are ready.
-A separate preview describes recovery into fresh storage from one named backup and
-an exact log position. It keeps the existing database users and emits no backup schedule.
+[OpenCrane](../../../../README.md) › [Infrastructure](../../../README.md) › [Local Helm package](../../README.md) › [Local installation package](../README.md) › Programs in the local installation
+
+**Installing OpenCrane on your own machine**
+
+Prepare settings and images → **Describe the programs to run** → Set up data and first owner
+
+Before OpenCrane can be installed locally, the installer needs to know which programs to run
+and how they reach each other. These templates describe the website, back end, background
+workers and supporting services such as the database. Helm, an installer for the Kubernetes
+system that runs the programs, fills in the chosen settings.
 
 ## What it is responsible for
 
@@ -53,6 +53,9 @@ an exact log position. It keeps the existing database users and emits no backup 
 
 ## How it connects
 
+The local installation chart passes these templates to Helm, which turns them into the
+resources that Kubernetes runs.
+
 The [chart](../README.md) supplies these templates to
 [Helm](../../../../GLOSSARY.md#helm), the Kubernetes package installer.
 The [installation tools](../../README.md) prepare the private settings and reviewed
@@ -71,6 +74,18 @@ Restore mode omits that job and holds app replicas until the restore checks pass
 The installer checks prepared certificates, eligible nodes and image compatibility
 before admitting three peers. The shipped image still refuses this mode. The [operator notes](../../README.robot.md#three-peer-nats-rendering)
 explain its settings and the live checks still needed.
+
+### Business logic
+
+- Preparing the templates fails if they allow public network access, omit private setting
+  names or use images without a fixed version.
+- A new installation held for restore stays empty until the restore checks pass, then opens
+  for verified reading with effects stopped.
+- The optional database standby needs a separately installed PostgreSQL controller, and a
+  running standby has not yet been tested.
+- One pilot backup is scheduled to cover events, databases and files.
+- The separate preview of encrypted database backups stays paused, and installation refuses
+  it until the remaining checks are ready.
 
 ## How to run or test it
 

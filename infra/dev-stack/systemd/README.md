@@ -1,9 +1,14 @@
 # Host schedules
 
-This folder sets the daily schedule for checking a fresh copy of OpenCrane on the
-developer machine. It tells the machine's user service manager when to start the
-check and which launcher to run. The check uses a spare test stack. A separate
-timer refreshes the scanner in an installed package.
+[OpenCrane](../../../README.md) › [Infrastructure](../../README.md) › [Development stack](../README.md) › Host schedules
+
+**Checking OpenCrane every day**
+
+Reach the scheduled time → **Start the daily launcher** → Test a fresh copy
+
+A fresh installation can break even when a developer's existing copy still works. These
+schedules tell the developer machine when to test a new copy of OpenCrane each day. A second
+timer looks for approved virus scanner updates for an installed package.
 
 ## What it is responsible for
 
@@ -24,6 +29,9 @@ timer refreshes the scanner in an installed package.
 
 ## How it connects
 
+The machine's service manager reads these schedules and starts the daily launcher or the
+scanner refresh.
+
 The [development stack](../README.md) includes an
 [installer](../install-daily-fresh-timer.sh) that copies these files into the user's
 systemd settings. systemd is the Linux service manager. The
@@ -39,6 +47,12 @@ flowchart LR
   schedule --> launcher
   schedule --> refresh["Scanner refresh"]
 ```
+
+### Business logic
+
+- The daily check starts at 03:17 UTC with low priority. A run missed while the timer was
+  off stays skipped.
+- Each enabled package looks for a newly approved scanner at midnight and noon UTC.
 
 ### Scope
 

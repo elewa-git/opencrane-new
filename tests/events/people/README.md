@@ -1,12 +1,22 @@
 # People and membership records
 
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Event registry tests](../README.md) › People and membership records
+
+**Joining an organisation**
+
+Accept an invitation → **Check the member's saved identity and choices** → Join a shared conversation
+
 ## What this is
 
-Check that membership, survey answers and group records refer to the right people.
-When a member joins, the registry must preserve the original choice of assistant.
-When an organisation restores older records, the same member must still be identifiable.
+A new member may choose a personal assistant, answer a survey and later join a shared
+conversation. Each record must keep pointing to the same person, even after an organisation
+restores older data. These tests check that the original choices and identities are
+preserved.
 
 ## Where it fits
+
+Developers compare the event parser with the direct checks for assistants, conversations and
+grants, and a failure shows where a person or choice could be misread.
 
 These [shared tests](../README.md) compare the [event parser](../../../libs/events/main/src/parse.ts)
 with the direct checks used for [assistant records](../../../libs/events/agents/main/README.md),
@@ -22,6 +32,17 @@ flowchart LR
   suite -.-> survey["Survey answers"]
   suite -.-> ids["Record identifiers"]
 ```
+
+### Business logic
+
+- Members can join with or without a personal assistant, and the original choice must be
+  kept.
+- Survey answers are recorded under the member's own identity, with checks on who may save
+  each step.
+- New groups must meet current limits, while earlier group records remain acceptable to
+  readers.
+- New identifiers follow stricter rules, and older grant references stay readable.
+- The examples run in memory and create no user accounts.
 
 ## What it is responsible for
 

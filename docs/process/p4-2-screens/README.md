@@ -1,5 +1,19 @@
 # Ownership screen receipt
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Ownership screen receipt
+
+**Changing who owns an organisation**
+
+Open the current owner list → **Appoint an owner or step down** → See the change reference or refusal
+
+An organisation needs a safe way to hand over ownership when responsibilities change. This
+record explains the screens for appointing another Owner or stepping down, and why they
+differ from the original designs. The captures use intercepted replies, so a fresh
+installation remains untested.
+
+The ownership page sends each change to the server and uses its reply to refresh the owners
+and show a reference.
+
 This change covers ownership transfer and step-down screens. The server records changes
 with one ownership sequence and returns a reference for each change.
 

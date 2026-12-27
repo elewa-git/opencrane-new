@@ -1,5 +1,19 @@
 # Routine sender test setup
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Routine sender test setup
+
+**Preparing tests for routine messages**
+
+Create an empty private conversation → **Wait for posting access to be ready** → Prepare the message and spending allowance
+
+A routine can send a message only after its conversation and access are ready. These tests
+prepare both in temporary services and use a recording computer that makes no AI calls. The
+access step runs separately so that slow set-up does not use up the time allowed for saving
+the conversation.
+
+Maintainers use a failure as a sign that preparation may save duplicate or missing records,
+or continue before access is ready. Testing on a fresh installation has not been run.
+
 ## What this is
 
 This folder explains how the routine sender tests prepare their services.

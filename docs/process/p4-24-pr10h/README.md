@@ -1,5 +1,19 @@
 # Routine start confirmation
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Routine start confirmation
+
+**Running a scheduled routine**
+
+Send the routine's instructions → **Wait for a saved start** → Confirm the hand-off
+
+Sending instructions to a computer does not prove that a routine has begun. This record
+explains how delivery waits until the server has saved and acknowledged the matching start.
+Automatic execution remains disabled, and confirmation says nothing about whether the
+routine's work has finished.
+
+Chat receives the computer's start report and uses it to confirm or refuse the original
+delivery attempt.
+
 ## What this is
 
 Routine delivery waits for the server to save and acknowledge the matching start.

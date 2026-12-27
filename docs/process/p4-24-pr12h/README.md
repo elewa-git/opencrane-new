@@ -1,5 +1,18 @@
 # Reassign paused routines
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Reassign paused routines
+
+**Handing over a paused routine**
+
+Admin pauses the routine → **Reassign it to another owner** → Rebuild ownership records
+
+A routine may need a new owner when responsibility moves to someone else. This record
+gathers evidence for the server's internal command that changes the owner of a paused
+routine. Reassignment leaves the routine paused and gives admins no access to private chats.
+
+An admin's request saves one change, which permissions and read tables then use to show the
+new owner.
+
 ## What this is
 
 Evidence for the server's internal owner-change command.

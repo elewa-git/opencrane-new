@@ -1,7 +1,15 @@
 # Private Memory test requests
 
-Let Server, Computer and the native checks prepare the same reviewed Memory tools
-for one private assistant turn and check how Codex discovers them.
+[OpenCrane](../../../../../README.md) › [Tests](../../../../README.md) › [Shared test fixtures](../../../README.md) › [Disposable Computer](../../README.md) › [Computer fixture source](../README.md) › Private Memory test requests
+
+**Testing private Memory in a conversation**
+
+Prepare a private turn → **Offer the reviewed Memory tools** → Check what the assistant discovers
+
+A private assistant turn should find only the Memory tools it has been permitted to use.
+These examples set up a caller, its permission for one turn and the expected tools. A
+failure could mean that tools are missing or conversations are poorly isolated. The examples
+do not enable semantic Recall or change saved facts.
 
 ## What it is responsible for
 
@@ -20,6 +28,9 @@ let tests try different credentials, threads and call identifiers with the same
 arguments.
 
 ## How it connects
+
+Computer tests use the examples to check separation between threads, while Server tests
+check the permission and choice of tools.
 
 [Tool offers](../../../../../libs/tools/offers/README.md) check the prepared list.
 The [Computer tests](../../../../../apps/computer/test/private/README.md) exercise

@@ -1,5 +1,20 @@
 # Private recall loading
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Private recall loading
+
+**Using personal memory in a private chat**
+
+Start a private thread → **Load and discover the recall tool** → Accept input on the ready thread
+
+An assistant should be able to look up personal memory only from the right private
+conversation. This record explains how the computer loads the recall tool and waits until it
+has been found before accepting input. Server approval delivery, later server checks and
+real recall calls were still to be built.
+
+The private runner starts the thread and reports it. A matching load request then lets the
+loader add recall for that session alone, and the runner waits for discovery before
+accepting input.
+
 ## What this is
 
 The computer can load recall on a private thread through its authenticated bridge.

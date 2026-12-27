@@ -1,5 +1,18 @@
 # F2 drawers, sheets and mobile menus
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › F2 drawers, sheets and mobile menus
+
+**Using the workspace on a computer or phone**
+
+Open a side panel or menu → **Read or act inside it** → Close it and return to the page
+
+People open side panels to check a file, watch the assistant's computer or move around on a
+phone. This record from 4 October 2026 shows how those panels were checked after a review
+found problems with closing, sizing and readable colours.
+
+Developers changing a drawer, sheet or phone menu can compare their work with these captures
+and results.
+
 Review-fix receipt: 4 October 2026, `work/f2-drawers`, draft PR #146 / issue #132.
 Initially rebased onto F1 `c9eaa86`, with completion and ancestry checked. F1 then
 advanced during qualification; the final stack was rebased onto `6441b66` and

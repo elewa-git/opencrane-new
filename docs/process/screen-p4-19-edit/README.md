@@ -1,5 +1,19 @@
 # Persona edit and restart screen receipt
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Persona edit and restart screen receipt
+
+**Setting up an assistant's persona**
+
+Open the saved persona → **Edit or review a restart** → Confirm the change
+
+Restarting an assistant's persona can affect saved answers and an active approval, so people
+need to see the effect before confirming. These captures record the edit and restart
+screens, along with missing, changed and unavailable states. They use sample text and
+simulated replies at desktop and phone widths.
+
+Reviewers use the pictures to check that errors sit beside the right field and that phone
+actions stay reachable, while live behaviour and a fresh installation remain untested.
+
 These captures use intercepted API replies, reduced motion and sample text.
 They do not use a development stack or prove a fresh-install journey.
 

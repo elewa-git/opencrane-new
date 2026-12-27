@@ -1,12 +1,22 @@
 # Tool registry tests
 
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Event registry tests](../README.md) › Tool registry tests
+
+**Giving an assistant a tool**
+
+Ask an administrator for a tool → **Check the request, settings and use** → Review what the tool call did
+
 ## What this is
 
-Check how the event registry reads tool requests, settings, service starts and dispatch records.
-A reader must be able to tell which tool was available, who requested it and what happened
-when the agent used it.
+A member can ask for a tool, and an administrator can select an existing service in
+response. Later, a reader needs to know which tool was available, who requested it and what
+happened when the agent used it. These tests check that the saved records can answer those
+questions.
 
 ## Where it fits
+
+Developers compare the event registry with the checks for credential release and dispatch,
+and a failure shows where a tool's history could mislead a reader.
 
 These [shared tests](../README.md) compare the [event registry](../../../libs/events/main/README.md)
 with the checks used for [credential release](../../../libs/events/tools/credentials/README.md)
@@ -22,6 +32,14 @@ flowchart LR
   tests -.-> credentials
   tests -.-> calls
 ```
+
+### Business logic
+
+- Tool requests and administrators' answers must name the right author and subject.
+- Invalid Computer settings, service observations and incomplete credential release records
+  are rejected.
+- A tool call's start is kept separate from its outcome, which may remain uncertain.
+- Older audit records stay readable but give no permission to send a new request.
 
 ## What it is responsible for
 

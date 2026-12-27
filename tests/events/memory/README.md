@@ -1,12 +1,21 @@
 # Memory registry tests
 
+[OpenCrane](../../../README.md) › [Tests](../../README.md) › [Event registry tests](../README.md) › Memory registry tests
+
+**Correcting or forgetting a saved fact**
+
+Ask to correct or forget a fact → **Check the saved change** → Read the cleanup result
+
 ## What this is
 
-Check how Memory records pass through the event registry and replay checks.
-If a person corrects a fact or asks to forget it, another service must be
-able to read that change later without seeing the original text.
+People can correct something OpenCrane remembers or ask for it to be forgotten. Another
+service must be able to follow that change later without seeing the original text. These
+tests check that the record points to the right fact and keeps private content out.
 
 ## Where it fits
+
+Developers run the examples through the event parser as a service would during replay, then
+check that the saved context reader can use the registry's example.
 
 These [shared tests](../README.md) run in Vitest. They ask the
 [event parser](../../../libs/events/main/src/parse.ts) to read examples as a
@@ -22,6 +31,15 @@ flowchart LR
   registry -.-> records["Memory records"]
   registry -.-> context
 ```
+
+### Business logic
+
+- A correction keeps the previous revision and its replacement together. A change that
+  refers to a different fact, owner or conversation must fail.
+- A cleanup result may say that the work completed or was unavailable. Raw errors, private
+  text and keys are refused.
+- Current and earlier correction and removal records are both accepted.
+- The nightly review cap must stay at 100 euro cents.
 
 ## What it is responsible for
 

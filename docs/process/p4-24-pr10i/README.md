@@ -1,5 +1,18 @@
 # Routine scheduler delivery gate
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Routine scheduler delivery gate
+
+**Running a scheduled routine**
+
+Read the deployment setting → **Check that delivery is connected** → Allow or refuse the due scan
+
+A scheduler should never claim a due task when it has no safe way to deliver it. This record
+describes a deployment setting that guards the routines worker and is off by default. The
+worker does not start runs, and production delivery and live calls remained to be built.
+
+The background worker checks the setting at start-up, before it begins updating its read
+tables.
+
 ## What this is
 
 The routines worker now checks one deployment setting before it starts updating
