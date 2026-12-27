@@ -13,7 +13,8 @@ the running writer.
 [Settings](settings.ts) require local services, a dedicated certificate
 and public signature verification keys. The writer must use its
 [own NATS identity](../../../../libs/event-store/main/test/fixture/README.md). [The lease check](lease.ts)
-fails if the active database session stops responding. [The private
+checks the installed writer before each poll. Later checks on the same session
+use the command deadline. [The private
 listener](listener.ts) waits for accepted requests before closing the
 connection and releasing the lease.
 

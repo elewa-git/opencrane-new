@@ -13,11 +13,12 @@ has handled the report.
 [The listener](listener.ts) checks its private connection, accepts one
 report and checks that the writer still holds its database lease.
 
-[The poll](poll.ts) checks the same session and event log before the Gateway
-reader runs. It waits for successful delivery before the writer checks the
-month and any overdue reservations. The local reader is the sole source
-of reports. Tests with a private listener must also check whether another
-report is still arriving. A lost lease stops the writer in either case.
+[The poll](poll.ts) checks the writer session first. The launcher then
+checks its own services and uses the reader once. Budget checks the event
+log and waits for delivery before checking the month and overdue reservations.
+The installed process has a single local reader. Tests with a private listener
+also check whether another report is still arriving. A lost lease stops
+the installed writer.
 
 ## How it connects
 

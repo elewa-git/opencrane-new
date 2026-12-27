@@ -14,6 +14,9 @@ the latest saved configuration and ignores outdated routes.
   and recovery from a delayed NATS reply.
 - [The lease check](poll-lease.ts) fails one database query with a broker timeout
   after the month check. The process must exit before expiring any reservations.
+  A request for Approver’s public keys checks only whether the listener is
+  still reachable during Gateway shutdown. The test never asks for
+  permission or a change to spending.
 - [Final reports](final-usage.ts) adds a report as Agent Gateway stops and can simulate a
   failed query on the writer’s original connection. Check the exit status and saved events.
 - [Key location](model-key-location.test.ts) checks how the launcher selects the default

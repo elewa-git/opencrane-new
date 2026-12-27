@@ -169,7 +169,7 @@ it.each(finalReports)(
 );
 
 const pollPreload = resolve('apps/server/test/models/startup/poll-lease.ts');
-const lostProbe = 'probe failed';
+const lostProbe = 'probe failed|closed';
 
 /** A failed lease probe must stop admission before expiry, even on a broker timeout. */
 async function exitsAfterLostLease()
@@ -181,6 +181,9 @@ async function exitsAfterLostLease()
   try
   {
     await waitForUsageEvent(nats.store, fixture.initialUsageId);
+    const keys = await fetch(`http://127.0.0.1:${fixture.decisionPort}/jwks.json`);
+    assert.equal(keys.status, 200);
+    await keys.body?.cancel();
     const trace = resolve(fixture.directory, 'poll-lease');
     await writeFile(trace, '');
     await waitForProcessExit(fixture.child);

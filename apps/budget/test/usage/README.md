@@ -10,9 +10,10 @@ choose the price. Keep the same file offset if the receipt is lost.
 ## Main files
 
 [Local polling tests](local-poll.test.ts) hold a read open and interrupt
-the lease before each step. They compare a real broker timeout during
-delivery with the same failure during a lease check. Only the first
-allows the launcher to retry.
+the lease before each step. They check the original session before the
+Gateway check, reject a second read and stop on a lost lease. They compare
+a real broker timeout during delivery with the same failure during a lease
+check. Only the first allows the launcher to retry.
 
 [Transport tests](transport.test.ts) interrupt a reply after saving a report.
 They replay that line and check the recorded amount at settlement. Repeating

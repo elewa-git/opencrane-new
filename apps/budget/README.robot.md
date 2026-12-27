@@ -107,20 +107,24 @@ this listener to that process or give it wider event permissions.
 ## Poll order under the writer lease
 
 After replay, `runBudget` binds [one poll](src/usage/poll.ts) to the writer and
-its locked connection. The [models process](../server/src/models-main.ts)
-supplies the local Gateway reader on each tick. A second call during a poll
-fails. Check the session and broker first. After the reader succeeds,
-check the same session before
-`period()` and again before `expire()`. Let a failure stop the remaining
-steps. The actor still owns the UTC month and three-minute expiry rule.
+its locked connection. Each `begin()` checks that session with `SELECT 1`
+before returning a reader for one pass. The [models process](../server/src/models-main.ts)
+checks its services before invoking the reader. Reject concurrent polls and
+attempts to reuse the same reader.
+
+Read NATS metadata and then ingest Gateway usage. Check the original session
+again before `period()` and before `expire()`, with the command deadline for
+each probe. Stop on the first failure. The actor still owns the UTC month
+and three-minute expiry rule.
 
 The [private usage fixture](test/usage/transport.test.ts) also accepts
-reports over HTTP. Supply `requireIdle` from that same private listener.
-Each successful lease check immediately before a period or expiry pass must also find the
-listener open and idle. An authenticated `POST /usage` counts as pending
-from acceptance of its headers through the writer's response. A pending
-upload stops the poll even if its own file reader had no lines to send.
-The next pass checks the lease and reads usage again.
+reports over HTTP. It uses the command deadline for all three probes.
+Supply `requireIdle` from the same private listener. Before a period or
+expiry pass the listener must still be open and idle after the lease check.
+An authenticated `POST /usage` counts as pending from acceptance of its
+headers through the writer's response. A pending upload stops the poll
+even if the reader has no lines to send. The next pass checks the lease
+and reads usage again.
 
 The reader advances past each confirmed line even if a later line fails.
 An incomplete last line waits for the next regular read. The shutdown
@@ -128,8 +132,9 @@ read rejects a truncated line and never starts a new poll.
 
 The installed process checks provider readiness before reading the file.
 Its outage handler can retry a failure to reach the broker. A failure of
-the locked session always stops the process, even if the cause looks like
-a broker timeout.
+a poll's lease check always stops the process, even when the cause looks
+like a broker timeout. Only in this case, close the private listeners
+before stopping the Gateway child.
 
 A separate service would need to learn which Gateway reports have been delivered
 before expiring holds. This listener only sees requests that reached it.

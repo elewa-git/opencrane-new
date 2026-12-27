@@ -34,8 +34,17 @@ function installedWriter()
   const expire = vi.fn<() => Promise<void>>();
   expire.mockResolvedValue();
   const writer = { store: { head }, period, expire };
-  const poll = localBudgetPoll(locked, writer);
-  return { poll, query, head, ingest, period, expire };
+  const { begin, lostLease } = localBudgetPoll(locked, writer);
+
+  async function poll(reader: () => Promise<void>, gateway?: () => void)
+  {
+    const read = await begin();
+    gateway?.();
+    await read(reader);
+    return read;
+  }
+
+  return { poll, lostLease, query, head, ingest, period, expire };
 }
 
 /** Wait for delivery and check the same session at each step. */
@@ -52,13 +61,17 @@ async function oneReader()
   }
 
   ingest.mockImplementationOnce(pause);
-  const pending = poll(ingest);
+  const gateway = vi.fn<() => void>();
+  const pending = poll(ingest, gateway);
   try
   {
     await Promise.race([reading.promise, pending]);
     await assert.rejects(poll(ingest), /already in progress/u);
     assert.equal(query.mock.calls.length, 1);
-    assert.ok(query.mock.invocationCallOrder[0]! < head.mock.invocationCallOrder[0]!);
+    const initialProbe = ['SELECT 1'];
+    assert.deepEqual(query.mock.calls[0], initialProbe);
+    assert.ok(query.mock.invocationCallOrder[0]! < gateway.mock.invocationCallOrder[0]!);
+    assert.ok(gateway.mock.invocationCallOrder[0]! < head.mock.invocationCallOrder[0]!);
     assert.ok(head.mock.invocationCallOrder[0]! < ingest.mock.invocationCallOrder[0]!);
     assert.equal(ingest.mock.calls.length, 1);
     assert.equal(period.mock.calls.length, 0);
@@ -68,9 +81,13 @@ async function oneReader()
   {
     resume.resolve();
   }
-  await pending;
+  const read = await pending;
+  await assert.rejects(read(ingest), /already used/u);
   assert.equal(query.mock.calls.length, 3);
-  assert.ok(period.mock.invocationCallOrder[0]! < expire.mock.invocationCallOrder[0]!);
+  assert.ok(ingest.mock.invocationCallOrder[0]! < query.mock.invocationCallOrder[1]!);
+  assert.ok(query.mock.invocationCallOrder[1]! < period.mock.invocationCallOrder[0]!);
+  assert.ok(period.mock.invocationCallOrder[0]! < query.mock.invocationCallOrder[2]!);
+  assert.ok(query.mock.invocationCallOrder[2]! < expire.mock.invocationCallOrder[0]!);
   assert.equal(expire.mock.calls.length, 1);
 }
 
@@ -109,10 +126,17 @@ async function fatalSessionLoss()
     return true;
   }
 
+  const beforeRead = installedWriter();
+  const gateway = vi.fn<() => void>();
+  beforeRead.query.mockRejectedValueOnce(lost);
+  await assert.rejects(beforeRead.poll(beforeRead.ingest, gateway), isFatal);
+  assert.equal(beforeRead.lostLease(), true);
+  await assert.rejects(beforeRead.poll(beforeRead.ingest, gateway), isFatal);
+  assert.equal(beforeRead.query.mock.calls.length, 1);
+  assert.equal(beforeRead.head.mock.calls.length, 0);
+  assert.equal(gateway.mock.calls.length, 0);
+
   const beforePeriod = installedWriter();
-  beforePeriod.query.mockRejectedValueOnce(lost);
-  await assert.rejects(beforePeriod.poll(beforePeriod.ingest), isFatal);
-  assert.equal(beforePeriod.head.mock.calls.length, 0);
 
   function loseDuringDelivery()
   {
@@ -121,6 +145,7 @@ async function fatalSessionLoss()
   }
 
   await assert.rejects(beforePeriod.poll(loseDuringDelivery), isFatal);
+  assert.equal(beforePeriod.lostLease(), true);
   assert.equal(beforePeriod.period.mock.calls.length, 0);
   assert.equal(beforePeriod.expire.mock.calls.length, 0);
 
@@ -134,19 +159,21 @@ async function fatalSessionLoss()
 
   beforeExpiry.period.mockImplementationOnce(loseDuringPeriod);
   await assert.rejects(beforeExpiry.poll(beforeExpiry.ingest), isFatal);
+  assert.equal(beforeExpiry.lostLease(), true);
   assert.equal(beforeExpiry.expire.mock.calls.length, 0);
 }
 
 /** The caller must see each broker failure unchanged and can retry an interrupted read. */
 async function failedDelivery()
 {
-  const { poll, head, ingest, period, expire } = installedWriter();
+  const { poll, lostLease, head, ingest, period, expire } = installedWriter();
   const outage = await eventStoreOutage();
   head.mockRejectedValueOnce(outage);
   await assert.rejects(poll(ingest), outage);
   assert.equal(ingest.mock.calls.length, 0);
   ingest.mockRejectedValueOnce(outage);
   await assert.rejects(poll(ingest), outage);
+  assert.equal(lostLease(), false);
   assert.equal(period.mock.calls.length, 0);
   assert.equal(expire.mock.calls.length, 0);
   await poll(ingest);

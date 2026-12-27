@@ -5,6 +5,12 @@ import type { Db } from '@opencrane/projections/db';
 
 const probe = 'SELECT 1';
 
+/** Preserve the installed process's initial session check before its service checks. */
+export async function beginPoll(locked: Db): Promise<void>
+{
+  await locked.query(probe);
+}
+
 /** A failed probe stops admission even when another pool connection would still respond. */
 export async function checkLease(locked: Db): Promise<void>
 {

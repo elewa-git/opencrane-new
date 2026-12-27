@@ -82,7 +82,13 @@ export interface BudgetLease
 }
 
 /** Run the local reader under the writer lease before changing periods or expiring holds. */
-type BudgetPoll = (ingest: () => Promise<void>) => Promise<void>;
+interface BudgetPoll
+{
+  /** Check the session before the launcher checks Gateway health. Allow one usage pass. */
+  begin: () => Promise<(ingest: () => Promise<void>) => Promise<void>>;
+  /** Distinguish a failed lease probe from other reasons to shut down. */
+  lostLease: () => boolean;
+}
 
 /** Ask Budget to keep leadership until the installed services have finished shutting down. */
 export type RunBudget = (

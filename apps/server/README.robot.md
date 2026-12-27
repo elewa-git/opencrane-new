@@ -2570,11 +2570,15 @@ For polling and shutdown, `gatewayUsageWriter` supplies the silo, its event
 store, and the active writer's `effect` and `uncertain` callbacks. The reader
 does not receive the actor's spending settings or admission operations.
 The models process keeps one usage-file byte offset for its 100 ms ticks.
-[Budget](../budget/src/usage/poll.ts) checks the writer session and NATS
-metadata before calling the reader. The process detects broker outages even
-when idle and restarts after 15 seconds. After a successful read, Budget
+[Budget](../budget/src/usage/poll.ts) checks the writer session before
+the process starts the catalogue and configuration checks. Only a healthy
+Gateway continues to the NATS metadata check and the usage reader. The
+process detects broker outages even when idle and restarts after 15
+seconds. After a successful read, Budget
 checks the original session again before changing month and before expiring
-reservations. A failed lease check stops the process without a broker retry.
+reservations. If any of those three session checks fails, close the private
+listeners before stopping the Gateway child. The process exits with an
+error and never retries the lease as a broker outage.
 On SIGTERM or SIGINT, stop Agent Gateway and wait for both pipes and all file writes.
 Check the original PostgreSQL session again before reading from the same offset.
 Only the active budget writer can save those final reports. Release the lease after

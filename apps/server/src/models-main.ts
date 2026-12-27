@@ -374,14 +374,14 @@ async function runAsLeader(
     let eventStoreUnavailableSince: number | undefined;
     let eventStoreUnavailableErrorName: string | undefined;
     while (!stop.signal.aborted) {
-      await locked.query('SELECT 1'); // Lease connection loss must stop admission.
+      const poll = await lease.poll.begin();
       watch.tick(watchFailed);
       configurationWorker!.tick(configurationFailed);
       if (!gateway.healthy())
         throw new Error('Gateway stopped');
       let budgetTickSucceeded = false;
       try {
-        await lease.poll(readUsage);
+        await poll(readUsage);
         if (!stop.signal.aborted)
           await routines.poll();
         budgetTickSucceeded = true;
@@ -403,7 +403,11 @@ async function runAsLeader(
     }
     finalPollCompleted = true;
   } finally {
-    const shutdown = [stopWatch, stopRelay, stopConfiguration, stopGateway, stopListeners];
+    // A failed session cannot admit new requests while the Gateway child drains.
+    const workers = [stopWatch, stopRelay, stopConfiguration, stopGateway];
+    const shutdown = lease.poll.lostLease()
+      ? [stopListeners, ...workers]
+      : [...workers, stopListeners];
     await closeServices(shutdown);
   }
 }
