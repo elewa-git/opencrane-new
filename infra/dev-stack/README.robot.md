@@ -118,7 +118,9 @@ The [website tests](test/website-permission.ts) use the same issuance and role
 checks on two pairs of disposable certificates. `temporaryWebsiteCredentials`
 accepts no installation directory and deletes both pairs from disk before the
 test opens its loopback ports. The [four service roles](../../libs/computers/website-permissions/src/roles.ts)
-use separate private keys. Neither test issuer belongs to a packaged service.
+use separate private keys. A supplied namespace gives each listener one private
+Service name without a loopback alternative. Neither test issuer belongs to a
+packaged service.
 
 ## Personal Memory tool stand-in
 

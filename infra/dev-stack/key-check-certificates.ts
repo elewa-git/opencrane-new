@@ -10,6 +10,7 @@ import {
   BudgetCommandIdentity, budgetServiceName, SettlementIdentity, UsageIdentity,
 } from '@opencrane/budgets-commands/transport';
 import { WebsiteRole, WebsiteService } from '@opencrane/computers-website-permissions/roles';
+import { websiteAddress } from '@opencrane/computers-website-permissions/settings';
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import { ApprovalIdentity, approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 
@@ -88,7 +89,7 @@ const approvalWebsiteTest = {
 } as const;
 type BudgetRoles = typeof budgetCommand | typeof settlement | typeof usage;
 type WebsiteTestRoles = typeof adminWebsiteTest | typeof approvalWebsiteTest;
-type Roles = typeof submission | typeof approval | BudgetRoles | WebsiteTestRoles;
+type Roles = typeof submission | typeof approval | BudgetRoles | ReturnType<typeof websiteRoles>;
 
 const clientAuth = '1.3.6.1.5.5.7.3.2';
 const serverAuth = '1.3.6.1.5.5.7.3.1';
@@ -351,15 +352,27 @@ export async function ensureUsageCredentials(directory: string, namespace?: stri
   return { gateway: pair.client, writer: pair.listener };
 }
 
+/** Give each test listener either its own private Service name or a loopback address. */
+function websiteRoles(roles: WebsiteTestRoles, namespace?: string)
+{
+  if (namespace === undefined)
+    return roles;
+  const target = { service: roles.host, namespace };
+  const host = websiteAddress(target);
+  return { ...roles, host, local: false } as const;
+}
+
 /** Issue two separate test authorities. Delete all files before handing any roles to a test. */
-export async function temporaryWebsiteCredentials()
+export async function temporaryWebsiteCredentials(namespace?: string)
 {
   const prefix = join(tmpdir(), 'website-permissions-');
   const directory = await mkdtemp(prefix);
   try
   {
-    const submission = await provision(directory, adminWebsiteTest);
-    const approval = await provision(directory, approvalWebsiteTest);
+    const adminPair = websiteRoles(adminWebsiteTest, namespace);
+    const approverPair = websiteRoles(approvalWebsiteTest, namespace);
+    const submission = await provision(directory, adminPair);
+    const approval = await provision(directory, approverPair);
     return { submission, approval };
   }
   finally

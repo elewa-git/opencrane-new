@@ -3,6 +3,7 @@ import { onTestFinished } from 'vitest';
 
 import type { Binding } from '@opencrane/authz/client';
 import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
+import { websiteAddress } from '@opencrane/computers-website-permissions/settings';
 import {
   websiteClient, websiteHandler,
 } from '@opencrane/computers-website-permissions/transport';
@@ -34,7 +35,9 @@ export async function websiteEndpoint(
   const { handle, tls } = websiteHandler(identity, check, target);
   const listener = await startPrivateHttps(0, handle, tls);
   onTestFinished(listener.close);
-  return listener;
+  const address = new URL(listener.url);
+  address.hostname = websiteAddress(target);
+  return { url: address.origin, close: listener.close };
 }
 
 /** Connect Admin, Gateway and Approver over two separately authenticated loopback connections. */
@@ -45,16 +48,19 @@ export async function testWebsiteServices(store: EventStore, binding: Binding)
 }
 
 /** Allow a transport test to delay or substitute a decision without changing a live service. */
-export async function websiteChannels(silo: string, approve: CheckWebsitePermission)
+export async function websiteChannels(
+  silo: string, approve: CheckWebsitePermission, namespace?: string,
+)
 {
-  const { submission, approval } = await temporaryWebsiteCredentials();
+  const { submission, approval } = await temporaryWebsiteCredentials(namespace);
   const admin = { local: submission.client, peer: submission.listener.cert };
   const receive = { local: submission.listener, peer: submission.client.cert };
   const refer = { local: approval.client, peer: approval.listener.cert };
   const review = { local: approval.listener, peer: approval.client.cert };
 
-  const destination = { service: WebsiteService.Approver };
-  const entry = { service: WebsiteService.Gateway };
+  const location = namespace === undefined ? {} : { namespace };
+  const destination = { service: WebsiteService.Approver, ...location };
+  const entry = { service: WebsiteService.Gateway, ...location };
   const approver = await websiteEndpoint(review, approve, destination);
   const forward = websiteClient(approver.url, refer, destination);
   const operation = websitePermission(silo, forward);

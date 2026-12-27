@@ -18,18 +18,17 @@ import type { WebsiteEndpoint, WebsiteIdentity } from './transport.types.ts';
 const path = '/permissions/websites';
 const json = 'application/json';
 const unavailable = 'Website permission unavailable';
-const loopback = '127.0.0.1';
 const https = 'https:';
 
 /** Require a fresh TLS session on every hop and limit each peer to its own issuer. */
 const websiteTlsVersion = 'TLSv1.3';
 
 /** Prevent a permission reference from going to a different service or URL. */
-function endpoint(origin: string)
+function endpoint(origin: string, host: string)
 {
   const address = new URL(origin);
-  if (address.protocol !== https || address.hostname !== loopback ||
-      address.origin !== origin || !address.port)
+  if (address.protocol !== https || address.hostname !== host ||
+      address.origin !== origin || Number(address.port) < 1)
     throw new Error(unavailable);
   return new URL(path, address);
 }
@@ -56,8 +55,8 @@ export function websiteClient(
   origin: string, identity: WebsiteIdentity, target: WebsiteEndpoint,
 ): CheckWebsitePermission
 {
-  const url = endpoint(origin);
   const caller = websiteCaller(target, identity);
+  const url = endpoint(origin, caller.address);
   const verify = verifyListener(caller.peer);
 
   /** Bind this answer to the supplied operation, administrator, change, installation and attempt. */

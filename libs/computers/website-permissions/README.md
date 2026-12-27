@@ -21,7 +21,7 @@ flowchart LR
   gateway -.->|check both connections| transport
   approver -.->|check replies| transport
   transport -.->|validate fields| contract["Website permission contract"]
-  transport -.->|check certificate and role| peers["Service certificate checks"]
+  transport -.->|check host and role| peers["Service certificate checks"]
 ```
 
 ## What it is responsible for
@@ -46,7 +46,8 @@ nice -n 10 npx vitest run --maxWorkers=1 apps/admin-api/test
 ```
 
 Use the private listener address and the client identity for this connection.
-The [certificate checks](../../secrets/certificates/README.md) run before opening
+For a private Service, supply the installation namespace as well. The
+[certificate checks](../../secrets/certificates/README.md) run before opening
 a connection.
 
 ```ts

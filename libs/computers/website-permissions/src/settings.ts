@@ -4,11 +4,13 @@ import { createPrivateKey, type X509Certificate } from 'node:crypto';
 import {
   certificate, clientAuthentication, correctPeer, serverAuthentication,
 } from '@opencrane/secrets-certificates/peers';
+import { privateServiceName } from '@opencrane/secrets-certificates/service-name';
 
 import { WebsiteRole, WebsiteService } from './roles.ts';
 import type { WebsiteEndpoint, WebsiteIdentity } from './transport.types.ts';
 
 const refused = 'Website permission identity refused';
+const loopback = '127.0.0.1';
 const callers = {
   [WebsiteService.Gateway]: WebsiteRole.Admin,
   [WebsiteService.Approver]: WebsiteRole.Reviewer,
@@ -17,6 +19,17 @@ const listeners = {
   [WebsiteService.Gateway]: WebsiteRole.Gateway,
   [WebsiteService.Approver]: WebsiteRole.Approver,
 };
+
+/** Derive the expected host from the listener role and a single installation label. */
+export function websiteAddress(endpoint: WebsiteEndpoint)
+{
+  const { service, namespace } = endpoint;
+  if (service !== WebsiteService.Gateway && service !== WebsiteService.Approver)
+    throw new Error(refused);
+  if (namespace === undefined)
+    return loopback;
+  return privateServiceName(service, namespace, refused);
+}
 
 /** Accept only one authorised use and a signature from this installation's chosen authority. */
 function requirePeer(
@@ -34,10 +47,7 @@ function verifiedPair(
 )
 {
   const service = endpoint.service;
-  if (service !== WebsiteService.Gateway && service !== WebsiteService.Approver)
-    throw new Error(refused);
-  if (endpoint.namespace !== undefined)
-    throw new Error(refused);
+  const address = websiteAddress(endpoint);
 
   const sender = certificate(client, callers[service], refused);
   const receiver = certificate(listener, listeners[service], refused);
@@ -47,10 +57,12 @@ function verifiedPair(
     throw new Error(refused);
   requirePeer(sender, authority, callers[service], clientAuthentication);
   requirePeer(receiver, authority, listeners[service], serverAuthentication);
-  const expected = 'IP Address:127.0.0.1, DNS:' + service;
+  const expected = endpoint.namespace === undefined
+    ? 'IP Address:' + address + ', DNS:' + service
+    : 'DNS:' + address;
   if (receiver.subjectAltName !== expected)
     throw new Error(refused);
-  return { sender, receiver };
+  return { sender, receiver, address };
 }
 
 /** Keep a private copy of the checked buffers. Never give the other service a private key. */
@@ -67,7 +79,7 @@ export function websiteCaller(endpoint: WebsiteEndpoint, identity: WebsiteIdenti
 {
   const pair = verifiedPair(endpoint, identity, identity.local.cert, identity.peer);
   const local = ownCredentials(identity, pair.sender);
-  return { local, peer: pair.receiver };
+  return { local, peer: pair.receiver, address: pair.address };
 }
 
 /** Prepare only the credentials needed to recognise this listener's designated caller. */

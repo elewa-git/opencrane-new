@@ -10,7 +10,7 @@ The [test setup](../../../infra/dev-stack/test/website-permission.ts) supplies a
 different authority and two distinct roles for each connection. Each
 [identity](src/transport.types.ts) holds only its own private key and
 certificate, its issuing authority and the peer's public certificate.
-The client requires an HTTPS loopback origin with a port. Require mutual
+A local test uses exactly the HTTPS loopback origin with a port. Require mutual
 TLS 1.3 and the expected peer's public certificate. A resumed request or a
 connection using a role from a different installation must fail.
 
@@ -21,6 +21,17 @@ certificate names. Gateway uses a different certificate again when contacting
 Approver. The fixture deliberately uses issuers named `opencrane-test-website-request`
 and `opencrane-test-website-approval`. The service names are public.
 No production installation trusts either test authority.
+
+## Installation addresses
+
+Use `websiteAddress` from `@opencrane/computers-website-permissions/settings`.
+Pass the fixed [service role](src/roles.ts) and one installation namespace.
+Use `agent-gateway.<namespace>.svc` or `approver.<namespace>.svc`.
+Require a single DNS name on the listener certificate. Do not allow a wildcard,
+additional names or an IP address. If the namespace is absent, require a
+loopback certificate with the selected service name. An empty or malformed
+namespace is an error. Require the exact HTTPS origin and a non-zero port.
+No paths, URL parameters, redirects or fallback addresses are allowed.
 
 ## Before opening a socket
 

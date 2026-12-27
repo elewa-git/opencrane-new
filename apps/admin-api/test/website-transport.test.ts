@@ -4,7 +4,7 @@ import { X509Certificate } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { request } from 'node:https';
 
-import { assert, it } from 'vitest';
+import { afterEach, assert, it, vi } from 'vitest';
 
 import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
 import { websiteClient } from '@opencrane/computers-website-permissions/transport';
@@ -16,9 +16,12 @@ import type {
 } from '@opencrane/protocol-computers-destinations/approval.types';
 
 import { temporaryWebsiteCredentials } from '../../../infra/dev-stack/key-check-certificates.ts';
+import { localService } from '../../../infra/dev-stack/test/service-name.ts';
 import {
   websiteChannels, websiteEndpoint,
 } from '../../../infra/dev-stack/test/website-permission.ts';
+
+afterEach(vi.restoreAllMocks);
 
 const operationName = 'egress.domains_set';
 const installation = 'example';
@@ -216,3 +219,64 @@ async function localIdentityChecks()
 
 it('rejects credentials for a different service or authority before opening a socket',
   localIdentityChecks, fixtureDeadlineMs);
+
+const testNamespace = 'admin-7';
+const gatewayName = 'agent-gateway.admin-7.svc';
+const approverName = 'approver.admin-7.svc';
+
+/** Resolve both Service names to test listeners without disabling the real TLS host checks. */
+async function verifyPrivateNames()
+{
+  const { received, observe } = observedRefusal();
+  const peers = await websiteChannels(installation, observe, testNamespace);
+  const queries = localService();
+  const signal = new AbortController().signal;
+  const answer = await peers.check(change, signal);
+  assert.isFalse(answer.allowed);
+  assert.deepEqual(received, [change]);
+  assert.deepEqual(queries, [gatewayName, approverName]);
+}
+
+it('checks both website services by their exact installation DNS names',
+  verifyPrivateNames, fixtureDeadlineMs);
+
+/** A service, namespace or URL supplied by another installation cannot select a destination. */
+async function rejectEndpointChanges()
+{
+  const { submission } = await temporaryWebsiteCredentials(testNamespace);
+  const client = { local: submission.client, peer: submission.listener.cert };
+  const listener = { local: submission.listener, peer: submission.client.cert };
+  const target = { service: WebsiteService.Gateway, namespace: testNamespace };
+  const local = { service: WebsiteService.Gateway };
+  const origin = 'https://agent-gateway.admin-7.svc:44301';
+  const { observe } = observedRefusal();
+  const queries = localService();
+  const otherHosts = [
+    'https://agent-gateway.foreign.svc:44301',
+    'https://agent-gateway.admin-7.svc:0',
+    'https://127.0.0.1:44301',
+    'https://approver.admin-7.svc:44301',
+    'http://agent-gateway.admin-7.svc:44301',
+    origin + '/personal-keys/verify',
+    origin + '?other=endpoint',
+  ];
+  for (const address of otherHosts)
+  {
+    const send = websiteClient.bind(null, address, client, target);
+    assert.throws(send);
+  }
+  const loopback = websiteClient.bind(null, 'https://127.0.0.1:44301', client, local);
+  assert.throws(loopback);
+  await rejects(websiteEndpoint(listener, observe, local));
+  for (const namespace of ['', 'Admin', 'other', 'admin-7.svc', 'foreign/api', '*.svc'])
+  {
+    const destination = { ...target, namespace };
+    const send = websiteClient.bind(null, origin, client, destination);
+    assert.throws(send);
+    await rejects(websiteEndpoint(listener, observe, destination));
+  }
+  assert.isEmpty(queries);
+}
+
+it('refuses a foreign namespace, a supplied URL and a loopback fallback before DNS',
+  rejectEndpointChanges, fixtureDeadlineMs);
