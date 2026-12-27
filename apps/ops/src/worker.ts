@@ -51,7 +51,7 @@ import { workerProjection } from './projector/selection.ts';
 import type { ProjectionSelection } from './projector/selection.types.ts';
 import type { ProjectionStartup } from './projector/startup.types.ts';
 import { runProjectionWorker } from './projector/startup.ts';
-import type { Handler } from '@opencrane/handlers/registration';
+import type { Handler } from '@opencrane/handlers/queue.types';
 import type { JetStreamRecoveryStatus } from '@opencrane/handlers-recovery/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { HandlerName } from '@opencrane/events/handlers';

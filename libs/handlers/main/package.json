@@ -8,6 +8,7 @@
     "./dispatcher": "./src/dispatcher.ts",
     "./registration": "./src/registration.ts",
     "./upgrade": "./src/upgrade.ts",
+    "./queue.types": "./src/queue.types.ts",
     "./queue": "./src/queue.ts",
     "./testing": "./test/helpers.ts"
   },

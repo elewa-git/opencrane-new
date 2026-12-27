@@ -18,7 +18,8 @@ import { EventSource as EventOrigin, PrincipalKind } from '@opencrane/events-env
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import type { HandlerRuntime } from '@opencrane/handlers/queue';
-import { registerHandler, type Handler } from '@opencrane/handlers/registration';
+import { registerHandler } from '@opencrane/handlers/registration';
+import type { Handler } from '@opencrane/handlers/queue.types';
 import { memoryIdentity, MemoryKeyStatus, type memoryKeys } from '@opencrane/projections/memory-keys';
 import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
 import { readEvents, type EventSource } from '@opencrane/projections/runner';

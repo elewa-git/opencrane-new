@@ -6,7 +6,8 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
-import { registerHandler, type HandlerAttempt } from '@opencrane/handlers/registration';
+import { registerHandler } from '@opencrane/handlers/registration';
+import type { HandlerAttempt } from '@opencrane/handlers/queue.types';
 import { prepareGatewayConfiguration, PublicationUnavailable }
   from '@opencrane/models/gateway-generation';
 import type { Db, Query } from '@opencrane/projections/db';

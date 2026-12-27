@@ -14,9 +14,10 @@ import type { Query } from '@opencrane/projections/db';
 
 import { withinAttempt } from './attempt.ts';
 import { handlerJobKey } from './job-key.ts';
-import type { QueueRow, QueueStartup, QueueValue, RuntimeOptions } from './queue.types.ts';
+import type {
+  Handler, HandlerAttempt, QueueRow, QueueStartup, QueueValue, RuntimeOptions,
+} from './queue.types.ts';
 import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
-import type { Handler, HandlerAttempt } from './registration.ts';
 
 /** Reserve one slot per handler to leave database connections for Server and other workers. */
 export const handlerWorkerConcurrency = 1;

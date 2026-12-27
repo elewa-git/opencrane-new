@@ -3,6 +3,9 @@
 For people, read [README.md](README.md) first.
 
 This package dispatches saved events to reactions and runs their jobs in PostgreSQL.
+Import `Handler` and `HandlerAttempt` directly from
+[`@opencrane/handlers/queue.types`](src/queue.types.ts) when a job needs the
+transaction, cancellation signal or deadline for one attempt.
 Register each reaction through [registration](src/registration.ts).
 [Subscription checks](../subscriptions/src/registration.ts) verify the job and its
 ordered event names before starting the queue or saving a manifest. Only workers

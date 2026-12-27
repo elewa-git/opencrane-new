@@ -1,8 +1,29 @@
-/** @file Describe the worker settings and PostgreSQL values used by the job queue. */
+/** @file Describe worker callbacks, settings and PostgreSQL values used by the job queue. */
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { RegisteredSubscription } from '@opencrane/handlers-subscriptions/types';
 import type { Logger } from '@opencrane/observability/service-logger.types';
-import type { Db } from '@opencrane/projections/db';
+import type { Db, Query } from '@opencrane/projections/db';
 
-import type { Handler } from './registration.ts';
+/** Share one cancellation signal and time limit with all the work for an attempt. */
+export interface HandlerAttempt
+{
+  /** Stop pending work when the worker cancels this attempt. */
+  signal: AbortSignal;
+  /** Stop waiting at this point on the monotonic clock in milliseconds. */
+  deadline: number;
+}
+
+/** Run a registered reaction with the database transaction for its queued event. */
+export interface Handler extends RegisteredSubscription
+{
+  /**
+   * Write SQL through the supplied transaction. Make external calls safe to retry
+   * because the local receipt cannot commit a remote effect.
+   */
+  handle(event: EventEnvelope, transaction: Query, attempt?: HandlerAttempt): Promise<void>;
+  /** Handle exhaustion only when the reaction saves durable failure evidence. */
+  exhausted?(event: EventEnvelope): Promise<boolean>;
+}
 
 /** Configure the queue and its reactions for one installation. */
 export interface RuntimeOptions

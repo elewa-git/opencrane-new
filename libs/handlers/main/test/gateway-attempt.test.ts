@@ -4,7 +4,8 @@ import { pgDb } from '@opencrane/projections/postgres';
 import type { Query } from '@opencrane/projections/db';
 import { expect, it, onTestFinished } from 'vitest';
 import { withinAttempt } from '../src/attempt.ts';
-import { registerHandler, type HandlerAttempt } from '../src/registration.ts';
+import { registerHandler } from '../src/registration.ts';
+import type { HandlerAttempt } from '../src/queue.types.ts';
 import { fixture, until } from './helpers.ts';
 
 async function releasesExpiredLock() {
