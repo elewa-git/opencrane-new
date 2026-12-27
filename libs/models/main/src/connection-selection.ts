@@ -241,6 +241,8 @@ async function access(
   }
   return fresh;
 }
+
+/** Refuse a selection if a grant or account stream moved before its deadline. */
 async function confirmPositions(store: Pick<EventStore, 'head'>, positions: Map<string, number>,
   deadline: number) {
   for (const [subject, sequence] of positions) {
