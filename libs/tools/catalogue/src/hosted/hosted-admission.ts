@@ -13,9 +13,12 @@ import {
   hostedImageScanClaimedSchema,
 } from '@opencrane/events-tools-images';
 import { losslessJson } from '@opencrane/events-json';
+import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import { databaseLifetimeMs } from '@opencrane/tools-images-contracts/settings';
 
 import type { Admission, Result } from './hosted-admission.types.ts';
+
+const admissionStatus = hostedAdmissionSchema.shape.status.enum;
 
 /** Check the requested image and attempt before the scanner adds its own claim ID. */
 const imageScanClaimInput = hostedImageScanClaimedSchema.omit({ claimantId: true });
@@ -59,10 +62,10 @@ function resultStatus(result: Result, now: number): Admission['status'] {
       expired = true;
     }
   }
-  if (unavailable) return 'unavailable';
-  if (failed) return 'rejected';
-  if (expired) return 'expired';
-  return 'admitted';
+  if (unavailable) return admissionStatus.unavailable;
+  if (failed) return admissionStatus.rejected;
+  if (expired) return admissionStatus.expired;
+  return admissionStatus.admitted;
 }
 
 /** Accept only the next attempt for a rejected or expired check on the same image. */
@@ -74,7 +77,7 @@ function eligibleRequest(state: Admission,
     return false;
   }
   const status = resultStatus({ ...state, checks: state.checks }, at);
-  return status === 'rejected' || status === 'expired';
+  return status === admissionStatus.rejected || status === admissionStatus.expired;
 }
 
 /** Require the original system identity and the exact silo and server. */

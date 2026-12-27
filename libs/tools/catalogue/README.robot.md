@@ -400,8 +400,10 @@ for the local tools and fixture.
 
 The [Server routes](../../../apps/server/src/integrations/routes.ts) supply the authenticated
 member for [registration](src/hosted/hosted-registration.ts) and requests for a new check.
-Registration receipts, the scan worker and admission replay share the
+Registration receipts, the scan worker, admission replay and hosted capture share the
 [installation reader](../../events/tools/registration/README.robot.md#first-installation).
+Capture uses the saved admission. It must match the observed image digest and
+platform, and still have a valid receipt for every required check.
 The scan worker also accepts a separate request for a later attempt.
 Each command reads history before asking [Tool review](../review/src/hosted-tool-command.ts)
 to check access and conditionally append. Only a rejected or expired check can

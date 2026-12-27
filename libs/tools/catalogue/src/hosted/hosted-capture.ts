@@ -1,11 +1,16 @@
 /** @file Record one admitted hosted run and the tools it reports through Gateway. */
-import { sha256Hex } from '@opencrane/events-digest';
-import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { z } from 'zod';
+
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { history } from '@opencrane/event-store/event-history';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { envelope } from '@opencrane/event-store/model-event';
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { sha256Hex } from '@opencrane/events-digest';
 import { isModelsWorker } from '@opencrane/events-envelope';
-import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
+import { data as eventFields } from '@opencrane/events-envelope/fields';
 import {
   ToolDiscoveryEventType,
   mcpHostedRunSchema,
@@ -13,13 +18,14 @@ import {
   mcpServerDiscoveredDataSchema,
   sameHostedRun,
 } from '@opencrane/events-tools-catalogue';
-import { foldHostedAdmission } from './hosted-image-reader.ts';
-import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import { type hostedImageCheckedSchema, HostedImageVerdict } from '@opencrane/events-tools-images';
+import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
+import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { databaseLifetimeMs } from '@opencrane/tools-images-contracts/settings';
-import { envelope } from '@opencrane/event-store/model-event';
-import { history } from '@opencrane/event-store/event-history';
-import { z } from 'zod';
-import { discoverInventory } from '@opencrane/agents-catalogue/discover';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
+
+import { foldHostedAdmission } from './hosted-image-reader.ts';
 
 /** Name only the two catalogue changes this worker may record. */
 type CaptureEvent =
@@ -29,16 +35,19 @@ type HostedRun = z.infer<typeof mcpHostedRunSchema>;
 type Catalogue = z.infer<typeof mcpServerDiscoveredDataSchema>;
 type ImageChecks = z.infer<typeof hostedImageCheckedSchema>['checks'];
 
-// Only the trusted worker supplies this transport. Its observe call reads the current
-// owned workload; its request call uses the checked discovery route through the gateway.
-export interface HostedCaptureTransport {
+/** Restrict the catalogue agent to one verified workload and two inventory methods. */
+export interface HostedCaptureTransport
+{
+  /** Return the image and Pod currently owned by the worker. */
   observe(signal: AbortSignal): Promise<HostedRun>;
+  /** Ask Gateway for the review description or one page of tool definitions. */
   request(method: InventoryMethod, cursor: string | undefined, signal: AbortSignal): Promise<string>;
 }
 
-const registrationSchema = z.object({ serverId: z.string(), kind: z.literal('hosted'),
-  locator: z.string(), installation: z.object({ platform: z.string() }),
-  credentialContract: z.unknown().optional() });
+const admitted = hostedAdmissionSchema.shape.status.enum.admitted;
+const admissionUnavailable = 'Hosted image admission unavailable';
+const uncertainStart = 'Hosted start outcome unknown';
+const captureTimeoutMs = 30_000;
 
 /** Identify a single Pod run across retries and lost replies. */
 function hostedStartId(silo: string, serverId: string, run: HostedRun) {
@@ -88,7 +97,7 @@ function capturedCatalogue(rows: StoredEvent[], captureId: string, run: HostedRu
   if (!isModelsWorker(saved.event)) {
     throw new Error('Hosted catalogue source unavailable');
   }
-  const data = z.record(z.string(), z.unknown()).parse(saved.event.data);
+  const data = eventFields(saved.event);
   const raw = saved.event.type === ToolDiscoveryEventType.ToolsChanged ? data['catalogue'] : data;
   const catalogue = mcpServerDiscoveredDataSchema.parse(raw);
   if (!catalogue.hostedRun || !sameHostedRun(catalogue.hostedRun, run)) {
@@ -99,19 +108,12 @@ function capturedCatalogue(rows: StoredEvent[], captureId: string, run: HostedRu
 
 /** Require current image checks for the exact registered workload. */
 function requireAdmission(rows: StoredEvent[], silo: string, serverId: string, run: HostedRun) {
-  const first = rows[0];
-  const registered = registrationSchema.safeParse(first?.event.data);
-  if (!first || first.event.type !== 'mcp.server_registered' || !registered.success ||
-      registered.data.serverId !== serverId || registered.data.credentialContract !== undefined ||
-      registered.data.installation.platform !== run.platform ||
-      !registered.data.locator.endsWith(`@sha256:${run.imageDigest}`)) {
-    throw new Error('Hosted registration unavailable');
-  }
+  // Admission already requires the original human registration and a credential-free installation.
   const admission = foldHostedAdmission(rows, silo, serverId);
-  if (!admission || admission.status !== 'admitted' ||
+  if (!admission || admission.status !== admitted ||
       admission.imageDigest !== run.imageDigest || admission.platform !== run.platform ||
       !admission.checks) {
-    throw new Error('Hosted image admission unavailable');
+    throw new Error(admissionUnavailable);
   }
   return earliestAdmissionExpiry(admission.checks);
 }
@@ -120,8 +122,8 @@ function requireAdmission(rows: StoredEvent[], silo: string, serverId: string, r
 function earliestAdmissionExpiry(checks: ImageChecks) {
   let expiresAt = Infinity;
   for (const check of Object.values(checks)) {
-    if (check.verdict !== 'pass') {
-      throw new Error('Hosted image admission unavailable');
+    if (check.verdict !== HostedImageVerdict.Pass) {
+      throw new Error(admissionUnavailable);
     }
     expiresAt = Math.min(expiresAt, Date.parse(check.expiresAt));
     if ('databaseUpdatedAt' in check) {
@@ -160,7 +162,7 @@ async function appendStart(store: EventStore, silo: string, serverId: string,
     ToolDiscoveryEventType.HostedStartObserved, data, startId);
   try {
     const result = await store.append({ event, expectedSequence: policy.sequence });
-    if (result.status === 'appended') {
+    if (result.status === AppendStatus.Appended) {
       return result.sequence;
     }
   } catch {
@@ -170,7 +172,7 @@ async function appendStart(store: EventStore, silo: string, serverId: string,
   requireAdmission(recovered, silo, serverId, run);
   const saved = savedStart(recovered, startId, serverId, run);
   if (!saved)
-    throw new Error('Hosted start outcome unknown');
+    throw new Error(uncertainStart);
   return saved.sequence;
 }
 
@@ -198,7 +200,7 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
   const event = envelope(silo, `mcp-${serverId}`, type, data, captureId);
   try {
     const result = await store.append({ event, expectedSequence: startSequence });
-    if (result.status === 'appended') {
+    if (result.status === AppendStatus.Appended) {
       return catalogue;
     }
   } catch {
@@ -216,7 +218,7 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
 async function capture(store: EventStore, silo: string, serverId: string,
   rawRun: HostedRun, transport: HostedCaptureTransport) {
   const run = mcpHostedRunSchema.parse(rawRun);
-  const signal = AbortSignal.timeout(30_000);
+  const signal = AbortSignal.timeout(captureTimeoutMs);
   const rows = await readRows(store, silo, serverId);
   const admissionExpiresAt = requireAdmission(rows, silo, serverId, run);
   checkedIdentity(await transport.observe(signal), run);
@@ -242,7 +244,7 @@ async function capture(store: EventStore, silo: string, serverId: string,
   checkedIdentity(await transport.observe(signal), run);
   signal.throwIfAborted();
   const catalogue = { serverId, ...inventory, hostedRun: run,
-    connectionId: `installed-${serverId}`, accountMode: 'none' as const };
+    connectionId: `installed-${serverId}`, accountMode: ToolAccountMode.None };
   const saved = await appendCatalogue(store, silo, serverId, run, catalogue,
     startSequence, captureId);
   return { schemaDigest: saved.schemaDigest };
