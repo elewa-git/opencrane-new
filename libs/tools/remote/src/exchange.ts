@@ -4,12 +4,13 @@ import { constants as status } from 'node:http2';
 
 import { ToolDispatchOutcome } from '@opencrane/events-tools-calls/dispatch';
 import { exchangeRemote } from '@opencrane/isolation/network/remote-https';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { createLogger } from '@opencrane/observability';
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 
-import type { RemoteExchange, RemoteObserver } from './exchange.types.ts';
+import type { ApprovedTool, RemoteExchange, RemoteObserver, RemoteTarget } from './exchange.types.ts';
 import { requireRemoteReply } from './reply.ts';
 
 const logger = createLogger('remote-tool');
@@ -105,4 +106,12 @@ export async function forwardRemote(call: RemoteExchange, response: ServerRespon
     : status.HTTP_STATUS_BAD_GATEWAY;
   response.writeHead(failure);
   response.end();
+}
+
+/** Pass only the checked destination, request bytes and approved tool fields to the adapter. */
+export function remoteExchange(target: RemoteTarget, permit: ApprovedTool, raw: string,
+  network: RemoteNetwork): RemoteExchange
+{
+  const { toolName, schemaDigest } = permit;
+  return { target, raw, network, toolName, schemaDigest };
 }

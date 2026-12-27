@@ -4,6 +4,9 @@
 
 Import the approved tool, destination and outcome types from `@opencrane/tools-remote/exchange.types`.
 Keep the account, permission and budget with the caller.
+Use `remoteExchange` from `@opencrane/tools-remote/exchange` to select only
+the checked destination, original bytes, network settings, tool name and
+schema digest. This step neither releases a key nor opens a connection.
 Call `forwardRemote` from `@opencrane/tools-remote/exchange` only after the
 Gateway has consumed a matching permit and checked access. Supply the address
 checked by Isolation and the original approved request bytes. The adapter builds

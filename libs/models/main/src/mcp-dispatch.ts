@@ -15,7 +15,7 @@ import {
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
   McpDispatchAttempt, McpDispatchOptions, McpPermitRequest, Permit,
-  PersonalDispatchRequest, Route, ToolDispatchServices, ToolEventLog,
+  Route, ToolDispatchServices,
 }
   from './mcp-dispatch.types.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
@@ -25,10 +25,8 @@ import {
   toolPermitHeader, toolRevisionHeader,
 } from '@opencrane/tools-dispatch/route';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
-import { forwardRemote } from '@opencrane/tools-remote/exchange';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
-import type { ApprovedTool, RemoteExchange, RemoteObserver, RemoteTarget }
-  from '@opencrane/tools-remote/exchange.types';
+import { forwardRemote, remoteExchange } from '@opencrane/tools-remote/exchange';
+import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 import { createLogger } from '@opencrane/observability';
 import { forward } from '@opencrane/tools-local';
@@ -45,12 +43,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
 import { requireOnlyAdmissions } from '@opencrane/authz-tools';
-import { preparePersonalCredential }
-  from './personal-mcp-dispatch.ts';
+import { personalDispatch, personalUnavailable } from './personal-mcp-dispatch.ts';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
-
-const personalUnavailable = 'Personal tool unavailable';
 
 type Policy = McpPermitRequest['policy'];
 /** Require a way to release the selected personal credential when a remote tool needs one. */
@@ -514,60 +509,4 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
 
   const permits = { bindPolicy, setPermit, acknowledged };
   return { permits, receive: toolReceiver(handle) };
-}
-
-/** Pass only the checked destination, request bytes and approved tool fields to the adapter. */
-function remoteExchange(target: RemoteTarget, permit: ApprovedTool, raw: string,
-  network: RemoteNetwork): RemoteExchange
-{
-  const { toolName, schemaDigest } = permit;
-  return { target, raw, network, toolName, schemaDigest };
-}
-
-/** Let the broker release one key only after the matching request has been admitted. */
-function personalDispatch(store: ToolEventLog['store'], silo: string,
-  request: PersonalDispatchRequest)
-{
-  const { permit, target, dispatch, body, res, deadline, network } = request;
-  const release = permit.release;
-  if (!target || !release)
-    return undefined;
-  if (!dispatch)
-    throw new Error(personalUnavailable);
-  const call = remoteExchange(target, permit, body, network);
-  const credentialDispatch = dispatch;
-  const credentialRelease = release;
-  let observer: RemoteObserver | undefined;
-  let sendCredential: (() => Promise<void>) | undefined;
-
-  /** Keep the released value out of the request object and all evidence callbacks. */
-  async function sendAccess(material: string)
-  {
-    if (!observer)
-      throw new Error(personalUnavailable);
-    await forwardRemote(call, res, observer, material);
-  }
-
-  /** Prepare the release evidence before entering the shared budget queue. */
-  async function prepare()
-  {
-    const credentialRequest = {
-      decisionId: permit.budget.decisionId,
-      release: credentialRelease,
-      deadline,
-      confirmAccess: permit.confirmAccess,
-      sendAccess,
-    };
-    sendCredential = await preparePersonalCredential(store, silo, credentialDispatch, credentialRequest);
-  }
-
-  /** Bind the outcome recorder before the broker rechecks access and releases the credential. */
-  async function send(observe: RemoteObserver)
-  {
-    if (!sendCredential)
-      throw new Error(personalUnavailable);
-    observer = observe;
-    await sendCredential();
-  }
-  return { prepare, send };
 }

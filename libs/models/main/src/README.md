@@ -26,7 +26,8 @@ Choose a model, check access before sending and account for usage afterwards.
   [local sender](../../../tools/local/README.md) or the [remote sender](../../../tools/remote/README.md).
 - [Credential release](credential-release.ts) reads the saved evidence and calls
   [Tools](../../../tools/credentials/release/README.md) to check the decision and
-  account. The [broker](credential-broker.ts) can then send the credential once.
+  account. [Personal delivery](personal-mcp-dispatch.ts) binds the checked request
+  to the [broker](credential-broker.ts), which can release a credential once.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
 - [Key verification](../../../tools/credentials/registration/src/identity.ts) and [sign-in settings](../../../tools/credentials/oauth/src/oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).

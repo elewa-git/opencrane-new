@@ -10,7 +10,8 @@ belongs to the request and can be shown without exposing a private credential.
 ## Main files
 
 - [Request](../../../protocol/tools/requests/src/request.ts) defines the JSON-RPC version and supported request identifiers.
-- [Exchange](exchange.ts) attaches the released key to one HTTPS request.
+- [Exchange](exchange.ts) selects the approved request fields and attaches any
+  released key to one HTTPS request.
 - [Exchange types](exchange.types.ts) name the approved tool, checked address and outcome callback.
 - [Revision](revision.ts) checks the server's declared capability.
 - [Reply](reply.ts) compares the identifiers and checks the response.

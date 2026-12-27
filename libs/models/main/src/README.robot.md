@@ -622,6 +622,11 @@ For an installed route, pass the original bytes, checked destination and optiona
 signed Memory context to [local delivery](../../../tools/local/README.robot.md).
 Keep the permit map and permission checks with the dispatcher.
 
+For a remote call, [Tools](../../../tools/remote/README.robot.md) selects the
+fields the network client needs. [Personal delivery](personal-mcp-dispatch.ts)
+prepares the broker before budget admission and supplies the outcome recorder
+before the broker releases the key. Pass the credential only to the sender.
+
 For published tools, [dispatch](mcp-dispatch.ts) requires both `status` and
 `outcome.kind` to be `appended` for the start. The store also returns an
 `appended` status when it finds a previously saved command. In that case
