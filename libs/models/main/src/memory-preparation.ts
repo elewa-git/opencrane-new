@@ -8,6 +8,7 @@ import type { parseMemoryRequest } from './mcp.ts';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { z } from 'zod';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
+import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { readEventFields } from '@opencrane/events-envelope/fields';
@@ -72,10 +73,10 @@ export async function prepareMemoryReceipts(store: EventStore, binding: Binding,
   const subjects = new Set([`ownership-${claims.silo}`, `member-${claims.requester}`,
     `assistant-${claims.assistant}`, grantStream('mcp_server', 'memory')]);
   for (const scopeId of readScopes) {
-    subjects.add(grantStream('memory_read', scopeId));
+    subjects.add(grantStream(readFacts, scopeId));
   }
   for (const scopeId of writeScopes) {
-    subjects.add(grantStream('memory_write', scopeId));
+    subjects.add(grantStream(writeFacts, scopeId));
   }
   const rows = [...conversation];
   for (const subject of subjects) {

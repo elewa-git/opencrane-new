@@ -1,4 +1,5 @@
 import { sha256HexOfJson } from '@opencrane/events-digest';
+import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { z } from 'zod';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
@@ -14,7 +15,7 @@ import { retainedContent } from './retained-content.ts';
 
 const grantCategories = new Set(['team', 'assistant', 'grant']);
 const supportedGrantResources = new Set([
-  'model', 'mcp_server', 'mcp_tool', 'shared_desktop', 'memory_read', 'memory_write',
+  'model', 'mcp_server', 'mcp_tool', 'shared_desktop', readFacts, writeFacts,
 ]);
 type Assistant = ReturnType<typeof assistantCreatedDataSchema.parse>;
 type Grant = ReturnType<typeof grantGivenDataSchema.parse>;

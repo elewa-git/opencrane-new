@@ -1,5 +1,6 @@
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { sha256HexOfJson } from '@opencrane/events-digest';
+import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { z } from 'zod';
 import { readFirstEvent } from '@opencrane/event-store/first-event';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
@@ -202,8 +203,8 @@ async function seedPersonalMemory(store: EventStore, trigger: EventEnvelope) {
   }
   const resources = [
     { resourceType: 'mcp_server', resourceId: 'memory' },
-    { resourceType: 'memory_read', resourceId: memoryScopeId(trigger.silo, 'person', memberId) },
-    { resourceType: 'memory_write', resourceId: memoryScopeId(trigger.silo, 'person', memberId) },
+    { resourceType: readFacts, resourceId: memoryScopeId(trigger.silo, 'person', memberId) },
+    { resourceType: writeFacts, resourceId: memoryScopeId(trigger.silo, 'person', memberId) },
   ];
   const member = { granteeId: memberId, granteeKind: 'member' };
   const assistantId = personalAssistantId(trigger.silo, memberId);

@@ -183,6 +183,9 @@ the expected position for the next append.
 reads indexed references and verifies up to 10,000 saved events. Retain
 group removals and revoked grants until the permission service has confirmed
 them. Missing receipts or unsupported records can prevent a complete review.
+Use the [grant resources](../../events/grants/src/changes.ts) `readFacts` and
+`writeFacts` when checking Memory. Wait for each grant or revocation to reach
+the permission service before returning the review.
 The review version includes the recorded positions, index generation,
 routine version and retained content. Keep the member and ownership positions
 in `reviewedRevision`.

@@ -27,6 +27,7 @@ import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { groupMembership } from '@opencrane/people/paying-group';
 import type { IncomingHttpHeaders } from 'node:http';
@@ -108,14 +109,15 @@ export async function memoryRights(store: EventStore, binding: Binding,
       activity.conversation, undefined, applied, readHistory, permissions);
     // Keep discovery free of fact access. Each recall checks its selected scope separately.
     if (parsed.input) {
-      let resourceTypes = ['memory_read'];
+      let resourceTypes = [readFacts];
       if (parsed.input.operation !== 'recall') {
         // Limit agent writes to the requester, even when shared sources and grants are valid.
         if (scope.scopeKind !== 'person' || scope.ownerId !== claims.requester) {
           throw new MemoryToolRefused(MemoryToolRefusal.PersonOnly);
         }
-        resourceTypes = ['memory_read', 'memory_write'];
-        if (parsed.input.operation === 'remember') resourceTypes = ['memory_write'];
+        resourceTypes = [readFacts, writeFacts];
+        if (parsed.input.operation === 'remember')
+          resourceTypes = [writeFacts];
       }
       for (const resourceType of resourceTypes) {
         await requireRecordedGrants(readHistory, binding.silo, claims, resourceType, scope.scopeId,
@@ -458,8 +460,8 @@ export async function loadedMemoryRights(store: EventStore, binding: Binding,
     readHistory, applied);
   await requireRecordedGrants(readHistory, binding.silo, claims, 'mcp_server', 'memory', fresh);
   await currentAuthority(store, binding, claims.requester, claims.assistant,
-    claims.conversation, 'memory_read', scopeId, fresh, conversation, undefined,
+    claims.conversation, readFacts, scopeId, fresh, conversation, undefined,
     applied, readHistory, permissions);
-  await requireRecordedGrants(readHistory, binding.silo, claims, 'memory_read', scopeId,
+  await requireRecordedGrants(readHistory, binding.silo, claims, readFacts, scopeId,
     fresh, selected.requesterGroup);
 }

@@ -192,7 +192,9 @@ between setup and dispatch.
 It calls `currentMembership` and
 [`personalAssistantId`](../../people/main/README.robot.md#personal-assistant-id)
 from People to check who may complete the saved welcome. Models uses the
-same ID when checking personal Memory grants.
+same ID when checking personal Memory grants. Read and write access to that
+collection use separate [resource names](../../events/grants/src/changes.ts)
+and separate grant streams.
 
 `seed-model-grants` handles `onboarding.completed`. It uses the existing
 conditional grant writer to save `mcp_server/memory` and the member’s personal
