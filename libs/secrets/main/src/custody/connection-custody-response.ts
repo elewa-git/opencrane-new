@@ -9,6 +9,9 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 /** Bound a single credential or provider error reply unless its protocol sets a different limit. */
 const defaultReplyBytes = 32_768;
 
+/** Reject empty or oversized decoded credentials even when the encoded text is valid. */
+const maximumTokenBytes = 8_192;
+
 /** Apply the same byte limit to a provider reply before decoding JSON or reading events. */
 export async function readResponseText(response: Response, maximumBytes: number)
 {
@@ -30,7 +33,8 @@ export async function readResponseText(response: Response, maximumBytes: number)
       }
       chunks.push(chunk.value);
     }
-    return Buffer.concat(chunks).toString();
+    const body = Buffer.concat(chunks);
+    return body.toString();
   } finally {
     await reader.cancel();
   }
@@ -52,7 +56,7 @@ export async function readResponse<Reply>(
 export function decodeToken(encoded: string)
 {
   const token = Buffer.from(encoded, 'base64');
-  if (token.length === 0 || token.length > 8192 || token.toString('base64') !== encoded) {
+  if (token.length === 0 || token.length > maximumTokenBytes || token.toString('base64') !== encoded) {
     return undefined;
   }
   return token;

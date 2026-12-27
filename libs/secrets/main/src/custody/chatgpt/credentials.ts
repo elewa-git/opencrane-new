@@ -13,7 +13,11 @@ import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 
 import { credential, type Credential, type CredentialClient as Client } from './schema.ts';
 
+/** Store a grant under the same reference format as the provider file reader. */
 const prefix = 'secret:provider-';
+const privateNameBytes = 32;
+const keyManagement = 'dir';
+const contentEncryption = 'A256GCM';
 const issuer = 'OpenCrane ChatGPT link';
 const storedCredential = credential.partial({ consentId: true });
 
@@ -36,11 +40,10 @@ function ownerQueue()
   };
 }
 
-/** Bind each encrypted grant to its registered client and member-specific owner. */
-export function credentialStore(config: Client, key: Uint8Array)
+/** Keep file references and encryption settings private to this registered client. */
+function grantFiles(config: Client, key: Uint8Array)
 {
   const secrets = providerSecrets(config.directory);
-  const mutate = ownerQueue();
 
   /** Only a missing file means unlinked. A corrupt or misplaced grant must fail closed. */
   async function read(owner: string)
@@ -49,7 +52,7 @@ export function credentialStore(config: Client, key: Uint8Array)
       const encrypted = await secrets.read(prefix + owner);
       const { payload } = await jwtDecrypt(encrypted, key, {
         issuer, audience: config.clientId, subject: owner,
-        keyManagementAlgorithms: ['dir'], contentEncryptionAlgorithms: ['A256GCM'],
+        keyManagementAlgorithms: [keyManagement], contentEncryptionAlgorithms: [contentEncryption],
       });
       const saved = storedCredential.parse(payload['credential']);
       // Identify an older grant by its encrypted file until renewal saves the id with it.
@@ -64,10 +67,15 @@ export function credentialStore(config: Client, key: Uint8Array)
   /** Encrypt a grant for its owner and write it under a random private name. */
   async function stage(owner: string, value: Credential)
   {
-    const encrypted = await new EncryptJWT({ credential: value })
-      .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
-      .setIssuer(issuer).setAudience(config.clientId).setSubject(owner).encrypt(key);
-    const name = randomBytes(32).toString('hex');
+    const header = { alg: keyManagement, enc: contentEncryption };
+    const grant = new EncryptJWT({ credential: value });
+    grant.setProtectedHeader(header);
+    grant.setIssuer(issuer);
+    grant.setAudience(config.clientId);
+    grant.setSubject(owner);
+    const encrypted = await grant.encrypt(key);
+    const randomName = randomBytes(privateNameBytes);
+    const name = randomName.toString('hex');
     await secrets.save(prefix + name, encrypted);
     return name;
   }
@@ -77,6 +85,22 @@ export function credentialStore(config: Client, key: Uint8Array)
   {
     await rename(join(config.directory, name), join(config.directory, owner));
   }
+
+  /** Remove a staged file or a grant after its owner has disconnected. */
+  function remove(name: string)
+  {
+    return secrets.remove(prefix + name);
+  }
+
+  return { read, stage, publish, remove };
+}
+
+/** Serialise changes for one member and recheck permission before publishing their grant. */
+export function credentialStore(config: Client, key: Uint8Array)
+{
+  const files = grantFiles(config, key);
+  const { read, stage, publish } = files;
+  const mutate = ownerQueue();
 
   /** Stage the new grant privately so a failed reconnection leaves the old one usable. */
   async function save(owner: string, value: Credential, confirm: () => Promise<void>)
@@ -95,7 +119,7 @@ export function credentialStore(config: Client, key: Uint8Array)
     try {
       await mutate(owner, replace);
     } finally {
-      await secrets.remove(prefix + name);
+      await files.remove(name);
     }
   }
 
@@ -135,7 +159,7 @@ export function credentialStore(config: Client, key: Uint8Array)
     try {
       await withCurrent(owner, expected, replace);
     } finally {
-      await secrets.remove(prefix + name);
+      await files.remove(name);
     }
     return published;
   }
@@ -146,7 +170,7 @@ export function credentialStore(config: Client, key: Uint8Array)
     async function disconnect()
     {
       await confirm();
-      await secrets.remove(prefix + owner);
+      await files.remove(owner);
     }
     return mutate(owner, disconnect);
   }
