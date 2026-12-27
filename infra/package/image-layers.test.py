@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import shlex
 import subprocess
 import tarfile
 import unittest
@@ -14,6 +15,8 @@ REMOVED_PATHS = (
     "app/tests/fixtures",
     "app/node_modules/secure-json-parse/benchmarks",
     "app/node_modules/pino/test",
+    "app/libs/tools/discovery/node_modules/fast-uri/test",
+    "app/libs/tools/discovery/node_modules/json-schema-traverse/spec",
     "usr/local/lib/node_modules/npm",
     "usr/local/bin/npm",
     "usr/local/bin/npx",
@@ -42,6 +45,25 @@ def read_checked_blob(archive, digest):
 
 
 class SourceReviewTests(unittest.TestCase):
+    def test_runtime_cleanup_follows_nested_validator_packages(self):
+        """Keep the removal paths in step with npm when a validator changes workspace."""
+        lock = json.loads(Path("package-lock.json").read_text())
+        dockerfile = Path("infra/package/Dockerfile").read_text()
+        cleanup = dockerfile.split("RUN rm -rf /app/apps/computer", 1)[1]
+        command = cleanup.replace("\\\n", " ").splitlines()[0]
+        removed = set(shlex.split(command))
+        fixtures = {"fast-uri": "test", "json-schema-traverse": "spec"}
+        for location, package in lock["packages"].items():
+            if not location.startswith("libs/") or package.get("dev"):
+                continue
+            path = PurePosixPath(location)
+            if path.parent.name != "node_modules" or path.name not in fixtures:
+                continue
+            expected = PurePosixPath("app") / path / fixtures[path.name]
+            with self.subTest(package=location):
+                self.assertIn("/" + str(expected), removed)
+                self.assertIn(str(expected), REMOVED_PATHS)
+
     def check_development_context(self, contents):
         rules = []
         for line in contents.splitlines():

@@ -58,7 +58,9 @@ runs the actual package entrypoint against a local backend and injects the obser
 EPIPE at the client transport boundary; it requires both peers to close and a later
 HTTP request to succeed.
 The runtime cleanup also removes the nested `fast-uri/test` and
-`json-schema-traverse/spec` folders installed with the Tools catalogue validator.
+`json-schema-traverse/spec` folders installed with the Tools discovery validator.
+`image-layers.test.py` checks the removal list against nested dependencies in
+`package-lock.json` and looks for these paths in every layer of the finished image.
 It keeps the image scanner files used by the server's image evidence import,
 plus the packaged scanner's HTTPS and approved-database checks.
 `scripts/private-memory-qualification/memory-image.test.ts` builds this Dockerfile,
