@@ -3,7 +3,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { z } from 'zod';
 
-import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import { isModelsWorker } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { requestReferenceSchema } from '@opencrane/events-fields';
 
@@ -131,6 +131,5 @@ export function validEgressObservation(event: EventEnvelope)
   const observationId = egressObservationId(event.silo, modern.data.permitId);
   return event.id === observationId && event.commandId === observationId &&
     event.subject === `egress-${modern.data.requestId}` &&
-    modern.data.observationId === observationId && event.source === EventSource.Models &&
-    event.principal?.kind === PrincipalKind.System && event.principal.id === EventSource.Models;
+    modern.data.observationId === observationId && isModelsWorker(event);
 }

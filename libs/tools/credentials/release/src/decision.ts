@@ -6,7 +6,7 @@ import {
   approvalUsed, DecisionEventType, DecisionOutcome, DecisionRoute,
 } from '@opencrane/events-decisions';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
-import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import { isModelsWorker } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { toolDispatchStartId } from '@opencrane/events-tools-calls/dispatch';
 import type { CompanyCredentialRelease, CredentialRelease as Release }
@@ -64,8 +64,7 @@ function validDecisionEvent(rows: StoredEvent[], decisionId: string, release: Re
   const validStart = rows.length === 2 && started?.type === DecisionEventType.ToolDispatchStarted &&
     started.id === toolDispatchStartId(release.requestId);
   return (rows.length === 1 || validStart) && event?.id === decisionId &&
-    event.type === DecisionEventType.Recorded && event.source === EventSource.Models &&
-    event.principal?.kind === PrincipalKind.System && event.principal.id === EventSource.Models;
+    event.type === DecisionEventType.Recorded && isModelsWorker(event);
 }
 
 /** Require the decision to use the approval named by the company release. */

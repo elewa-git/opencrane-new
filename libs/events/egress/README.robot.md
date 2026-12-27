@@ -24,4 +24,5 @@ administrator's update and the public reply.
 the earlier observation format for replay. A current receipt must identify the
 same permit and request. The close time cannot precede registration or connection.
 If a connection never opened, both byte counts must be zero.
-The current event must use the stable observation id and the Models writer.
+The current event must use the stable observation id and match the
+[Models writer](../envelope/README.robot.md#metadata) by source, principal kind and id.
