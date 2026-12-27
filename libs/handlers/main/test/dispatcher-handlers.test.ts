@@ -1,8 +1,29 @@
 /** @file Check how the dispatcher selects jobs for the services available to this installation. */
-import { assert, expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 
-function selectsConfiguredHandlers() {
+/** Keep the names that an existing installation expects when no optional worker is enabled. */
+const defaults = [
+  'update-openfga', 'seed-ownership', 'confirm-ownership', 'seed-model-grants',
+  'check-hosted-image', 'prepare-gateway-configuration', 'seed-provider-default',
+  'create-assistant', 'claim-computer', 'cleanup-departure', 'stop-budget-turns',
+  'complete-welcome',
+];
+
+function selectsDefaultHandlers()
+{
+  const empty = dispatcherHandlerNames({});
+  const settings = { PERSONAL_KEY_DIRECTORY: '   ' };
+  const noDirectory = dispatcherHandlerNames(settings);
+  assert.deepEqual(empty, defaults);
+  assert.deepEqual(noDirectory, defaults);
+}
+
+it('leaves the default workers in dispatch order when the key directory is blank',
+  selectsDefaultHandlers);
+
+function selectsConfiguredHandlers()
+{
   const settings = {
     PERSONAL_KEY_DIRECTORY: 'private',
     MEMORY_KEY_DIRECTORY: 'memory',
@@ -11,18 +32,21 @@ function selectsConfiguredHandlers() {
     GATEWAY_MAINTENANCE_URL: 'http://gateway',
     MCP_KUBE_NAMESPACE: 'tools',
   };
-  const defaults = dispatcherHandlerNames({});
   const configured = dispatcherHandlerNames(settings);
-  expect(configured).toEqual([
+  const expected = [
     ...defaults, 'prepare-personal-key', 'cleanup-connection', 'cleanup-memory',
     'settle-budget', 'dream-memory', 'stop-mcp-instance',
-  ]);
+  ];
+  assert.deepEqual(configured, expected);
 }
 
-function honoursCleanupAvailability() {
+function honoursCleanupAvailability()
+{
   const settings = { CONNECTION_CUSTODY_FILE: 'connections' };
-  expect(dispatcherHandlerNames(settings, false)).not.toContain('cleanup-connection');
-  expect(dispatcherHandlerNames({}, true)).toContain('cleanup-connection');
+  const unavailable = dispatcherHandlerNames(settings, false);
+  const available = dispatcherHandlerNames({}, true);
+  assert.notInclude(unavailable, 'cleanup-connection');
+  assert.include(available, 'cleanup-connection');
 }
 
 it('adds configured handlers to the default list in dispatch order', selectsConfiguredHandlers);
