@@ -735,6 +735,9 @@ requires its published flag and refuses any generated constant. Approval binding
 keep their reviewed revision; the gateway generation belongs only to the dispatch permit.
 The permit rechecks the acknowledgement and exact position at admission and before send.
 Backend `route.generation` and `revisionHeader` retain their separate instance contract.
+Compare every field of the installed route with the issued permit after a
+refresh. Reordering the same fields does not replace an instance. Keep the
+existing byte format for the separate digest stored with an approval.
 
 Tests use real NATS, PostgreSQL and the pinned gateway with the recording fixture upstream.
 They cover carried generations, stale/spoofed/missing/repeated constants, rejected reloads,

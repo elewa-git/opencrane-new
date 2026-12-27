@@ -2,6 +2,7 @@
 
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isDeepStrictEqual } from 'node:util';
 
 import { requireOnlyAdmissions } from '@opencrane/authz-tools';
 import { AppendStatus } from '@opencrane/event-store-receipts';
@@ -63,6 +64,13 @@ const maximumAdmissionAttempts = 3;
 const permitSigningKeyBytes = 32;
 
 type Policy = McpPermitRequest['policy'];
+
+/** Preserve the byte format used by saved approvals for the route and selected account. */
+function dispatchBindingDigest(route: Route, personal: Policy['personal'])
+{
+  const binding = JSON.stringify([route, personal]);
+  return digest(binding);
+}
 
 /** Require a way to release the selected personal credential when a remote tool needs one. */
 function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean)
@@ -206,7 +214,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   function bindPolicy(policy: Policy)
   {
     const route = requireContract(policy, options);
-    const dispatchBinding = digest(JSON.stringify([route, policy.personal]));
+    const dispatchBinding = dispatchBindingDigest(route, policy.personal);
     return { ...policy, dispatchBinding };
   }
 
@@ -220,7 +228,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     if (policy.gatewayBinding) {
       requireGatewayAcknowledgement(policy.gatewayBinding, acknowledged);
     }
-    if (policy.dispatchBinding !== digest(JSON.stringify([route, policy.personal]))) {
+    if (policy.dispatchBinding !== dispatchBindingDigest(route, policy.personal)) {
       throw new Error('MCP backend changed during the decision');
     }
     requirePersonalRelease(policy, release);
@@ -498,7 +506,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       return permit.route;
     }
     const currentRoute = routeFor(permit.route.serverId, permit.route.connectionId, options);
-    if (JSON.stringify(currentRoute) !== JSON.stringify(permit.route)) {
+    if (!isDeepStrictEqual(currentRoute, permit.route)) {
       throw new Error('MCP backend changed');
     }
     return currentRoute;

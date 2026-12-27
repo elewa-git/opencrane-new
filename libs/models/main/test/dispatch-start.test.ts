@@ -221,3 +221,39 @@ it('spends the permit even when the first upload exceeds one MiB', oversizedUplo
 it('spends the permit even when the first upload is incomplete', refusesConcurrentUpload);
 it('spends the permit and rejects approved JSON with a leading byte order mark', markedUpload);
 it('leaves the permit alone outside the tool receiver', unrelatedRoute);
+
+/** Preserve the permit when a configuration refresh changes only the order of route fields. */
+async function reorderedRoute()
+{
+  const { setup, headers, constants } = await publishedFixture();
+  const approved = { ...headers, ...constants };
+  const token = await permit(setup, approved);
+  const { routes } = setup.dispatchOptions;
+  const current = routes[0];
+  assert.isDefined(current);
+  const { serverId, ...rest } = current;
+  routes[0] = { ...rest, serverId };
+  const response = await send(setup, token);
+  assert.strictEqual(response.status, 200);
+  const sent = setup.received();
+  assert.strictEqual(sent, 1);
+}
+
+/** Even an unchanged server ID cannot authorise a replacement instance. */
+async function replacedRoute()
+{
+  const { setup, headers, constants } = await publishedFixture();
+  const approved = { ...headers, ...constants };
+  const token = await permit(setup, approved);
+  const { routes } = setup.dispatchOptions;
+  const current = routes[0];
+  assert.isDefined(current);
+  routes[0] = { ...current, generation: 'replacement' };
+  const response = await send(setup, token);
+  await checkRefusal(response);
+  const sent = setup.received();
+  assert.strictEqual(sent, 0);
+}
+
+it('allows a refreshed route with the same fields in another order', reorderedRoute);
+it('rejects a refreshed route for another instance', replacedRoute);
