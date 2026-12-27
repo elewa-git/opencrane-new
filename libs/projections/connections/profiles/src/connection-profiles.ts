@@ -5,7 +5,8 @@ import type { Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/runner';
 
 /** Prepare the profile index and its member and server lookup before replay. */
-async function create(db: Query) {
+async function create(db: Query)
+{
   await db.query(`CREATE TABLE IF NOT EXISTS connection_profiles (
     silo TEXT NOT NULL, member_id TEXT NOT NULL, server_id TEXT NOT NULL,
     profile_id TEXT NOT NULL, position BIGINT NOT NULL,
@@ -15,14 +16,17 @@ async function create(db: Query) {
 }
 
 /** Clear the index when a rebuild must read the saved events again. */
-async function drop(db: Query) {
+async function drop(db: Query)
+{
   await db.query('DROP TABLE IF EXISTS connection_profiles');
 }
 
 /** Add only a personal activation recorded on the matching member's profile stream. */
-async function apply(db: Query, event: EventEnvelope, position: number) {
+async function apply(db: Query, event: EventEnvelope, position: number)
+{
   const profile = personalConnectionCreation(event);
-  if (!profile) return;
+  if (!profile)
+    return;
   // Keep only the first saved creation position. Current state comes from event history.
   await db.query(`INSERT INTO connection_profiles
     (silo, member_id, server_id, profile_id, position) VALUES ($1, $2, $3, $4, $5)
