@@ -80,7 +80,10 @@ export function reportPosition(
     } catch (cause) {
       if (cause instanceof Restart)
         throw cause;
-      throw new Restart(undefined, { cause });
+      const failure = cause instanceof Error
+        ? cause
+        : new Error('Spending position could not be read', { cause });
+      throw new Restart(undefined, { cause: failure });
     }
   }
 

@@ -4,7 +4,10 @@
 
 Each subpath of `@opencrane/models-spending-cursors` exports `continuation`
 and its own `SpendingRestart` error class. Import both for the same report.
-The page reader and Server must recognise the same class.
+The page reader and Server must recognise the same class. A parser error
+stays attached to the restart as its cause. If a parser throws a non-error
+value, the cause is an Error that keeps the original rejection in its own
+cause field.
 
 | Subpath | Prefix | Fields in the report digest, in order |
 | --- | --- | --- |

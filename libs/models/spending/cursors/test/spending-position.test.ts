@@ -1,4 +1,4 @@
-import { assert, it } from 'vitest';
+import { assert, it, vi } from 'vitest';
 import { z } from 'zod';
 import { continuation as calls, SpendingRestart as RestartCalls }
   from '../src/spending-calls-cursor.ts';
@@ -192,3 +192,55 @@ function distinctRestarts()
 }
 
 it('reports a restart for the report being read', distinctRestarts);
+
+/** Keep the parser failure attached to the correct report's restart signal. */
+function _preserveParseFailure()
+{
+  const query = { limit: 5 };
+  const page = calls(secret, silo, query);
+  const continuation = page.next(1, 0);
+  try
+  {
+    calls(secret, silo, { ...query, continuation });
+    assert.fail('The saved position must be positive');
+  }
+  catch (failure)
+  {
+    assert.instanceOf(failure, RestartCalls);
+    assert.instanceOf(failure.cause, z.ZodError);
+  }
+}
+
+/** Simulate a parser that rejects with a primitive instead of throwing a SyntaxError. */
+function _normaliseParseFailure()
+{
+  const query = { limit: 5 };
+  const page = calls(secret, silo, query);
+  const continuation = page.next(1, 2);
+  const rejected = 'invalid input';
+
+  function rejectInput(): never
+  {
+    throw rejected;
+  }
+  const parser = vi.spyOn(JSON, 'parse');
+  parser.mockImplementationOnce(rejectInput);
+  try
+  {
+    calls(secret, silo, { ...query, continuation });
+    assert.fail('The parser rejected the saved position');
+  }
+  catch (failure)
+  {
+    assert.instanceOf(failure, RestartCalls);
+    assert.instanceOf(failure.cause, Error);
+    assert.strictEqual(failure.cause.cause, rejected);
+  }
+  finally
+  {
+    parser.mockRestore();
+  }
+}
+
+it('keeps the validation error when a signed call position is invalid', _preserveParseFailure);
+it('keeps a non-error parser rejection inside the restart cause', _normaliseParseFailure);
