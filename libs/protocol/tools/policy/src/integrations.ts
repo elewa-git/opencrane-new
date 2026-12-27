@@ -10,7 +10,6 @@ import {
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import { appendStatusSchema } from '@opencrane/protocol-record-receipts/progress';
-import type { ToolPolicy } from './integrations.types.ts';
 
 const text = z.string();
 const nullableId = text.nullable();
@@ -79,7 +78,7 @@ export const toolPolicyReplySchema = z.object({
 const missingPolicy = 'The save reply did not include a policy';
 
 /** An appended tool choice must include a complete saved policy. */
-export function readSavedToolPolicy(rawReply: z.input<typeof toolPolicyReplySchema>): ToolPolicy
+export function readSavedToolPolicy(rawReply: z.input<typeof toolPolicyReplySchema>)
 {
   if (!rawReply?.policy || !appendStatusSchema.safeParse(rawReply.status).success)
     throw new Error(missingPolicy);

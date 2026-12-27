@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { chatConversationSchema } from '@opencrane/protocol-conversations/rows';
 import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
-import type { ChatConversation } from './directory.types.ts';
 
 const welcomeEntry = 'welcome';
 const welcomeRoute = '/welcome';
@@ -40,7 +39,7 @@ type ListPage = z.infer<typeof chatListWithWelcomeSchema>;
 type ListRow = ListPage['rows'][number];
 
 /** Keep the setup entry out of a list that expects only conversations. */
-function isConversationRow(row: ListRow): row is ChatConversation
+function isConversationRow(row: ListRow)
 {
   return row.kind !== welcomeEntry;
 }
