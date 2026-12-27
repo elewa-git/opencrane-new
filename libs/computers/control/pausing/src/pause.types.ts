@@ -38,18 +38,6 @@ export type PauseObservation = {
   position: number;
 };
 
-/** A request can progress to a complete pause or fail because time ran out. */
-export const PausePhase = {
-  /** The member has asked the computer to stop working. */
-  Requested: 'requested',
-  /** The supervisor has stopped the executor. */
-  Pausing: 'pausing',
-  /** The same supervisor has confirmed that the desktop is idle. */
-  Paused: 'paused',
-  /** The request expired before the computer could confirm the pause. */
-  Failed: 'failed',
-} as const;
-
 /** Bind each saved outcome to the fields in its event contract. */
 export type PauseData = {
   /** Record proof that the executor stopped, without claiming the desktop is idle. */

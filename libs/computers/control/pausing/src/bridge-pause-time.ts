@@ -1,6 +1,8 @@
 /** @file Share the first observed deadline between the pause writer and bridge checks. */
+import { ComputerControlPhase } from '@opencrane/auth/computer-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { PausePhase, type Control, type ObservedDeadline } from './pause.types.ts';
+
+import type { Control, ObservedDeadline } from './pause.types.ts';
 
 /** A clock rollback must never keep the request alive beyond this first observation. */
 const pauseLimitMs = 30_000;
@@ -11,7 +13,8 @@ export const deadlines = new WeakMap<EventStore, Map<string, ObservedDeadline>>(
 /** Keep the earliest deadline observed for the same request across polls and reconnects. */
 export function pauseDeadline(store: EventStore, silo: string, control: Control)
 {
-  if (control.phase !== PausePhase.Requested && control.phase !== PausePhase.Pausing)
+  if (control.phase !== ComputerControlPhase.Requested &&
+      control.phase !== ComputerControlPhase.Pausing)
   {
     return performance.now();
   }
