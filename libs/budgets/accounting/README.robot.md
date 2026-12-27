@@ -7,6 +7,9 @@ Ops runs the projection. Only the budget writer records changes to spending.
 Read the [projection tables](../../projections/main/src/budgets/README.md)
 through the caller's PostgreSQL connection. No reader may write to the event log.
 
+- `/types` supplies `budgetProjectionVersion` and `spendingPageTimeoutMs`.
+  Use `AccountingWrite` for the transaction and silo passed to both saves.
+  `SpendingCall` keeps the silo until the public page reader selects its fields.
 - `/rebuild` exports `initialiseBudgetProjection` for upgrades and
   `rebuildBudgetProjection` for replay and verification.
 - `/effects` calculates the latest amount and outcome that Models uses for reconciliation.
@@ -50,6 +53,8 @@ call that the shared budget fold cannot read makes the upgrade and reader unavai
 it does not invent attribution or claim an empty result. Missing upgrades also refuse.
 The existing actor remains the only money writer. Replay receives only an event
 reader, runs no reactions, and cannot dispatch, settle, release or schedule work.
+If replay and cleanup both fail, the aggregate error keeps the replay failure
+first and the cleanup failure second. Its cause identifies the cleanup failure.
 
 [Accounting tests](../../models/main/test/accounting.test.ts) use real NATS/PostgreSQL and actor writes for two payers
 and assistants, mixed paging, conflicting/duplicate settlement, UTC rollover,

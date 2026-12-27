@@ -12,6 +12,8 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 ## Main files
 
 - [accounting.ts](accounting.ts) updates the spending tables from the silo event log.
+- [Accounting contracts](accounting.types.ts) define the required projection version,
+  the shared read deadline and the rows expected from each transaction.
 - [current-effects.ts](current-effects.ts) checks how reports affect each charge.
 - [rebuild.ts](rebuild.ts) compares a fresh replay with the live tables before replacement.
 - [accounting-progress.ts](accounting-progress.ts) checks the saved decision and its reservation.

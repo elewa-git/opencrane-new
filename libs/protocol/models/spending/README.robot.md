@@ -9,7 +9,9 @@ Import `CallEvidence` from `/values` for the charge shown on a call and in
 `held`, `settled`, `unknown` and `not_dispatched`. A charge with unknown evidence
 still requires review even when an amount is recorded.
 
-Use `/queries` for the filters and `/responses` for the rows. Pass the
+Use `/queries` for the filters and `/responses` for the rows. Both the direct
+readers and HTTP routes use `defaultReportRows` and `maximumReportRows`
+from `/queries`. Pass the
 checked query to the [page reader](../../../models/spending/pages/README.robot.md#spending-page-continuations).
 Server validates the full response before sending it.
 

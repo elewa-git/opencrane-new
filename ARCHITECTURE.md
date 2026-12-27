@@ -734,6 +734,7 @@ to Tools and accounts.
 ```text
 libs/budgets/accounting/src/
   accounting.ts
+  accounting.types.ts
   accounting-progress.ts
   current-effects.ts
   rebuild.ts
