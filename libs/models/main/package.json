@@ -15,7 +15,7 @@
     "./catalogue-authority": "./src/catalogue-authority.ts",
     "./chatgpt-link": "./src/admission/chatgpt/link.ts",
     "./chatgpt-plan-client": "./src/admission/chatgpt/plan-client.ts",
-    "./chatgpt-responses": "./src/admission/chatgpt/responses.ts",
+    "./chatgpt-responses": "./src/admission/chatgpt/responses.types.ts",
     "./chatgpt-route": "./src/chatgpt/route.ts",
     "./chatgpt-route.types": "./src/chatgpt/route.types.ts",
     "./chatgpt-verification.types": "./src/admission/chatgpt/verification-options.types.ts",

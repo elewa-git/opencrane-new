@@ -11,7 +11,10 @@ import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 import { accountUsage, type UsageReader } from './usage.ts';
 import type { ChatGptPlanConfirmation, ChatGptPlanSelection } from './plan.ts';
 import { createRenewal, type ChatGptRenewal } from './renewal.ts';
-import { createReply, type AdmitReply, type ChatGptReply, type ChatGptResponses } from './responses.ts';
+import { createReply } from './responses.ts';
+import type {
+  AdmitReply, ChatGptReply, ChatGptResponses, PersonalReplyInput,
+} from './responses.types.ts';
 
 type Fresh = () => Promise<void>;
 export type ChatGptLink = (
@@ -42,7 +45,7 @@ export interface ChatGptGrants {
       usage?: ChatGptUsage } | null>;
   confirmPlan: (plan: ChatGptPlanSelection, fresh: Fresh) => Promise<string>;
   confirmSavedPlan: (plan: ChatGptPlanConfirmation, fresh: Fresh) => Promise<string>;
-  reply: (silo: string, memberId: string, request: unknown, fresh: Fresh,
+  reply: (silo: string, memberId: string, request: PersonalReplyInput, fresh: Fresh,
     admit?: AdmitReply) => Promise<ChatGptReply>;
 }
 
@@ -141,7 +144,7 @@ export async function createChatGptGrantsFromFile(filename: string,
   }
 
   /** Use the same member and registration as the original sign-in. */
-  async function reply(silo: string, memberId: string, request: unknown, fresh: Fresh,
+  async function reply(silo: string, memberId: string, request: PersonalReplyInput, fresh: Fresh,
     admit?: AdmitReply) {
     if (!silo || !memberId) return { status: 'missing' } as const;
     return replies.reply(ownerOf(config, silo, memberId), request, fresh, admit);

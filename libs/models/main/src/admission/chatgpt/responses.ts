@@ -14,26 +14,14 @@ import { reportFailure, requireFresh } from './diagnostics.ts';
 import { manageUsageUrl, responsesEndpoint } from './provider.ts';
 import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 import { createPlanOffers, planReference } from './plan.ts';
-import type { ChatGptRenewal, createRenewal } from './renewal.ts';
+import type { createRenewal } from './renewal.ts';
+import type {
+  AdmitReply, ChatGptReply, ChatGptResponses, CompletedReply, OfferedTool,
+  PersonalReplyInput, ProviderReply, UsageRefusal,
+} from './responses.types.ts';
 
 const usageError = z.object({ error: z.object({ code: z.string() }) });
 
-/** Only the trusted provider inside models receives the authenticated request. */
-export type ChatGptResponses = (request: Request) => Promise<Response>;
-export type AdmitReply = {
-  isExpired: () => boolean;
-  confirmRotation: () => Promise<void>;
-  admit: (bodyDigest: string) => Promise<(calls: LocalCall[]) => Promise<void>>;
-  conversationId: string;
-  turnId: string;
-  reference: string | undefined;
-};
-type UsageRefusal =
-  | { status: 'usage_limit'; manageUsageUrl: typeof manageUsageUrl }
-  | { status: 'rate_limited' | 'usage_unavailable' | 'uncertain' };
-type CompletedReply = { status: 'completed'; text: string; calls?: LocalCall[] };
-type ProviderReply = CompletedReply | UsageRefusal;
-export type ChatGptReply = Exclude<ChatGptRenewal, { expiresAt: number }> | ProviderReply;
 type PlanResult = {
   consentId: string;
   model: string;
@@ -209,7 +197,7 @@ function offeredCall(request: ModelRequest, call: LocalCall)
     }
   }
   /** Require the exact namespace as well as the tool name. */
-  function matches(tool: { type: string; name: string })
+  function matches(tool: OfferedTool)
   {
     return tool.type === kind && tool.name === call.name;
   }
@@ -306,7 +294,7 @@ export function createReply(renew: ReturnType<typeof createRenewal>,
   }
 
   /** Recheck this caller after shared renewal and refuse any change to the grant meanwhile. */
-  async function reply(owner: string, raw: unknown,
+  async function reply(owner: string, raw: PersonalReplyInput,
     fresh: () => Promise<void>, dispatch?: AdmitReply): Promise<ChatGptReply>
   {
     if (!respond)
