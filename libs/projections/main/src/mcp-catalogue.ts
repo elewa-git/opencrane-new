@@ -13,11 +13,10 @@ import {
   catalogueSource, fallbackServerName, serverVersion,
 } from '@opencrane/projections-tools-catalogue/source';
 import {
-  CatalogueStage, catalogueRowStatus, catalogueStageStatus,
+  CatalogueStage, catalogueRowStatus, catalogueStageStatus, unavailableCatalogueStatus,
 } from '@opencrane/projections-tools-catalogue/status';
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
-import { sharedStateKindSchema } from '@opencrane/protocol-status';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 
 import type { Query } from './db.ts';
@@ -25,7 +24,6 @@ import { createPublicationRecords, applyPublicationRecord } from './publication-
 import type { Projection } from './runner.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
 
-const states = sharedStateKindSchema.enum;
 const invalidEvent = 'Invalid MCP event data';
 const eventTypes = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, GatewayEventType.MemberObserved,
@@ -291,7 +289,7 @@ function catalogueStatus(row: McpCatalogueRow, policy: ToolPolicy | null): Integ
   const wasPublished = row.lifecycle === CatalogueStage.Published || policy?.published === true;
   if (missingDates || wasPublished)
   {
-    return { kind: states.disabled, label: 'Unavailable', detail: 'No fresh tool catalogue check' };
+    return unavailableCatalogueStatus();
   }
   return catalogueRowStatus(row);
 }

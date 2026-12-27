@@ -23,7 +23,9 @@ A rejected remote server shows Needs input for `discovery_sign_in` or the older
 `connection_required`, and Access denied for `discovery_denied`. Other reasons
 use the general rejection message. An unfamiliar lifecycle returns the
 `unknown` status, labelled Outcome unknown. Publication and withdrawal times
-use UTC.
+use UTC. Main checks current policy and the discovery dates. It requests
+the Unavailable label when a server has no fresh catalogue check but
+the saved result would otherwise suggest a usable tool list.
 
 ## Data shared with the browser
 

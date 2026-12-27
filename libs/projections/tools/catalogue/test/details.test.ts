@@ -5,7 +5,7 @@ import { it } from 'vitest';
 
 import type { McpCatalogueRow } from '../src/mcp-catalogue.types.ts';
 import { catalogueSource, fallbackServerName, serverVersion } from '../src/source.ts';
-import { catalogueRowStatus } from '../src/status.ts';
+import { catalogueRowStatus, unavailableCatalogueStatus } from '../src/status.ts';
 
 // Independent stored and displayed values protect compatibility across schema changes.
 const Stored = {
@@ -20,6 +20,7 @@ const Display = {
   RemoteUrl: 'remote_url',
   NeedsInput: 'needs_input',
   Failed: 'failed',
+  Disabled: 'disabled',
   Unknown: 'unknown',
 } as const;
 
@@ -75,6 +76,14 @@ function ignoresRemoteReasonForImage()
   assert.deepEqual(catalogueRowStatus(image), expected);
 }
 
+function identifiesOutdatedCheck()
+{
+  const expected = {
+    kind: Display.Disabled, label: 'Unavailable', detail: 'No fresh tool catalogue check',
+  };
+  assert.deepEqual(unavailableCatalogueStatus(), expected);
+}
+
 function keepsUnknownStatus()
 {
   const original = { ...sample, lifecycle: Stored.Unrecognised };
@@ -88,4 +97,5 @@ it('hides the path and query while keeping the remote port', identifiesRemote);
 it('prefers the catalogue label and reported version', prefersRegisteredDetails);
 it('retains the earlier sign-in or access message for remote servers', explainsOlderRefusal);
 it('ignores remote refusal reasons on a hosted image', ignoresRemoteReasonForImage);
+it('explains when the last tool list is out of date', identifiesOutdatedCheck);
 it('shows an unknown status for an unfamiliar stage despite a saved reason', keepsUnknownStatus);

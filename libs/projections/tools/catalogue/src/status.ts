@@ -68,6 +68,12 @@ export function catalogueStageStatus(
   }
 }
 
+/** Explain when a saved publication lacks a current discovery check. */
+export function unavailableCatalogueStatus(): IntegrationRow['status']
+{
+  return { kind: states.disabled, label: 'Unavailable', detail: 'No fresh tool catalogue check' };
+}
+
 /** Explain access failures without confusing a login challenge with a denied tool list. */
 function remoteRefusal(reason: McpCatalogueRow['rejection_reason']): IntegrationRow['status'] | null
 {
