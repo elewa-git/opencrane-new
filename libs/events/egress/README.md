@@ -33,7 +33,7 @@ flowchart LR
 - Name the reasons a remote service or the network refused a request.
 - Check hostnames and ports and reject internal names.
 - Validate a saved rule and the person who issued it.
-- Check the organisation's list of websites and identify its event stream.
+- Check the organisation's list of websites, who changed it and which stream holds it.
 - Tie an observed connection to the permit and request that opened it.
 
 ## Processes it handles

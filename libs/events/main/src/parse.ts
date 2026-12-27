@@ -2,7 +2,7 @@
 import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { validAddonEvent } from '@opencrane/events-tools-requests';
-import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
+import { validDomainPolicyEvent } from '@opencrane/events-egress/domains';
 import { validEgressObservation } from '@opencrane/events-egress/observations';
 import { validChildRequest } from '@opencrane/events-conversations-children/request';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
@@ -176,14 +176,4 @@ function matchingMaintenanceScope(event: EventEnvelope) {
   const fields = z.object({ scopeId: z.string() });
   const data = fields.parse(event.data);
   return event.subject === `scope-${data.scopeId}`;
-}
-
-/** Bind a domain policy change to its silo and the member who made it. */
-function validDomainPolicyEvent(record: EventEnvelope) {
-  if (record.type === 'egress.domains_set') {
-    const parsed = egressDomainsDataSchema.safeParse(record.data);
-    return parsed.success && record.subject === egressPolicySubject(record.silo) &&
-      record.principal?.kind === 'human' && record.principal.id === parsed.data.changedBy;
-  }
-  return true;
 }

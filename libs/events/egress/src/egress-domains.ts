@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { event } from '@opencrane/events-definitions';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 import { egressDestinationSchema } from './egress.ts';
@@ -34,4 +35,14 @@ export const egressDomainsEvent = event(
 export function egressPolicySubject(silo: string)
 {
   return `egress-policy-${recordIdSchema.parse(silo)}`;
+}
+
+/** Bind a domain policy change to its silo and the member who made it. */
+export function validDomainPolicyEvent(record: EventEnvelope) {
+  if (record.type === 'egress.domains_set') {
+    const parsed = egressDomainsDataSchema.safeParse(record.data);
+    return parsed.success && record.subject === egressPolicySubject(record.silo) &&
+      record.principal?.kind === 'human' && record.principal.id === parsed.data.changedBy;
+  }
+  return true;
 }

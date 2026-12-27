@@ -21,8 +21,10 @@ URL, account information or content returned by the site.
 
 [`@opencrane/events-egress/domains`](src/egress-domains.ts) checks up to 100 public
 hostnames. The `egress.domains_set` event records the list, expected sequence
-and person who changed it on `egress-policy-<silo>`. An empty list removes the
-organisation restriction. Other access checks still apply.
+and person who changed it on `egress-policy-<silo>`. During replay,
+`validDomainPolicyEvent` checks that stream and requires a human principal
+whose ID matches `changedBy`. An empty list removes the organisation
+restriction. Other access checks still apply.
 [Protocol](../../protocol/computers/destinations/README.robot.md) checks the
 administrator's update and the public reply.
 

@@ -11,7 +11,7 @@ receipts readable during replay.
 
 - [Destination rules](egress.ts) check public hosts and ports and name HTTPS refusals.
 - [Rule types](egress.types.ts) describe checked destinations and refusal codes.
-- [Website lists](egress-domains.ts) identify the organisation's policy stream.
+- [Website lists](egress-domains.ts) check that each change names its author and the right stream.
 - [Observations](egress-observation.ts) check the permit and connection times.
 
 ## How it connects
