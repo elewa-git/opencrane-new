@@ -1,5 +1,5 @@
 /** @file Bind a single-use permit to the exact request, route, budget and access decision. */
-import type { ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { DispatchQueueDeadline } from '@opencrane/budgets-writer';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -164,6 +164,21 @@ export interface PermitConsumer {
   pending: Map<string, Permit>;
   /** Require a permit from this installation. */
   silo: string;
+}
+
+/** Bind admission and any refusal to the request that consumed the permit. */
+export interface McpDispatchAttempt
+{
+  /** Check whether the caller is still connected before sending anything. */
+  readonly request: IncomingMessage;
+  /** Stop dispatch if the reply can no longer reach this caller. */
+  readonly response: ServerResponse;
+  /** Use the single permit consumed for this request, including its budget decision. */
+  readonly permit: Permit;
+  /** Measure elapsed time from the start of dispatch in monotonic milliseconds. */
+  readonly startedAt: number;
+  /** Stop sending at the earlier of the permit and access deadlines in monotonic milliseconds. */
+  readonly deadline: number;
 }
 
 /** Carry the approved request through the final personal credential check. */
