@@ -7,8 +7,8 @@ import { readResponse, readResponseText } from '@opencrane/secrets/connection-cu
 import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
 import { maxRequestBodyBytes } from '@opencrane/models-decision-request';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type ModelRequest }
-  from '../model-request.ts';
+import { chatGptRequestBody, localCall, requestSchema } from '../model-request.ts';
+import type { LocalCall, ModelRequest } from '../model-request.types.ts';
 import type { credentialStore } from '@opencrane/secrets/chatgpt';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { manageUsageUrl, responsesEndpoint } from './provider.ts';

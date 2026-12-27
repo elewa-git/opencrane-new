@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { LocalCall, ModelRequest } from '../model-request.ts';
+import type { LocalCall, ModelRequest } from '../model-request.types.ts';
 import type { manageUsageUrl } from './provider.ts';
 import type { ChatGptRenewal } from './renewal.ts';
 

@@ -42,8 +42,6 @@ const customCall = z.strictObject({
   status: z.enum(['in_progress', 'completed', 'incomplete']).optional(),
 });
 export const localCall = z.discriminatedUnion('type', [functionCall, customCall]);
-export type LocalCall = z.infer<typeof localCall>;
-export type ModelRequest = z.infer<typeof requestSchema>;
 
 export const requestSchema = z.object({ model: z.enum(activeModelIds), stream: z.literal(true),
   input: z.union([z.string(), z.array(z.union([message, additionalTools, reasoningItem,
