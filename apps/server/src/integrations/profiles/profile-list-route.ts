@@ -2,8 +2,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { sessionFor } from '@opencrane/auth/request-session';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { ListChanged } from '@opencrane/projections-pagination';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
@@ -11,7 +10,7 @@ import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { profileListQuery, readOwnConnectionList } from '@opencrane/tools-accounts/profile-list';
 
 import { sendIntegrationFailure } from '../integration-failure.ts';
-import { hasGetBody } from './profile-request.ts';
+import { hasGetBody, profileSession } from './profile-request.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });
@@ -24,21 +23,9 @@ export function registerConnectionProfileList(app: FastifyInstance, config: Auth
   /** Check the session and page cursor before returning this member’s profiles. */
   async function handler(request: FastifyRequest, reply: FastifyReply)
   {
-    reply.header('cache-control', 'no-store');
-    const session = sessionFor(request, config, new Date());
-    if (!session)
-    {
-      return sendIntegrationFailure(reply, 401);
-    }
-    if (!isOrganisationSession(config, session) ||
-        (options && options.silo !== options.binding.silo))
-    {
-      return sendIntegrationFailure(reply, 403);
-    }
-    if (!options)
-    {
-      return sendIntegrationFailure(reply, 503);
-    }
+    const caller = profileSession(request, reply, config, options);
+    if ('refusal' in caller)
+      return sendIntegrationFailure(reply, caller.refusal);
     const reference = parameters.safeParse(request.params);
     const query = profileListQuery.safeParse(request.query);
     if (!reference.success || !query.success || hasGetBody(request))
@@ -47,13 +34,9 @@ export function registerConnectionProfileList(app: FastifyInstance, config: Auth
     }
     try
     {
-      const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
-      if (!memberId)
-      {
-        throw new MemberAccessRefused('Active membership required');
-      }
-      const page = await readOwnConnectionList(options, memberId, reference.data.serverId,
-        query.data, config.cookieSecret);
+      const memberId = await caller.memberId();
+      const page = await readOwnConnectionList(caller.options, memberId,
+        reference.data.serverId, query.data, config.cookieSecret);
       return reply.send(page);
     }
     catch (error)
